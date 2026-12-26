@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { PageHeader, type PageHeaderCrumb } from '@/components/shared/PageHeader';
+import type { HubFigure } from './HubFigures';
 import { HubRecordLayout } from './HubRecordLayout';
 
 interface HubRecordPageProps {
@@ -9,6 +10,7 @@ interface HubRecordPageProps {
   title: string;
   subtitle?: string;
   breadcrumbs: PageHeaderCrumb[];
+  figures?: HubFigure[];
   actions?: React.ReactNode;
   left: React.ReactNode;
   right?: React.ReactNode;
@@ -19,10 +21,10 @@ interface HubRecordPageProps {
 
 /** RECORD PAGE — PageHeader + HubRecordLayout, the whole §7 record archetype in one component. */
 export const HubRecordPage: React.FC<HubRecordPageProps> = ({
-  icon, title, subtitle, breadcrumbs, actions, left, right, children, overlays,
+  icon, title, subtitle, breadcrumbs, figures, actions, left, right, children, overlays,
 }) => (
   <div className="min-h-screen bg-background">
-    <PageHeader icon={icon} title={title} subtitle={subtitle} breadcrumbs={breadcrumbs} actions={actions} />
+    <PageHeader icon={icon} title={title} subtitle={subtitle} breadcrumbs={breadcrumbs} figures={figures} actions={actions} />
     <HubRecordLayout className="sm:p-6" left={left} right={right}>{children}</HubRecordLayout>
     {overlays}
   </div>

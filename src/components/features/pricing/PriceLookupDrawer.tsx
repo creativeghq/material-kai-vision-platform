@@ -123,9 +123,9 @@ const DOC_TYPE_LABEL: Record<PriceLookupMatch['doc_type'], string> = {
 
 const DOC_TYPE_COLOR: Record<PriceLookupMatch['doc_type'], string> = {
   price_list: 'bg-primary/20 text-primary',
-  discount_rule: 'bg-amber-500/20 text-amber-400',
-  contract_terms: 'bg-emerald-500/20 text-emerald-400',
-  promotion: 'bg-pink-500/20 text-pink-400',
+  discount_rule: 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]',
+  contract_terms: 'bg-muted text-foreground',
+  promotion: 'bg-muted text-muted-foreground',
   supplier_cost_list: 'bg-muted text-muted-foreground',
   unknown: 'bg-muted text-muted-foreground',
 };
@@ -558,13 +558,13 @@ export const PriceLookupDrawer: React.FC<PriceLookupDrawerProps> = ({
 
         {/* Mode toggle — AI reasoning vs cheap direct search */}
         <div className="mt-4 flex items-center gap-2">
-          <div className="inline-flex rounded-full border p-0.5 bg-muted/30">
+          <div className="inline-flex rounded-sm border border-hairline p-0.5 bg-surface-sunken">
             <button
               type="button"
               onClick={() => { setMode('ai'); if (open) { setTimeout(() => runAILookup(), 0); } }}
               disabled={loading || committing}
               className={`flex items-center gap-1.5 px-3 py-1 text-xs transition-colors ${
-                mode === 'ai' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+                mode === 'ai' ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground hover:text-foreground'
               }`}
               title="AI composes a reasoning chain from matching docs (uses LLM tokens)"
             >
@@ -576,7 +576,7 @@ export const PriceLookupDrawer: React.FC<PriceLookupDrawerProps> = ({
               onClick={() => { setMode('quick'); if (open) { setTimeout(() => runQuickLookup(), 0); } }}
               disabled={loading || committing}
               className={`flex items-center gap-1.5 px-3 py-1 text-xs transition-colors ${
-                mode === 'quick' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+                mode === 'quick' ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground hover:text-foreground'
               }`}
               title="Fetch raw matches from Knowledge Base (no LLM, no cost)"
             >
@@ -663,9 +663,9 @@ export const PriceLookupDrawer: React.FC<PriceLookupDrawerProps> = ({
                       variant="outline"
                       className={
                         proposal.confidence === 'high'
-                          ? 'border-emerald-500/40 text-emerald-400'
+                          ? 'border-hairline text-foreground'
                           : proposal.confidence === 'low'
-                            ? 'border-amber-500/40 text-amber-400'
+                            ? 'border-hairline text-[hsl(var(--accent-text))]'
                             : ''
                       }
                     >
@@ -724,8 +724,8 @@ export const PriceLookupDrawer: React.FC<PriceLookupDrawerProps> = ({
                 )}
 
                 {proposal.warnings && proposal.warnings.length > 0 && (
-                  <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-                    <div className="flex items-center gap-2 text-amber-400 mb-1">
+                  <div className="rounded-md border border-hairline bg-[hsl(var(--accent-soft))] p-3 text-sm">
+                    <div className="flex items-center gap-2 text-[hsl(var(--accent-text))] mb-1">
                       <AlertTriangle className="h-4 w-4" />
                       <span className="font-medium">Warnings</span>
                     </div>
@@ -786,7 +786,7 @@ export const PriceLookupDrawer: React.FC<PriceLookupDrawerProps> = ({
                 : 'Review the proposal and sources above, then enter the final values. Nothing is saved until you click "Use this price".'}
             </p>
             {purpose === 'sale' && resolutionPick && parsedPrice === resolutionPick.value && (
-              <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
+              <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-hairline bg-[hsl(var(--accent-soft))] px-3 py-2 text-sm">
                 <span>This is what we pay the supplier. Your margin is not in it.</span>
                 {resolutionPick.list_net != null && (
                   <Button size="sm" variant="outline" onClick={() => setFinalPrice(String(resolutionPick.list_net))}>

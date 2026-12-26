@@ -75,7 +75,7 @@ export const DealTeamCard: React.FC<{ dealId: string; workspaceId: string | null
               <button
                 type="button" disabled={busy} onClick={() => guard(() => dealTeam.remove(m.id))}
                 aria-label={`Remove ${m.full_name || m.email || 'member'} from the deal`}
-                className="text-muted-foreground hover:text-red-500"
+                className="text-muted-foreground hover:text-destructive"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>

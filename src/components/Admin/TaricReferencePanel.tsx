@@ -89,7 +89,7 @@ export const TaricReferencePanel: React.FC = () => {
   const empty = !stats || stats.total === 0;
 
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-4">
         <div>
           <CardTitle className="flex items-center gap-2">
@@ -150,7 +150,7 @@ export const TaricReferencePanel: React.FC = () => {
             Fetch &amp; import
           </Button>
         </div>
-        <label htmlFor="taric-remember" className="flex items-center gap-2 text-[11px] text-muted-foreground cursor-pointer">
+        <label htmlFor="taric-remember" className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
           <Checkbox id="taric-remember" checked={remember} onCheckedChange={(v) => setRemember(v === true)} />
           <span>
             Re-fetch this link monthly (saves it as <code>TARIC_REFERENCE_URL</code>). The EU
@@ -162,7 +162,7 @@ export const TaricReferencePanel: React.FC = () => {
       {(empty || stale || lastResult) && (
         <CardContent className="pt-0 space-y-2">
           {(empty || stale) && (
-            <p className="flex items-start gap-2 text-xs text-amber-500">
+            <p className="flex items-start gap-2 text-xs text-[hsl(var(--accent-text))]">
               <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
               {empty
                 ? 'Export the goods-nomenclature sheet from the CIRCABC TARIC library as CSV and import it here. Set TARIC_REFERENCE_URL in platform secrets to have the monthly cron refresh it on its own.'
@@ -172,7 +172,7 @@ export const TaricReferencePanel: React.FC = () => {
           {lastResult && (
             <div className="rounded-md border border-border/60 bg-muted/20 p-2.5 text-xs space-y-1">
               <p className="flex items-center gap-2 font-medium">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                <CheckCircle2 className="h-3.5 w-3.5 text-foreground" />
                 {lastResult.rows_upserted} codes written
                 {lastResult.rows_skipped > 0 && (
                   <span className="font-normal text-muted-foreground">
@@ -182,7 +182,7 @@ export const TaricReferencePanel: React.FC = () => {
               </p>
               {/* Which header mapped to which field — the one thing that silently goes wrong on
                   a file layout nobody has seen before. */}
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Columns read: {Object.entries(lastResult.columns ?? {})
                   .map(([field, header]) => `${field} ← "${header}"`).join(' · ')}
               </p>

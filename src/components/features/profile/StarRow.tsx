@@ -13,8 +13,8 @@ export const StarRow: React.FC<{ rating: number; size?: 'sm' | 'lg' }> = ({ rati
           // A pair, not one shade: amber-400 is chosen for plum-black and washes out on the light
           // themes' cream. Written out in full so Tailwind's source scanner emits both.
           className={`${px} ${i <= Math.round(rating)
-            ? 'text-primary fill-primary'
-            : 'text-muted-foreground/30 fill-muted-foreground/10'}`}
+ ? 'text-primary fill-primary'
+ : 'text-muted-foreground/30 fill-muted-foreground/10'}`}
         />
       ))}
     </span>

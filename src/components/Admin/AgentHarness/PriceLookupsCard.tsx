@@ -140,7 +140,7 @@ export const PriceLookupsCard: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Recent Lookups</h4>
+              <h4 className="text-xs font-semibold  text-muted-foreground">Recent Lookups</h4>
               <div className="divide-y">
                 {rows.slice(0, 15).map((r) => {
                   const args = r.tool_args || {};
@@ -157,7 +157,7 @@ export const PriceLookupsCard: React.FC = () => {
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         {r.zero_result ? (
-                          <span className="inline-flex items-center text-xs text-amber-600 dark:text-amber-400">
+                          <span className="inline-flex items-center text-xs text-[hsl(var(--accent-text))]">
                             <XCircle className="h-3 w-3 mr-1" />
                             no match
                           </span>
@@ -167,7 +167,7 @@ export const PriceLookupsCard: React.FC = () => {
                           </Badge>
                         )}
                         {isCommitted && (
-                          <span className="inline-flex items-center text-xs text-emerald-600 dark:text-emerald-400">
+                          <span className="inline-flex items-center text-xs text-foreground">
                             <TrendingUp className="h-3 w-3 mr-1" />
                             used
                           </span>
@@ -196,7 +196,7 @@ const Stat: React.FC<{ label: string; value: string | number; hint?: string; ton
 }) => (
   <div className="rounded-lg border p-3">
     <div className="text-xs text-muted-foreground">{label}</div>
-    <div className={`text-xl font-semibold ${tone === 'warning' ? 'text-amber-400' : 'text-foreground'}`}>
+    <div className={`text-xl font-semibold ${tone === 'warning' ? 'text-[hsl(var(--accent-text))]' : 'text-foreground'}`}>
       {value}
     </div>
     {hint && <div className="text-xs text-muted-foreground mt-0.5">{hint}</div>}

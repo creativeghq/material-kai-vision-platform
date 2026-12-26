@@ -64,7 +64,7 @@ export function LivePreviewPanel({ sheetId, data, enabled, hasMinContent }: Live
         ) : (
           <div className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground p-4 text-center">
             {error
-              ? <span className="text-red-400">{error}</span>
+              ? <span className="text-[hsl(var(--text-failed))]">{error}</span>
               : !hasMinContent
                 ? 'The preview will appear here once you start adding annotations.'
                 : 'Generating first preview…'}

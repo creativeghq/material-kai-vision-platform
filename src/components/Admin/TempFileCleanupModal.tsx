@@ -93,7 +93,7 @@ export function TempFileCleanupModal({ open, onOpenChange }: TempFileCleanupModa
       <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Trash2 className="h-5 w-5 text-orange-600" />
+            <Trash2 className="h-5 w-5 text-[hsl(var(--accent-text))]" />
             System Temp File Cleanup
           </DialogTitle>
           <DialogDescription>
@@ -114,52 +114,52 @@ export function TempFileCleanupModal({ open, onOpenChange }: TempFileCleanupModa
               max="720"
               value={maxAgeHours}
               onChange={(e) => setMaxAgeHours(parseInt(e.target.value) || 24)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500"
+              className="w-full px-3 py-2 border border-hairline rounded-md focus:outline-none focus:ring-2 focus:ring-ring"
             />
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               Default: 24 hours. Recommended: 24-168 hours (1-7 days)
             </p>
           </div>
 
           {/* Preview Stats */}
           {showPreview && previewStats && (
-            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-3">
-              <h3 className="text-sm font-semibold text-gray-900 flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-green-600" />
+            <div className="bg-surface-sunken border border-hairline rounded-lg p-4 space-y-3">
+              <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-foreground" />
                 Cleanup Statistics
               </h3>
 
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div>
-                  <span className="text-gray-600">PDF Files:</span>
+                  <span className="text-muted-foreground">PDF Files:</span>
                   <span className="ml-2 font-medium">{previewStats.pdf_files_deleted} files ({previewStats.pdf_files_size_mb.toFixed(2)} MB)</span>
                 </div>
                 <div>
-                  <span className="text-gray-600">PDF Processor Folders:</span>
+                  <span className="text-muted-foreground">PDF Processor Folders:</span>
                   <span className="ml-2 font-medium">{previewStats.pdf_processor_folders_deleted} folders ({previewStats.pdf_processor_size_mb.toFixed(2)} MB)</span>
                 </div>
                 <div>
-                  <span className="text-gray-600">Output Files:</span>
+                  <span className="text-muted-foreground">Output Files:</span>
                   <span className="ml-2 font-medium">{previewStats.output_files_deleted} files ({previewStats.output_size_mb.toFixed(2)} MB)</span>
                 </div>
                 <div>
-                  <span className="text-gray-600">__pycache__ Folders:</span>
+                  <span className="text-muted-foreground">__pycache__ Folders:</span>
                   <span className="ml-2 font-medium">{previewStats.pycache_folders_deleted} folders ({previewStats.pycache_size_mb.toFixed(2)} MB)</span>
                 </div>
                 <div>
-                  <span className="text-gray-600">Temp Processing Files:</span>
+                  <span className="text-muted-foreground">Temp Processing Files:</span>
                   <span className="ml-2 font-medium">{previewStats.temp_processing_files_deleted} items ({previewStats.temp_processing_size_mb.toFixed(2)} MB)</span>
                 </div>
-                <div className="col-span-2 pt-2 border-t border-gray-300">
-                  <span className="text-gray-900 font-semibold">Total Space Freed:</span>
-                  <span className="ml-2 font-bold text-green-600">{previewStats.total_size_freed_mb.toFixed(2)} MB</span>
+                <div className="col-span-2 pt-2 border-t border-hairline">
+                  <span className="text-foreground font-semibold">Total Space Freed:</span>
+                  <span className="ml-2 font-bold text-foreground">{previewStats.total_size_freed_mb.toFixed(2)} MB</span>
                 </div>
               </div>
 
               {previewStats.errors && previewStats.errors.length > 0 && (
-                <div className="mt-3 p-2 bg-red-50 border border-red-200 rounded">
-                  <p className="text-xs font-semibold text-red-800 mb-1">Errors:</p>
-                  <ul className="text-xs text-red-700 list-disc list-inside">
+                <div className="mt-3 p-2 bg-destructive/10 border border-destructive/40 rounded">
+                  <p className="text-xs font-semibold text-[hsl(var(--text-failed))] mb-1">Errors:</p>
+                  <ul className="text-xs text-[hsl(var(--text-failed))] list-disc list-inside">
                     {previewStats.errors.map((error, idx) => (
                       <li key={idx}>{error}</li>
                     ))}
@@ -170,10 +170,10 @@ export function TempFileCleanupModal({ open, onOpenChange }: TempFileCleanupModa
           )}
 
           {/* Warning */}
-          <div className="bg-orange-50 border border-orange-200 rounded-md p-3">
+          <div className="bg-[hsl(var(--accent-soft))] border border-hairline rounded-md p-3">
             <div className="flex items-start gap-2">
-              <AlertCircle className="h-5 w-5 text-orange-600 flex-shrink-0 mt-0.5" />
-              <div className="text-sm text-orange-800">
+              <AlertCircle className="h-5 w-5 text-[hsl(var(--accent-text))] flex-shrink-0 mt-0.5" />
+              <div className="text-sm text-[hsl(var(--accent-text))]">
                 <p className="font-semibold mb-1">⚠️ Warning</p>
                 <p className="text-xs">
                   This will permanently delete temporary files older than {maxAgeHours} hours.
@@ -208,7 +208,6 @@ export function TempFileCleanupModal({ open, onOpenChange }: TempFileCleanupModa
             </Button>
             <Button
               onClick={handleCleanup}
-              className="bg-orange-600 hover:bg-orange-700"
               disabled={isLoading}
             >
               {isLoading ? (

@@ -910,7 +910,7 @@ const LineCard: React.FC<{
               <SelectItem value="__create">➕ New stock item</SelectItem>
               {rankedItems.length > 0 && (
                 <>
-                  <div className="px-2 py-1 text-xs uppercase tracking-wide text-muted-foreground">Likely match</div>
+                  <div className="px-2 py-1 text-xs text-muted-foreground">Likely Match</div>
                   {rankedItems.map((it) => (
                     <SelectItem key={it.id} value={it.id}>{it.name}{it.sku ? ` (${it.sku})` : ''}</SelectItem>
                   ))}
@@ -918,7 +918,7 @@ const LineCard: React.FC<{
               )}
               {otherItems.length > 0 && (
                 <>
-                  <div className="px-2 py-1 text-xs uppercase tracking-wide text-muted-foreground">All stock</div>
+                  <div className="px-2 py-1 text-xs text-muted-foreground">All Stock</div>
                   {otherItems.map((it) => (
                     <SelectItem key={it.id} value={it.id}>{it.name}{it.sku ? ` (${it.sku})` : ''}</SelectItem>
                   ))}
@@ -1095,7 +1095,7 @@ const LineCard: React.FC<{
 
           {/* Codes and reference fields most items never need. */}
           <details className="group rounded-md border border-hairline px-3 py-2">
-            <summary className="cursor-pointer list-none text-xs font-medium uppercase tracking-wider text-muted-foreground hover:text-foreground">
+            <summary className="cursor-pointer list-none text-xs font-mediumr text-muted-foreground hover:text-foreground">
               <span className="group-open:hidden">▸ More details — barcode, customs codes, warranty, link, notes</span>
               <span className="hidden group-open:inline">▾ More details</span>
             </summary>
@@ -1201,7 +1201,7 @@ const Field: React.FC<{ label: React.ReactNode; children: React.ReactNode; class
 /** A titled block of fields — the ERP form's sections, in the same order. */
 const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <div className="space-y-2">
-    <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{title}</p>
+    <p className="text-xs font-mediumr text-muted-foreground">{title}</p>
     {children}
   </div>
 );

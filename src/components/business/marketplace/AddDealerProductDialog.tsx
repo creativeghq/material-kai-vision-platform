@@ -194,7 +194,7 @@ export const AddDealerProductDialog: React.FC<{
             <FormField label="Name" htmlFor="dp-name" className="sm:col-span-2">
               <Input id="dp-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Calacatta Lux" />
               {dupes.length > 0 && (
-                <div className="mt-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 space-y-2">
+                <div className="mt-2 rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))] p-2 space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-xs font-medium">
                       {dupes[0].hasCatalogAccess

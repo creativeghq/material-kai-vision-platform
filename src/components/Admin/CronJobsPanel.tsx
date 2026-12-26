@@ -255,7 +255,7 @@ export const CronJobsPanel: React.FC = () => {
   const inactive = jobs.filter((j) => !j.active).length;
 
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader>
         <div className="flex items-start justify-between gap-4">
           <div>

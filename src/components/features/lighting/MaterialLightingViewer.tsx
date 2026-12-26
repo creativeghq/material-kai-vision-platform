@@ -343,7 +343,7 @@ export default function MaterialLightingViewer({
   return (
     <div className="flex h-full w-full gap-4">
       {/* 3D Canvas */}
-      <div className="relative flex-1 overflow-hidden rounded-xl border border-border/50 bg-black/5">
+      <div className="relative flex-1 overflow-hidden rounded-[var(--radius-panel)] border border-hairline bg-black/5">
         {productName && (
           <div className="absolute left-3 top-3 z-10">
             <Badge variant="secondary">{productName}</Badge>
@@ -561,9 +561,9 @@ export default function MaterialLightingViewer({
         {/* Current lighting info */}
         <div className="mt-auto rounded-lg bg-foreground/5 p-3">
           <p className="text-xs font-medium text-foreground/70">{currentPreset.name}</p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">{currentPreset.description}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{currentPreset.description}</p>
           {currentPreset.sunEnabled && (
-            <p className="mt-1 text-[11px] tabular-nums text-muted-foreground">
+            <p className="mt-1 text-xs tabular-nums text-muted-foreground">
               Sun intensity: {(sunPosition.intensity * currentPreset.sunIntensity).toFixed(1)} |{' '}
               {Math.round(sunPosition.colorTemp)}K
             </p>

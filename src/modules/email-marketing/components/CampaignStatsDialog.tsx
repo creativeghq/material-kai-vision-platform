@@ -7,6 +7,7 @@
 import React, { useEffect, useState } from 'react';
 import { RefreshCw, Loader2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
+import { HubFigures } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { marketingService, type CampaignStats } from '../services/marketingService';
@@ -73,14 +74,7 @@ export const CampaignStatsDialog: React.FC<Props> = ({ campaignId, campaignName,
         {loading || !stats ? (
           <div className="py-8 text-center text-muted-foreground">Loading…</div>
         ) : (
-          <div className="grid grid-cols-3 gap-3">
-            {CELLS.map((c) => (
-              <div key={c.key} className="rounded-lg border p-3 text-center">
-                <div className="text-2xl font-bold">{stats[c.key]}</div>
-                <div className="text-xs text-muted-foreground">{c.label}</div>
-              </div>
-            ))}
-          </div>
+          <HubFigures figures={CELLS.map((c) => ({ label: c.label, value: stats[c.key] }))} />
         )}
 
         <div className="flex items-center justify-between pt-2">

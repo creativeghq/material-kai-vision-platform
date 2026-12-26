@@ -90,8 +90,8 @@ export function SupplierClaimsPanel() {
                     {' · '}{formatDate(c.created_at)}
                   </div>
                 </div>
-                <div className="flex flex-col items-end gap-1 shrink-0 text-[10px]">
-                  <span className={c.risk_flag === 'low' ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}>
+                <div className="flex flex-col items-end gap-1 shrink-0 text-xs">
+                  <span className={c.risk_flag === 'low' ? 'text-foreground' : 'text-[hsl(var(--accent-text))]'}>
                     {c.risk_flag === 'low' ? 'Their own registered VAT matches' : 'VAT does not match their own — verify'}
                   </span>
                   {c.supplier_vat_validated && <span className="text-muted-foreground">VAT validated</span>}
@@ -109,7 +109,7 @@ export function SupplierClaimsPanel() {
               </div>
 
               {c.already_claimed_by && (
-                <div className="flex items-center gap-2 text-xs text-amber-600 dark:text-amber-400">
+                <div className="flex items-center gap-2 text-xs text-[hsl(var(--accent-text))]">
                   <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                   Already claimed by {c.already_claimed_by} — approving will fail.
                 </div>

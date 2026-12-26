@@ -81,7 +81,7 @@ const OutboundVariableWarning: React.FC<{ text: string | undefined }> = ({ text 
     <div className="rounded-sm border border-hairline bg-surface-sunken px-2 py-1.5 text-[10px] leading-tight">
       {risky.map((r) => (
         <div key={r.key} className="flex items-start gap-1.5">
-          <ShieldAlert className="h-3 w-3 shrink-0 text-amber-800 dark:text-amber-300" aria-hidden />
+          <ShieldAlert className="h-3 w-3 shrink-0 text-[hsl(var(--accent-text))]" aria-hidden />
           <span className="text-muted-foreground">
             <code className="font-mono text-foreground">{r.key}</code> — {SENSITIVITY_PRESENTATION[r.sensitivity].note}
           </span>
@@ -437,7 +437,7 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
               run log — the point at which nobody is watching. It is a hint, never the gate.
             */}
             {httpUrlHint(cfg.url) && (
-              <p className="text-[11px] text-amber-600 dark:text-amber-400">{httpUrlHint(cfg.url)}</p>
+              <p className="text-[11px] text-[hsl(var(--accent-text))]">{httpUrlHint(cfg.url)}</p>
             )}
             <p className="text-[11px] text-muted-foreground">
               Must be a public <code>https://</code> address. Internal and private addresses are

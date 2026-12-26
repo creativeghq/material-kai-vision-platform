@@ -3,7 +3,7 @@ import { useParams, useNavigate, useLocation, useSearchParams } from 'react-rout
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { ModuleTabGate } from '@/components/core/ModuleTabGate';
 import { CompanySignalsPanel } from '@/components/signals/CompanySignalsPanel';
-import { ArrowLeft, Building2, MapPin, Globe, Save, Users, Trash2, Plus, Receipt, Percent, Package, Tag, Tags, Send, ShieldCheck, Loader2, Wallet, MessageSquare, Phone, ChevronDown, Clock, TrendingUp, RefreshCw, FolderKanban, Layers , Wrench, Kanban, PackageOpen, Radar, ListPlus, Merge, Gift, Landmark } from 'lucide-react';
+import { Mail, ArrowLeft, Building2, MapPin, Globe, Save, Users, Trash2, Plus, Receipt, Percent, Package, Tag, Tags, Send, ShieldCheck, Loader2, Wallet, MessageSquare, Phone, ChevronDown, Clock, TrendingUp, RefreshCw, FolderKanban, Layers , Wrench, Kanban, PackageOpen, Radar, ListPlus, Merge, Gift, Landmark } from 'lucide-react';
 import { MergeRecordsDialog } from '@/components/business/crm/MergeRecordsDialog';
 import { crmMergeService } from '@/services/crmMergeService';
 import { CUSTOM_FIELDS_TAB, CustomFieldTabContents, CustomFieldsPanel, useCreateFormCustomFields, useCustomFieldTabs } from '@/components/business/custom-fields/CustomFieldsPanel';
@@ -54,6 +54,8 @@ import { CreateQuoteModal } from '@/modules/quotes/components/CreateQuoteModal';
 import { quoteUrl } from '@/modules/quotes/routes';
 import { crmActivitiesService } from '@/services/crmActivitiesService';
 import { CategoryAssignmentPicker } from '@/components/business/catalogs/CategoryAssignmentPicker';
+import { websiteHref } from '@/utils/emailSignature';
+import { CrmRecordPage } from '../components/CrmRecordPage';
 import { RecordBody } from '../components/RecordBody';
 import { ContactSearchDropdown } from '@/components/business/crm/ContactSearchDropdown';
 import { SupplierProductsTab } from '@/components/business/crm/SupplierProductsTab';
@@ -96,7 +98,7 @@ import { InlineText, InlineSelect } from '@/components/business/crm/inline/Inlin
 import { formatDate } from '@/utils/datetime';
 import { formatAddressOneLine } from '@/utils/address';
 import {
-  HubCellEmpty, HubCellLink, HubEmptyState, HubRecordPage, HubSectionTabs, HubSortButton, HubSubViews, HubToolbar, useHubTable, type HubSectionGroup, type HubTableField,
+  HubCellEmpty, HubCellLink, HubEmptyState, HubSectionTabs, HubSortButton, HubSubViews, HubToolbar, useHubTable, type HubSectionGroup, type HubTableField,
 } from '@/components/core/hub';
 
 interface AttachedContactRow {
@@ -760,7 +762,6 @@ export const CompanyDetailPage: React.FC = () => {
         <GlobalAdminHeader icon={Building2}
           title="Company Not Found"
           description="The requested company could not be found"
-          badge="CRM"
 />
         <div className="p-6">
           <Button variant="ghost" onClick={() => navigate('/crm')}>
@@ -792,10 +793,8 @@ export const CompanyDetailPage: React.FC = () => {
   ];
 
   const role = [company.is_customer && 'Customer', company.is_supplier && 'Supplier'].filter(Boolean).join(' and ');
-  const caption = [role, company.industry, company.city].filter(Boolean).join(', ');
   const subtitle = [
     showTradeName ? `Trading as ${tradeName}.` : null,
-    caption ? `${caption}.` : null,
     showCommercial ? tradeSentence(trade) : null,
   ].filter(Boolean).join(' ');
 
@@ -831,10 +830,29 @@ export const CompanyDetailPage: React.FC = () => {
   };
 
   return (
-    <HubRecordPage
+    <CrmRecordPage
       icon={Building2}
       title={company.name || (isNew ? 'New Company' : 'Untitled Company')}
       subtitle={subtitle || undefined}
+      isNew={isNew}
+      logoPath={company.logo_path}
+      materialUrl={trade?.biggest?.imageUrl}
+      badges={role ? <Badge variant="neutral">{role}</Badge> : undefined}
+      facts={[
+        { icon: MapPin, text: [company.city, company.country].filter(Boolean).join(', ') },
+        { icon: Package, text: company.industry },
+        { icon: Mail, text: company.email, href: company.email && emailRep ? inboxComposeEmailUrl({ to: emailRep.contact_email, contactId: emailRep.contact_id }) : undefined },
+        { icon: Phone, text: company.phone, href: company.phone ? `tel:${company.phone}` : undefined },
+        { icon: Globe, text: company.website, href: company.website ? websiteHref(company.website) : undefined },
+      ]}
+      figures={[
+        { label: 'People', value: contactCount, onClick: () => setMainTab('contacts') },
+        ...(showCommercial && trade ? [
+          { label: 'Orders in Progress', value: trade.openOrders ?? '—', note: trade.openOrders === null ? 'The orders could not be read' : undefined, onClick: () => setMainTab('account') },
+          ...(trade.payments?.length ? [{ label: 'Invoices Paid on Time', value: `${trade.payments.filter((p) => p.onTime).length} of ${trade.payments.length}` }] : []),
+        ] : []),
+        { label: 'In CRM Since', value: formatDate(company.created_at) },
+      ]}
       breadcrumbs={[{ label: 'CRM', to: '/crm' }, { label: 'Companies', to: '/crm?tab=companies' }, { label: isNew ? 'New Company' : company.name || 'Company' }]}
       actions={isNew ? (
             <>
@@ -877,7 +895,6 @@ export const CompanyDetailPage: React.FC = () => {
           )}
         </>
       )}
-      left={null}
       overlays={
         <>
       {!isNew && (
@@ -1034,18 +1051,14 @@ export const CompanyDetailPage: React.FC = () => {
       }
     >
       <div className="space-y-7">
+      {!isNew && company.id && showCommercial && (
+        <CustomerHealthStrip key={company.id} companyId={company.id} onOpenAccount={() => setMainTab('account')} />
+      )}
       {showCommercial && trade?.biggest && <CompanyOrderSlab order={trade.biggest} />}
             <Tabs value={mainTab} onValueChange={setMainTab} className="space-y-6">
               <HubSectionTabs aria-label="Company sections" groups={sections} onSelect={openSection}
                 activeId={mainTab === 'details' ? `details:${detailsTab}` : mainTab} />
-              <RecordBody aside={isNew || !showCommercial ? undefined : (
-                <>
-          {company.id && showCommercial && (
-            <CustomerHealthStrip key={company.id} companyId={company.id} onOpenAccount={() => setMainTab('account')} />
-          )}
-          {showCommercial && trade?.payments && <PaidOnTimeCard payments={trade.payments} />}
-                </>
-              )}>
+              <RecordBody aside={!isNew && showCommercial && trade?.payments?.length ? <PaidOnTimeCard payments={trade.payments} /> : undefined}>
 
               <TabsContent value="details">
                 <Tabs value={detailsTab} onValueChange={setDetailsTab}>
@@ -1706,7 +1719,7 @@ export const CompanyDetailPage: React.FC = () => {
               </RecordBody>
             </Tabs>
       </div>
-    </HubRecordPage>
+    </CrmRecordPage>
   );
 };
 

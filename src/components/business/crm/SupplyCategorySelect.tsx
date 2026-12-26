@@ -170,7 +170,7 @@ export const SupplyCategorySelect: React.FC<Props> = ({ target, readOnly, classN
                 className={cn(
                   'px-3 py-1.5 text-xs flex items-center gap-1.5 rounded-sm border transition disabled:opacity-60',
                   active
-                    ? 'bg-primary text-primary-foreground border-primary'
+                    ? 'border-[hsl(var(--accent-text))] bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]'
                     : 'border-border hover:border-primary/50',
                   !active && stocked && 'border-amber-800 dark:border-amber-300',
                 )}
@@ -192,7 +192,7 @@ export const SupplyCategorySelect: React.FC<Props> = ({ target, readOnly, classN
       {renderGroup('Other', groups.other, 'no product category answers to these')}
 
       {untagged.length > 0 && (
-        <p className="text-xs text-amber-800 dark:text-amber-300">
+        <p className="text-xs text-[hsl(var(--accent-text))]">
           Has products filed under {untagged.map((o) => o.name).join(', ')} but is not tagged with
           {untagged.length === 1 ? ' it' : ' them'}.
         </p>

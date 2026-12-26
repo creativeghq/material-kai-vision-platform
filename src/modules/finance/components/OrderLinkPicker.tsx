@@ -442,7 +442,7 @@ function tripDates(start: string | null, end: string | null): string {
 
 
 const GroupHeading: React.FC<{ icon: React.ReactNode; text: string }> = ({ icon, text }) => (
-  <div className="flex items-center gap-1.5 border-b border-hairline bg-muted/50 px-3 py-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+  <div className="flex items-center gap-1.5 border-b border-hairline bg-muted/50 px-3 py-1 text-xs font-medium text-muted-foreground">
     {icon}{text}
   </div>
 );

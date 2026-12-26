@@ -419,7 +419,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                         <FormField
                           label="Price Document Type"
                           htmlFor="price_doc_type"
-                          hint={<>Guides the agent: <span className="font-medium">price_list</span> for retail catalogs, <span className="font-medium">discount_rule</span> for blanket rules, <span className="font-medium">contract_terms</span> for negotiated terms, <span className="font-medium">promotion</span> for time-limited offers, <span className="font-medium">supplier_cost_list</span> for procurement costs (materialized to <code className="text-[10px]">products.cost</code>).</>}
+                          hint={<>Guides the agent: <span className="font-medium">price_list</span> for retail catalogs, <span className="font-medium">discount_rule</span> for blanket rules, <span className="font-medium">contract_terms</span> for negotiated terms, <span className="font-medium">promotion</span> for time-limited offers, <span className="font-medium">supplier_cost_list</span> for procurement costs (materialized to <code className="text-xs">products.cost</code>).</>}
                         >
                           <Select
                             value={document.price_doc_type ?? undefined}
@@ -536,8 +536,8 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                   const cat = categories.find((c) => c.id === document.category_id);
                   if (!cat || cat.access_level === 'public') return null;
                   return (
-                    <div className="rounded-md border border-amber-500/40 bg-amber-500/5 p-2.5">
-                      <p className="text-xs text-amber-600 leading-snug">
+                    <div className="rounded-md border border-hairline bg-[hsl(var(--accent-soft))] p-2.5">
+                      <p className="text-xs text-[hsl(var(--accent-text))] leading-snug">
                         <span className="font-medium">Not actually public.</span>{' '}
                         The category <span className="font-medium">{cat.name}</span> is set to{' '}
                         <span className="font-mono">{cat.access_level}</span>, and a document is only
@@ -564,10 +564,10 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                       View on public Knowledge Base
                     </a>
                     {document.slug && (
-                      <p className="text-[10px] text-muted-foreground font-mono break-all">/knowledge-base/{document.slug}</p>
+                      <p className="text-xs text-muted-foreground font-mono break-all">/knowledge-base/{document.slug}</p>
                     )}
                     {document.status !== 'published' && (
-                      <p className="text-xs text-amber-500 leading-snug">
+                      <p className="text-xs text-[hsl(var(--accent-text))] leading-snug">
                         Set Status to <span className="font-medium">Published</span> for this link to be live and detectable externally.
                       </p>
                     )}
@@ -634,7 +634,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                         key={a.id}
                         type="button"
                         size="sm"
-                        variant={selected ? 'default' : 'outline'}
+                        variant="outline" aria-pressed={selected} className={selected ? 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : undefined}
                         onClick={() => {
                           const cur = document.allowed_agents ?? [];
                           const next = selected ? cur.filter((x) => x !== a.id) : [...cur, a.id];
@@ -971,7 +971,7 @@ const ApplySupplierCostListButton: React.FC<ApplySupplierCostListButtonProps> = 
   return (
     <div className="mt-2 space-y-2 rounded-md border border-border/60 bg-muted/30 p-3">
       <div className="text-xs font-medium">Materialize cost list onto products</div>
-      <p className="text-[11px] text-muted-foreground leading-snug">
+      <p className="text-xs text-muted-foreground leading-snug">
         Parses this doc as a markdown table with columns <code>SKU</code>, <code>Cost</code>, optional <code>Currency</code>. Each row updates the matching product's <code>cost</code>.
       </p>
       <div className="flex gap-2">
@@ -994,7 +994,7 @@ const ApplySupplierCostListButton: React.FC<ApplySupplierCostListButtonProps> = 
         </Button>
       </div>
       {lastResult && (
-        <div className="rounded bg-background/50 p-2 text-[11px] space-y-1">
+        <div className="rounded bg-background/50 p-2 text-xs space-y-1">
           <div>
             {lastResult.dryRun ? 'Preview' : 'Applied'}: parsed {lastResult.parsed}, matched {lastResult.matched}, updated {lastResult.updated}, unmatched {lastResult.unmatched}.
           </div>

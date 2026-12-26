@@ -98,7 +98,7 @@ export const KitchenRunEditor: React.FC<{
                   const value = current[i]?.options?.[opt.key] ?? opt.fallback;
                   return (
                     <Select value={value ?? ''} onValueChange={(v) => apply(current.map((c, k) => (k === i ? { ...c, options: { ...(c.options ?? {}), [opt.key]: v } } : c)))}>
-                      <SelectTrigger className={`h-7 w-full basis-full text-xs ${value ? '' : 'text-amber-800 dark:text-amber-300'}`} aria-label={opt.label}><SelectValue placeholder={`${opt.label}: not decided`} /></SelectTrigger>
+                      <SelectTrigger className={`h-7 w-full basis-full text-xs ${value ? '' : 'text-[hsl(var(--accent-text))]'}`} aria-label={opt.label}><SelectValue placeholder={`${opt.label}: not decided`} /></SelectTrigger>
                       <SelectContent>
                         {opt.choices.map((c) => <SelectItem key={c.value} value={c.value} className="text-xs">{opt.label}: {c.label}</SelectItem>)}
                       </SelectContent>
@@ -138,7 +138,7 @@ export const KitchenRunEditor: React.FC<{
         </div>
       )}
       {refused.length > 0 && (
-        <ul className="space-y-0.5 text-[11px] text-amber-800 dark:text-amber-300">
+        <ul className="space-y-0.5 text-[11px] text-[hsl(var(--accent-text))]">
           {refused.map((r, i) => <li key={i}>Not built: {r.reason}</li>)}
         </ul>
       )}

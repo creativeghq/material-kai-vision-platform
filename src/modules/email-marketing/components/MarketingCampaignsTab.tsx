@@ -7,6 +7,7 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Plus, Send, Calendar, Users, Play, Pause, Ban, Trash2, AlertTriangle, BarChart3 } from 'lucide-react';
+import { HubEmptyState } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { format } from 'date-fns';
@@ -71,17 +72,17 @@ export const MarketingCampaignsTab: React.FC<{ workspaceId: string; byokReady: b
       {loading ? (
         <div className="dashboard-card py-8 text-center text-muted-foreground">Loading campaigns…</div>
       ) : campaigns.length === 0 ? (
-        <div className="dashboard-card py-12 text-center">
-          <Send className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-          <h3 className="text-lg font-semibold mb-2">No campaigns yet</h3>
-          <p className="text-sm text-muted-foreground mb-4">Create your first email campaign to reach your audience.</p>
-          <Button onClick={() => setShowCreate(true)}><Plus className="h-4 w-4 mr-2" /> Create campaign</Button>
-        </div>
+        <HubEmptyState
+          icon={Send}
+          title="No campaigns yet"
+          description="Create your first email campaign to reach your audience."
+          action={<Button onClick={() => setShowCreate(true)}><Plus className="h-4 w-4" /> Create campaign</Button>}
+        />
       ) : (
-        <div className="dashboard-card">
-          <div className="overflow-x-auto">
+        <div className="dashboard-card overflow-hidden !p-0">
+          <div className="table-scroll">
           <table className="w-full">
-            <thead className="border-b border-border/50">
+            <thead className="bg-table-head">
               <tr>
                 <th className="text-left py-3 px-4 font-medium">Campaign</th>
                 <th className="text-left py-3 px-4 font-medium">Status</th>
@@ -100,7 +101,7 @@ export const MarketingCampaignsTab: React.FC<{ workspaceId: string; byokReady: b
                       <div className="font-medium">{c.name}</div>
                       {c.subject_line && <div className="text-xs text-muted-foreground">{c.subject_line}</div>}
                       {blocked && (
-                        <div className="text-xs text-amber-500 flex items-center gap-1 mt-1">
+                        <div className="text-xs text-[hsl(var(--accent-text))] flex items-center gap-1 mt-1">
                           <AlertTriangle className="h-3 w-3" /> {c.metadata?.blocked_message || 'Blocked — check setup.'}
                         </div>
                       )}

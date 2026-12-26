@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlarmClock, ArrowRightCircle, FileText, ListChecks, Kanban, List, Plus, Trash2, UserPlus } from 'lucide-react';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { CrmNameTile } from './CrmRecordPage';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Badge } from '@/components/core/ui/badge';
@@ -273,16 +273,8 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
   };
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
-        <div className="space-y-1.5">
-          <CardTitle>Leads</CardTitle>
-          <CardDescription>Enquiries that are not contacts yet. Convert one when it proceeds.</CardDescription>
-        </div>
-        <Button size="sm" onClick={openNew} disabled={!workspaceId}><Plus className="h-4 w-4 mr-1" />New lead</Button>
-      </CardHeader>
-      <CardContent className="space-y-3 pb-0">
-        <div className="flex flex-wrap items-center gap-2 -mx-[var(--panel-pad)] border-y border-hairline bg-surface-sunken px-[var(--panel-pad)] py-2.5">
+    <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search leads…" className="max-w-xs" />
           {view === 'list' && (
             <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as StatusFilter)}>
@@ -320,6 +312,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
             {view === 'list' && leadCf.picker}
             <Button size="sm" variant={view === 'list' ? 'secondary' : 'ghost'} onClick={() => setView('list')}><List className="h-4 w-4 mr-1" />List</Button>
             <Button size="sm" variant={view === 'board' ? 'secondary' : 'ghost'} onClick={() => setView('board')}><Kanban className="h-4 w-4 mr-1" />Board</Button>
+            <Button size="sm" onClick={openNew} disabled={!workspaceId}><Plus className="h-4 w-4" />New lead</Button>
           </div>
         </div>
 
@@ -352,7 +345,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
               onApply={applyBulk} onDelete={deleteBulk} onClear={() => setSelected(new Set())}
             />
           )}
-          <div className="!mt-0 -mx-[var(--panel-pad)] overflow-hidden rounded-b-[var(--radius-panel)]">
+          <div className="table-frame overflow-hidden rounded-[var(--radius-panel)] border border-hairline bg-card">
           <Table>
             <TableHeader>
               <TableRow>
@@ -384,8 +377,13 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
                       <Checkbox checked={selected.has(l.id)} onCheckedChange={() => toggleOne(l.id)} aria-label={`Select ${l.name}`} />
                     </TableCell>
                     <TableCell>
-                      <div className="font-medium">{l.name}</div>
-                      <div className="text-xs text-muted-foreground">{[l.email, l.phone].filter(Boolean).join(' · ') || '—'}</div>
+                      <div className="flex items-center gap-3">
+                        <CrmNameTile name={l.name} />
+                        <div className="min-w-0">
+                          <div className="font-medium">{l.name}</div>
+                          <div className="text-sm text-muted-foreground">{[l.email, l.phone].filter(Boolean).join(' · ') || '—'}</div>
+                        </div>
+                      </div>
                     </TableCell>
                     <TableCell className="max-w-[280px] truncate" title={l.request ?? undefined}>{l.title ?? <HubCellEmpty />}</TableCell>
                     <TableCell>{LEAD_SOURCE_LABEL[l.source]}</TableCell>
@@ -433,7 +431,6 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
           </div>
           </>
         )}
-      </CardContent>
 
       <Dialog open={creating} onOpenChange={(o) => { if (!o) setCreating(false); }}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -458,6 +455,6 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
           onConfirm={(reason) => { const l = losing; setLosing(null); void move(l, 'lost', reason); }}
         />
       )}
-    </Card>
+    </div>
   );
 };

@@ -127,7 +127,7 @@ export const NewOrderDialog: React.FC<{
           {/* Customer */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-xs uppercase tracking-wide text-muted-foreground">Customer</span>
+              <span className="font-semibold text-xs text-muted-foreground">Customer</span>
               {!addingContact && (
                 <button type="button" className="text-xs text-primary hover:underline inline-flex items-center gap-1" onClick={() => { setAddingContact(true); setCustomer(null); }}>
                   <UserPlus className="h-3 w-3" /> Quick add

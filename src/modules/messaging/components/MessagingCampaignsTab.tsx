@@ -17,7 +17,7 @@ import { humanizeLabel } from '@/utils/humanize';
 import { statusTone } from '@/utils/statusTone';
 import { format } from 'date-fns';
 
-const WhatsAppIcon = <MessageCircle className="h-4 w-4 text-green-500" />;
+const WhatsAppIcon = <MessageCircle className="h-4 w-4 text-foreground" />;
 
 export const MessagingCampaignsTab: React.FC = () => {
   const [campaigns, setCampaigns] = useState<MessagingCampaign[]>([]);
@@ -165,10 +165,10 @@ export const MessagingCampaignsTab: React.FC = () => {
           />
         </div>
       ) : (
-        <div className="dashboard-card">
-          <div className="overflow-x-auto">
+        <div className="dashboard-card overflow-hidden !p-0">
+          <div className="table-scroll">
             <table className="w-full">
-              <thead className="sticky top-0 bg-muted/50 border-b border-border/50">
+              <thead className="bg-table-head">
                 <tr>
                   <th className="text-left py-3 px-4 font-medium">Campaign</th>
                   <th className="text-left py-3 px-4 font-medium">Channel</th>

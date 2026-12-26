@@ -97,7 +97,7 @@ export const ChannelOverviewCard: React.FC<{ workspaceId: string; days?: number 
                     {r.margin_note && (
                       <tr>
                         <td colSpan={7} className="px-3 pb-2">
-                          <p className="flex items-start gap-2 text-xs text-amber-800 dark:text-amber-300">
+                          <p className="flex items-start gap-2 text-xs text-[hsl(var(--accent-text))]">
                             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                             <span>{r.margin_note}</span>
                           </p>

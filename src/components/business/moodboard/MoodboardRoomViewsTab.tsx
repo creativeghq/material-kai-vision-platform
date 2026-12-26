@@ -182,7 +182,7 @@ export const MoodboardRoomViewsTab: React.FC<Props> = ({
                     </div>
                   </div>
                   {changed.length > 0 && (
-                    <p className="flex items-start gap-1.5 text-[11px] text-amber-800 dark:text-amber-300">
+                    <p className="flex items-start gap-1.5 text-[11px] text-[hsl(var(--accent-text))]">
                       <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                       {changed.length === 1 ? 'A product here was' : `${changed.length} products here were`} changed after this render. Open it and save again to show {changed.length === 1 ? 'it' : 'them'} as {changed.length === 1 ? 'it is' : 'they are'} now.
                     </p>

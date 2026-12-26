@@ -144,7 +144,7 @@ export const PackagingComponentsPanel: React.FC<Props> = ({ workspaceId, product
           </span>
           <span className="text-muted-foreground">keep {c.retention_years} yrs</span>
           {componentIsIncomplete(c) && (
-            <span className="text-amber-800 dark:text-amber-300">incomplete</span>
+            <span className="text-[hsl(var(--accent-text))]">incomplete</span>
           )}
           <Button size="sm" variant="ghost" className="h-7 px-2" disabled={busy} onClick={() => remove(c.id)}>
             <Trash2 className="h-3 w-3" />

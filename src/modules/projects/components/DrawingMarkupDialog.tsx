@@ -318,7 +318,7 @@ export const DrawingMarkupDialog: React.FC<Props> = ({
                 disabled={busy || loading || !!renderError}
                 onClick={() => { setTool(t.id); setDraft([]); }}
                 className={`flex items-center gap-1 rounded-sm px-2 py-1 text-xs transition-colors ${
-                  tool === t.id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+                  tool === t.id ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 {t.icon} {t.label}
@@ -329,7 +329,7 @@ export const DrawingMarkupDialog: React.FC<Props> = ({
               disabled={busy || loading || !!renderError}
               onClick={() => { setTool('calibrate'); setDraft([]); }}
               className={`flex items-center gap-1 rounded-sm px-2 py-1 text-xs transition-colors ${
-                tool === 'calibrate' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+                tool === 'calibrate' ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <Ruler className="h-3.5 w-3.5" /> Set scale

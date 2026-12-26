@@ -139,8 +139,8 @@ const SignalRow: React.FC<{
   const tone =
     signal.status === 'attention'
       ? (signal.severity === 'critical' || signal.severity === 'high'
-        ? 'text-red-700 dark:text-red-400'
-        : 'text-amber-800 dark:text-amber-400')
+        ? 'text-[hsl(var(--text-failed))]'
+        : 'text-[hsl(var(--accent-text))]')
       : 'text-muted-foreground';
   return (
     <li className="flex items-start gap-2 border-b border-hairline py-2 last:border-b-0">
@@ -549,7 +549,7 @@ export const AssessmentPanel: React.FC<Props> = ({ subject, subjectId, canRun, s
             <div className="table-scroll">
               <table className="w-full text-sm">
                 <thead className="bg-surface-sunken">
-                  <tr className="text-left text-[11px] font-semibold text-muted-foreground">
+                  <tr className="text-left text-xs font-semibold text-muted-foreground">
                     <th className="px-4 py-2">Run</th>
                     <th className="px-4 py-2">Verdict</th>
                     <th className="px-4 py-2 text-right">Score</th>
@@ -565,7 +565,7 @@ export const AssessmentPanel: React.FC<Props> = ({ subject, subjectId, canRun, s
                             history with no explanation attached to it. */}
                         {h.run_status === 'complete' && h.verdict
                           ? <Badge variant={VERDICT_VARIANT[h.verdict]}>{ASSESSMENT_VERDICT_LABELS[h.verdict]}</Badge>
-                          : <span className="text-xs text-red-700 dark:text-red-400">
+                          : <span className="text-xs text-[hsl(var(--text-failed))]">
                             {humanizeLabel(h.run_status)}{h.error_message ? ` — ${h.error_message}` : ''}
                           </span>}
                       </td>

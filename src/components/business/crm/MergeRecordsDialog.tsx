@@ -204,7 +204,7 @@ export const MergeRecordsDialog: React.FC<{
                 </div>
               )}
               {(preview.not_carried?.length ?? 0) > 0 && (
-                <div className="text-xs text-amber-800 dark:text-amber-300">
+                <div className="text-xs text-[hsl(var(--accent-text))]">
                   Commercial terms ({preview.not_carried!.map(mergeFieldLabel).join(', ')}) need an owner or admin and are not carried over.
                 </div>
               )}

@@ -86,15 +86,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const displayName = getProductName(product);
   const stockStatusColor =
     product.stock.status === 'High'
-      ? 'bg-green-100 text-green-800 border-green-300'
+      ? 'bg-muted text-foreground border-hairline'
       : product.stock.status === 'Medium'
-        ? 'bg-yellow-100 text-yellow-800 border-yellow-300'
-        : 'bg-red-100 text-red-800 border-red-300';
+        ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))] border-hairline'
+        : 'bg-destructive/10 text-[hsl(var(--text-failed))] border-destructive/40';
 
   return (
-    <Card ref={cardRef} className="overflow-hidden hover:shadow-xl transition-shadow duration-200 bg-white border border-gray-200">
+    <Card ref={cardRef} className="overflow-hidden hover:shadow-xl transition-shadow duration-200 bg-white border border-hairline">
       {/* Product Image */}
-      <div className="relative h-48 bg-gray-100">
+      <div className="relative h-48 bg-surface-sunken">
         {primaryImage && (
           <img
             src={getOptimizedImageUrl(primaryImage.url, 'preview')}
@@ -113,10 +113,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <div className="mb-3">
           <div className="flex items-start justify-between mb-2">
             <div className="flex-1">
-              <h3 className="font-semibold text-gray-900 text-base line-clamp-1">
+              <h3 className="font-semibold text-foreground text-base line-clamp-1">
                 {displayName}
               </h3>
-              <p className="text-sm text-gray-600 mt-0.5">SKU {product.sku}</p>
+              <p className="text-sm text-muted-foreground mt-0.5">SKU {product.sku}</p>
             </div>
             <Badge
               className="ml-2"
@@ -136,13 +136,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               <Badge
                 key={index}
                 variant="outline"
-                className="text-xs capitalize bg-gray-50 text-gray-700 border-gray-300 hover:bg-gray-100"
+                className="text-xs capitalize bg-surface-sunken text-foreground border-hairline hover:bg-surface-sunken"
               >
                 {tag}
               </Badge>
             ))}
             {product.tags.length > 3 && (
-              <Badge variant="outline" className="text-xs bg-gray-50 text-gray-700 border-gray-300">
+              <Badge variant="outline" className="text-xs bg-surface-sunken text-foreground border-hairline">
                 +{product.tags.length - 3}
               </Badge>
             )}
@@ -164,11 +164,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           // Label off the resolved kind when present; fall back to discount magnitude otherwise.
           const isYourPrice = viewerPrice?.kind === 'your_price' || (viewerPrice?.kind == null && disc > 0);
           return (
-            <div className="mb-3 pb-3 border-b border-gray-200">
-              <p className="text-xs text-gray-600 mb-0.5">
-                {isYourPrice ? 'Your Price' : 'Retail'} <span className="text-gray-400">(excl. VAT)</span>
+            <div className="mb-3 pb-3 border-b border-hairline">
+              <p className="text-xs text-muted-foreground mb-0.5">
+                {isYourPrice ? 'Your Price' : 'Retail'} <span className="text-muted-foreground">(excl. VAT)</span>
               </p>
-              <p className="font-semibold text-gray-900">
+              <p className="font-semibold text-foreground">
                 {sym(cur)}{price.toFixed(2)}
                 {disc > 0 && <span className="text-xs font-normal text-primary ml-1">({disc}% off)</span>}
               </p>
@@ -190,7 +190,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
         {/* Variants */}
         {product.variants && product.variants.length > 0 && (
-          <div className="mb-3 text-xs text-gray-600">
+          <div className="mb-3 text-xs text-muted-foreground">
             <span className="font-medium">Variants ({product.variants.length}):</span>{' '}
             {product.variants.map((v) => v.name).join(', ')}
           </div>
@@ -266,7 +266,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <Button
               onClick={() => onViewDetails(product)}
               variant="outline"
-              className="w-full justify-between hover:bg-gray-50 border-gray-300 text-gray-900"
+              className="w-full justify-between hover:bg-surface-sunken border-hairline text-foreground"
               size="sm"
             >
               <span>View Details</span>

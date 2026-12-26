@@ -332,7 +332,7 @@ export default function TileInstallationPage() {
                 <Card>
                   <CardContent className="space-y-2 p-4">
                     {warnings.map((w) => (
-                      <p key={w.message} className="flex gap-2 text-sm text-amber-800 dark:text-amber-300">
+                      <p key={w.message} className="flex gap-2 text-sm text-[hsl(var(--accent-text))]">
                         <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                         {w.message}
                       </p>

@@ -136,11 +136,11 @@ export const WorkspaceEmailConfigCard: React.FC<{ workspaceId: string; onSaved?:
             form under a "configured" banner. Whether your own Resend is REQUIRED is a separate
             question from what is in effect today, and the second one always deserves an answer. */}
         {platformSender && (platformSender.email || platformSender.name) && (
-          <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 space-y-1">
+          <div className="rounded-md border border-hairline bg-surface-sunken p-3 space-y-1">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-emerald-500" />
+              <ShieldCheck className="h-4 w-4 text-foreground" />
               <span className="text-sm font-medium">Platform default sender is active</span>
-              <Badge className="bg-emerald-500/15 text-emerald-500 border-emerald-500/30">In Use</Badge>
+              <Badge className="bg-surface-sunken text-foreground border-hairline">In Use</Badge>
             </div>
             <p className="text-xs text-muted-foreground">
               Your emails currently go out as{' '}
@@ -201,7 +201,7 @@ export const WorkspaceEmailConfigCard: React.FC<{ workspaceId: string; onSaved?:
           </a>
         </div>
         {provider !== savedProvider && (
-          <p className="text-xs text-amber-800 dark:text-amber-300">
+          <p className="text-xs text-[hsl(var(--accent-text))]">
             Saving switches every send from {EMAIL_PROVIDERS[savedProvider].label} to {info.label}
             {hasKey ? '.' : ` — paste a ${info.label} key first, or this workspace has no sender of its own.`}
           </p>

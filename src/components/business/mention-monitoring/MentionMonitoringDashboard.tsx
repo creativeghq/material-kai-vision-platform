@@ -16,7 +16,6 @@ import { TrackSubjectDialog } from './TrackSubjectDialog';
 import { statusTone } from '@/utils/statusTone';
 import { buildTrackedMentionFilters } from './mentionFilters';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { HubStatGrid, HubStatTile } from '@/components/core/hub/HubStatTile';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 
 const MentionMonitoringDashboard: React.FC = () => {
@@ -109,6 +108,24 @@ const MentionMonitoringDashboard: React.FC = () => {
         icon={Sparkles}
         title="Mention Monitoring"
         subtitle="All tracked subjects across the catalog: news, blogs, RSS, YouTube, and LLM visibility."
+        figures={[
+          {
+            label: 'Active Subjects',
+            value: totalActive,
+            help: 'Tracked brands, products and keywords that are switched on.',
+          },
+          {
+            label: 'Mentions Published (7d)',
+            value: totalMentions7d ?? '—',
+            note: countsError ? `Count unavailable, not zero: ${countsError}` : undefined,
+            help: 'Mentions with a publish date in the last seven days, across every tracked subject.',
+          },
+          {
+            label: 'Subjects With Negative Sentiment Trend',
+            value: negativeAlerts,
+            help: 'Subjects whose current average sentiment is below -0.3.',
+          },
+        ]}
         actions={(
           <>
             <Button onClick={load} disabled={loading} variant="outline">
@@ -122,17 +139,6 @@ const MentionMonitoringDashboard: React.FC = () => {
       />
 
       <div className="space-y-8 p-4 sm:p-6">
-      <HubStatGrid>
-        <HubStatTile label="Active Subjects" value={totalActive} help="Tracked brands, products and keywords that are switched on." />
-        <HubStatTile
-          label="Mentions Published (7d)"
-          value={totalMentions7d ?? '—'}
-          help="Mentions with a publish date in the last seven days, across every tracked subject."
-          note={countsError ? `Count unavailable, not zero: ${countsError}` : undefined}
-        />
-        <HubStatTile label="Subjects With Negative Sentiment Trend" value={negativeAlerts} help="Subjects whose current average sentiment is below -0.3." />
-      </HubStatGrid>
-
       <Card className="dashboard-card">
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle>Subjects</CardTitle>

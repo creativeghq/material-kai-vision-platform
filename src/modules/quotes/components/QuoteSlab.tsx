@@ -34,7 +34,7 @@ export const QuoteSlab: React.FC<{ items: QuoteItem[]; currency?: string | null 
           <div key={p.id} className="on-photo relative min-w-[150px] overflow-hidden rounded-xs" style={{ flex: `${p.value} 1 0` }}>
             <HubMaterialImage src={p.image} className="absolute inset-0 h-full w-full" />
             <div className="absolute bottom-3.5 left-3.5 max-w-[calc(100%-1.75rem)] rounded-[3px] bg-[hsl(var(--photo-label))] px-4 py-3 text-white">
-              <div className={cn('truncate font-medium leading-tight tracking-tight tabular-nums', i === 0 ? 'text-[1.75rem]' : 'text-[1.375rem]')}>
+              <div className={cn('whitespace-nowrap font-medium leading-tight tracking-tight tabular-nums', i === 0 ? 'text-lg sm:text-[1.75rem]' : 'text-base sm:text-[1.375rem]')}>
                 {formatMoney(p.value, currency || 'EUR', { decimals: 0, maxDecimals: 0 })}
               </div>
               <div className="truncate text-sm">{p.name}</div>

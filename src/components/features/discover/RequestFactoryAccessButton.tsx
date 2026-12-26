@@ -31,7 +31,7 @@ export const RequestFactoryAccessButton: React.FC<{ factoryUserId: string; show:
   if (!show || loading || !activeWorkspaceId) return null;
 
   if (status === 'approved') {
-    return <Badge className="bg-green-500/10 text-green-600 border-green-500/30 gap-1"><Check className="h-3 w-3" /> Catalog access</Badge>;
+    return <Badge className="bg-tile text-foreground border-hairline gap-1"><Check className="h-3 w-3" /> Catalog access</Badge>;
   }
   if (status === 'pending') {
     return <Badge variant="outline" className="gap-1"><Loader2 className="h-3 w-3" /> Access requested</Badge>;

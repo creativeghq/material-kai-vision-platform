@@ -133,8 +133,8 @@ export const SendToCustomersModal: React.FC<Props> = ({ open, onClose, catalog, 
         </DialogHeader>
 
         {catalog.status !== 'published' && (
-          <div className="rounded border border-yellow-500/30 bg-yellow-500/10 p-3 text-sm flex items-start gap-2">
-            <AlertCircle className="h-4 w-4 text-yellow-500 shrink-0 mt-0.5" />
+          <div className="rounded border border-primary/40 bg-[hsl(var(--accent-soft))] p-3 text-sm flex items-start gap-2">
+            <AlertCircle className="h-4 w-4 text-[hsl(var(--accent-text))] shrink-0 mt-0.5" />
             <div>
               <div className="font-medium">Catalog not published</div>
               <div className="text-xs text-muted-foreground">Recipients open the catalog at <code>/c/&lt;slug&gt;</code> behind the email-gate. Publish the catalog first, then send.</div>
@@ -144,8 +144,8 @@ export const SendToCustomersModal: React.FC<Props> = ({ open, onClose, catalog, 
 
         {sentResult ? (
           <div className="space-y-3">
-            <div className="rounded border border-green-500/30 bg-green-500/10 p-4 flex items-start gap-3">
-              <CheckCircle2 className="h-5 w-5 text-green-500 shrink-0 mt-0.5" />
+            <div className="rounded border border-hairline bg-surface-sunken p-4 flex items-start gap-3">
+              <CheckCircle2 className="h-5 w-5 text-foreground shrink-0 mt-0.5" />
               <div>
                 <div className="font-medium">Sent</div>
                 <div className="text-sm text-muted-foreground">
@@ -173,7 +173,7 @@ export const SendToCustomersModal: React.FC<Props> = ({ open, onClose, catalog, 
                       if (list.length === 0) return null;
                       return (
                         <div key={kind} className="space-y-1">
-                          <div className="text-xs uppercase tracking-wide text-muted-foreground">
+                          <div className="text-xs text-muted-foreground">
                             {kind === 'manual' ? 'Custom' : 'Professional Type'}
                           </div>
                           <div className="flex flex-wrap gap-1.5">
@@ -186,7 +186,7 @@ export const SendToCustomersModal: React.FC<Props> = ({ open, onClose, catalog, 
                                   onClick={() => !empty && toggleCategory(c.id)}
                                   disabled={empty}
                                   className={`px-3 py-1.5 text-xs flex items-center gap-1.5 transition border ${
-                                    active ? 'bg-primary text-primary-foreground border-primary' :
+                                    active ? 'border-[hsl(var(--accent-text))] bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' :
                                     empty ? 'opacity-40 cursor-not-allowed border-border' :
                                     'border-border hover:border-primary/50'
                                   }`}

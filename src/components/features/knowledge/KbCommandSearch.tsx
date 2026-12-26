@@ -96,8 +96,8 @@ export const KbCommandSearch: React.FC<Props> = ({ open, onOpenChange, allDocs, 
       type="button"
       onClick={onClick}
       className={`shrink-0 border px-3 py-1 text-xs transition ${
-        active ? 'bg-primary text-primary-foreground border-transparent' : 'text-muted-foreground hover:text-foreground'
-      }`}
+ active ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))] border-transparent' : 'text-muted-foreground hover:text-foreground'
+ }`}
     >
       {children}
     </button>
@@ -105,7 +105,7 @@ export const KbCommandSearch: React.FC<Props> = ({ open, onOpenChange, allDocs, 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="overflow-hidden p-0 shadow-lg max-w-2xl">
+      <DialogContent className="overflow-hidden p-0 max-w-2xl">
         <DialogTitle className="sr-only">Search the Knowledge Base</DialogTitle>
         <DialogDescription className="sr-only">Search articles, filter by category or brand</DialogDescription>
         <Command shouldFilter={false} className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground">

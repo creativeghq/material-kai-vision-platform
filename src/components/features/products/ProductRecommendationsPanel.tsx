@@ -127,7 +127,7 @@ export const ProductRecommendationsPanel: React.FC<ProductRecommendationsPanelPr
             className="
               snap-start shrink-0 w-36 flex flex-col rounded-xl overflow-hidden
               border border-border bg-card
-              hover:border-primary/40 hover:shadow-md
+              hover:border-primary/40
               transition-all duration-200 text-left group
             "
           >
@@ -149,7 +149,7 @@ export const ProductRecommendationsPanel: React.FC<ProductRecommendationsPanelPr
               {/* Why the derivation drew this edge, e.g. "Same collection: AXIS" */}
               {product.reason && (
                 <div className="absolute bottom-0 left-0 right-0 px-1.5 py-1 bg-gradient-to-t from-black/70 to-transparent">
-                  <span className="text-[9px] text-white font-medium leading-tight line-clamp-1">
+                  <span className="text-xs text-white font-medium leading-tight line-clamp-1">
                     {product.reason}
                   </span>
                 </div>
@@ -162,13 +162,13 @@ export const ProductRecommendationsPanel: React.FC<ProductRecommendationsPanelPr
                 {product.name}
               </p>
               {product.category && (
-                <p className="text-[10px] text-muted-foreground line-clamp-1 capitalize">
+                <p className="text-xs text-muted-foreground line-clamp-1 capitalize">
                   {product.category}
                 </p>
               )}
               <Badge
                 variant="outline"
-                className="text-[9px] px-1.5 py-0 h-4 font-normal text-muted-foreground border-muted-foreground/30 mt-1"
+                className="text-xs px-1.5 py-0 h-4 font-normal text-muted-foreground border-muted-foreground/30 mt-1"
               >
                 {EDGE_LABEL[product.edge_type] ?? product.edge_type}
               </Badge>

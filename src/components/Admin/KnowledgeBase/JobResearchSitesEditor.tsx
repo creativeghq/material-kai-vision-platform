@@ -215,7 +215,7 @@ export function JobResearchSitesEditor() {
               className="flex items-center gap-2"
             >
               {t.label}
-              <Badge variant="outline" className="ml-1 text-[10px]">{enabledCount(t.key)}</Badge>
+              <Badge variant="outline" className="ml-1 text-xs">{enabledCount(t.key)}</Badge>
             </TabsTrigger>
           ))}
         </TabsList>
@@ -223,7 +223,7 @@ export function JobResearchSitesEditor() {
         <TabsContent value={tab} className="mt-3">
           <p className="text-xs text-muted-foreground mb-3">{config.description}</p>
 
-          <Card className="dashboard-card">
+          <Card>
             <CardHeader className="pb-3 flex flex-row items-center justify-between">
               <CardTitle className="font-normal">{config.label}</CardTitle>
               <div className="flex items-center gap-2">
@@ -282,7 +282,7 @@ export function JobResearchSitesEditor() {
                           )}
                         </TableCell>
                         <TableCell className="align-top">
-                          {s.country_code ? <Badge variant="outline" className="text-[10px]">{s.country_code}</Badge> : '—'}
+                          {s.country_code ? <Badge variant="outline" className="text-xs">{s.country_code}</Badge> : '—'}
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground align-top break-words">{s.category || '—'}</TableCell>
                         <TableCell className="text-center align-top">
@@ -305,7 +305,7 @@ export function JobResearchSitesEditor() {
           </Card>
 
           {tab === 'perplexity_domain' && currentRows.filter(s => s.is_enabled).length > 10 && (
-            <div className="mt-3 text-xs text-amber-400">
+            <div className="mt-3 text-xs text-[hsl(var(--accent-text))]">
               ⚠ Perplexity caps the domain filter at 10. You have {currentRows.filter(s => s.is_enabled).length} enabled —
               only the first 10 (alphabetical) will be used per search.
             </div>
@@ -425,7 +425,7 @@ export function JobResearchSitesEditor() {
                 rows={10}
                 className="font-mono text-xs"
               />
-              <p className="text-[11px] text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 Whitespace trimmed, duplicates skipped, blank lines ignored. Max 200 per request.
               </p>
             </div>

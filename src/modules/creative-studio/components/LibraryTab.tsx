@@ -65,7 +65,7 @@ export const LibraryTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) =
           icon={Images}
           title="Nothing generated yet"
           description="Approve a campaign plan and what it makes lands here."
-          action={<Button asChild size="sm"><Link to={AGENT_PLAN_LINK}>Plan a campaign</Link></Button>}
+          action={<Button asChild size="sm"><Link to={AGENT_PLAN_LINK}><Images className="h-4 w-4" />Plan a campaign</Link></Button>}
         />
       ) : shown.length === 0 ? (
         <HubEmptyState
@@ -77,7 +77,7 @@ export const LibraryTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) =
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3 px-6 pb-6">
           {paginate(shown, clampPage(page, shown.length, 24), 24).map((a) => (
-            <div key={a.id} className="space-y-2 rounded-md border border-hairline bg-card p-2">
+            <div key={a.id} className="space-y-2 rounded-md">
               <Preview asset={a} />
               <div className="flex items-center gap-1.5 text-xs">
                 <PlatformIcon platform={a.channel} className="h-3.5 w-3.5" />

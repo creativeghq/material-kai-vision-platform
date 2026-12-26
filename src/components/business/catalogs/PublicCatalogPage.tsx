@@ -285,7 +285,7 @@ const SpecTables: React.FC<{ tables: SpecTable[] }> = ({ tables }) => (
     <div className="grid grid-cols-1 lg:grid-cols-2" style={{ gap: 'var(--grid-gap)' }}>
       {tables.map((t) => (
         <div key={t.title}>
-          <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[hsl(var(--ink))] pb-1.5 border-b border-[hsl(var(--ink))]">
+          <h3 className="text-[11px] font-semibold text-[hsl(var(--ink))] pb-1.5 border-b border-[hsl(var(--ink))]">
             {t.title}
           </h3>
           {/* overflow-x-auto, NOT hidden: Layout puts overflow-x-hidden on <main>, so a

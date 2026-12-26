@@ -140,21 +140,21 @@ const PublicStorefrontPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="border-b border-border/60">
-        <div className="mx-auto max-w-5xl px-4 py-6">
-          <div className="flex items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground"><Store className="h-3.5 w-3.5" /> {meta?.workspace_name}</div>
-          <h1 className="mt-1 text-2xl font-semibold">{meta?.headline}</h1>
-          {meta?.subheadline && <p className="mt-1 text-sm text-muted-foreground">{meta.subheadline}</p>}
+      <header>
+        <div className="mx-auto max-w-[1380px] px-4 pt-7 sm:px-6">
+          <div className="flex items-center gap-2 text-base text-muted-foreground"><Store className="h-[18px] w-[18px] text-primary" /> {meta?.workspace_name}</div>
+          <h1 className="mt-2.5 text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">{meta?.headline}</h1>
+          {meta?.subheadline && <p className="mt-3 max-w-[34em] text-base">{meta.subheadline}</p>}
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 px-4 py-6 lg:grid-cols-[1fr_340px]">
+      <div className="mx-auto grid max-w-[1380px] grid-cols-1 gap-x-10 gap-y-6 px-4 py-7 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         {/* Catalog */}
         <div>
           {products.length === 0 ? (
             <Card><CardContent className="p-10 text-center text-sm text-muted-foreground">No products available right now.</CardContent></Card>
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3">
               {products.map((p) => {
                 const variants = p.variants ?? [];
                 const chosen = variants.find((v) => v.variant_key === picked[p.product_id]) ?? null;
@@ -162,19 +162,19 @@ const PublicStorefrontPage: React.FC = () => {
                 const shownImage = chosen?.image_url ?? p.image_url;
                 const needsPick = variants.length > 0 && !chosen;
                 return (
-                <Card
+                <article
                   key={p.product_id}
                   id={`product-${p.product_id}`}
-                  className={`overflow-hidden ${p.product_id === highlightId ? 'ring-2 ring-primary' : ''}`}
+                  className={`min-w-0 rounded-xs ${p.product_id === highlightId ? 'ring-2 ring-primary ring-offset-4 ring-offset-background' : ''}`}
                 >
-                  <div className="aspect-square bg-muted/40">
+                  <div className="aspect-square overflow-hidden rounded-xs bg-tile">
                     {shownImage
                       ? <img src={shownImage} alt={p.name} className="h-full w-full object-cover" loading="lazy" />
                       : <div className="flex h-full items-center justify-center text-muted-foreground">{p.item_type === 'service' ? <Wrench className="h-8 w-8" /> : <Package className="h-8 w-8" />}</div>}
                   </div>
-                  <CardContent className="p-3">
-                    <div className="line-clamp-2 text-sm font-medium">{p.name}</div>
-                    <div className="mt-1 text-sm text-primary">{money(shownPrice, chosen?.currency ?? p.currency)}{(chosen?.unit ?? p.unit) ? <span className="text-muted-foreground">/{chosen?.unit ?? p.unit}</span> : ''}</div>
+                  <div className="pt-3">
+                    <div className="line-clamp-2 text-base font-medium">{p.name}</div>
+                    <div className="mt-1 text-sm font-semibold tabular-nums">{money(shownPrice, chosen?.currency ?? p.currency)}{(chosen?.unit ?? p.unit) ? <span className="text-muted-foreground">/{chosen?.unit ?? p.unit}</span> : ''}</div>
                     {variants.length > 0 && (
                       <div className="mt-2">
                         <Label htmlFor={`variant-${p.product_id}`} className="sr-only">Choose a variant of {p.name}</Label>
@@ -203,8 +203,8 @@ const PublicStorefrontPage: React.FC = () => {
                       <Plus className="mr-1 h-3.5 w-3.5" /> Add
                     </Button>
                     <SafetyDisclosure safety={p.safety ?? null} />
-                  </CardContent>
-                </Card>
+                  </div>
+                </article>
                 );
               })}
             </div>
@@ -214,7 +214,7 @@ const PublicStorefrontPage: React.FC = () => {
         {/* Cart */}
         <Card className="h-fit lg:sticky lg:top-4">
           <CardContent className="space-y-3 p-4">
-            <div className="flex items-center gap-2 text-sm font-semibold"><ShoppingCart className="h-4 w-4" /> Your cart</div>
+            <h2 className="flex items-center gap-2.5 text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight"><ShoppingCart className="h-5 w-5 text-primary" /> Your cart</h2>
             {cartLines.length === 0 ? (
               <p className="py-6 text-center text-xs text-muted-foreground">Add products to get started.</p>
             ) : (
@@ -241,10 +241,10 @@ const PublicStorefrontPage: React.FC = () => {
                     );
                   })}
                 </div>
-                <div className="flex justify-between border-t border-border/60 pt-2 text-base font-semibold">
+                <div className="flex justify-between border-t border-hairline pt-2 text-base font-semibold">
                   <span>Total</span><span>{money(total, currency)}</span>
                 </div>
-                <div className="space-y-2 border-t border-border/60 pt-2">
+                <div className="space-y-2 border-t border-hairline pt-2">
                   {/* A placeholder is not a label: it disappears on focus and is not exposed
                       as one. Checkout is named in Annex I IV(g)(ii) specifically. */}
                   <div className="space-y-1">
@@ -281,10 +281,10 @@ const PublicStorefrontPage: React.FC = () => {
                   // Only gated when a challenge is actually being shown.
                   disabled={checkingOut || (!!meta?.turnstile_site_key && !turnstileToken)}
                 >
-                  {checkingOut ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                  Checkout · {money(total, currency)} <ArrowRight className="ml-1 h-4 w-4" />
+                  {checkingOut ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
+                  Checkout · {money(total, currency)}
                 </Button>
-                <p className="text-[11px] text-muted-foreground">Next, choose how to pay — by card or by bank transfer, where the seller offers it.</p>
+                <p className="text-xs text-muted-foreground">Next, choose how to pay — by card or by bank transfer, where the seller offers it.</p>
               </>
             )}
           </CardContent>
@@ -292,8 +292,8 @@ const PublicStorefrontPage: React.FC = () => {
       </div>
 
       {meta?.accessibility_statement && (
-        <footer className="border-t border-border/60">
-          <div className="mx-auto max-w-5xl px-4 py-6">
+        <footer className="border-t border-hairline">
+          <div className="mx-auto max-w-[1380px] px-4 py-6 sm:px-6">
             <h2 className="text-sm font-semibold">Accessibility</h2>
             <p className="mt-1 whitespace-pre-wrap text-xs text-muted-foreground">
               {meta.accessibility_statement}
@@ -315,7 +315,7 @@ const SafetyDisclosure: React.FC<{ safety: StorefrontProductSafety | null }> = (
   if (!safety || safety.status === 'not_found') return null;
   const rp = safety.responsible_person;
   return (
-    <details className="mt-2 text-[11px] text-muted-foreground">
+    <details className="mt-2 text-xs text-muted-foreground">
       <summary className="cursor-pointer">Safety and manufacturer information</summary>
       <div className="mt-1 space-y-1">
         {(safety.warnings?.length ?? 0) > 0 && (

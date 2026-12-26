@@ -131,7 +131,7 @@ function ActionNodeComponent({ data, selected }: NodeProps) {
   return (
     <div
       className={`min-w-[200px] max-w-[320px] rounded-lg border-2 bg-background shadow-sm transition-colors ${
-        selected ? 'border-blue-500 shadow-blue-500/20' : 'border-blue-500/30'
+        selected ? 'border-primary' : 'border-hairline'
       }`}
     >
       {/* Input handle */}
@@ -139,13 +139,13 @@ function ActionNodeComponent({ data, selected }: NodeProps) {
         type="target"
         position={Position.Top}
         id="input"
-        className="!w-3 !h-3 !bg-blue-500 !border-2 !border-background"
+        className="!w-3 !h-3 !bg-muted-foreground !border-2 !border-background"
       />
 
       {/* Header */}
-      <div className="flex items-center gap-2 px-3 py-2 bg-blue-500/10 rounded-t-lg border-b border-blue-500/20">
-        <Icon className="h-4 w-4 text-blue-600" />
-        <span className="text-sm font-medium text-blue-700 dark:text-blue-400 truncate">
+      <div className="flex items-center gap-2 px-3 py-2 bg-surface-sunken rounded-t-lg border-b border-hairline">
+        <Icon className="h-4 w-4 text-muted-foreground" />
+        <span className="text-sm font-medium text-muted-foreground truncate">
           {nodeData.label}
         </span>
       </div>
@@ -160,7 +160,7 @@ function ActionNodeComponent({ data, selected }: NodeProps) {
         type="source"
         position={Position.Bottom}
         id="output"
-        className="!w-3 !h-3 !bg-blue-500 !border-2 !border-background"
+        className="!w-3 !h-3 !bg-muted-foreground !border-2 !border-background"
       />
     </div>
   );

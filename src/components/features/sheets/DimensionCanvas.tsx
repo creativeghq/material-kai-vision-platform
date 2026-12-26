@@ -107,7 +107,7 @@ export function DimensionCanvas({
           <button
             onClick={() => { setMode('dimension'); setPendingStart(null); }}
             className={`px-3 py-1 flex items-center gap-1 ${
-              mode === 'dimension' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
+              mode === 'dimension' ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground'
             }`}
           >
             <Ruler className="h-3.5 w-3.5" />
@@ -116,7 +116,7 @@ export function DimensionCanvas({
           <button
             onClick={() => { setMode('tile'); setPendingStart(null); }}
             className={`px-3 py-1 flex items-center gap-1 ${
-              mode === 'tile' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
+              mode === 'tile' ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground'
             }`}
           >
             <Tag className="h-3.5 w-3.5" />
@@ -176,7 +176,7 @@ export function DimensionCanvas({
         </svg>
         {pendingStart && (
           <div
-            className="absolute -translate-x-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-red-500 ring-2 ring-white pointer-events-none"
+            className="absolute -translate-x-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-destructive ring-2 ring-white pointer-events-none"
             style={{ left: `${pendingStart.x * 100}%`, top: `${pendingStart.y * 100}%` }}
           />
         )}
@@ -186,7 +186,7 @@ export function DimensionCanvas({
             className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none"
             style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%` }}
           >
-            <div className="w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-white" />
+            <div className="w-2.5 h-2.5 rounded-full bg-destructive ring-2 ring-white" />
             <div className="absolute left-3 top-0 px-1.5 py-0.5 rounded bg-white text-black text-[10px] whitespace-nowrap shadow border border-black/30">
               {t.label}
             </div>
@@ -246,7 +246,7 @@ export function DimensionCanvas({
       </div>
 
       {error && (
-        <div className="text-xs text-red-400 p-2 rounded border border-red-500/30 bg-red-500/10">
+        <div className="text-xs text-[hsl(var(--text-failed))] p-2 rounded border border-destructive/40 bg-destructive/10">
           {error}
         </div>
       )}

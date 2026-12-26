@@ -207,7 +207,7 @@ export const ModuleBillingDialog: React.FC<Props> = ({ slug, name, open, onOpenC
                       {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Create & attach'}
                     </Button>
                   </div>
-                  <p className="text-[11px] text-muted-foreground">Creates the Stripe product + recurring price and binds it here automatically.</p>
+                  <p className="text-xs text-muted-foreground">Creates the Stripe product + recurring price and binds it here automatically.</p>
                 </div>
               </div>
             )}

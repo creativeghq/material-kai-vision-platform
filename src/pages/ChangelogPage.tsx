@@ -132,7 +132,7 @@ export default function ChangelogPage() {
       </Helmet>
 
       {/* Header */}
-      <header className="border-b border-border/40 sticky top-0 z-30 bg-background/80 backdrop-blur">
+      <header className="border-b border-hairline sticky top-0 z-30 bg-background">
         <div className="container mx-auto flex h-14 items-center justify-between gap-2 px-4">
           <BrandMark />
           <div className="flex shrink-0 items-center gap-1 sm:gap-3 text-sm">
@@ -151,13 +151,13 @@ export default function ChangelogPage() {
       </header>
 
       {/* Hero */}
-      <section className="border-b border-border/40">
-        <div className="container mx-auto max-w-4xl px-4 py-14 sm:py-20">
+      <section className="border-b border-hairline">
+        <div className="container mx-auto max-w-4xl px-4 py-10">
           <Badge variant="outline" className="mb-5 gap-1.5">
             <Sparkles className="h-3.5 w-3.5 text-primary" />
             Product updates
           </Badge>
-          <h1 className="font-display text-[length:var(--text-page-title)] font-semibold tracking-tight mb-4">
+          <h1 className="text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em] mb-4">
             Changelog
           </h1>
           <p className="text-lg text-muted-foreground max-w-2xl">
@@ -207,13 +207,13 @@ export default function ChangelogPage() {
                           key={entry.id}
                           id={entry.slug}
                           value={entry.slug}
-                          className="scroll-mt-20 rounded-2xl border border-border/60 bg-card/40 px-5"
+                          className="scroll-mt-20 rounded-[var(--radius-panel)] border border-hairline bg-card/40 px-5"
                         >
                           <AccordionTrigger className="gap-4 text-left hover:no-underline">
                             <span className="flex flex-1 flex-wrap items-center gap-x-3 gap-y-2 min-w-0">
                               <Badge
                                 variant="outline"
-                                className={`text-[11px] px-2 py-0 gap-1 shrink-0 ${CHANGELOG_CATEGORY_CLASS[cat]}`}
+                                className={`text-xs px-2 py-0 gap-1 shrink-0 ${CHANGELOG_CATEGORY_CLASS[cat]}`}
                               >
                                 <Icon className="h-3 w-3" />
                                 {CHANGELOG_CATEGORY_LABEL[cat]}
@@ -253,7 +253,7 @@ export default function ChangelogPage() {
 
       {/* CTA */}
       <section className="container mx-auto max-w-4xl px-4 pb-24 text-center">
-        <h2 className="font-display text-2xl font-semibold tracking-tight mb-3">
+        <h2 className="font-display text-[length:var(--text-section-title)] font-semibold tracking-tight mb-3">
           Want these as they land?
         </h2>
         <p className="text-muted-foreground mb-7 max-w-xl mx-auto">
@@ -267,7 +267,7 @@ export default function ChangelogPage() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-border/40">
+      <footer className="border-t border-hairline">
         <div className="container mx-auto max-w-6xl px-4 py-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
           <div className="flex items-center gap-2">
             <img src="/mh-logo.png" alt="" aria-hidden="true" className="h-5 w-auto block dark:hidden" />

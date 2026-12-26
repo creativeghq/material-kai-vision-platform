@@ -37,7 +37,7 @@ import { UnifiedSearchInterface } from '@/components/features/search/UnifiedSear
 import { SavedSearches } from '@/components/features/search/SavedSearches';
 import { marketplaceService } from '@/services/marketplaceService';
 import {
-  CAT_COLORS, PROFESSIONAL_TYPE_LABELS,
+  PROFESSIONAL_TYPE_LABELS,
   detectCat, catLabel, initials,
 } from '@/lib/materialCategories';
 import { buildProductFilters, buildProfileFilters, productFacetFields } from '@/pages/discoverFilters';
@@ -152,18 +152,18 @@ function Pagination({ page, total, onPage }: { page: number; total: number; onPa
       <button
         disabled={page === 1}
         onClick={() => onPage(page - 1)}
-        className="w-7 h-7 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+        className="h-9 w-9 rounded-sm flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
       >
         <ChevronLeft className="h-3.5 w-3.5" />
       </button>
       {buttons.map((b, i) =>
         b === '…' ? (
-          <span key={`ellipsis-${i}`} className="w-7 h-7 flex items-center justify-center text-xs text-muted-foreground">…</span>
+          <span key={`ellipsis-${i}`} className="h-9 w-9 flex items-center justify-center text-xs text-muted-foreground">…</span>
         ) : (
           <button
             key={b}
             onClick={() => onPage(b as number)}
-            className={`w-7 h-7 rounded text-xs transition-colors ${page === b ? 'bg-primary text-primary-foreground font-medium' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}
+            className={`h-9 w-9 rounded-sm text-sm tabular-nums transition-colors ${page === b ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))] font-medium' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}
           >
             {b}
           </button>
@@ -172,7 +172,7 @@ function Pagination({ page, total, onPage }: { page: number; total: number; onPa
       <button
         disabled={page === total}
         onClick={() => onPage(page + 1)}
-        className="w-7 h-7 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+        className="h-9 w-9 rounded-sm flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
       >
         <ChevronRightIcon className="h-3.5 w-3.5" />
       </button>
@@ -187,7 +187,6 @@ function ProductTile({ product, onView, surplus, price }: {
   surplus?: { price: number; currency: string };
   price?: CatalogPrice;
 }) {
-  const color = CAT_COLORS[product.detectedCat] ?? CAT_COLORS.other;
   const rawCat = getMaterialCategory(product.metadata);
   const displayCat = rawCat ? rawCat.replace(/_/g, ' ') : catLabel(product.detectedCat);
   const [imgFailed, setImgFailed] = useState(false);
@@ -199,9 +198,9 @@ function ProductTile({ product, onView, surplus, price }: {
       tabIndex={0}
       onKeyDown={onEnterOrSpace(() => onView(product))}
       onClick={() => onView(product)}
-      className="dashboard-card panel-interactive group flex flex-col overflow-hidden cursor-pointer"
+      className="group flex min-w-0 cursor-pointer flex-col rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <div className="relative aspect-square bg-surface-sunken overflow-hidden">
+      <div className="relative aspect-square overflow-hidden rounded-xs bg-tile">
         {product.imageUrl && !imgFailed ? (
           <img
             src={getOptimizedImageUrl(product.imageUrl, 'preview')}
@@ -218,12 +217,12 @@ function ProductTile({ product, onView, surplus, price }: {
 
         <div className="absolute top-2 left-2 flex flex-wrap gap-1">
           {product.status === 'draft' && (
-            <Badge variant="warning" className="text-[10px] px-1.5 py-0 h-5" title="Not published — only your workspace sees this product.">
+            <Badge variant="warning" className="bg-card" title="Not published — only your workspace sees this product.">
               Draft
             </Badge>
           )}
           {surplus && (
-            <Badge variant="success" className="text-[10px] px-1.5 py-0 h-5" title="Available as surplus on the Marketplace">
+            <Badge variant="success" className="bg-card" title="Available as surplus on the Marketplace">
               Surplus €{surplus.price}
             </Badge>
           )}
@@ -267,26 +266,26 @@ function ProductTile({ product, onView, surplus, price }: {
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-1 p-3">
-        <span className="text-[11px] capitalize truncate" style={{ color }}>{displayCat}</span>
-        <p className="text-sm font-medium text-foreground line-clamp-2 group-hover:text-primary transition-colors">
+      <div className="flex flex-1 flex-col gap-0.5 pt-3">
+        <span className="truncate text-sm capitalize text-muted-foreground">{displayCat}</span>
+        <p className="line-clamp-2 text-base font-medium leading-snug group-hover:text-[hsl(var(--accent-text))]">
           {product.name}
         </p>
         {product.factoryName !== 'Unknown' && (
-          <p className="text-xs text-muted-foreground truncate">{product.factoryName}</p>
+          <p className="truncate text-sm text-muted-foreground">{product.factoryName}</p>
         )}
 
         {/* An unpriced product is an em dash with a reason on hover — never a 0, which reads as free. */}
         <div className="mt-auto pt-2 flex items-baseline justify-between gap-2 tabular-nums">
           {price?.price != null ? (
             <>
-              <span className="text-sm font-semibold text-foreground">
+              <span className="text-base font-semibold">
                 {price.currency === 'EUR' ? '€' : `${price.currency} `}{price.price.toFixed(2)}
                 {price.discount_pct > 0 && (
-                  <span className="ml-1 text-[10px] font-normal text-primary">−{price.discount_pct}%</span>
+                  <span className="ml-1 text-sm font-normal text-[hsl(var(--accent-text))]">−{price.discount_pct}%</span>
                 )}
               </span>
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {price.kind === 'your_price' ? 'Your Price' : 'Retail'}{price.from ? ' From' : ''}
               </span>
             </>
@@ -304,7 +303,7 @@ function ProductTile({ product, onView, surplus, price }: {
   );
 }
 
-const PRODUCT_GRID = 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-4';
+const PRODUCT_GRID = 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-x-4 gap-y-8 sm:gap-x-5';
 
 function ProductGrid({ products, onView, surplus }: { products: RawProduct[]; onView: (p: RawProduct) => void; surplus?: Record<string, { price: number; currency: string }> }) {
   const [page, setPage] = useState(1);
@@ -334,9 +333,9 @@ function ProductGridSkeleton({ count = 10 }: { count?: number }) {
   return (
     <div className={PRODUCT_GRID}>
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="dashboard-card overflow-hidden">
-          <div className="aspect-square skeleton" />
-          <div className="p-3 space-y-2">
+        <div key={i}>
+          <div className="aspect-square skeleton rounded-xs" />
+          <div className="space-y-2 pt-3">
             <div className="h-2.5 w-16 skeleton rounded" />
             <div className="h-3 w-3/4 skeleton rounded" />
             <div className="h-2.5 w-1/2 skeleton rounded" />
@@ -627,12 +626,12 @@ export const DiscoverPage: React.FC = () => {
           : 'Browse and search the material catalog.'}
       />
 
-      <div className="px-3 sm:px-6 py-4 sm:py-8 space-y-4 sm:space-y-6">
+      <div className="px-4 py-5 sm:px-6">
         <Tabs value={activeTab} onValueChange={(v) => changeTab(v as DiscoverTab)}>
           {/* Network-discovery tabs are marketplace-only; Products is always available. When the
               user only has Products, drop the single-tab bar entirely. */}
           {canMarketplace && (
-            <TabsList className="w-full h-auto flex-wrap justify-start gap-2 bg-transparent p-0">
+            <TabsList className="w-full h-auto justify-start">
               <TabsTrigger value="profiles" className="flex items-center gap-2">
                 <Users className="h-4 w-4" /> Profiles
               </TabsTrigger>
@@ -661,7 +660,7 @@ export const DiscoverPage: React.FC = () => {
               searchPlaceholder="Search by name, service, location…"
             >
               <Select value={profileSort} onValueChange={(v) => setProfileSort(v as 'followers' | 'views' | 'name')}>
-                <SelectTrigger className="h-8 w-40 text-xs"><SelectValue placeholder="Sort" /></SelectTrigger>
+                <SelectTrigger className="w-44"><SelectValue placeholder="Sort" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="followers">Most Followed</SelectItem>
                   <SelectItem value="views">Most Viewed</SelectItem>
@@ -673,7 +672,7 @@ export const DiscoverPage: React.FC = () => {
             {loading ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {Array.from({ length: 6 }).map((_, i) => (
-                  <div key={i} className="h-36 rounded-2xl skeleton" />
+                  <div key={i} className="h-36 rounded-[var(--radius-panel)] skeleton" />
                 ))}
               </div>
             ) : filteredProfiles.length === 0 ? (
@@ -684,28 +683,28 @@ export const DiscoverPage: React.FC = () => {
                   <Card
                     key={creator.user_id}
                     onClick={() => setSelectedProfileId(creator.user_id)}
-                    className="rounded-2xl hover:shadow-md hover:ring-1 hover:ring-primary/30 transition-all cursor-pointer"
+                    className="panel-interactive cursor-pointer"
                   >
-                    <CardContent className="p-4 space-y-3">
+                    <CardContent className="flex h-full flex-col gap-3 p-5">
                       <div className="flex items-start gap-3">
                         <Avatar className="h-12 w-12 shrink-0">
                           {creator.avatar_url && <AvatarImage src={creator.avatar_url} />}
-                          <AvatarFallback className="bg-primary/10 text-primary font-semibold">
+                          <AvatarFallback className="bg-tile font-medium">
                             {initials(creator.full_name)}
                           </AvatarFallback>
                         </Avatar>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-semibold text-sm truncate">{creator.full_name || 'Anonymous'}</span>
+                            <span className="truncate text-base font-medium">{creator.full_name || 'Anonymous'}</span>
                             {creator.professional_type && (
-                              <Badge className="text-xs px-1.5 py-0 bg-primary/10 text-primary border-primary/20 shrink-0">
+                              <Badge variant="neutral" className="shrink-0">
                                 {PROFESSIONAL_TYPE_LABELS[creator.professional_type] ?? creator.professional_type}
                               </Badge>
                             )}
                           </div>
-                          {creator.company && <p className="text-xs text-muted-foreground truncate">{creator.company}</p>}
+                          {creator.company && <p className="truncate text-sm text-muted-foreground">{creator.company}</p>}
                           {creator.location && (
-                            <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                            <p className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground">
                               <MapPin className="h-3 w-3" /> {creator.location}
                             </p>
                           )}
@@ -713,21 +712,21 @@ export const DiscoverPage: React.FC = () => {
                       </div>
 
                       {creator.bio && (
-                        <p className="text-xs text-muted-foreground line-clamp-2">{creator.bio}</p>
+                        <p className="line-clamp-2 text-sm">{creator.bio}</p>
                       )}
 
                       {creator.services.length > 0 && (
                         <div className="flex flex-wrap gap-1">
                           {creator.services.slice(0, 3).map((s) => (
-                            <Badge key={s} variant="secondary" className="text-xs px-2 py-0">{s}</Badge>
+                            <span key={s} className="rounded-xs bg-tile px-2.5 py-1 text-sm">{s}</span>
                           ))}
                           {creator.services.length > 3 && (
-                            <Badge variant="outline" className="text-xs px-2 py-0">+{creator.services.length - 3}</Badge>
+                            <span className="px-1 py-1 text-sm text-muted-foreground">+{creator.services.length - 3}</span>
                           )}
                         </div>
                       )}
 
-                      <div className="flex items-center justify-between pt-1">
+                      <div className="mt-auto flex items-center justify-between pt-1">
                         <div className="flex items-center gap-3 text-xs text-muted-foreground">
                           {!!creator.follower_count && (
                             <span>{creator.follower_count} follower{creator.follower_count !== 1 ? 's' : ''}</span>
@@ -784,7 +783,7 @@ export const DiscoverPage: React.FC = () => {
                   searchPlaceholder="Search materials by name or brand…"
                 >
                   <Select value={productSort} onValueChange={(v) => setProductSort(v as 'name' | 'factory')}>
-                    <SelectTrigger className="h-8 w-36 text-xs"><SelectValue placeholder="Sort" /></SelectTrigger>
+                    <SelectTrigger className="w-40"><SelectValue placeholder="Sort" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="name">Name A–Z</SelectItem>
                       <SelectItem value="factory">By Brand</SelectItem>

@@ -55,7 +55,7 @@ export const AppearanceSection: React.FC = () => {
                 <span
                   className={cn(
                     'flex h-10 w-10 shrink-0 items-center justify-center rounded-full',
-                    active ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
+                    active ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'bg-muted text-muted-foreground',
                   )}
                 >
                   <Icon className="h-5 w-5" />

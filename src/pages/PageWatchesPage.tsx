@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   AlertTriangle, Check, CheckCheck, ExternalLink, FileSearch, Filter, Globe, Info,
   LineChart, Loader2, MoreHorizontal, Pause, Play, Plus, RefreshCw, Trash2,
+  Settings,
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -178,7 +179,7 @@ const HOW_IT_WORKS = [
 
 export default function PageWatchesPage() {
   const uid = useId();
-  const { activeWorkspaceId } = useWorkspace();
+  const { activeWorkspaceId, isPlatformOperator } = useWorkspace();
   const { toast } = useToast();
   const { enabled: moduleEnabled, isLoading: moduleLoading } = useModule(MODULE_SLUG);
 
@@ -478,14 +479,13 @@ export default function PageWatchesPage() {
           <Card>
             <HubEmptyState
               icon={AlertTriangle}
-              title="Page monitoring is switched off for this platform"
-              description={'Nothing here runs until an operator enables the "page-monitoring" module. '
-                + 'Until then every action on this page is refused, including listing what is already watched.'}
-              action={
+              title="Page monitoring is not available right now"
+              description="It has been switched off, so nothing on this page runs until it is turned back on."
+              action={isPlatformOperator ? (
                 <Button size="sm" asChild>
-                  <Link to="/admin/modules">Open module settings</Link>
+                  <Link to="/admin/modules"><Settings className="h-4 w-4" /> Open module settings</Link>
                 </Button>
-              }
+              ) : undefined}
             />
           </Card>
         </div>

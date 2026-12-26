@@ -6611,7 +6611,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                     className={cn(
                       'inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold',
                       isMobile
-                        ? 'absolute -right-0.5 -top-0.5 bg-primary text-primary-foreground'
+                        ? 'absolute -right-0.5 -top-0.5 bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]'
                         : 'bg-primary/20',
                     )}
                   >

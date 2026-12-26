@@ -151,7 +151,7 @@ const ModulesCatalogPanel: React.FC = () => {
             const children = childrenByParent.get(manifest.slug) ?? [];
 
             return (
-              <Card key={manifest.slug} className="dashboard-card">
+              <Card key={manifest.slug}>
                 <CardHeader>
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div className="flex items-center gap-2">
@@ -216,7 +216,7 @@ const ModulesCatalogPanel: React.FC = () => {
                   {/* Sub-modules / add-ons grouped under their parent (payments-*, real-estate-*, …). */}
                   {children.length > 0 && (
                     <div className="mt-3 border-t border-hairline pt-3">
-                      <div className="mb-1.5 text-[11px] font-semibold text-muted-foreground">Add-Ons</div>
+                      <div className="mb-1.5 text-xs font-semibold text-muted-foreground">Add-Ons</div>
                       <div className="space-y-1.5">
                         {children.map((child) => {
                           const cEnabled = enabledMap.get(child.manifest.slug) ?? false;
@@ -229,7 +229,7 @@ const ModulesCatalogPanel: React.FC = () => {
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-1.5">
                                   <span className="truncate text-sm font-medium">{child.manifest.name}</span>
-                                  {cPrice && <Badge variant="outline" className="gap-1 text-[10px]"><CreditCard className="h-2.5 w-2.5" />{cPrice}</Badge>}
+                                  {cPrice && <Badge variant="outline" className="gap-1 text-xs"><CreditCard className="h-2.5 w-2.5" />{cPrice}</Badge>}
                                 </div>
                               </div>
                               <Switch
@@ -261,7 +261,7 @@ const ModulesCatalogPanel: React.FC = () => {
             const bill = billing.get(row.slug);
             const addonPrice = bill?.is_addon ? formatAddonPrice(bill.addon_price_cents, bill.addon_currency, bill.billing_interval) : null;
             return (
-              <Card key={row.slug} className="dashboard-card">
+              <Card key={row.slug}>
                 <CardHeader>
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div className="flex items-center gap-2">

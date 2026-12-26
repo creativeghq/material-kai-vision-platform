@@ -62,21 +62,21 @@ const HealthPage: React.FC = () => {
   const getStatusIcon = (status: string | boolean) => {
     if (typeof status === 'boolean') {
       return status ? (
-        <CheckCircle className="w-5 h-5 text-green-500" />
+        <CheckCircle className="w-5 h-5 text-foreground" />
       ) : (
-        <XCircle className="w-5 h-5 text-red-500" />
+        <XCircle className="w-5 h-5 text-[hsl(var(--text-failed))]" />
       );
     }
 
     switch (status) {
       case 'healthy':
-        return <CheckCircle className="w-5 h-5 text-green-500" />;
+        return <CheckCircle className="w-5 h-5 text-foreground" />;
       case 'degraded':
-        return <AlertTriangle className="w-5 h-5 text-yellow-500" />;
+        return <AlertTriangle className="w-5 h-5 text-[hsl(var(--accent-text))]" />;
       case 'unhealthy':
-        return <XCircle className="w-5 h-5 text-red-500" />;
+        return <XCircle className="w-5 h-5 text-[hsl(var(--text-failed))]" />;
       default:
-        return <Clock className="w-5 h-5 text-gray-500" />;
+        return <Clock className="w-5 h-5 text-muted-foreground" />;
     }
   };
 

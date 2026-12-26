@@ -15,7 +15,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { InvoiceActionsMenu } from '@/modules/finance/components/InvoiceActionsMenu';
 import {
-  HubEmptyState, HubPanel, HubProperty, HubPropertyList, HubRecordPage, HubStatTile, LinkedRecordsPanel,
+  HubEmptyState, HubPanel, HubProperty, HubPropertyList, HubRecordPage, LinkedRecordsPanel,
 } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { financeService, formatMoney, type InvoiceWithItems } from '@/modules/finance/services/financeService';
@@ -374,6 +374,22 @@ const InvoiceDetailPage: React.FC = () => {
       title={invoice.internal_number ?? 'Draft invoice'}
       subtitle={subtitle}
       breadcrumbs={crumbs(invoice.internal_number ?? 'Draft invoice')}
+      figures={[
+        { label: 'Total', value: formatMoney(invoice.total, cur), help: 'The invoice total including VAT and any other taxes.' },
+        { label: 'Paid', value: formatMoney(invoice.amount_paid, cur), help: 'Payments allocated to this invoice so far.' },
+        {
+          label: 'Due',
+          value: formatMoney(invoice.amount_due, cur),
+          tone: Number(invoice.amount_due) > 0 ? 'attention' : 'default',
+          help: 'What the customer still owes on this invoice: the total less the payments allocated to it.',
+        },
+        {
+          label: 'Margin',
+          value: costKnown ? formatMoney(totalMargin, cur) : '—',
+          help: 'Net line amounts minus the cost recorded on each line. Lines with no recorded cost add nothing to either side.',
+          note: costKnown ? `COGS ${formatMoney(totalCogs, cur)}${marginPct != null ? ` · ${marginPct.toFixed(1)}% of net` : ''}` : 'No cost recorded on any line',
+        },
+      ]}
       actions={actions}
       left={left}
       overlays={
@@ -443,26 +459,14 @@ const InvoiceDetailPage: React.FC = () => {
 
       <WholesaleCardNotice invoiceId={invoiceId ?? null} />
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <HubStatTile label="Total" value={formatMoney(invoice.total, cur)} help="The invoice total including VAT and any other taxes." />
-        <HubStatTile label="Paid" value={formatMoney(invoice.amount_paid, cur)} help="Payments allocated to this invoice so far." />
-        <HubStatTile label="Due" value={formatMoney(invoice.amount_due, cur)} help="What the customer still owes on this invoice: the total less the payments allocated to it." />
-        <HubStatTile
-          label="Margin"
-          value={costKnown ? formatMoney(totalMargin, cur) : '—'}
-          help="Net line amounts minus the cost recorded on each line. Lines with no recorded cost add nothing to either side."
-          note={costKnown ? `COGS ${formatMoney(totalCogs, cur)}${marginPct != null ? ` · ${marginPct.toFixed(1)}% of net` : ''}` : 'No cost recorded on any line'}
-        />
-      </div>
-
       <Card>
-        <CardHeader className="border-b border-border/60 px-5 py-3">
+        <CardHeader className="border-b border-hairline px-5 py-3">
           <CardTitle>Line Items</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           <div className="table-scroll">
           <table className="w-full text-sm">
-            <thead className="bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+            <thead className="bg-surface-sunken text-xs font-semibold text-muted-foreground">
               <tr className="border-b border-border/60">
                 <th className="px-4 py-2 text-left">Description</th>
                 <th className="px-4 py-2 text-left">SKU</th>
@@ -515,7 +519,7 @@ const InvoiceDetailPage: React.FC = () => {
         canEdit={!(invoice as { fiscal_mark?: string | null }).fiscal_mark} />
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 border-b border-border/60 px-5 py-3">
+        <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 border-b border-hairline px-5 py-3">
           <CardTitle>Payments</CardTitle>
           {isActionable && Number(invoice.amount_due) > 0.005 && (
             <Button size="sm" variant="outline" onClick={() => setPaymentDialogOpen(true)}><Plus className="mr-1.5 h-3.5 w-3.5" /> Record payment</Button>
@@ -524,7 +528,7 @@ const InvoiceDetailPage: React.FC = () => {
         <CardContent className="p-0">
           <div className="table-scroll">
           <table className="w-full text-sm">
-            <thead className="bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+            <thead className="bg-surface-sunken text-xs font-semibold text-muted-foreground">
               <tr className="border-b border-border/60">
                 <th className="px-4 py-2 text-left">Date</th>
                 <th className="px-4 py-2 text-left">Account</th>
@@ -569,13 +573,13 @@ const InvoiceDetailPage: React.FC = () => {
 
       {(invoice.credit_notes ?? []).length > 0 && (
         <Card>
-          <CardHeader className="border-b border-border/60 px-5 py-3">
+          <CardHeader className="border-b border-hairline px-5 py-3">
             <CardTitle>Credit Notes</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <div className="table-scroll">
             <table className="w-full text-sm">
-              <thead className="border-b border-border/60 bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+              <thead className="border-b border-border/60 bg-surface-sunken text-xs font-semibold text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2 text-left">Number</th>
                   <th className="px-4 py-2 text-left">Date</th>
@@ -593,18 +597,18 @@ const InvoiceDetailPage: React.FC = () => {
                     <td className="px-4 py-2">
                       <Badge variant="outline" className="mr-1">{cn.document_type ?? '—'}</Badge>
                       {cn.fiscal_mark
-                        ? <span className="font-mono text-[11px] text-muted-foreground">{cn.fiscal_mark}</span>
-                        : <span className="text-[11px] text-muted-foreground italic">{cn.fiscal_status ?? 'not sent'}</span>}
+                        ? <span className="font-mono text-xs text-muted-foreground">{cn.fiscal_mark}</span>
+                        : <span className="text-xs text-muted-foreground italic">{cn.fiscal_status ?? 'not sent'}</span>}
                     </td>
                     <td className="px-4 py-2 text-muted-foreground">{cn.reason ?? '—'}</td>
                     <td className="px-4 py-2 text-right font-medium tabular-nums">{formatMoney(cn.total ?? cn.amount, cn.currency)}</td>
                     <td className="px-4 py-2 text-right whitespace-nowrap">
                       {cn.goods_returned_at ? (
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           Back in stock {formatDate(cn.goods_returned_at)}
                         </span>
                       ) : (
-                        <Button size="sm" variant="ghost" className="h-6 text-[11px]"
+                        <Button size="sm" variant="ghost" className="h-6 text-xs"
                           onClick={() => setReturnFor({ id: cn.id, number: cn.credit_note_number ?? null })}>
                           Receive Goods
                         </Button>
@@ -621,7 +625,7 @@ const InvoiceDetailPage: React.FC = () => {
 
       {inv.has_shipping && (
         <Card>
-          <CardHeader className="border-b border-border/60 px-5 py-3">
+          <CardHeader className="border-b border-hairline px-5 py-3">
             <CardTitle className="flex items-center gap-2">
               <Truck className="h-4 w-4" /> Shipping &amp; Transport
             </CardTitle>

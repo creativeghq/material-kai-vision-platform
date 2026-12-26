@@ -24,7 +24,7 @@ export const CompanyOrderSlab: React.FC<{ order: CompanyOpenOrder }> = ({ order 
       <Link
         to={`${FINANCE_BASE}/orders/${order.id}`}
         aria-label={`Open order ${order.number ?? ''}`}
-        className="on-photo flex h-[300px] gap-[5px] rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="on-photo flex h-[200px] gap-[5px] rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {pieces.map((p) => (
           <span key={p.key} className="relative min-w-[8.5rem] overflow-hidden rounded-xs" style={{ flex: `${p.amount} 1 0` }}>

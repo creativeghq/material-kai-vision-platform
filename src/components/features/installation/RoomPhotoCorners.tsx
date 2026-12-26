@@ -63,7 +63,7 @@ export const RoomPhotoCorners: React.FC<Props> = ({ url, corners, onChange }) =>
         {corners.map((c, i) => (
           <span
             key={i}
-            className={cn('pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-sm border border-amber-600 bg-amber-400 px-1 text-[10px] font-semibold text-amber-950', drag === i && 'ring-2 ring-amber-300')}
+            className={cn('pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-sm border border-primary bg-primary px-1 text-xs font-semibold text-amber-950', drag === i && 'ring-2 ring-amber-300')}
             style={{ left: `${c.x * 100}%`, top: `${c.y * 100}%` }}
           >
             {i + 1}

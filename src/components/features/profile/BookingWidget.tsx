@@ -113,7 +113,7 @@ export const BookingWidget: React.FC<{
 
   return (
     <>
-      <div className="rounded-[var(--radius-panel)] border bg-card shadow-sm p-4 space-y-4 w-full">
+      <div className="rounded-[var(--radius-panel)] border bg-card p-4 space-y-4 w-full">
         <h3 className="font-semibold text-sm flex items-center gap-2">
           <Calendar className="h-4 w-4 text-primary" />
           Book an Appointment
@@ -164,12 +164,12 @@ export const BookingWidget: React.FC<{
                         disabled={!available}
                         onClick={() => { setSelectedDate(date); setSelectedSlot(null); }}
                         className={`
-                          h-8 w-full flex items-center justify-center text-xs rounded transition-colors relative
-                          ${selected ? 'bg-primary text-primary-foreground font-medium' : ''}
-                          ${isToday && !selected ? 'ring-1 ring-primary text-primary' : ''}
-                          ${available && !selected ? 'hover:bg-accent cursor-pointer font-medium text-foreground' : ''}
-                          ${!available ? 'text-muted-foreground/30 cursor-not-allowed' : ''}
-                        `}
+ h-8 w-full flex items-center justify-center text-xs rounded transition-colors relative
+ ${selected ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))] font-medium' : ''}
+ ${isToday && !selected ? 'ring-1 ring-primary text-primary' : ''}
+ ${available && !selected ? 'hover:bg-accent cursor-pointer font-medium text-foreground' : ''}
+ ${!available ? 'text-muted-foreground/30 cursor-not-allowed' : ''}
+ `}
                       >
                         {date.getDate()}
                         {available && !selected && (
@@ -212,12 +212,12 @@ export const BookingWidget: React.FC<{
                             key={slot}
                             onClick={() => setSelectedSlot(slot)}
                             className={`
-                              w-full px-2 py-1.5 rounded-md text-xs border transition-colors text-center font-medium
-                              ${selectedSlot === slot
-                                ? 'bg-primary text-primary-foreground border-primary'
-                                : 'bg-background hover:bg-accent border-border text-foreground'
-                              }
-                            `}
+ w-full px-2 py-1.5 rounded-md text-xs border transition-colors text-center font-medium
+ ${selectedSlot === slot
+ ? 'border-[hsl(var(--accent-text))] bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]'
+ : 'bg-background hover:bg-accent border-border text-foreground'
+ }
+ `}
                           >
                             {formatSlot(slot)}
                           </button>

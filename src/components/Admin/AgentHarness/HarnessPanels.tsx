@@ -337,9 +337,9 @@ export const FailuresFeed: React.FC<{ rows: HarnessFailure[]; onOpenConversation
   return (
     <>
       <div className="mb-2 flex flex-wrap gap-1">
-        <Button size="sm" variant={kind === 'all' ? 'secondary' : 'ghost'} onClick={() => setKind('all')}>All ({rows.length})</Button>
+        <Button size="sm" variant="ghost" aria-pressed={kind === 'all'} className={kind === 'all' ? 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : undefined} onClick={() => setKind('all')}>All ({rows.length})</Button>
         {(Object.keys(counts) as HarnessFailureKind[]).map((k) => (
-          <Button key={k} size="sm" variant={kind === k ? 'secondary' : 'ghost'} onClick={() => setKind(k)}>
+          <Button key={k} size="sm" variant="ghost" aria-pressed={kind === k} className={kind === k ? 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : undefined} onClick={() => setKind(k)}>
             {FAILURE_LABEL[k].label} ({counts[k]})
           </Button>
         ))}
@@ -454,7 +454,7 @@ export const EvalsPanel: React.FC<{
                 <div className="flex h-10 w-5 items-end overflow-hidden rounded-xs bg-surface-sunken">
                   <div className="w-full" style={{ height: `${Math.max(r * 100, 4)}%`, background: `hsl(var(--${failTone(1 - r)}))` }} />
                 </div>
-                <span className="text-[10px] tabular-nums text-muted-foreground">{fmtPct(r)}</span>
+                <span className="text-xs tabular-nums text-muted-foreground">{fmtPct(r)}</span>
               </div>
             );
           })}
@@ -484,7 +484,7 @@ export const EvalsPanel: React.FC<{
               <TableRow key={c.case_key}>
                 <TableCell>
                   <p className="text-sm font-medium">{c.title}</p>
-                  <p className="font-mono text-[11px] text-muted-foreground">{c.case_key}</p>
+                  <p className="font-mono text-xs text-muted-foreground">{c.case_key}</p>
                 </TableCell>
                 <TableCell className="font-mono text-xs">
                   {c.agent}
@@ -499,7 +499,7 @@ export const EvalsPanel: React.FC<{
                   {c.error || (c.failures ?? []).map((f) => f.message).filter(Boolean).join(' · ') || '—'}
                   {(c.failure_classes ?? []).length > 0 && (
                     <div className="mt-1 flex flex-wrap gap-1">
-                      {(c.failure_classes ?? []).map((fc) => <Badge key={fc} variant="outline" className="font-mono text-[10px]">{fc}</Badge>)}
+                      {(c.failure_classes ?? []).map((fc) => <Badge key={fc} variant="outline" className="font-mono text-xs">{fc}</Badge>)}
                     </div>
                   )}
                 </TableCell>
@@ -572,7 +572,7 @@ export const BackgroundAgentsTable: React.FC<{ rows: HarnessBackgroundAgent[]; s
             <TableRow key={r.id}>
               <TableCell>
                 <p className="text-sm font-medium">{r.name}</p>
-                <p className="font-mono text-[11px] text-muted-foreground">{r.agent_type}{r.model ? ` · ${r.model}` : ''}</p>
+                <p className="font-mono text-xs text-muted-foreground">{r.agent_type}{r.model ? ` · ${r.model}` : ''}</p>
               </TableCell>
               <TableCell className="text-xs">
                 {!r.enabled && <Badge variant="neutral" className="mr-1">Disabled</Badge>}
@@ -623,7 +623,7 @@ export const FlowsTable: React.FC<{ byStatus: Record<string, number>; rows: Harn
             <TableRow key={r.flow_id}>
               <TableCell>
                 <p className="text-sm">{r.name}</p>
-                <p className="font-mono text-[11px] text-muted-foreground">{r.trigger_type}{r.is_global ? ' · global' : ''}</p>
+                <p className="font-mono text-xs text-muted-foreground">{r.trigger_type}{r.is_global ? ' · global' : ''}</p>
               </TableCell>
               <TableCell className="text-right tabular-nums">{fmtInt(r.runs)}</TableCell>
               <TableCell className="text-right"><RateBadge num={r.failed} den={r.runs} /></TableCell>
@@ -708,7 +708,7 @@ export const ConversationsTable: React.FC<{
         )}
         <div className="flex gap-1">
           {([['all', 'All'], ['problems', 'With Problems'], ['real', 'Exclude Evals']] as const).map(([v, l]) => (
-            <Button key={v} size="sm" variant={filter === v ? 'secondary' : 'ghost'} onClick={() => setFilter(v)}>{l}</Button>
+            <Button key={v} size="sm" variant="ghost" aria-pressed={filter === v} className={filter === v ? 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : undefined} onClick={() => setFilter(v)}>{l}</Button>
           ))}
         </div>
       </div>
@@ -741,7 +741,7 @@ export const ConversationsTable: React.FC<{
               <TableRow key={r.id} className="cursor-pointer" onClick={() => onOpen(r.id)}>
                 <TableCell className="max-w-[300px]">
                   <p className="truncate text-sm">{r.title || 'Untitled'}</p>
-                  <p className="font-mono text-[11px] text-muted-foreground">
+                  <p className="font-mono text-xs text-muted-foreground">
                     {shortId(r.id)}
                     {r.is_eval && <Badge variant="info" className="ml-1.5">Eval</Badge>}
                     {r.rating_down > 0 && <Badge variant="error" className="ml-1.5">Rated Down</Badge>}

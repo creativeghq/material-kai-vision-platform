@@ -181,7 +181,7 @@ function buildTargetGaps(
 const ROW_COLORS: Record<GapState['kind'], string> = {
   blocking_required: 'border-destructive/40 bg-destructive/5',
   partial: 'border-warning/40 bg-warning/5',
-  conflict: 'border-orange-500/40 bg-orange-500/5',
+  conflict: 'border-hairline bg-[hsl(var(--accent-soft))]',
   present: 'border-success/30 bg-success/5',
   optional_present: 'border-border bg-card/30',
   optional_missing: 'border-border bg-card/30',
@@ -190,7 +190,7 @@ const ROW_COLORS: Record<GapState['kind'], string> = {
 const ROW_ICONS: Record<GapState['kind'], React.ReactNode> = {
   blocking_required: <XCircle className="h-4 w-4 text-destructive" />,
   partial: <AlertTriangle className="h-4 w-4 text-warning" />,
-  conflict: <AlertTriangle className="h-4 w-4 text-orange-500" />,
+  conflict: <AlertTriangle className="h-4 w-4 text-[hsl(var(--accent-text))]" />,
   present: <CheckCircle className="h-4 w-4 text-success" />,
   optional_present: <CheckCircle className="h-4 w-4 text-muted-foreground" />,
   optional_missing: <HelpCircle className="h-4 w-4 text-muted-foreground" />,
@@ -524,7 +524,7 @@ const XMLFieldMappingModal: React.FC<XMLFieldMappingModalProps> = ({
         break;
       case 'conflict':
         status = (
-          <span className="text-xs text-orange-500">
+          <span className="text-xs text-[hsl(var(--accent-text))]">
             {gap.state.xml_fields.length} XML fields map to this target — pick the winner.
           </span>
         );

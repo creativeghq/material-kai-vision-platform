@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import {
-  Loader2, CheckCircle2, AlertCircle, CreditCard, FileText, ShieldCheck, ExternalLink, Download, Ban,
+  Loader2, CheckCircle2, AlertCircle, CreditCard, ShieldCheck, ExternalLink, Download, Ban,
+ RefreshCw,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
+import { HubFigures } from '@/components/core/hub/HubFigures';
 import { Button } from '@/components/core/ui/button';
 import {
   financeService, formatMoney, type PublicFiscalRecord, type PublicPaymentProof, type PublicPayOtherTotals,
@@ -52,7 +54,7 @@ const AadeRecordPanel: React.FC<{ fiscal: PublicFiscalRecord }> = ({ fiscal }) =
         )}
       </div>
       {fiscal.provider_name && (
-        <p className="border-t border-hairline px-3 py-1.5 text-[11px] text-muted-foreground">
+        <p className="border-t border-hairline px-3 py-1.5 text-xs text-muted-foreground">
           Transmitted via {fiscal.provider_name}{fiscal.provider_website ? ` | ${fiscal.provider_website}` : ''}
         </p>
       )}
@@ -183,7 +185,7 @@ const PayInvoicePage: React.FC = () => {
   const shell = (children: React.ReactNode, withDocument = false) => (
     <div className="min-h-screen bg-background">
       <div className="flex justify-center p-4 pt-10">
-        <Card className="w-full max-w-md border-0">
+        <Card className="w-full max-w-md">
           <CardContent className="p-8">{children}</CardContent>
         </Card>
       </div>
@@ -218,9 +220,9 @@ const PayInvoicePage: React.FC = () => {
           </p>
         )}
         <div className="mt-4 flex justify-center gap-2">
-          <Button variant="outline" onClick={() => window.location.reload()}>Refresh</Button>
+          <Button variant="outline" onClick={() => window.location.reload()}><RefreshCw className="h-4 w-4" /> Refresh</Button>
           <Button onClick={() => { window.location.href = `${window.location.origin}/pay/${token}`; }}>
-            Try again
+            <CreditCard className="h-4 w-4" /> Try again
           </Button>
         </div>
       </div>,
@@ -234,7 +236,7 @@ const PayInvoicePage: React.FC = () => {
         <h1 className="mt-4 text-xl font-semibold">Payment cancelled</h1>
         <p className="mt-2 text-sm text-muted-foreground">You closed the checkout window. Nothing was charged.</p>
         <Button className="mt-6" onClick={() => window.location.assign(`/pay/${token}`)}>
-          <CreditCard className="h-4 w-4 mr-2" /> Try again
+          <CreditCard className="h-4 w-4" /> Try again
         </Button>
       </div>,
     );
@@ -297,39 +299,25 @@ const PayInvoicePage: React.FC = () => {
   const docLabel = info.is_pre_invoice ? 'Order' : 'Invoice';
   return (
     <div className="min-h-screen bg-background px-4 py-8">
-      <div className="mx-auto w-full max-w-xl space-y-4">
-        <Panel>
-          <div className="px-6 py-6 text-center">
+      <div className="mx-auto w-full max-w-3xl space-y-7">
+        <header>
+          <div>
             {justPlaced ? (
               <>
-                <CheckCircle2 className="mx-auto h-10 w-10 text-success" />
-                <p className="mt-3 text-sm text-muted-foreground">Thank you — we have received your order.</p>
+                <p className="mb-3 flex items-center gap-2 text-base"><CheckCircle2 className="h-5 w-5 text-success" /> Thank you — we have received your order.</p>
               </>
-            ) : (
-              <FileText className="mx-auto h-8 w-8 text-primary" />
-            )}
-            <p className="mt-4 text-[11px] font-semibold text-muted-foreground">{docLabel} number</p>
-            <h1 className="font-sans text-2xl font-semibold tabular-nums">{info.internal_number}</h1>
+            ) : null}
+            <h1 className="text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">{docLabel} {info.internal_number}</h1>
           </div>
-          <dl className="grid grid-cols-2 border-t border-hairline text-sm">
-            <div className="border-b border-r border-hairline px-4 py-3">
-              <dt className="text-[11px] font-semibold text-muted-foreground">Date</dt>
-              <dd className="mt-0.5 font-medium">{info.created_at ? formatDate(info.created_at) : '—'}</dd>
-            </div>
-            <div className="border-b border-hairline px-4 py-3">
-              <dt className="text-[11px] font-semibold text-muted-foreground">Customer</dt>
-              <dd className="mt-0.5 truncate font-medium">{info.customer_display || '—'}</dd>
-            </div>
-            <div className="border-r border-hairline px-4 py-3">
-              <dt className="text-[11px] font-semibold text-muted-foreground">Total</dt>
-              <dd className="mt-0.5 font-medium tabular-nums">{formatMoney(info.total, info.currency)}</dd>
-            </div>
-            <div className="px-4 py-3">
-              <dt className="text-[11px] font-semibold text-muted-foreground">{partPaid ? 'Outstanding' : 'To Pay'}</dt>
-              <dd className="mt-0.5 font-semibold tabular-nums">{formatMoney(info.amount_due, info.currency)}</dd>
-            </div>
-          </dl>
-        </Panel>
+        </header>
+        <HubFigures
+          aria-label={`${docLabel} summary`}
+          figures={[
+            { label: partPaid ? 'Outstanding' : 'To Pay', value: formatMoney(info.amount_due, info.currency), note: partPaid ? `of ${formatMoney(info.total, info.currency)}` : undefined },
+            { label: 'Customer', value: info.customer_display || '—' },
+            { label: 'Date', value: info.created_at ? formatDate(info.created_at) : '—' },
+          ]}
+        />
 
         <PublicPaymentPanel token={token} info={info} initialProofs={proofs} />
 

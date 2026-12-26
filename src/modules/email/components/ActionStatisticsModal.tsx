@@ -4,11 +4,12 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { X, Mail, CheckCircle, XCircle, AlertTriangle, Eye } from 'lucide-react';
+import { X } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { HubFigures } from '@/components/core/hub';
 import { formatNumber } from '@/utils/decimal';
 
 interface EmailAction {
@@ -129,77 +130,32 @@ export const ActionStatisticsModal: React.FC<ActionStatisticsModalProps> = ({
           </div>
         ) : (
           <div className="space-y-6">
-            {/* Overview Metrics */}
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-              <div className="p-4 rounded-lg border bg-card">
-                <div className="flex items-center gap-2 mb-2">
-                  <Mail className="h-4 w-4 text-blue-500" />
-                  <span className="text-sm font-medium">Total Sent</span>
-                </div>
-                <p className="text-2xl font-bold">{formatNumber(statistics.totalSent)}</p>
-              </div>
-
-              <div className="p-4 rounded-lg border bg-card">
-                <div className="flex items-center gap-2 mb-2">
-                  <CheckCircle className="h-4 w-4 text-green-500" />
-                  <span className="text-sm font-medium">Delivered</span>
-                </div>
-                <p className="text-2xl font-bold">{formatNumber(statistics.totalDelivered)}</p>
-                <p className="text-xs text-muted-foreground">{statistics.deliveryRate.toFixed(1)}%</p>
-              </div>
-
-              <div className="p-4 rounded-lg border bg-card">
-                <div className="flex items-center gap-2 mb-2">
-                  <Eye className="h-4 w-4 text-purple-500" />
-                  <span className="text-sm font-medium">Opened</span>
-                </div>
-                <p className="text-2xl font-bold">{formatNumber(statistics.totalOpened)}</p>
-                <p className="text-xs text-muted-foreground">{statistics.openRate.toFixed(1)}%</p>
-              </div>
-
-              <div className="p-4 rounded-lg border bg-card">
-                <div className="flex items-center gap-2 mb-2">
-                  <XCircle className="h-4 w-4 text-red-500" />
-                  <span className="text-sm font-medium">Bounced</span>
-                </div>
-                <p className="text-2xl font-bold">{formatNumber(statistics.totalBounced)}</p>
-                <p className="text-xs text-muted-foreground">{statistics.bounceRate.toFixed(1)}%</p>
-              </div>
-
-              <div className="p-4 rounded-lg border bg-card">
-                <div className="flex items-center gap-2 mb-2">
-                  <AlertTriangle className="h-4 w-4 text-yellow-500" />
-                  <span className="text-sm font-medium">Complaints</span>
-                </div>
-                <p className="text-2xl font-bold">{formatNumber(statistics.totalComplained)}</p>
-                <p className="text-xs text-muted-foreground">{statistics.complaintRate.toFixed(1)}%</p>
-              </div>
-
-              <div className="p-4 rounded-lg border bg-card">
-                <div className="flex items-center gap-2 mb-2">
-                  <CheckCircle className="h-4 w-4 text-indigo-500" />
-                  <span className="text-sm font-medium">Clicked</span>
-                </div>
-                <p className="text-2xl font-bold">{formatNumber(statistics.totalClicked)}</p>
-                <p className="text-xs text-muted-foreground">{statistics.clickRate.toFixed(1)}%</p>
-              </div>
-            </div>
+            <HubFigures
+              figures={[
+                { label: 'Total Sent', value: formatNumber(statistics.totalSent) },
+                { label: 'Delivered', value: formatNumber(statistics.totalDelivered), note: `${statistics.deliveryRate.toFixed(1)}%` },
+                { label: 'Opened', value: formatNumber(statistics.totalOpened), note: `${statistics.openRate.toFixed(1)}%` },
+                { label: 'Bounced', value: formatNumber(statistics.totalBounced), note: `${statistics.bounceRate.toFixed(1)}%` },
+                { label: 'Complaints', value: formatNumber(statistics.totalComplained), note: `${statistics.complaintRate.toFixed(1)}%` },
+                { label: 'Clicked', value: formatNumber(statistics.totalClicked), note: `${statistics.clickRate.toFixed(1)}%` },
+              ]}
+            />
 
             {/* Performance Summary */}
             <div className="p-4 rounded-lg border bg-muted/50">
               <h4 className="font-medium mb-2">Performance Summary</h4>
               <div className="space-y-2 text-sm">
                 {statistics.deliveryRate >= 95 && (
-                  <p className="text-green-600">✓ Excellent delivery rate</p>
+                  <p className="text-foreground">✓ Excellent delivery rate</p>
                 )}
                 {statistics.bounceRate > 5 && (
-                  <p className="text-red-600">⚠ High bounce rate - consider cleaning email list</p>
+                  <p className="text-[hsl(var(--text-failed))]">⚠ High bounce rate - consider cleaning email list</p>
                 )}
                 {statistics.complaintRate > 0.1 && (
-                  <p className="text-yellow-600">⚠ Elevated complaint rate - review email content</p>
+                  <p className="text-[hsl(var(--accent-text))]">⚠ Elevated complaint rate - review email content</p>
                 )}
                 {statistics.openRate < 20 && statistics.totalSent > 10 && (
-                  <p className="text-yellow-600">⚠ Low open rate - consider improving subject lines</p>
+                  <p className="text-[hsl(var(--accent-text))]">⚠ Low open rate - consider improving subject lines</p>
                 )}
               </div>
             </div>

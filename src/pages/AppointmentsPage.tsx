@@ -74,10 +74,10 @@ async function resolveSubjectLabel(kind: SubjectKind, id: string): Promise<strin
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  pending: 'bg-amber-100 text-amber-700 border-amber-200',
-  confirmed: 'bg-green-100 text-green-700 border-green-200',
-  cancelled: 'bg-red-100 text-red-700 border-red-200',
-  completed: 'bg-blue-100 text-blue-700 border-blue-200',
+  pending: 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))] border-hairline',
+  confirmed: 'bg-tile text-foreground border-hairline',
+  cancelled: 'bg-tile text-[hsl(var(--text-failed))] border-hairline',
+  completed: 'bg-tile text-foreground border-hairline',
 };
 
 function formatSlot(slot: string) {
@@ -218,7 +218,7 @@ function AppointmentDetailDrawer({
 
         <div className="space-y-6">
           {/* Date / time / status */}
-          <div className="rounded-xl border bg-primary/5 p-4 space-y-2">
+          <div className="rounded-[var(--radius-panel)] border border-hairline bg-primary/5 p-4 space-y-2">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2 text-sm font-medium">
                 <Calendar className="h-4 w-4 text-primary" />
@@ -237,7 +237,7 @@ function AppointmentDetailDrawer({
 
           {/* Client info */}
           <div className="space-y-2">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Client</p>
+            <p className="text-xs font-medium text-muted-foreground">Client</p>
             <div className="flex items-center gap-2 text-sm">
               <User className="h-4 w-4 text-muted-foreground shrink-0" />
               <span className="font-medium">{appt.client_name}</span>
@@ -286,7 +286,7 @@ function AppointmentDetailDrawer({
               onClick={() => updateStatus('completed')}
               disabled={saving}
             >
-              <CheckCircle2 className="h-4 w-4 text-green-600" />
+              <CheckCircle2 className="h-4 w-4 text-foreground" />
               Mark as completed
             </Button>
           )}
@@ -304,7 +304,7 @@ function AppointmentDetailDrawer({
           {/* What this appointment is ABOUT (#378 C4, completed by N10). */}
           {activeWorkspaceId && (
             <div className="space-y-2">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
+              <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                 <LinkIcon className="h-3.5 w-3.5" /> What is this about?
               </p>
               <SubjectLinkField
@@ -319,11 +319,11 @@ function AppointmentDetailDrawer({
 
           {/* Private notes */}
           <div className="space-y-2">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
+            <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
               <StickyNote className="h-3.5 w-3.5" /> Private Notes
             </p>
             <textarea
-              className="w-full rounded-xl border bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-sm border border-hairline bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-primary"
               rows={4}
               placeholder="Notes visible only to you…"
               value={notes}
@@ -419,7 +419,7 @@ export const AppointmentsPage: React.FC = () => {
         searchPlaceholder="Search client / service…"
       >
         {pendingCount !== null && pendingCount > 0 && (
-          <Badge className="bg-amber-100 text-amber-700 border-amber-200 border text-xs">
+          <Badge className="bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))] border-hairline border text-xs">
             {pendingCount} pending
           </Badge>
         )}
@@ -430,7 +430,7 @@ export const AppointmentsPage: React.FC = () => {
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
       ) : loadError ? (
-        <div className="py-12 text-center text-sm text-amber-800 dark:text-amber-400">
+        <div className="py-12 text-center text-sm text-[hsl(var(--accent-text))]">
           Appointments could not be loaded: {loadError}.{' '}
           <Button size="sm" variant="outline" className="ml-2" onClick={() => void load()}>Retry</Button>
         </div>
@@ -469,7 +469,7 @@ export const AppointmentsPage: React.FC = () => {
           {filtered.map((appt) => (
             <Card
               key={appt.id}
-              className="rounded-xl cursor-pointer hover:shadow-md transition-shadow"
+              className="rounded-[var(--radius-panel)] cursor-pointer transition-shadow"
               onClick={() => { setSelected(appt); setDrawerOpen(true); }}
             >
               <CardContent className="p-4">

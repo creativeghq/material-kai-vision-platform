@@ -216,8 +216,8 @@ export default function PublicShowroomScenePage() {
                     className={cn('overflow-hidden rounded-sm border text-left', v.id === picks[zone.id] ? 'border-primary' : 'border-hairline')}
                   >
                     <img src={publicUrl(v.bucket, v.path)} alt="" loading="lazy" className="aspect-square w-full object-cover" />
-                    <span className="block truncate px-1.5 pt-1 text-[11px]">{v.product_name}</span>
-                    <span className="block truncate px-1.5 pb-1 text-[11px] text-muted-foreground tabular-nums">{formatPrice(v.price)}</span>
+                    <span className="block truncate px-1.5 pt-1 text-xs">{v.product_name}</span>
+                    <span className="block truncate px-1.5 pb-1 text-xs text-muted-foreground tabular-nums">{formatPrice(v.price)}</span>
                   </button>
                 ))}
               </div>

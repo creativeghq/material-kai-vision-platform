@@ -152,7 +152,7 @@ const ScheduleImportModal: React.FC<ScheduleImportModalProps> = ({
       <DialogContent className="max-w-2xl bg-card text-card-foreground border-border">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Calendar className="h-6 w-6 text-purple-400" />
+            <Calendar className="h-6 w-6 text-muted-foreground" />
             Schedule Recurring Import
           </DialogTitle>
           <DialogDescription className="text-muted-foreground">
@@ -171,7 +171,7 @@ const ScheduleImportModal: React.FC<ScheduleImportModalProps> = ({
           {/* Source URL */}
           <div className="space-y-2">
             <Label htmlFor="source-url" className="text-foreground">
-              Source URL <span className="text-red-400">*</span>
+              Source URL <span className="text-[hsl(var(--text-failed))]">*</span>
             </Label>
             <Input
               id="source-url"
@@ -188,7 +188,7 @@ const ScheduleImportModal: React.FC<ScheduleImportModalProps> = ({
           {/* Schedule Preset */}
           <div className="space-y-2">
             <Label htmlFor="schedule" className="text-foreground">
-              Schedule <span className="text-red-400">*</span>
+              Schedule <span className="text-[hsl(var(--text-failed))]">*</span>
             </Label>
             <Select value={selectedPreset} onValueChange={setSelectedPreset}>
               <SelectTrigger id="schedule" className="bg-background border-input text-foreground">
@@ -228,7 +228,7 @@ const ScheduleImportModal: React.FC<ScheduleImportModalProps> = ({
 
           {/* Current Schedule Info */}
           {job.is_scheduled && job.next_run_at && (
-            <div className="p-3 bg-purple-900/20 border border-purple-700 rounded text-sm">
+            <div className="p-3 bg-muted border border-hairline rounded text-sm">
               <strong>Current Schedule:</strong> {job.cron_schedule}
               <br />
               <strong>Next Run:</strong> {formatDate(job.next_run_at, { withTime: true })} (UTC schedule)
@@ -251,7 +251,7 @@ const ScheduleImportModal: React.FC<ScheduleImportModalProps> = ({
                 variant="outline"
                 onClick={handleDelete}
                 disabled={isDeleting || isSaving}
-                className="bg-red-600/20 border-red-600 text-red-300 hover:bg-red-600/30"
+                className="bg-destructive/10 border-destructive/40 text-[hsl(var(--text-failed))] hover:bg-destructive/10"
               >
                 {isDeleting ? (
                   <>
@@ -275,7 +275,6 @@ const ScheduleImportModal: React.FC<ScheduleImportModalProps> = ({
             <Button
               onClick={handleSave}
               disabled={isSaving || isDeleting}
-              className="bg-purple-600 hover:bg-purple-700"
             >
               {isSaving ? (
                 <>

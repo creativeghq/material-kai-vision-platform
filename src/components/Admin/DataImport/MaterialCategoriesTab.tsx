@@ -590,7 +590,7 @@ export const MaterialCategoriesTab: React.FC = () => {
         ) : (
           <div className="flex flex-wrap gap-2">
             {aliases.map((a) => (
-              <div key={a.alias} className="flex items-center gap-2 rounded-full border border-border bg-card/50 pl-3 pr-1 py-1 text-xs">
+              <div key={a.alias} className="flex items-center gap-2 rounded-sm border border-hairline bg-card pl-3 pr-1 py-1 text-xs">
                 <span className="font-mono">{a.alias}</span>
                 <span className="text-muted-foreground">→</span>
                 <span className="font-mono">{a.category_key}</span>

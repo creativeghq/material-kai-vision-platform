@@ -51,8 +51,8 @@ const JsonBlock: React.FC<{ label: string; value: unknown }> = ({ label, value }
   if (value == null || (typeof value === 'object' && Object.keys(value as object).length === 0)) return null;
   return (
     <div className="mt-2">
-      <p className="text-[11px] font-semibold text-muted-foreground">{label}</p>
-      <pre className="mt-1 max-h-72 overflow-auto rounded-sm border border-hairline bg-surface-sunken p-2 text-[11px] leading-relaxed whitespace-pre-wrap break-all">
+      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
+      <pre className="mt-1 max-h-72 overflow-auto rounded-sm border border-hairline bg-surface-sunken p-2 text-xs leading-relaxed whitespace-pre-wrap break-all">
         {typeof value === 'string' ? value : JSON.stringify(value, null, 2)}
       </pre>
     </div>
@@ -130,7 +130,7 @@ const TimelineRow: React.FC<{ item: TimelineItem }> = ({ item }) => {
           {m.model && <Badge variant="neutral">{m.model}</Badge>}
           {m.attachments > 0 && <Badge variant="neutral">{m.attachments} attachments</Badge>}
           {(m.payload_keys ?? []).map((k) => (
-            <Badge key={k} variant="outline" className="font-mono text-[10px]">{k}</Badge>
+            <Badge key={k} variant="outline" className="font-mono text-xs">{k}</Badge>
           ))}
         </div>
       </>
@@ -164,7 +164,7 @@ const TimelineRow: React.FC<{ item: TimelineItem }> = ({ item }) => {
         {t.tools_called && t.tools_called.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1">
             {t.tools_called.map((tc, i) => (
-              <Badge key={`${tc.name}-${i}`} variant="neutral" className="font-mono text-[10px]">
+              <Badge key={`${tc.name}-${i}`} variant="neutral" className="font-mono text-xs">
                 {tc.name}{tc.duration_ms != null ? ` · ${fmtMs(tc.duration_ms)}` : ''}
               </Badge>
             ))}
@@ -363,7 +363,7 @@ export const ConversationTraceSheet: React.FC<{
                 <Button
                   key={f.value}
                   size="sm"
-                  variant={filter === f.value ? 'secondary' : 'ghost'}
+                  variant="ghost" aria-pressed={filter === f.value} className={filter === f.value ? 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : undefined}
                   onClick={() => setFilter(f.value)}
                 >
                   {f.label}

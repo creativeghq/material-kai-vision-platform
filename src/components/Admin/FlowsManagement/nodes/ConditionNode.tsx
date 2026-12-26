@@ -65,7 +65,7 @@ function ConditionNodeComponent({ data, selected }: NodeProps) {
   return (
     <div
       className={`min-w-[200px] rounded-lg border-2 bg-background shadow-sm transition-colors ${
-        selected ? 'border-amber-500 shadow-amber-500/20' : 'border-amber-500/30'
+        selected ? 'border-primary' : 'border-hairline'
       }`}
     >
       {/* Input handle */}
@@ -73,13 +73,13 @@ function ConditionNodeComponent({ data, selected }: NodeProps) {
         type="target"
         position={Position.Top}
         id="input"
-        className="!w-3 !h-3 !bg-amber-500 !border-2 !border-background"
+        className="!w-3 !h-3 !bg-primary !border-2 !border-background"
       />
 
       {/* Header */}
-      <div className="flex items-center gap-2 px-3 py-2 bg-amber-500/10 rounded-t-lg border-b border-amber-500/20">
-        <Icon className="h-4 w-4 text-amber-600" />
-        <span className="text-sm font-medium text-amber-700 dark:text-amber-400 truncate">
+      <div className="flex items-center gap-2 px-3 py-2 bg-[hsl(var(--accent-soft))] rounded-t-lg border-b border-primary/40">
+        <Icon className="h-4 w-4 text-[hsl(var(--accent-text))]" />
+        <span className="text-sm font-medium text-[hsl(var(--accent-text))] truncate">
           {nodeData.label}
         </span>
       </div>
@@ -93,22 +93,22 @@ function ConditionNodeComponent({ data, selected }: NodeProps) {
       {isIfElse ? (
         <div className="flex justify-between px-3 pb-2">
           <div className="relative">
-            <span className="text-[10px] text-emerald-600 font-medium">True</span>
+            <span className="text-[10px] text-foreground font-medium">True</span>
             <Handle
               type="source"
               position={Position.Bottom}
               id="true"
-              className="!w-3 !h-3 !bg-emerald-500 !border-2 !border-background"
+              className="!w-3 !h-3 !bg-foreground !border-2 !border-background"
               style={{ left: '50%' }}
             />
           </div>
           <div className="relative">
-            <span className="text-[10px] text-red-500 font-medium">False</span>
+            <span className="text-[10px] text-[hsl(var(--text-failed))] font-medium">False</span>
             <Handle
               type="source"
               position={Position.Bottom}
               id="false"
-              className="!w-3 !h-3 !bg-red-500 !border-2 !border-background"
+              className="!w-3 !h-3 !bg-destructive !border-2 !border-background"
               style={{ left: '50%' }}
             />
           </div>
@@ -122,7 +122,7 @@ function ConditionNodeComponent({ data, selected }: NodeProps) {
                 type="source"
                 position={Position.Bottom}
                 id={`case_${i}`}
-                className="!w-3 !h-3 !bg-amber-500 !border-2 !border-background"
+                className="!w-3 !h-3 !bg-primary !border-2 !border-background"
                 style={{ left: '50%' }}
               />
             </div>
@@ -133,7 +133,7 @@ function ConditionNodeComponent({ data, selected }: NodeProps) {
               type="source"
               position={Position.Bottom}
               id="default"
-              className="!w-3 !h-3 !bg-gray-400 !border-2 !border-background"
+              className="!w-3 !h-3 !bg-muted-foreground !border-2 !border-background"
               style={{ left: '50%' }}
             />
           </div>
@@ -141,22 +141,22 @@ function ConditionNodeComponent({ data, selected }: NodeProps) {
       ) : isABSplit ? (
         <div className="flex justify-between px-3 pb-2">
           <div className="relative">
-            <span className="text-[10px] text-blue-600 font-medium">A</span>
+            <span className="text-[10px] text-muted-foreground font-medium">A</span>
             <Handle
               type="source"
               position={Position.Bottom}
               id="a"
-              className="!w-3 !h-3 !bg-blue-500 !border-2 !border-background"
+              className="!w-3 !h-3 !bg-muted-foreground !border-2 !border-background"
               style={{ left: '50%' }}
             />
           </div>
           <div className="relative">
-            <span className="text-[10px] text-purple-500 font-medium">B</span>
+            <span className="text-[10px] text-muted-foreground font-medium">B</span>
             <Handle
               type="source"
               position={Position.Bottom}
               id="b"
-              className="!w-3 !h-3 !bg-purple-500 !border-2 !border-background"
+              className="!w-3 !h-3 !bg-muted-foreground !border-2 !border-background"
               style={{ left: '50%' }}
             />
           </div>
@@ -166,7 +166,7 @@ function ConditionNodeComponent({ data, selected }: NodeProps) {
           type="source"
           position={Position.Bottom}
           id="output"
-          className="!w-3 !h-3 !bg-amber-500 !border-2 !border-background"
+          className="!w-3 !h-3 !bg-primary !border-2 !border-background"
         />
       )}
     </div>

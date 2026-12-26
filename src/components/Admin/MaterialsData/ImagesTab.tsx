@@ -285,9 +285,9 @@ export const ImagesTab: React.FC<ImagesTabProps> = ({ workspaceId, jobIdFilter})
     if (!sourceType) return <Badge variant="outline">Unknown</Badge>;
 
     const badges = {
-      pdf_processing: { label: 'PDF', icon: FileText, color: 'bg-blue-100 text-blue-700' },
-      xml_import: { label: 'XML', icon: Code, color: 'bg-green-100 text-green-700' },
-      web_scraping: { label: 'Web', icon: Globe, color: 'bg-purple-100 text-purple-700' },
+      pdf_processing: { label: 'PDF', icon: FileText, color: 'bg-muted text-muted-foreground' },
+      xml_import: { label: 'XML', icon: Code, color: 'bg-muted text-foreground' },
+      web_scraping: { label: 'Web', icon: Globe, color: 'bg-muted text-muted-foreground' },
     };
 
     const badge = badges[sourceType as keyof typeof badges];
@@ -343,7 +343,7 @@ export const ImagesTab: React.FC<ImagesTabProps> = ({ workspaceId, jobIdFilter})
                   tabIndex={0}
                   onKeyDown={onEnterOrSpace(() => handleViewImage(image))}
                   key={image.id}
-                  className="dashboard-card transition-all duration-200 hover:shadow-md cursor-pointer"
+                  className="dashboard-card transition-all duration-200 cursor-pointer"
                   style={{ padding: 'var(--card-padding)' }}
                   onClick={() => handleViewImage(image)}
                 >

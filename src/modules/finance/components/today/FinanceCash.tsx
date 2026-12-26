@@ -147,7 +147,8 @@ export const FinanceCash: React.FC<{
           )}
         </div>
         <div className="flex min-w-0 flex-[1_1_min(21rem,100%)] flex-col gap-2">
-          <h2 className="mb-1.5 text-lg font-medium">What if…</h2>
+          <h2 className="text-lg font-medium">What if…</h2>
+          <p className="mb-1.5 text-sm text-muted-foreground">Switch one on and the weeks below show how your bank balance would change. Nothing is saved.</p>
           <WhatIfSwitch icon={AlarmClock} title="Customers pay two weeks late" detail="Moves every payment that is not late yet" on={customersLate} onToggle={() => setCustomersLate((v) => !v)} />
           {holdable?.due && (
             <WhatIfSwitch

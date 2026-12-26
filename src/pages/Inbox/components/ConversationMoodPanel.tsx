@@ -153,7 +153,7 @@ export const ConversationMoodPanel: React.FC<{ thread: InboxThread; isMember: bo
 
             {sentiment.open_question && (
               <div className="border-l-2 border-amber pl-3 py-1">
-                <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-0.5">
+                <div className="text-xs font-semibold text-muted-foreground mb-0.5">
                   Still unanswered
                 </div>
                 <p className="text-sm italic">“{sentiment.open_question}”</p>
@@ -162,7 +162,7 @@ export const ConversationMoodPanel: React.FC<{ thread: InboxThread; isMember: bo
 
             {sentiment.reply_guidance?.length > 0 && (
               <div>
-                <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-1.5">
+                <div className="text-xs font-semibold text-muted-foreground mb-1.5">
                   How to reply
                 </div>
                 <ul className="space-y-1.5">

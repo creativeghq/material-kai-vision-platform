@@ -128,7 +128,7 @@ const MarketplaceNetworkPage: React.FC = () => {
       />
       <div className="px-4 sm:px-6 py-4 sm:py-6 space-y-6">
       <Card>
-        <CardHeader className="border-b border-border/60 px-5 py-3"><CardTitle>Sub-Workspaces</CardTitle></CardHeader>
+        <CardHeader className="border-b border-hairline px-5 py-3"><CardTitle>Sub-Workspaces</CardTitle></CardHeader>
         <CardContent className="p-0">
           {loading ? (
             <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
@@ -139,7 +139,7 @@ const MarketplaceNetworkPage: React.FC = () => {
             <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
               <thead className="text-xs text-muted-foreground">
-                <tr className="border-b border-border/60">
+                <tr className="border-b border-hairline">
                   <th className="px-4 py-2 text-left">Workspace</th>
                   <th className="px-4 py-2 text-left">Rank</th>
                   <th className="px-4 py-2 text-left">Parent</th>
@@ -160,9 +160,9 @@ const MarketplaceNetworkPage: React.FC = () => {
                     discount_pct: r.parent_discount_pct == null ? '' : String(r.parent_discount_pct),
                   };
                   return (
-                    <tr key={r.id} className="border-b border-border/30">
+                    <tr key={r.id} className="border-b border-hairline">
                       <td className="px-4 py-2 font-medium">{r.name}</td>
-                      <td className="px-4 py-2"><span className="text-[10px] uppercase text-muted-foreground">{rankOf(r)}</span></td>
+                      <td className="px-4 py-2"><span className="text-xs text-muted-foreground">{rankOf(r)}</span></td>
                       <td className="px-4 py-2 text-muted-foreground">{r.parent_workspace_id ? (nameById[r.parent_workspace_id] ?? '—') : '—'}</td>
                       <td className="px-4 py-2">
                         {canEdit ? (

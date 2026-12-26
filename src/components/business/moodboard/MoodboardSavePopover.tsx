@@ -120,7 +120,7 @@ export const MoodboardSavePopover: React.FC<MoodboardSavePopoverProps> = ({
       <PopoverTrigger asChild>
         {children ?? (
           <button
-            className={`flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-medium text-rose-700 transition-colors ${className ?? ''}`}
+            className={`flex items-center gap-1.5 px-3 py-1.5 bg-destructive/10 hover:bg-destructive/20 border border-destructive/40 text-xs font-medium text-[hsl(var(--text-failed))] transition-colors ${className ?? ''}`}
           >
             <BookmarkPlus className="h-3.5 w-3.5" />
             Save to Moodboard

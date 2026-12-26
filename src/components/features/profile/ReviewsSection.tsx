@@ -311,8 +311,8 @@ export const ReviewsSection: React.FC<{
       {stats && (
         <div className="grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-4 mb-6">
           {/* Score card */}
-          <div className="flex flex-col items-center justify-center bg-primary/10 rounded-[var(--radius-panel)] px-8 py-5 min-w-[120px]">
-            <span className="text-4xl font-light text-primary">{stats.overall.toFixed(1)}</span>
+          <div className="flex min-w-[120px] flex-col items-start gap-1.5 pr-8">
+            <span className="text-3xl font-medium leading-none tracking-tight tabular-nums">{stats.overall.toFixed(1)}</span>
             <StarRow rating={stats.overall} size="lg" />
             <span className="text-xs text-muted-foreground mt-1">
               {stats.count} review{stats.count !== 1 ? 's' : ''}{alsoGoogle ? ' on this profile' : ''}
@@ -325,7 +325,7 @@ export const ReviewsSection: React.FC<{
               <Card>
                 <CardContent className="p-4">
                   <p className="text-xs font-medium text-primary flex items-center gap-1.5 mb-1.5">
-                    <Sparkles className="h-3.5 w-3.5" /> AI SUMMARY
+                    <Sparkles className="h-3.5 w-3.5" /> AI Summary
                   </p>
                   <p className="text-sm text-foreground/80 leading-relaxed">{summary}</p>
                 </CardContent>
@@ -496,7 +496,7 @@ function ReviewCard({
       {replyOpen && (
         <div className="space-y-2">
           <textarea
-            className="w-full rounded-lg border bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full rounded-sm border border-hairline bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-primary"
             rows={3}
             placeholder="Write your reply..."
             value={replyText}

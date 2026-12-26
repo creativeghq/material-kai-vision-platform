@@ -306,7 +306,7 @@ export const CompanyAssetsPanel: React.FC<Props> = ({ workspaceId, canManage = t
         const b = taxBasis[a.id];
         if (!b) return <HubCellEmpty />;
         return taxBasisIsUnknown(b.status)
-          ? <span className="text-xs text-amber-800 dark:text-amber-300">{TAX_STATUS_LABEL[b.status]}</span>
+          ? <span className="text-xs text-[hsl(var(--accent-text))]">{TAX_STATUS_LABEL[b.status]}</span>
           : <span className="tabular-nums">{money(b.written_down_value, a.currency)}</span>;
       },
     }] : []),

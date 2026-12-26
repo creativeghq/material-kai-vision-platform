@@ -414,7 +414,7 @@ export const EvalCasesManager: React.FC<{
                       <TableRow key={c.id}>
                         <TableCell>
                           <p className="text-sm font-medium">{c.title}</p>
-                          <p className="font-mono text-[11px] text-muted-foreground">{c.key}</p>
+                          <p className="font-mono text-xs text-muted-foreground">{c.key}</p>
                         </TableCell>
                         <TableCell className="font-mono text-xs">{c.agent_id}</TableCell>
                         <TableCell className="text-xs tabular-nums text-muted-foreground">{checks}</TableCell>

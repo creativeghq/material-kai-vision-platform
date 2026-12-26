@@ -709,8 +709,8 @@ function ActiveLabel({ build, guide, xRef, labels }: { build: GuideBuild; guide:
   return (
     <group ref={groupRef} visible={false}>
       <Html zIndexRange={[10, 0]} center style={{ pointerEvents: 'none' }}>
-        <div ref={textRef} className="flex items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-card/95 py-1 pl-1 pr-2.5 text-xs font-medium text-foreground shadow-overlay">
-          <b ref={noRef} className="grid h-5 min-w-5 place-items-center rounded-full bg-foreground px-1 text-[11px] text-background" />
+        <div ref={textRef} className="flex items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-card py-1 pl-1 pr-2.5 text-xs font-medium text-foreground shadow-overlay">
+          <b ref={noRef} className="grid h-5 min-w-5 place-items-center rounded-xs bg-foreground px-1 text-xs text-background" />
           <span ref={nameRef} />
         </div>
       </Html>
@@ -974,8 +974,8 @@ function StepTags({ build, guide, xRef, explodeRef, stepIndex }: {
       {tags.map((t, i) => (
         <group key={t.it.key} ref={(g) => { refs.current[i] = g; }}>
           <Html zIndexRange={[10, 0]} center style={{ pointerEvents: 'none' }}>
-            <div ref={(el) => { texts.current[i] = el; }} className="flex items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-card/90 py-0.5 pl-0.5 pr-1.5 text-[11px] text-foreground">
-              <b className="grid h-4 min-w-4 place-items-center rounded-full bg-foreground px-0.5 text-[10px] text-background">{t.no}</b>{t.text}
+            <div ref={(el) => { texts.current[i] = el; }} className="flex items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-card py-0.5 pl-0.5 pr-1.5 text-xs text-foreground">
+              <b className="grid h-4 min-w-4 place-items-center rounded-xs bg-foreground px-0.5 text-xs text-background">{t.no}</b>{t.text}
             </div>
           </Html>
         </group>
@@ -1000,8 +1000,8 @@ function StartTags({ build, guide }: { build: GuideBuild; guide: InstallationGui
     <group>
       {tags.map((t) => (
         <Html zIndexRange={[10, 0]} key={t.key} position={t.pos} center style={{ pointerEvents: 'none' }}>
-          <div className="flex items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-card/90 py-0.5 pl-0.5 pr-1.5 text-[11px] text-foreground">
-            <b className="grid h-4 min-w-4 place-items-center rounded-full bg-foreground px-0.5 text-[10px] text-background">{t.no}</b>{t.text}
+          <div className="flex items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-card py-0.5 pl-0.5 pr-1.5 text-xs text-foreground">
+            <b className="grid h-4 min-w-4 place-items-center rounded-xs bg-foreground px-0.5 text-xs text-background">{t.no}</b>{t.text}
           </div>
         </Html>
       ))}

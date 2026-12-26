@@ -11,7 +11,6 @@ import { Switch } from '@/components/core/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { HubSegmented } from '@/components/core/hub/HubSegmented';
-import { HubStatGrid, HubStatTile } from '@/components/core/hub/HubStatTile';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { formatDate, timeAgo } from '@/utils/datetime';
@@ -28,6 +27,7 @@ import {
 } from './agentOpsTypes';
 import { HqTabbedPage } from './HqTabbedPage';
 import { ServerMaintenanceCard } from './ServerMaintenanceCard';
+import { HubFigures } from '@/components/core/hub';
 
 const rpc = supabase.rpc.bind(supabase) as unknown as (fn: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
 
@@ -200,12 +200,14 @@ const CasesTab: React.FC<{
         : !['resolved', 'dismissed'].includes(c.status));
   return (
     <>
-      <HubStatGrid>
-        <HubStatTile label="Needs You" value={fmtInt(counts.escalated)} category="Verified, and only a person can finish it" help="Ops cases in escalated status: the sub-agents confirmed the problem but cannot fix it themselves. Counted at any age." onClick={() => onFilter('escalated')} />
-        <HubStatTile label="Open" value={fmtInt(counts.open)} category="Waiting for a review" help="Ops cases in open status that no review has picked up yet. Counted at any age." onClick={() => onFilter('active')} />
-        <HubStatTile label="With Stark or Veritas" value={fmtInt(counts.inReview)} category="Being worked now" help="Ops cases currently investigating or awaiting review, held by Stark or Veritas." onClick={() => onFilter('active')} />
-        <HubStatTile label="Resolved in Window" value={fmtInt(counts.resolved)} category="Fixed and verified, or the problem cleared" help="Ops cases in resolved status that were last updated within the selected window. Dismissed cases are not counted." onClick={() => onFilter('all')} />
-      </HubStatGrid>
+      <HubFigures
+        figures={[
+          { label: 'Needs You', value: fmtInt(counts.escalated), note: 'Verified, and only a person can finish it', help: 'Ops cases in escalated status: the sub-agents confirmed the problem but cannot fix it themselves. Counted at any age.', onClick: () => onFilter('escalated') },
+          { label: 'Open', value: fmtInt(counts.open), note: 'Waiting for a review', help: 'Ops cases in open status that no review has picked up yet. Counted at any age.', onClick: () => onFilter('active') },
+          { label: 'With Stark or Veritas', value: fmtInt(counts.inReview), note: 'Being worked now', help: 'Ops cases currently investigating or awaiting review, held by Stark or Veritas.', onClick: () => onFilter('active') },
+          { label: 'Resolved in Window', value: fmtInt(counts.resolved), note: 'Fixed and verified, or the problem cleared', help: 'Ops cases in resolved status that were last updated within the selected window. Dismissed cases are not counted.', onClick: () => onFilter('all') },
+        ]}
+      />
 
       <Card>
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:space-y-0">

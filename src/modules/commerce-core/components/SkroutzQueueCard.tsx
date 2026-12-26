@@ -141,7 +141,7 @@ export const SkroutzQueueCard: React.FC<{ connection: StoreConnection }> = ({ co
       </CardHeader>
       <CardContent className="space-y-2">
         {open.length > 0 && (
-          <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
+          <p className="text-sm font-medium text-[hsl(var(--accent-text))]">
             {open.length} order{open.length === 1 ? '' : 's'} waiting on you.
           </p>
         )}

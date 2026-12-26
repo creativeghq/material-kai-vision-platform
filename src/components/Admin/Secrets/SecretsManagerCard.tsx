@@ -156,7 +156,7 @@ export const SecretsManagerCard: React.FC<Props> = ({ scope, title, description,
                 <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-1">
                   Used by:
                   {secret.modules.map(m => (
-                    <Badge key={m} variant="outline" className="text-[10px] uppercase tracking-wide">{m}</Badge>
+                    <Badge key={m} variant="outline" className="text-xs ">{m}</Badge>
                   ))}
                 </div>
               )}
@@ -164,10 +164,10 @@ export const SecretsManagerCard: React.FC<Props> = ({ scope, title, description,
               {secret.last_verified_at && (
                 <div className="text-xs text-muted-foreground flex items-center gap-1">
                   {secret.last_verified_status === 'ok'
-                    ? <CheckCircle2 className="h-3 w-3 text-emerald-500" />
-                    : <AlertCircle className="h-3 w-3 text-amber-500" />}
+                    ? <CheckCircle2 className="h-3 w-3 text-foreground" />
+                    : <AlertCircle className="h-3 w-3 text-[hsl(var(--accent-text))]" />}
                   Last verified {formatDate(secret.last_verified_at, { withTime: true })}
-                  {secret.last_verified_error && <span className="text-amber-500 truncate"> — {secret.last_verified_error}</span>}
+                  {secret.last_verified_error && <span className="text-[hsl(var(--accent-text))] truncate"> — {secret.last_verified_error}</span>}
                 </div>
               )}
 
@@ -194,8 +194,8 @@ export const SecretsManagerCard: React.FC<Props> = ({ scope, title, description,
 
 const SourceBadge: React.FC<{ source: 'env' | 'db' | 'default' | 'missing'; present: boolean }> = ({ source, present }) => {
   if (!present) return <Badge variant="destructive">Missing</Badge>;
-  if (source === 'env') return <Badge className="bg-indigo-700 hover:bg-indigo-700 text-white" title="Set via env var — DB value is ignored at runtime">env</Badge>;
-  if (source === 'db') return <Badge className="bg-emerald-700 hover:bg-emerald-700 text-white">db</Badge>;
+  if (source === 'env') return <Badge variant="info" title="Set via env var — DB value is ignored at runtime">env</Badge>;
+  if (source === 'db') return <Badge variant="success">db</Badge>;
   if (source === 'default') return <Badge variant="outline">Default</Badge>;
   return <Badge variant="outline">{source}</Badge>;
 };

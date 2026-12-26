@@ -333,7 +333,7 @@ export function FixtureSymbolCanvas({
               key={m}
               type="button"
               onClick={() => { setMode(m); setPending(null); if (m !== 'select') setSelectedId(null); }}
-              className={`px-3 py-1 capitalize ${mode === m ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}
+              className={`px-3 py-1 capitalize ${mode === m ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground'}`}
             >
               {m}
             </button>
@@ -375,7 +375,7 @@ export function FixtureSymbolCanvas({
             onClick={() => setActiveType(def.type)}
             className={`px-2.5 py-1 border flex items-center gap-1 ${
               activeType === def.type
-                ? 'bg-primary text-primary-foreground border-primary'
+                ? 'border-[hsl(var(--accent-text))] bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]'
                 : 'border-white/15 text-muted-foreground'
             }`}
           >
@@ -602,7 +602,7 @@ export function FixtureSymbolCanvas({
       </div>
 
       {error && (
-        <div className="text-xs text-red-400 p-2 rounded border border-red-500/30 bg-red-500/10">
+        <div className="text-xs text-[hsl(var(--text-failed))] p-2 rounded border border-destructive/40 bg-destructive/10">
           {error}
         </div>
       )}
@@ -669,7 +669,7 @@ function RunElectricalCheck({ run, lengthMm, onChange }: {
         </button>
       </div>
       {check ? (
-        <div className={check.verdict === 'pass' ? 'text-emerald-400' : 'text-red-400'}>
+        <div className={check.verdict === 'pass' ? 'text-foreground' : 'text-[hsl(var(--text-failed))]'}>
           {check.value.toFixed(2)}% drop · limit {check.limit}% · {check.verdict}
           <span className="text-muted-foreground"> ({check.basis})</span>
         </div>
@@ -770,7 +770,7 @@ function SymbolDot({ symbol, defs, selected, onPointerDown }: {
       {/* A linked symbol is visibly different — otherwise "which of these 40
           sockets still needs a product?" means clicking every one of them. */}
       {symbol.product_id && (
-        <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 border border-black/40" />
+        <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-foreground border border-black/40" />
       )}
     </div>
   );
@@ -847,7 +847,7 @@ function SymbolProperties({ symbol, def, onChange, onClose }: {
 
       {symbol.product_id ? (
         <div className="flex items-center gap-2 text-xs">
-          <Package className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+          <Package className="h-3.5 w-3.5 text-foreground shrink-0" />
           <span className="truncate">{linkedName ?? 'Loading…'}</span>
           <Button
             variant="ghost"

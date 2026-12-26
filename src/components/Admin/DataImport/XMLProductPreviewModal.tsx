@@ -78,14 +78,14 @@ interface XMLProductPreviewModalProps {
 const SourceBadge: React.FC<{ source?: 'xml' | 'default' }> = ({ source }) => {
   if (source === 'default') {
     return (
-      <Badge variant="outline" className="text-[10px] h-4 px-1 border-warning/40 text-warning">
+      <Badge variant="outline" className="text-xs h-4 px-1 border-warning/40 text-warning">
         from default
       </Badge>
     );
   }
   if (source === 'xml') {
     return (
-      <Badge variant="outline" className="text-[10px] h-4 px-1 border-success/30 text-success">
+      <Badge variant="outline" className="text-xs h-4 px-1 border-success/30 text-success">
         from XML
       </Badge>
     );

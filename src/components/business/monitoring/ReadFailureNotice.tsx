@@ -22,7 +22,7 @@ export const ReadFailureNotice: React.FC<{
   <div
     className={`flex items-start gap-2 rounded-sm border border-hairline bg-surface-sunken px-3 py-2 text-xs ${className ?? ''}`}
   >
-    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-800 dark:text-amber-300" aria-hidden />
+    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[hsl(var(--accent-text))]" aria-hidden />
     <div className="min-w-0 flex-1">
       <div className="font-medium text-foreground">We could not read {what}.</div>
       <p className="text-muted-foreground">

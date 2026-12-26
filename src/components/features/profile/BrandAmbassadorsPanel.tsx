@@ -70,7 +70,7 @@ export const BrandAmbassadorsPanel: React.FC<Props> = ({ workspaceId, mode, comp
 
   if (loading) {
     return (
-      <Card className="dashboard-card border-0">
+      <Card className="dashboard-card">
         <CardContent className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading ambassadors…
         </CardContent>
@@ -79,7 +79,7 @@ export const BrandAmbassadorsPanel: React.FC<Props> = ({ workspaceId, mode, comp
   }
 
   return (
-    <Card className="dashboard-card border-0">
+    <Card className="dashboard-card">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 font-medium">
           <BadgeCheck className="h-4 w-4 text-primary" />
@@ -111,13 +111,13 @@ export const BrandAmbassadorsPanel: React.FC<Props> = ({ workspaceId, mode, comp
         ) : (
           <>
             <HubStatGrid>
-              <HubStatTile label="Ambassadors" category="PROFILES" value={rows.length} help="Professional profiles that picked this company off the supplier list and list it as a brand they promote." />
+              <HubStatTile label="Ambassadors" value={rows.length} help="Professional profiles that picked this company off the supplier list and list it as a brand they promote." />
               <HubStatTile
-                label="Categories" category="THEY PROMOTE YOU IN" value={byCategory.length}
+                label="Categories" value={byCategory.length}
                 help="Distinct material categories across every profile listing you."
               />
               <HubStatTile
-                label="Profile Views" category="COMBINED REACH" value={reach}
+                label="Profile Views" value={reach}
                 help="Total views of the public profiles that list this brand. Their audience, not the brand's."
               />
             </HubStatGrid>

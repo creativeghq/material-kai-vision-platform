@@ -33,9 +33,9 @@ import {
 } from '@/services/dataIntegrityService';
 
 const sevTone: Record<IntegritySeverity, string> = {
-  critical: 'text-red-500 dark:text-red-400',
-  warning: 'text-amber-600 dark:text-amber-400',
-  info: 'text-sky-600 dark:text-sky-400',
+  critical: 'text-[hsl(var(--text-failed))]',
+  warning: 'text-[hsl(var(--accent-text))]',
+  info: 'text-muted-foreground',
 };
 
 const SEVERITY_RANK: Record<IntegritySeverity, number> = { critical: 3, warning: 2, info: 1 };
@@ -226,7 +226,7 @@ export default function DataHealthPage() {
       </PageHeader>
       <div className="p-3 sm:p-6 space-y-4">
         {/* Summary + run controls */}
-        <Card className="dashboard-card">
+        <Card>
           <CardHeader className="flex flex-row items-start justify-between gap-4">
             <div>
               <CardTitle className="flex items-center gap-2">
@@ -235,8 +235,8 @@ export default function DataHealthPage() {
                   : !findingsLoaded
                   ? <><Loader2 className="h-4 w-4 animate-spin" /> Loading findings</>
                   : findings.length === 0
-                  ? <><ShieldCheck className="h-4 w-4 text-emerald-500" /> All clear</>
-                  : <><AlertTriangle className="h-4 w-4 text-amber-500" /> {findings.length} open finding{findings.length === 1 ? '' : 's'}</>}
+                  ? <><ShieldCheck className="h-4 w-4 text-foreground" /> All clear</>
+                  : <><AlertTriangle className="h-4 w-4 text-[hsl(var(--accent-text))]" /> {findings.length} open finding{findings.length === 1 ? '' : 's'}</>}
               </CardTitle>
               <CardDescription>
                 {loadError ? `Status unknown: ${loadError}` : lastRun
@@ -267,7 +267,7 @@ export default function DataHealthPage() {
 
           {/* ── Findings ── */}
           <TabsContent value="findings">
-            <Card className="dashboard-card">
+            <Card>
               <CardContent className="p-0">
                 {loading ? (
                   <div className="p-8 text-center text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin mx-auto" /></div>
@@ -331,10 +331,10 @@ export default function DataHealthPage() {
                         const c = checkByKey.get(f.check_key);
                         return (
                           <TableRow key={f.id}>
-                            <TableCell><div className="font-medium">{c?.title ?? f.check_key}</div><div className="text-[11px] text-muted-foreground">{f.domain}</div></TableCell>
+                            <TableCell><div className="font-medium">{c?.title ?? f.check_key}</div><div className="text-xs text-muted-foreground">{f.domain}</div></TableCell>
                             <TableCell><span className={`text-xs capitalize ${sevTone[f.severity]}`}>{f.severity}</span></TableCell>
                             <TableCell className="hidden text-xs sm:table-cell"><div>{f.entity_table ?? '—'}</div><div className="font-mono text-muted-foreground">{f.entity_id?.slice(0, 8) ?? '—'}</div></TableCell>
-                            <TableCell className="hidden text-[11px] text-muted-foreground font-mono lg:table-cell">
+                            <TableCell className="hidden text-xs text-muted-foreground font-mono lg:table-cell">
                               <span className="block max-w-[18rem] truncate" title={JSON.stringify(f.detail)}>{JSON.stringify(f.detail)}</span>
                             </TableCell>
                             <TableCell className="text-right whitespace-nowrap">
@@ -364,7 +364,7 @@ export default function DataHealthPage() {
 
           {/* ── Checks registry ── */}
           <TabsContent value="checks">
-            <Card className="dashboard-card">
+            <Card>
               <CardContent className="p-0">
                 <HubToolbar
                   search={checkTable.search}
@@ -415,14 +415,14 @@ export default function DataHealthPage() {
                     )}
                     {checkTable.rows.map((c) => (
                       <TableRow key={c.key}>
-                        <TableCell><div className="font-medium">{c.title}</div><div className="text-[11px] text-muted-foreground max-w-[420px] break-words">{c.description}</div></TableCell>
+                        <TableCell><div className="font-medium">{c.title}</div><div className="text-xs text-muted-foreground max-w-[420px] break-words">{c.description}</div></TableCell>
                         <TableCell className="hidden text-xs md:table-cell">{c.domain}</TableCell>
                         <TableCell className="hidden sm:table-cell"><span className={`text-xs capitalize ${sevTone[c.severity]}`}>{c.severity}</span></TableCell>
                         <TableCell className="text-center"><Switch checked={c.is_enabled} onCheckedChange={(v) => toggleCheck(c.key, v)} /></TableCell>
                         <TableCell className="text-center">
                           {c.can_autoheal
                             ? <Switch checked={c.autoheal_enabled} onCheckedChange={(v) => setAutoheal(c.key, v)} />
-                            : <span className="text-[11px] text-muted-foreground">manual</span>}
+                            : <span className="text-xs text-muted-foreground">manual</span>}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -434,7 +434,7 @@ export default function DataHealthPage() {
 
           {/* ── Runs ── */}
           <TabsContent value="runs">
-            <Card className="dashboard-card">
+            <Card>
               <CardContent className="p-0">
                 <HubToolbar
                   filters={
@@ -466,7 +466,7 @@ export default function DataHealthPage() {
                         <TableCell className="hidden text-xs sm:table-cell">{r.triggered_by === 'cron' ? 'cron' : r.autoheal ? 'admin · heal' : 'admin'}</TableCell>
                         <TableCell className="hidden text-right tabular-nums sm:table-cell">{r.checks_run}</TableCell>
                         <TableCell className="text-right tabular-nums">{r.findings_open}</TableCell>
-                        <TableCell className="text-right tabular-nums text-emerald-700 dark:text-emerald-400">{r.findings_healed}</TableCell>
+                        <TableCell className="text-right tabular-nums text-foreground">{r.findings_healed}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

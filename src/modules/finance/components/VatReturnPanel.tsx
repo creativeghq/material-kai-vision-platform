@@ -260,12 +260,12 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
           <>
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-md border border-hairline bg-surface-sunken p-3">
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">Your figure</p>
+                <p className="text-xs text-muted-foreground">Your Figure</p>
                 <p className="mt-1 text-lg font-semibold"><Figure value={snap.ours.payable} /></p>
                 <p className="text-xs text-muted-foreground">{vatPayableLabel(snap.ours.payable)}</p>
               </div>
               <div className="rounded-md border border-hairline bg-surface-sunken p-3">
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">ΑΑΔΕ&apos;s figure (myDATA)</p>
+                <p className="text-xs text-muted-foreground">ΑΑΔΕ&apos;s Figure (myDATA)</p>
                 <p className="mt-1 text-lg font-semibold">
                   <Figure value={snap.aade.payable} status={bothSides ?? undefined} />
                 </p>
@@ -274,7 +274,7 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
                 </p>
               </div>
               <div className="rounded-md border border-hairline bg-surface-sunken p-3">
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">Difference</p>
+                <p className="text-xs text-muted-foreground">Difference</p>
                 <p className="mt-1 text-lg font-semibold"><Figure value={snap.difference.payable} /></p>
                 <p className="text-xs text-muted-foreground">
                   {snap.difference.payable == null

@@ -6,7 +6,7 @@
  */
 
 import React, { useId, useState, useEffect, useMemo } from 'react';
-import {
+import { FilterX,
   Edit,
   Trash2,
   BarChart3,
@@ -63,6 +63,7 @@ import {
   patchProductField,
   type MetadataValueKind,
 } from './metadataFieldEditor';
+import { HubFigures, HubEmptyState } from '@/components/core/hub';
 
 // ── Batch Categorization types ──────────────────────────────────────────────
 interface CategorizeResult {
@@ -85,9 +86,9 @@ interface BatchRunResult {
 }
 
 const BATCH_STATUS_COLOR: Record<string, string> = {
-  categorized: 'text-emerald-600 dark:text-emerald-400',
-  failed: 'text-red-500 dark:text-red-400',
-  skipped: 'text-amber-600 dark:text-amber-400',
+  categorized: 'text-foreground',
+  failed: 'text-[hsl(var(--text-failed))]',
+  skipped: 'text-[hsl(var(--accent-text))]',
 };
 
 // Product-level aggregate fields that should not appear as individual metadata rows
@@ -307,19 +308,19 @@ export const MetadataManagement: React.FC = () => {
     }
     if (confidence >= 0.9) {
       return (
-        <span className="text-xs text-emerald-600 dark:text-emerald-400">
+        <span className="text-xs text-foreground">
           High ({confidence.toFixed(2)})
         </span>
       );
     } else if (confidence >= 0.7) {
       return (
-        <span className="text-xs text-amber-600 dark:text-amber-400">
+        <span className="text-xs text-[hsl(var(--accent-text))]">
           Medium ({confidence.toFixed(2)})
         </span>
       );
     } else {
       return (
-        <span className="text-xs text-red-500 dark:text-red-400">
+        <span className="text-xs text-[hsl(var(--text-failed))]">
           Low ({confidence.toFixed(2)})
         </span>
       );
@@ -477,7 +478,7 @@ export const MetadataManagement: React.FC = () => {
             rather than letting a truncated total read as authoritative. (#365 AD-40) */}
         {statistics && statistics.total_products_in_db !== null
           && statistics.total_products_in_db > statistics.total_products && (
-          <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/5 px-4 py-2 text-xs text-yellow-600">
+          <div className="rounded-lg border border-hairline bg-[hsl(var(--accent-soft))] px-4 py-2 text-xs text-[hsl(var(--accent-text))]">
             <span className="font-semibold">
               Scanned the first {statistics.total_products.toLocaleString()} of{' '}
               {statistics.total_products_in_db.toLocaleString()} products with metadata.
@@ -488,55 +489,26 @@ export const MetadataManagement: React.FC = () => {
 
         {/* Statistics Cards */}
         {statistics && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <div className="dashboard-card">
-              <div className="flex items-center gap-2 mb-2">
-                <Package className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-                <p className="text-xs text-muted-foreground">Total Products</p>
-              </div>
-              <div className="text-2xl font-bold">{statistics.total_products}</div>
-              <p className="text-xs text-muted-foreground mt-1">
-                {statistics.total_products_in_db !== null && statistics.total_products_in_db > statistics.total_products
+          <HubFigures
+            figures={[
+              {
+                label: 'Total Products',
+                icon: Package,
+                value: statistics.total_products,
+                note: statistics.total_products_in_db !== null && statistics.total_products_in_db > statistics.total_products
                   ? `Scanned of ${statistics.total_products_in_db.toLocaleString()} with metadata`
-                  : 'With metadata'}
-              </p>
-            </div>
-
-            <div className="dashboard-card">
-              <div className="flex items-center gap-2 mb-2">
-                <Database className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-                <p className="text-xs text-muted-foreground">Metadata Fields</p>
-              </div>
-              <div className="text-2xl font-bold text-blue-600">
-                {statistics.total_metadata_fields}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">Total field instances</p>
-            </div>
-
-            <div className="dashboard-card">
-              <div className="flex items-center gap-2 mb-2">
-                <FileText className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-                <p className="text-xs text-muted-foreground">Unique Fields</p>
-              </div>
-              <div className="text-2xl font-bold text-green-600">
-                {statistics.unique_fields}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">Different field types</p>
-            </div>
-
-            <div className="dashboard-card">
-              <div className="flex items-center gap-2 mb-2">
-                <BarChart3 className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-                <p className="text-xs text-muted-foreground">Most Common</p>
-              </div>
-              <div className="text-2xl font-bold text-purple-600">
-                {statistics.most_common_fields[0]?.field || 'N/A'}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                {statistics.most_common_fields[0]?.count || 0} occurrences
-              </p>
-            </div>
-          </div>
+                  : 'With metadata',
+              },
+              { label: 'Metadata Fields', icon: Database, value: statistics.total_metadata_fields, note: 'Total field instances' },
+              { label: 'Unique Fields', icon: FileText, value: statistics.unique_fields, note: 'Different field types' },
+              {
+                label: 'Most Common',
+                icon: BarChart3,
+                value: statistics.most_common_fields[0]?.field || '—',
+                note: `${statistics.most_common_fields[0]?.count || 0} occurrences`,
+              },
+            ]}
+          />
         )}
 
         {/* Metadata Table */}
@@ -556,9 +528,11 @@ export const MetadataManagement: React.FC = () => {
           </CardHeader>
           <CardContent>
             {loading ? (
-              <div className="text-center py-8 text-gray-500">Loading metadata...</div>
+              <div className="text-center py-8 text-muted-foreground">Loading metadata...</div>
             ) : filteredMetadata.length === 0 ? (
-              <div className="text-center py-8 text-gray-500">No metadata found</div>
+              Object.keys(values).length > 0
+                ? <HubEmptyState variant="filtered" title="No metadata matches" action={<Button variant="outline" size="sm" onClick={() => setValues({})}><FilterX className="mr-1.5 h-4 w-4" />Clear filters</Button>} />
+                : <HubEmptyState title="No metadata yet" description="It appears once a catalogue has been processed." />
             ) : (
               <>
                 <Table>
@@ -579,7 +553,7 @@ export const MetadataManagement: React.FC = () => {
                         <TableCell className="max-w-xs truncate">{item.field_value}</TableCell>
                         <TableCell>{getConfidenceBadge(item.confidence)}</TableCell>
                         <TableCell className="text-sm">{item.product_name}</TableCell>
-                        <TableCell className="max-w-xs truncate text-sm text-gray-600">
+                        <TableCell className="max-w-xs truncate text-sm text-muted-foreground">
                           {item.document_name}
                         </TableCell>
                         <TableCell>
@@ -596,7 +570,7 @@ export const MetadataManagement: React.FC = () => {
                               size="sm"
                               onClick={() => handleDelete(item)}
                             >
-                              <Trash2 className="h-4 w-4 text-red-600" />
+                              <Trash2 className="h-4 w-4 text-[hsl(var(--text-failed))]" />
                             </Button>
                           </div>
                         </TableCell>
@@ -620,37 +594,22 @@ export const MetadataManagement: React.FC = () => {
 
           <TabsContent value="batch-categorization" className="mt-6 space-y-6">
             {/* Stats */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <Card className="dashboard-card">
-                <CardContent className="p-5">
-                  <p className="text-xs text-muted-foreground mb-1">Uncategorized Products</p>
-                  <p className="text-3xl font-light text-amber-600">
-                    {uncategorizedCount === null ? '—' : uncategorizedCount}
-                  </p>
-                </CardContent>
-              </Card>
-              {lastRun && (
-                <>
-                  <Card className="dashboard-card">
-                    <CardContent className="p-5">
-                      <p className="text-xs text-muted-foreground mb-1">Last Run — Categorized</p>
-                      <p className="text-3xl font-light text-green-600">{lastRun.categorized}</p>
-                    </CardContent>
-                  </Card>
-                  <Card className="dashboard-card">
-                    <CardContent className="p-5">
-                      <p className="text-xs text-muted-foreground mb-1">Last Run — Failed / Skipped</p>
-                      <p className="text-3xl font-light text-destructive">
-                        {lastRun.failed + lastRun.skipped}
-                      </p>
-                    </CardContent>
-                  </Card>
-                </>
-              )}
-            </div>
+            <HubFigures
+              figures={[
+                {
+                  label: 'Uncategorized Products',
+                  value: uncategorizedCount === null ? '—' : uncategorizedCount,
+                  tone: uncategorizedCount ? 'attention' : 'default',
+                },
+                ...(lastRun ? [
+                  { label: 'Categorized in the Last Run', value: lastRun.categorized },
+                  { label: 'Failed or Skipped in the Last Run', value: lastRun.failed + lastRun.skipped },
+                ] : []),
+              ]}
+            />
 
             {/* Controls */}
-            <Card className="dashboard-card">
+            <Card>
               <CardHeader>
                 <CardTitle className="font-normal">Run Configuration</CardTitle>
                 <CardDescription>Configure and trigger a batch categorization run using Claude Haiku</CardDescription>
@@ -673,7 +632,7 @@ export const MetadataManagement: React.FC = () => {
                     {[50, 100, 200, 500].map((n) => (
                       <Button
                         key={n}
-                        variant={batchLimit === n ? 'default' : 'outline'}
+                        variant="outline" aria-pressed={batchLimit === n} className={batchLimit === n ? 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : undefined}
                         size="sm"
                         onClick={() => setBatchLimit(n)}
                       >
@@ -701,7 +660,7 @@ export const MetadataManagement: React.FC = () => {
 
             {/* Results */}
             {lastRun && (
-              <Card className="dashboard-card">
+              <Card>
                 <CardHeader>
                   <CardTitle className="font-normal">Results</CardTitle>
                   <CardDescription>{lastRun.message}</CardDescription>
@@ -710,9 +669,9 @@ export const MetadataManagement: React.FC = () => {
                   <div className="max-h-[480px] overflow-y-auto divide-y">
                     {lastRun.results.map((r) => (
                       <div key={r.id} className="flex items-center gap-3 px-5 py-3 hover:bg-accent/30">
-                        {r.status === 'categorized' && <CheckCircle className="h-4 w-4 text-green-600 shrink-0" />}
+                        {r.status === 'categorized' && <CheckCircle className="h-4 w-4 text-foreground shrink-0" />}
                         {r.status === 'failed'      && <XCircle     className="h-4 w-4 text-destructive shrink-0" />}
-                        {r.status === 'skipped'     && <SkipForward className="h-4 w-4 text-amber-500 shrink-0" />}
+                        {r.status === 'skipped'     && <SkipForward className="h-4 w-4 text-[hsl(var(--accent-text))] shrink-0" />}
                         <span className="flex-1 text-sm truncate">{r.name || r.id}</span>
                         {r.material_category && (
                           <span className="text-xs text-muted-foreground capitalize shrink-0">{r.material_category}</span>

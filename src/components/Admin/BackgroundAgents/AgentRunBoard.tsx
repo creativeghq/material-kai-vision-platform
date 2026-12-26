@@ -76,7 +76,7 @@ export const AgentRunBoard: React.FC<{
             className="flex min-w-0 flex-col rounded-md border border-hairline bg-surface-sunken"
           >
             <header className="flex items-center gap-2 border-b border-hairline px-3 py-2">
-              <Badge variant={badge} className="text-[11px]">{label}</Badge>
+              <Badge variant={badge} className="text-xs">{label}</Badge>
               <span className="text-xs tabular-nums text-muted-foreground">{count}</span>
             </header>
             <div className="flex flex-col gap-2 p-2">
@@ -94,7 +94,7 @@ export const AgentRunBoard: React.FC<{
                   className="panel-interactive cursor-pointer rounded-md border border-hairline bg-card p-3 text-left"
                 >
                   <div className="mb-1.5">
-                    <Badge variant={al.kind === 'disabled' ? 'neutral' : al.kind === 'last-failed' ? 'error' : 'warning'} className="text-[11px]">
+                    <Badge variant={al.kind === 'disabled' ? 'neutral' : al.kind === 'last-failed' ? 'error' : 'warning'} className="text-xs">
                       {ALERT_LABEL[al.kind]}
                     </Badge>
                   </div>
@@ -120,17 +120,17 @@ export const AgentRunBoard: React.FC<{
                     )}
                   >
                     <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
-                      {agent && <Badge variant="outline" className="text-[11px]">{agent.name}</Badge>}
+                      {agent && <Badge variant="outline" className="text-xs">{agent.name}</Badge>}
                       {stuck && (
-                        <Badge variant="warning" className="gap-1 text-[11px]">
+                        <Badge variant="warning" className="gap-1 text-xs">
                           <AlertTriangle className="h-3 w-3" aria-hidden="true" />Stuck
                         </Badge>
                       )}
-                      {run.status === 'failed' && <Badge variant="error" className="text-[11px]">Failed</Badge>}
-                      {run.status === 'cancelled' && <Badge variant="neutral" className="text-[11px]">Cancelled</Badge>}
-                      {run.status === 'pending' && <Badge variant="neutral" className="text-[11px]">Queued</Badge>}
+                      {run.status === 'failed' && <Badge variant="error" className="text-xs">Failed</Badge>}
+                      {run.status === 'cancelled' && <Badge variant="neutral" className="text-xs">Cancelled</Badge>}
+                      {run.status === 'pending' && <Badge variant="neutral" className="text-xs">Queued</Badge>}
                       {run.parent_run_id && (
-                        <Badge variant="outline" className="gap-1 text-[11px]">
+                        <Badge variant="outline" className="gap-1 text-xs">
                           <Link2 className="h-3 w-3" aria-hidden="true" />Chain
                         </Badge>
                       )}

@@ -96,7 +96,7 @@ export const EmbeddingBackfillCard: React.FC = () => {
         </div>
       )}
 
-      <p className="text-[11px] text-muted-foreground mt-3 leading-snug">
+      <p className="text-xs text-muted-foreground mt-3 leading-snug">
         Repaired automatically every 15&nbsp;min by the Embedding Backfill agent (nightly full sweep).
         “Stuck” = failed ≥3 attempts and needs a look.
       </p>

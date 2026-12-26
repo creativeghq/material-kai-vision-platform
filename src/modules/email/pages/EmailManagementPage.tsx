@@ -5,10 +5,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { useUrlTab } from '@/hooks/useUrlTab';
-import { Mail, Send, Database, BarChart3, Settings, TestTube, Zap, Megaphone, Loader2 } from 'lucide-react';
+import { Mail, Database, BarChart3, Settings, TestTube, Zap, Megaphone, Loader2 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { Button } from '@/components/core/ui/button';
-import { Badge } from '@/components/core/ui/badge';
 import { emailService } from '../services/emailService';
 import { GlobalAdminHeader } from '@/components/Admin/GlobalAdminHeader';
 import { EmailDomainsTab } from '../components/EmailDomainsTab';
@@ -69,131 +68,27 @@ export const EmailManagement: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      {/* Global Admin Header */}
-      <GlobalAdminHeader icon={Mail}
+      <GlobalAdminHeader
+        icon={Mail}
         title="Email Management"
-        description="Manage email domains, templates, and monitor delivery analytics"
-        badge="Email System"
+        description={loading
+          ? <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />Loading analytics…</span>
+          : 'Manage email domains, templates, and monitor delivery analytics'}
+        figures={[
+          { label: 'Total Sent', value: formatNumber(analytics.totalSent), note: 'Last 30 days' },
+          { label: 'Delivery Rate', value: `${analytics.deliveryRate.toFixed(1)}%`, note: `${formatNumber(analytics.totalDelivered)} delivered` },
+          { label: 'Bounce Rate', value: `${analytics.bounceRate.toFixed(1)}%`, note: `${formatNumber(analytics.totalBounced)} bounced`, tone: analytics.bounceRate > 5 ? 'bad' : 'default' },
+          { label: 'Open Rate', value: `${analytics.openRate.toFixed(1)}%`, note: `${formatNumber(analytics.totalOpened)} opens` },
+        ]}
+        actions={
+          <>
+            <Button variant="outline" onClick={() => setShowSettingsDialog(true)}><Settings className="h-4 w-4" />Email settings</Button>
+            <Button onClick={() => setShowTestDialog(true)}><TestTube className="h-4 w-4" />Send test email</Button>
+          </>
+        }
       />
 
-      {/* Main Content */}
-      <div className="p-3 sm:p-6 space-y-6">
-        {/* Header Actions */}
-        <div className="flex justify-end items-center gap-2">
-          {loading && (
-            <span className="flex items-center gap-2 text-xs text-muted-foreground mr-auto">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading analytics…
-            </span>
-          )}
-          <Button variant="outline" onClick={() => setShowSettingsDialog(true)}>
-            <Settings className="mr-2 h-4 w-4" />
-            Email settings
-          </Button>
-          <Button onClick={() => setShowTestDialog(true)}>
-            <TestTube className="mr-2 h-4 w-4" />
-            Send test email
-          </Button>
-        </div>
-
-        {/* Stats Cards */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {/* Total Sent Card */}
-          <div className="dashboard-card" style={{ padding: 'var(--card-padding)' }}>
-            <div className="flex items-center gap-3 mb-3">
-              <div
-                className="flex items-center justify-center flex-shrink-0"
-                style={{
-                  width: '2rem',
-                  height: '2rem',
-                  borderRadius: 'var(--radius-md)',
-                  backgroundColor: 'hsl(var(--primary) / 0.1)',
-                }}
-              >
-                <Send className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs text-muted-foreground">Total Sent</p>
-                <p className="text-lg font-bold">{formatNumber(analytics.totalSent)}</p>
-              </div>
-            </div>
-            <p className="text-xs text-muted-foreground">Last 30 days</p>
-          </div>
-
-          {/* Delivery Rate Card */}
-          <div className="dashboard-card" style={{ padding: 'var(--card-padding)' }}>
-            <div className="flex items-center gap-3 mb-3">
-              <div
-                className="flex items-center justify-center flex-shrink-0"
-                style={{
-                  width: '2rem',
-                  height: '2rem',
-                  borderRadius: 'var(--radius-md)',
-                  backgroundColor: 'hsl(142 71% 45% / 0.1)',
-                }}
-              >
-                <BarChart3 className="h-4 w-4" style={{ color: 'hsl(142 71% 45%)' }} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs text-muted-foreground">Delivery Rate</p>
-                <p className="text-lg font-bold">{analytics.deliveryRate.toFixed(1)}%</p>
-              </div>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {formatNumber(analytics.totalDelivered)} delivered
-            </p>
-          </div>
-
-          {/* Bounce Rate Card */}
-          <div className="dashboard-card" style={{ padding: 'var(--card-padding)' }}>
-            <div className="flex items-center gap-3 mb-3">
-              <div
-                className="flex items-center justify-center flex-shrink-0"
-                style={{
-                  width: '2rem',
-                  height: '2rem',
-                  borderRadius: 'var(--radius-md)',
-                  backgroundColor: analytics.bounceRate > 5 ? 'hsl(var(--destructive) / 0.1)' : 'hsl(var(--muted) / 0.5)',
-                }}
-              >
-                <Mail className="h-4 w-4" style={{ color: analytics.bounceRate > 5 ? 'hsl(var(--destructive))' : 'hsl(var(--muted-foreground))' }} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs text-muted-foreground">Bounce Rate</p>
-                <p className="text-lg font-bold">{formatNumber(analytics.totalBounced)}</p>
-              </div>
-              <Badge variant={analytics.bounceRate > 5 ? 'destructive' : 'secondary'} className="text-xs">
-                {analytics.bounceRate.toFixed(1)}%
-              </Badge>
-            </div>
-            <p className="text-xs text-muted-foreground">bounced emails</p>
-          </div>
-
-          {/* Open Rate Card */}
-          <div className="dashboard-card" style={{ padding: 'var(--card-padding)' }}>
-            <div className="flex items-center gap-3 mb-3">
-              <div
-                className="flex items-center justify-center flex-shrink-0"
-                style={{
-                  width: '2rem',
-                  height: '2rem',
-                  borderRadius: 'var(--radius-md)',
-                  backgroundColor: 'hsl(271 76% 53% / 0.1)',
-                }}
-              >
-                <Database className="h-4 w-4" style={{ color: 'hsl(271 76% 53%)' }} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs text-muted-foreground">Open Rate</p>
-                <p className="text-lg font-bold">{analytics.openRate.toFixed(1)}%</p>
-              </div>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {formatNumber(analytics.totalOpened)} opens
-            </p>
-          </div>
-        </div>
-
-        {/* Main Content Tabs */}
+      <div className="p-4 sm:p-6">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           <TabsList className="w-full h-auto flex-wrap justify-start gap-2 bg-transparent p-0">
             <TabsTrigger value="analytics">

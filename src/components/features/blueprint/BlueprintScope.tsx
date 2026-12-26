@@ -41,12 +41,12 @@ export const BlueprintScope: React.FC<BlueprintScopeProps> = ({
       <div className="flex items-center gap-2">
         <Input className="h-8 flex-1" value={it.label} onChange={(e) => patch(it.id, { label: e.target.value })} />
         <UnitSelect className="w-40 shrink-0" value={it.unit} onChange={(u) => patch(it.id, { unit: u })} />
-        <div className="flex items-center gap-1 text-[11px] text-muted-foreground">Allowance
+        <div className="flex items-center gap-1 text-xs text-muted-foreground">Allowance
           <Switch checked={!!it.is_allowance} onCheckedChange={(v) => patch(it.id, { is_allowance: v })} />
         </div>
         {/* A schedule line answers HOW MANY and adds no money here — hinges, runners, gola profile.
             It is priced when the plan becomes a quote. */}
-        <div className="flex items-center gap-1 text-[11px] text-muted-foreground">Schedule
+        <div className="flex items-center gap-1 text-xs text-muted-foreground">Schedule
           <Switch checked={!!it.is_schedule} onCheckedChange={(v) => patch(it.id, { is_schedule: v })} />
         </div>
         {!readOnly && (
@@ -54,11 +54,11 @@ export const BlueprintScope: React.FC<BlueprintScopeProps> = ({
         )}
       </div>
       {it.is_allowance ? (
-        <div className="flex items-center gap-2 pl-1 text-[11px] text-muted-foreground">Allowance Amount
+        <div className="flex items-center gap-2 pl-1 text-xs text-muted-foreground">Allowance Amount
           <MoneyInput className="h-6 w-24 text-right" value={it.allowance_amount ?? 0} onValueChange={(v) => patch(it.id, { allowance_amount: v ?? 0 })} />
         </div>
       ) : (
-        <div className="flex flex-wrap items-center gap-3 pl-1 text-[11px] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-3 pl-1 text-xs text-muted-foreground">
           <span className="flex items-center gap-1">QTY Formula
             <Input className="h-6 w-40" value={it.quantity_formula ?? ''} placeholder="= floor_area * 1.1" onChange={(e) => patch(it.id, { quantity_formula: e.target.value || null })} />
           </span>
@@ -87,7 +87,7 @@ export const BlueprintScope: React.FC<BlueprintScopeProps> = ({
             />
           </span>
           {it.option_group && (
-            <select className="h-6 bg-transparent border border-border rounded px-1 text-[11px]" value={it.tier ?? ''} onChange={(e) => patch(it.id, { tier: (e.target.value || null) as ScopeItem['tier'] })}>
+            <select className="h-6 bg-transparent border border-border rounded px-1 text-xs" value={it.tier ?? ''} onChange={(e) => patch(it.id, { tier: (e.target.value || null) as ScopeItem['tier'] })}>
               <option value="">Tier…</option>
               <option value="good">Good</option>
               <option value="better">Better</option>
@@ -113,7 +113,7 @@ export const BlueprintScope: React.FC<BlueprintScopeProps> = ({
   return (
     <fieldset disabled={readOnly} className="space-y-6 border-0 p-0 m-0 min-w-0 disabled:opacity-90">
       {/* dimensions schema */}
-      <Card className="dashboard-card"><CardContent className="p-4 space-y-2">
+      <Card><CardContent className="p-4 space-y-2">
         <div className="flex items-center justify-between">
           <div className="text-sm font-medium">Measurements</div>
           {!readOnly && (

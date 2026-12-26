@@ -6,12 +6,12 @@ import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
-import { HubStatGrid, HubStatTile } from '@/components/core/hub/HubStatTile';
 import { timeAgo } from '@/utils/datetime';
 import { COPY_WARNING_LABELS, type CopyWarningCode } from '@/config/writingVocabulary';
 import { Panel } from './HarnessPanels';
 import { delta, fmtInt, fmtPct, fmtUsd, ratio } from './harnessFormat';
 import type { ContentProducerRow, WorkAreaRow, WorkQuality, WorkStatus } from './harnessTypes';
+import { HubFigures } from '@/components/core/hub';
 
 const STATUS_BADGE: Record<WorkStatus, { label: string; variant: 'neutral' | 'warning' | 'error' | 'info' }> = {
   ok: { label: 'Measured', variant: 'info' },
@@ -62,7 +62,7 @@ const AreasTable: React.FC<{ rows: WorkAreaRow[]; caption: string }> = ({ rows, 
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
                   {fmtInt(r.calls)}
-                  {d && <div className="text-[11px] text-muted-foreground">{d.value} {caption}</div>}
+                  {d && <div className="text-xs text-muted-foreground">{d.value} {caption}</div>}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{fmtUsd(r.cost_usd)}</TableCell>
                 <TableCell className="text-right tabular-nums">{fmtUsd(r.billed_usd)}</TableCell>
@@ -111,7 +111,7 @@ const ContentTable: React.FC<{ rows: ContentProducerRow[] }> = ({ rows }) => (
           </TableCell>
           <TableCell className="text-right tabular-nums">
             {fmtInt(r.outputs)}
-            {r.outputs === 0 && r.calls > 0 && <div className="text-[11px] text-muted-foreground">{fmtInt(r.calls)} calls</div>}
+            {r.outputs === 0 && r.calls > 0 && <div className="text-xs text-muted-foreground">{fmtInt(r.calls)} calls</div>}
           </TableCell>
           <TableCell className="text-right tabular-nums">{r.avg_score ?? '—'}</TableCell>
           <TableCell className="text-right tabular-nums">{r.checked ? fmtPct(ratio(r.with_warnings, r.checked)) : '—'}</TableCell>
@@ -126,7 +126,7 @@ const ContentTable: React.FC<{ rows: ContentProducerRow[] }> = ({ rows }) => (
           </TableCell>
           <TableCell>
             {statusBadge(r.status)}
-            {r.note && <div className="mt-1 max-w-[16rem] text-[11px] text-muted-foreground">{r.note}</div>}
+            {r.note && <div className="mt-1 max-w-[16rem] text-xs text-muted-foreground">{r.note}</div>}
           </TableCell>
         </TableRow>
       ))}
@@ -140,42 +140,19 @@ const SeoQuality: React.FC<{ seo: WorkQuality['seo'] }> = ({ seo }) => {
   const l = seo.lessons;
   return (
     <div className="space-y-3">
-      <HubStatGrid>
-        <HubStatTile
-          label="Articles"
-          value={a.status === 'no_data' ? '—' : fmtInt(a.completed)}
-          category={a.status === 'no_data' ? 'None this window' : `${fmtInt(a.started)} started · ${fmtInt(a.failed)} failed · ${fmtInt(a.published)} published`}
-          help="seo_articles created in this window."
-        />
-        <HubStatTile
-          label="SEO Score"
-          value={a.avg_seo_score ?? '—'}
-          category={a.min_seo_score != null ? `Lowest ${a.min_seo_score} · ${fmtInt(a.avg_words)} words on average` : 'No completed article'}
-          help="Average seo_score of completed articles, out of 100."
-        />
-        <HubStatTile
-          label="Readability"
-          value={a.readability_status === 'ok' ? a.avg_readability ?? '—' : '—'}
-          category={a.readability_status === 'not_collected' ? 'Not measured: the formula is English-only and these articles are not English' : a.readability_status === 'no_data' ? 'No completed article' : 'Average'}
-          help="Flesch reading ease is defined for English text; an article in another language gets no score rather than a wrong one."
-        />
-        <HubStatTile
-          label="Cited by AI Answers"
-          value={c.status === 'ok' ? fmtPct(c.cited_rate) : '—'}
-          category={c.status === 'ok'
+      <HubFigures
+        figures={[
+          { label: 'Articles', value: a.status === 'no_data' ? '—' : fmtInt(a.completed), note: a.status === 'no_data' ? 'None this window' : `${fmtInt(a.started)} started · ${fmtInt(a.failed)} failed · ${fmtInt(a.published)} published`, help: 'seo_articles created in this window.' },
+          { label: 'SEO Score', value: a.avg_seo_score ?? '—', note: a.min_seo_score != null ? `Lowest ${a.min_seo_score} · ${fmtInt(a.avg_words)} words on average` : 'No completed article', help: 'Average seo_score of completed articles, out of 100.' },
+          { label: 'Readability', value: a.readability_status === 'ok' ? a.avg_readability ?? '—' : '—', note: a.readability_status === 'not_collected' ? 'Not measured: the formula is English-only and these articles are not English' : a.readability_status === 'no_data' ? 'No completed article' : 'Average', help: 'Flesch reading ease is defined for English text; an article in another language gets no score rather than a wrong one.' },
+          { label: 'Cited by AI Answers', value: c.status === 'ok' ? fmtPct(c.cited_rate) : '—', note: c.status === 'ok'
             ? `${fmtInt(c.cited)} of ${fmtInt(c.answered)} answers${c.failed ? ` · ${fmtInt(c.failed)} checks failed` : ''}`
-            : c.status === 'collector_failed' ? `All ${fmtInt(c.checks)} checks failed: unknown, not zero` : 'No checks this window'}
-          help="Share of AI answer checks that cite our domain, out of the checks that returned an answer."
-        />
-        <HubStatTile
-          label="Writer Lessons Waiting"
-          value={fmtInt(l.pending)}
-          category={l.pending
+            : c.status === 'collector_failed' ? `All ${fmtInt(c.checks)} checks failed: unknown, not zero` : 'No checks this window', help: 'Share of AI answer checks that cite our domain, out of the checks that returned an answer.' },
+          { label: 'Writer Lessons Waiting', value: fmtInt(l.pending), note: l.pending
             ? `Oldest ${l.oldest_pending_at ? timeAgo(l.oldest_pending_at) : '—'} · ${fmtInt(l.approved)} approved so far`
-            : `${fmtInt(l.approved)} approved · ${fmtInt(l.dismissed)} dismissed`}
-          help="Lessons learned from edits to articles. A proposed lesson reaches the writer only once someone approves it."
-        />
-      </HubStatGrid>
+            : `${fmtInt(l.approved)} approved · ${fmtInt(l.dismissed)} dismissed`, help: 'Lessons learned from edits to articles. A proposed lesson reaches the writer only once someone approves it.' },
+        ]}
+      />
       {l.pending > 0 && l.approved === 0 && (
         <div className="flex items-start gap-2 rounded-sm border border-hairline bg-surface-sunken p-3 text-sm">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[hsl(var(--warning))]" />

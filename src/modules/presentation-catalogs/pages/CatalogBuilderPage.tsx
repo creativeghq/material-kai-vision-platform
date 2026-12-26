@@ -718,7 +718,7 @@ export const CatalogBuilderPage: React.FC = () => {
                 <div className="text-sm text-muted-foreground py-4 px-4">No view events yet.</div>
               ) : (
                 <table className="w-full text-sm">
-                  <thead className="bg-muted/40 text-xs">
+                  <thead className="bg-table-head">
                     <tr>
                       <th className="text-left px-3 py-2 font-medium">When</th>
                       <th className="text-left px-3 py-2 font-medium">Event</th>
@@ -755,7 +755,7 @@ export const CatalogBuilderPage: React.FC = () => {
                 <div className="text-sm text-muted-foreground py-4 px-4">No gate attempts yet.</div>
               ) : (
                 <table className="w-full text-sm">
-                  <thead className="bg-muted/40 text-xs">
+                  <thead className="bg-table-head">
                     <tr>
                       <th className="text-left px-3 py-2 font-medium">When</th>
                       <th className="text-left px-3 py-2 font-medium">Email</th>
@@ -770,7 +770,7 @@ export const CatalogBuilderPage: React.FC = () => {
                         <td className="px-3 py-2 text-xs whitespace-nowrap">{formatDate(row.created_at, { withTime: true })}</td>
                         <td className="px-3 py-2 font-medium text-sm">{row.email}</td>
                         <td className="px-3 py-2">
-                          <span className={`text-[10px] ${row.granted_access ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500 dark:text-red-400'}`}>
+                          <span className={`text-[10px] ${row.granted_access ? 'text-foreground' : 'text-[hsl(var(--text-failed))]'}`}>
                             {row.granted_access ? 'GRANTED' : 'DENIED'}
                           </span>
                         </td>

@@ -137,7 +137,7 @@ export const ZoneConfigurator: React.FC<ZoneConfiguratorProps> = ({
         for (const a of zone.appliances ?? []) appliancesByKey[a.key] = a;
 
         return (
-          <Card key={zone.key} className="dashboard-card">
+          <Card key={zone.key}>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
@@ -212,7 +212,7 @@ export const ZoneConfigurator: React.FC<ZoneConfiguratorProps> = ({
                                       key={c.value}
                                       type="button"
                                       size="sm"
-                                      variant={on ? 'secondary' : 'outline'}
+                                      variant="outline" className={on ? 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : undefined}
                                       aria-pressed={on}
                                       disabled={readOnly}
                                       onClick={() => setGlobal(
@@ -480,7 +480,7 @@ export const ZoneConfigurator: React.FC<ZoneConfiguratorProps> = ({
                                   key={supply}
                                   type="button"
                                   size="sm"
-                                  variant={(supply === 'ours') === ours ? 'secondary' : 'outline'}
+                                  variant="outline" className={(supply === 'ours') === ours ? 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : undefined}
                                   aria-pressed={(supply === 'ours') === ours}
                                   disabled={readOnly}
                                   onClick={() => patchAppliance(zone.key, row.id, { supply })}

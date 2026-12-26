@@ -196,7 +196,7 @@ export default function ProjectPlanPage() {
             </CardContent>
           </Card>
 
-          <p className="text-[11px] text-muted-foreground text-center">Ballpark estimate using standard rates — your actual pricing will differ.</p>
+          <p className="text-xs text-muted-foreground text-center">Ballpark estimate using standard rates — your actual pricing will differ.</p>
 
           <SectionLibraryPicker open={libraryOpen} onOpenChange={setLibraryOpen} sections={library} onPick={(bpId, secId) => addFromLibrary(bpId, secId)} />
         </div>

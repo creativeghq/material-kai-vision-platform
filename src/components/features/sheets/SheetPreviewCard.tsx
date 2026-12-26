@@ -36,7 +36,7 @@ export function SheetPreviewCard({
       <div className="flex items-center gap-2 flex-wrap">
         <FileText className="h-4 w-4 text-primary" />
         <span className="text-sm font-medium">{title}</span>
-        <span className="text-[10px] uppercase tracking-wider text-muted-foreground bg-white/5 px-2 py-0.5 rounded-full ml-auto">
+        <span className="text-xs text-muted-foreground bg-white/5 px-2 py-0.5 rounded-full ml-auto">
           {SHEET_TYPE_LABELS[sheetType] || sheetType}
         </span>
       </div>

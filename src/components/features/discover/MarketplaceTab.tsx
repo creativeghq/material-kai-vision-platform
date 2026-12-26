@@ -32,7 +32,7 @@ function Empty({ text }: { text: string }) {
 function ListingCard({ l, onOpen }: { l: MarketplaceListing; onOpen: (l: MarketplaceListing) => void }) {
   const img = l.image_urls?.[0];
   return (
-    <Card onClick={() => onOpen(l)} className="rounded-2xl cursor-pointer overflow-hidden transition-all hover:shadow-md hover:ring-1 hover:ring-primary/30">
+    <Card onClick={() => onOpen(l)} className="rounded-[var(--radius-panel)] cursor-pointer overflow-hidden transition-all hover:ring-1 hover:ring-primary/30">
       <div className="h-36 bg-muted/40 flex items-center justify-center overflow-hidden">
         {img ? (
           <img src={img} alt={l.title} loading="lazy" className="w-full h-full object-cover"
@@ -42,15 +42,15 @@ function ListingCard({ l, onOpen }: { l: MarketplaceListing; onOpen: (l: Marketp
       <CardContent className="p-3 space-y-1.5">
         <div className="flex items-start justify-between gap-2">
           <p className="text-sm font-medium line-clamp-1">{l.title}</p>
-          <Badge variant="outline" className="shrink-0 border-emerald-500/40 text-emerald-500 text-[10px]">{CONDITION_LABEL[l.condition] ?? l.condition}</Badge>
+          <Badge variant="outline" className="shrink-0 border-hairline text-foreground text-xs">{CONDITION_LABEL[l.condition] ?? l.condition}</Badge>
         </div>
         <p className="text-base font-semibold tabular-nums">€{l.price} <span className="text-xs font-normal text-muted-foreground">/ {l.unit}</span></p>
-        <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span className="truncate">{l.seller_name || 'Seller'}</span>
           <span className="tabular-nums">{l.qty_remaining} {l.unit} left</span>
         </div>
         {l.location_city && (
-          <p className="text-[11px] text-muted-foreground flex items-center gap-1"><MapPin className="h-3 w-3" />{l.location_city}</p>
+          <p className="text-xs text-muted-foreground flex items-center gap-1"><MapPin className="h-3 w-3" />{l.location_city}</p>
         )}
       </CardContent>
     </Card>
@@ -109,7 +109,7 @@ function ListingDetailModal({
         {listing.image_urls?.length > 0 && (
           <div className="flex gap-2 overflow-x-auto">
             {listing.image_urls.map((u) => (
-              <img key={u} src={u} alt="" className="h-28 w-28 rounded-md object-cover border border-border/40 shrink-0" />
+              <img key={u} src={u} alt="" className="h-28 w-28 rounded-md object-cover border border-hairline shrink-0" />
             ))}
           </div>
         )}
@@ -118,7 +118,7 @@ function ListingDetailModal({
           <div className="space-y-2">
             <div className="text-2xl font-semibold tabular-nums">€{listing.price} <span className="text-sm font-normal text-muted-foreground">/ {listing.unit}</span></div>
             <div className="flex flex-wrap gap-1.5">
-              <Badge variant="outline" className="border-emerald-500/40 text-emerald-500">{CONDITION_LABEL[listing.condition] ?? listing.condition}</Badge>
+              <Badge variant="outline" className="border-hairline text-foreground">{CONDITION_LABEL[listing.condition] ?? listing.condition}</Badge>
               {listing.material_category && <Badge variant="outline" className="capitalize">{formatMaterialCategory(listing.material_category)}</Badge>}
             </div>
             <p className="text-muted-foreground flex items-center gap-1.5"><Tag className="h-4 w-4" />{listing.qty_remaining} {listing.unit} available</p>
@@ -129,7 +129,7 @@ function ListingDetailModal({
           <div className="space-y-2">
             <p className="text-muted-foreground flex items-center gap-1.5"><Store className="h-4 w-4" />{listing.seller_name || 'Seller'}</p>
             {specEntries.length > 0 && (
-              <div className="rounded-md border border-border/60 p-2 space-y-1">
+              <div className="rounded-md border border-hairline p-2 space-y-1">
                 {specEntries.map(([k, v]) => (
                   <div key={k} className="flex justify-between gap-2 text-xs">
                     <span className="text-muted-foreground capitalize">{k}</span>
@@ -144,7 +144,7 @@ function ListingDetailModal({
         {listing.description && <p className="text-sm text-muted-foreground whitespace-pre-wrap">{listing.description}</p>}
 
         {contactOpen && !ownListing && (
-          <div className="space-y-2 rounded-md border border-border/60 p-3">
+          <div className="space-y-2 rounded-md border border-hairline p-3">
             <div className="grid grid-cols-3 gap-2">
               <div className="space-y-1"><Label htmlFor={`${uid}-qty`}>Qty Wanted</Label><Input id={`${uid}-qty`} type="number" value={qty} onChange={(e) => setQty(e.target.value)} placeholder={`${listing.unit}`} /></div>
               <div className="col-span-2 space-y-1"><Label htmlFor={`${uid}-message`}>Message</Label><Input id={`${uid}-message`} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Optional note to the seller" /></div>
@@ -287,7 +287,7 @@ export const MarketplaceTab: React.FC = () => {
               {wantLists.length > 0 && <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-primary ring-2 ring-background" />}
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-80 rounded-2xl p-4 space-y-3">
+          <PopoverContent align="end" className="w-80 rounded-[var(--radius-panel)] p-4 space-y-3">
             <div>
               <div className="font-display text-sm font-semibold">Surplus alerts</div>
               <p className="text-xs text-muted-foreground">Get emailed when matching surplus is listed.</p>
@@ -295,10 +295,10 @@ export const MarketplaceTab: React.FC = () => {
             <Button size="sm" className="w-full" disabled={!canAlert} onClick={createAlert}>
               <Bell className="h-3.5 w-3.5 mr-1" /> Alert me for this search
             </Button>
-            {!canAlert && <p className="text-[11px] text-muted-foreground">Pick a category or type a keyword to save an alert.</p>}
+            {!canAlert && <p className="text-xs text-muted-foreground">Pick a category or type a keyword to save an alert.</p>}
             {wantLists.length > 0 && (
-              <div className="space-y-1 pt-2 border-t border-border/60">
-                <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground px-1 pb-1">Your alerts</div>
+              <div className="space-y-1 pt-2 border-t border-hairline">
+                <div className="text-xs font-medium text-muted-foreground px-1 pb-1">Your alerts</div>
                 {wantLists.map((w) => (
                   <div key={w.id} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-accent/40">
                     <span className="text-sm truncate">{w.label || w.keyword || (w.material_category ? catLabel(w.material_category) : 'Alert')}</span>
@@ -320,7 +320,7 @@ export const MarketplaceTab: React.FC = () => {
 
       {loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-60 rounded-2xl skeleton" />)}
+          {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-60 rounded-[var(--radius-panel)] skeleton" />)}
         </div>
       ) : count === 0 ? (
         <Empty text={loadError

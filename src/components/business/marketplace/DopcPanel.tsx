@@ -79,12 +79,12 @@ export const DopcPanel: React.FC<{
       <div
         className={`flex items-start gap-1.5 rounded-md border p-2 text-[11px] ${
           dopcNeedsAttention(verdict)
-            ? 'border-amber-500/40 bg-amber-500/5'
+            ? 'border-primary/40 bg-[hsl(var(--accent-soft))]'
             : 'border-hairline bg-surface-sunken'
         }`}
       >
         {dopcNeedsAttention(verdict)
-          ? <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-600 dark:text-amber-400" />
+          ? <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-[hsl(var(--accent-text))]" />
           : <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-primary" />}
         <span>{verdict.reason}</span>
       </div>

@@ -142,7 +142,7 @@ export function TriggerConfigForm({ data, onChange, flowId }: TriggerConfigFormP
               </p>
             </div>
           ) : (
-            <div className="text-xs text-amber-600 dark:text-amber-400 bg-amber-500/10 rounded-md p-2">
+            <div className="text-xs text-[hsl(var(--accent-text))] bg-[hsl(var(--accent-soft))] rounded-md p-2">
               Save the flow first to generate a webhook URL.
             </div>
           )}

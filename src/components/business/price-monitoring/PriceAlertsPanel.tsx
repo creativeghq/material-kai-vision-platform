@@ -86,7 +86,7 @@ export const PriceAlertsPanel: React.FC<PriceAlertsPanelProps> = ({ onRefresh })
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="border-b border-border/60 text-xs text-muted-foreground">
+              <thead className="bg-table-head">
                 <tr>
                   <th className="px-3 py-2 text-left">Fired</th>
                   <th className="px-3 py-2 text-left">Type</th>

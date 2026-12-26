@@ -313,14 +313,14 @@ export const RegionEditCanvas: React.FC<RegionEditCanvasProps> = ({
             <button
               onClick={() => setTool('brush')}
               className={cn('flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors',
-                tool === 'brush' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}
+                tool === 'brush' ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'hover:bg-muted')}
             >
               <Brush className="w-3.5 h-3.5" /> Brush
             </button>
             <button
               onClick={() => setTool('eraser')}
               className={cn('flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors',
-                tool === 'eraser' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}
+                tool === 'eraser' ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'hover:bg-muted')}
             >
               <Eraser className="w-3.5 h-3.5" /> Eraser
             </button>

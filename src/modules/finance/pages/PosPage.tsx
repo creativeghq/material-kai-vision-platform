@@ -724,7 +724,7 @@ const PosPage: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      <GlobalAdminHeader icon={Store} title="Point of Sale" description="Online register — retail / service receipt → myDATA." badge="POS" />
+      <GlobalAdminHeader icon={Store} title="Point of Sale" description="Online register — retail / service receipt → myDATA." />
 
       {/* cashier shift bar (open/close, cash drawer, X/Z report) */}
       <div className="px-3 sm:px-6 pt-3">
@@ -732,7 +732,7 @@ const PosPage: React.FC = () => {
           {session ? (
             <>
               <div className="flex items-center gap-2">
-                <span className="inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                <span className="inline-flex h-2 w-2 rounded-full bg-primary" />
                 <span className="font-medium">Shift open</span>
                 <span className="text-xs text-muted-foreground">since {formatTime(session.opened_at)} · float {formatMoney(session.opening_float, currency)}</span>
               </div>
@@ -759,12 +759,12 @@ const PosPage: React.FC = () => {
       <div className="px-3 pt-3 lg:hidden">
         <div className="grid grid-cols-2 gap-1 rounded-lg border border-border/60 bg-card p-1">
           <button type="button" onClick={() => setMobilePane('register')}
-            className={`flex items-center justify-center gap-2 rounded-md py-2 text-sm font-medium transition-colors ${mobilePane === 'register' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}>
+            className={`flex items-center justify-center gap-2 rounded-md py-2 text-sm font-medium transition-colors ${mobilePane === 'register' ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground'}`}>
             <CreditCard className="h-4 w-4" /> Register
             {cart.length > 0 && <Badge variant="secondary" className="ml-1 px-1.5 py-0 text-[10px]">{cart.length}</Badge>}
           </button>
           <button type="button" onClick={() => setMobilePane('catalog')}
-            className={`flex items-center justify-center gap-2 rounded-md py-2 text-sm font-medium transition-colors ${mobilePane === 'catalog' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}>
+            className={`flex items-center justify-center gap-2 rounded-md py-2 text-sm font-medium transition-colors ${mobilePane === 'catalog' ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground'}`}>
             <ShoppingBag className="h-4 w-4" /> Products
           </button>
         </div>
@@ -777,12 +777,12 @@ const PosPage: React.FC = () => {
           {/* top bar */}
           <div className="flex items-center gap-2 bg-neutral-950/60 px-3 py-2">
             <button type="button" onClick={() => setDocTypeOpen(true)}
-              className="flex flex-col items-center rounded-md bg-emerald-600 px-3 py-1 text-sm font-bold leading-tight hover:bg-emerald-500">
+              className="flex flex-col items-center rounded-md bg-primary text-primary-foreground px-3 py-1 text-sm font-semibold leading-tight hover:bg-primary/90">
               {dt.shortEn}
             </button>
             <div className="flex items-center gap-2 text-neutral-600 dark:text-neutral-400">
-              <CreditCard className={`h-4 w-4 ${selectedTerminal ? 'text-emerald-400' : ''}`} />
-              <Wifi className="h-4 w-4 text-emerald-400" />
+              <CreditCard className={`h-4 w-4 ${selectedTerminal ? 'text-[hsl(var(--on-photo-accent))]' : ''}`} />
+              <Wifi className="h-4 w-4 text-[hsl(var(--on-photo-accent))]" />
               <ScanLine className="h-4 w-4" />
             </div>
             <div className="ml-auto rounded bg-neutral-700 px-3 py-1 text-right text-lg font-semibold tabular-nums">
@@ -842,12 +842,12 @@ const PosPage: React.FC = () => {
             <Key onClick={() => keyDigit('1')}>1</Key>
             <Key onClick={() => keyDigit('2')}>2</Key>
             <Key onClick={() => keyDigit('3')}>3</Key>
-            <Key onClick={cycleVat} className="bg-sky-600 text-white hover:bg-sky-500 text-base font-semibold">{vatRate.toFixed(2)} %</Key>
+            <Key onClick={cycleVat} className="bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))] hover:bg-tile text-base font-semibold">{vatRate.toFixed(2)} %</Key>
 
             <Key onClick={() => keyDigit('0')}>0</Key>
             <Key onClick={keyDot}>.</Key>
             <Key onClick={keyClear} className="bg-neutral-700 text-white hover:bg-neutral-600">x</Key>
-            <Key onClick={openIssue} className="bg-emerald-600 text-white hover:bg-emerald-500 text-base font-bold">
+            <Key onClick={openIssue} className="bg-primary text-primary-foreground hover:bg-primary/90 text-base font-semibold">
               {issuing ? <Loader2 className="h-5 w-5 animate-spin" /> : 'ISSUE'}
             </Key>
           </div>
@@ -1070,7 +1070,7 @@ const PosPage: React.FC = () => {
       <Dialog open={!!result} onOpenChange={(o) => !o && setResult(null)}>
         <DialogContent className="max-h-[92vh] max-w-sm overflow-y-auto">
           <div className="space-y-4 py-1 text-center">
-            <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-800 dark:text-emerald-400" />
+            <CheckCircle2 className="mx-auto h-12 w-12 text-primary" />
             <div>
               <div className="text-sm font-medium">Document created</div>
               <div className="text-xs text-muted-foreground"># {result?.number}</div>

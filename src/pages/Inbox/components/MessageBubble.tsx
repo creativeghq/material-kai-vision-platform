@@ -93,7 +93,7 @@ export const MessageBody: React.FC<{ body: string; threadId: string | null }> = 
           )}
           <div className="px-3 py-2 space-y-0.5">
             {card.site_name && (
-              <div className="text-[10px] uppercase tracking-wide text-muted-foreground truncate">
+              <div className="text-xs text-muted-foreground truncate">
                 {card.site_name}
               </div>
             )}

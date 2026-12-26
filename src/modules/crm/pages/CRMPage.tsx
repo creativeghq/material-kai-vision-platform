@@ -10,9 +10,6 @@ import { CustomFieldMatchNotice } from '@/components/business/custom-fields/Cust
 import { CustomFieldBulkActions } from '@/components/business/custom-fields/CustomFieldBulkActions';
 import { FindDuplicatesButton, MergeSelectedButton } from '@/components/business/crm/MergeRecordsDialog';
 
-import {
-  Card, CardContent, CardDescription, CardHeader, CardTitle,
-} from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { leadScoreTint } from '@/modules/crm/services/leadScoring';
@@ -32,7 +29,7 @@ import { crmCategoriesService, isHandAssignableKind, type CrmCategorySummary } f
 import { supabase } from '@/integrations/supabase/client';
 import { CategoriesPanel } from './CategoriesPage';
 import { AddPartyModal, type PartyRelationship } from '../components/AddPartyModal';
-import { CompanyLogoMark } from '../components/CompanyLogo';
+import { CrmNameTile } from '../components/CrmRecordPage';
 import { CrmBulkBar, type BulkSelectAction } from '../components/CrmBulkBar';
 import { companyLogoService } from '@/services/companyLogoService';
 import { TablePagination, clampPage, TABLE_PAGE_SIZE } from '@/components/core/ui/table-pagination';
@@ -151,6 +148,8 @@ export const CRMManagement: React.FC = () => {
   // `contacts`/`companies` now hold one page only, so they can't be counted locally.
   const [contactsTotal, setContactsTotal] = useState(0);
   const [companiesTotal, setCompaniesTotal] = useState(0);
+  /** The whole workspace, not the filtered list; null until a list has been read without filters. */
+  const [totals, setTotals] = useState<{ contacts: number | null; companies: number | null }>({ contacts: null, companies: null });
   const [categories, setCategories] = useState<CrmCategorySummary[]>([]);
 
   // Contacts + companies are SERVER-paged: the page number feeds the request's offset.
@@ -257,12 +256,13 @@ export const CRMManagement: React.FC = () => {
       );
       setContacts(res.data || []);
       setContactsTotal(res.count ?? 0);
+      if (!Object.keys(contactValues).length && res.count != null) setTotals((t) => ({ ...t, contacts: res.count ?? null }));
       setContactsError(null);
     } catch (error: any) {
       setContacts([]);
       setContactsError(error?.message || 'The contacts could not be loaded.');
     } finally { setLoadingContacts(false); }
-  }, [contactsPage, contactQuery]);
+  }, [contactsPage, contactQuery, contactValues]);
 
   const loadCompanies = useCallback(async () => {
     try {
@@ -272,12 +272,13 @@ export const CRMManagement: React.FC = () => {
       );
       setCompanies(res.data || []);
       setCompaniesTotal(res.count ?? 0);
+      if (!Object.keys(companyValues).length && res.count != null) setTotals((t) => ({ ...t, companies: res.count ?? null }));
       setCompaniesError(null);
     } catch (error: any) {
       setCompanies([]);
       setCompaniesError(error?.message || 'The companies could not be loaded.');
     } finally { setLoadingCompanies(false); }
-  }, [companiesPage, companyQuery]);
+  }, [companiesPage, companyQuery, companyValues]);
 
   useEffect(() => {
     if (!activeWorkspaceId) return;
@@ -539,15 +540,19 @@ export const CRMManagement: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      <GlobalAdminHeader icon={Users} title="CRM Management" description="Manage customer contacts, companies and deals" />
+      <GlobalAdminHeader icon={Users} title="CRM Management" description="Manage customer contacts, companies and deals"
+        figures={[
+          { label: 'Contacts', value: totals.contacts == null ? '—' : formatNumber(totals.contacts) },
+          { label: 'Companies', value: totals.companies == null ? '—' : formatNumber(totals.companies) },
+        ]} />
       <AddPartyModal
         open={showAddParty}
         onOpenChange={setShowAddParty}
         {...newPartyScope}
       />
 
-      <div className="p-3 sm:p-6 space-y-6">
-        <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
+      <div className="px-4 pb-6 sm:px-6">
+        <Tabs value={activeTab} onValueChange={handleTabChange}>
           <TabsList className="h-auto w-full flex-wrap justify-start gap-2 bg-transparent p-0">
             <TabsTrigger value="pipeline"><Kanban className="h-4 w-4 mr-2" />Pipeline</TabsTrigger>
             <TabsTrigger value="leads"><UserPlus className="h-4 w-4 mr-2" />Leads</TabsTrigger>
@@ -564,15 +569,7 @@ export const CRMManagement: React.FC = () => {
           <TabsContent value="pipeline" className="space-y-4 mt-6">
             <ModuleTabGate moduleSlug="deals" moduleName="Deals & Pipeline"
               blurb="Track opportunities from first contact to won — across real estate, projects, construction or your own deal types.">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Pipeline</CardTitle>
-                  <CardDescription>Deals in flight, by stage. Stages follow each deal type.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <PipelineBoard ws={activeWorkspaceId} canManage={canManageDeals} canManageTypes={isWsAdmin} analyticsHref="/crm/pipeline/analytics" />
-                </CardContent>
-              </Card>
+              <PipelineBoard ws={activeWorkspaceId} canManage={canManageDeals} canManageTypes={isWsAdmin} analyticsHref="/crm/pipeline/analytics" />
             </ModuleTabGate>
           </TabsContent>
 
@@ -592,27 +589,16 @@ export const CRMManagement: React.FC = () => {
           </TabsContent>
 
           <TabsContent value="contacts" className="space-y-4 mt-6">
-            <Card>
-              <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
-                <div className="space-y-1.5">
-                  <CardTitle>CRM Contacts</CardTitle>
-                  <CardDescription>
-                    <span className="tabular-nums">{formatNumber(contactsTotal)}</span> matching. Manage non-user contacts and relationships.
-                  </CardDescription>
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <WorkspaceQuotaBadge table="crm_contacts" quotaKey="max_contacts" label="contacts" />
-                  <Button size="sm" onClick={() => setShowAddParty(true)}><Plus className="h-4 w-4" />Add contact</Button>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-3 pb-0">
-                <div className="flex flex-wrap items-center gap-2 -mx-[var(--panel-pad)] border-y border-hairline bg-surface-sunken px-[var(--panel-pad)] py-2.5">
+            <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
                   <FilterBar
                     groups={contactGroups} values={contactValues} onChange={onContactFilters}
                     title="Filter contacts" searchPlaceholder="Search contacts…" className="flex-1"
                   />
                   {contactCf.picker}
                   <FindDuplicatesButton recordType="contact" onMerged={() => void loadContacts()} />
+                  <WorkspaceQuotaBadge table="crm_contacts" quotaKey="max_contacts" label="contacts" />
+                  <Button size="sm" onClick={() => setShowAddParty(true)}><Plus className="h-4 w-4" />Add contact</Button>
                 </div>
                 {filterError && (
                   <div role="alert" className="flex flex-wrap items-center gap-2 rounded-sm border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -641,7 +627,7 @@ export const CRMManagement: React.FC = () => {
                       ]} />
                   </CrmBulkBar>
                 )}
-                <div className="!mt-0 -mx-[var(--panel-pad)] overflow-hidden rounded-b-[var(--radius-panel)]">
+                <div className="table-frame overflow-hidden rounded-[var(--radius-panel)] border border-hairline bg-card">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -664,7 +650,7 @@ export const CRMManagement: React.FC = () => {
                     </TableHeader>
                     <TableBody>
                       {loadingContacts ? (
-                        <TableRow><TableCell colSpan={7 + contactCf.columns.length} className="text-center py-4">Loading...</TableCell></TableRow>
+                        <TableRow><TableCell colSpan={7 + contactCf.columns.length} className="text-center py-10 text-muted-foreground">Loading…</TableCell></TableRow>
                       ) : contactsError ? (
                         <TableRow className="hover:bg-transparent"><TableCell colSpan={7 + contactCf.columns.length} className="p-0">
                           <HubEmptyState variant="error" title="Contacts could not be loaded" description={contactsError}
@@ -690,17 +676,18 @@ export const CRMManagement: React.FC = () => {
                             <Checkbox checked={selContacts.has(contact.id)} onCheckedChange={() => setSelContacts((s) => toggle(s, contact.id))} aria-label="Select row" />
                           </TableCell>
                           <TableCell className="font-medium max-w-[24rem]">
-                            <div className="flex items-center gap-2 min-w-0">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <CrmNameTile name={contact.name} />
                               <HubCellLink to={`/crm/contacts/${contact.id}`} className="block min-w-0 max-w-full truncate">
                                 <span title={contact.name}>{contact.name}</span>
                               </HubCellLink>
                               {(contact as any).lead_score != null && (
-                                <Badge className={`${leadScoreTint((contact as any).lead_score)} border-0 text-[10px]`} title="Lead score">{(contact as any).lead_score}</Badge>
+                                <Badge className={`${leadScoreTint((contact as any).lead_score)} border-0 text-xs`} title="Lead score">{(contact as any).lead_score}</Badge>
                               )}
                             </div>
                           </TableCell>
-                          <TableCell className="hidden max-w-[18rem] break-all md:table-cell">{contact.email ? <HubCellLink to={inboxComposeEmailUrl({ to: contact.email, contactId: contact.id })}>{contact.email}</HubCellLink> : <HubCellEmpty />}</TableCell>
-                          <TableCell className="hidden whitespace-nowrap lg:table-cell">{contact.phone ? <a href={`tel:${contact.phone}`} className="text-primary hover:underline">{contact.phone}</a> : <HubCellEmpty />}</TableCell>
+                          <TableCell className="hidden max-w-[18rem] break-all md:table-cell">{contact.email ? <HubCellLink className="font-normal" to={inboxComposeEmailUrl({ to: contact.email, contactId: contact.id })}>{contact.email}</HubCellLink> : <HubCellEmpty />}</TableCell>
+                          <TableCell className="hidden whitespace-nowrap lg:table-cell">{contact.phone ? <a href={`tel:${contact.phone}`} className="hover:underline">{contact.phone}</a> : <HubCellEmpty />}</TableCell>
                           <TableCell className="hidden max-w-[16rem] break-words sm:table-cell">{contactCompanyName(contact) || <HubCellEmpty />}</TableCell>
                           <TableCell className="hidden text-sm text-muted-foreground xl:table-cell">{professionalTypeLabel(contact.profession) || contact.profession || <HubCellEmpty />}</TableCell>
                           {contactCf.columns.map((d) => <TableCell key={d.id} className={contactCf.isNumeric(d) ? 'text-right tabular-nums' : 'max-w-[16rem]'}>{contactCf.cell(contact, d)}</TableCell>)}
@@ -713,8 +700,7 @@ export const CRMManagement: React.FC = () => {
                   </Table>
                   <TablePagination page={contactsPage} total={contactsTotal} onPageChange={setContactsPage} label="contacts" />
                 </div>
-              </CardContent>
-            </Card>
+            </div>
           </TabsContent>
 
           <TabsContent value="merchandise" className="space-y-4 mt-6">
@@ -723,27 +709,16 @@ export const CRMManagement: React.FC = () => {
 
           {/* Companies Tab */}
           <TabsContent value="companies" className="space-y-4 mt-6">
-            <Card>
-              <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
-                <div className="space-y-1.5">
-                  <CardTitle>CRM Companies</CardTitle>
-                  <CardDescription>
-                    <span className="tabular-nums">{formatNumber(companiesTotal)}</span> matching. Manage company accounts and business relationships.
-                  </CardDescription>
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <WorkspaceQuotaBadge table="crm_contacts" quotaKey="max_contacts" label="contacts" />
-                  <Button size="sm" onClick={() => setShowAddParty(true)}><Plus className="h-4 w-4" />Add company</Button>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-3 pb-0">
-                <div className="flex flex-wrap items-center gap-2 -mx-[var(--panel-pad)] border-y border-hairline bg-surface-sunken px-[var(--panel-pad)] py-2.5">
+            <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
                   <FilterBar
                     groups={companyGroups} values={companyValues} onChange={onCompanyFilters}
                     title="Filter companies" searchPlaceholder="Search companies…" className="flex-1"
                   />
                   {companyCf.picker}
                   <FindDuplicatesButton recordType="company" onMerged={() => void loadCompanies()} />
+                  <WorkspaceQuotaBadge table="crm_contacts" quotaKey="max_contacts" label="contacts" />
+                  <Button size="sm" onClick={() => setShowAddParty(true)}><Plus className="h-4 w-4" />Add company</Button>
                 </div>
                 {filterError && (
                   <div role="alert" className="flex flex-wrap items-center gap-2 rounded-sm border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -776,7 +751,7 @@ export const CRMManagement: React.FC = () => {
                       ]} />
                   </CrmBulkBar>
                 )}
-                <div className="!mt-0 -mx-[var(--panel-pad)] overflow-hidden rounded-b-[var(--radius-panel)]">
+                <div className="table-frame overflow-hidden rounded-[var(--radius-panel)] border border-hairline bg-card">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -798,7 +773,7 @@ export const CRMManagement: React.FC = () => {
                     </TableHeader>
                     <TableBody>
                       {loadingCompanies ? (
-                        <TableRow><TableCell colSpan={7 + companyCf.columns.length} className="text-center py-4">Loading...</TableCell></TableRow>
+                        <TableRow><TableCell colSpan={7 + companyCf.columns.length} className="text-center py-10 text-muted-foreground">Loading…</TableCell></TableRow>
                       ) : companiesError ? (
                         <TableRow className="hover:bg-transparent"><TableCell colSpan={7 + companyCf.columns.length} className="p-0">
                           <HubEmptyState variant="error" title="Companies could not be loaded" description={companiesError}
@@ -824,18 +799,20 @@ export const CRMManagement: React.FC = () => {
                             <Checkbox checked={selCompanies.has(company.id)} onCheckedChange={() => setSelCompanies((s) => toggle(s, company.id))} aria-label="Select row" />
                           </TableCell>
                           <TableCell className="font-medium max-w-[24rem]">
-                            <div className="flex min-w-0 items-center gap-2">
-                              {company.logo_path && <CompanyLogoMark path={company.logo_path} name={company.name} className="h-7 w-12 p-0.5" />}
-                              <HubCellLink to={`/crm/companies/${company.id}`} className="block min-w-0 max-w-full truncate">
-                                <span title={company.name}>{company.name}</span>
-                              </HubCellLink>
+                            <div className="flex min-w-0 items-center gap-3">
+                              <CrmNameTile name={company.name} logoPath={company.logo_path} />
+                              <div className="min-w-0">
+                                <HubCellLink to={`/crm/companies/${company.id}`} className="block min-w-0 max-w-full truncate">
+                                  <span title={company.name}>{company.name}</span>
+                                </HubCellLink>
+                                {company.commercial_title && company.commercial_title.trim().toLowerCase() !== (company.name || '').trim().toLowerCase() && (
+                                  <div className="truncate text-sm font-normal text-muted-foreground">{company.commercial_title}</div>
+                                )}
+                              </div>
                             </div>
-                            {company.commercial_title && company.commercial_title.trim().toLowerCase() !== (company.name || '').trim().toLowerCase() && (
-                              <div className="truncate text-xs font-normal text-muted-foreground">{company.commercial_title}</div>
-                            )}
                           </TableCell>
-                          <TableCell className="hidden max-w-[18rem] break-all md:table-cell">{company.email ? <a href={`mailto:${company.email}`} className="text-primary hover:underline">{company.email}</a> : <HubCellEmpty />}</TableCell>
-                          <TableCell className="hidden whitespace-nowrap lg:table-cell">{company.phone ? <a href={`tel:${company.phone}`} className="text-primary hover:underline">{company.phone}</a> : <HubCellEmpty />}</TableCell>
+                          <TableCell className="hidden max-w-[18rem] break-all md:table-cell">{company.email ? <a href={`mailto:${company.email}`} className="hover:underline">{company.email}</a> : <HubCellEmpty />}</TableCell>
+                          <TableCell className="hidden whitespace-nowrap lg:table-cell">{company.phone ? <a href={`tel:${company.phone}`} className="hover:underline">{company.phone}</a> : <HubCellEmpty />}</TableCell>
                           <TableCell className="hidden max-w-[16rem] break-all xl:table-cell">{company.website ? <a href={company.website} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{company.website}</a> : <HubCellEmpty />}</TableCell>
                           <TableCell className="hidden text-sm text-muted-foreground sm:table-cell">{professionalTypeLabel(company.profession) || company.profession || company.industry || <HubCellEmpty />}</TableCell>
                           {companyCf.columns.map((d) => <TableCell key={d.id} className={companyCf.isNumeric(d) ? 'text-right tabular-nums' : 'max-w-[16rem]'}>{companyCf.cell(company, d)}</TableCell>)}
@@ -848,8 +825,7 @@ export const CRMManagement: React.FC = () => {
                   </Table>
                   <TablePagination page={companiesPage} total={companiesTotal} onPageChange={setCompaniesPage} label="companies" />
                 </div>
-              </CardContent>
-            </Card>
+            </div>
           </TabsContent>
 
           {/* Categories Tab */}

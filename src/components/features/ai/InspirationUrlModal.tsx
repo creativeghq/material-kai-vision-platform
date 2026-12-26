@@ -90,7 +90,7 @@ export function InspirationUrlModal({ onSubmit, onClose }: InspirationUrlModalPr
                   onClick={() => setFocus(opt.value)}
                   className={`px-3 py-1.5 text-xs border transition-colors ${
                     focus === opt.value
-                      ? 'bg-primary text-primary-foreground border-primary'
+                      ? 'border-[hsl(var(--accent-text))] bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]'
                       : 'bg-background border-border hover:border-primary/50 hover:bg-muted/40'
                   }`}
                 >

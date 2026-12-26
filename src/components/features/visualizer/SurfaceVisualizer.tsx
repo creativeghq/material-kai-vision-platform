@@ -336,7 +336,7 @@ export const SurfaceVisualizer: React.FC<Props> = ({
           <div className="mt-3">
             <p className="mb-1 text-[11px] font-medium text-muted-foreground">AI render · {photoreal.credits} credits · a model's interpretation, not the exact product</p>
             {photoreal.fidelity.verdict === 'shifted' && (
-              <p className="mb-1 text-[11px] text-amber-800 dark:text-amber-300">
+              <p className="mb-1 text-[11px] text-[hsl(var(--accent-text))]">
                 The model shifted this surface's colour (ΔE {photoreal.fidelity.deltaE}). The deterministic render above is the accurate one — quote from that.
               </p>
             )}
@@ -427,7 +427,7 @@ export const SurfaceVisualizer: React.FC<Props> = ({
             <p className="mt-1 text-[11px] text-muted-foreground">No product in this workspace has an image to tile yet.</p>
           )}
           {linkedProductMissing && (
-            <p className="mt-1 text-[11px] text-amber-800 dark:text-amber-300">The linked product has no image to tile, so another is shown.</p>
+            <p className="mt-1 text-[11px] text-[hsl(var(--accent-text))]">The linked product has no image to tile, so another is shown.</p>
           )}
         </div>
         <div>
@@ -438,7 +438,7 @@ export const SurfaceVisualizer: React.FC<Props> = ({
               {PATTERNS.map((p) => <SelectItem key={p} value={p}>{PATTERN_LABELS[p]}</SelectItem>)}
             </SelectContent>
           </Select>
-          {warning && <p className="mt-1 text-[11px] text-amber-800 dark:text-amber-300">{warning}</p>}
+          {warning && <p className="mt-1 text-[11px] text-[hsl(var(--accent-text))]">{warning}</p>}
         </div>
         <div>
           <Label className="text-xs">Joint {groutWidthMm} mm</Label>

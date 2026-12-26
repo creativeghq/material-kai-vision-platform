@@ -205,7 +205,7 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
             icon={Wrench}
             title="Service coming up"
             description={<>
-              {overdueCount > 0 && <span className="text-red-500 dark:text-red-400">{overdueCount} overdue</span>}
+              {overdueCount > 0 && <span className="text-destructive">{overdueCount} overdue</span>}
               {overdueCount > 0 && soonCount > 0 && ' · '}
               {soonCount > 0 && <span>{soonCount} inside the reminder window</span>}
               {overdueCount === 0 && soonCount === 0 && 'Nothing needs attention yet.'}
@@ -386,7 +386,7 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
                   <TableRow key={h.event_id}>
                     <TableCell className="text-xs whitespace-nowrap">
                       {h.happened_on}
-                      {h.was_late && <span className="ml-1 text-amber-600 dark:text-amber-400">late</span>}
+                      {h.was_late && <span className="ml-1 text-[hsl(var(--accent-text))]">late</span>}
                     </TableCell>
                     <TableCell className="font-medium">
                       <button type="button" className="hover:underline text-left" onClick={() => void openDetail(h.asset_id)}>

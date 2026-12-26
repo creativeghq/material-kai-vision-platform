@@ -17,9 +17,9 @@ export const AudienceConsentNotice: React.FC<{
     <div className={`rounded-sm border border-hairline bg-surface-sunken p-3 text-sm ${className ?? ''}`}>
       <div className="flex items-center gap-2">
         {withheld.length === 0 ? (
-          <ShieldCheck className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden />
+          <ShieldCheck className="h-4 w-4 text-foreground" aria-hidden />
         ) : (
-          <ShieldAlert className="h-4 w-4 text-amber-800 dark:text-amber-300" aria-hidden />
+          <ShieldAlert className="h-4 w-4 text-[hsl(var(--accent-text))]" aria-hidden />
         )}
         <span>
           <span className="font-semibold tabular-nums">{mailable}</span>{' '}

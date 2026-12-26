@@ -112,7 +112,7 @@ const Detail: React.FC<{ propertyId: string; onBack: () => void }> = ({ property
       {m && (
         <>
           <Card>
-            <CardHeader><CardTitle>Let &amp; rent</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Let &amp; Rent</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               <HubStatGrid>
                 <HubStatTile label="Rent Received" value={formatMoney(m.rent.received, m.rent.currency, { decimals: 0 })} help="Rent paid against the current tenancy's last 24 rent charges." />
@@ -125,10 +125,10 @@ const Detail: React.FC<{ propertyId: string; onBack: () => void }> = ({ property
                   <table className="w-full text-sm">
                     <thead className="bg-surface-sunken">
                       <tr>
-                        <th className="px-3 py-2 text-left text-[11px] font-semibold">Due</th>
-                        <th className="px-3 py-2 text-right text-[11px] font-semibold">Amount</th>
-                        <th className="px-3 py-2 text-right text-[11px] font-semibold">Outstanding</th>
-                        <th className="px-3 py-2 text-left text-[11px] font-semibold">Status</th>
+                        <th className="px-3 py-2 text-left text-xs font-semibold">Due</th>
+                        <th className="px-3 py-2 text-right text-xs font-semibold">Amount</th>
+                        <th className="px-3 py-2 text-right text-xs font-semibold">Outstanding</th>
+                        <th className="px-3 py-2 text-left text-xs font-semibold">Status</th>
                       </tr>
                     </thead>
                     <tbody>

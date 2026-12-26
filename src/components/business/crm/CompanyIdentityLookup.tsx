@@ -248,8 +248,8 @@ export const CompanyIdentityLookup: React.FC<Props> = ({
           </div>
         )}
         {!busy && value.verified && (
-          <div className="flex items-start gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/[0.06] p-2 text-xs">
-            <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+          <div className="flex items-start gap-2 rounded-md border border-hairline bg-surface-sunken p-2 text-xs">
+            <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
             <div>
               <span className="font-medium text-foreground">{value.verified.name || 'Verified'}</span>
               {value.verified.address && <span className="text-muted-foreground"> · {value.verified.address}</span>}
@@ -265,7 +265,7 @@ export const CompanyIdentityLookup: React.FC<Props> = ({
           </p>
         )}
         {lookupNote && !value.verified && (
-          <p className="rounded-md border border-amber-500/30 bg-amber-500/[0.06] p-2 text-xs text-amber-800 dark:text-amber-300">
+          <p className="rounded-md border border-hairline bg-[hsl(var(--accent-soft))] p-2 text-xs text-[hsl(var(--accent-text))]">
             {lookupNote} You can still add them: type the name and billing address below — the VAT number is kept as entered.
           </p>
         )}

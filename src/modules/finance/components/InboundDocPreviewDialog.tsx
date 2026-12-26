@@ -60,7 +60,7 @@ const Fact: React.FC<{ label: string; value?: React.ReactNode }> = ({ label, val
 
 const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div className="flex items-baseline justify-between gap-4 border-b border-hairline py-1.5 last:border-b-0">
-    <span className="text-xs uppercase tracking-wide text-muted-foreground">{label}</span>
+    <span className="text-xs text-muted-foreground">{label}</span>
     <span className="text-right text-xs font-medium">{children}</span>
   </div>
 );
@@ -253,7 +253,7 @@ export const InboundDocPreviewDialog: React.FC<{
         {/* The receiving side. The issuer half of this pair moved into the header block above —
             keeping both would have printed the same name and address twice. */}
         <div className="rounded-md border border-hairline p-3">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">Billed to (you)</p>
+          <p className="text-xs text-muted-foreground">Billed to You</p>
           <p className="text-sm font-medium">{doc.counterpart_name ?? doc.counterpart_vat ?? '—'}</p>
           {fmtAddress(doc.counterpart_address) && (
             <p className="text-xs text-muted-foreground">{fmtAddress(doc.counterpart_address)}</p>
@@ -262,7 +262,7 @@ export const InboundDocPreviewDialog: React.FC<{
 
         {/* Analytic lines */}
         <div>
-          <p className="mb-1 text-xs uppercase tracking-wide text-muted-foreground">
+          <p className="mb-1 text-xs text-muted-foreground">
             Document lines
             {borrowed && (
               <span className="ml-2 normal-case tracking-normal text-muted-foreground/80">
@@ -365,7 +365,7 @@ export const InboundDocPreviewDialog: React.FC<{
           <div className="space-y-1 text-xs">
             {doc.payment_methods && doc.payment_methods.length > 0 && (
               <div>
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">Payment</p>
+                <p className="text-xs text-muted-foreground">Payment</p>
                 {doc.payment_methods.map((p, i) => (
                   <p key={i}>
                     {p.type != null ? (PAYMENT_METHOD[p.type] ?? `Method ${p.type}`) : 'Unspecified'}
@@ -376,7 +376,7 @@ export const InboundDocPreviewDialog: React.FC<{
             )}
             {doc.delivery_addresses?.delivery && (
               <div className="pt-1">
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">Delivered to</p>
+                <p className="text-xs text-muted-foreground">Delivered To</p>
                 <p>{fmtAddress(doc.delivery_addresses.delivery)}</p>
               </div>
             )}

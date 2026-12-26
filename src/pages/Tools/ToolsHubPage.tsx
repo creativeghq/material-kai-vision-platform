@@ -5,6 +5,7 @@ import {
   BookOpen,
   Calculator,
   ArrowUpRight,
+  Check,
   ClipboardList,
   Columns3,
   CookingPot,
@@ -21,8 +22,11 @@ import {
   Share2,
   Sofa,
   Search,
+  UserPlus,
   type LucideIcon,
 } from 'lucide-react';
+import { Button } from '@/components/core/ui/button';
+import { HubIconTile } from '@/components/core/hub';
 
 import { useAuth } from '@/contexts/AuthContext';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -170,7 +174,7 @@ const WORKSPACE_TOOLS: ToolEntry[] = [
   {
     slug: 'compare',
     to: '/compare',
-    title: 'Material comparison',
+    title: 'Material Comparison',
     description:
       'Put 2–4 catalog products side by side with property-level diff highlighting. Search and add products right in the tool.',
     icon: Columns3,
@@ -224,63 +228,42 @@ const AGENT_TOOLS: ToolEntry[] = [
   },
   {
     slug: 'seo-research', to: '/agent-hub?capability=seo-research',
-    title: 'SEO research',
+    title: 'SEO Research',
     description: 'Keyword research, audits and content — run the SEO toolkit inside the studio.',
     icon: Search, badge: 'Studio · agent',
   },
   {
     slug: 'social-post', to: '/agent-hub?capability=social-post',
-    title: 'Social posts',
+    title: 'Social Posts',
     description: 'Publish and schedule posts across connected accounts, and read analytics — from chat.',
     icon: Share2, badge: 'Studio · agent',
   },
 ];
 
-function ToolCard({ tool, index }: { tool: ToolEntry; index: number }) {
-  const Icon = tool.icon;
+function ToolCard({ tool }: { tool: ToolEntry }) {
   return (
-    <Link to={tool.to ?? `/tools/${tool.slug}`} className="group block h-full">
-      <article className="relative flex h-full flex-col overflow-hidden rounded-[1.25rem] border border-border bg-background/70 p-6 transition-all duration-500 hover:-translate-y-1 hover:border-[hsl(var(--site-sand))] hover:bg-background hover:shadow-[0_40px_70px_-45px_rgba(43,31,20,0.5)] md:p-7">
-        <div aria-hidden="true" className="site-hairline-top absolute inset-x-0 top-0 h-px opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
-        <span aria-hidden="true" className="font-display absolute right-6 top-4 text-5xl tabular-nums text-foreground/[0.07]">
-          {String(index + 1).padStart(2, '0')}
+    <Link to={tool.to ?? `/tools/${tool.slug}`} className="group flex h-full items-start gap-4 rounded-[var(--radius-panel)] border border-hairline bg-card p-5 transition-colors hover:border-[hsl(var(--accent-text))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <HubIconTile icon={tool.icon} />
+      <span className="flex min-w-0 flex-1 flex-col self-stretch">
+        <span className="flex items-start justify-between gap-2">
+          <h3 className="text-lg font-medium leading-tight group-hover:text-[hsl(var(--accent-text))]">{tool.title}</h3>
+          <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         </span>
-        <Icon className="h-6 w-6 text-primary" strokeWidth={1.5} />
-        <h3 className="font-display mt-8 text-2xl leading-tight">{tool.title}</h3>
-        <p className="mt-3 flex-1 text-sm leading-relaxed text-muted-foreground">{tool.description}</p>
-        <div className="mt-6 flex items-center justify-between border-t border-border pt-4">
-          <span className="site-mono text-muted-foreground">{tool.badge}</span>
-          <ArrowUpRight className="h-4 w-4 text-muted-foreground transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground" />
-        </div>
-      </article>
+        <span className="mt-1.5 flex-1 text-sm leading-relaxed text-muted-foreground">{tool.description}</span>
+        <span className="mt-3 text-sm">{tool.badge}</span>
+      </span>
     </Link>
   );
 }
 
-/** lg column span on a 6-column grid so every row fills, whatever the count. */
-function spanFor(i: number, n: number) {
-  if (n === 1) return 'lg:col-span-6';
-  const wide = n % 3 === 2 ? 2 : n % 3 === 1 ? 4 : 0;
-  return i < wide ? 'lg:col-span-3' : 'lg:col-span-2';
-}
-
-function ToolSection({ n, title, lede, tools }: { n: string; title: string; lede: string; tools: ToolEntry[] }) {
+function ToolSection({ title, lede, tools }: { title: string; lede: string; tools: ToolEntry[] }) {
   if (tools.length === 0) return null;
   return (
-    <section className="border-t border-border py-14 first:border-t-0 md:py-20">
-      <div className="mb-10 grid gap-4 md:grid-cols-[1fr_1.2fr] md:items-end">
-        <div>
-          <span className="site-eyebrow">{n} / {title}</span>
-          <h2 className="mt-4 text-[clamp(1.75rem,3.2vw,2.6rem)] leading-[1.05]">{title}</h2>
-        </div>
-        <p className="max-w-xl text-muted-foreground md:justify-self-end">{lede}</p>
-      </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
-        {tools.map((t, i) => (
-          <div key={t.slug} className={spanFor(i, tools.length)}>
-            <ToolCard tool={t} index={i} />
-          </div>
-        ))}
+    <section>
+      <h2 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">{title}</h2>
+      <p className="mt-1.5 max-w-2xl text-base text-muted-foreground">{lede}</p>
+      <div className="mt-4 grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(24rem,100%),1fr))]">
+        {tools.map((t) => <ToolCard key={t.slug} tool={t} />)}
       </div>
     </section>
   );
@@ -307,53 +290,29 @@ export default function ToolsHubPage() {
 
   return (
     <ToolsShell bare backTo="/" headerRight={<QuotaBadge quota={quota} isAuthenticated={!!user} />}>
-      <section className="relative overflow-hidden border-b border-border">
-        <div aria-hidden="true" className="site-glow pointer-events-none absolute inset-0" />
-        <div aria-hidden="true" className="site-grain pointer-events-none absolute inset-0 opacity-50" />
-        <div className="relative mx-auto max-w-[1400px] px-6 pb-16 pt-16 md:px-10 md:pb-24 md:pt-24">
-          <span className="site-eyebrow">Calculators &amp; scans</span>
-          <h1 className="mt-6 max-w-4xl text-[clamp(2.4rem,5.6vw,4.8rem)] leading-[0.95]">
-            Free calculators and scans for the trade
-          </h1>
-          <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+      <div className="mx-auto max-w-[1380px] space-y-11 px-4 py-8 sm:px-6">
+        <header>
+          <h1 className="max-w-3xl text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">Free calculators and scans for the trade</h1>
+          <p className="mt-3 max-w-[42em] text-base text-muted-foreground">
             Quick utilities for sourcing, pricing and specifying. No login needed. The search, the scans and the
             heating and kitchen calculators also run inside the KAI assistant.
           </p>
-          <div className="mt-10 flex flex-wrap gap-2">
-            {['No account needed', 'Calculators run in your browser', 'Scans: 2 a day free'].map((chip) => (
-              <span key={chip} className="site-mono rounded-full border border-foreground/15 bg-background/70 px-4 py-2 text-muted-foreground">
-                {chip}
-              </span>
+          <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-sm">
+            {['No account needed', 'Calculators run in your browser', 'Scans: 2 a day free'].map((fact) => (
+              <li key={fact} className="flex items-center gap-2"><Check className="h-4 w-4 text-primary" aria-hidden="true" />{fact}</li>
             ))}
-          </div>
-        </div>
-      </section>
-
-      <div className="mx-auto max-w-[1400px] px-6 md:px-10">
-        {sections.map((sec, i) => (
-          <ToolSection key={sec.title} n={String(i + 1).padStart(2, '0')} title={sec.title} lede={sec.lede} tools={sec.tools} />
-        ))}
+          </ul>
+        </header>
+        {sections.map((sec) => <ToolSection key={sec.title} title={sec.title} lede={sec.lede} tools={sec.tools} />)}
+        {!user && (
+          <section className="flex flex-wrap items-center justify-between gap-5 border-t border-hairline pt-8">
+            <h2 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Carry an estimate straight into a real quote</h2>
+            <Button asChild>
+              <Link to="/auth?mode=signup&redirect=/tools"><UserPlus className="h-4 w-4" /> Create free account</Link>
+            </Button>
+          </section>
+        )}
       </div>
-
-      {!user && (
-        <section className="bg-foreground text-background">
-          <div className="mx-auto flex max-w-[1400px] flex-col gap-8 px-6 py-16 md:flex-row md:items-end md:justify-between md:px-10 md:py-20">
-            <div>
-              <span className="site-mono text-background/60">Take it further</span>
-              <h2 className="mt-4 max-w-2xl text-[clamp(1.75rem,3.2vw,2.6rem)] leading-[1.05]">
-                Carry an estimate straight into a real quote
-              </h2>
-            </div>
-            <Link
-              to="/auth?mode=signup&redirect=/tools"
-              className="inline-flex w-fit items-center gap-2 rounded-full bg-background px-6 py-3 text-sm text-foreground transition-opacity hover:opacity-90"
-            >
-              Create free account
-              <ArrowUpRight className="h-4 w-4" />
-            </Link>
-          </div>
-        </section>
-      )}
     </ToolsShell>
   );
 }

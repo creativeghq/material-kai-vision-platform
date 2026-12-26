@@ -281,7 +281,7 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({
                 <Line
                   type="monotone"
                   dataKey="price"
-                  stroke="#3b82f6"
+                  stroke="hsl(var(--primary))"
                   strokeWidth={2}
                   dot={{ r: 4 }}
                   activeDot={{ r: 6 }}

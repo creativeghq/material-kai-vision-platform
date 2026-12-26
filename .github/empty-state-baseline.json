@@ -1,5 +1,5 @@
 {
-  "total": 30,
+  "total": 29,
   "files": {
     "src/components/Admin/DataImport/MaterialCategoriesTab.tsx": 1,
     "src/components/business/assets/CompanyAssetsPanel.tsx": 1,
@@ -19,7 +19,6 @@
     "src/modules/projects/components/ClientPicker.tsx": 3,
     "src/modules/projects/components/tabs/ClientViewTab.tsx": 1,
     "src/pages/Admin/FinancePage.tsx": 4,
-    "src/pages/Admin/MasterCatalogPage.tsx": 1,
     "src/pages/ChangelogPage.tsx": 1,
     "src/pages/MaterialComparePage.tsx": 2
   }

@@ -127,7 +127,7 @@ export const AgentUnmetRequestsPanel: React.FC<{ onOpenConversation?: (id: strin
           {WINDOWS.map((w) => (
             <Button
               key={w}
-              variant={days === w ? 'secondary' : 'ghost'}
+              variant="ghost" aria-pressed={days === w} className={days === w ? 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : undefined}
               size="sm"
               onClick={() => setDays(w)}
             >
@@ -149,7 +149,7 @@ export const AgentUnmetRequestsPanel: React.FC<{ onOpenConversation?: (id: strin
 
         {!loading && error && (
           <div className="flex items-start gap-2 rounded-sm border border-hairline bg-surface-sunken p-3 text-sm">
-            <AlertTriangle className="mt-0.5 h-4 w-4 text-amber-800 dark:text-amber-300" />
+            <AlertTriangle className="mt-0.5 h-4 w-4 text-[hsl(var(--accent-text))]" />
             {/* Named, not swallowed: "operator-only" here means the signed-in account is not a
                 platform admin, which is a different problem from the audit being empty. */}
             <span>{error}</span>
@@ -182,7 +182,7 @@ export const AgentUnmetRequestsPanel: React.FC<{ onOpenConversation?: (id: strin
 
             {repeated.length > 0 && (
               <div className="rounded-sm border border-hairline bg-surface-sunken p-3">
-                <p className="mb-2 text-[11px] font-semibold uppercase-none text-muted-foreground">
+                <p className="mb-2 text-xs font-semibold text-muted-foreground">
                   Asked more than once
                 </p>
                 <ul className="space-y-1">
@@ -202,13 +202,13 @@ export const AgentUnmetRequestsPanel: React.FC<{ onOpenConversation?: (id: strin
               <table className="w-full text-sm">
                 <thead className="sticky top-0 bg-surface-sunken">
                   <tr className="text-left">
-                    <th className="p-2 text-[11px] font-semibold">Verdict</th>
-                    <th className="p-2 text-[11px] font-semibold">What they asked</th>
-                    <th className="p-2 text-[11px] font-semibold">Agent</th>
-                    <th className="p-2 text-[11px] font-semibold">Tools</th>
-                    <th className="p-2 text-right text-[11px] font-semibold">Credits</th>
-                    <th className="p-2 text-[11px] font-semibold">When</th>
-                    <th className="p-2 text-[11px] font-semibold"><span className="sr-only">Open the conversation</span></th>
+                    <th className="p-2 text-xs font-semibold">Verdict</th>
+                    <th className="p-2 text-xs font-semibold">What they asked</th>
+                    <th className="p-2 text-xs font-semibold">Agent</th>
+                    <th className="p-2 text-xs font-semibold">Tools</th>
+                    <th className="p-2 text-right text-xs font-semibold">Credits</th>
+                    <th className="p-2 text-xs font-semibold">When</th>
+                    <th className="p-2 text-xs font-semibold"><span className="sr-only">Open the conversation</span></th>
                   </tr>
                 </thead>
                 <tbody>

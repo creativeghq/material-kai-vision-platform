@@ -93,9 +93,9 @@ export default function EmailMarketingPage() {
     return (
       <div className="min-h-screen">
         <PageHeader icon={Megaphone} title="Email Marketing" subtitle={`Connect your ${PN} account to start sending`} />
-        <div className="p-3 sm:p-6 max-w-2xl mx-auto space-y-4">
-          <div className="dashboard-card">
-            <h3 className="text-lg font-semibold mb-1">One step to activate</h3>
+        <div className="p-3 sm:p-6 max-w-2xl space-y-6">
+          <div>
+            <h2 className="mb-1 text-lg font-medium">One Step to Activate</h2>
             <p className="text-sm text-muted-foreground">
               Email Marketing sends from <strong>your own</strong> verified {PN} domain — there's no shared platform
               sender. Add your {PN} API key and a verified sender in Profile → Keys → Email, then your Templates and

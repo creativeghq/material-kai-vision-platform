@@ -285,16 +285,16 @@ export default function SignalsPage() {
           <HubStatTile label="Companies Tracked" value={coverage ? coverage.companies.toLocaleString() : '—'} help={coverageHelp} />
           <HubStatTile label="Websites Read" value={coverage ? coverage.companies_checked.toLocaleString() : '—'}
             help="Homepages and careers pages read so far. The rest are queued." />
-          <HubStatTile label="With a readable job board" value={coverage ? coverage.companies_with_board.toLocaleString() : '—'}
+          <HubStatTile label="With a Readable Job Board" value={coverage ? coverage.companies_with_board.toLocaleString() : '—'}
             help="Greenhouse, Lever, Ashby, Workable or Teamtailor boards, read daily." />
-          <HubStatTile label="Open postings" value={coverage ? coverage.open_postings.toLocaleString() : '—'}
+          <HubStatTile label="Open Postings" value={coverage ? coverage.open_postings.toLocaleString() : '—'}
             help={`Job postings currently open on the tracked companies' job boards. ${coverage?.last_enumerated_at ? `Last board read ${timeAgo(coverage.last_enumerated_at)}.` : 'Boards are read daily; the first read is still queued.'}`} />
         </HubStatGrid>
 
         <Tabs value={tab} onValueChange={setTab} className="space-y-4">
         <TabsList aria-label="Signals sections">
           <TabsTrigger value="matches">Matches{matchTotal ? ` (${matchTotal.toLocaleString()})` : ''}</TabsTrigger>
-          <TabsTrigger value="saved">Saved signals{signals.length ? ` (${signals.length})` : ''}</TabsTrigger>
+          <TabsTrigger value="saved">Saved Signals{signals.length ? ` (${signals.length})` : ''}</TabsTrigger>
           <TabsTrigger value="explore">Explore</TabsTrigger>
         </TabsList>
 

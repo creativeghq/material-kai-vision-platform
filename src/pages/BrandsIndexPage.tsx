@@ -39,16 +39,16 @@ export const BrandsIndexPage: React.FC = () => {
         canonicalPath="/brands"
       />
 
-      <header className="bg-gradient-to-b from-primary/10 to-background border-b">
-        <div className="max-w-5xl mx-auto px-6 py-10">
+      <header>
+        <div className="mx-auto max-w-[1380px] px-4 pt-7 sm:px-6">
           <button
             onClick={() => navigate('/knowledge-base')}
             className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1 mb-4"
           >
             <ArrowLeft className="h-4 w-4" /> Knowledge Base
           </button>
-          <h1 className="text-[length:var(--text-page-title)] font-medium tracking-tight flex items-center gap-2">
-            <Tag className="h-7 w-7 text-primary" /> Brands
+          <h1 className="text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">
+            Brands
           </h1>
           <p className="mt-2 text-muted-foreground max-w-2xl">
             Explore each brand’s documentation, certifications and products.
@@ -56,38 +56,38 @@ export const BrandsIndexPage: React.FC = () => {
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-6 py-10">
+      <main className="mx-auto max-w-[1380px] px-4 py-8 sm:px-6">
         {loading ? (
           <p className="text-muted-foreground">Loading…</p>
         ) : brands.length === 0 ? (
           <div className="text-center py-16 space-y-4">
             <p className="text-muted-foreground">No brands available yet.</p>
-            <Button onClick={() => navigate('/knowledge-base')}>Browse the knowledge base</Button>
+            <Button onClick={() => navigate('/knowledge-base')}><FileText className="h-4 w-4" /> Browse the knowledge base</Button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4">
             {brands.map((b) => (
               <Link
                 key={b.slug}
                 to={`/brand/${b.slug}`}
-                className="rounded-md border border-hairline bg-card overflow-hidden hover:border-primary transition-colors group"
+                className="group min-w-0"
               >
                 {b.image_url ? (
                   <img
                     src={b.image_url}
                     alt={b.brand}
                     loading="lazy"
-                    className="w-full h-36 object-cover bg-muted"
+                    className="aspect-[4/3] w-full rounded-xs bg-tile object-cover"
                     onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
                   />
                 ) : (
-                  <div className="w-full h-36 bg-primary/5 flex items-center justify-center">
-                    <Tag className="h-8 w-8 text-primary/40" />
+                  <div className="flex aspect-[4/3] w-full items-center justify-center rounded-xs bg-tile">
+                    <Tag className="h-8 w-8 text-muted-foreground" />
                   </div>
                 )}
-                <div className="p-4">
-                  <p className="font-medium group-hover:text-primary transition-colors">{b.brand}</p>
-                  <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
+                <div className="pt-3">
+                  <p className="truncate text-base font-medium group-hover:text-[hsl(var(--accent-text))] transition-colors">{b.brand}</p>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
                     <span className="inline-flex items-center gap-1"><FileText className="h-3.5 w-3.5" /> {b.doc_count} articles</span>
                     <span className="inline-flex items-center gap-1"><Package className="h-3.5 w-3.5" /> {b.product_count} products</span>
                   </div>

@@ -85,6 +85,7 @@ import { statusTone } from '@/utils/statusTone';
 
 import { onEnterOrSpace } from '@/utils/a11y';
 import { formatNumber } from '@/utils/decimal';
+import { HubFigures } from '@/components/core/hub';
 
 /** Rows pulled per job source. Both sources are merged and filtered client-side, so this is a
  *  hard bound on what every metric on the screen is computed over — disclosed, never silent. */
@@ -1307,43 +1308,19 @@ export const AsyncJobQueueMonitor: React.FC = () => {
         )}
 
         {/* Overview Metrics - Compact Design */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <div className="dashboard-card">
-            <div className="flex items-center gap-2 mb-2">
-              <Clock className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-              <p className="text-xs text-muted-foreground">Documents</p>
-            </div>
-            <div className="text-2xl font-bold">{metrics.total_documents}</div>
-          </div>
-
-          <div className="dashboard-card">
-            <div className="flex items-center gap-2 mb-2">
-              <Zap className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-              <p className="text-xs text-muted-foreground" title="Completed ÷ (completed + failed). Pending, running and cancelled jobs are not counted.">Success Rate</p>
-            </div>
-            <div className="text-2xl font-bold">
-              {metrics.all_jobs.success_rate != null ? `${metrics.all_jobs.success_rate.toFixed(1)}%` : '—'}
-            </div>
-          </div>
-
-          <div className="dashboard-card">
-            <div className="flex items-center gap-2 mb-2">
-              <Activity className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-              <p className="text-xs text-muted-foreground">Avg Time</p>
-            </div>
-            <div className="text-2xl font-bold">
-              {formatTime(metrics.all_jobs.avg_processing_time)}
-            </div>
-          </div>
-
-          <div className="dashboard-card">
-            <div className="flex items-center gap-2 mb-2">
-              <Activity className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-              <p className="text-xs text-muted-foreground">Total Jobs</p>
-            </div>
-            <div className="text-2xl font-bold">{metrics.all_jobs.total}</div>
-          </div>
-        </div>
+        <HubFigures
+          figures={[
+            { label: 'Documents', icon: Clock, value: metrics.total_documents },
+            {
+              label: 'Success Rate',
+              icon: Zap,
+              value: metrics.all_jobs.success_rate != null ? `${metrics.all_jobs.success_rate.toFixed(1)}%` : '—',
+              help: 'Completed ÷ (completed + failed). Pending, running and cancelled jobs are not counted.',
+            },
+            { label: 'Avg Time', icon: Activity, value: formatTime(metrics.all_jobs.avg_processing_time) },
+            { label: 'Total Jobs', icon: Activity, value: metrics.all_jobs.total },
+          ]}
+        />
 
       <FilterBar
         groups={filterGroups}
@@ -1355,7 +1332,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
       />
 
       <div className="space-y-4">
-          <Card className="dashboard-card border-hairline">
+          <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
@@ -1393,7 +1370,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                     <Trash2 className="w-3.5 h-3.5 mr-1.5" />
                     Cleanup Temp Files
                   </Button>
-                  <Button variant={autoRefresh ? 'secondary' : 'outline'} size="sm" onClick={() => setAutoRefresh(!autoRefresh)} aria-pressed={autoRefresh}>
+                  <Button variant="outline" className={autoRefresh ? 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : undefined} size="sm" onClick={() => setAutoRefresh(!autoRefresh)} aria-pressed={autoRefresh}>
                     <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${autoRefresh ? 'animate-spin' : ''}`} />
                     {autoRefresh ? 'Auto-refresh On' : 'Auto-refresh Off'}
                   </Button>
@@ -1406,80 +1383,19 @@ export const AsyncJobQueueMonitor: React.FC = () => {
             </CardHeader>
             <CardContent className="space-y-4">
               {/* Status Breakdown */}
-              <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3">
-                <div className="dashboard-card">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Clock className="h-4 w-4 text-[hsl(var(--warning))]" />
-                    <p className="text-xs text-muted-foreground">Pending</p>
-                  </div>
-                  <div className="text-2xl font-bold text-[hsl(var(--warning))]">
-                    {metrics.all_jobs.pending}
-                  </div>
-                </div>
-                <div className="dashboard-card">
-                  <div className="flex items-center gap-2 mb-2">
-                    <RefreshCw className="h-4 w-4 text-[hsl(var(--info))] animate-spin" />
-                    <p className="text-xs text-muted-foreground">Processing</p>
-                  </div>
-                  <div className="text-2xl font-bold text-[hsl(var(--info))]">
-                    {metrics.all_jobs.processing}
-                  </div>
-                </div>
-                <div className="dashboard-card">
-                  <div className="flex items-center gap-2 mb-2">
-                    <CheckCircle className="h-4 w-4 text-[hsl(var(--success))]" />
-                    <p className="text-xs text-muted-foreground">Completed</p>
-                  </div>
-                  <div className="text-2xl font-bold text-[hsl(var(--success))]">
-                    {metrics.all_jobs.completed}
-                  </div>
-                </div>
-                <div className="dashboard-card">
-                  <div className="flex items-center gap-2 mb-2">
-                    <XCircle className="h-4 w-4 text-[hsl(var(--error))]" />
-                    <p className="text-xs text-muted-foreground">Failed</p>
-                  </div>
-                  <div className="text-2xl font-bold text-[hsl(var(--error))]">
-                    {metrics.all_jobs.failed}
-                  </div>
-                </div>
-                <div className="dashboard-card">
-                  <div className="flex items-center gap-2 mb-2">
-                    <AlertTriangle className="h-4 w-4 text-[hsl(var(--warning))]" />
-                    <p className="text-xs text-muted-foreground">Interrupted</p>
-                  </div>
-                  <div className="text-2xl font-bold text-[hsl(var(--warning))]">
-                    {metrics.all_jobs.interrupted}
-                  </div>
-                </div>
-                <div className="dashboard-card">
-                  <div className="flex items-center gap-2 mb-2">
-                    <XCircle className="h-4 w-4 text-gray-600" />
-                    <p className="text-xs text-muted-foreground">Cancelled</p>
-                  </div>
-                  <div className="text-2xl font-bold text-muted-foreground">
-                    {metrics.all_jobs.cancelled}
-                  </div>
-                </div>
-                <div className="dashboard-card">
-                  <div className="flex items-center gap-2 mb-2">
-                    <RefreshCw className="h-4 w-4 text-[hsl(var(--info))]" />
-                    <p className="text-xs text-muted-foreground">Retrying</p>
-                  </div>
-                  <div className="text-2xl font-bold text-[hsl(var(--info))]">
-                    {metrics.all_jobs.retrying}
-                  </div>
-                </div>
-                <div className="dashboard-card">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Activity className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-                    <p className="text-xs text-muted-foreground">Total</p>
-                  </div>
-                  <div className="text-2xl font-bold">
-                    {metrics.all_jobs.total}
-                  </div>
-                </div>
-              </div>
+              <HubFigures
+                aria-label="Jobs by status"
+                figures={[
+                  { label: 'Pending', icon: Clock, value: metrics.all_jobs.pending },
+                  { label: 'Processing', icon: RefreshCw, value: metrics.all_jobs.processing },
+                  { label: 'Completed', icon: CheckCircle, value: metrics.all_jobs.completed },
+                  { label: 'Failed', icon: XCircle, value: metrics.all_jobs.failed, tone: metrics.all_jobs.failed > 0 ? 'bad' : 'default' },
+                  { label: 'Interrupted', icon: AlertTriangle, value: metrics.all_jobs.interrupted, tone: metrics.all_jobs.interrupted > 0 ? 'attention' : 'default' },
+                  { label: 'Cancelled', icon: XCircle, value: metrics.all_jobs.cancelled, tone: 'muted' },
+                  { label: 'Retrying', icon: RefreshCw, value: metrics.all_jobs.retrying },
+                  { label: 'Total', icon: Activity, value: metrics.all_jobs.total },
+                ]}
+              />
 
               {/* Recent Jobs List */}
               <div className="mt-6">
@@ -1678,7 +1594,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                 {selectedJob?.metadata?.vision_model && (
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-foreground">AI Vision:</span>
-                    <Badge variant="info" className="text-[10px] py-0 px-1.5 h-auto font-bold">
+                    <Badge variant="info" className="text-xs py-0 px-1.5 h-auto font-bold">
                       {selectedJob.metadata.vision_model}
                     </Badge>
                   </div>
@@ -1687,8 +1603,8 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                   <div className="flex items-center gap-4 mt-1 pt-1 border-t border-hairline">
                     <div className="flex items-center gap-2">
                       <Clock className="h-3 w-3 text-muted-foreground" />
-                      <span className="text-[11px] font-semibold text-muted-foreground">Queue Wait:</span>
-                      <span className="text-[11px] font-bold text-foreground">
+                      <span className="text-xs font-semibold text-muted-foreground">Queue Wait:</span>
+                      <span className="text-xs font-bold text-foreground">
                         {(() => {
                           // Terminal jobs without started_at — processed instantly
                           if (['completed', 'failed', 'cancelled'].includes(selectedJob.status) && !selectedJob.started_at) {
@@ -1710,8 +1626,8 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-2 border-l pl-4">
                       <Activity className={`h-3 w-3 ${selectedJob.status === 'failed' ? 'text-[hsl(var(--error))]' : selectedJob.status === 'processing' ? 'text-primary' : 'text-muted-foreground'}`} />
-                      <span className="text-[11px] font-semibold text-muted-foreground">Total Processing:</span>
-                      <span className={`text-[11px] font-bold ${selectedJob.status === 'failed' ? 'text-[hsl(var(--error))]' : 'text-foreground'}`}>
+                      <span className="text-xs font-semibold text-muted-foreground">Total Processing:</span>
+                      <span className={`text-xs font-bold ${selectedJob.status === 'failed' ? 'text-[hsl(var(--error))]' : 'text-foreground'}`}>
                         {(() => {
                           if (selectedJob.status === 'processing' || selectedJob.status === 'retrying') {
                             return <LiveTimer job={selectedJob} />;
@@ -1744,14 +1660,14 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                     {(selectedJob.total_ai_cost_usd !== undefined || selectedJob.total_credits_used !== undefined) && (
                       <>
                         <div className="flex items-center gap-2 border-l pl-4">
-                          <span className="text-[11px] font-semibold text-muted-foreground">AI Cost:</span>
-                          <span className="text-[11px] font-bold text-[hsl(var(--success))]">
+                          <span className="text-xs font-semibold text-muted-foreground">AI Cost:</span>
+                          <span className="text-xs font-bold text-[hsl(var(--success))]">
                             ${(selectedJob.total_ai_cost_usd || 0).toFixed(4)}
                           </span>
                         </div>
                         <div className="flex items-center gap-2 border-l pl-4">
-                          <span className="text-[11px] font-semibold text-muted-foreground">Credits:</span>
-                          <span className="text-[11px] font-bold text-[hsl(var(--info))]">
+                          <span className="text-xs font-semibold text-muted-foreground">Credits:</span>
+                          <span className="text-xs font-bold text-[hsl(var(--info))]">
                             {(selectedJob.total_credits_used || 0).toFixed(2)}
                           </span>
                         </div>
@@ -1953,7 +1869,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                       </p>
                       <div className="ml-auto flex items-center gap-1.5">
                         {processDead ? (
-                          <Badge variant="warning" className="text-[10px]">
+                          <Badge variant="warning" className="text-xs">
                             {neverBeat
                               ? `No heartbeat ever · last change ${fallbackStaleMin}m ago`
                               : `Heartbeat stale ${heartbeatStaleMin}m — process may be dead`}
@@ -1962,20 +1878,20 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                           // Not "alive" — the heartbeat may well be stale. It says the SERVER is
                           // deliberately not treating this as stuck, which is the thing an operator
                           // about to press Cancel needs to know.
-                          <Badge variant="info" className="text-[10px]">
+                          <Badge variant="info" className="text-xs">
                             Long stage declared{slowOp?.operation ? ` (${slowOp.operation})` : ''} · not treated as stuck
                           </Badge>
                         ) : neverBeat ? (
-                          <Badge variant="outline" className="bg-muted text-muted-foreground text-[10px]">
+                          <Badge variant="outline" className="bg-muted text-muted-foreground text-xs">
                             No heartbeat reported yet
                           </Badge>
                         ) : (
-                          <Badge variant="success" className="text-[10px]">
+                          <Badge variant="success" className="text-xs">
                             Heartbeat {heartbeatStaleMin === 0 ? '<1m' : `${heartbeatStaleMin}m`} ago · alive
                           </Badge>
                         )}
                         {activityIdle && !processDead && (
-                          <Badge variant="info" className="text-[10px]">
+                          <Badge variant="info" className="text-xs">
                             Last event {activityStaleMin}m ago · silent stage
                           </Badge>
                         )}
@@ -2017,7 +1933,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                         <span className="font-medium text-sm">
                           Long-running stage active: <code className="text-xs">{slowOp.operation ?? 'unknown'}</code>
                         </span>
-                        <Badge variant="outline" className="text-[10px]">
+                        <Badge variant="outline" className="text-xs">
                           {elapsedSec !== null ? `${elapsedSec}s` : '?'}
                           {maxSec !== null && ` / ${maxSec}s budget`}
                           {overBudget && ' · over budget'}
@@ -2067,14 +1983,14 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                     <div className="flex flex-col gap-1">
                       <div className="flex items-center justify-between">
                         <span className="font-bold">Extraction Failed</span>
-                        <span className="text-[10px] font-mono opacity-70">
+                        <span className="text-xs font-mono opacity-70">
                           {selectedJob.failed_at ? formatDate(selectedJob.failed_at) : 'Just now'}
                         </span>
                       </div>
                       <p className="text-sm font-medium mt-1">
                         {selectedJob.error || 'An unexpected error occurred during processing.'}
                       </p>
-                      <div className="mt-2 flex items-center gap-4 text-[10px] font-bold text-[hsl(var(--error))]">
+                      <div className="mt-2 flex items-center gap-4 text-xs font-bold text-[hsl(var(--error))]">
                         <div className="flex items-center gap-1">
                           <Activity className="h-3 w-3" />
                           Stage: {((selectedJob.metadata as any)?.sub_stage || selectedJob.metadata?.stage || 'initializing').replace(/_/g, ' ')}
@@ -2101,7 +2017,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
               {/* Pipeline Actions — shown for failed, interrupted, completed, and initialized jobs */}
               {selectedJob && ['failed', 'interrupted', 'completed', 'initialized', 'cancelled'].includes(selectedJob.status) && (
                 <div className="mt-4 p-3 rounded-lg border border-hairline bg-surface-sunken">
-                  <div className="text-[11px] font-bold text-muted-foreground mb-2">Pipeline Actions</div>
+                  <div className="text-xs font-bold text-muted-foreground mb-2">Pipeline Actions</div>
                   <div className="flex flex-wrap gap-2">
                     {/* Reset — only for failed/interrupted */}
                     {['failed', 'interrupted'].includes(selectedJob.status) && (
@@ -2235,14 +2151,14 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                     <div className="flex flex-col gap-3">
                       <div className="flex items-center justify-between">
                         <span className="font-bold">Job Interrupted</span>
-                        <span className="text-[10px] font-mono opacity-70">
+                        <span className="text-xs font-mono opacity-70">
                           {selectedJob.interrupted_at ? formatDate(selectedJob.interrupted_at) : 'Just now'}
                         </span>
                       </div>
                       <p className="text-sm font-medium">
                         {selectedJob.error || 'This job was interrupted and can be resumed or marked as failed.'}
                       </p>
-                      <div className="flex items-center gap-4 text-[10px] font-bold text-[hsl(var(--warning))] mb-2">
+                      <div className="flex items-center gap-4 text-xs font-bold text-[hsl(var(--warning))] mb-2">
                         <div className="flex items-center gap-1">
                           <Activity className="h-3 w-3" />
                           Stage: {((selectedJob.metadata as any)?.sub_stage || selectedJob.metadata?.stage || 'initializing').replace(/_/g, ' ')}
@@ -2276,7 +2192,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                             navigator.clipboard.writeText(selectedJob.id);
                             toast.success('Job ID copied to clipboard');
                           }}
-                          className="ml-auto text-[10px] font-bold hover:underline flex items-center gap-1 text-[hsl(var(--warning))]"
+                          className="ml-auto text-xs font-bold hover:underline flex items-center gap-1 text-[hsl(var(--warning))]"
                         >
                           <Copy className="h-3 w-3" />
                           Copy Job ID
@@ -2506,7 +2422,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                                         <stage.icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                                       )}
                                     </div>
-                                    <span className={`text-[10px] font-medium text-center leading-tight ${
+                                    <span className={`text-xs font-medium text-center leading-tight ${
                                       isComplete ? 'text-[hsl(var(--success))]' :
                                       isFailedStage ? 'text-[hsl(var(--error))]' :
                                       isCurrent ? 'text-[hsl(var(--info))]' :
@@ -2524,43 +2440,30 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                           </div>
 
                           {/* Summary Metrics */}
-                          <div className="grid grid-cols-5 gap-3 pt-4 border-t border-hairline">
-                            <div className="text-center">
-                              <div className="text-2xl font-bold text-primary">{productsDiscovered}</div>
-                              <div className="text-[10px] text-muted-foreground">Products Found</div>
-                            </div>
-                            <div className="text-center">
-                              <div className="text-2xl font-bold text-foreground">{pagesAnalyzed}</div>
-                              <div className="text-[10px] text-muted-foreground">Pages Analyzed</div>
-                            </div>
-                            <div className="text-center">
-                              <div className="text-2xl font-bold text-foreground">{chunksCreated}</div>
-                              <div className="text-[10px] text-muted-foreground">Text Chunks</div>
-                            </div>
-                            <div className="text-center">
-                              <div className="text-2xl font-bold text-foreground">{imagesProcessed}</div>
-                              <div className="text-[10px] text-muted-foreground">Images</div>
-                            </div>
-                            <div className="text-center">
-                              <div className="text-2xl font-bold text-[hsl(var(--success))]">{productsCreated}</div>
-                              <div className="text-[10px] text-muted-foreground">Products Created</div>
-                            </div>
-                          </div>
+                          <HubFigures
+                            figures={[
+                              { label: 'Products Found', value: productsDiscovered },
+                              { label: 'Pages Analyzed', value: pagesAnalyzed },
+                              { label: 'Text Chunks', value: chunksCreated },
+                              { label: 'Images', value: imagesProcessed },
+                              { label: 'Products Created', value: productsCreated },
+                            ]}
+                          />
 
                           {/* AI Models Used */}
                           {jobCheckpoints.length > 0 && (
                             <div className="flex flex-wrap gap-2 pt-3 border-t border-hairline">
-                              <span className="text-[10px] text-muted-foreground font-medium">AI Models:</span>
+                              <span className="text-xs text-muted-foreground font-medium">AI Models:</span>
                               {completedCheckpoints.includes('warmup_complete') && (
                                 <>
-                                  <Badge variant="info" className="text-[9px]">SigLIP Vision</Badge>
-                                  <Badge variant="info" className="text-[9px]">PaddleOCR-VL (Layout + OCR)</Badge>
+                                  <Badge variant="info" className="text-xs">SigLIP Vision</Badge>
+                                  <Badge variant="info" className="text-xs">PaddleOCR-VL (Layout + OCR)</Badge>
                                 </>
                               )}
                               {completedCheckpoints.includes('products_detected') && (
-                                <Badge variant="success" className="text-[9px]">Claude Vision</Badge>
+                                <Badge variant="success" className="text-xs">Claude Vision</Badge>
                               )}
-                              <Badge variant="info" className="text-[9px]">Voyage Embeddings</Badge>
+                              <Badge variant="info" className="text-xs">Voyage Embeddings</Badge>
                             </div>
                           )}
                         </div>
@@ -2620,7 +2523,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                                       <span>#{productIndex + 1}</span>
                                       <span>{product.product_name}</span>
                                     </div>
-                                    <div className="text-[11px] text-muted-foreground mt-1 flex items-center gap-2">
+                                    <div className="text-xs text-muted-foreground mt-1 flex items-center gap-2">
                                       {product.product_id ? (
                                         <span className="bg-hairline px-1.5 py-0.5 rounded text-muted-foreground">
                                           ID: {product.product_id.slice(0, 8)}
@@ -2763,12 +2666,12 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                                                 <StageIcon className="h-4 w-4" />
                                               )}
                                             </div>
-                                            <span className="text-[10px] font-bold leading-tight">{stage.name}</span>
+                                            <span className="text-xs font-bold leading-tight">{stage.name}</span>
                                             {stageMetric && isStageCompleted && (
-                                              <span className="text-[11px] font-semibold text-[hsl(var(--success))] mt-1">{stageMetric}</span>
+                                              <span className="text-xs font-semibold text-[hsl(var(--success))] mt-1">{stageMetric}</span>
                                             )}
                                             {!stageMetric && (
-                                              <span className="text-[9px] text-muted-foreground mt-1 leading-tight">{stage.description}</span>
+                                              <span className="text-xs text-muted-foreground mt-1 leading-tight">{stage.description}</span>
                                             )}
                                           </div>
                                         );
@@ -2781,34 +2684,34 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                                         {/* Chunks Created */}
                                         {product.metrics.chunks_created !== undefined && (
                                           <div className="bg-surface-sunken border border-hairline rounded-lg p-3">
-                                            <div className="text-[10px] text-muted-foreground mb-1">Text Chunks</div>
+                                            <div className="text-xs text-muted-foreground mb-1">Text Chunks</div>
                                             <div className="text-lg font-bold text-foreground">{product.metrics.chunks_created}</div>
-                                            <div className="text-[9px] text-muted-foreground mt-0.5">Semantic segments</div>
+                                            <div className="text-xs text-muted-foreground mt-0.5">Semantic segments</div>
                                           </div>
                                         )}
 
                                         {/* Images Processed */}
                                         {product.metrics.images_processed !== undefined && (
                                           <div className="bg-surface-sunken border border-hairline rounded-lg p-3">
-                                            <div className="text-[10px] text-muted-foreground mb-1">Images</div>
+                                            <div className="text-xs text-muted-foreground mb-1">Images</div>
                                             <div className="text-lg font-bold text-foreground">{product.metrics.images_processed}</div>
-                                            <div className="text-[9px] text-muted-foreground mt-0.5">Vision classified</div>
+                                            <div className="text-xs text-muted-foreground mt-0.5">Vision classified</div>
                                           </div>
                                         )}
 
                                         {/* Relationships Created */}
                                         {product.metrics.relationships_created !== undefined && (
                                           <div className="bg-surface-sunken border border-hairline rounded-lg p-3">
-                                            <div className="text-[10px] text-muted-foreground mb-1">Relations</div>
+                                            <div className="text-xs text-muted-foreground mb-1">Relations</div>
                                             <div className="text-lg font-bold text-foreground">{product.metrics.relationships_created}</div>
-                                            <div className="text-[9px] text-muted-foreground mt-0.5">Entity links</div>
+                                            <div className="text-xs text-muted-foreground mt-0.5">Entity links</div>
                                           </div>
                                         )}
 
                                         {/* Processing Time */}
                                         {product.metrics.processing_time_ms !== undefined && (
                                           <div className="bg-surface-sunken border border-hairline rounded-lg p-3">
-                                            <div className="text-[10px] text-muted-foreground mb-1">Time</div>
+                                            <div className="text-xs text-muted-foreground mb-1">Time</div>
                                             <div className="text-lg font-bold text-foreground">
                                               {(() => {
                                                 const ms = product.metrics.processing_time_ms;
@@ -2817,18 +2720,18 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                                                 return minutes > 0 ? `${minutes}m ${seconds % 60}s` : `${seconds}s`;
                                               })()}
                                             </div>
-                                            <div className="text-[9px] text-muted-foreground mt-0.5">Processing</div>
+                                            <div className="text-xs text-muted-foreground mt-0.5">Processing</div>
                                           </div>
                                         )}
 
                                         {/* AI Cost (summed from ai_usage_logs.billed_cost_usd) */}
                                         {product.product_id && productCosts[product.product_id] !== undefined && (
                                           <div className="bg-surface-sunken border border-hairline rounded-lg p-3">
-                                            <div className="text-[10px] text-muted-foreground mb-1">AI Cost</div>
+                                            <div className="text-xs text-muted-foreground mb-1">AI Cost</div>
                                             <div className="text-lg font-bold text-[hsl(var(--warning))]">
                                               ${productCosts[product.product_id].toFixed(4)}
                                             </div>
-                                            <div className="text-[9px] text-muted-foreground mt-0.5">
+                                            <div className="text-xs text-muted-foreground mt-0.5">
                                               Sum of billed_cost_usd
                                             </div>
                                           </div>
@@ -2837,7 +2740,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                                         {/* Product DB Link */}
                                         {product.metrics.product_db_id && (
                                           <div className="bg-surface-sunken border border-hairline rounded-lg p-3">
-                                            <div className="text-[10px] text-muted-foreground mb-1">Product</div>
+                                            <div className="text-xs text-muted-foreground mb-1">Product</div>
                                             <button
                                               onClick={() => {
                                                 navigate(`/admin/materials-data?productId=${product.metrics.product_db_id}`);
@@ -2847,7 +2750,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                                               <ExternalLink className="h-3 w-3" />
                                               View Product
                                             </button>
-                                            <div className="text-[9px] text-muted-foreground mt-0.5">
+                                            <div className="text-xs text-muted-foreground mt-0.5">
                                               ID: {product.metrics.product_db_id.slice(0, 8)}
                                             </div>
                                           </div>
@@ -2858,13 +2761,13 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                                     {/* AI Models Used */}
                                     {product.metadata?.models_used && (
                                       <div className="mt-4 bg-surface-sunken border border-hairline rounded-sm p-3">
-                                        <h6 className="text-[11px] font-semibold text-foreground mb-2 flex items-center gap-1">
+                                        <h6 className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1">
                                           <Zap className="h-3 w-3" />
                                           AI Models Used
                                         </h6>
                                         <div className="flex flex-wrap gap-2">
                                           {Object.entries(product.metadata.models_used).map(([model, usage]) => (
-                                            <Badge variant="info" key={model} className="text-[9px]">
+                                            <Badge variant="info" key={model} className="text-xs">
                                               {model}: {String(usage)}
                                             </Badge>
                                           ))}
@@ -2875,7 +2778,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                                     {/* Technical Details */}
                                     {product.metadata && Object.keys(product.metadata).length > 0 && (
                                       <details className="mt-4 group">
-                                        <summary className="cursor-pointer text-[10px] font-semibold text-muted-foreground hover:text-primary transition-colors flex items-center gap-1">
+                                        <summary className="cursor-pointer text-xs font-semibold text-muted-foreground hover:text-primary transition-colors flex items-center gap-1">
                                           <ChevronRight className="h-3 w-3 group-open:rotate-90 transition-transform" />
                                           Technical Metadata
                                         </summary>
@@ -3173,7 +3076,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                               {/* Timestamp and Icon */}
                               <div className="flex flex-col items-center gap-1">
                                 <style.icon className={`h-5 w-5 ${style.text}`} aria-hidden="true" />
-                                <span className="text-[10px] font-mono text-muted-foreground">
+                                <span className="text-xs font-mono text-muted-foreground">
                                   {new Date(cp.created_at).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                                 </span>
                               </div>
@@ -3181,7 +3084,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                               {/* Main Content */}
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2 mb-2">
-                                  <Badge variant="outline" className={`text-[10px] ${style.bg} ${style.text} ${style.border} font-bold py-0.5`}>
+                                  <Badge variant="outline" className={`text-xs ${style.bg} ${style.text} ${style.border} font-bold py-0.5`}>
                                     {cp.stage.replace(/_/g, ' ')}
                                   </Badge>
                                   <span className="text-xs font-medium text-foreground">{details.title}</span>
@@ -3190,7 +3093,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                                 {/* Details Grid */}
                                 <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-1">
                                   {details.details.filter(d => d.value !== undefined && d.value !== null && d.value !== 'N/A').map((detail, i) => (
-                                    <div key={i} className="text-[11px]">
+                                    <div key={i} className="text-xs">
                                       <span className="text-muted-foreground">{detail.label}:</span>
                                       <span className="ml-1 text-foreground font-medium">
                                         {String(detail.value).length > 60
@@ -3203,7 +3106,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                               </div>
 
                               {/* Status Badge */}
-                              <Badge variant="success" className="text-[9px] h-5 shrink-0">
+                              <Badge variant="success" className="text-xs h-5 shrink-0">
                                 OK
                               </Badge>
                             </div>
@@ -3288,7 +3191,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                     className="flex items-center gap-1.5 px-2 py-1 rounded bg-hairline hover:bg-white/20 text-muted-foreground transition-colors"
                   >
                     <Download className="h-3 w-3" />
-                    <span className="text-[10px] font-bold">Export Result</span>
+                    <span className="text-xs font-bold">Export Result</span>
                   </button>
                   <div className="flex items-center gap-2">
                     <span className={`w-2 h-2 rounded-full ${
@@ -3298,7 +3201,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                       selectedJob?.status === 'pending' || selectedJob?.status === 'initialized' ? 'bg-[hsl(var(--warning))] animate-pulse' :
                       'bg-muted-foreground'
                     }`}></span>
-                    <span className="text-[10px] font-bold text-muted-foreground">
+                    <span className="text-xs font-bold text-muted-foreground">
                       {selectedJob?.status === 'processing' || selectedJob?.status === 'retrying' ? 'Live — Processing' :
                        selectedJob?.status === 'failed' ? 'Failed' :
                        selectedJob?.status === 'completed' ? 'Completed' :
@@ -3312,47 +3215,47 @@ export const AsyncJobQueueMonitor: React.FC = () => {
               <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
                 <Card className="bg-primary/5 border-none shadow-none">
                   <CardContent className="p-4">
-                    <div className="text-[10px] font-bold text-primary mb-1">Products</div>
+                    <div className="text-xs font-bold text-primary mb-1">Products</div>
                     <div className="text-2xl font-black text-foreground">
                       {selectedJob?.metadata?.result?.products_discovered || selectedJob?.metadata?.products_discovered || productProgress.length || 0}
                     </div>
-                    <div className="text-[9px] text-muted-foreground mt-1">AI Identified</div>
+                    <div className="text-xs text-muted-foreground mt-1">AI Identified</div>
                   </CardContent>
                 </Card>
 
                 <Card className="bg-[hsl(var(--info-bg))] border-none shadow-none">
                   <CardContent className="p-4">
-                    <div className="text-[10px] font-bold text-[hsl(var(--info))] mb-1">Chunks</div>
+                    <div className="text-xs font-bold text-[hsl(var(--info))] mb-1">Chunks</div>
                     <div className="text-2xl font-black text-foreground">
                       {selectedJob?.metadata?.chunks_created || 0}
                     </div>
-                    <div className="text-[9px] text-muted-foreground mt-1">Semantic blocks</div>
+                    <div className="text-xs text-muted-foreground mt-1">Semantic blocks</div>
                   </CardContent>
                 </Card>
 
                 <Card className="bg-[hsl(var(--info-bg))] border-none shadow-none">
                   <CardContent className="p-4">
-                    <div className="text-[10px] font-bold text-[hsl(var(--info))] mb-1">Knowledge</div>
+                    <div className="text-xs font-bold text-[hsl(var(--info))] mb-1">Knowledge</div>
                     <div className="text-2xl font-black text-foreground">
                       {selectedJob?.metadata?.result?.total_entities || 0}
                     </div>
-                    <div className="text-[9px] text-muted-foreground mt-1">Entity Nodes</div>
+                    <div className="text-xs text-muted-foreground mt-1">Entity Nodes</div>
                   </CardContent>
                 </Card>
 
                 <Card className="bg-[hsl(var(--info-bg))] border-none shadow-none">
                   <CardContent className="p-4">
-                    <div className="text-[10px] font-bold text-[hsl(var(--info))] mb-1">Relational</div>
+                    <div className="text-xs font-bold text-[hsl(var(--info))] mb-1">Relational</div>
                     <div className="text-2xl font-black text-foreground">
                       {selectedJob?.metadata?.result?.total_relations || 0}
                     </div>
-                    <div className="text-[9px] text-muted-foreground mt-1">Graph Edges</div>
+                    <div className="text-xs text-muted-foreground mt-1">Graph Edges</div>
                   </CardContent>
                 </Card>
 
                 <Card className="bg-[hsl(var(--warning-bg))] border-none shadow-none">
                   <CardContent className="p-4">
-                    <div className="text-[10px] font-bold text-[hsl(var(--warning))] mb-1">Throughput</div>
+                    <div className="text-xs font-bold text-[hsl(var(--warning))] mb-1">Throughput</div>
                     <div className="text-2xl font-black text-foreground">
                       {(() => {
                         const start = selectedJob?.started_at ? new Date(selectedJob.started_at).getTime() : 0;
@@ -3362,13 +3265,13 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                         return durationMin > 0 ? (pages / durationMin).toFixed(1) : '0.0';
                       })()}
                     </div>
-                    <div className="text-[9px] text-muted-foreground mt-1">Pages / minute</div>
+                    <div className="text-xs text-muted-foreground mt-1">Pages / minute</div>
                   </CardContent>
                 </Card>
 
                 <Card className="bg-[hsl(var(--success-bg))] border-none shadow-none">
                   <CardContent className="p-4">
-                    <div className="text-[10px] font-bold text-[hsl(var(--success))] mb-1">Quality</div>
+                    <div className="text-xs font-bold text-[hsl(var(--success))] mb-1">Quality</div>
                     <div className="text-2xl font-black text-foreground">
                       {/* Was `: '94%'` — a literal, rendered as a measured quality score for every
                           job that never produced one. A constructed value presented as a
@@ -3378,7 +3281,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                         ? `${(selectedJob.metadata.result.confidence_score * 100).toFixed(0)}%`
                         : <span className="text-muted-foreground">—</span>}
                     </div>
-                    <div className="text-[9px] text-muted-foreground mt-1">
+                    <div className="text-xs text-muted-foreground mt-1">
                       {selectedJob?.metadata?.result?.confidence_score ? 'Model Conf.' : 'Not reported'}
                     </div>
                   </CardContent>
@@ -3457,23 +3360,23 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4">
                       <Card className="bg-[hsl(var(--warning-bg))] border-[hsl(var(--warning)/0.25)]">
                         <CardContent className="p-3">
-                          <div className="text-[10px] font-bold text-[hsl(var(--warning))]">Billed Cost</div>
+                          <div className="text-xs font-bold text-[hsl(var(--warning))]">Billed Cost</div>
                           <div className="text-xl font-black text-[hsl(var(--warning))]">${totalCost.toFixed(4)}</div>
-                          <div className="text-[9px] text-[hsl(var(--warning))]">USD, from ai_usage_logs</div>
+                          <div className="text-xs text-[hsl(var(--warning))]">USD, from ai_usage_logs</div>
                         </CardContent>
                       </Card>
                       <Card className="bg-[hsl(var(--info-bg))] border-[hsl(var(--info)/0.25)]">
                         <CardContent className="p-3">
-                          <div className="text-[10px] font-bold text-[hsl(var(--info))]">Total Tokens</div>
+                          <div className="text-xs font-bold text-[hsl(var(--info))]">Total Tokens</div>
                           <div className="text-xl font-black text-[hsl(var(--info))]">{(totalTokens / 1000).toFixed(1)}K</div>
-                          <div className="text-[9px] text-[hsl(var(--info))]">input + output</div>
+                          <div className="text-xs text-[hsl(var(--info))]">input + output</div>
                         </CardContent>
                       </Card>
                       <Card className="bg-[hsl(var(--success-bg))] border-[hsl(var(--success)/0.25)]">
                         <CardContent className="p-3">
-                          <div className="text-[10px] font-bold text-[hsl(var(--success))]">Calls</div>
+                          <div className="text-xs font-bold text-[hsl(var(--success))]">Calls</div>
                           <div className="text-xl font-black text-[hsl(var(--success))]">{formatNumber(totalCalls)}</div>
-                          <div className="text-[9px] text-[hsl(var(--success))]">logged operations</div>
+                          <div className="text-xs text-[hsl(var(--success))]">logged operations</div>
                         </CardContent>
                       </Card>
                     </div>
@@ -3484,7 +3387,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                           <div className="flex items-center justify-between">
                             <div>
                               <div className="font-semibold text-sm text-foreground">{m.model_name}</div>
-                              <div className="text-[10px] text-muted-foreground">
+                              <div className="text-xs text-muted-foreground">
                                 {formatNumber(m.calls)} call{m.calls === 1 ? '' : 's'}
                                 {m.input_tokens + m.output_tokens > 0
                                   ? ` · ${((m.input_tokens + m.output_tokens) / 1000).toFixed(1)}K tokens`
@@ -3494,7 +3397,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                             <div className="text-right">
                               <div className="font-bold text-sm text-foreground">${m.billed_usd.toFixed(4)}</div>
                               {m.failed > 0 && (
-                                <div className="text-[10px] text-destructive">{m.failed} failed</div>
+                                <div className="text-xs text-destructive">{m.failed} failed</div>
                               )}
                             </div>
                           </div>

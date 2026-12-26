@@ -4,7 +4,6 @@ import { Tabs, TabsContent } from '@/components/core/ui/tabs';
 import { Package, Grid3X3, Image as ImageIcon, Filter, Sparkles, Tags } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { HubStatGrid, HubStatTile } from '@/components/core/hub/HubStatTile';
 import { HubTabNav, type HubTabItem } from '@/components/core/hub/HubTabNav';
 import { formatNumber } from '@/utils/decimal';
 import { ProductsTab } from './ProductsTab';
@@ -15,6 +14,7 @@ import { mivaaApi } from '@/services/mivaaApiClient';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { supabase } from '@/integrations/supabase/client';
 import AIDataPage from '@/pages/Admin/AIDataPage';
+import { HubFiguresInHeader } from '@/components/core/hub';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -144,12 +144,14 @@ export const MaterialsDataPage: React.FC = () => {
       </PageHeader>
 
       <div className="p-3 sm:p-6 space-y-6">
-        <HubStatGrid>
-          <HubStatTile label="Products" value={formatNumber(stats.products)} help="Products in the active workspace, in any status." />
-          <HubStatTile label="Chunks" value={formatNumber(stats.chunks)} help="Text chunks cut from this workspace's ingested documents (document_chunks)." />
-          <HubStatTile label="Images" value={formatNumber(stats.images)} help="Images extracted from this workspace's ingested documents (document_images)." />
-          <HubStatTile label="Embeddings" value={formatNumber(stats.embeddings)} help="Chunks with a text embedding plus image vectors stored in VECS for this workspace. If the stats service cannot be reached, only images with a visual embedding are counted." />
-        </HubStatGrid>
+        <HubFiguresInHeader
+          figures={[
+            { label: 'Products', value: formatNumber(stats.products), help: 'Products in the active workspace, in any status.' },
+            { label: 'Chunks', value: formatNumber(stats.chunks), help: 'Text chunks cut from this workspace\'s ingested documents (document_chunks).' },
+            { label: 'Images', value: formatNumber(stats.images), help: 'Images extracted from this workspace\'s ingested documents (document_images).' },
+            { label: 'Embeddings', value: formatNumber(stats.embeddings), help: 'Chunks with a text embedding plus image vectors stored in VECS for this workspace. If the stats service cannot be reached, only images with a visual embedding are counted.' },
+          ]}
+        />
 
         {appliedJobId && (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">

@@ -176,7 +176,7 @@ export const WebhooksPanel: React.FC = () => {
   const pausedInbound = inbound.filter((r) => r.status !== 'active').length;
 
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader>
         <div className="flex items-start justify-between gap-4">
           <div>

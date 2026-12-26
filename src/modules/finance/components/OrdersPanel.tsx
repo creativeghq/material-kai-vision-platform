@@ -1760,7 +1760,7 @@ export const orderPartyRef = (o: Pick<Order, 'order_type' | 'customer_company_id
  *  to end every time. Headings ONLY: no entry carries a second explanatory line, because a menu is
  *  a list of verbs and what an action means belongs in the panel it opens (or its tooltip). */
 const MenuGroup: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <DropdownMenuLabel className="text-xs uppercase tracking-wide text-muted-foreground">{children}</DropdownMenuLabel>
+  <DropdownMenuLabel className="text-xs text-muted-foreground">{children}</DropdownMenuLabel>
 );
 
 /** Exported so the dedicated order page (`/finance/orders/:orderId`) renders the SAME detail
@@ -3327,7 +3327,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                   {fin && order.status !== 'cancelled' && (outstanding < -0.005 ? (
                     <>
                       <span aria-hidden>·</span>
-                      <span className="font-medium tabular-nums text-purple-600 dark:text-purple-400" title="More has been settled than this order is worth">
+                      <span className="font-medium tabular-nums text-primary" title="More has been settled than this order is worth">
                         Overpaid {formatMoney(Math.abs(outstanding), order.currency)}
                       </span>
                     </>
@@ -3414,12 +3414,12 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
               <div className={`grid gap-2 ${isSalesOrder ? 'grid-cols-3' : fin.received > 0.005 ? 'grid-cols-2' : 'grid-cols-1'}`}>
                 {(isSalesOrder || fin.received > 0.005) && (
                   <div className="rounded-md border border-border/60 p-2">
-                    <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{isSalesOrder ? 'Received' : 'Money back'}</div>
+                    <div className="text-xs text-muted-foreground">{isSalesOrder ? 'Received' : 'Money Back'}</div>
                     <div className="text-sm font-semibold text-foreground">{formatMoney(fin.received, order.currency)}</div>
                   </div>
                 )}
                 <div className="rounded-md border border-border/60 p-2">
-                  <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{isSalesOrder ? 'Paid to suppliers' : 'Paid to supplier'}</div>
+                  <div className="text-xs text-muted-foreground">{isSalesOrder ? 'Paid to Suppliers' : 'Paid to Supplier'}</div>
                   <div className="text-sm font-semibold text-[hsl(var(--text-failed))]">{formatMoney(fin.paid_out + coverPaid, order.currency)}</div>
                   {/* Named, not folded in silently: the cash left on a different order and the
                       operator has to be able to find it. */}
@@ -3432,7 +3432,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 </div>
                 {isSalesOrder && (
                   <div className="rounded-md border border-border/60 p-2">
-                    <div className="text-[10px] uppercase tracking-wide text-muted-foreground flex items-center gap-1">
+                    <div className="text-xs text-muted-foreground flex items-center gap-1">
                       Net cash (in − out)
                       <span title="What this order has left in the bank: money in less money out. Not profit — it still contains VAT you owe the tax office, and any of the customer's money that is not settled against anything.">ⓘ</span>
                     </div>
@@ -3490,7 +3490,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 write-only-link shape as "Covered by". */}
             {order.source_thread_id && (
               <div className="rounded-md border border-hairline bg-muted/20 px-3 py-2">
-                <span className="text-xs uppercase tracking-wide text-muted-foreground">Raised from</span>
+                <span className="text-xs text-muted-foreground">Raised From</span>
                 <div className="mt-1">
                   <Link to={`/inbox?thread=${order.source_thread_id}`} className="text-xs hover:underline">
                     <MessageSquare className="mr-1 inline h-3 w-3 text-muted-foreground" />
@@ -3505,7 +3505,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 this for" is only useful if you can open that sale. Mirrors "Covered by" below. */}
             {order.order_type === 'purchase' && covers && (
               <div className="rounded-md border border-hairline bg-muted/20 px-3 py-2">
-                <span className="text-xs uppercase tracking-wide text-muted-foreground">Bought for</span>
+                <span className="text-xs text-muted-foreground">Bought For</span>
                 <div className="mt-1">
                   <Link to={`${financeBase}/orders/${covers.id}`} className="text-xs hover:underline">
                     <span className="font-medium">{covers.order_number ?? covers.id.slice(0, 8)}</span>
@@ -3517,7 +3517,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
 
             {order.order_type === 'purchase' && (order.supplier_reference || order.supplier_document_path) && (
               <div className="rounded-md border border-hairline bg-muted/20 px-3 py-2">
-                <span className="text-xs uppercase tracking-wide text-muted-foreground">Supplier&apos;s document</span>
+                <span className="text-xs text-muted-foreground">Supplier&apos;s Document</span>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
                   {order.supplier_reference && <span className="font-medium">Proforma {order.supplier_reference}</span>}
                   {order.supplier_document_date && <span className="text-muted-foreground">{formatDate(order.supplier_document_date)}</span>}
@@ -3681,7 +3681,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                             {lineDetails.length > 0 && (
                               <>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuLabel className="text-xs uppercase tracking-wide text-primary">
+                                <DropdownMenuLabel className="text-xs text-primary">
                                   Details
                                 </DropdownMenuLabel>
                                 <div className="px-2 pb-1.5 space-y-1">

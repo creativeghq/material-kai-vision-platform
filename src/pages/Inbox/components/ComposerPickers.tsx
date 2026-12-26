@@ -100,7 +100,7 @@ export const CatalogPicker: React.FC<{
             type="button"
             aria-pressed={c.kind === kind}
             onClick={() => onKind(c.kind)}
-            className={`inline-flex items-center gap-1 rounded-sm px-2 py-1 ${c.kind === kind ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-surface-hover'}`}
+            className={`inline-flex items-center gap-1 rounded-sm px-2 py-1 ${c.kind === kind ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground hover:bg-surface-hover'}`}
           >
             {c.kind === 'service' ? <Wrench className="h-3 w-3" /> : <Package className="h-3 w-3" />} {c.label}
           </button>

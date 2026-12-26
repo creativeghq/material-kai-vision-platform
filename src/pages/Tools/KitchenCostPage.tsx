@@ -351,11 +351,11 @@ export default function KitchenCostPage() {
                             type="button"
                             onClick={() => pickOption(g.name, m.id)}
                             aria-pressed={m.is_selected}
-                            className={`min-w-0 rounded-md border p-3 text-left transition-colors ${
-                              m.is_selected
-                                ? 'border-primary bg-primary/[0.06]'
-                                : 'border-border hover:border-primary/40 hover:bg-muted/30'
-                            }`}
+                            className={`min-w-0 rounded-md border border-hairline p-3 text-left transition-colors ${
+ m.is_selected
+ ? 'border-primary bg-primary/[0.06]'
+ : 'border-border hover:border-primary/40 hover:bg-muted/30'
+ }`}
                           >
                             <div className="flex items-start justify-between gap-2">
                               <span className="min-w-0 break-words text-sm font-medium">{m.label}</span>
@@ -384,7 +384,7 @@ export default function KitchenCostPage() {
               })}
 
               {sec.schedule.length > 0 && (
-                <div className="divide-y divide-border/40">
+                <div className="divide-y divide-hairline">
                   {sec.schedule.map((row) => (
                     <div key={row.id} className="flex items-center justify-between gap-3 py-2.5">
                       <span className="text-sm">{row.label}</span>
@@ -397,7 +397,7 @@ export default function KitchenCostPage() {
               )}
 
               {sec.extras.length > 0 && (
-                <div className="divide-y divide-border/40">
+                <div className="divide-y divide-hairline">
                   {sec.extras.map((x) => {
                     const derivedQty = !!x.quantity_formula;
                     const qty = derivedQty || x.is_selected ? Number(x.quantity ?? 0) : 0;
@@ -454,15 +454,15 @@ export default function KitchenCostPage() {
         ))}
 
         {/* ── Running total + CTA ──────────────────────────────────────────── */}
-        <Card className="dashboard-card sticky bottom-4 border-primary/30 shadow-lg">
+        <Card className="dashboard-card sticky bottom-4 border-primary/30">
           <CardContent className="py-4 flex flex-col sm:flex-row sm:items-center gap-3">
             <div className="flex-1">
-              <div className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
+              <div className="text-xs text-muted-foreground font-medium">
                 Estimated total
               </div>
               <div className="text-2xl font-semibold tabular-nums">{formatMoney(subtotal, currency)}</div>
-              <div className="text-[11px] text-muted-foreground">{totalNote}</div>
-              {budgetLine && <div className="text-[11px] text-muted-foreground mt-0.5">{budgetLine}</div>}
+              <div className="text-xs text-muted-foreground">{totalNote}</div>
+              {budgetLine && <div className="text-xs text-muted-foreground mt-0.5">{budgetLine}</div>}
             </div>
             {budgetDim && (
               <div className="space-y-1">
@@ -495,7 +495,7 @@ export default function KitchenCostPage() {
           </CardContent>
         </Card>
 
-        <p className="text-[11px] text-muted-foreground text-center">
+        <p className="text-xs text-muted-foreground text-center">
           Ballpark estimate using standard rates — your final price depends on the survey.
         </p>
       </div>
@@ -670,7 +670,7 @@ function SendEstimateDialog({
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 Send my estimate
               </Button>
-              <p className="text-[11px] text-muted-foreground text-center">
+              <p className="text-xs text-muted-foreground text-center">
                 We use your details only to answer this enquiry.
               </p>
             </div>

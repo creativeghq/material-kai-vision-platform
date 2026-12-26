@@ -15,7 +15,7 @@ import { humanizeLabel } from '@/utils/humanize';
 import { statusTone } from '@/utils/statusTone';
 import { format } from 'date-fns';
 
-const WhatsAppIcon = <MessageCircle className="h-4 w-4 text-green-500" />;
+const WhatsAppIcon = <MessageCircle className="h-4 w-4 text-foreground" />;
 
 export const MessagingLogsTab: React.FC = () => {
   const [logs, setLogs] = useState<MessagingLog[]>([]);
@@ -110,7 +110,7 @@ export const MessagingLogsTab: React.FC = () => {
           <>
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="sticky top-0 bg-muted/50 border-b border-border/50">
+              <thead className="bg-table-head">
                 <tr>
                   <th className="text-left py-3 px-4 font-medium">Channel</th>
                   <th className="text-left py-3 px-4 font-medium">To</th>
@@ -143,7 +143,7 @@ export const MessagingLogsTab: React.FC = () => {
                         {humanizeLabel(log.status)}
                       </span>
                       {log.error_message && (
-                        <div className="text-xs text-red-500 mt-1" title={log.error_message}>
+                        <div className="text-xs text-[hsl(var(--text-failed))] mt-1" title={log.error_message}>
                           {log.error_message.substring(0, 30)}...
                         </div>
                       )}
@@ -158,7 +158,7 @@ export const MessagingLogsTab: React.FC = () => {
                         {log.delivered_at ? format(new Date(log.delivered_at), 'MMM d, HH:mm') : '-'}
                       </span>
                       {log.read_at && (
-                        <div className="text-xs text-green-500">
+                        <div className="text-xs text-foreground">
                           Read: {format(new Date(log.read_at), 'HH:mm')}
                         </div>
                       )}

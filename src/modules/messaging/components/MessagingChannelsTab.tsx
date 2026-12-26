@@ -7,6 +7,7 @@
 import React, { useId, useState, useEffect } from 'react';
 import { Plus, MessageCircle, Check, Trash2, Edit2, RefreshCw, Download, Loader2, KeyRound, AlertTriangle, Webhook, HeartPulse, History } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
+import { HubEmptyState } from '@/components/core/hub';
 import { Badge } from '@/components/core/ui/badge';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -353,9 +354,9 @@ export const MessagingChannelsTab: React.FC = () => {
 
       {/* Delivery registration — a connected number with no webhook receives nothing back. */}
       {webhook && !(webhook.registered && webhook.isActive !== false && !webhook.missingEvents?.length) && (
-        <div className="dashboard-card border-amber-500/30">
+        <div className="dashboard-card border-primary/40">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="h-5 w-5 text-amber-500 mt-0.5 shrink-0" />
+            <AlertTriangle className="h-5 w-5 text-[hsl(var(--accent-text))] mt-0.5 shrink-0" />
             <div className="flex-1">
               <h4 className="font-semibold text-sm">
                 {!webhook.registered
@@ -372,7 +373,7 @@ export const MessagingChannelsTab: React.FC = () => {
                     : `Not subscribed to: ${webhook.missingEvents?.join(', ')}.`}
               </p>
               {!webhook.secretConfigured && (
-                <p className="text-sm text-amber-500 mt-1">
+                <p className="text-sm text-[hsl(var(--accent-text))] mt-1">
                   Set <code>ZERNIO_WEBHOOK_SECRET</code> first — the handler rejects unsigned deliveries.
                 </p>
               )}
@@ -393,35 +394,30 @@ export const MessagingChannelsTab: React.FC = () => {
 
       {/* Channels List */}
       {channels.length === 0 ? (
-        <div className="dashboard-card">
-          <div className="py-12 text-center">
-            <MessageCircle className="h-12 w-12 mx-auto text-green-500 mb-4" />
-            <h3 className="text-lg font-semibold mb-2">No WhatsApp numbers connected</h3>
-            <p className="text-sm text-muted-foreground mb-4">
-              Connect a WhatsApp Business number to start sending. You'll sign in with Meta and
-              pick the number there — nothing to copy across.
-            </p>
-            <Button onClick={() => setShowOnboardingPicker(true)} disabled={Boolean(connecting)}>
-              {connecting
-                ? <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                : <Plus className="h-4 w-4 mr-2" />}
-              Connect WhatsApp
-            </Button>
-            <div className="mt-4">
-              <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setShowConnect(true)}>
-                <KeyRound className="h-3 w-3 mr-2" />
+        <HubEmptyState
+          icon={MessageCircle}
+          title="No WhatsApp Numbers Connected"
+          description="Connect a WhatsApp Business number to start sending. You’ll sign in with Meta and pick the number there, nothing to copy across."
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button onClick={() => setShowOnboardingPicker(true)} disabled={Boolean(connecting)}>
+                {connecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+                Connect WhatsApp
+              </Button>
+              <Button variant="outline" onClick={() => setShowConnect(true)}>
+                <KeyRound className="h-4 w-4" />
                 I already have Meta credentials
               </Button>
             </div>
-          </div>
-        </div>
+          }
+        />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {channels.map((channel) => (
             <div key={channel.id} className="dashboard-card">
               <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center gap-3">
-                  <MessageCircle className="h-5 w-5 text-green-500" />
+                  <MessageCircle className="h-5 w-5 text-foreground" />
                   <div>
                     <h4 className="font-semibold">{channel.display_name || channel.sender_id}</h4>
                     <p className="text-sm text-muted-foreground">{channel.sender_id}</p>
@@ -452,7 +448,7 @@ export const MessagingChannelsTab: React.FC = () => {
               </div>
 
               {channel.config?.needs_reconnection && (
-                <p className="text-xs text-amber-500 mb-3 flex items-start gap-1.5">
+                <p className="text-xs text-[hsl(var(--accent-text))] mb-3 flex items-start gap-1.5">
                   <AlertTriangle className="h-3 w-3 mt-0.5 shrink-0" />
                   Meta invalidated this number&apos;s token. Sends will fail until you connect it again.
                 </p>
@@ -462,7 +458,7 @@ export const MessagingChannelsTab: React.FC = () => {
                 const h = channel.zernio_account_id ? health[channel.zernio_account_id] : undefined;
                 if (!h || h.status === 'healthy') return null;
                 return (
-                  <p className={`text-xs mb-3 flex items-start gap-1.5 ${h.status === 'error' ? 'text-destructive' : 'text-amber-500'}`}>
+                  <p className={`text-xs mb-3 flex items-start gap-1.5 ${h.status === 'error' ? 'text-destructive' : 'text-[hsl(var(--accent-text))]'}`}>
                     <AlertTriangle className="h-3 w-3 mt-0.5 shrink-0" />
                     <span>
                       {h.issues?.length
@@ -500,7 +496,7 @@ export const MessagingChannelsTab: React.FC = () => {
                 {channel.is_default && (
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Default</span>
-                    <Check className="h-4 w-4 text-green-500" />
+                    <Check className="h-4 w-4 text-foreground" />
                   </div>
                 )}
               </div>

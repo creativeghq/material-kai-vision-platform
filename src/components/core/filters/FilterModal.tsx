@@ -319,7 +319,7 @@ export const FilterModal: React.FC<FilterModalProps> = ({
                   onClick={() => setActiveGroup(g.key)}
                   className={cn(
                     'flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs transition-colors',
-                    g.key === activeGroup ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+                    g.key === activeGroup ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
                   )}
                 >
                   {Icon && <Icon className="h-3.5 w-3.5 shrink-0" />}

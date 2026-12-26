@@ -673,6 +673,10 @@ prefix — do not widen retention.**
 
 ## Design System Summary
 Full reference: [docs/design-system.md](docs/design-system.md).
+**Before building or restyling any page, open the drawing**: the private artifact *KAI platform redesign 2027* (slug
+`a6bde645-a128-4352-8c78-ad30702b918e`), board `project/System.dc.html` first, then the board closest to your page. The
+page-to-board table is in design doc §0. A table is the only frame around itself, totals sit on the title's row
+(`PageHeader figures`), and a chosen option is soft accent, never a solid button.
 Guarded by [tests/unit/designSystem.test.ts](tests/unit/designSystem.test.ts).
 
 **Pages are being rebuilt on this look one by one (#703).** Locked whatever a page's restyle does: the menu, Apps

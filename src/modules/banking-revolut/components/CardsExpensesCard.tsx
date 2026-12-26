@@ -177,7 +177,7 @@ export const CardsExpensesCard: React.FC<{ workspaceId: string; standalone?: boo
                       <span className="ml-2 text-xs text-muted-foreground">{memberName(c.holder_id)}{c.virtual ? ' · virtual' : ''}</span>
                     </span>
                     {c.state === 'frozen'
-                      ? <span className="text-xs text-sky-600 dark:text-sky-400">frozen</span>
+                      ? <span className="text-xs text-muted-foreground">frozen</span>
                       : <span className="text-xs text-success">{c.state ?? 'active'}</span>}
                     {limitCardId === c.id ? (
                       <span className="flex items-center gap-1">

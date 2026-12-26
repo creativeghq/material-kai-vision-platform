@@ -278,7 +278,7 @@ export const CatalogSourcesPanel: React.FC<Props> = ({ catalog, onChanged }) => 
 
             {partialErrors.length > 0 && (
               <div role="alert" className="rounded-sm border border-hairline bg-surface-sunken p-2 text-xs">
-                <p className="font-semibold text-red-700 dark:text-red-300">
+                <p className="font-semibold text-[hsl(var(--text-failed))]">
                   {partialErrors.length} source PDF(s) failed; these results are incomplete.
                 </p>
                 <ul className="mt-1 list-disc pl-4 text-muted-foreground">

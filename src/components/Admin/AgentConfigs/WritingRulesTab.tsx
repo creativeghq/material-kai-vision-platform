@@ -348,7 +348,7 @@ export const WritingRulesTab: React.FC = () => {
                     <TableRow key={t.id}>
                       <TableCell className="font-medium">
                         {t.phrase}
-                        {t.pattern && <div className="mt-0.5 break-all font-mono text-[11px] font-normal text-muted-foreground">{t.pattern}</div>}
+                        {t.pattern && <div className="mt-0.5 break-all font-mono text-xs font-normal text-muted-foreground">{t.pattern}</div>}
                       </TableCell>
                       <TableCell className="text-xs">{WRITING_TELL_KIND_LABELS[t.kind as WritingTellKind] ?? t.kind}</TableCell>
                       <TableCell>

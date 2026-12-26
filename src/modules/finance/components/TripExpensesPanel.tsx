@@ -786,14 +786,14 @@ const TripLinkedRecordsCard: React.FC<{
 };
 
 const LinkRowGroup: React.FC<{ icon: React.ReactNode; text: string }> = ({ icon, text }) => (
-  <div className="flex items-center gap-1.5 border-b border-hairline bg-surface-sunken px-5 py-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+  <div className="flex items-center gap-1.5 border-b border-hairline bg-surface-sunken px-5 py-1 text-xs font-medium text-muted-foreground">
     {icon}{text}
   </div>
 );
 
 const Totals: React.FC<{ label: string; value: number; currency: string; tone?: 'green' | 'red' | 'amber' }> = ({ label, value, currency, tone }) => (
   <div className="rounded-md border border-hairline px-2.5 py-1.5">
-    <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
+    <div className="text-xs text-muted-foreground">{label}</div>
     <div className={`text-sm font-medium tabular-nums ${tone === 'green' ? 'text-foreground' : tone === 'red' ? 'text-destructive' : tone === 'amber' ? 'text-primary' : ''}`}>{formatMoney(Number(value), currency)}</div>
   </div>
 );

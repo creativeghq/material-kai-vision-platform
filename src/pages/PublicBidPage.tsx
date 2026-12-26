@@ -125,7 +125,7 @@ export const PublicBidPage: React.FC = () => {
   if (state.kind === 'not_found') {
     return (
       <div className="mx-auto max-w-md px-6 py-20 text-center">
-        <h1 className="text-lg font-medium">This link is not valid</h1>
+        <h1 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">This link is not valid</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           It may have expired, or the enquiry may have been withdrawn. Ask whoever sent it for a
           new link.
@@ -137,7 +137,7 @@ export const PublicBidPage: React.FC = () => {
   if (state.kind === 'closed') {
     return (
       <div className="mx-auto max-w-md px-6 py-20 text-center">
-        <h1 className="text-lg font-medium">{state.name} is closed</h1>
+        <h1 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">{state.name} is closed</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           This enquiry has been decided, so it is no longer taking prices. Thank you for your time.
         </p>
@@ -148,8 +148,8 @@ export const PublicBidPage: React.FC = () => {
   if (sent) {
     return (
       <div className="mx-auto max-w-md px-6 py-20 text-center">
-        <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-700 dark:text-emerald-400" aria-hidden />
-        <h1 className="mt-3 text-lg font-medium">Thank you — your prices are in</h1>
+        <CheckCircle2 className="mx-auto h-8 w-8 text-success" aria-hidden />
+        <h1 className="mt-3 text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Thank you — your prices are in</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           You can come back to this link and change them until the enquiry is decided.
         </p>
@@ -161,17 +161,17 @@ export const PublicBidPage: React.FC = () => {
   const money = (v: number) => formatMoney(v, pkg.currency);
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <header className="border-b border-hairline pb-5">
-        <p className="font-mono text-xs uppercase tracking-wide text-muted-foreground">
+    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      <header className="pb-5">
+        <p className="text-base text-muted-foreground">
           {pkg.reference ? `${pkg.reference} · ` : ''}Enquiry
         </p>
-        <h1 className="mt-1 text-2xl font-medium">{pkg.name}</h1>
+        <h1 className="mt-2 text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">{pkg.name}</h1>
         {pkg.project_name && (
-          <p className="mt-1 text-sm text-muted-foreground">{pkg.project_name}</p>
+          <p className="mt-3 text-base text-muted-foreground">{pkg.project_name}</p>
         )}
         {pkg.due_at && (
-          <p className="mt-2 text-sm">
+          <p className="mt-2 text-base">
             Prices due back by <strong>{formatDate(pkg.due_at)}</strong>
           </p>
         )}
@@ -184,28 +184,28 @@ export const PublicBidPage: React.FC = () => {
       </header>
 
       {pkg.scope && (
-        <section className="border-b border-hairline py-5">
-          <h2 className="text-sm font-medium">Scope</h2>
-          <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{pkg.scope}</p>
+        <section className="py-5">
+          <h2 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Scope</h2>
+          <p className="mt-2 max-w-[46em] whitespace-pre-wrap text-base">{pkg.scope}</p>
         </section>
       )}
 
       <section className="py-5">
-        <h2 className="text-sm font-medium">Your rates</h2>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <h2 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Your Rates</h2>
+        <p className="mt-1.5 text-sm text-muted-foreground">
           Leave a line blank if you are not pricing it. A blank line is recorded as not priced — it
           is never treated as zero.
         </p>
 
-        <div className="mt-3 table-scroll">
+        <div className="table-frame table-scroll mt-4">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
-                <th className="px-3 py-2 text-left">Ref</th>
-                <th className="px-3 py-2 text-left">Description</th>
-                <th className="px-3 py-2 text-right">Qty</th>
-                <th className="px-3 py-2 text-right">Rate ({pkg.currency})</th>
-                <th className="px-3 py-2 text-right">Amount</th>
+              <tr className="bg-table-head text-sm font-semibold">
+                <th className="px-4 py-3 text-left">Ref</th>
+                <th className="px-4 py-3 text-left">Description</th>
+                <th className="px-4 py-3 text-right">Qty</th>
+                <th className="px-4 py-3 text-right">Rate ({pkg.currency})</th>
+                <th className="px-4 py-3 text-right">Amount</th>
               </tr>
             </thead>
             <tbody>
@@ -216,14 +216,14 @@ export const PublicBidPage: React.FC = () => {
                 const qty = Number(line?.quantity ?? item.quantity ?? 0);
                 return (
                   <tr key={item.id} className="border-t border-hairline">
-                    <td className="px-3 py-2 font-mono text-xs tabular-nums text-muted-foreground">
+                    <td className="px-4 py-3 tabular-nums text-muted-foreground">
                       {item.item_ref ?? '—'}
                     </td>
-                    <td className="px-3 py-2">{item.description}</td>
-                    <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
+                    <td className="px-4 py-3">{item.description}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">
                       {item.quantity ?? '—'}{item.unit ? ` ${item.unit}` : ''}
                     </td>
-                    <td className="px-3 py-2 text-right">
+                    <td className="px-4 py-3 text-right">
                       <Input
                         inputMode="decimal"
                         className="h-9 w-28 text-right"
@@ -233,7 +233,7 @@ export const PublicBidPage: React.FC = () => {
                         onChange={(e) => line && setDraft((d) => ({ ...d, [line.id]: e.target.value }))}
                       />
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
+                    <td className="px-4 py-3 text-right tabular-nums">
                       {rate === null || !Number.isFinite(rate)
                         ? <span className="text-muted-foreground">not priced</span>
                         : money(rate * qty)}
@@ -241,23 +241,23 @@ export const PublicBidPage: React.FC = () => {
                   </tr>
                 );
               })}
-              <tr className="border-t border-hairline bg-surface-sunken font-medium">
-                <td className="px-3 py-2" colSpan={4}>
+              <tr className="border-t border-hairline text-base font-medium">
+                <td className="px-4 py-3" colSpan={4}>
                   Your total
                   {totals.unpriced > 0 && (
-                    <span className="ml-2 text-[11px] font-normal text-amber-800 dark:text-amber-300">
+                    <span className="ml-2 text-sm font-normal text-[hsl(var(--accent-text))]">
                       {totals.unpriced} line{totals.unpriced === 1 ? '' : 's'} not priced
                     </span>
                   )}
                 </td>
-                <td className="px-3 py-2 text-right tabular-nums">{money(totals.total)}</td>
+                <td className="px-4 py-3 text-right tabular-nums">{money(totals.total)}</td>
               </tr>
             </tbody>
           </table>
         </div>
       </section>
 
-      <section className="border-t border-hairline py-5">
+      <section className="py-5">
         <Label htmlFor={`${uid}-notes`} className="text-xs">Anything we should know</Label>
         <textarea id={`${uid}-notes`}
           className="mt-1 min-h-24 w-full rounded-sm border border-hairline bg-background p-2 text-sm"
@@ -265,14 +265,14 @@ export const PublicBidPage: React.FC = () => {
           onChange={(e) => setNotes(e.target.value)}
           placeholder="Exclusions, qualifications, lead times…"
         />
-        <p className="mt-1 text-[11px] text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           Say what your price excludes. It is read alongside the figures, not after the decision.
         </p>
       </section>
 
       {error && <p className="pb-3 text-sm text-destructive">{error}</p>}
 
-      <div className="flex justify-end border-t border-hairline pt-5">
+      <div className="flex justify-end pt-2">
         <Button onClick={() => void submit()} disabled={saving}>
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           Send my prices

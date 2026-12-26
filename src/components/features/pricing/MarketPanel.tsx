@@ -12,6 +12,7 @@ import { BadgeCheck, ChevronDown, ChevronRight, ExternalLink, Globe2, Star } fro
 
 import { Badge } from '@/components/core/ui/badge';
 import type { MarketCheckResponse, RetailerRow } from '@/services/priceMonitoringApi';
+import { HubFigures } from '@/components/core/hub';
 
 interface MarketPanelProps {
   market: MarketCheckResponse;
@@ -82,7 +83,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({ market, kbPrice }) => 
               {from_monitoring_cache && (
                 <Badge
                   variant="outline"
-                  className="text-[10px]"
+                  className="text-xs"
                   title={
                     cache_age_seconds != null
                       ? `Reused from continuous monitoring snapshot — ${Math.round(cache_age_seconds / 60)} min old. No credits spent.`
@@ -94,7 +95,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({ market, kbPrice }) => 
               )}
             </div>
             <span
-              className="text-[11px] text-muted-foreground"
+              className="text-xs text-muted-foreground"
               title={
                 exactCount === hits.length
                   ? `All ${hits.length} hits are exact matches.`
@@ -107,29 +108,22 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({ market, kbPrice }) => 
         );
       })()}
 
-      <div className="grid grid-cols-3 gap-3 text-sm">
-        <div>
-          <div className="text-[10px] uppercase tracking-wide text-muted-foreground">Min</div>
-          <div className="font-medium">{fmt(stats.min, stats.currency)}</div>
-        </div>
-        <div>
-          <div className="text-[10px] uppercase tracking-wide text-muted-foreground">Median</div>
-          <div className="font-medium">{fmt(stats.median, stats.currency)}</div>
-        </div>
-        <div>
-          <div className="text-[10px] uppercase tracking-wide text-muted-foreground">Max</div>
-          <div className="font-medium">{fmt(stats.max, stats.currency)}</div>
-        </div>
-      </div>
+      <HubFigures
+        figures={[
+          { label: 'Min', value: fmt(stats.min, stats.currency) },
+          { label: 'Median', value: fmt(stats.median, stats.currency) },
+          { label: 'Max', value: fmt(stats.max, stats.currency) },
+        ]}
+      />
 
       {calloutTone && pct != null && kbPrice != null && (
         <div
           className={`rounded-md border p-2.5 text-xs ${
             calloutTone === 'good'
-              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+              ? 'border-hairline bg-muted text-foreground'
               : calloutTone === 'high'
-                ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
-                : 'border-rose-500/40 bg-rose-500/10 text-rose-300'
+                ? 'border-hairline bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]'
+                : 'border-destructive/40 bg-destructive/10 text-[hsl(var(--text-failed))]'
           }`}
         >
           Your KB price <strong>{fmt(kbPrice, stats.currency)}</strong> sits at the{' '}
@@ -195,7 +189,7 @@ const MarketHitRow: React.FC<{ hit: RetailerRow }> = ({ hit }) => {
       <div className="flex-1 min-w-0">
         {hit.product_title && (
           <div
-            className="text-[10px] text-muted-foreground/80 truncate"
+            className="text-xs text-muted-foreground/80 truncate"
             title={hit.product_title}
           >
             {hit.product_title}
@@ -224,7 +218,7 @@ const MarketHitRow: React.FC<{ hit: RetailerRow }> = ({ hit }) => {
           </a>
           {viaMarketplace && (
             <span
-              className="text-[9px] px-1 rounded border border-blue-400 text-blue-500"
+              className="text-xs px-1 rounded border border-hairline text-muted-foreground"
               title={`Discovered through ${viaMarketplace}`}
             >
               via {viaMarketplace}
@@ -232,7 +226,7 @@ const MarketHitRow: React.FC<{ hit: RetailerRow }> = ({ hit }) => {
           )}
           {hit.verified && (
             <span
-              className="inline-flex items-center text-emerald-500"
+              className="inline-flex items-center text-foreground"
               title={discrepancy ?? "Price confirmed from the retailer's live page"}
             >
               <BadgeCheck className="h-3 w-3" />
@@ -240,7 +234,7 @@ const MarketHitRow: React.FC<{ hit: RetailerRow }> = ({ hit }) => {
           )}
           {hit.match_kind === 'variant' && (
             <span
-              className="text-[9px] px-1 rounded border border-amber-400 text-amber-500"
+              className="text-xs px-1 rounded border border-hairline text-[hsl(var(--accent-text))]"
               title={hit.match_note ?? 'Different variant (color/finish/size). Excluded from stats.'}
             >
               Variant
@@ -248,7 +242,7 @@ const MarketHitRow: React.FC<{ hit: RetailerRow }> = ({ hit }) => {
           )}
           {hit.match_kind === 'unverifiable' && (
             <span
-              className="text-[9px] px-1 rounded border border-gray-400 text-gray-400"
+              className="text-xs px-1 rounded border border-hairline text-muted-foreground"
               title={hit.match_note ?? 'Product identity could not be confirmed — price shown is indicative.'}
             >
               ?
@@ -261,7 +255,7 @@ const MarketHitRow: React.FC<{ hit: RetailerRow }> = ({ hit }) => {
             </span>
           )}
           {hit.availability === 'out_of_stock' && (
-            <span className="text-[10px] text-orange-400">Out of stock</span>
+            <span className="text-xs text-[hsl(var(--accent-text))]">Out of stock</span>
           )}
           <a
             href={hit.product_url}
@@ -275,7 +269,7 @@ const MarketHitRow: React.FC<{ hit: RetailerRow }> = ({ hit }) => {
       </div>
       <div className="shrink-0 text-right">
         {hit.original_price != null && hit.price != null && hit.original_price > hit.price && (
-          <span className="text-[10px] line-through text-muted-foreground mr-1">
+          <span className="text-xs line-through text-muted-foreground mr-1">
             {sym}
             {hit.original_price.toFixed(2)}
           </span>

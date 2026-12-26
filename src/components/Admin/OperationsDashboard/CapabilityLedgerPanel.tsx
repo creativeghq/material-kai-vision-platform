@@ -129,11 +129,11 @@ export const CapabilityLedgerPanel: React.FC = () => {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-surface-sunken">
-                    <th className="text-left text-[11px] font-semibold px-3 py-2 border-b border-hairline">Capability</th>
-                    <th className="text-left text-[11px] font-semibold px-3 py-2 border-b border-hairline">Area</th>
-                    <th className="text-left text-[11px] font-semibold px-3 py-2 border-b border-hairline">Status</th>
-                    <th className="text-left text-[11px] font-semibold px-3 py-2 border-b border-hairline">Why</th>
-                    <th className="text-right text-[11px] font-semibold px-3 py-2 border-b border-hairline">Last Activity</th>
+                    <th className="text-left text-xs font-semibold px-3 py-2 border-b border-hairline">Capability</th>
+                    <th className="text-left text-xs font-semibold px-3 py-2 border-b border-hairline">Area</th>
+                    <th className="text-left text-xs font-semibold px-3 py-2 border-b border-hairline">Status</th>
+                    <th className="text-left text-xs font-semibold px-3 py-2 border-b border-hairline">Why</th>
+                    <th className="text-right text-xs font-semibold px-3 py-2 border-b border-hairline">Last Activity</th>
                   </tr>
                 </thead>
                 <tbody>

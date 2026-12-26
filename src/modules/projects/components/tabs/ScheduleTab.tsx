@@ -217,7 +217,7 @@ export const ScheduleTab: React.FC<{
             </p>
           </div>
           <div className="text-right">
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Completion</p>
+            <p className="text-xs text-muted-foreground">Completion</p>
             <p className="text-xl font-medium">{completion}%</p>
           </div>
         </CardHeader>

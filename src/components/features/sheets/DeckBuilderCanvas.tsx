@@ -166,7 +166,7 @@ export function DeckBuilderCanvas({ sheetId, moodboardId, initialData, onPdfRead
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Cover form */}
         <div className="space-y-2">
-          <div className="text-xs uppercase tracking-wider text-muted-foreground">Cover</div>
+          <div className="text-xs text-muted-foreground">Cover</div>
           <Input
             placeholder="Deck title (e.g. Project Kitchen — Materials & Plans)"
             value={cover.title}
@@ -202,7 +202,7 @@ export function DeckBuilderCanvas({ sheetId, moodboardId, initialData, onPdfRead
 
         {/* Order + select list */}
         <div className="space-y-2">
-          <div className="text-xs uppercase tracking-wider text-muted-foreground">
+          <div className="text-xs text-muted-foreground">
             Sheets ({selected.size} of {orderedSheets.length} selected)
           </div>
           {loading ? (
@@ -281,7 +281,7 @@ export function DeckBuilderCanvas({ sheetId, moodboardId, initialData, onPdfRead
       </div>
 
       {error && (
-        <div className="text-xs text-red-400 p-2 rounded border border-red-500/30 bg-red-500/10">
+        <div className="text-xs text-[hsl(var(--text-failed))] p-2 rounded border border-destructive/40 bg-destructive/10">
           {error}
         </div>
       )}

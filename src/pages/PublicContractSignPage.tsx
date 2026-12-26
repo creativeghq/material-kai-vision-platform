@@ -4,6 +4,7 @@
 import React, { useId, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Loader2, FileSignature, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { HubFigures } from '@/components/core/hub/HubFigures';
 import { Button } from '@/components/core/ui/button';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Input } from '@/components/core/ui/input';
@@ -74,8 +75,8 @@ export default function PublicContractSignPage() {
   };
 
   const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <div className="min-h-screen bg-muted/30 flex items-center justify-center p-4">
-      <div className="w-full max-w-2xl rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-sm">{children}</div>
+    <div className="min-h-screen bg-background px-4 py-8 sm:py-12">
+      <div className="mx-auto w-full max-w-3xl">{children}</div>
     </div>
   );
 
@@ -83,35 +84,28 @@ export default function PublicContractSignPage() {
     return <Shell><div className="flex items-center justify-center gap-2 py-16 text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /> Loading…</div></Shell>;
   }
   if (state.kind === 'not_found') {
-    return <Shell><div className="text-center py-12 space-y-2"><AlertTriangle className="h-8 w-8 mx-auto text-muted-foreground" /><h1 className="text-lg font-semibold">Contract unavailable</h1><p className="text-sm text-muted-foreground">This signing link is invalid, expired, or has been withdrawn.</p></div></Shell>;
+    return <Shell><div className="text-center py-12 space-y-2"><AlertTriangle className="h-8 w-8 mx-auto text-muted-foreground" /><h1 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Contract unavailable</h1><p className="text-sm text-muted-foreground">This signing link is invalid, expired, or has been withdrawn.</p></div></Shell>;
   }
   if (state.kind === 'signed_already' || done) {
     const title = state.kind === 'signed_already' ? state.title : undefined;
-    return <Shell><div className="text-center py-12 space-y-2"><CheckCircle2 className="h-9 w-9 mx-auto text-emerald-500" /><h1 className="text-lg font-semibold">Signed</h1><p className="text-sm text-muted-foreground">{title ? `"${title}" has been signed.` : 'This contract has been signed. Thank you.'}</p></div></Shell>;
+    return <Shell><div className="text-center py-12 space-y-2"><CheckCircle2 className="h-9 w-9 mx-auto text-success" /><h1 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Signed</h1><p className="text-sm text-muted-foreground">{title ? `"${title}" has been signed.` : 'This contract has been signed. Thank you.'}</p></div></Shell>;
   }
 
   return (
     <Shell>
-      <div className="flex items-center gap-2 mb-4">
-        <FileSignature className="h-5 w-5 text-primary" />
-        <h1 className="text-xl font-semibold">{state.title}</h1>
-      </div>
-      {(state.effective || state.expiry) && (
-        <p className="text-xs text-muted-foreground mb-4">
-          {state.effective && <>Effective {formatDate(state.effective)}</>}
-          {state.effective && state.expiry && ' · '}
-          {state.expiry && <>Expires {formatDate(state.expiry)}</>}
-        </p>
-      )}
-
-      {state.value !== null && Number.isFinite(state.value) && (
-        <p className="text-sm mb-4">
-          Contract value: <span className="font-semibold tabular-nums">{formatMoney(state.value, state.currency || 'EUR')}</span>
-        </p>
-      )}
+      <h1 className="mb-6 text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">{state.title}</h1>
+      <HubFigures
+        className="mb-7"
+        aria-label="Contract summary"
+        figures={[
+          ...(state.value !== null && Number.isFinite(state.value) ? [{ label: 'Contract Value', value: formatMoney(state.value, state.currency || 'EUR') }] : []),
+          ...(state.effective ? [{ label: 'Effective', value: formatDate(state.effective) }] : []),
+          ...(state.expiry ? [{ label: 'Expires', value: formatDate(state.expiry) }] : []),
+        ]}
+      />
 
       {state.body && (
-        <div className="max-h-[45vh] overflow-y-auto rounded-md border border-border/60 bg-muted/20 p-4 text-sm whitespace-pre-wrap leading-relaxed mb-6">
+        <div className="max-h-[45vh] overflow-y-auto rounded-md border border-hairline bg-card p-5 text-base whitespace-pre-wrap leading-relaxed mb-7">
           {state.body}
         </div>
       )}
@@ -129,8 +123,8 @@ export default function PublicContractSignPage() {
         </div>
 
         {name.trim() && (
-          <div className="rounded-md border border-border/60 p-3">
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground mb-1">Signature</p>
+          <div className="py-1">
+            <p className="mb-1 text-sm text-muted-foreground">Signature</p>
             <p className="text-2xl" style={{ fontFamily: 'Segoe Script, "Brush Script MT", cursive' }}>{name.trim()}</p>
           </div>
         )}
@@ -143,9 +137,9 @@ export default function PublicContractSignPage() {
         {error && <p className="text-sm text-destructive">{error}</p>}
 
         <Button className="w-full" disabled={!name.trim() || !consent || submitting} onClick={submit}>
-          {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Sign contract'}
+          {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSignature className="h-4 w-4" />} Sign contract
         </Button>
-        <p className="text-[11px] text-muted-foreground text-center">Your name, the time of signing, and your IP address are recorded for this agreement.</p>
+        <p className="text-xs text-muted-foreground text-center">Your name, the time of signing, and your IP address are recorded for this agreement.</p>
       </div>
     </Shell>
   );

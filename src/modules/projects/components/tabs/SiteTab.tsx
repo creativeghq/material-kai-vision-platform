@@ -300,13 +300,13 @@ const SnagsView: React.FC<{ projectId: string; isOwner: boolean }> = ({ projectI
                     {s.description && <p className="mt-1 text-sm text-muted-foreground">{s.description}</p>}
                     {s.photo_paths.length > 0 && (
                       <>
-                        <p className="mt-2 text-xs uppercase tracking-wide text-muted-foreground">As found</p>
+                        <p className="mt-2 text-xs text-muted-foreground">As Found</p>
                         <PhotoStrip paths={s.photo_paths} urls={photoUrls} alt={(i) => `Snag photo ${i + 1}: ${s.title}`} />
                       </>
                     )}
                     {(s.fix_photo_paths?.length ?? 0) > 0 && (
                       <>
-                        <p className="mt-2 text-xs uppercase tracking-wide text-muted-foreground">As fixed</p>
+                        <p className="mt-2 text-xs text-muted-foreground">As Fixed</p>
                         <PhotoStrip paths={s.fix_photo_paths} urls={photoUrls}
                           alt={(i) => `Remedy photo ${i + 1}: ${s.title}`} />
                       </>

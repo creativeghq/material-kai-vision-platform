@@ -2,14 +2,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
-import { Clock, Kanban, Loader2, RotateCcw, Trophy, XCircle, Building2, User, Home, FolderKanban, Percent, CalendarClock, FileText, Bell, Users, ListChecks, StickyNote } from 'lucide-react';
-import { HubPanel, HubPropertyList, HubRecordPage, HubStageBar } from '@/components/core/hub';
+import { Mail, Clock, Kanban, Loader2, RotateCcw, Trophy, XCircle, Building2, User, Home, FolderKanban, Percent, CalendarClock, FileText, Bell, Users, ListChecks, StickyNote } from 'lucide-react';
+import { HubPanel, HubPropertyList, HubStageBar } from '@/components/core/hub';
 import { CustomFieldsPanel } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { formatMoney } from '@/utils/decimal';
 import { formatDate } from '@/utils/datetime';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
+import { Badge } from '@/components/core/ui/badge';
+import { CrmRecordPage } from '../components/CrmRecordPage';
 import { RecordSections } from '../components/RecordSections';
 import { useToast } from '@/hooks/use-toast';
 import { getErrorMessage } from '@/core/errors/utils';
@@ -104,17 +106,26 @@ export const DealDetailPage: React.FC = () => {
 
   const subtitle = [
     type?.label,
-    deal.status === 'won' ? 'Won' : deal.status === 'lost' ? `Lost${deal.lost_reason ? `: ${deal.lost_reason}` : ''}` : stageLabel,
-    deal.value != null ? money(deal.value) : null,
+    deal.status === 'lost' && deal.lost_reason ? `Lost: ${deal.lost_reason}` : null,
   ].filter(Boolean).join(', ');
 
   return (
-    <HubRecordPage
+    <CrmRecordPage
       icon={Kanban}
       title={label}
-      subtitle={subtitle}
+      subtitle={subtitle || undefined}
+      badges={<Badge variant={deal.status === 'lost' ? 'error' : 'neutral'}>{deal.status === 'won' ? 'Won' : deal.status === 'lost' ? 'Lost' : stageLabel}</Badge>}
+      facts={[
+        { icon: Building2, text: deal.company?.name },
+        { icon: User, text: deal.contact?.name },
+        { icon: Mail, text: deal.contact?.email, href: deal.contact?.email ? inboxComposeEmailUrl({ to: deal.contact.email, contactId: deal.contact.id }) : undefined },
+      ]}
+      figures={[
+        { label: 'Value', value: money(deal.value) },
+        { label: 'Probability', value: deal.probability != null ? `${deal.probability}%` : '—', note: deal.probability != null ? undefined : 'Taken from the stage' },
+        { label: 'Expected Close', value: deal.expected_close_date ? formatDate(deal.expected_close_date) : '—' },
+      ]}
       breadcrumbs={[{ label: 'CRM', to: '/crm' }, { label: 'Pipeline', to: '/crm?tab=pipeline' }, { label }]}
-      left={null}
     >
       <div className="space-y-7">
           <Card>
@@ -219,7 +230,7 @@ export const DealDetailPage: React.FC = () => {
             ]}
           />
       </div>
-    </HubRecordPage>
+    </CrmRecordPage>
   );
 };
 

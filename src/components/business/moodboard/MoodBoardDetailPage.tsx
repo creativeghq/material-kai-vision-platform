@@ -404,9 +404,9 @@ export const MoodBoardDetailPage: React.FC = () => {
       {/* At-risk banner — a dormant board scheduled for hard-deletion, with an in-app rescue so the
           user isn't silently deleted after missing the email/bell warnings. */}
       {moodboard.deletionScheduledAt && (
-        <div className="mt-4 mx-2 sm:mx-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
+        <div className="mt-4 mx-2 sm:mx-4 rounded-xl border border-primary/40 bg-[hsl(var(--accent-soft))] px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
           <div className="text-sm">
-            <span className="font-medium text-amber-600">Scheduled for deletion</span>{' '}
+            <span className="font-medium text-[hsl(var(--accent-text))]">Scheduled for deletion</span>{' '}
             <span className="text-muted-foreground">— this board has been idle and will be removed on {formatDate(moodboard.deletionScheduledAt)}.</span>
           </div>
           <Button size="sm" variant="outline" onClick={handleKeepActive}>Keep active</Button>
@@ -447,7 +447,7 @@ export const MoodBoardDetailPage: React.FC = () => {
             size="sm"
             className={`gap-1.5 bg-black/35 backdrop-blur-sm ${
               moodboard.isPublic
-                ? 'text-green-300 hover:text-green-200 hover:bg-black/50'
+                ? 'text-white hover:text-white hover:bg-black/50'
                 : 'text-white hover:text-white hover:bg-black/50'
             }`}
             onClick={handleToggleShare}
@@ -493,7 +493,7 @@ export const MoodBoardDetailPage: React.FC = () => {
             size="sm"
             className={`gap-1.5 bg-black/35 backdrop-blur-sm ${
               moodboard.status === 'completed'
-                ? 'text-green-300 hover:text-green-200 hover:bg-black/50'
+                ? 'text-white hover:text-white hover:bg-black/50'
                 : 'text-white hover:text-white hover:bg-black/50'
             }`}
             onClick={handleToggleComplete}
@@ -509,7 +509,7 @@ export const MoodBoardDetailPage: React.FC = () => {
           <Button
             variant="ghost"
             size="sm"
-            className="gap-1.5 bg-black/35 text-white hover:text-red-300 hover:bg-black/50 backdrop-blur-sm"
+            className="gap-1.5 bg-black/35 text-white hover:text-white hover:bg-black/50 backdrop-blur-sm"
             onClick={handleDeleteMoodboard}
             title="Delete this moodboard"
           >
@@ -667,9 +667,9 @@ export const MoodBoardDetailPage: React.FC = () => {
                         preload="metadata"
                       />
                     ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-violet-50 to-purple-100 gap-2">
-                        <MediaTypeIcon className="h-10 w-10 text-violet-400" />
-                        <span className="text-xs text-violet-600 font-medium">No preview</span>
+                      <div className="w-full h-full flex flex-col items-center justify-center bg-tile gap-2">
+                        <MediaTypeIcon className="h-10 w-10 text-muted-foreground" />
+                        <span className="text-xs text-muted-foreground font-medium">No preview</span>
                       </div>
                     )
                   ) : item.material?.thumbnail_url ? (
@@ -710,7 +710,7 @@ export const MoodBoardDetailPage: React.FC = () => {
                         title="View details"
                         onClick={(e) => { e.stopPropagation(); handleProductClick(item); }}
                       >
-                        <Eye className="h-4 w-4 text-gray-800" />
+                        <Eye className="h-4 w-4 text-[hsl(var(--ink))]" />
                       </button>
                     )}
                     {!isMedia && item.material_id && user?.id === moodboard?.userId && (
@@ -727,19 +727,19 @@ export const MoodBoardDetailPage: React.FC = () => {
                           setSearchParams(p, { replace: true });
                         }}
                       >
-                        <Grid3x3 className="h-4 w-4 text-gray-800" />
+                        <Grid3x3 className="h-4 w-4 text-[hsl(var(--ink))]" />
                       </button>
                     )}
                     <button
-                      className="w-9 h-9 rounded-full bg-white/90 hover:bg-red-50 flex items-center justify-center shadow-lg transition-colors"
+                      className="w-9 h-9 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow-lg transition-colors"
                       title="Remove from moodboard"
                       onClick={(e) => { e.stopPropagation(); handleRemoveItem(item.id); }}
                       disabled={removingId === item.id}
                     >
                       {removingId === item.id ? (
-                        <Loader2 className="h-4 w-4 text-red-500 animate-spin" />
+                        <Loader2 className="h-4 w-4 text-[hsl(var(--text-failed))] animate-spin" />
                       ) : (
-                        <Trash2 className="h-4 w-4 text-red-500" />
+                        <Trash2 className="h-4 w-4 text-[hsl(var(--text-failed))]" />
                       )}
                     </button>
                   </div>

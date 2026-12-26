@@ -60,17 +60,7 @@ import { formatDate } from '@/utils/datetime';
 import { formatNumber } from '@/utils/decimal';
 import { getErrorMessage } from '@/core/errors/utils';
 import { cn } from '@/lib/utils';
-import {
-  HubEmptyState,
-  HubFilterSelect,
-  HubResetFilters,
-  HubSortButton,
-  HubToolbar,
-  HUB_FILTER_ALL,
-  useHubTable,
-  type HubSort,
-  type HubTableField,
-} from '@/components/core/hub';
+import { HubEmptyState, HubFilterSelect, HubResetFilters, HubSortButton, HubToolbar, HUB_FILTER_ALL, useHubTable, type HubSort, type HubTableField, HubFigures } from '@/components/core/hub';
 
 type ApiUsageSummary = {
   since: string;
@@ -504,48 +494,22 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
                 Request logs are kept 15 days; the oldest retained row is from {formatDate(usageSummary.oldest_row_at, { withTime: true })}, so this period is partial.
               </p>
             )}
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="font-medium">Total API Calls</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{usageSummary ? formatNumber(usageSummary.total) : '—'}</div>
-                  <p className="text-xs text-muted-foreground">
-                    {usageSummary ? `${formatNumber(usageSummary.successful)} successful · ${formatNumber(usageSummary.server_errors)} 5xx` : 'Unknown'}
-                  </p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="font-medium">Active API Keys</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{apiKeys.filter((k) => k.is_active).length}</div>
-                  <p className="text-xs text-muted-foreground">{apiKeys.length} total</p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="font-medium">Rate Limit Hits</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{usageSummary ? formatNumber(usageSummary.rate_limited) : '—'}</div>
-                  <p className="text-xs text-muted-foreground">429 responses</p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="font-medium">Avg Response Time</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{usageSummary?.avg_response_ms != null ? `${Math.round(usageSummary.avg_response_ms)}ms` : '—'}</div>
-                  <p className="text-xs text-muted-foreground">
-                    {usageSummary ? `Across ${formatNumber(usageSummary.timed)} timed requests` : 'Unknown'}
-                  </p>
-                </CardContent>
-              </Card>
-            </div>
+            <HubFigures
+              figures={[
+                {
+                  label: 'Total API Calls',
+                  value: usageSummary ? formatNumber(usageSummary.total) : '—',
+                  note: usageSummary ? `${formatNumber(usageSummary.successful)} successful · ${formatNumber(usageSummary.server_errors)} 5xx` : 'Unknown',
+                },
+                { label: 'Active API Keys', value: apiKeys.filter((k) => k.is_active).length, note: `${apiKeys.length} total` },
+                { label: 'Rate Limit Hits', value: usageSummary ? formatNumber(usageSummary.rate_limited) : '—', note: '429 responses' },
+                {
+                  label: 'Avg Response Time',
+                  value: usageSummary?.avg_response_ms != null ? `${Math.round(usageSummary.avg_response_ms)}ms` : '—',
+                  note: usageSummary ? `Across ${formatNumber(usageSummary.timed)} timed requests` : 'Unknown',
+                },
+              ]}
+            />
 
             {usageSummary && usageSummary.top_endpoints.length > 0 && (
               <Card>
@@ -642,9 +606,9 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
                           <TableCell className="hidden sm:table-cell"><span className="text-xs font-mono text-muted-foreground">{log.request_method}</span></TableCell>
                           <TableCell>
                             <span className={`text-xs font-mono ${
-                              (log.response_status ?? 0) >= 200 && (log.response_status ?? 0) < 300 ? 'text-emerald-600 dark:text-emerald-400'
-                                : log.response_status === 429 ? 'text-amber-600 dark:text-amber-400'
-                                : (log.response_status ?? 0) >= 400 ? 'text-red-500 dark:text-red-400'
+                              (log.response_status ?? 0) >= 200 && (log.response_status ?? 0) < 300 ? 'text-foreground'
+                                : log.response_status === 429 ? 'text-[hsl(var(--accent-text))]'
+                                : (log.response_status ?? 0) >= 400 ? 'text-[hsl(var(--text-failed))]'
                                 : 'text-muted-foreground'
                             }`}>{log.response_status ?? '—'}</span>
                           </TableCell>

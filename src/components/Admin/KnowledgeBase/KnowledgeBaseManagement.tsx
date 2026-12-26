@@ -4,7 +4,6 @@ import { Search, FileText, FolderTree, Link2, ExternalLink, BookOpen, MessageSqu
 
 import { Button } from '@/components/core/ui/button';
 import { Tabs, TabsContent } from '@/components/core/ui/tabs';
-import { HubStatGrid, HubStatTile } from '@/components/core/hub/HubStatTile';
 import { HubTabNav, type HubTabItem } from '@/components/core/hub/HubTabNav';
 import { formatNumber } from '@/utils/decimal';
 import { useToast } from '@/hooks/use-toast';
@@ -19,6 +18,7 @@ import { ProductAttachments } from './ProductAttachments';
 import { CategoryDocLinks } from './CategoryDocLinks';
 import { SearchInterface } from './SearchInterface';
 import { TemplatesManager } from './TemplatesManager';
+import { HubFiguresInHeader } from '@/components/core/hub';
 
 const KB_TABS: HubTabItem[] = [
   { id: 'documents', label: 'Documents', icon: FileText },
@@ -144,17 +144,14 @@ export const KnowledgeBaseManagement: React.FC = () => {
       </PageHeader>
 
       <div className="p-3 sm:p-6 space-y-6">
-        <HubStatGrid>
-          <HubStatTile label="Total Documents" value={isLoading ? '—' : formatNumber(stats.totalDocs)} help="Knowledge base documents visible to you, in any status." />
-          <HubStatTile label="Categories" value={isLoading ? '—' : formatNumber(stats.totalCategories)} help="Knowledge base categories visible to you." />
-          <HubStatTile label="Product Links" value={isLoading ? '—' : formatNumber(stats.totalAttachments)} help="Links between a knowledge base document and a product (kb_doc_attachments). One document linked to three products counts three times." />
-          <HubStatTile
-            label="Agent Searches (30 Days)"
-            value={isLoading || !stats.kbSearches ? '—' : formatNumber(stats.kbSearches.searches)}
-            category={isLoading ? undefined : stats.kbSearches ? `${formatNumber(stats.kbSearches.zero_result)} found nothing` : 'Not available: kb_search_analytics is operator-only'}
-            help="Knowledge base searches agents made in the last 30 days across all workspaces, from the agent tool call log. Automatic grounding searches are excluded; found nothing means the search succeeded and returned no document."
-          />
-        </HubStatGrid>
+        <HubFiguresInHeader
+          figures={[
+            { label: 'Total Documents', value: isLoading ? '—' : formatNumber(stats.totalDocs), help: 'Knowledge base documents visible to you, in any status.' },
+            { label: 'Categories', value: isLoading ? '—' : formatNumber(stats.totalCategories), help: 'Knowledge base categories visible to you.' },
+            { label: 'Product Links', value: isLoading ? '—' : formatNumber(stats.totalAttachments), help: 'Links between a knowledge base document and a product (kb_doc_attachments). One document linked to three products counts three times.' },
+            { label: 'Agent Searches (30 Days)', value: isLoading || !stats.kbSearches ? '—' : formatNumber(stats.kbSearches.searches), note: isLoading ? undefined : stats.kbSearches ? `${formatNumber(stats.kbSearches.zero_result)} found nothing` : 'Not available: kb_search_analytics is operator-only', help: 'Knowledge base searches agents made in the last 30 days across all workspaces, from the agent tool call log. Automatic grounding searches are excluded; found nothing means the search succeeded and returned no document.' },
+          ]}
+        />
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsContent value="documents" className="space-y-4">

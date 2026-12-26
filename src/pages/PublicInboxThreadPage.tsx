@@ -231,7 +231,7 @@ const PublicInboxThreadPage: React.FC = () => {
             placeholder="123456"
             className="text-center text-lg tracking-[0.4em] tabular-nums"
           />
-          {verifyError && <p className="text-sm text-red-700 dark:text-red-400">{verifyError}</p>}
+          {verifyError && <p className="text-sm text-[hsl(var(--text-failed))]">{verifyError}</p>}
           <DialogFooter>
             <Button variant="ghost" onClick={startVerification} disabled={verifyBusy}>Send a new code</Button>
             <Button onClick={submitCode} disabled={verifyBusy || code.length !== 6}>
@@ -285,7 +285,7 @@ const PublicBubble: React.FC<{ m: InboxMessage }> = ({ m }) => {
           </a>
         );
       })}
-      <div className="text-[10px] text-muted-foreground mt-1">{formatDate(m.created_at, { withTime: true })}</div>
+      <div className="text-xs text-muted-foreground mt-1">{formatDate(m.created_at, { withTime: true })}</div>
     </div>
   );
 };

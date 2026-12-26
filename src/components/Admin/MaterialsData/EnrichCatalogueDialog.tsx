@@ -80,7 +80,7 @@ export const EnrichCatalogueDialog: React.FC<Props> = ({ workspaceId, documentId
           </DialogDescription>
         </DialogHeader>
 
-        {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+        {error && <p className="text-sm text-[hsl(var(--text-failed))]">{error}</p>}
         {!report && !error && (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Checking the catalogue…

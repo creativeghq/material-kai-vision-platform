@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2, PackageCheck, Truck, RefreshCw, Inbox, FileText, Megaphone } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
-import { statusTone } from '@/utils/statusTone';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { useToast } from '@/hooks/use-toast';
@@ -80,7 +79,7 @@ export default function SupplierPortalPage({ embedded = false }: { embedded?: bo
         <FilterBar groups={filterGroups} values={filterValues} onChange={setFilterValues} previewCount={previewCount} title="Filter incoming orders" />
       )}
       <Button size="sm" variant="outline" onClick={load} disabled={loading}>
-        <RefreshCw className={`h-3.5 w-3.5 mr-1 ${loading ? 'animate-spin' : ''}`} /> Refresh
+        <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
       </Button>
     </div>
   );
@@ -90,11 +89,8 @@ export default function SupplierPortalPage({ embedded = false }: { embedded?: bo
       {!embedded && (
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/[0.12] border border-primary/20 flex items-center justify-center shrink-0">
-              <Inbox className="h-5 w-5 text-primary" />
-            </div>
             <div>
-              <h1 className="text-2xl font-display tracking-tight" style={{ fontWeight: 600 }}>Incoming orders</h1>
+              <h1 className="text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">Incoming orders</h1>
               <p className="text-sm text-muted-foreground">Purchase orders sent to you across every buyer.</p>
             </div>
           </div>
@@ -119,40 +115,40 @@ export default function SupplierPortalPage({ embedded = false }: { embedded?: bo
         <BrandAmbassadorsPanel mode="supplier" workspaceId={activeWorkspaceId} />
       ) : (<>
       {loading ? (
-        <Card className="dashboard-card border-0">
+        <Card className="dashboard-card">
           <CardContent className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Loading…
           </CardContent>
         </Card>
       ) : notClaimed ? (
-        <Card className="dashboard-card border-0">
+        <Card className="dashboard-card">
           <CardContent className="py-10 text-center text-sm text-muted-foreground">
             This workspace hasn't claimed a supplier identity yet. Once an operator approves your claim, purchase orders sent to you will appear here.
           </CardContent>
         </Card>
       ) : orders.length === 0 ? (
-        <Card className="dashboard-card border-0">
+        <Card className="dashboard-card">
           <CardContent className="py-10 text-center text-sm text-muted-foreground">No incoming orders yet.</CardContent>
         </Card>
       ) : ordersView.length === 0 ? (
-        <Card className="dashboard-card border-0">
+        <Card className="dashboard-card">
           <CardContent className="py-10 text-center text-sm text-muted-foreground">No orders match the filter.</CardContent>
         </Card>
       ) : (<>{paginate(ordersView, page, ORDERS_PER_PAGE).map((o) => (
-        <Card key={o.order_id} className="dashboard-card border-0">
+        <Card key={o.order_id} className="dashboard-card">
           <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
             <CardTitle className="font-medium">
               PO {o.order_number} <span className="text-muted-foreground font-normal">· {o.buyer_name}</span>
             </CardTitle>
             <span className="flex items-center gap-2 shrink-0">
-              {o.supplier_status && <span className={`text-[10px] capitalize ${statusTone(o.supplier_status)}`}>{o.supplier_status}</span>}
-              <Badge variant="outline" className="text-[10px] tabular-nums">{o.total} {o.currency}</Badge>
+              {o.supplier_status && <Badge variant={o.supplier_status === 'shipped' ? 'success' : 'neutral'} className="capitalize">{o.supplier_status}</Badge>}
+              <span className="text-base font-semibold tabular-nums">{o.total} {o.currency}</span>
             </span>
           </CardHeader>
           <CardContent className="pt-0">
             <div className="space-y-1">
               {o.lines.map((l, i) => (
-                <div key={i} className="flex justify-between text-xs">
+                <div key={i} className="flex justify-between gap-3 text-sm">
                   <span>{l.description} × {l.quantity}</span>
                   <span className="text-muted-foreground tabular-nums">{l.line_total} {o.currency}</span>
                 </div>
@@ -160,17 +156,17 @@ export default function SupplierPortalPage({ embedded = false }: { embedded?: bo
             </div>
             <div className="flex items-center gap-2 pt-3">
               <Button size="sm" variant="outline" className="h-8" disabled={busyId === o.order_id || o.supplier_status === 'acknowledged' || o.supplier_status === 'shipped'} onClick={() => act(o.order_id, 'acknowledged')}>
-                <PackageCheck className="h-3.5 w-3.5 mr-1" /> Acknowledge
+                <PackageCheck className="h-3.5 w-3.5" /> Acknowledge
               </Button>
               <Button size="sm" className="h-8" disabled={busyId === o.order_id || o.supplier_status === 'shipped'} onClick={() => act(o.order_id, 'shipped')}>
-                {busyId === o.order_id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Truck className="h-3.5 w-3.5 mr-1" /> Mark shipped</>}
+                {busyId === o.order_id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Truck className="h-3.5 w-3.5" /> Mark shipped</>}
               </Button>
               {/* In-app handoff: the buyer's PO already materialized a draft sales order in THIS
                   workspace — fulfil it with the normal order machinery, don't retype it. */}
               {o.linked_order_id && (
                 <Button size="sm" variant="ghost" className="h-8" asChild>
                   <Link to={`/finance/orders/${o.linked_order_id}`}>
-                    <FileText className="h-3.5 w-3.5 mr-1" /> Open draft order
+                    <FileText className="h-3.5 w-3.5" /> Open draft order
                   </Link>
                 </Button>
               )}

@@ -183,7 +183,7 @@ export default function SurfaceVisualizerPage() {
                       )}
                     </div>
                   ))}
-                  {scenes.length === 0 && <p className="text-[11px] text-muted-foreground">No scenes yet. Upload a photo of a room.</p>}
+                  {scenes.length === 0 && <p className="text-xs text-muted-foreground">No scenes yet. Upload a photo of a room.</p>}
                 </div>
                 <div className="grid gap-1 border-t border-border pt-2">
                   <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Name (optional)" className="h-8 text-xs" />

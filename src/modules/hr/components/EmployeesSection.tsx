@@ -479,7 +479,7 @@ function WorkingTimeFields({ start, end, days, onStart, onEnd, onToggleDay }: {
       <div className="flex gap-1 flex-wrap">
         {WEEKDAYS.map(([lbl, n]) => (
           <button type="button" key={n} onClick={() => onToggleDay(n)}
-            className={`px-2.5 py-1 text-xs border transition-colors ${days.includes(n) ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:bg-muted'}`}>
+            className={`px-2.5 py-1 text-xs border transition-colors ${days.includes(n) ? 'border-[hsl(var(--accent-text))] bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'border-border text-muted-foreground hover:bg-muted'}`}>
             {lbl}
           </button>
         ))}

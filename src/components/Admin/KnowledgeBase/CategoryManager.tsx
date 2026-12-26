@@ -323,7 +323,7 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ onViewDocument
                               title="View on public KB"
                               onClick={() => window.open('/knowledge-base', '_blank')}
                             >
-                              <ExternalLink className="h-4 w-4 text-blue-500" />
+                              <ExternalLink className="h-4 w-4 text-muted-foreground" />
                             </Button>
                           )}
                           <Button variant="ghost" size="sm" onClick={() => handleEdit(category)}>
@@ -337,7 +337,7 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ onViewDocument
                             onClick={() => handleDelete(category)}
                           >
                             {isCategoryLocked(category)
-                              ? <Lock className="h-4 w-4 text-amber-500 opacity-60" />
+                              ? <Lock className="h-4 w-4 text-[hsl(var(--accent-text))] opacity-60" />
                               : <Trash2 className="h-4 w-4" />}
                           </Button>
                         </div>

@@ -211,7 +211,7 @@ export const QuickAddCompanyDialog: React.FC<Props> = ({
           namePlaceholder="e.g. Acme Tiles S.A."
         >
           {duplicate && (
-            <div className="flex items-center justify-between gap-2 rounded-md border border-amber-500/30 bg-amber-500/[0.06] p-2 text-xs">
+            <div className="flex items-center justify-between gap-2 rounded-md border border-hairline bg-[hsl(var(--accent-soft))] p-2 text-xs">
               <span>
                 <span className="font-medium text-foreground">{duplicate.name}</span>
                 <span className="text-muted-foreground">

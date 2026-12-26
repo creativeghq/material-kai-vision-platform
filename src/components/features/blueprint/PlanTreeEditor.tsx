@@ -108,14 +108,14 @@ export function PlanTreeEditor({ items, currency, subtotal, busy, onPatch, onDel
         </Button>
       </div>
       {it.is_schedule && (
-        <div className="flex flex-wrap items-center gap-2 pl-9 pt-1 text-[11px] text-muted-foreground">
-          <Badge variant="outline" className="text-[10px] h-4">schedule</Badge>
+        <div className="flex flex-wrap items-center gap-2 pl-9 pt-1 text-xs text-muted-foreground">
+          <Badge variant="outline" className="text-xs h-4">schedule</Badge>
           <span>{it.material_cost === 0 && it.source !== 'composition' ? 'counted here, already in the price above' : 'counted here, priced on the quote'}</span>
-          {it.quantity_formula && <Badge variant="outline" className="text-[10px] h-4 gap-1"><Sigma className="h-2.5 w-2.5" />{it.quantity_formula}</Badge>}
+          {it.quantity_formula && <Badge variant="outline" className="text-xs h-4 gap-1"><Sigma className="h-2.5 w-2.5" />{it.quantity_formula}</Badge>}
         </div>
       )}
       {!it.is_allowance && !it.is_schedule && (
-        <div className="flex flex-wrap items-center gap-3 pl-9 pt-1 text-[11px] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-3 pl-9 pt-1 text-xs text-muted-foreground">
           {(() => {
             // A corner mechanism in a kitchen with fewer corner units than that. Stated, not
             // enforced — leaving one corner as plain shelves is a legitimate choice.
@@ -136,7 +136,7 @@ export function PlanTreeEditor({ items, currency, subtotal, busy, onPatch, onDel
               onBlur={(e) => { const v = parseDecimalOr(e.target.value, it.margin_pct ?? 0); if (v !== it.margin_pct) onPatch(it.id, { margin_pct: v }); }} />%
           </span>
           <span className="ml-auto">{money(it.unit_price, currency)}{it.unit ? `/${it.unit}` : ''}</span>
-          {it.quantity_formula && <Badge variant="outline" className="text-[10px] h-4 gap-1"><Sigma className="h-2.5 w-2.5" />{it.quantity_formula}</Badge>}
+          {it.quantity_formula && <Badge variant="outline" className="text-xs h-4 gap-1"><Sigma className="h-2.5 w-2.5" />{it.quantity_formula}</Badge>}
         </div>
       )}
     </div>
@@ -166,7 +166,7 @@ export function PlanTreeEditor({ items, currency, subtotal, busy, onPatch, onDel
               {tasks.filter((t) => !t.option_group).map((t) => <TaskRow key={t.id} it={t} />)}
               {Array.from(new Set(tasks.filter((t) => t.option_group).map((t) => t.option_group as string))).map((grp) => (
                 <div key={grp} className="rounded-md border border-dashed border-border/70 p-2 space-y-1.5">
-                  <div className="text-[11px] font-medium text-muted-foreground px-1">{grp} · choose one</div>
+                  <div className="text-xs font-medium text-muted-foreground px-1">{grp} · choose one</div>
                   {tasks.filter((t) => t.option_group === grp).map((t) => <TaskRow key={t.id} it={t} optionMode />)}
                 </div>
               ))}

@@ -47,3 +47,4 @@ export type { HubWallTile, HubSlab } from './HubMaterial';
 export { HubLowerBand } from './HubPageBands';
 export { HubNotice } from './HubNotice';
 export { HubSectionTabs, type HubSectionGroup, type HubSectionItem } from './HubSectionTabs';
+export * from './HubFigures';

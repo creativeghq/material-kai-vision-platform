@@ -579,7 +579,7 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
           );
         }) : groupedThreads.map(([bucket, items]) => (
           <div key={bucket}>
-            <div className="px-4 pt-3 pb-1 text-[11px] uppercase tracking-wide text-muted-foreground/70 font-medium">{bucket}</div>
+            <div className="px-4 pt-3 pb-1 text-xs text-muted-foreground/70 font-medium">{bucket}</div>
             {items.map((t) => renderRow(t))}
           </div>
         ))}

@@ -250,15 +250,15 @@ const DocsPage: React.FC = () => {
             {loading ? (
               <div className="flex items-center gap-2 text-sm text-muted-foreground py-6"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>
             ) : loadFailed ? (
-              <Card><CardContent className="p-0">
+              <div>
                 <HubEmptyState variant="error" title="Could not load your docs" description="This is a loading problem. It does not mean you have none."
                   action={<Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>} />
-              </CardContent></Card>
+              </div>
             ) : filtered.length === 0 ? (
               // This branch tests the FILTERED list, so with a filter on it used to claim
               // "No docs yet" and invite you to write another one — while the docs sat there,
               // excluded. The two cases are different facts and need opposite offers.
-              <Card><CardContent className="p-0">
+              <div>
                 {docs.length === 0 ? (
                   <HubEmptyState
                     icon={BookText}
@@ -275,14 +275,14 @@ const DocsPage: React.FC = () => {
                     action={activeCount > 0 ? <Button size="sm" variant="outline" onClick={resetFilters}>Clear filters</Button> : undefined}
                   />
                 )}
-              </CardContent></Card>
+              </div>
             ) : (
               <div className="space-y-1">
                 {filtered.map((d) => (
                   <button
                     key={d.id}
                     onClick={() => openDoc(d)}
-                    className={`w-full text-left rounded-lg px-3 py-2 transition-colors ${selectedId === d.id ? 'bg-primary/10' : 'hover:bg-muted'}`}
+                    className={`w-full text-left rounded-lg px-3 py-2 transition-colors ${selectedId === d.id ? 'bg-[hsl(var(--accent-soft))]' : 'hover:bg-muted'}`}
                   >
                     <div className="font-medium truncate flex items-center gap-2">
                       {d.title}
@@ -297,10 +297,13 @@ const DocsPage: React.FC = () => {
 
           {/* Editor / viewer */}
           <div>
-            {selectedId === null ? (
-              <Card><CardContent className="py-16 text-center text-sm text-muted-foreground">
-                Select a doc to read, or create a new one.
-              </CardContent></Card>
+            {selectedId === null ? (docs.length === 0 ? null :
+              <HubEmptyState
+                icon={BookText}
+                title="No Doc Selected"
+                description="Select a doc to read, or create a new one."
+                action={<Button size="sm" variant="outline" onClick={() => openNew(scopedFilterValue(filterValues, 'category'))}><Plus className="h-4 w-4" />New doc</Button>}
+              />
             ) : canEdit ? (
               <div className="space-y-4">
               <Card>

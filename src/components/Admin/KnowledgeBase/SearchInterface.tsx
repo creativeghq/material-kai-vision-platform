@@ -174,7 +174,7 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({ onOpen }) => {
                           title="Open on public KB"
                           onClick={(e) => { e.stopPropagation(); window.open(`/knowledge-base?doc=${doc.id}`, '_blank'); }}
                         >
-                          <ExternalLink className="h-4 w-4 text-blue-500" />
+                          <ExternalLink className="h-4 w-4 text-muted-foreground" />
                         </Button>
                       )}
                       {onOpen && (
@@ -196,7 +196,7 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({ onOpen }) => {
                     <span>Views: {doc.view_count}</span>
                     <span>Created: {formatDate(doc.created_at)}</span>
                     {doc.embedding_status === 'success' && (
-                      <Badge variant="outline" className="text-green-600">
+                      <Badge variant="outline" className="text-foreground">
                         <Sparkles className="h-3 w-3 mr-1" />
                         AI Indexed
                       </Badge>

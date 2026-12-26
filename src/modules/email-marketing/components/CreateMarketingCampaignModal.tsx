@@ -236,7 +236,7 @@ export const CreateMarketingCampaignModal: React.FC<Props> = ({ workspaceId, byo
           {/* Schedule */}
           <TabsContent value="schedule" className="space-y-4">
             {!byokReady && (
-              <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
+              <div className="rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))] p-3 text-sm">
                 Connect your workspace {OFFERED_EMAIL_PROVIDER_NAMES} account in <strong>Setup</strong> before you can send. You can still save a draft.
               </div>
             )}

@@ -14,7 +14,7 @@ export function TileFormatRow({ formats, maxBoxPx = 56 }: { formats: TileFormatC
             style={{ width: px(f.widthCm), height: px(f.heightCm) }}
             aria-hidden
           />
-          <figcaption className="text-[11px] font-medium tabular-nums text-foreground">{f.label}</figcaption>
+          <figcaption className="text-xs font-medium tabular-nums text-foreground">{f.label}</figcaption>
         </figure>
       ))}
     </div>

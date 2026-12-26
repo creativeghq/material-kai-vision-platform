@@ -140,7 +140,7 @@ export const ChannelsBillingDetail: React.FC = () => {
             const stale = j.last_status && j.last_status !== 'succeeded';
             return (
               <div key={j.jobname} className="rounded-sm border border-hairline bg-surface-sunken p-2.5">
-                <p className="truncate text-[11px] font-medium">{j.jobname.replace('channels-', '')}</p>
+                <p className="truncate text-xs font-medium">{j.jobname.replace('channels-', '')}</p>
                 <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                   {stale
                     ? <AlertTriangle className="h-3 w-3 text-[hsl(var(--error))]" />
@@ -150,7 +150,7 @@ export const ChannelsBillingDetail: React.FC = () => {
                   {timeAgo(j.last_run_at)}
                   {j.last_status && j.last_status !== 'succeeded' ? ` · ${j.last_status}` : ''}
                 </p>
-                <p className="text-[10px] text-muted-foreground/70">{j.schedule}</p>
+                <p className="text-xs text-muted-foreground/70">{j.schedule}</p>
               </div>
             );
           })}

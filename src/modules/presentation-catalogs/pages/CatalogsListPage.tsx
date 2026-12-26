@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { BookOpen, Plus, Loader2, Eye, Trash2, Upload, ExternalLink, MessageSquare } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Button } from '@/components/core/ui/button';
+import { HubEmptyState } from '@/components/core/hub';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/core/ui/input';
@@ -127,26 +128,25 @@ export const CatalogsListPage: React.FC = () => {
           <Loader2 className="h-4 w-4 animate-spin" /> Loading catalogs…
         </div>
       ) : catalogs.length === 0 ? (
-        <Card>
-          <CardContent className="p-12 text-center text-muted-foreground space-y-2">
-            <BookOpen className="mx-auto h-8 w-8 opacity-40" />
-            <div className="font-medium text-foreground">No catalogs yet</div>
-            <p className="text-sm">Upload manufacturer PDFs first, then start a new catalog and let the KAI agent build it for you.</p>
-            <div className="flex gap-2 justify-center pt-2">
-              <Button variant="outline" onClick={() => navigate('/catalogs/sources')}>Upload source PDFs</Button>
-              <Button onClick={() => setShowCreate(true)}>New Catalog</Button>
+        <HubEmptyState
+          icon={BookOpen}
+          title="No Catalogs Yet"
+          description="Upload manufacturer PDFs first, then start a new catalog and let the KAI agent build it for you."
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button onClick={() => setShowCreate(true)}><Plus className="h-4 w-4" />New catalog</Button>
+              <Button variant="outline" onClick={() => navigate('/catalogs/sources')}><Upload className="h-4 w-4" />Upload source PDFs</Button>
             </div>
-          </CardContent>
-        </Card>
+          }
+        />
       ) : (
         <>
-        <div className="grid gap-3">
+        <div className="dashboard-card !p-0 divide-y divide-hairline overflow-hidden">
           {paginate(catalogs, clampPage(page, catalogs.length)).map((c) => {
             const sectionsCount = c.body_data?.sections?.length || 0;
             const materialsCount = (c.body_data?.sections || []).reduce((acc, s) => acc + (s.materials?.length || 0), 0);
             return (
-              <Card key={c.id} className="dashboard-card">
-                <CardContent className="p-4 flex items-center gap-4">
+              <div key={c.id} className="flex items-center gap-4 px-5 py-4">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3 className="font-medium text-base truncate">{c.title}</h3>
@@ -177,8 +177,7 @@ export const CatalogsListPage: React.FC = () => {
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
                   </div>
-                </CardContent>
-              </Card>
+              </div>
             );
           })}
         </div>

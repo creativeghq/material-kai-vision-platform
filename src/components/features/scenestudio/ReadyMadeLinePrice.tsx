@@ -65,14 +65,14 @@ export const ReadyMadeLinePrice: React.FC<{ objects: SceneObject[] }> = ({ objec
           <ul className="space-y-0.5">
             {result.units.map((u, i) => (
               <li key={i} className="flex justify-between gap-2">
-                <span className={u.code ? 'truncate text-muted-foreground' : 'truncate text-amber-800 dark:text-amber-300'}>
+                <span className={u.code ? 'truncate text-muted-foreground' : 'truncate text-[hsl(var(--accent-text))]'}>
                   {MODULE_LABELS[u.type] ?? u.type} {Math.round(u.width_mm / 10)} cm · {u.code ?? 'no code in this line'}
                 </span>
                 <span className="shrink-0 tabular-nums">{u.price != null ? formatMoney(u.price, 'EUR') : '—'}</span>
               </li>
             ))}
           </ul>
-          {result.unmatched > 0 && <p className="text-amber-800 dark:text-amber-300">Units with no code are not in the total. Change their width or type in the run, or choose another line.</p>}
+          {result.unmatched > 0 && <p className="text-[hsl(var(--accent-text))]">Units with no code are not in the total. Change their width or type in the run, or choose another line.</p>}
         </div>
       )}
     </div>

@@ -141,7 +141,7 @@ function Studio({ design }: { design: TileInstallDesign }) {
             <Row label="Adhesive" value={`≈ ${formatNumber(q.adhesiveKg, { maxDecimals: 0 })} kg`} />
             <Row label="Grout" value={`≈ ${formatNumber(q.groutKg, { maxDecimals: 1 })} kg`} />
           </dl>
-          <p className="text-[11px] text-muted-foreground">Adhesive and grout use typical coverage; the figures on the product's bag take precedence.</p>
+          <p className="text-xs text-muted-foreground">Adhesive and grout use typical coverage; the figures on the product's bag take precedence.</p>
           <CoveragePanel coverage={coverage} compact />
         </div>
 
@@ -150,7 +150,7 @@ function Studio({ design }: { design: TileInstallDesign }) {
             <p key={e.message} className="flex gap-2 text-sm text-destructive"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />{e.message}</p>
           ))}
           {warnings.map((w) => (
-            <p key={w.message} className="flex gap-2 text-xs text-amber-800 dark:text-amber-300"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />{w.message}</p>
+            <p key={w.message} className="flex gap-2 text-xs text-[hsl(var(--accent-text))]"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />{w.message}</p>
           ))}
           {errors.length === 0 && (
             <TileInstallationViewer

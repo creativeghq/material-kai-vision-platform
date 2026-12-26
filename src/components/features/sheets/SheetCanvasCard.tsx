@@ -50,7 +50,7 @@ export function SheetCanvasCard({ sheetId, sheetType, moodboardId, initialData, 
   return (
     <Card className="p-4 space-y-3 dashboard-card">
       <div className="flex items-center gap-2">
-        <span className="text-[10px] uppercase tracking-wider text-muted-foreground bg-white/5 px-2 py-0.5 rounded-full">
+        <span className="text-xs text-muted-foreground bg-white/5 px-2 py-0.5 rounded-full">
           {sheetType.replace(/_/g, ' ')}
         </span>
         {title && <span className="text-sm font-medium">{title}</span>}

@@ -21,6 +21,9 @@ import { CustomFieldFactList, CustomFieldFactsCard, type SurfaceField } from '@/
 import { CustomerFieldsForm, type CustomerFormField } from '@/components/business/custom-fields/CustomerFieldsForm';
 import { parseEdgeError } from '@/utils/edgeError';
 import { useToast } from '@/hooks/use-toast';
+import { HubFigures, HubIconTile, HubMaterialImage } from '@/components/core/hub';
+import { QuoteSlab } from '@/modules/quotes/components/QuoteSlab';
+import type { QuoteItem } from '@/modules/quotes/services/QuotesService';
 import { PublicBillingDetailsCard, type BillingParty } from '@/modules/quotes/components/PublicBillingDetailsCard';
 import { QuoteOrderProgressCard, QuoteTimelineCard, type CustomerQuoteProgress, type CustomerTimelineStep } from '@/modules/quotes/components/QuoteOrderProgressCard';
 
@@ -134,35 +137,23 @@ const STEPS_WITH_BILLING = ['Review', 'Sign & Accept', 'Billing Details', 'Payme
 /** Where the customer is: `done` steps are behind them, the next one is current. */
 function StepTrack({ done, steps }: { done: number; steps: string[] }) {
   return (
-    <ol className="flex items-center gap-2 overflow-x-auto border-t border-hairline bg-surface-sunken px-4 py-2.5 text-xs">
+    <ol className="flex gap-1 overflow-x-auto text-sm">
       {steps.map((label, i) => {
         const state = i < done ? 'done' : i === done ? 'current' : 'todo';
         return (
-          <li key={label} className="flex shrink-0 items-center gap-2">
-            {i > 0 && <span aria-hidden className="h-px w-5 bg-hairline sm:w-8" />}
+          <li key={label} className="min-w-[7rem] flex-1" aria-current={state === 'current' ? 'step' : undefined}>
             <span
-              className={`flex h-5 w-5 items-center justify-center rounded-full border text-[11px] font-semibold tabular-nums ${
-                state === 'done' ? 'border-primary bg-primary text-primary-foreground'
-                  : state === 'current' ? 'border-primary text-primary' : 'border-hairline text-muted-foreground'}`}
-            >
-              {state === 'done' ? <Check className="h-3 w-3" /> : i + 1}
-            </span>
-            <span className={state === 'todo' ? 'text-muted-foreground' : 'font-semibold'} aria-current={state === 'current' ? 'step' : undefined}>
-              {label}
+              aria-hidden="true"
+              className={`block h-3 rounded-[2px] ${state === 'todo' ? 'bg-[hsl(var(--track))]' : state === 'current' ? 'bg-primary/45' : 'bg-primary'}`}
+            />
+            <span className={`mt-2 flex items-center gap-1.5 ${state === 'current' ? 'font-semibold' : 'text-muted-foreground'}`}>
+              {state === 'done' && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}{label}
+              {state === 'done' && <span className="sr-only">, done</span>}
             </span>
           </li>
         );
       })}
     </ol>
-  );
-}
-
-function Fact({ label, children, strong }: { label: string; children: React.ReactNode; strong?: boolean }) {
-  return (
-    <div className="min-w-0 px-4 py-3">
-      <dt className="text-[11px] font-semibold text-muted-foreground">{label}</dt>
-      <dd className={`mt-0.5 break-words text-sm ${strong ? 'font-semibold tabular-nums' : 'font-medium'}`}>{children}</dd>
-    </div>
   );
 }
 
@@ -175,10 +166,10 @@ function itemMeta(it: PublicQuoteItem): string[] {
 }
 
 function itemImage(it: PublicQuoteItem, onOpen: (it: PublicQuoteItem) => void) {
-  if (!it.image_url) return null;
+  if (!it.image_url) return <HubMaterialImage className="h-12 w-12 shrink-0 rounded-xs" iconClassName="h-5 w-5" />;
   return (
     <button type="button" onClick={() => onOpen(it)} className="shrink-0 cursor-zoom-in" aria-label={`View ${it.name}`}>
-      <img src={it.image_url} alt={it.name} loading="lazy" className="h-16 w-16 rounded-sm border border-hairline object-cover bg-surface-sunken" />
+      <img src={it.image_url} alt={it.name} loading="lazy" className="h-12 w-12 rounded-xs bg-tile object-cover" />
     </button>
   );
 }
@@ -433,7 +424,7 @@ export default function PublicQuotePage() {
   const partPaid = !!payable && payable.amount_due < payable.total - 0.005;
 
   const sellerContact = seller && (seller.email || seller.phone) && (
-    <p className="text-xs text-muted-foreground">
+    <p className="text-sm text-muted-foreground">
       Questions? Contact {seller.name}
       {seller.email && <> at <a className="text-primary hover:underline" href={`mailto:${seller.email}`}>{seller.email}</a></>}
       {seller.phone && <>{seller.email ? ' or ' : ' on '}{seller.phone}</>}.
@@ -442,11 +433,11 @@ export default function PublicQuotePage() {
 
   const downloadButtons = pdfUrl && (
     <div className="flex flex-wrap gap-2">
-      <Button size="sm" variant="outline" className="gap-2" onClick={handleDownload}>
+      <Button variant="outline" onClick={handleDownload}>
         <Download className="h-4 w-4" />
         Download PDF
       </Button>
-      <Button variant="ghost" size="sm" className="gap-2" onClick={() => window.open(pdfUrl, '_blank')}>
+      <Button variant="ghost" onClick={() => window.open(pdfUrl, '_blank')}>
         <ExternalLink className="h-4 w-4" />
         Open in new tab
       </Button>
@@ -455,13 +446,13 @@ export default function PublicQuotePage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b border-hairline bg-card">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+      <header>
+        <div className="mx-auto flex max-w-[1380px] flex-wrap items-center gap-x-6 gap-y-2 px-4 pt-5 sm:px-6">
           {seller?.logo_url
             ? <img src={seller.logo_url} alt={seller.name} className="h-9 max-w-[180px] object-contain" />
             : <span className="font-sans text-base font-semibold">{seller?.name ?? 'Quote'}</span>}
           {seller && (
-            <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
               {seller.logo_url && <span className="font-semibold text-foreground">{seller.name}</span>}
               {seller.website && <span className="inline-flex items-center gap-1"><Globe className="h-3 w-3" />{seller.website}</span>}
               {seller.phone && <span className="inline-flex items-center gap-1"><Phone className="h-3 w-3" />{seller.phone}</span>}
@@ -475,41 +466,44 @@ export default function PublicQuotePage() {
         </div>
       </header>
 
-      <main className={`mx-auto max-w-6xl space-y-4 px-4 py-6 ${canAccept ? 'pb-24 lg:pb-6' : ''}`}>
-        <Card className="overflow-hidden">
-          <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:gap-6 sm:p-5">
-            <div className="min-w-0 sm:flex-1">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <span className="font-semibold">Quote</span>
-                {quote.quote_number && <span className="font-mono tabular-nums">{quote.quote_number}</span>}
-                <Badge variant={tag.variant}>{tag.label}</Badge>
-              </div>
-              <h1 className="mt-1.5 break-words font-sans text-xl font-semibold sm:text-2xl">{quote.name || 'Quote'}</h1>
-              <CustomFieldFactList fields={quote.customer_fields} className="mt-2 text-xs" />
+      <main className={`mx-auto max-w-[1380px] space-y-7 px-4 py-7 sm:px-6 ${canAccept ? 'pb-24 lg:pb-6' : ''}`}>
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+          <div className="min-w-0 flex-[1_1_20rem]">
+            <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-muted-foreground">
+              <FileText className="h-[18px] w-[18px] text-primary" aria-hidden="true" />
+              <span>Quote{quote.quote_number ? ` ${quote.quote_number}` : ''}</span>
+              <Badge variant={tag.variant}>{tag.label}</Badge>
             </div>
-            {downloadButtons}
+            <h1 className="max-w-[22em] text-balance break-words text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">{quote.name || 'Quote'}</h1>
+            <CustomFieldFactList fields={quote.customer_fields} className="mt-3 text-sm" />
           </div>
-          <dl className="grid grid-cols-2 divide-x divide-y divide-hairline border-t border-hairline sm:grid-cols-4 sm:divide-y-0">
-            <Fact label="Prepared For">{quote.client_name || '—'}</Fact>
-            <Fact label="Date">{quote.created_at ? formatDate(quote.created_at) : '—'}</Fact>
-            <Fact label="Valid Until">{quote.expires_at ? formatDate(quote.expires_at) : '—'}</Fact>
-            <Fact label="Total" strong>{money(finalRow?.value ?? quote.grand_total, currency)}</Fact>
-          </dl>
-          <StepTrack done={stepsDone} steps={steps} />
-        </Card>
+          {downloadButtons}
+        </div>
+
+        <HubFigures
+          aria-label="Quote summary"
+          figures={[
+            { label: 'Total', value: money(finalRow?.value ?? quote.grand_total, currency) },
+            { label: 'Prepared For', value: quote.client_name || '—' },
+            { label: 'Date', value: quote.created_at ? formatDate(quote.created_at) : '—' },
+            { label: 'Valid Until', value: quote.expires_at ? formatDate(quote.expires_at) : '—', tone: expired ? 'bad' : 'default' },
+          ]}
+        />
+
+        <StepTrack done={stepsDone} steps={steps} />
 
         {accepted && (
           <div ref={paymentRef} className="scroll-mt-4 space-y-4">
             <Card>
               <CardContent className="flex flex-wrap items-center gap-3">
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-success" />
+                <HubIconTile icon={CheckCircle2} />
                 <div className="min-w-0 flex-1 text-sm">
                   <div className="font-semibold">
                     {progress?.stage === 'completed' ? 'Order completed — thank you'
                       : delivered ? 'Your order has been delivered'
                       : paidInFull ? 'Accepted and paid in full' : billingNow ? 'Quote accepted — one more step' : 'Quote accepted — thank you'}
                   </div>
-                  <div className="text-xs text-muted-foreground">
+                  <div className="text-sm text-muted-foreground">
                     {quote.signed_by && <>Signed by {quote.signed_by}</>}
                     {quote.signed_at && <> on {formatDate(quote.signed_at)}</>}
                     {payable && (
@@ -518,7 +512,7 @@ export default function PublicQuotePage() {
                   </div>
                 </div>
                 {issuedDoc && (
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                     <FileText className="h-4 w-4" />
                     <span>
                       {issuedDoc.kind === 'receipt' ? 'Receipt' : 'Invoice'} {issuedDoc.number}
@@ -543,7 +537,7 @@ export default function PublicQuotePage() {
             )}
 
             {!billingNow && payable && (
-              <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+              <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
                 <div className="min-w-0">
                   {pay ? (
                     <PublicPaymentPanel key={payable.pay_token} token={payable.pay_token} info={pay.info} initialProofs={pay.proofs} />
@@ -551,9 +545,9 @@ export default function PublicQuotePage() {
                     <Card>
                       <CardContent className="space-y-3 text-sm">
                         <p>The payment options could not be loaded here.</p>
-                        <p className="text-xs text-muted-foreground">{payError}</p>
+                        <p className="text-sm text-muted-foreground">{payError}</p>
                         <Button asChild size="sm" variant="outline">
-                          <a href={`/pay/${payable.pay_token}`}>Open the payment page</a>
+                          <a href={`/pay/${payable.pay_token}`}><ExternalLink className="h-4 w-4" />Open the payment page</a>
                         </Button>
                       </CardContent>
                     </Card>
@@ -569,7 +563,7 @@ export default function PublicQuotePage() {
                   <CardHeader>
                     <CardTitle>What Happens Next</CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-3 text-xs text-muted-foreground">
+                  <CardContent className="space-y-3 text-sm text-muted-foreground">
                     <p>
                       Choose how you would like to pay
                       {payable.deposit_amount != null && <> — a deposit of {money(payable.deposit_amount, payable.currency)} ({payable.deposit_pct}%) is enough to get started</>}.
@@ -593,8 +587,16 @@ export default function PublicQuotePage() {
           </div>
         )}
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="min-w-0 space-y-4">
+        <div className="grid gap-x-10 gap-y-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="min-w-0 space-y-5">
+            <QuoteSlab
+              currency={currency}
+              items={quote.items.map((it) => ({
+                id: it.id, custom_product_name: it.name, line_image_url: it.image_url,
+                unit_price: it.unit_price, discounted_price: it.discounted_price, quantity: it.quantity,
+              })) as unknown as QuoteItem[]}
+            />
+
             {/* Items: a table from sm up; stacked cards on a phone, where four columns crush the description. */}
             <Card className="overflow-hidden">
               <CardHeader>
@@ -631,12 +633,12 @@ export default function PublicQuotePage() {
                   </ul>
                   <div className="hidden sm:block table-scroll">
                     <table className="w-full text-sm">
-                      <thead className="bg-surface-sunken border-b border-hairline">
+                      <thead className="border-b border-hairline bg-table-head">
                         <tr>
-                          <th className="text-left text-[11px] font-semibold text-muted-foreground px-4 py-2">Item</th>
-                          <th className="text-right text-[11px] font-semibold text-muted-foreground px-4 py-2 w-28">Qty</th>
-                          <th className="text-right text-[11px] font-semibold text-muted-foreground px-4 py-2 w-28">Unit Price</th>
-                          <th className="text-right text-[11px] font-semibold text-muted-foreground px-4 py-2 w-32">Total</th>
+                          <th className="text-left px-4 py-3 text-sm font-semibold">Item</th>
+                          <th className="text-right px-4 py-3 text-sm font-semibold w-28">Qty</th>
+                          <th className="text-right px-4 py-3 text-sm font-semibold w-28">Unit Price</th>
+                          <th className="text-right px-4 py-3 text-sm font-semibold w-32">Total</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -761,11 +763,11 @@ export default function PublicQuotePage() {
                   <div className="space-y-1">
                     <Label htmlFor="signer-email" className="text-xs">Email (optional)</Label>
                     <Input id="signer-email" type="email" autoComplete="email" value={signerEmail} onChange={(e) => setSignerEmail(e.target.value)} />
-                    <p className="text-[11px] text-muted-foreground">We send your confirmation here.</p>
+                    <p className="text-sm text-muted-foreground">We send your confirmation here.</p>
                   </div>
                   {acceptError && <div className="text-xs text-destructive">{acceptError}</div>}
                   <Button className="w-full" disabled={accepting || !signerName.trim()} onClick={handleAccept}>
-                    {accepting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle2 className="h-4 w-4 mr-2" />}
+                    {accepting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
                     Accept {money(finalRow?.value ?? quote.grand_total, currency)}
                   </Button>
                   {sellerContact}
@@ -780,7 +782,7 @@ export default function PublicQuotePage() {
                     {expired ? <Clock className="h-4 w-4 text-warning" /> : <Ban className="h-4 w-4 text-muted-foreground" />}
                     {expired ? 'This quote has expired' : quote.status === 'draft' ? 'This quote is still being prepared' : 'This quote is closed'}
                   </div>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     {expired
                       ? 'Its prices are no longer guaranteed. Ask for an updated quote to go ahead.'
                       : quote.status === 'draft'
@@ -794,7 +796,7 @@ export default function PublicQuotePage() {
           </aside>
         </div>
 
-        <footer className="pt-2 text-center text-[11px] text-muted-foreground">
+        <footer className="pt-2 text-center text-sm text-muted-foreground">
           {seller ? `Prepared by ${seller.name}` : 'Shared from Material Kai'}
         </footer>
       </main>
@@ -802,11 +804,11 @@ export default function PublicQuotePage() {
       {canAccept && (
         <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t border-hairline bg-card px-4 py-3 lg:hidden">
           <div className="min-w-0">
-            <div className="text-[11px] font-semibold text-muted-foreground">Total</div>
+            <div className="text-sm font-semibold text-muted-foreground">Total</div>
             <div className="text-base font-semibold tabular-nums">{money(finalRow?.value ?? quote.grand_total, currency)}</div>
           </div>
           <Button onClick={() => signRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>
-            <PenLine className="h-4 w-4 mr-2" /> Sign &amp; Accept
+            <PenLine className="h-4 w-4" /> Sign &amp; Accept
           </Button>
         </div>
       )}

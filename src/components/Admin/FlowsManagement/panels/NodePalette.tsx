@@ -55,21 +55,21 @@ const iconMap: Record<string, React.ElementType> = {
 };
 
 const categoryColors: Record<string, string> = {
-  trigger: 'border-emerald-500/30 hover:border-emerald-500/60 bg-emerald-500/5',
-  condition: 'border-amber-500/30 hover:border-amber-500/60 bg-amber-500/5',
-  action: 'border-blue-500/30 hover:border-blue-500/60 bg-blue-500/5',
+  trigger: 'border-hairline hover:border-muted-foreground bg-surface-sunken',
+  condition: 'border-hairline hover:border-muted-foreground bg-surface-sunken',
+  action: 'border-hairline hover:border-muted-foreground bg-surface-sunken',
 };
 
 const categoryTextColors: Record<string, string> = {
-  trigger: 'text-emerald-600 dark:text-emerald-400',
-  condition: 'text-amber-600 dark:text-amber-400',
-  action: 'text-blue-600 dark:text-blue-400',
+  trigger: 'text-foreground',
+  condition: 'text-[hsl(var(--accent-text))]',
+  action: 'text-muted-foreground',
 };
 
 const categoryAccentDot: Record<string, string> = {
-  trigger: 'bg-emerald-500',
-  condition: 'bg-amber-500',
-  action: 'bg-blue-500',
+  trigger: 'bg-foreground',
+  condition: 'bg-primary',
+  action: 'bg-muted-foreground',
 };
 
 interface PaletteItemProps {
@@ -182,7 +182,7 @@ export function NodePalette({ tenantMode = false, onAddNode }: NodePaletteProps)
   return (
     <div className="w-[240px] border-r bg-muted/30 flex flex-col h-full">
       <div className="p-3 space-y-2 border-b">
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <p className="text-xs font-semibold text-muted-foreground">
           Click or drag to add
         </p>
         <div className="relative">

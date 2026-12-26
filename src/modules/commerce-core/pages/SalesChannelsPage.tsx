@@ -12,11 +12,10 @@ import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Switch } from '@/components/core/ui/switch';
 import { Skeleton } from '@/components/core/ui/skeleton';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/core/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import {
-  HubCellEmpty, HubCellLink, HubFilterSelect, HubResetFilters, HubSortButton, HubTabNav, HubToolbar, HUB_FILTER_ALL, useHubTable,
+  HubCellEmpty, HubCellLink, HubFilterSelect, HubResetFilters, HubSegmented, HubSortButton, HubTabNav, HubToolbar, HUB_FILTER_ALL, useHubTable,
   type HubTableField,
 } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
@@ -253,36 +252,37 @@ export default function SalesChannelsPage() {
   }
 
   return (
-    <div className="mobile-content space-y-4">
+    <div className="mobile-content">
       <PageHeader
         icon={Plug}
         title="Sales Channels"
         subtitle="Marketplaces and webshops that send orders into Finance."
         actions={<Button onClick={startAdd}><Plus className="mr-1.5 h-4 w-4" /> Connect a channel</Button>}
-      />
+      >
+        <HubTabNav
+          aria-label="Channel views"
+          activeId={view}
+          onSelect={setView}
+          items={[
+            { id: 'connections', label: 'Connections', icon: Plug, count: visible.length },
+            { id: 'feeds', label: 'Product Feeds', icon: Rss },
+            { id: 'orders', label: 'Orders & Sync', icon: RefreshCw },
+            { id: 'payouts', label: 'Payouts', icon: Banknote },
+            { id: 'comparison', label: 'Comparison', icon: BarChart3 },
+          ]}
+        />
+      </PageHeader>
 
-      <Tabs value={platformFilter ?? 'all'} onValueChange={(v) => {
-        const next = new URLSearchParams(searchParams);
-        if (v === 'all') next.delete('platform'); else next.set('platform', v);
-        setSearchParams(next, { replace: true });
-      }}>
-        <TabsList>
-          <TabsTrigger value="all">All</TabsTrigger>
-          {COMMERCE_PLATFORMS.map((p) => <TabsTrigger key={p} value={p}>{PLATFORM_LABEL[p]}</TabsTrigger>)}
-        </TabsList>
-
-        <TabsContent value={platformFilter ?? 'all'} className="mt-4 space-y-4">
-          <HubTabNav
-            aria-label="Channel views"
-            activeId={view}
-            onSelect={setView}
-            items={[
-              { id: 'connections', label: 'Connections', icon: Plug, count: visible.length },
-              { id: 'feeds', label: 'Product Feeds', icon: Rss },
-              { id: 'orders', label: 'Orders & Sync', icon: RefreshCw },
-              { id: 'payouts', label: 'Payouts', icon: Banknote },
-              { id: 'comparison', label: 'Comparison', icon: BarChart3 },
-            ]}
+      <div className="space-y-6 p-4 sm:p-6">
+          <HubSegmented
+            aria-label="Platform"
+            value={platformFilter ?? 'all'}
+            onChange={(v) => {
+              const next = new URLSearchParams(searchParams);
+              if (v === 'all') next.delete('platform'); else next.set('platform', v);
+              setSearchParams(next, { replace: true });
+            }}
+            options={[{ value: 'all', label: 'All' }, ...COMMERCE_PLATFORMS.map((p) => ({ value: p as string, label: PLATFORM_LABEL[p] }))]}
           />
           {view === 'comparison' && <ChannelOverviewCard workspaceId={ws} />}
 
@@ -340,16 +340,12 @@ export default function SalesChannelsPage() {
           )}
 
           {visible.length === 0 && !adding ? (
-            <Card>
-              <CardContent className="p-0">
-                <HubEmptyState
-                  icon={Plug}
-                  title={platformFilter ? `No ${PLATFORM_LABEL[platformFilter as CommercePlatform] ?? platformFilter} connection yet` : 'No sales channel connected yet'}
-                  description="Connect a marketplace or webshop and its orders land in Finance as ordinary sales orders, with cost and category already on them."
-                  action={<Button onClick={startAdd}><Plus className="mr-1.5 h-4 w-4" /> Connect a channel</Button>}
-                />
-              </CardContent>
-            </Card>
+            <HubEmptyState
+              icon={Plug}
+              title={platformFilter ? `No ${PLATFORM_LABEL[platformFilter as CommercePlatform] ?? platformFilter} connection yet` : 'No sales channel connected yet'}
+              description="Connect a marketplace or webshop and its orders land in Finance as ordinary sales orders, with cost and category already on them."
+              action={<Button onClick={startAdd}><Plus className="mr-1.5 h-4 w-4" /> Connect a channel</Button>}
+            />
           ) : visible.map((row, fieldIdx) => (
             <Card key={row.id}>
               <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
@@ -371,7 +367,7 @@ export default function SalesChannelsPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 {row.last_error && (
-                  <p className="flex items-start gap-2 text-sm text-amber-800 dark:text-amber-300">
+                  <p className="flex items-start gap-2 text-sm text-[hsl(var(--accent-text))]">
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{row.last_error}</span>
                   </p>
@@ -466,7 +462,7 @@ export default function SalesChannelsPage() {
             </CardHeader>
             <CardContent className="space-y-3">
               {storefrontOpen === false && (
-                <p className="flex items-start gap-2 rounded-sm border border-hairline bg-surface-sunken p-2 text-xs text-amber-800 dark:text-amber-300">
+                <p className="flex items-start gap-2 rounded-sm border border-hairline bg-surface-sunken p-2 text-xs text-[hsl(var(--accent-text))]">
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>
                     Every product link in every feed points at your storefront, and yours is closed — so a
@@ -477,7 +473,7 @@ export default function SalesChannelsPage() {
                 </p>
               )}
               {coverage && coverage.priced > 0 && coverage.published === 0 && (
-                <p className="flex items-start gap-2 rounded-sm border border-hairline bg-surface-sunken p-2 text-xs text-amber-800 dark:text-amber-300">
+                <p className="flex items-start gap-2 rounded-sm border border-hairline bg-surface-sunken p-2 text-xs text-[hsl(var(--accent-text))]">
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>
                     {coverage.priced} priced product{coverage.priced === 1 ? '' : 's'}, none published
@@ -547,7 +543,7 @@ export default function SalesChannelsPage() {
                   </div>
 
                   {(f.last_gap_count ?? 0) > 0 && (
-                    <p className="flex items-start gap-2 text-xs text-amber-800 dark:text-amber-300">
+                    <p className="flex items-start gap-2 text-xs text-[hsl(var(--accent-text))]">
                       <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>
                         {f.last_gap_count} of {f.last_item_count ?? 0} are missing from the listing —{' '}
@@ -646,8 +642,7 @@ export default function SalesChannelsPage() {
             </CardContent>
           </Card>
           </>)}
-        </TabsContent>
-      </Tabs>
+      </div>
     </div>
   );
 }

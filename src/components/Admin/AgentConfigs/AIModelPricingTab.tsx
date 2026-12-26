@@ -13,17 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { edgeError } from '@/utils/edgeError';
 import { statusTone } from '@/utils/statusTone';
 import { cn } from '@/lib/utils';
-import {
-  HubEmptyState,
-  HubFilterSelect,
-  HubResetFilters,
-  HubSortButton,
-  HubToolbar,
-  HUB_FILTER_ALL,
-  useHubTable,
-  type HubSort,
-  type HubTableField,
-} from '@/components/core/hub';
+import { HubEmptyState, HubFilterSelect, HubResetFilters, HubSortButton, HubToolbar, HUB_FILTER_ALL, useHubTable, type HubSort, type HubTableField, HubFigures } from '@/components/core/hub';
 
 interface ModelPricing {
   id: string;
@@ -540,73 +530,15 @@ export const AIModelPricingTab: React.FC = () => {
       )}
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-        <Card>
-          <CardContent className="pt-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-violet-100">
-                <Sparkles className="h-5 w-5 text-violet-600" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">LLM Models</p>
-                <p className="text-2xl font-bold">{visiblePricing.filter(p => p.category === 'llm').length}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-blue-100">
-                <Cpu className="h-5 w-5 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Embedding Models</p>
-                <p className="text-2xl font-bold">{visiblePricing.filter(p => p.category === 'embedding').length}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-amber-100">
-                <Image className="h-5 w-5 text-amber-600" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Vision Models</p>
-                <p className="text-2xl font-bold">{visiblePricing.filter(p => p.category === 'vision').length}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-slate-100">
-                <ExternalLink className="h-5 w-5 text-slate-600" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">External Services</p>
-                <p className="text-2xl font-bold">{visiblePricing.filter(p => p.category === 'external_service').length}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-emerald-100">
-                <DollarSign className="h-5 w-5 text-emerald-600" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Platform Markup</p>
-                <p className="text-2xl font-bold">50%</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <HubFigures
+        figures={[
+          { label: 'LLM Models', icon: Sparkles, value: visiblePricing.filter(p => p.category === 'llm').length },
+          { label: 'Embedding Models', icon: Cpu, value: visiblePricing.filter(p => p.category === 'embedding').length },
+          { label: 'Vision Models', icon: Image, value: visiblePricing.filter(p => p.category === 'vision').length },
+          { label: 'External Services', icon: ExternalLink, value: visiblePricing.filter(p => p.category === 'external_service').length },
+          { label: 'Platform Markup', icon: DollarSign, value: '50%' },
+        ]}
+      />
 
       <div className="overflow-hidden rounded-md border border-hairline">
         <HubToolbar
@@ -640,7 +572,7 @@ export const AIModelPricingTab: React.FC = () => {
           {categories.map(category => (
             <Button
               key={category}
-              variant={selectedCategory === category ? 'default' : 'outline'}
+              variant="outline" aria-pressed={selectedCategory === category} className={selectedCategory === category ? 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : undefined}
               size="sm"
               onClick={() => setSelectedCategory(category)}
             >
@@ -802,7 +734,7 @@ export const AIModelPricingTab: React.FC = () => {
                         className="flex items-center gap-1"
                       >
                         {model.auto_update_enabled ? (
-                          <ToggleRight className="h-5 w-5 text-emerald-500" />
+                          <ToggleRight className="h-5 w-5 text-foreground" />
                         ) : (
                           <ToggleLeft className="h-5 w-5 text-muted-foreground" />
                         )}
@@ -824,7 +756,7 @@ export const AIModelPricingTab: React.FC = () => {
                               disabled={saving}
                               className="h-7 w-7"
                             >
-                              <Check className="h-4 w-4 text-emerald-500" />
+                              <Check className="h-4 w-4 text-foreground" />
                             </Button>
                             <Button
                               variant="ghost"
@@ -870,7 +802,7 @@ export const AIModelPricingTab: React.FC = () => {
       ))}
 
       {/* Auto-Update Controls */}
-      <Card className="dashboard-card border-primary/20">
+      <Card className="border-primary/20">
         <CardContent className="pt-4">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-start gap-3">

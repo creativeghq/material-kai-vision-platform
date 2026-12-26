@@ -227,7 +227,7 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
                 <p className="text-muted-foreground">{diff.reason}</p>
                 {differenceIsReportable(diff) && <p className="text-muted-foreground">{ADJUSTMENT_DOCUMENT}</p>}
                 {(diff.unknown_assets ?? 0) > 0 && (
-                  <p className="text-amber-800 dark:text-amber-300">
+                  <p className="text-[hsl(var(--accent-text))]">
                     {diff.unknown_assets} asset(s) are left out of the totals. {diff.unknown_reason}
                   </p>
                 )}
@@ -255,7 +255,7 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
             )}
 
             {unconfirmed.length > 0 && (
-              <p className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/5 p-2 text-xs text-amber-800 dark:text-amber-300">
+              <p className="flex items-start gap-2 rounded-md border border-hairline bg-[hsl(var(--accent-soft))] p-2 text-xs text-[hsl(var(--accent-text))]">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 {unconfirmed.length} categor{unconfirmed.length === 1 ? 'y has' : 'ies have'} assets but no
                 confirmed rate. Check the percentage with your accountant, then press Confirm.
@@ -289,8 +289,8 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
                     >
                       <TableCell>
                         <span className="font-medium">{r.label_en}</span>
-                        <span className="block text-[11px] text-muted-foreground">{r.label_el}</span>
-                        {r.notes && <span className="block text-[11px] text-muted-foreground">{r.notes}</span>}
+                        <span className="block text-xs text-muted-foreground">{r.label_el}</span>
+                        {r.notes && <span className="block text-xs text-muted-foreground">{r.notes}</span>}
                       </TableCell>
                       <TableCell className="text-right tabular-nums text-muted-foreground">
                         {formatRate(r.statutory_rate_percent)}
@@ -298,7 +298,7 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
                       <TableCell className="text-right tabular-nums">
                         {formatRate(r.rate_percent)}
                         {rateDiffersFromStatutory(r) && (
-                          <span className="block text-[11px] text-amber-800 dark:text-amber-300">differs from the table</span>
+                          <span className="block text-xs text-[hsl(var(--accent-text))]">differs from the table</span>
                         )}
                       </TableCell>
                       <TableCell className="hidden sm:table-cell tabular-nums">{r.effective_from ?? '—'}</TableCell>
@@ -307,7 +307,7 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
                           {TAX_RATE_STATUS_LABEL[r.status]}
                         </Badge>
                         {r.source_note && (
-                          <span className="mt-0.5 block max-w-[16rem] truncate text-[11px] text-muted-foreground" title={r.source_note}>
+                          <span className="mt-0.5 block max-w-[16rem] truncate text-xs text-muted-foreground" title={r.source_note}>
                             {r.source_note}
                           </span>
                         )}

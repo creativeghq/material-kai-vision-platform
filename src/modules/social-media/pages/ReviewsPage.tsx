@@ -58,7 +58,7 @@ const Stars: React.FC<{ rating: number | null }> = ({ rating }) => {
         <Star
           key={n}
           className={`w-3.5 h-3.5 ${n <= rating
-            ? 'fill-amber-500 text-amber-500'
+            ? 'fill-[hsl(var(--accent-text))] text-[hsl(var(--accent-text))]'
             : 'text-muted-foreground/40'}`}
         />
       ))}
@@ -165,6 +165,11 @@ export const ReviewsPage: React.FC = () => {
         icon={Star}
         title="Reviews"
         subtitle="Reviews on your connected Google Business profile. Replies post straight to the platform."
+        figures={reviews.length > 0 ? [
+          { label: 'Total', value: reviews.length },
+          { label: 'Unanswered', value: unanswered, tone: unanswered > 0 ? 'attention' : 'default' },
+          { label: 'Average', value: average ?? '—', note: `Of ${rated.length} rated` },
+        ] : undefined}
         actions={
           <Button variant="outline" size="sm" onClick={sync} disabled={syncing}>
             {syncing ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-1.5" />}
@@ -173,30 +178,12 @@ export const ReviewsPage: React.FC = () => {
         }
       />
 
-      {reviews.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-          <div className="rounded-sm bg-surface-sunken border border-hairline p-3">
-            <div className="text-lg font-semibold tabular-nums">{reviews.length}</div>
-            <div className="text-[11px] text-muted-foreground mt-0.5">Total</div>
-          </div>
-          <div className="rounded-sm bg-surface-sunken border border-hairline p-3">
-            <div className={`text-lg font-semibold tabular-nums ${unanswered > 0 ? 'text-warning' : ''}`}>{unanswered}</div>
-            <div className="text-[11px] text-muted-foreground mt-0.5">Unanswered</div>
-          </div>
-          <div className="rounded-sm bg-surface-sunken border border-hairline p-3">
-            {/* Averaged over RATED rows only. Counting an unrated one as zero would drag the
-                number down for a review that simply arrived in a shape we did not map. */}
-            <div className="text-lg font-semibold tabular-nums">{average ?? '—'}</div>
-            <div className="text-[11px] text-muted-foreground mt-0.5">Average of {rated.length}</div>
-          </div>
-        </div>
-      )}
-
+      <div className="px-4 pb-6 sm:px-6">
       <Card className="dashboard-card">
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between gap-3">
             <CardTitle className="text-base">
-              {filter === 'unanswered' ? 'Waiting for a reply' : 'All reviews'}
+              {filter === 'unanswered' ? 'Waiting for a Reply' : 'All Reviews'}
             </CardTitle>
             <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
               <TabsList className="h-auto bg-transparent p-0 gap-4">
@@ -318,6 +305,7 @@ export const ReviewsPage: React.FC = () => {
           )}
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 };

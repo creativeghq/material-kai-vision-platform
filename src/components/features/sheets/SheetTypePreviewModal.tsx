@@ -195,7 +195,7 @@ export function SheetTypePreviewModal({ open, sheetType, onCancel, onContinue }:
               </span>
             )}
             {credits === 0 && (
-              <span className="ml-2 text-[11px] bg-emerald-500/10 text-emerald-300 px-2 py-0.5 rounded-full font-normal">
+              <span className="ml-2 text-[11px] bg-surface-sunken text-foreground px-2 py-0.5 rounded-full font-normal">
                 Free
               </span>
             )}
@@ -256,7 +256,7 @@ export function SheetTypePreviewModal({ open, sheetType, onCancel, onContinue }:
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">{title}</div>
+      <div className="text-xs text-muted-foreground mb-1">{title}</div>
       <div className="text-sm">{children}</div>
     </div>
   );

@@ -18,6 +18,7 @@ import { InboxAIPanel } from '../OperationsDashboard/InboxAIPanel';
 import { ACTIVE_EMAIL_PROVIDER } from '@/modules/email/emailProviders';
 import type { ExternalServiceUsageData, ResendEmailStats } from '../OperationsDashboard/types';
 import { HqTabbedPage } from './HqTabbedPage';
+import { HubFigures, HubEmptyState } from '@/components/core/hub';
 
 const PERIODS = [
   { value: '1h', label: '1h' },
@@ -281,39 +282,29 @@ const ServicesBillingPage: React.FC = () => {
               <p className="text-sm">Email stats could not be loaded — delivery figures are unknown. {resendEmailError}</p>
             </div>
           ) : resendEmailStats && resendEmailStats.total > 0 ? (
-            <div className="grid gap-4 md:grid-cols-4">
-              <div className="space-y-1">
-                <p className="text-xs text-muted-foreground font-medium flex items-center gap-1">
-                  <Send className="h-3 w-3" /> Total Sent
-                </p>
-                <p className="text-2xl font-bold">{formatNumber(resendEmailStats.total)}</p>
-                <p className="text-xs text-muted-foreground">emails in period</p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs text-muted-foreground font-medium">Delivery Rate</p>
-                <p className="text-2xl font-bold text-[hsl(var(--success))]">{resendEmailStats.deliveryRate != null ? `${resendEmailStats.deliveryRate.toFixed(1)}%` : '—'}</p>
-                <p className="text-xs text-muted-foreground">
-                  {formatNumber(resendEmailStats.delivered)} delivered · {formatNumber(resendEmailStats.pending)} awaiting · {formatNumber(resendEmailStats.failed)} failed
-                </p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs text-muted-foreground font-medium">Bounce Rate</p>
-                <p className={`text-2xl font-bold ${(resendEmailStats.bounceRate ?? 0) > 5 ? 'text-[hsl(var(--error))]' : 'text-foreground'}`}>
-                  {resendEmailStats.bounceRate != null ? `${resendEmailStats.bounceRate.toFixed(1)}%` : '—'}
-                </p>
-                <p className="text-xs text-muted-foreground">{formatNumber(resendEmailStats.bounced)} bounced</p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs text-muted-foreground font-medium">Open Rate</p>
-                <p className="text-2xl font-bold">{resendEmailStats.openRate != null ? `${resendEmailStats.openRate.toFixed(1)}%` : '—'}</p>
-                <p className="text-xs text-muted-foreground">{formatNumber(resendEmailStats.opened)} of {formatNumber(resendEmailStats.delivered)} delivered opened (only where open tracking reported back)</p>
-              </div>
-            </div>
+            <HubFigures
+              figures={[
+                { label: 'Total Sent', icon: Send, value: formatNumber(resendEmailStats.total), note: 'Emails in period' },
+                {
+                  label: 'Delivery Rate',
+                  value: resendEmailStats.deliveryRate != null ? `${resendEmailStats.deliveryRate.toFixed(1)}%` : '—',
+                  note: `${formatNumber(resendEmailStats.delivered)} delivered · ${formatNumber(resendEmailStats.pending)} awaiting · ${formatNumber(resendEmailStats.failed)} failed`,
+                },
+                {
+                  label: 'Bounce Rate',
+                  value: resendEmailStats.bounceRate != null ? `${resendEmailStats.bounceRate.toFixed(1)}%` : '—',
+                  note: `${formatNumber(resendEmailStats.bounced)} bounced`,
+                  tone: (resendEmailStats.bounceRate ?? 0) > 5 ? 'bad' : 'default',
+                },
+                {
+                  label: 'Open Rate',
+                  value: resendEmailStats.openRate != null ? `${resendEmailStats.openRate.toFixed(1)}%` : '—',
+                  note: `${formatNumber(resendEmailStats.opened)} of ${formatNumber(resendEmailStats.delivered)} delivered opened (only where open tracking reported back)`,
+                },
+              ]}
+            />
           ) : (
-            <div className="flex flex-col items-center justify-center h-24 text-muted-foreground">
-              <Mail className="h-8 w-8 mb-2 opacity-30" />
-              <p className="text-sm">No emails sent in this period</p>
-            </div>
+            <HubEmptyState title="No emails sent in this period" />
           )}
         </CardContent>
       </Card>
@@ -340,85 +331,37 @@ const ServicesBillingPage: React.FC = () => {
           </CardContent>
         </Card>
       ) : !extServiceData?.summary || extServiceData.summary.total_operations === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center h-40 text-muted-foreground">
-            <Activity className="h-10 w-10 mb-3 opacity-30" />
-            <p className="font-medium">No usage in this period</p>
-            <p className="text-sm mt-1">Activity will appear once B2B, messaging, or scraping tools are invoked.</p>
-          </CardContent>
-        </Card>
+        <HubEmptyState title="No usage in this period" description="It appears once a B2B, messaging or scraping tool runs." />
       ) : (
         <>
           {/* Summary Cards */}
-          <div className="grid gap-4 md:grid-cols-4">
-            <div className="dashboard-card">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg" style={{ backgroundColor: 'hsl(var(--primary) / 0.1)' }}>
-                  <DollarSign className="h-5 w-5" style={{ color: 'hsl(var(--primary))' }} />
-                </div>
-                <div>
-                  <div className="text-sm text-muted-foreground font-medium">Total Cost</div>
-                  <div className="text-2xl font-bold text-foreground">
-                    ${extServiceData.summary.total_cost_usd.toFixed(4)}
-                  </div>
-                  <div className="text-xs text-muted-foreground mt-1">Billed to platform</div>
-                </div>
-              </div>
-            </div>
-
-            <div className="dashboard-card">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg" style={{ backgroundColor: 'hsl(var(--primary) / 0.1)' }}>
-                  <Activity className="h-5 w-5" style={{ color: 'hsl(var(--primary))' }} />
-                </div>
-                <div>
-                  <div className="text-sm text-muted-foreground font-medium">Total Operations</div>
-                  <div className="text-2xl font-bold text-foreground">
-                    {formatNumber(extServiceData.summary.total_operations)}
-                  </div>
-                  <div className="text-xs text-muted-foreground mt-1">
-                    Across {extServiceData.by_service.length} services
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="dashboard-card">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg" style={{ backgroundColor: 'hsl(var(--primary) / 0.1)' }}>
-                  <TrendingUp className="h-5 w-5" style={{ color: 'hsl(var(--primary))' }} />
-                </div>
-                <div>
-                  <div className="text-sm text-muted-foreground font-medium">Most Used</div>
-                  <div className="text-2xl font-bold text-foreground">
-                    {extServiceData.by_service[0]
-                      ? (EXT_SERVICE_LABELS[extServiceData.by_service[0].service] || extServiceData.by_service[0].service)
-                      : 'N/A'}
-                  </div>
-                  <div className="text-xs text-muted-foreground mt-1">
-                    {extServiceData.by_service[0]?.operations || 0} ops
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="dashboard-card">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg" style={{ backgroundColor: 'hsl(var(--primary) / 0.1)' }}>
-                  <CreditCard className="h-5 w-5" style={{ color: 'hsl(var(--primary))' }} />
-                </div>
-                <div>
-                  <div className="text-sm text-muted-foreground font-medium">Avg Cost / Op</div>
-                  <div className="text-2xl font-bold text-foreground">
-                    ${extServiceData.summary.total_operations > 0
-                      ? (extServiceData.summary.total_cost_usd / extServiceData.summary.total_operations).toFixed(5)
-                      : '0.00000'}
-                  </div>
-                  <div className="text-xs text-muted-foreground mt-1">Across all services</div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <HubFigures
+            figures={[
+              { label: 'Total Cost', icon: DollarSign, value: `$${extServiceData.summary.total_cost_usd.toFixed(4)}`, note: 'Billed to platform' },
+              {
+                label: 'Total Operations',
+                icon: Activity,
+                value: formatNumber(extServiceData.summary.total_operations),
+                note: `Across ${extServiceData.by_service.length} services`,
+              },
+              {
+                label: 'Most Used',
+                icon: TrendingUp,
+                value: extServiceData.by_service[0]
+                  ? (EXT_SERVICE_LABELS[extServiceData.by_service[0].service] || extServiceData.by_service[0].service)
+                  : '—',
+                note: `${extServiceData.by_service[0]?.operations || 0} ops`,
+              },
+              {
+                label: 'Avg Cost / Op',
+                icon: CreditCard,
+                value: extServiceData.summary.total_operations > 0
+                  ? `$${(extServiceData.summary.total_cost_usd / extServiceData.summary.total_operations).toFixed(5)}`
+                  : '—',
+                note: 'Across all services',
+              },
+            ]}
+          />
 
           {/* Charts Row */}
           <div className="grid gap-6 md:grid-cols-2">

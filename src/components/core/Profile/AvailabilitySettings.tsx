@@ -227,7 +227,7 @@ export function AvailabilitySettings() {
                       onClick={() => setEditingDate(isEditing ? null : key)}
                       className={`
                         aspect-square flex items-center justify-center text-sm rounded-lg mx-0.5 relative transition-colors
-                        ${isEditing ? 'bg-primary text-primary-foreground font-medium' : ''}
+                        ${isEditing ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))] font-medium' : ''}
                         ${hasAvail && !isEditing ? 'bg-primary/15 text-primary font-medium' : ''}
                         ${isToday && !isEditing && !hasAvail ? 'ring-1 ring-primary text-primary' : ''}
                         ${!past && !isEditing ? 'hover:bg-accent cursor-pointer' : ''}

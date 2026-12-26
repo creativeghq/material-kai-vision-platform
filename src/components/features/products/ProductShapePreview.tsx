@@ -19,7 +19,7 @@ export const ProductShapePreview: React.FC<ProductShapePreviewProps> = ({ shapes
   const drawnDepth = shape.d ?? Math.max(shape.w, shape.h) * 0.06;
   const box = useMemo(() => isoBox(shape.w, shape.h, drawnDepth, W, H, PAD), [shape.w, shape.h, drawnDepth]);
 
-  const label = 'fill-muted-foreground text-[10px] tabular-nums';
+  const label = 'fill-muted-foreground text-xs tabular-nums';
   return (
     <figure className="m-0">
       <svg
@@ -37,7 +37,7 @@ export const ProductShapePreview: React.FC<ProductShapePreviewProps> = ({ shapes
           <text x={box.depthAt.x + 8} y={box.depthAt.y + 14} textAnchor="middle" className={label}>{shape.d} mm</text>
         )}
       </svg>
-      <figcaption className="mt-2 space-y-1.5 text-[11px] text-muted-foreground">
+      <figcaption className="mt-2 space-y-1.5 text-xs text-muted-foreground">
         {shapes.length > 1 && (
           <select
             value={index}

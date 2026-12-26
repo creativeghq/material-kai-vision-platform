@@ -92,17 +92,17 @@ export const ExpenseKindsTab: React.FC<{ workspaceId: string }> = ({ workspaceId
         {!error && totals && segments.length > 0 && (
           <CardContent className="grid gap-4 pt-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Received</p>
+              <p className="text-xs text-muted-foreground">Received</p>
               <p className="mt-1.5 text-[1.75rem] font-medium leading-none tracking-tight tabular-nums">{formatMoney(totals.net, 'EUR')}</p>
               <p className="text-xs text-muted-foreground">{totals.docs.toLocaleString()} documents</p>
             </div>
             <div>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">In the P&amp;L</p>
+              <p className="text-xs text-muted-foreground">In the P&amp;L</p>
               <p className="mt-1.5 text-[1.75rem] font-medium leading-none tracking-tight tabular-nums">{formatMoney(totals.inPnlNet, 'EUR')}</p>
               <p className="text-xs text-muted-foreground">booked, plus your own entries</p>
             </div>
             <div>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Waiting on you</p>
+              <p className="text-xs text-muted-foreground">Waiting on You</p>
               <p className={`mt-1.5 text-[1.75rem] font-medium leading-none tracking-tight tabular-nums ${totals.waitingNet > 0 ? 'text-primary' : ''}`}>
                 {formatMoney(totals.waitingNet, 'EUR')}
               </p>
@@ -112,7 +112,7 @@ export const ExpenseKindsTab: React.FC<{ workspaceId: string }> = ({ workspaceId
               </p>
             </div>
             <div>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Not an expense</p>
+              <p className="text-xs text-muted-foreground">Not an Expense</p>
               <p className="mt-1.5 text-[1.75rem] font-medium leading-none tracking-tight tabular-nums">{formatMoney(totals.notExpenseNet, 'EUR')}</p>
               <p className="text-xs text-muted-foreground">credit notes, delivery notes, receipts</p>
             </div>

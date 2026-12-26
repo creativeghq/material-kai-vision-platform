@@ -26,6 +26,7 @@ import { edgeErrorMessage } from '@/utils/edgeError';
 import XMLFieldMappingModal from './XMLFieldMappingModal';
 import { logger } from '@/services/logger.service';
 import { bytesToBase64, type AttributeTarget, type DetectedField } from './xmlFeedEncoding';
+import { HubFigures } from '@/components/core/hub';
 
 interface MaterialCategory {
   id: string;
@@ -196,7 +197,7 @@ const XMLImportTab: React.FC = () => {
           Mirrors the PDF upload flow. Every product the orchestrator emits
           inherits this value, and the Fill-the-Gaps panel skips the
           material_category gap because it's already known. */}
-      <div className="dashboard-card rounded-xl p-5 space-y-2">
+      <div className="dashboard-card space-y-2">
         <Label htmlFor="xml-import-category" className="text-sm font-medium">
           Material Category
         </Label>
@@ -263,7 +264,7 @@ const XMLImportTab: React.FC = () => {
                 htmlFor="xml-file-input"
                 className="cursor-pointer flex flex-col items-center gap-4"
               >
-                <div className="p-4 bg-primary/10 rounded-full">
+                <div className="rounded-md bg-[hsl(var(--accent-soft))] p-4">
                   <FileText className="h-12 w-12 text-primary" />
                 </div>
                 <div>
@@ -312,7 +313,7 @@ const XMLImportTab: React.FC = () => {
         <TabsContent value="url" className="mt-4">
           <div className="border-2 border-dashed border-border rounded-xl p-8 bg-card/50">
             <div className="flex flex-col items-center gap-4">
-              <div className="p-4 bg-primary/10 rounded-full">
+              <div className="rounded-md bg-[hsl(var(--accent-soft))] p-4">
                 <Link className="h-12 w-12 text-primary" />
               </div>
               <div className="w-full max-w-xl space-y-4">
@@ -381,18 +382,12 @@ const XMLImportTab: React.FC = () => {
             </AlertDescription>
           </Alert>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="dashboard-card rounded-lg p-4">
-              <p className="text-sm text-muted-foreground mb-1">Total Fields</p>
-              <p className="text-2xl font-bold text-foreground">{detectedFields.length}</p>
-            </div>
-            <div className="dashboard-card rounded-lg p-4">
-              <p className="text-sm text-muted-foreground mb-1">High Confidence</p>
-              <p className="text-2xl font-bold text-success">
-                {detectedFields.filter((f) => f.confidence >= 0.9).length}
-              </p>
-            </div>
-          </div>
+          <HubFigures
+            figures={[
+              { label: 'Total Fields', value: detectedFields.length },
+              { label: 'High Confidence', value: detectedFields.filter((f) => f.confidence >= 0.9).length },
+            ]}
+          />
         </div>
       )}
 

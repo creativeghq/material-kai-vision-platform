@@ -169,7 +169,7 @@ export const ImageEmbeddingsInspector: React.FC<ImageEmbeddingsInspectorProps> =
               <Badge variant="destructive" className="text-xs">Missing</Badge>
             )}
             {va.parse_error && (
-              <Badge variant="outline" className="text-xs text-amber-700 border-amber-500">
+              <Badge variant="outline" className="text-xs text-[hsl(var(--accent-text))] border-hairline">
                 Parse Error
               </Badge>
             )}
@@ -177,7 +177,7 @@ export const ImageEmbeddingsInspector: React.FC<ImageEmbeddingsInspectorProps> =
         </CardHeader>
         <CardContent className="space-y-2 text-xs">
           {va.parse_error && (
-            <div className="p-2 rounded bg-amber-50 text-amber-900 border border-amber-200">
+            <div className="p-2 rounded bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))] border border-hairline">
               {va.parse_error}
             </div>
           )}
@@ -243,7 +243,7 @@ export const ImageEmbeddingsInspector: React.FC<ImageEmbeddingsInspectorProps> =
           <CardTitle>
             Aspect embeddings
             {status.stale_aspects.length > 0 && (
-              <Badge variant="outline" className="ml-2 text-amber-700 border-amber-500 text-xs">
+              <Badge variant="outline" className="ml-2 text-[hsl(var(--accent-text))] border-hairline text-xs">
                 {status.stale_aspects.length} stale
               </Badge>
             )}
@@ -291,7 +291,7 @@ const NonAspectRow: React.FC<{ name: string; state: NonAspectState }> = ({ name,
   <div className="flex items-center justify-between border-b last:border-0 pb-2 last:pb-0">
     <div className="flex items-center gap-2">
       {state.present ? (
-        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+        <CheckCircle2 className="h-4 w-4 text-foreground" />
       ) : (
         <XCircle className="h-4 w-4 text-muted-foreground" />
       )}
@@ -316,8 +316,8 @@ const AspectRow: React.FC<{
   const statusIcon = !state.present
     ? <XCircle className="h-4 w-4 text-muted-foreground" aria-label="missing" />
     : state.stale
-      ? <AlertTriangle className="h-4 w-4 text-amber-600" aria-label="stale" />
-      : <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-label="ok" />;
+      ? <AlertTriangle className="h-4 w-4 text-[hsl(var(--accent-text))]" aria-label="stale" />
+      : <CheckCircle2 className="h-4 w-4 text-foreground" aria-label="ok" />;
 
   return (
     <div className="space-y-2 border-b last:border-0 pb-3 last:pb-0">
@@ -329,7 +329,7 @@ const AspectRow: React.FC<{
             <Badge variant="default" className="text-xs">v2</Badge>
           )}
           {state.present && !state.is_v2 && (
-            <Badge variant="outline" className="text-xs text-amber-700 border-amber-500">
+            <Badge variant="outline" className="text-xs text-[hsl(var(--accent-text))] border-hairline">
               legacy
             </Badge>
           )}
@@ -365,7 +365,7 @@ const AspectRow: React.FC<{
         </div>
         <div>
           <span className="block">Storage</span>
-          <span className="text-foreground font-medium font-mono text-[10px] break-all">
+          <span className="text-foreground font-medium font-mono text-xs break-all">
             {state.storage}
           </span>
         </div>
@@ -381,7 +381,7 @@ const AspectRow: React.FC<{
           className={`text-xs px-2 py-1 rounded font-mono break-words ${
             state.source_text
               ? 'bg-muted text-foreground'
-              : 'bg-amber-50 text-amber-900 border border-amber-200'
+              : 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))] border border-hairline'
           }`}
         >
           {state.source_text ?? '<empty — aspect skipped>'}

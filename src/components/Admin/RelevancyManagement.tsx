@@ -6,7 +6,7 @@
  */
 
 import React, { useState, useEffect, useMemo } from 'react';
-import {
+import { FilterX,
   Trash2,
   Link2,
   Image as ImageIcon,
@@ -46,6 +46,7 @@ import { useToast } from '@/hooks/use-toast';
 import { applyFiltersToQuery } from '@/components/core/filters';
 import { supabase } from '@/integrations/supabase/client';
 import { formatDate } from '@/utils/datetime';
+import { HubEmptyState, HubFigures } from '@/components/core/hub';
 
 type RelevancyTab = 'chunk-product' | 'product-image' | 'chunk-image';
 
@@ -364,25 +365,25 @@ export const RelevancyManagement: React.FC = () => {
 
   const getRelevanceBadge = (score: number) => {
     if (score >= 0.8) {
-      return <span className="text-xs text-emerald-600 dark:text-emerald-400">High ({(score * 100).toFixed(0)}%)</span>;
+      return <span className="text-xs text-foreground">High ({(score * 100).toFixed(0)}%)</span>;
     } else if (score >= 0.6) {
-      return <span className="text-xs text-amber-600 dark:text-amber-400">Medium ({(score * 100).toFixed(0)}%)</span>;
+      return <span className="text-xs text-[hsl(var(--accent-text))]">Medium ({(score * 100).toFixed(0)}%)</span>;
     } else {
-      return <span className="text-xs text-red-500 dark:text-red-400">Low ({(score * 100).toFixed(0)}%)</span>;
+      return <span className="text-xs text-[hsl(var(--text-failed))]">Low ({(score * 100).toFixed(0)}%)</span>;
     }
   };
 
   const getRelTypeBadge = (type: string | null | undefined) => {
     if (!type) return <span className="text-xs text-muted-foreground">Unknown</span>;
     const tones: Record<string, string> = {
-      source: 'text-blue-500 dark:text-blue-400',
-      depicts: 'text-purple-600 dark:text-purple-400',
-      illustrates: 'text-indigo-600 dark:text-indigo-400',
+      source: 'text-muted-foreground',
+      depicts: 'text-muted-foreground',
+      illustrates: 'text-muted-foreground',
       related: 'text-muted-foreground',
-      component: 'text-orange-600 dark:text-orange-400',
-      alternative: 'text-pink-600 dark:text-pink-400',
-      variant: 'text-teal-600 dark:text-teal-400',
-      example: 'text-cyan-600 dark:text-cyan-400',
+      component: 'text-[hsl(var(--accent-text))]',
+      alternative: 'text-muted-foreground',
+      variant: 'text-muted-foreground',
+      example: 'text-muted-foreground',
     };
 
     return (
@@ -433,52 +434,13 @@ export const RelevancyManagement: React.FC = () => {
   return (
     <div className="space-y-6">
         {/* Statistics Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="font-medium text-gray-600 flex items-center gap-2">
-                <Link2 className="h-4 w-4" />
-                Chunk → Product
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-blue-600">{stats.chunkProduct.total}</div>
-              <p className="text-xs text-gray-500 mt-1">
-                Avg Score: {(stats.chunkProduct.avgScore * 100).toFixed(1)}%
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="font-medium text-gray-600 flex items-center gap-2">
-                <ImageIcon className="h-4 w-4" />
-                Product → Image
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-purple-600">{stats.productImage.total}</div>
-              <p className="text-xs text-gray-500 mt-1">
-                Avg Score: {(stats.productImage.avgScore * 100).toFixed(1)}%
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="font-medium text-gray-600 flex items-center gap-2">
-                <FileText className="h-4 w-4" />
-                Chunk → Image
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-green-600">{stats.chunkImage.total}</div>
-              <p className="text-xs text-gray-500 mt-1">
-                Avg Score: {(stats.chunkImage.avgScore * 100).toFixed(1)}%
-              </p>
-            </CardContent>
-          </Card>
-        </div>
+        <HubFigures
+          figures={[
+            { label: 'Chunk → Product', icon: Link2, value: stats.chunkProduct.total, note: `Avg score ${(stats.chunkProduct.avgScore * 100).toFixed(1)}%` },
+            { label: 'Product → Image', icon: ImageIcon, value: stats.productImage.total, note: `Avg score ${(stats.productImage.avgScore * 100).toFixed(1)}%` },
+            { label: 'Chunk → Image', icon: FileText, value: stats.chunkImage.total, note: `Avg score ${(stats.chunkImage.avgScore * 100).toFixed(1)}%` },
+          ]}
+        />
 
         {/* Relationship Tabs */}
         <Card>
@@ -514,9 +476,11 @@ export const RelevancyManagement: React.FC = () => {
               {/* Chunk → Product Tab */}
               <TabsContent value="chunk-product" className="space-y-4">
                 {loading ? (
-                  <div className="text-center py-8 text-gray-500">Loading relationships...</div>
+                  <div className="text-center py-8 text-muted-foreground">Loading relationships...</div>
                 ) : currentData.length === 0 ? (
-                  <div className="text-center py-8 text-gray-500">No relationships found</div>
+                  Object.keys(filterValues).length > 0
+                    ? <HubEmptyState variant="filtered" title="No relationships match" action={<Button variant="outline" size="sm" onClick={() => setFilterValues({})}><FilterX className="mr-1.5 h-4 w-4" />Clear filters</Button>} />
+                    : <HubEmptyState title="No relationships yet" description="They appear once a catalogue has been processed." />
                 ) : (
                   <Table>
                     <TableHeader>
@@ -543,7 +507,7 @@ export const RelevancyManagement: React.FC = () => {
                                 <BarChart3 className="h-4 w-4" />
                               </Button>
                               <Button variant="ghost" size="sm" onClick={() => handleDelete(rel.id, 'chunk_product_relationships')}>
-                                <Trash2 className="h-4 w-4 text-red-600" />
+                                <Trash2 className="h-4 w-4 text-[hsl(var(--text-failed))]" />
                               </Button>
                             </div>
                           </TableCell>
@@ -557,9 +521,11 @@ export const RelevancyManagement: React.FC = () => {
               {/* Product → Image Tab */}
               <TabsContent value="product-image" className="space-y-4">
                 {loading ? (
-                  <div className="text-center py-8 text-gray-500">Loading relationships...</div>
+                  <div className="text-center py-8 text-muted-foreground">Loading relationships...</div>
                 ) : currentData.length === 0 ? (
-                  <div className="text-center py-8 text-gray-500">No relationships found</div>
+                  Object.keys(filterValues).length > 0
+                    ? <HubEmptyState variant="filtered" title="No relationships match" action={<Button variant="outline" size="sm" onClick={() => setFilterValues({})}><FilterX className="mr-1.5 h-4 w-4" />Clear filters</Button>} />
+                    : <HubEmptyState title="No relationships yet" description="They appear once a catalogue has been processed." />
                 ) : (
                   <Table>
                     <TableHeader>
@@ -608,7 +574,7 @@ export const RelevancyManagement: React.FC = () => {
                                 <BarChart3 className="h-4 w-4" />
                               </Button>
                               <Button variant="ghost" size="sm" onClick={() => handleDelete(rel.id, 'image_product_associations')}>
-                                <Trash2 className="h-4 w-4 text-red-600" />
+                                <Trash2 className="h-4 w-4 text-[hsl(var(--text-failed))]" />
                               </Button>
                             </div>
                           </TableCell>
@@ -622,9 +588,11 @@ export const RelevancyManagement: React.FC = () => {
               {/* Chunk → Image Tab */}
               <TabsContent value="chunk-image" className="space-y-4">
                 {loading ? (
-                  <div className="text-center py-8 text-gray-500">Loading relationships...</div>
+                  <div className="text-center py-8 text-muted-foreground">Loading relationships...</div>
                 ) : currentData.length === 0 ? (
-                  <div className="text-center py-8 text-gray-500">No relationships found</div>
+                  Object.keys(filterValues).length > 0
+                    ? <HubEmptyState variant="filtered" title="No relationships match" action={<Button variant="outline" size="sm" onClick={() => setFilterValues({})}><FilterX className="mr-1.5 h-4 w-4" />Clear filters</Button>} />
+                    : <HubEmptyState title="No relationships yet" description="They appear once a catalogue has been processed." />
                 ) : (
                   <Table>
                     <TableHeader>
@@ -657,7 +625,7 @@ export const RelevancyManagement: React.FC = () => {
                                 <BarChart3 className="h-4 w-4" />
                               </Button>
                               <Button variant="ghost" size="sm" onClick={() => handleDelete(rel.id, 'chunk_image_relationships')}>
-                                <Trash2 className="h-4 w-4 text-red-600" />
+                                <Trash2 className="h-4 w-4 text-[hsl(var(--text-failed))]" />
                               </Button>
                             </div>
                           </TableCell>
@@ -712,7 +680,7 @@ export const RelevancyManagement: React.FC = () => {
                 )}
                 <div>
                   <span className="text-sm font-semibold leading-none text-foreground">Created</span>
-                  <div className="mt-2 text-sm text-gray-600">
+                  <div className="mt-2 text-sm text-muted-foreground">
                     {formatDate(selectedRel.created_at)}
                   </div>
                 </div>
@@ -722,7 +690,7 @@ export const RelevancyManagement: React.FC = () => {
               {activeTab === 'product-image' && (
                 <div className="space-y-2">
                   <span className="text-sm font-semibold leading-none text-foreground">Score Components</span>
-                  <div className="bg-gray-50 p-4 rounded-lg space-y-3 text-sm">
+                  <div className="bg-surface-sunken p-4 rounded-lg space-y-3 text-sm">
                     <div>
                       <div className="flex justify-between mb-1">
                         <span>Spatial Score</span>
@@ -752,7 +720,7 @@ export const RelevancyManagement: React.FC = () => {
                   {selectedRel.reasoning && (
                     <div>
                       <span className="text-sm font-semibold leading-none text-foreground">Reasoning</span>
-                      <p className="text-sm text-gray-600 mt-1 bg-gray-50 p-3 rounded leading-relaxed">
+                      <p className="text-sm text-muted-foreground mt-1 bg-surface-sunken p-3 rounded leading-relaxed">
                         {selectedRel.reasoning}
                       </p>
                     </div>
@@ -764,7 +732,7 @@ export const RelevancyManagement: React.FC = () => {
               {activeTab !== 'product-image' && (
                 <div className="space-y-2">
                   <span className="text-sm font-semibold leading-none text-foreground">Score Components</span>
-                  <p className="text-sm text-gray-500 bg-gray-50 p-3 rounded">
+                  <p className="text-sm text-muted-foreground bg-surface-sunken p-3 rounded">
                     Per-component scores are not stored for this relationship type.
                     Only the overall relevance score is available.
                   </p>

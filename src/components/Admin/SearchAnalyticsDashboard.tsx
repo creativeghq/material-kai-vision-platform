@@ -21,6 +21,7 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { formatNumber } from '@/utils/decimal';
 import { formatDate, todayLocalISO } from '@/utils/datetime';
+import { HubFigures } from '@/components/core/hub';
 
 export const SEARCH_TIME_RANGES = [
   { value: '7d', label: '7d' },
@@ -326,62 +327,21 @@ export const SearchAnalyticsDashboard = ({ tab, timeRange }: { tab: SearchAnalyt
       <TabsContent value="overview" className="space-y-6">
       {/* Stats Overview - Compact Design */}
       {stats && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <div className="dashboard-card">
-            <div className="flex items-center gap-2 mb-2">
-              <Search className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-              <p className="text-xs text-muted-foreground">Total Searches</p>
-            </div>
-            <div className="text-2xl font-bold">{formatNumber(stats.totalSearches)}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {stats.avgSearchesPerUser == null
-                ? 'per-user rate needs identified searchers'
-                : `${stats.avgSearchesPerUser.toFixed(1)} per user`}
-            </p>
-          </div>
-
-          <div className="dashboard-card">
-            <div className="flex items-center gap-2 mb-2">
-              <Users className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-              <p className="text-xs text-muted-foreground">Unique Users</p>
-            </div>
-            {stats.totalSearches > 0 && stats.uniqueUsers === 0 ? (
-              <>
-                <div className="text-2xl font-bold text-muted-foreground">—</div>
-                <p className="text-xs text-muted-foreground mt-1">Searcher identity is not recorded</p>
-              </>
-            ) : (
-              <>
-                <div className="text-2xl font-bold">{formatNumber(stats.uniqueUsers)}</div>
-                <p className="text-xs text-muted-foreground mt-1">Active searchers</p>
-              </>
-            )}
-          </div>
-
-          <div className="dashboard-card">
-            <div className="flex items-center gap-2 mb-2">
-              <TrendingUp className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-              <p className="text-xs text-muted-foreground">Save Rate</p>
-            </div>
-            <div className="text-2xl font-bold"><Rate value={stats.savedSearchRate} /></div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {stats.savedSearchRate == null ? 'Not tracked yet' : 'Searches saved'}
-            </p>
-          </div>
-
-          <div className="dashboard-card">
-            <div className="flex items-center gap-2 mb-2">
-              <Package className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-              <p className="text-xs text-muted-foreground">Moodboard Rate</p>
-            </div>
-            <div className="text-2xl font-bold">
-              <Rate value={stats.moodboardConversionRate} />
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {stats.moodboardConversionRate == null ? 'Not tracked yet' : 'Added to moodboards'}
-            </p>
-          </div>
-        </div>
+        <HubFigures
+          figures={[
+            {
+              label: 'Total Searches',
+              icon: Search,
+              value: formatNumber(stats.totalSearches),
+              note: stats.avgSearchesPerUser == null ? 'Per-user rate needs identified searchers' : `${stats.avgSearchesPerUser.toFixed(1)} per user`,
+            },
+            stats.totalSearches > 0 && stats.uniqueUsers === 0
+              ? { label: 'Unique Users', icon: Users, value: '—', tone: 'muted', note: 'Searcher identity is not recorded' }
+              : { label: 'Unique Users', icon: Users, value: formatNumber(stats.uniqueUsers), note: 'Active searchers' },
+            { label: 'Save Rate', icon: TrendingUp, value: <Rate value={stats.savedSearchRate} />, note: stats.savedSearchRate == null ? 'Not tracked yet' : 'Searches saved' },
+            { label: 'Moodboard Rate', icon: Package, value: <Rate value={stats.moodboardConversionRate} />, note: stats.moodboardConversionRate == null ? 'Not tracked yet' : 'Added to moodboards' },
+          ]}
+        />
       )}
 
       {/* Popular Searches */}
@@ -443,55 +403,19 @@ export const SearchAnalyticsDashboard = ({ tab, timeRange }: { tab: SearchAnalyt
         {/* Stage Timing Breakdown */}
         {perfStats && (
           <>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <div className="dashboard-card">
-                <div className="flex items-center gap-2 mb-2">
-                  <Clock className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-                  <p className="text-xs text-muted-foreground">Avg Total</p>
-                </div>
-                <div className="text-2xl font-bold">{perfStats.avg_total_ms}ms</div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  p50 {perfStats.p50_total_ms?.toFixed(0)}ms / p95 {perfStats.p95_total_ms?.toFixed(0)}ms
-                </p>
-              </div>
-
-              <div className="dashboard-card">
-                <div className="flex items-center gap-2 mb-2">
-                  <Database className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-                  <p className="text-xs text-muted-foreground">Cache Hit Rate</p>
-                </div>
-                <div className="text-2xl font-bold">{perfStats.cache_hit_rate?.toFixed(1) || 0}%</div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {formatNumber(perfStats.cache_hits)} of {formatNumber(perfStats.total_searches)}
-                </p>
-              </div>
-
-              <div className="dashboard-card">
-                <div className="flex items-center gap-2 mb-2">
-                  <AlertCircle className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-                  <p className="text-xs text-muted-foreground">Zero-Result Rate</p>
-                </div>
-                <div className="text-2xl font-bold">{perfStats.zero_result_rate?.toFixed(1) || 0}%</div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {formatNumber(perfStats.zero_result_count)} empty
-                </p>
-              </div>
-
-              <div className="dashboard-card">
-                <div className="flex items-center gap-2 mb-2">
-                  <Search className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-                  <p className="text-xs text-muted-foreground">Product-Name Searches</p>
-                </div>
-                <div className="text-2xl font-bold">
-                  {formatNumber(perfStats.product_name_searches ?? 0)}
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {perfStats.total_searches > 0
-                    ? ((perfStats.product_name_searches / perfStats.total_searches) * 100).toFixed(1)
-                    : 0}% of total
-                </p>
-              </div>
-            </div>
+            <HubFigures
+              figures={[
+                { label: 'Avg Total', icon: Clock, value: `${perfStats.avg_total_ms}ms`, note: `p50 ${perfStats.p50_total_ms?.toFixed(0)}ms / p95 ${perfStats.p95_total_ms?.toFixed(0)}ms` },
+                { label: 'Cache Hit Rate', icon: Database, value: `${perfStats.cache_hit_rate?.toFixed(1) || 0}%`, note: `${formatNumber(perfStats.cache_hits)} of ${formatNumber(perfStats.total_searches)}` },
+                { label: 'Zero-Result Rate', icon: AlertCircle, value: `${perfStats.zero_result_rate?.toFixed(1) || 0}%`, note: `${formatNumber(perfStats.zero_result_count)} empty` },
+                {
+                  label: 'Product-Name Searches',
+                  icon: Search,
+                  value: formatNumber(perfStats.product_name_searches ?? 0),
+                  note: `${perfStats.total_searches > 0 ? ((perfStats.product_name_searches / perfStats.total_searches) * 100).toFixed(1) : 0}% of total`,
+                },
+              ]}
+            />
 
             {/* Per-Stage Average Timings */}
             <Card>
@@ -507,12 +431,12 @@ export const SearchAnalyticsDashboard = ({ tab, timeRange }: { tab: SearchAnalyt
               <CardContent>
                 {(() => {
                   const stages = [
-                    { name: 'Query Understanding (LLM)', value: perfStats.avg_query_understanding_ms || 0, color: 'bg-purple-500' },
-                    { name: 'Embedding Generation', value: perfStats.avg_embedding_generation_ms || 0, color: 'bg-blue-500' },
-                    { name: 'Vector + Fulltext Search', value: perfStats.avg_vector_search_ms || 0, color: 'bg-green-500' },
-                    { name: 'Fulltext Search', value: perfStats.avg_fulltext_search_ms || 0, color: 'bg-emerald-500' },
-                    { name: 'Scoring', value: perfStats.avg_scoring_ms || 0, color: 'bg-amber-500' },
-                    { name: 'Enhancement (related products/images)', value: perfStats.avg_enhancement_ms || 0, color: 'bg-orange-500' },
+                    { name: 'Query Understanding (LLM)', value: perfStats.avg_query_understanding_ms || 0, color: 'bg-primary' },
+                    { name: 'Embedding Generation', value: perfStats.avg_embedding_generation_ms || 0, color: 'bg-primary' },
+                    { name: 'Vector + Fulltext Search', value: perfStats.avg_vector_search_ms || 0, color: 'bg-primary' },
+                    { name: 'Fulltext Search', value: perfStats.avg_fulltext_search_ms || 0, color: 'bg-primary' },
+                    { name: 'Scoring', value: perfStats.avg_scoring_ms || 0, color: 'bg-primary' },
+                    { name: 'Enhancement (related products/images)', value: perfStats.avg_enhancement_ms || 0, color: 'bg-primary' },
                   ].filter((s) => s.value > 0);
                   const max = Math.max(...stages.map((s) => s.value), 1);
 
@@ -631,58 +555,19 @@ export const SearchAnalyticsDashboard = ({ tab, timeRange }: { tab: SearchAnalyt
       {/* ─────────────────── CACHE EFFECTIVENESS TAB ─────────────────── */}
       <TabsContent value="cache" className="space-y-6">
         {cacheStats && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <div className="dashboard-card">
-              <div className="flex items-center gap-2 mb-2">
-                <Database className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-                <p className="text-xs text-muted-foreground">Cached Queries</p>
-              </div>
-              <div className="text-2xl font-bold">
-                {formatNumber(cacheStats.total_cached_queries ?? 0)}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">unique entries</p>
-            </div>
-
-            <div className="dashboard-card">
-              <div className="flex items-center gap-2 mb-2">
-                <Zap className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-                <p className="text-xs text-muted-foreground">Total Cache Hits</p>
-              </div>
-              <div className="text-2xl font-bold">
-                {formatNumber(cacheStats.total_cache_hits ?? 0)}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                {cacheStats.avg_hits_per_entry?.toFixed(1) || 0} avg per entry
-              </p>
-            </div>
-
-            <div className="dashboard-card">
-              <div className="flex items-center gap-2 mb-2">
-                <Clock className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-                <p className="text-xs text-muted-foreground">Time Saved</p>
-              </div>
-              <div className="text-2xl font-bold">
-                {((cacheStats.estimated_total_ms_saved || 0) / 1000).toFixed(1)}s
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                ~{cacheStats.avg_parse_latency_saved_ms || 0}ms per hit
-              </p>
-            </div>
-
-            <div className="dashboard-card">
-              <div className="flex items-center gap-2 mb-2">
-                <Calendar className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-                <p className="text-xs text-muted-foreground">Cache Age</p>
-              </div>
-              <div className="text-2xl font-bold">
-                {cacheStats.oldest_entry
-                  ? Math.round((Date.now() - new Date(cacheStats.oldest_entry).getTime()) / (1000 * 60 * 60 * 24))
-                  : 0}
-                d
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">since oldest entry</p>
-            </div>
-          </div>
+          <HubFigures
+            figures={[
+              { label: 'Cached Queries', icon: Database, value: formatNumber(cacheStats.total_cached_queries ?? 0), note: 'Unique entries' },
+              { label: 'Total Cache Hits', icon: Zap, value: formatNumber(cacheStats.total_cache_hits ?? 0), note: `${cacheStats.avg_hits_per_entry?.toFixed(1) || 0} avg per entry` },
+              { label: 'Time Saved', icon: Clock, value: `${((cacheStats.estimated_total_ms_saved || 0) / 1000).toFixed(1)}s`, note: `~${cacheStats.avg_parse_latency_saved_ms || 0}ms per hit` },
+              {
+                label: 'Cache Age',
+                icon: Calendar,
+                value: `${cacheStats.oldest_entry ? Math.round((Date.now() - new Date(cacheStats.oldest_entry).getTime()) / (1000 * 60 * 60 * 24)) : 0}d`,
+                note: 'Since oldest entry',
+              },
+            ]}
+          />
         )}
 
         <Card>
@@ -737,60 +622,31 @@ export const SearchAnalyticsDashboard = ({ tab, timeRange }: { tab: SearchAnalyt
         )}
         {kbStats && (
           <>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <div className="dashboard-card">
-                <div className="flex items-center gap-2 mb-2">
-                  <Search className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-                  <p className="text-xs text-muted-foreground">Agent KB Searches</p>
-                </div>
-                <div className="text-2xl font-bold tabular-nums">{formatNumber(kbStats.totals.searches)}</div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {kbStats.totals.section_reads} section reads · {kbStats.totals.failed} failed calls
-                </p>
-              </div>
-              <div className="dashboard-card">
-                <div className="flex items-center gap-2 mb-2">
-                  <AlertCircle className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-                  <p className="text-xs text-muted-foreground">Zero-Result Rate</p>
-                </div>
-                <div className="text-2xl font-bold tabular-nums">
-                  {kbStats.totals.zero_result_rate == null ? (
-                    <span className="text-muted-foreground" title="Nothing was answered in this window">—</span>
-                  ) : (
-                    `${(kbStats.totals.zero_result_rate * 100).toFixed(1)}%`
-                  )}
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {kbStats.totals.zero_result} of {kbStats.totals.answered} answered searches found nothing
-                </p>
-              </div>
-              <div className="dashboard-card">
-                <div className="flex items-center gap-2 mb-2">
-                  <Clock className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-                  <p className="text-xs text-muted-foreground">Avg Search Time</p>
-                </div>
-                <div className="text-2xl font-bold tabular-nums">
-                  {kbStats.totals.avg_duration_ms == null ? (
-                    <span className="text-muted-foreground" title="Nothing was answered in this window">—</span>
-                  ) : (
-                    `${(kbStats.totals.avg_duration_ms / 1000).toFixed(1)}s`
-                  )}
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">retrieval plus rerank, per call</p>
-              </div>
-              <div className="dashboard-card">
-                <div className="flex items-center gap-2 mb-2">
-                  <Users className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-                  <p className="text-xs text-muted-foreground">Workspaces / Users</p>
-                </div>
-                <div className="text-2xl font-bold tabular-nums">
-                  {kbStats.totals.workspaces} / {kbStats.totals.users}
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {kbStats.totals.grounding_searches} automatic grounding searches, {kbStats.totals.grounding_zero_result} empty
-                </p>
-              </div>
-            </div>
+            <HubFigures
+              figures={[
+                { label: 'Agent KB Searches', icon: Search, value: formatNumber(kbStats.totals.searches), note: `${kbStats.totals.section_reads} section reads · ${kbStats.totals.failed} failed calls` },
+                {
+                  label: 'Zero-Result Rate',
+                  icon: AlertCircle,
+                  value: kbStats.totals.zero_result_rate == null ? '—' : `${(kbStats.totals.zero_result_rate * 100).toFixed(1)}%`,
+                  note: kbStats.totals.zero_result_rate == null
+                    ? 'Nothing was answered in this window'
+                    : `${kbStats.totals.zero_result} of ${kbStats.totals.answered} answered searches found nothing`,
+                },
+                {
+                  label: 'Avg Search Time',
+                  icon: Clock,
+                  value: kbStats.totals.avg_duration_ms == null ? '—' : `${(kbStats.totals.avg_duration_ms / 1000).toFixed(1)}s`,
+                  note: kbStats.totals.avg_duration_ms == null ? 'Nothing was answered in this window' : 'Retrieval plus rerank, per call',
+                },
+                {
+                  label: 'Workspaces / Users',
+                  icon: Users,
+                  value: `${kbStats.totals.workspaces} / ${kbStats.totals.users}`,
+                  note: `${kbStats.totals.grounding_searches} automatic grounding searches, ${kbStats.totals.grounding_zero_result} empty`,
+                },
+              ]}
+            />
 
             <Card>
               <CardHeader>

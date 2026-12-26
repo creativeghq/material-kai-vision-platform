@@ -6,6 +6,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Users, BarChart3, Trash2, Play, Pause, Mail } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
+import { HubFigures } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
@@ -60,12 +61,12 @@ interface CampaignStats {
 }
 
 const statusColors = {
-  draft: 'bg-gray-500',
-  scheduled: 'bg-blue-500',
-  sending: 'bg-yellow-500',
-  sent: 'bg-green-500',
-  paused: 'bg-orange-500',
-  cancelled: 'bg-red-500',
+  draft: 'bg-muted-foreground',
+  scheduled: 'bg-muted-foreground',
+  sending: 'bg-primary',
+  sent: 'bg-foreground',
+  paused: 'bg-primary',
+  cancelled: 'bg-destructive',
 };
 
 export const CampaignDetailsModal: React.FC<CampaignDetailsModalProps> = ({
@@ -392,35 +393,16 @@ export const CampaignDetailsModal: React.FC<CampaignDetailsModalProps> = ({
 
             {/* Statistics */}
             {!loading && stats.totalRecipients > 0 && (
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                <div className="p-4 rounded-lg border bg-card">
-                  <p className="text-sm text-muted-foreground mb-1">Total Recipients</p>
-                  <p className="text-2xl font-bold">{stats.totalRecipients}</p>
-                </div>
-                <div className="p-4 rounded-lg border bg-card">
-                  <p className="text-sm text-muted-foreground mb-1">Sent</p>
-                  <p className="text-2xl font-bold">{stats.sent}</p>
-                </div>
-                <div className="p-4 rounded-lg border bg-card">
-                  <p className="text-sm text-muted-foreground mb-1">Delivered</p>
-                  <p className="text-2xl font-bold">{stats.delivered}</p>
-                  <p className="text-xs text-muted-foreground">{stats.deliveryRate.toFixed(1)}%</p>
-                </div>
-                <div className="p-4 rounded-lg border bg-card">
-                  <p className="text-sm text-muted-foreground mb-1">Opened</p>
-                  <p className="text-2xl font-bold">{stats.opened}</p>
-                  <p className="text-xs text-muted-foreground">{stats.openRate.toFixed(1)}%</p>
-                </div>
-                <div className="p-4 rounded-lg border bg-card">
-                  <p className="text-sm text-muted-foreground mb-1">Clicked</p>
-                  <p className="text-2xl font-bold">{stats.clicked}</p>
-                  <p className="text-xs text-muted-foreground">{stats.clickRate.toFixed(1)}%</p>
-                </div>
-                <div className="p-4 rounded-lg border bg-card">
-                  <p className="text-sm text-muted-foreground mb-1">Bounced</p>
-                  <p className="text-2xl font-bold">{stats.bounced}</p>
-                </div>
-              </div>
+              <HubFigures
+                figures={[
+                  { label: 'Total Recipients', value: stats.totalRecipients },
+                  { label: 'Sent', value: stats.sent },
+                  { label: 'Delivered', value: stats.delivered, note: `${stats.deliveryRate.toFixed(1)}%` },
+                  { label: 'Opened', value: stats.opened, note: `${stats.openRate.toFixed(1)}%` },
+                  { label: 'Clicked', value: stats.clicked, note: `${stats.clickRate.toFixed(1)}%` },
+                  { label: 'Bounced', value: stats.bounced },
+                ]}
+              />
             )}
           </TabsContent>
 

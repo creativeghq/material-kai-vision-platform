@@ -89,6 +89,7 @@ import {
 } from '@/lib/categoryFieldRegistry';
 import { useFieldRegistry } from '@/hooks/useFieldRegistry';
 import { productDetailService } from '@/services/productDetailService';
+import { HubFigures } from '@/components/core/hub';
 
 interface ProductDetailModalProps {
   product: Product | null;
@@ -1253,7 +1254,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
     const hasFields = Object.values(certifications).some(v => v && v !== 'N/A' && v !== '');
     if (!hasChips && !hasFields) return null;
     return (
-      <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+      <div className="dashboard-card">
         <div className="mb-4">
           <h3 className="text-sm font-semibold text-primary flex items-center gap-2">
             <ShieldCheck className="h-4 w-4" />
@@ -1262,10 +1263,10 @@ It becomes searchable from this product and by the agents. Its visibility stays 
         </div>
         {hasChips && (
           <div className="mb-4">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+            <p className="text-xs font-semibold text-muted-foreground  mb-2">
               Certifications
               {certSource === 'catalog_knowledge' && (
-                <span className="ml-2 normal-case font-normal text-[10px] text-muted-foreground/60">
+                <span className="ml-2 normal-case font-normal text-xs text-muted-foreground/60">
                   (catalog-wide)
                 </span>
               )}
@@ -1274,14 +1275,14 @@ It becomes searchable from this product and by the agents. Its visibility stays 
               {certList.map(cert => {
                 const record = recordedCerts.find(r => certMatches(cert, r.standard));
                 const doc = findCertificateDoc(cert);
-                const chipClass = 'text-[11px] font-semibold px-2.5 py-0.5 bg-primary/10 border-primary/30 text-primary';
+                const chipClass = 'text-xs font-semibold px-2.5 py-0.5 bg-primary/10 border-primary/30 text-primary';
                 if (!record && !doc) {
                   return <Badge key={cert} variant="outline" className={chipClass}>{cert}</Badge>;
                 }
                 const verdict = record ? presentValidity(record.validity) : null;
-                const dot = verdict?.tone === 'success' ? 'bg-green-600'
-                  : verdict?.tone === 'warning' ? 'bg-amber-600'
-                  : verdict?.tone === 'error' ? 'bg-red-600' : 'bg-muted-foreground';
+                const dot = verdict?.tone === 'success' ? 'bg-foreground'
+                  : verdict?.tone === 'warning' ? 'bg-primary'
+                  : verdict?.tone === 'error' ? 'bg-destructive' : 'bg-muted-foreground';
                 const title = record
                   ? [
                       verdict?.label,
@@ -1314,7 +1315,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
               .filter(([, v]) => v && v !== 'N/A' && v !== '')
               .map(([key, value]) => (
                 <div key={key} className="bg-muted/30 rounded-lg p-3">
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">{key}</p>
+                  <p className="text-xs font-semibold text-muted-foreground  mb-1">{key}</p>
                   <p className="text-xs font-semibold">{displayValue(renderValue(value))}</p>
                 </div>
               ))}
@@ -1386,7 +1387,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
     const HEX_RE = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 
     return (
-      <div className="dashboard-card rounded-2xl border-0 shadow-sm p-5 sm:p-6">
+      <div className="dashboard-card">
         <div className="mb-5 flex items-center gap-2 border-b border-hairline pb-3">
           <h3 className="text-sm font-semibold text-primary flex items-center gap-2">{icon}{title}</h3>
         </div>
@@ -1405,7 +1406,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
                   title={lowConfTitle}
                   className={`min-w-0 ${lowConfClass}`}
                 >
-                  <p className="text-[11px] font-medium text-muted-foreground">{key}{lowConf && <span className="ml-1 text-amber-500">·</span>}</p>
+                  <p className="text-xs font-medium text-muted-foreground">{key}{lowConf && <span className="ml-1 text-[hsl(var(--accent-text))]">·</span>}</p>
                   <div className="mt-1 flex items-center gap-2">
                     <span className="inline-block w-4 h-4 rounded border border-border/50 flex-shrink-0" style={{ backgroundColor: str }} />
                     <span className="text-sm font-semibold">{str}</span>
@@ -1420,7 +1421,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
                 title={lowConfTitle}
                 className={`min-w-0 ${!compact && str.length > 56 ? 'sm:col-span-2 lg:col-span-3' : ''} ${lowConfClass}`}
               >
-                <p className="text-[11px] font-medium text-muted-foreground">{key}{lowConf && <span className="ml-1 text-amber-500">·</span>}</p>
+                <p className="text-xs font-medium text-muted-foreground">{key}{lowConf && <span className="ml-1 text-[hsl(var(--accent-text))]">·</span>}</p>
                 <p className="mt-1 text-sm font-semibold leading-snug break-words">{displayValue(str)}</p>
               </div>
             );
@@ -1462,7 +1463,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
     };
 
     return (
-      <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+      <div className="dashboard-card">
         <div className="mb-4">
           <h3 className="text-sm font-semibold text-primary flex items-center gap-2">
             <Layers className="h-4 w-4" />
@@ -1473,7 +1474,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="sticky top-0 z-10 bg-surface-sunken [&_th]:border-b [&_th]:border-hairline">
-                <tr className="text-[11px] font-semibold text-muted-foreground">
+                <tr className="text-xs font-semibold text-muted-foreground">
                   <th className="text-left px-6 py-2.5 whitespace-nowrap">SKU</th>
                   <th className="text-left px-3 py-2.5 whitespace-nowrap">Variant Name</th>
                   <th className="text-left px-3 py-2.5 whitespace-nowrap">Color</th>
@@ -2189,7 +2190,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
               const fullDesc = [visualDesc, ownDesc].filter(Boolean).join(' ');
               if (!fullDesc) return null;
               return (
-                <div className="dashboard-card rounded-2xl border-0 shadow-sm p-5">
+                <div className="dashboard-card">
                   <div className="mb-3">
                     <h3 className="text-sm font-semibold text-primary flex items-center gap-2">
                       <Info className="h-4 w-4" />
@@ -2407,7 +2408,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
 
               // ── Render ─────────────────────────────────────────────────
               return (
-                <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+                <div className="dashboard-card">
                   <div className="mb-4">
                     <h3 className="text-sm font-semibold text-primary flex items-center gap-2">
                       <Info className="h-4 w-4" />
@@ -2424,7 +2425,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
                     {categorySpecRows.length > 0 && (
                       <>
                         <div className="pt-2 pb-1">
-                          <p className="text-[10px] uppercase tracking-wider text-muted-foreground/70 font-semibold">
+                          <p className="text-xs  text-muted-foreground/70 font-semibold">
                             {categoryDisplayName(uploadCat)} Specs
                           </p>
                         </div>
@@ -2460,14 +2461,14 @@ It becomes searchable from this product and by the agents. Its visibility stays 
                     {packagingByFormat(pkg).length > 0 && fieldRegistry.hasSection(uploadCat, 'packaging') ? (
                       <>
                         <div className="pt-2 pb-1">
-                          <p className="text-[10px] uppercase tracking-wider text-muted-foreground/70 font-semibold">Packaging</p>
+                          <p className="text-xs  text-muted-foreground/70 font-semibold">Packaging</p>
                         </div>
                         <PackagingByFormatTable packaging={pkg} />
                       </>
                     ) : packagingRows.length > 0 && (
                       <>
                         <div className="pt-2 pb-1">
-                          <p className="text-[10px] uppercase tracking-wider text-muted-foreground/70 font-semibold">Packaging</p>
+                          <p className="text-xs  text-muted-foreground/70 font-semibold">Packaging</p>
                         </div>
                         {packagingRows.map((r, i) => (
                           <div
@@ -2591,7 +2592,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {chips.map(c => (
-                      <Badge key={c} variant="outline" className="text-[11px] font-semibold px-2.5 py-0.5 bg-muted/40 border-border/50">
+                      <Badge key={c} variant="outline" className="text-xs font-semibold px-2.5 py-0.5 bg-muted/40 border-border/50">
                         {c}
                       </Badge>
                     ))}
@@ -2601,13 +2602,13 @@ It becomes searchable from this product and by the agents. Its visibility stays 
             };
 
             return (
-              <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+              <div className="dashboard-card">
                 <div className="mb-4 flex items-center justify-between">
                   <h3 className="text-sm font-semibold text-primary flex items-center gap-2"><Palette className="h-4 w-4" />Appearance</h3>
                   {showLowConfidence && (
                     <Badge
                       variant="outline"
-                      className="text-[10px] font-semibold px-2 py-0.5 bg-amber-500/15 border-amber-500/40 text-amber-600 dark:text-amber-400"
+                      className="text-xs font-semibold px-2 py-0.5 bg-[hsl(var(--accent-soft))] border-hairline text-[hsl(var(--accent-text))]"
                       title={`Vision confidence: ${(visionConfidence * 100).toFixed(0)}% — fields below were extracted with low certainty`}
                     >
                       Low confidence ({(visionConfidence * 100).toFixed(0)}%)
@@ -2621,7 +2622,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
                       if (HEX_RE.test(str)) {
                         return (
                           <div key={key} className="min-w-0">
-                            <p className="text-[11px] font-medium text-muted-foreground">{key}</p>
+                            <p className="text-xs font-medium text-muted-foreground">{key}</p>
                             <div className="mt-1 flex items-center gap-2">
                               <span className="inline-block w-5 h-5 rounded border border-border/50 flex-shrink-0" style={{ backgroundColor: str }} />
                               <p className="text-sm font-semibold">{str}</p>
@@ -2631,7 +2632,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
                       }
                       return (
                         <div key={key} className="min-w-0">
-                          <p className="text-[11px] font-medium text-muted-foreground">{key}</p>
+                          <p className="text-xs font-medium text-muted-foreground">{key}</p>
                           <p className="mt-1 text-sm font-semibold leading-snug break-words">{displayValue(str)}</p>
                         </div>
                       );
@@ -2662,7 +2663,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
                           />
                           <span className="min-w-0">
                             <span className="block truncate font-semibold">{String(o.name)}</span>
-                            <span className="block text-[11px] text-muted-foreground">
+                            <span className="block text-xs text-muted-foreground">
                               {[o.code ? `code ${String(o.code)}` : '', typeof o.finish === 'string' ? o.finish : ''].filter(Boolean).join(' · ')}
                             </span>
                           </span>
@@ -2750,7 +2751,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
             if (modelTable) sizeChips.length = 0;
             if (tiles.length === 0 && sizeChips.length === 0 && !sections && detectedSizes.length === 0) return null;
             return (
-              <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+              <div className="dashboard-card">
                 <div className="mb-4">
                   <h3 className="text-sm font-semibold text-primary flex items-center gap-2">
                     <Ruler className="h-4 w-4" />
@@ -2758,28 +2759,20 @@ It becomes searchable from this product and by the agents. Its visibility stays 
                   </h3>
                 </div>
                 {(tiles.length > 0 || sections) && (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                    {tiles.map(t => (
-                      <div key={t.label} className="rounded-lg bg-muted/30 p-4">
-                        <p className="text-xs text-muted-foreground">{t.label}</p>
-                        <p className="mt-1 text-2xl font-semibold tabular-nums leading-tight">
-                          {t.text}
-                          <span className="ml-1 text-sm font-normal text-muted-foreground">{t.unit}</span>
-                        </p>
-                        {t.count > 1 && <p className="mt-1 text-[11px] text-muted-foreground">{t.count} options</p>}
-                      </div>
-                    ))}
-                    {sections && (
-                      <div className="rounded-lg bg-muted/30 p-4">
-                        <p className="text-xs text-muted-foreground">Sections</p>
-                        <p className="mt-1 text-2xl font-semibold tabular-nums leading-tight">{sections.value}</p>
-                      </div>
-                    )}
-                  </div>
+                  <HubFigures
+                    figures={[
+                      ...tiles.map((t) => ({
+                        label: t.label,
+                        value: <>{t.text}<span className="ml-1 text-sm font-normal text-muted-foreground">{t.unit}</span></>,
+                        note: t.count > 1 ? `${t.count} options` : undefined,
+                      })),
+                      ...(sections ? [{ label: 'Sections', value: sections.value }] : []),
+                    ]}
+                  />
                 )}
                 {detectedSizes.length > 0 && (
                   <div className={tiles.length > 0 || sections ? 'mt-5' : ''}>
-                    <p className="text-[11px] font-medium text-muted-foreground">Marked On The Product</p>
+                    <p className="text-xs font-medium text-muted-foreground">Marked On The Product</p>
                     <p className="mt-1 text-sm font-semibold leading-snug break-words">{detectedSizes.join(', ')}</p>
                   </div>
                 )}
@@ -2788,7 +2781,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
                     <p className="text-xs text-muted-foreground mb-2">Available sizes — height × width (mm)</p>
                     <div className="flex flex-wrap gap-1.5">
                       {sizeChips.map(c => (
-                        <Badge key={c} variant="outline" className="text-[11px] font-semibold tabular-nums px-2.5 py-0.5 bg-muted/40 border-border/50">
+                        <Badge key={c} variant="outline" className="text-xs font-semibold tabular-nums px-2.5 py-0.5 bg-muted/40 border-border/50">
                           {c}
                         </Badge>
                       ))}
@@ -2933,7 +2926,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
                       {prettyFieldLabel(groupKey)}
                     </h4>
                     {groups[groupKey].map(doc => (
-                      <Card key={doc.id} id={`kb-doc-${doc.id}`} className="dashboard-card rounded-2xl border-0 shadow-sm scroll-mt-4">
+                      <Card key={doc.id} id={`kb-doc-${doc.id}`} className="scroll-mt-4">
                         <CardHeader className="pb-3">
                           <div className="flex items-start justify-between gap-2">
                             <CardTitle className="flex items-center gap-2">

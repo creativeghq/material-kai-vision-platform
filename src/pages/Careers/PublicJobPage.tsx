@@ -106,13 +106,13 @@ export default function PublicJobPage() {
           {/* ── Facts rail ── */}
           <aside className="md:sticky md:top-8 md:self-start space-y-5">
             {facts.map((f) => (
-              <div key={f.label} className="border-b border-border/60 pb-4">
+              <div key={f.label} className="border-b border-hairline pb-4">
                 <div className="text-xs text-muted-foreground mb-1">{f.label}</div>
                 <div className="text-sm">{f.value}</div>
               </div>
             ))}
             {hasComp && (
-              <div className="border-b border-border/60 pb-4">
+              <div className="border-b border-hairline pb-4">
                 <div className="text-xs text-muted-foreground mb-2">Compensation</div>
                 {job.compensation?.length > 0 ? (
                   <div className="space-y-3">
@@ -158,7 +158,7 @@ export default function PublicJobPage() {
                 <Button className="mt-8" onClick={() => setTab('application')}>Apply for this role</Button>
               </div>
             ) : applied ? (
-              <div className="rounded-2xl border border-border/60 p-10 text-center">
+              <div className="rounded-[var(--radius-panel)] border border-hairline p-10 text-center">
                 <CheckCircle2 className="h-10 w-10 mx-auto mb-3 text-primary" />
                 <h2 className="text-lg font-display font-semibold">{applied}</h2>
                 <p className="text-sm text-muted-foreground mt-1">We’ll be in touch if there’s a fit.</p>
@@ -238,7 +238,7 @@ function ApplicationForm({ slug, job, siteKey, onDone }: {
         <Label>Résumé{cfg.require_resume ? ' *' : ''} <span className="text-muted-foreground font-normal">(PDF)</span></Label>
         <input ref={fileRef} type="file" accept="application/pdf,.pdf" className="hidden" onChange={(e) => takeFile(e.target.files?.[0] ?? null)} />
         {resume ? (
-          <div className="flex items-center gap-3 rounded-xl border border-border/60 bg-card px-4 py-3">
+          <div className="flex items-center gap-3 rounded-[var(--radius-panel)] border border-hairline bg-card px-4 py-3">
             <FileText className="h-4 w-4 text-primary shrink-0" />
             <span className="text-sm truncate flex-1">{resume.name}</span>
             <span className="text-xs text-muted-foreground shrink-0">{(resume.size / 1024 / 1024).toFixed(1)} MB</span>
@@ -253,7 +253,7 @@ function ApplicationForm({ slug, job, siteKey, onDone }: {
             onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
             onDragLeave={() => setDragging(false)}
             onDrop={(e) => { e.preventDefault(); setDragging(false); takeFile(e.dataTransfer.files?.[0] ?? null); }}
-            className={`flex items-center justify-center gap-4 rounded-xl border border-dashed px-4 py-8 transition-colors ${dragging ? 'border-primary bg-primary/5' : 'border-border/60'}`}
+            className={`flex items-center justify-center gap-4 rounded-[var(--radius-panel)] border border-dashed px-4 py-8 transition-colors ${dragging ? 'border-primary bg-primary/5' : 'border-hairline'}`}
           >
             <Button type="button" variant="outline" onClick={() => fileRef.current?.click()}>
               <Paperclip className="h-4 w-4 mr-2" />Upload file

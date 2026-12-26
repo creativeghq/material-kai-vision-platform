@@ -59,7 +59,7 @@ const Tile: React.FC<{ label: string; value: React.ReactNode; note?: React.React
   label, value, note, tone,
 }) => (
   <div className="min-w-0 flex-1 px-4 py-2">
-    <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
+    <div className="text-xs text-muted-foreground">{label}</div>
     <div className={`text-sm font-semibold tabular-nums ${tone ?? ''}`}>{value}</div>
     {note ? <div className="text-xs text-muted-foreground">{note}</div> : null}
   </div>
@@ -370,7 +370,7 @@ export const SupplierInboundDocs: React.FC<{
           <span className="text-xs font-semibold text-muted-foreground">Issued</span>
         </div>
         <div className="space-y-1">
-          <Label htmlFor={`${fieldId}-from`} className="text-xs uppercase tracking-wide text-muted-foreground">From</Label>
+          <Label htmlFor={`${fieldId}-from`} className="text-xs text-muted-foreground">From</Label>
           <Input
             id={`${fieldId}-from`}
             type="date"
@@ -382,7 +382,7 @@ export const SupplierInboundDocs: React.FC<{
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor={`${fieldId}-to`} className="text-xs uppercase tracking-wide text-muted-foreground">To</Label>
+          <Label htmlFor={`${fieldId}-to`} className="text-xs text-muted-foreground">To</Label>
           <Input
             id={`${fieldId}-to`}
             type="date"

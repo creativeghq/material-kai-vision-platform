@@ -7,7 +7,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { HubStatGrid, HubStatTile } from '@/components/core/hub/HubStatTile';
+import { HubFiguresInHeader } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
@@ -123,11 +123,26 @@ export const PriceMonitoringDashboard: React.FC = () => {
         )}
       />
 
-      <HubStatGrid>
-        <HubStatTile label="Total Monitored" value={stats.totalMonitored} note={`${stats.activeMonitoring} active`} help="Every product or search you track, active or paused." />
-        <HubStatTile label="Price Drops Today" value={stats.priceDropsToday} note="Alerts triggered" help="Price drop alerts raised since midnight." />
-        <HubStatTile label="Credits Used Today" value={stats.creditsUsedToday.toFixed(2)} note="Discovery + verification" help="Credits spent by the latest refresh of each product checked today." />
-      </HubStatGrid>
+      <HubFiguresInHeader figures={[
+        {
+          label: 'Total Monitored',
+          value: stats.totalMonitored,
+          note: `${stats.activeMonitoring} active`,
+          help: 'Every product or search you track, active or paused.',
+        },
+        {
+          label: 'Price Drops Today',
+          value: stats.priceDropsToday,
+          note: 'Alerts triggered',
+          help: 'Price drop alerts raised since midnight.',
+        },
+        {
+          label: 'Credits Used Today',
+          value: stats.creditsUsedToday.toFixed(2),
+          note: 'Discovery + verification',
+          help: 'Credits spent by the latest refresh of each product checked today.',
+        },
+      ]} />
 
       <Tabs defaultValue="products" className="space-y-4">
         <TabsList className="w-full h-auto flex-wrap justify-start gap-2 bg-transparent p-0">

@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  RefreshCw, Loader2, AlertTriangle, CheckCircle2, ExternalLink,
+  RefreshCw, Loader2, AlertTriangle, CheckCircle2, ExternalLink, Globe,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { edgeErrorMessage } from '@/utils/edgeError';
+import { HubEmptyState, HubFigures } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
@@ -117,33 +118,14 @@ export const SeoInterlinkingPanel: React.FC = () => {
       </p>
 
       <div className="space-y-6">
-        {/* Counters */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <Card className="dashboard-card">
-            <CardContent className="p-4">
-              <p className="text-xs text-muted-foreground">Total sites</p>
-              <p className="text-2xl font-semibold">{counters.total_sites}</p>
-            </CardContent>
-          </Card>
-          <Card className="dashboard-card">
-            <CardContent className="p-4">
-              <p className="text-xs text-muted-foreground">Indexed pages</p>
-              <p className="text-2xl font-semibold">{formatNumber(counters.total_pages)}</p>
-            </CardContent>
-          </Card>
-          <Card className="dashboard-card">
-            <CardContent className="p-4">
-              <p className="text-xs text-muted-foreground">Errored</p>
-              <p className="text-2xl font-semibold text-red-500">{counters.errored}</p>
-            </CardContent>
-          </Card>
-          <Card className="dashboard-card">
-            <CardContent className="p-4">
-              <p className="text-xs text-muted-foreground">Never crawled</p>
-              <p className="text-2xl font-semibold text-muted-foreground">{counters.never_crawled}</p>
-            </CardContent>
-          </Card>
-        </div>
+        <HubFigures
+          figures={[
+            { label: 'Total Sites', value: counters.total_sites },
+            { label: 'Indexed Pages', value: formatNumber(counters.total_pages) },
+            { label: 'Errored', value: counters.errored, tone: counters.errored > 0 ? 'bad' : 'default' },
+            { label: 'Never Crawled', value: counters.never_crawled, tone: 'muted' },
+          ]}
+        />
 
         <Card className="dashboard-card">
           <CardHeader>
@@ -158,9 +140,12 @@ export const SeoInterlinkingPanel: React.FC = () => {
                 <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
               </div>
             ) : rows.length === 0 ? (
-              <div className="text-center py-12 text-sm text-muted-foreground">
-                No websites have been connected yet. Users add sites from <Link to="/profile?tab=websites" className="text-primary hover:underline">Profile → Websites</Link>.
-              </div>
+              <HubEmptyState
+                icon={Globe}
+                title="No Websites Connected"
+                description="Users add their sites from Profile → Websites."
+                action={<Button asChild variant="outline"><Link to="/profile?tab=websites"><Globe className="h-4 w-4" />Open Profile → Websites</Link></Button>}
+              />
             ) : (
               <>
               <Table>
@@ -212,19 +197,19 @@ export const SeoInterlinkingPanel: React.FC = () => {
                       </TableCell>
                       <TableCell>
                         {r.last_crawl_error ? (
-                          <span className="inline-flex items-center gap-1 text-xs text-red-500 dark:text-red-400">
+                          <span className="inline-flex items-center gap-1 text-xs text-[hsl(var(--text-failed))]">
                             <AlertTriangle className="w-3 h-3" />
                             Error
                           </span>
                         ) : !r.is_active ? (
                           <span className="text-xs text-muted-foreground">Inactive</span>
                         ) : r.last_crawled_at && r.page_count > 0 ? (
-                          <span className="inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
+                          <span className="inline-flex items-center gap-1 text-xs text-foreground">
                             <CheckCircle2 className="w-3 h-3" />
                             Healthy
                           </span>
                         ) : (
-                          <span className="text-xs text-amber-600 dark:text-amber-400">Pending</span>
+                          <span className="text-xs text-[hsl(var(--accent-text))]">Pending</span>
                         )}
                       </TableCell>
                       <TableCell className="text-right">
@@ -259,9 +244,9 @@ export const SeoInterlinkingPanel: React.FC = () => {
 
         {/* Show errors for quick triage */}
         {counters.errored > 0 && (
-          <Card className="dashboard-card border-red-500/30">
+          <Card className="dashboard-card border-destructive/40">
             <CardHeader>
-              <CardTitle className="text-red-500 flex items-center gap-2">
+              <CardTitle className="text-[hsl(var(--text-failed))] flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4" />
                 Sites with Errors
               </CardTitle>
@@ -270,7 +255,7 @@ export const SeoInterlinkingPanel: React.FC = () => {
               {rows.filter((r) => r.last_crawl_error).map((r) => (
                 <div key={r.id} className="text-sm">
                   <p className="font-medium truncate">{r.url}</p>
-                  <p className="text-xs text-red-500 break-all">{r.last_crawl_error}</p>
+                  <p className="text-xs text-[hsl(var(--text-failed))] break-all">{r.last_crawl_error}</p>
                 </div>
               ))}
             </CardContent>

@@ -1857,3 +1857,16 @@ main:has(.jarvis-bar) > * { flex-shrink: 0; }
   main:has(> * .page-head) > :not(.jarvis-bar) { padding-inline: calc(var(--page-gutter) - 1.5rem); }
   main > .page-flush { padding-inline: 0 !important; }
 }
+
+/* ONE FRAME. A panel is the frame; a table, tile or card inside it draws no second border. */
+.panel .table-frame,
+.panel :is(div, section):has(> .table-scroll):not(.panel),
+.panel :is(div, section):has(> div > table):not(.panel):not(:has(> .panel-header)) {
+  border-width: 0;
+}
+.panel .table-frame { border-radius: var(--radius-md); }
+:is(.panel, .dashboard-card) :is(.panel, .dashboard-card) {
+  border-color: transparent;
+  background-color: hsl(var(--surface-sunken));
+}
+.panel .panel .table-frame { background-color: transparent; }

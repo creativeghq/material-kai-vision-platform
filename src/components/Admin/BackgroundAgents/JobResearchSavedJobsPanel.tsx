@@ -119,7 +119,7 @@ export function JobResearchSavedJobsPanel({ trackedJobId }: JobResearchSavedJobs
               className="flex items-center gap-2"
             >
               {f.label}
-              <Badge variant="outline" className="ml-1 text-[10px]">{counts[f.key]}</Badge>
+              <Badge variant="outline" className="ml-1 text-xs">{counts[f.key]}</Badge>
             </TabsTrigger>
           ))}
         </TabsList>
@@ -146,7 +146,7 @@ export function JobResearchSavedJobsPanel({ trackedJobId }: JobResearchSavedJobs
                       <ExternalLink className="h-3 w-3 shrink-0 mt-0.5 text-muted-foreground" />
                     </a>
                     {l.user_action && (
-                      <span className={`text-[10px] capitalize shrink-0 ${statusTone(l.user_action)}`}>
+                      <span className={`text-xs capitalize shrink-0 ${statusTone(l.user_action)}`}>
                         {l.user_action}
                       </span>
                     )}
@@ -154,7 +154,7 @@ export function JobResearchSavedJobsPanel({ trackedJobId }: JobResearchSavedJobs
                   <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
                     <span>{l.company || '—'}</span>
                     {l.location && <span>· {l.location}</span>}
-                    {l.is_remote && <span className="text-emerald-500">· Remote</span>}
+                    {l.is_remote && <span className="text-foreground">· Remote</span>}
                     {l.salary_annual_min_usd && (
                       <span>· ${formatNumber(l.salary_annual_min_usd)}{l.salary_annual_max_usd ? `–$${formatNumber(l.salary_annual_max_usd)}` : '+'} /yr</span>
                     )}
@@ -168,16 +168,16 @@ export function JobResearchSavedJobsPanel({ trackedJobId }: JobResearchSavedJobs
                   <div className="flex items-center gap-1 mt-2">
                     <Button
                       size="sm"
-                      variant={l.user_action === 'saved' ? 'default' : 'ghost'}
-                      className="h-6 text-[11px]"
+                      variant="ghost" aria-pressed={l.user_action === 'saved'}
+                      className={`h-6 text-xs ${l.user_action === 'saved' ? 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : ''}`}
                       onClick={() => onMark(l, 'saved')}
                     >
                       <Bookmark className="h-3 w-3 mr-1" />Save
                     </Button>
                     <Button
                       size="sm"
-                      variant={l.user_action === 'applied' ? 'default' : 'ghost'}
-                      className="h-6 text-[11px]"
+                      variant="ghost" aria-pressed={l.user_action === 'applied'}
+                      className={`h-6 text-xs ${l.user_action === 'applied' ? 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : ''}`}
                       onClick={() => onMark(l, 'applied')}
                     >
                       <CheckCircle2 className="h-3 w-3 mr-1" />Applied
@@ -185,7 +185,7 @@ export function JobResearchSavedJobsPanel({ trackedJobId }: JobResearchSavedJobs
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="h-6 text-[11px]"
+                      className="h-6 text-xs"
                       onClick={() => onMark(l, null)}
                       title="Dismiss / Clear status"
                     >
@@ -194,7 +194,7 @@ export function JobResearchSavedJobsPanel({ trackedJobId }: JobResearchSavedJobs
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="h-6 text-[11px] ml-auto text-muted-foreground hover:text-red-500"
+                      className="h-6 text-xs ml-auto text-muted-foreground hover:text-[hsl(var(--text-failed))]"
                       onClick={() => onWrongMatch(l)}
                       title="Tell the classifier this was wrong"
                     >

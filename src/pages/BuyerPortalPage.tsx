@@ -70,10 +70,10 @@ export default function BuyerPortalPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      <div className="mx-auto max-w-[1380px] px-4 py-8 sm:px-6">
         <div className="mb-6">
-          {data.agency && <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Building2 className="h-3.5 w-3.5" /> {data.agency}</div>}
-          <h1 className="mt-1 text-2xl font-display font-semibold">Your property matches</h1>
+          {data.agency && <div className="flex items-center gap-1.5 text-base text-muted-foreground"><Building2 className="h-[18px] w-[18px] text-primary" /> {data.agency}</div>}
+          <h1 className="mt-2 text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">Your property matches</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">{data.requirement.label || criteriaSummary(data.requirement.criteria)} · {data.listings.length} match{data.listings.length === 1 ? '' : 'es'}</p>
           <label className="mt-3 flex items-center gap-2.5 text-sm">
             <Switch checked={alerts} onCheckedChange={toggleAlerts} />
@@ -86,20 +86,20 @@ export default function BuyerPortalPage() {
             {alerts ? "No matches right now — we'll email you when new listings fit your search." : 'No matches right now. Turn on match emails above and we’ll tell you when something fits.'}
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             {data.listings.map((l: PublicListingCard) => {
               const faved = favs.has(l.id);
               return (
-                <div key={l.id} className="dashboard-card overflow-hidden">
-                  <div className="relative aspect-[4/3] bg-muted">
+                <div key={l.id} className="min-w-0">
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-xs bg-tile">
                     {l.cover_url ? <img src={l.cover_url} alt={l.title || 'Listing'} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><Home className="h-8 w-8 text-muted-foreground/40" /></div>}
-                    <button onClick={() => toggleFav(l.id)} aria-label="Favourite" className={`absolute right-2 top-2 rounded-full p-2 backdrop-blur ${faved ? 'bg-rose-500/90 text-white' : 'bg-black/40 text-white hover:bg-black/60'}`}>
+                    <button onClick={() => toggleFav(l.id)} aria-label="Favourite" className="absolute right-2 top-2 rounded-sm bg-[hsl(var(--photo-label))] p-2 text-white hover:opacity-90">
                       <Heart className={`h-4 w-4 ${faved ? 'fill-current' : ''}`} />
                     </button>
                   </div>
-                  <div className="p-3">
+                  <div className="pt-3">
                     <div className="flex items-baseline justify-between gap-2">
-                      <div className="truncate font-semibold">{money(l.price, l.currency)}</div>
+                      <div className="truncate text-lg font-medium tabular-nums">{money(l.price, l.currency)}</div>
                       {l.bedrooms != null && <div className="shrink-0 text-xs text-muted-foreground">{l.bedrooms} bed</div>}
                     </div>
                     <div className="mt-0.5 truncate text-sm">{l.title || 'Listing'}</div>
@@ -118,7 +118,7 @@ export default function BuyerPortalPage() {
             })}
           </div>
         )}
-        <div className="mt-8 text-center text-[11px] text-muted-foreground">Powered by your agent · listings update automatically</div>
+        <div className="mt-8 text-center text-xs text-muted-foreground">Powered by your agent · listings update automatically</div>
       </div>
     </div>
   );

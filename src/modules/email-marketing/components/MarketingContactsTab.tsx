@@ -77,7 +77,7 @@ export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ worksp
     return (
       <div className="dashboard-card">
         <div className="flex items-start gap-2">
-          <AlertTriangle className="h-4 w-4 text-amber-500 mt-0.5" />
+          <AlertTriangle className="h-4 w-4 text-[hsl(var(--accent-text))] mt-0.5" />
           <div className="text-sm">
             <p className="font-medium">Connect your email provider first.</p>
             <p className="text-xs text-muted-foreground">Contacts sync into an audience in your own {OFFERED_EMAIL_PROVIDER_NAMES} account. Connect one in the Setup tab.</p>
@@ -117,7 +117,7 @@ export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ worksp
           {data?.last_sync_error ? (
             <><AlertTriangle className="h-3.5 w-3.5 text-destructive" /> Last sync failed: {data.last_sync_error}</>
           ) : data?.last_synced_at ? (
-            <><CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Last synced {formatDistanceToNow(new Date(data.last_synced_at), { addSuffix: true })}
+            <><CheckCircle2 className="h-3.5 w-3.5 text-foreground" /> Last synced {formatDistanceToNow(new Date(data.last_synced_at), { addSuffix: true })}
               {data.last_sync_count != null && ` · ${data.last_sync_count} added`}</>
           ) : (
             <>Not synced yet — click “Sync now” to push your CRM contacts and companies.</>
@@ -136,7 +136,7 @@ export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ worksp
           <>
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="border-b border-border/50">
+              <thead className="bg-table-head">
                 <tr>
                   <th className="text-left py-2 px-3 font-medium">Email</th>
                   <th className="text-left py-2 px-3 font-medium">Name</th>
@@ -151,7 +151,7 @@ export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ worksp
                     <td className="py-2 px-3">
                       {c.unsubscribed
                         ? <span className="text-sm capitalize text-muted-foreground">Unsubscribed</span>
-                        : <span className="text-sm capitalize text-emerald-600 dark:text-emerald-400">Subscribed</span>}
+                        : <span className="text-sm capitalize text-foreground">Subscribed</span>}
                     </td>
                   </tr>
                 ))}

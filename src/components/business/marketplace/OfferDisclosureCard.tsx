@@ -151,12 +151,12 @@ export const OfferDisclosureCard: React.FC<{
         <div
           className={`flex items-start gap-1.5 rounded-md border p-2 text-[11px] ${
             verdict.status === 'incomplete'
-              ? 'border-amber-500/40 bg-amber-500/5'
+              ? 'border-primary/40 bg-[hsl(var(--accent-soft))]'
               : 'border-hairline bg-surface-sunken'
           }`}
         >
           {verdict.status === 'incomplete'
-            ? <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-600 dark:text-amber-400" />
+            ? <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-[hsl(var(--accent-text))]" />
             : <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-primary" />}
           <div>
             <p>{verdict.reason}</p>

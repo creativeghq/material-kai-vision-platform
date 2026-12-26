@@ -1,6 +1,7 @@
 import React, { useId, useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
+  Phone,
   ArrowLeft,
   Mail,
   Shield,
@@ -29,7 +30,8 @@ import {
 } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { GlobalAdminHeader } from '@/components/Admin/GlobalAdminHeader';
-import { HubRecordPage } from '@/components/core/hub';
+import { humanizeLabel } from '@/utils/humanize';
+import { CrmRecordPage } from '../components/CrmRecordPage';
 import { RecordSections } from '../components/RecordSections';
 import { usersAPI, contactsAPI } from '@/services/crm.service';
 import { supabase } from '@/integrations/supabase/client';
@@ -476,7 +478,6 @@ export const UserDetailPage: React.FC = () => {
         <GlobalAdminHeader icon={User}
           title="Loading..."
           description="Fetching user details"
-          badge="CRM"
         />
         <div className="p-6">
           <Button variant="ghost" onClick={() => navigate('/crm?tab=users')}>
@@ -495,7 +496,6 @@ export const UserDetailPage: React.FC = () => {
         <GlobalAdminHeader icon={User}
           title="User Not Found"
           description={error || 'The requested user could not be found'}
-          badge="CRM"
         />
         <div className="p-6">
           <Button variant="ghost" onClick={() => navigate('/crm?tab=users')}>
@@ -515,10 +515,24 @@ export const UserDetailPage: React.FC = () => {
   }
 
   return (
-    <HubRecordPage
+    <CrmRecordPage
       icon={User}
       title={user.user_profiles?.full_name || user.email}
-      subtitle={[user.user_profiles?.full_name ? user.email : null, user.roles?.name ? roleLabel(user.roles.name) : 'No role'].filter(Boolean).join(', ')}
+      subtitle={[user.user_profiles?.job_title, user.user_profiles?.company].filter(Boolean).join(', ') || undefined}
+      photoUrl={user.user_profiles?.avatar_url}
+      badges={<>
+        <Badge variant="neutral">{user.roles?.name ? roleLabel(user.roles.name) : 'No role'}</Badge>
+        {getStatusBadge(user.status || 'active')}
+      </>}
+      facts={[
+        { icon: Mail, text: user.email },
+        { icon: Phone, text: user.user_profiles?.phone, href: user.user_profiles?.phone ? `tel:${user.user_profiles.phone}` : undefined },
+      ]}
+      figures={[
+        { label: 'Credits', value: formatNumber(user.credits ?? 0) },
+        { label: 'Subscription', value: humanizeLabel(user.subscription_tier || 'free') },
+        { label: 'Member Since', value: formatDate(user.created_at) },
+      ]}
       breadcrumbs={[{ label: 'CRM', to: '/crm' }, { label: 'Users', to: '/crm?tab=users' }, { label: user.email }]}
       actions={
         <>
@@ -550,7 +564,6 @@ export const UserDetailPage: React.FC = () => {
             )}
         </>
       }
-      left={null}
     >
       <div className="space-y-6">
         <RecordSections
@@ -792,7 +805,7 @@ export const UserDetailPage: React.FC = () => {
           ]}
         />
       </div>
-    </HubRecordPage>
+    </CrmRecordPage>
   );
 };
 

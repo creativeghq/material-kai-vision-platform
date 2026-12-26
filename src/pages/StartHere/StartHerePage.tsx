@@ -96,7 +96,7 @@ const StepRail: React.FC<RailProps> = ({ steps, activeIndex, seen, setupStatus, 
                   <span className={cn('block text-sm', active ? 'font-medium' : 'text-foreground/90')}>
                     {step.navLabel}
                   </span>
-                  <span className="block text-[11px] text-muted-foreground leading-snug mt-0.5">
+                  <span className="block text-xs text-muted-foreground leading-snug mt-0.5">
                     {mark === 'pending' ? 'Sent — waiting on Novus'
                       : step.kind === 'setup' ? 'Set this up' : 'Have a look'}
                   </span>
@@ -348,13 +348,13 @@ const StartHerePage: React.FC = () => {
       <div className="p-4 sm:p-6 max-w-6xl mx-auto w-full">
         <div className="flex items-start justify-between gap-4 mb-5">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-[11px] font-semibold text-muted-foreground">
+            <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
               <Compass className="h-3.5 w-3.5" />
               Start Here
               <span aria-hidden>·</span>
               Step {safeIndex + 1} of {steps.length}
             </div>
-            <h1 className="font-display text-2xl mt-1">Welcome to Materials Hub</h1>
+            <h1 className="mt-1 text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">Welcome to Materials Hub</h1>
           </div>
           <Button variant="ghost" size="sm" onClick={dismiss} className="shrink-0">
             <X className="h-4 w-4 mr-1" /> Skip for now

@@ -5,12 +5,14 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2, FileText, Wallet, ShoppingBag, ShoppingCart, Banknote, CalendarClock, Plus, Coins } from 'lucide-react';
 import {
-  HubCellEmpty, HubEmptyState, HubFilterSelect, HubResetFilters, HubSortButton, HubToolbar,
+  HubCellEmpty, HubEmptyState, HubFigures, HubFilterSelect, HubResetFilters, HubSortButton, HubToolbar,
   HUB_FILTER_ALL, useHubTable, type HubTableField,
+  type HubFigure,
 } from '@/components/core/hub';
 import { Badge } from '@/components/core/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
+import { InfoHint } from '@/components/core/ui/info-hint';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import {
   financeService,
@@ -47,23 +49,6 @@ const PAYMENT_FIELDS: HubTableField<PaymentWithAllocation>[] = [
   { id: 'reference', sortValue: (p) => p.reference, searchText: (p) => p.reference },
   { id: 'amount', sortValue: (p) => (p.direction === 'in' ? 1 : -1) * Number(p.amount) },
 ];
-
-/**
- * Column counts for the account top strip, keyed by how many tiles actually render.
- *
- * Spelled out rather than interpolated because Tailwind only ships classes it can see as literal
- * strings — a computed `lg:grid-cols-${n}` compiles to nothing and the grid silently collapses to
- * one column.
- */
-const TOP_STRIP_SM: Record<number, string> = {
-  1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3',
-  4: 'sm:grid-cols-2', 5: 'sm:grid-cols-3', 6: 'sm:grid-cols-3',
-};
-const TOP_STRIP_LG: Record<number, string> = {
-  1: 'lg:grid-cols-1', 2: 'lg:grid-cols-2', 3: 'lg:grid-cols-3',
-  4: 'lg:grid-cols-4', 5: 'lg:grid-cols-5', 6: 'lg:grid-cols-6',
-};
-
 
 /**
  * Shared presentational account summary — the single source of layout for a party's money
@@ -130,61 +115,9 @@ export const PartyAccountSummary: React.FC<{
   };
   const net = netPositionTotal(netTerms);
   const netDir = netPositionDirection(net);
-  const netTone = net > 0 ? 'text-foreground' : net < 0 ? 'text-primary' : 'text-muted-foreground';
-  const netRing = net > 0 ? 'ring-1 ring-primary/30' : net < 0 ? 'ring-1 ring-destructive/30' : '';
-
-  const cell = (label: string, value: React.ReactNode, danger = false, title?: string) => (
-    <Card className={`${danger ? 'ring-1 ring-destructive/40' : ''}`} title={title}>
-      <CardContent className="p-5">
-        <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
-        <div className={`text-lg font-semibold ${danger ? 'text-destructive' : ''}`}>{value}</div>
-      </CardContent>
-    </Card>
-  );
-
-  // KPI cell with a leading icon — used for the consolidated top strip (orders + balance + info),
-  // so every column reads the same way: icon · label · value.
-  const stat = (icon: React.ReactNode, label: React.ReactNode, value: React.ReactNode, opts?: { danger?: boolean; tone?: string; title?: string }) => (
-    <Card className={`${opts?.danger ? 'ring-1 ring-destructive/40' : opts?.tone === netTone && netRing ? netRing : ''}`} title={opts?.title}>
-      <CardContent className="p-5">
-        <div className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-muted-foreground">{icon}{label}</div>
-        <div className={`text-lg font-semibold ${opts?.danger ? 'text-destructive' : opts?.tone ?? ''}`}>{value}</div>
-      </CardContent>
-    </Card>
-  );
-
-  const agingCell = (label: string, value: number, danger = false) => (
-    <div className={`rounded-md border border-hairline px-2.5 py-1.5 ${danger && value > 0 ? 'border-destructive/40' : ''}`}>
-      <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
-      <div className={`text-sm font-medium tabular-nums ${danger && value > 0 ? 'text-primary' : ''}`}>{formatMoney(value)}</div>
-    </div>
-  );
-
-  // The net-balance headline. In the compact drill-down (no orders roll-up and no
-  // account meta) it would sit alone on its own row above the role breakdown — so
-  // there we fold it into the first role grid as the leading column instead of
-  // leaving a lonely card. The full CRM Account tab keeps it in the top strip.
-  const balanceStat = stat(
-    <Wallet className="h-3.5 w-3.5" />, <>Account balance <span className="normal-case text-xs">· {netDir}</span></>,
-    formatMoney(Math.abs(net)),
-    {
-      tone: netTone,
-      title: 'The whole account in one number: outstanding on issued invoices, PLUS cash still owed'
-        + ' on orders nobody has invoiced yet, LESS money of theirs we hold on account, LESS'
-        + ' anything outstanding to them as a supplier. Positive is due to us; negative sits in'
-        + ' their favour.',
-    },
-  );
   const showCredit = heldCredit > 0.005;
   /** The tile renders for every CUSTOMER, including at zero. */
   const showCreditTile = !!customer || (!supplier && !!orders);
-  /**
-   * Two rows ("As customer" / "As supplier") only earn their keep when the party IS both and the
-   * sides net off. With one role the split labels a distinction that doesn't exist, and the top
-   * strip ends up restating the role row: Balance == that role's outstanding, and `Ordered`
-   * appears in both. So: one role → one row, and the duplicated tiles are dropped rather than
-   * repeated (Balance survives only when it says something the role row doesn't).
-   */
   const bothRoles = !!customer && !!supplier;
   /**
    * Balance is a NET of three terms. Netting one term is not netting — it reprints that term with
@@ -193,7 +126,6 @@ export const PartyAccountSummary: React.FC<{
    * the same number twice, the second derived entirely from the first.
    */
   const showBalance = netPositionVisible(netTerms);
-  const showTopStrip = !!orders || showBalance || (!!meta && meta.length > 0);
   /**
    * Cash that moved on orders nobody has invoiced yet. Rendered only when there IS some, because
    * it exists to answer a question that only arises then: "we received money and every invoice
@@ -201,190 +133,112 @@ export const PartyAccountSummary: React.FC<{
    * same euro would print here AND as "Paid" (see `partyOrderPosition`).
    */
   const showOrderCash = !!orders && Math.abs(orders.settledUninvoiced) > 0.005;
-  /**
-   * How many tiles the strip will ACTUALLY render. Never guess the column count: the contents
-   * are five independent conditions — orders contributes two tiles plus a third when cash has
-   * moved on un-invoiced ones, balance / credit / meta one each — so any guess leaves a hole at
-   * the end of the row for the parties it does not match. Counting what is about to render fills
-   * the width at 3, 4, 5 or 6 tiles alike.
-   */
-  const topTiles = (orders ? 2 : 0) + (showOrderCash ? 1 : 0) + (showCreditTile ? 1 : 0)
-    + (showBalance ? 1 : 0) + (meta && meta.length > 0 ? 1 : 0);
-  const balanceInCustomer = showBalance && !showTopStrip && !!customer;
-  const balanceInSupplier = showBalance && !showTopStrip && !customer && !!supplier;
   /** The orders roll-up already shows what we ordered — don't print it again per role. */
   const showRoleOrdered = !orders;
-  const gridCols: Record<number, string> = { 2: 'md:grid-cols-2', 3: 'md:grid-cols-3', 4: 'md:grid-cols-4', 5: 'md:grid-cols-5' };
-  const supplierCols = 3 + (balanceInSupplier ? 1 : 0) + (showRoleOrdered ? 1 : 0);
   // Profitability is earned on orders as well as invoices, so it must render even for a party
   // with no invoices at all (where `customer` is null) — it used to be nested inside that block.
   const showProfit = !!profitability && profitability.revenue_net > 0;
 
+  const orderFigures: HubFigure[] = [
+    ...(orders ? [
+      { label: 'Orders', value: formatNumber(orders.count), icon: ShoppingCart, help: 'Active (non-cancelled) orders for this party.' },
+      { label: 'Ordered', value: formatMoney(orders.ordered), help: 'Total value of those orders, including VAT.' },
+    ] : []),
+    ...(orders && showOrderCash ? [{
+      label: 'Paid on Orders', value: formatMoney(orders.settledUninvoiced),
+      help: 'Money that moved on orders which have not been invoiced yet. It settles no invoice, so it appears in none of the invoice figures. Open the orders list to see which order it went against.',
+    }] : []),
+  ];
+
+  const creditFigure: HubFigure[] = showCreditTile ? [{
+    label: 'On Account', value: formatMoney(heldCredit), icon: Wallet, tone: showCredit ? 'attention' : 'muted',
+    help: 'Their money we hold, not matched to any order, invoice or bill.',
+    note: !showCredit ? 'Every euro of theirs is matched' : creditReleasable === false ? 'Held against their open invoices' : undefined,
+    action: showCredit && creditReleasable !== false && onReleaseCredit
+      ? <Button size="sm" variant="outline" onClick={onReleaseCredit} title="Keep it as income instead of holding it."><Coins />Release to income</Button>
+      : undefined,
+  }] : [];
+
+  const metaFigures: HubFigure[] = (meta ?? []).map((m) => ({ label: m.label, value: m.value, icon: CalendarClock }));
+
+  // All three are INVOICE figures: an order that was never invoiced is in none of them.
+  const customerFigures: HubFigure[] = customer ? [
+    { label: 'Invoiced', value: formatMoney(customer.invoiced), icon: FileText, help: 'Total of the invoices issued to this customer. Orders not yet invoiced are not in here.' },
+    { label: 'Paid', value: formatMoney(customer.paid), help: 'Cash allocated to those invoices. Money received against an order that has not been invoiced yet is reported by the order figures instead.' },
+    { label: 'Outstanding', value: formatMoney(customer.outstanding), tone: customer.outstanding > 0 ? 'bad' : 'default', help: 'Still due on issued invoices. What is owed on orders without an invoice is in the account balance, not here.' },
+  ] : [];
+
+  const supplierFigures: HubFigure[] = supplier ? [
+    { label: 'Billed to Us', value: formatMoney(supplier.billed), icon: FileText, help: 'Total of the supplier bills received. Purchase orders not yet billed are not in here.' },
+    { label: 'Paid to Them', value: formatMoney(supplier.paid), help: 'Cash allocated to those bills. Money paid against a purchase order that has not been billed yet is reported by the order figures instead.' },
+    { label: 'Outstanding', value: formatMoney(supplier.outstanding), tone: supplier.outstanding > 0 ? 'bad' : 'default', help: 'Still due on received bills. What is owed on purchase orders without a bill is in the account balance, not here.' },
+    ...(showRoleOrdered ? [{ label: 'Ordered', value: formatMoney(supplier.ordered ?? 0) }] : []),
+  ] : [];
+
+  const agingFigures: HubFigure[] = aging && customer && (aging.not_due + aging.due_0_30 + aging.due_31_90 + aging.due_90_plus) > 0 ? [
+    { label: 'Not Due', value: formatMoney(aging.not_due) },
+    { label: '1–30 Days Late', value: formatMoney(aging.due_0_30) },
+    { label: '31–90 Days Late', value: formatMoney(aging.due_31_90) },
+    { label: '90+ Days Late', value: formatMoney(aging.due_90_plus), tone: aging.due_90_plus > 0 ? 'bad' : 'default' },
+  ] : [];
+
+  const profitFigures: HubFigure[] = showProfit && profitability ? [
+    { label: 'Revenue (Net)', value: formatMoney(profitability.revenue_net), icon: Banknote },
+    { label: 'Cost of Goods', value: formatMoney(profitability.cogs) },
+    {
+      label: 'Gross Margin',
+      tone: profitability.gross_margin < 0 ? 'bad' : 'default',
+      value: <>{formatMoney(profitability.gross_margin)}{profitability.gross_margin_pct != null && <span className="ml-2 text-base font-normal text-muted-foreground">{profitability.gross_margin_pct}%</span>}</>,
+      note: profitability.cost_coverage_pct != null && profitability.cost_coverage_pct < 99
+        ? <span className="text-[hsl(var(--accent-text))]" title="Lines with no cost snapshot count as pure margin, so the real figure is lower.">Only {profitability.cost_coverage_pct}% of revenue has a cost</span>
+        : undefined,
+    },
+    ...(profitPosition && (profitPosition.allocated > 0.005 || profitPosition.available > 0.005) ? [{
+      label: 'Taken as Profit', value: formatMoney(profitPosition.allocated, profitPosition.currency),
+      help: 'Margin you have taken as profit on this party\'s orders, and what is still on them. Taking it does not move cash and is not counted as income twice.',
+      note: profitPosition.available > 0.005 ? `${formatMoney(profitPosition.available, profitPosition.currency)} left to take` : 'All of it is taken',
+      action: onAllocateProfit && profitPosition.available > 0.005
+        ? <Button size="sm" variant="outline" onClick={onAllocateProfit}><Coins />Allocate as profit</Button>
+        : undefined,
+    }] : []),
+  ] : [];
+
+  const groups: Array<{ title: string | null; figures: HubFigure[] }> = bothRoles
+    ? [
+      { title: null, figures: [...orderFigures, ...creditFigure, ...metaFigures] },
+      { title: 'As Customer', figures: customerFigures },
+      { title: 'Receivables by Age', figures: agingFigures },
+      { title: 'Profitability', figures: profitFigures },
+      { title: 'As Supplier', figures: supplierFigures },
+    ]
+    : [
+      { title: null, figures: [...orderFigures, ...customerFigures, ...supplierFigures] },
+      { title: null, figures: [...creditFigure, ...metaFigures] },
+      { title: 'Receivables by Age', figures: agingFigures },
+      { title: 'Profitability', figures: profitFigures },
+    ];
+
   return (
-    <div className="space-y-3">
-      {/* Consolidated top strip — orders roll-up + net balance + account meta, all as compact
-          icon columns in one row. Rendered only when there's an orders roll-up or account meta;
-          in the compact drill-down the Balance moves into the role row below (see below). */}
-      {showTopStrip && (
-        <div className={`grid grid-cols-2 gap-3 ${TOP_STRIP_SM[topTiles]} ${TOP_STRIP_LG[topTiles]}`}>
-          {orders && stat(<ShoppingCart className="h-3.5 w-3.5" />, 'Orders', orders.count, { title: 'Active (non-cancelled) orders for this party' })}
-          {orders && stat(<Banknote className="h-3.5 w-3.5" />, 'Ordered', formatMoney(orders.ordered), { title: 'Total value of those orders (incl. VAT)' })}
-          {orders && showOrderCash && stat(
-            <Coins className="h-3.5 w-3.5" />, 'Paid on orders', formatMoney(orders.settledUninvoiced),
-            { title: 'Money that has actually moved on orders which have NOT been invoiced yet.'
-              + ' An order is not a financial document, so this cash settles no invoice and appears'
-              + ' in none of the invoice figures below — open the Orders list to see which order it'
-              + ' went against.' },
-          )}
-          {showCreditTile && (
-            <Card
-              title="Their money we hold, unmatched to any order, invoice or bill."
-            >
-              <CardContent className="p-5">
-                <div className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-muted-foreground"><Wallet className="h-3.5 w-3.5" />On account</div>
-                <div className={`text-lg font-semibold ${showCredit ? 'text-primary' : 'text-muted-foreground'}`}>{formatMoney(heldCredit)}</div>
-                {/* Three states, and the empty one is the point: it says WHY there is nothing to do
-                    here, instead of leaving a blank where an action might have been. */}
-                {!showCredit ? (
-                  <div className="mt-1 text-xs text-muted-foreground">Nothing held — every euro of theirs is matched</div>
-                ) : creditReleasable === false ? (
-                  <div className="mt-1 text-xs text-muted-foreground">Held against their open invoices</div>
-                ) : onReleaseCredit ? (
-                  /* The way to stop holding it. Without this the balance had no exit other than
-                     refunding the customer, so leftover money sat as a liability forever. */
-                  <button type="button" onClick={onReleaseCredit}
-                    title="Keep it as income instead of holding it."
-                    className="mt-1 inline-flex items-center gap-1 text-xs text-primary hover:underline">
-                    <Coins className="h-3 w-3" /> Release to Income
-                  </button>
-                ) : null}
-              </CardContent>
-            </Card>
-          )}
-          {showBalance && balanceStat}
-          {meta && meta.length > 0 && (
-            <Card>
-              <CardContent className="p-5">
-                <div className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-muted-foreground"><CalendarClock className="h-3.5 w-3.5" /> Account</div>
-                <div className="mt-1 space-y-0.5 text-xs">
-                  {meta.map((m, i) => (
-                    <div key={i} className="flex items-baseline justify-between gap-2">
-                      <span className="text-muted-foreground">{m.label}</span>
-                      <span className="text-foreground font-medium">{m.value}</span>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          )}
+    <section aria-label="Account summary" className="space-y-7 rounded-[var(--radius-panel)] border border-hairline bg-card p-5 sm:p-6">
+      {showBalance && (
+        <div>
+          <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            Account Balance
+            <InfoHint label="Account Balance" text="What is outstanding on issued invoices, plus cash still owed on orders nobody has invoiced yet, less money of theirs we hold on account, less anything outstanding to them as a supplier." />
+          </p>
+          <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className={`text-4xl font-medium leading-none tracking-tight tabular-nums ${net < 0 ? 'text-[hsl(var(--accent-text))]' : 'text-foreground'}`}>{formatMoney(Math.abs(net))}</span>
+            <span className="text-base text-muted-foreground">{netDir}</span>
+          </p>
         </div>
       )}
-
-      {customer && (
-        <div className="space-y-1.5">
-          {bothRoles && <div className="text-xs font-medium text-muted-foreground">As customer</div>}
-          <div className={`grid gap-3 ${balanceInCustomer ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-3'}`}>
-            {balanceInCustomer && balanceStat}
-            {/* All three are INVOICE figures — they say nothing about an order that was never
-                invoiced. Left unlabelled, a customer who ordered, paid and was never invoiced read
-                "Invoiced €0 · Paid €0 · Outstanding €0" beside a payment of theirs on the same
-                screen. The orders tiles above carry that cash; these titles say so. */}
-            {cell('Invoiced', formatMoney(customer.invoiced), false,
-              'Total of the invoices issued to this customer. Orders not yet invoiced are not in here.')}
-            {cell('Paid', formatMoney(customer.paid), false,
-              'Cash allocated to those invoices. Money received against an order that has not been'
-              + ' invoiced yet settles no invoice, so it is reported by the orders tiles instead.')}
-            {/* Reads as the third term of Invoiced − Paid, which is what it is. The old wording
-                ("They owe us") stated the same number as an accusation on a page account managers
-                open in front of the customer. */}
-            {cell('Outstanding', formatMoney(customer.outstanding), customer.outstanding > 0,
-              'Still due on issued invoices. What is owed on un-invoiced orders is in the account balance, not here.')}
-          </div>
-          {aging && (aging.not_due + aging.due_0_30 + aging.due_31_90 + aging.due_90_plus) > 0 && (
-            <div className="grid grid-cols-4 gap-2 pt-0.5">
-              {agingCell('Not due', aging.not_due)}
-              {agingCell('1–30 days', aging.due_0_30)}
-              {agingCell('31–90 days', aging.due_31_90)}
-              {agingCell('90+ days', aging.due_90_plus, aging.due_90_plus > 0)}
-            </div>
-          )}
+      {groups.filter((g) => g.figures.length > 0).map((g, i) => (
+        <div key={g.title ?? i}>
+          {g.title && <h3 className="mb-3 text-base font-medium">{g.title}</h3>}
+          <HubFigures figures={g.figures} aria-label={g.title ?? 'Account figures'} />
         </div>
-      )}
-
-      {/* Profitability — what this customer is actually worth, not just what they bought. Revenue is
-          net of VAT and COGS comes from each line's cost snapshot, so this is gross margin, not the
-          cash position. Covers invoiced revenue AND un-invoiced sales orders, so a business that
-          sells on orders alone still sees its margin. `cost_coverage_pct` is shown whenever some
-          lines carry no cost, because those inflate the margin to 100%. */}
-      {showProfit && profitability && (
-        <div className="space-y-1.5">
-          <div className="text-xs font-medium text-muted-foreground">Profitability</div>
-          <div className="grid grid-cols-3 gap-3">
-            {cell('Revenue (net)', formatMoney(profitability.revenue_net))}
-            {cell('Cost of goods', formatMoney(profitability.cogs))}
-            <Card>
-              <CardContent className="p-5">
-                <div className="text-xs uppercase tracking-wide text-muted-foreground">Gross margin</div>
-                <div className={`text-lg font-semibold ${profitability.gross_margin < 0 ? 'text-primary' : 'text-foreground'}`}>
-                  {formatMoney(profitability.gross_margin)}
-                  {profitability.gross_margin_pct != null && (
-                    <span className="ml-1.5 text-xs font-normal text-muted-foreground">{profitability.gross_margin_pct}%</span>
-                  )}
-                </div>
-                {profitability.cost_coverage_pct != null && profitability.cost_coverage_pct < 99 && (
-                  <div className="mt-0.5 text-xs text-primary" title="Lines with no cost snapshot count as pure margin, so the real figure is lower.">
-                    only {profitability.cost_coverage_pct}% of revenue has a cost
-                  </div>
-                )}
-                {/*
-                  * How much of it has actually been taken, and the way to take the rest. Rendered
-                  * only once there is something to say, so a party with no orders carries no
-                  * permanent "€0.00 taken" — but once one euro is either taken or takeable, both
-                  * halves are stated, because "€420 margin" alone stops being the whole answer the
-                  * moment part of it is spoken for.
-                  */}
-                {profitPosition && (profitPosition.allocated > 0.005 || profitPosition.available > 0.005) && (
-                  <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <span title="Margin you have taken as profit on this party's orders, and what is still on them. Taking it does not move cash and is not counted as income twice — the revenue and cost above already are the P&L.">
-                      {profitPosition.allocated > 0.005
-                        ? <>{formatMoney(profitPosition.allocated, profitPosition.currency)} taken</>
-                        : <>none taken</>}
-                      {profitPosition.available > 0.005
-                        ? <> · {formatMoney(profitPosition.available, profitPosition.currency)} left</>
-                        : <> · all of it</>}
-                    </span>
-                    {onAllocateProfit && profitPosition.available > 0.005 && (
-                      <button type="button" onClick={onAllocateProfit}
-                        className="ml-auto shrink-0 underline hover:text-foreground">
-                        Allocate as profit
-                      </button>
-                    )}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      )}
-
-      {supplier && (
-        <div className="space-y-1.5">
-          {bothRoles && <div className="text-xs font-medium text-muted-foreground">As supplier</div>}
-          <div className={`grid gap-3 grid-cols-2 ${gridCols[supplierCols] ?? 'md:grid-cols-4'}`}>
-            {balanceInSupplier && balanceStat}
-            {cell('Billed to Us', formatMoney(supplier.billed), false,
-              'Total of the supplier bills received. Purchase orders not yet billed are not in here.')}
-            {cell('Paid to them', formatMoney(supplier.paid), false,
-              'Cash allocated to those bills. Money paid against a purchase order that has not been'
-              + ' billed yet settles no bill, so it is reported by the orders tiles instead.')}
-            {cell('Outstanding', formatMoney(supplier.outstanding), supplier.outstanding > 0,
-              'Still due on received bills. What is owed on un-billed purchase orders is in the account balance, not here.')}
-            {showRoleOrdered && cell('Ordered', formatMoney(supplier.ordered ?? 0))}
-          </div>
-        </div>
-      )}
-
-    </div>
+      ))}
+    </section>
   );
 };
 
@@ -522,7 +376,7 @@ export const CustomerAccountOverview: React.FC<Target & { isSupplier?: boolean; 
         profitPosition={profitPosition}
         onAllocateProfit={activeWorkspaceId ? () => setAllocateOpen(true) : undefined}
         meta={[
-          { label: 'Open orders', value: openOrders },
+          { label: 'Open Orders', value: openOrders },
           { label: 'Last Payment', value: lastPayment ? formatDate(lastPayment.paid_at) : '—' },
         ]}
       />

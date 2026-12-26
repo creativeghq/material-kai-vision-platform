@@ -159,7 +159,7 @@ export const DealTypeManager: React.FC<Props> = ({ ws, onClose, onChanged }) => 
                 </Label>
               )}
               {isOwnType && (
-                <Button size="sm" variant="ghost" className="h-7 px-2 text-[11px] text-red-500"
+                <Button size="sm" variant="ghost" className="h-7 px-2 text-[11px] text-destructive"
                   onClick={() => { if (window.confirm(`Delete the deal type "${selected!.label}" and its stages?`)) void guard(() => dealTypesAdmin.remove(selected!.id)); }} disabled={busy}>
                   <Trash2 className="mr-1 h-3.5 w-3.5" /> Delete type
                 </Button>
@@ -196,7 +196,7 @@ export const DealTypeManager: React.FC<Props> = ({ ws, onClose, onChanged }) => 
                           <button type="button" onClick={() => guard(() => dealTypesAdmin.updateStage(s.id, { is_won: !s.is_won, is_lost: false }))} disabled={busy} aria-label={`Toggle ${s.label} as the winning stage`} className={`hover:text-foreground ${s.is_won ? 'text-foreground' : 'text-muted-foreground'}`}><Trophy className="h-3.5 w-3.5" /></button>
                           {/* is_lost was settable only from SQL, while moveToStage already acted on it. */}
                           <button type="button" onClick={() => guard(() => dealTypesAdmin.updateStage(s.id, { is_lost: !s.is_lost, is_won: false }))} disabled={busy} aria-label={`Toggle ${s.label} as a losing stage`} className={`hover:text-foreground ${s.is_lost ? 'text-foreground' : 'text-muted-foreground'}`}><XCircle className="h-3.5 w-3.5" /></button>
-                          <button type="button" onClick={() => guard(() => dealTypesAdmin.removeStage(s.id))} disabled={busy} aria-label={`Delete ${s.label}`} className="text-muted-foreground hover:text-red-500"><Trash2 className="h-3.5 w-3.5" /></button>
+                          <button type="button" onClick={() => guard(() => dealTypesAdmin.removeStage(s.id))} disabled={busy} aria-label={`Delete ${s.label}`} className="text-muted-foreground hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></button>
                         </>
                       )}
                     </div>
@@ -308,7 +308,7 @@ const StageEmailDialog: React.FC<{
           </div>
         </div>
         <DialogFooter className="gap-2">
-          {rule && <Button variant="ghost" className="mr-auto text-red-500" onClick={remove} disabled={busy}>Remove</Button>}
+          {rule && <Button variant="ghost" className="mr-auto text-destructive" onClick={remove} disabled={busy}>Remove</Button>}
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
           <Button onClick={save} disabled={busy}>{rule ? 'Save' : 'Turn on'}</Button>
         </DialogFooter>

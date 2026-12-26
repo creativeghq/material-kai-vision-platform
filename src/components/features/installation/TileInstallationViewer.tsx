@@ -303,7 +303,7 @@ export const TileInstallationViewer: React.FC<Props> = ({ plan, colors, tileImag
               {step.tools.map((t) => <Badge key={t} variant="neutral">{t}</Badge>)}
             </div>
             {step.warning && (
-              <p className="flex gap-2 text-sm text-amber-800 dark:text-amber-300">
+              <p className="flex gap-2 text-sm text-[hsl(var(--accent-text))]">
                 <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 {step.warning}
               </p>

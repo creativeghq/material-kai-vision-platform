@@ -127,7 +127,7 @@ export const IngestionQualityPanel: React.FC = () => {
   const busy = rechecking.size > 0;
 
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
         <div className="space-y-1.5">
           <CardTitle>Ingestion Quality</CardTitle>

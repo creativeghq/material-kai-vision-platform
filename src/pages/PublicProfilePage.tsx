@@ -19,6 +19,7 @@ import {
   Grid3x3,
   UserCircle,
   ArrowLeft,
+ Loader2,
 } from 'lucide-react';
 import { HubIconTile, HubMaterialImage } from '@/components/core/hub';
 import { ProfileCover } from '@/components/core/Profile/ProfileCover';
@@ -312,7 +313,7 @@ export const PublicProfilePage: React.FC = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -345,7 +346,7 @@ export const PublicProfilePage: React.FC = () => {
       <nav className="sticky top-0 z-50 border-b border-hairline bg-background">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 h-14 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2.5 group">
-            <div className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center">
+            <div className="w-7 h-7 rounded-xs bg-primary flex items-center justify-center">
               <span className="text-primary-foreground font-light text-xs">J</span>
             </div>
             <span className="text-sm text-foreground group-hover:text-primary transition-colors">
@@ -585,7 +586,7 @@ export const PublicProfilePage: React.FC = () => {
                     >
                       <HubMaterialImage
                         src={mb.preview_url}
-                        className="aspect-[4/3] w-full transition-transform duration-300 motion-safe:group-hover:scale-105"
+                        className="aspect-[4/3] w-full transition-transform duration-300 motion-safe:"
                       />
                       <div className="p-4 space-y-2">
                         <div>

@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CreditCard, Key, Mail, Plus, Trash2, Users } from 'lucide-react';
+import { CreditCard, Key, Plus, Trash2, Users } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { CrmNameTile } from '../components/CrmRecordPage';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
@@ -18,9 +18,8 @@ import {
 import { TablePagination, clampPage, paginate } from '@/components/core/ui/table-pagination';
 import { FilterBar, useFilters } from '@/components/core/filters';
 import {
-  HubCellEmpty, HubCellLink, HubEmptyState, HubSortButton, useHubTable, type HubTableField,
+  HubCellEmpty, HubCellLink, HubEmptyState, HubFigures, HubSortButton, useHubTable, type HubTableField,
 } from '@/components/core/hub';
-import { HubStatGrid, HubStatTile } from '@/components/core/hub/HubStatTile';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -223,27 +222,20 @@ export const PlatformAccountsPanel: React.FC = () => {
     <div>
       <div className="space-y-4">
         {!unreadable && (
-          <HubStatGrid>
-            <HubStatTile label="Total Users" value={loading || !stats ? '—' : stats.total} category="Registered accounts" help="Every sign-in account on the platform, counted on the server. The list below loads the first 50." />
-            <HubStatTile label="Active" value={loading || !stats ? '—' : stats.active} category="Status active" help="Every account whose status is active, counted on the server. An account with no profile row counts as active." />
-            <HubStatTile label="Inactive" value={loading || !stats ? '—' : stats.inactive} category="Status inactive" help="Every account whose status is set to inactive, counted on the server. Suspended or other statuses are not counted here." />
-          </HubStatGrid>
+          <HubFigures aria-label="Platform accounts" figures={[
+            { label: 'Total Users', value: loading || !stats ? '—' : stats.total, help: 'Every sign-in account on the platform, counted on the server. The list below loads the first 50.' },
+            { label: 'Active', value: loading || !stats ? '—' : stats.active, help: 'Every account whose status is active, counted on the server. An account with no profile row counts as active.' },
+            { label: 'Inactive', value: loading || !stats ? '—' : stats.inactive, help: 'Every account whose status is set to inactive, counted on the server. Suspended or other statuses are not counted here.' },
+          ]} />
         )}
 
-        <Card>
-          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
-            <div className="space-y-1.5">
-              <CardTitle>Platform Accounts</CardTitle>
-              <CardDescription>Every account on the platform and the business it runs. Set the account tier inline; open an account for its full record.</CardDescription>
-            </div>
-            <Button size="sm" onClick={openAdd}><Plus className="h-4 w-4 mr-2" /> Add user</Button>
-          </CardHeader>
-          <CardContent className="space-y-3 pb-0">
-            <div className="-mx-[var(--panel-pad)] border-y border-hairline bg-surface-sunken px-[var(--panel-pad)] py-2.5">
+        <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
             <FilterBar
               groups={groups} values={values} onChange={setValues} previewCount={previewCount}
-              title="Filter users" searchPlaceholder="Search by email…"
+              title="Filter users" searchPlaceholder="Search by email…" className="flex-1"
             />
+            <Button size="sm" onClick={openAdd}><Plus className="h-4 w-4" />Add user</Button>
             </div>
             {selected.size > 0 && (
               <CrmBulkBar
@@ -253,7 +245,7 @@ export const PlatformAccountsPanel: React.FC = () => {
                 onClear={() => setSelected(new Set())}
               />
             )}
-            <div className="!mt-0 -mx-[var(--panel-pad)] overflow-hidden rounded-b-[var(--radius-panel)]">
+            <div className="table-frame overflow-hidden rounded-[var(--radius-panel)] border border-hairline bg-card">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -298,7 +290,7 @@ export const PlatformAccountsPanel: React.FC = () => {
                       </TableCell>
                       <TableCell className="max-w-[20rem] font-medium">
                         <HubCellLink to={`/crm/users/${user.user_id}`} className="inline-flex max-w-full items-center gap-2">
-                          <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
+                          <CrmNameTile name={user.email} />
                           <span className="block min-w-0 max-w-[16rem] truncate" title={user.email}>{user.email}</span>
                         </HubCellLink>
                       </TableCell>
@@ -326,8 +318,7 @@ export const PlatformAccountsPanel: React.FC = () => {
               </Table>
               <TablePagination page={page} total={filtered.length} onPageChange={setPage} label="users" />
             </div>
-          </CardContent>
-        </Card>
+        </div>
       </div>
 
       <Dialog open={showAdd} onOpenChange={setShowAdd}>

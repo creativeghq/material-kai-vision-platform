@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Images, Loader2, Plus } from 'lucide-react';
 
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -7,34 +7,12 @@ import { useToast } from '@/hooks/use-toast';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
-import { Card } from '@/components/core/ui/card';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
-import { HubDataTable, HubEmptyState, type HubColumn } from '@/components/core/hub';
+import { HubEmptyState } from '@/components/core/hub';
 
 import { createScene, listScenes, publicUrl, type SceneSummary } from '../services/showroomScenesService';
-
-const COLUMNS: HubColumn<SceneSummary>[] = [
-  {
-    id: 'name',
-    header: 'Scene',
-    cell: (s) => (
-      <div className="flex items-center gap-3">
-        <img src={publicUrl(s.storage_bucket, s.storage_object_path)} alt="" loading="lazy" className="h-10 w-14 rounded-sm border border-hairline object-cover" />
-        <span className="font-medium">{s.name}</span>
-      </div>
-    ),
-  },
-  { id: 'category', header: 'Category', cell: (s) => s.category ?? '—', hideBelow: 'md' },
-  { id: 'zones', header: 'Areas', cell: (s) => s.zones, align: 'right' },
-  { id: 'renders', header: 'Rendered', cell: (s) => `${s.variants_ok} of ${s.variants_total}`, align: 'right' },
-  {
-    id: 'status',
-    header: 'Status',
-    cell: (s) => <Badge variant={s.status === 'published' ? 'success' : 'neutral'}>{s.status === 'published' ? 'Published' : 'Draft'}</Badge>,
-  },
-];
 
 export const ShowroomScenesPage: React.FC = () => {
   const { activeWorkspaceId } = useWorkspace();
@@ -85,31 +63,40 @@ export const ShowroomScenesPage: React.FC = () => {
         icon={Images}
         title="Showroom Scenes"
         subtitle="One photographed scene, rendered once with each of your products. Visitors swap finishes instantly."
+        figures={scenes.length > 0 ? [
+          { label: 'Scenes', value: scenes.length },
+          { label: 'Published', value: scenes.filter((s) => s.status === 'published').length },
+        ] : undefined}
         actions={newButton}
       />
       <div className="p-3 sm:p-6">
-        <Card className="overflow-hidden">
-          {!activeWorkspaceId ? (
-            <HubEmptyState icon={Images} title="No workspace selected" description="Choose a workspace to see its scenes." />
-          ) : (
-            <HubDataTable
-              rows={scenes}
-              columns={COLUMNS}
-              rowId={(s) => s.id}
-              loading={loading}
-              onRowClick={(s) => navigate(`/showroom-scenes/${s.id}`)}
-              empty={(
-                <HubEmptyState
-                  icon={Images}
-                  title="No scenes yet"
-                  description="Upload one photo of a room, mark the areas that change, and render it once per product."
-                  action={newButton}
-                />
-              )}
-              footer={<span className="text-xs text-muted-foreground">{scenes.length} {scenes.length === 1 ? 'scene' : 'scenes'}</span>}
-            />
-          )}
-        </Card>
+        {!activeWorkspaceId ? (
+          <HubEmptyState icon={Images} title="No workspace selected" description="Choose a workspace to see its scenes." />
+        ) : loading ? (
+          <div className="flex items-center gap-2 py-12 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading scenes</div>
+        ) : scenes.length === 0 ? (
+          <HubEmptyState
+            icon={Images}
+            title="No scenes yet"
+            description="Upload one photo of a room, mark the areas that change, and render it once per product."
+            action={newButton}
+          />
+        ) : (
+          <div className="grid gap-x-5 gap-y-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {scenes.map((s) => (
+              <Link key={s.id} to={`/showroom-scenes/${s.id}`} className="group block rounded-lg">
+                <img src={publicUrl(s.storage_bucket, s.storage_object_path)} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-lg bg-tile object-cover" />
+                <div className="mt-3 flex items-start justify-between gap-2">
+                  <h2 className="min-w-0 truncate text-base font-medium group-hover:underline">{s.name}</h2>
+                  <Badge variant={s.status === 'published' ? 'success' : 'neutral'} className="shrink-0">{s.status === 'published' ? 'Published' : 'Draft'}</Badge>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {[s.category, `${s.zones} ${s.zones === 1 ? 'area' : 'areas'}`, `${s.variants_ok} of ${s.variants_total} rendered`].filter(Boolean).join(' · ')}
+                </p>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
 
       <Dialog open={open} onOpenChange={(o) => { if (!saving) setOpen(o); }}>

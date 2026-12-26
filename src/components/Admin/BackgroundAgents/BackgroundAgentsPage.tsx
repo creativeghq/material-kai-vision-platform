@@ -7,8 +7,8 @@
 
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import {
-  Bot, RefreshCw, CheckCircle, XCircle, Clock, Loader2,
+import { FilterX,
+  RefreshCw, CheckCircle, XCircle, Clock, Loader2,
   ChevronDown, ChevronRight, XCircle as CancelIcon, Eye,
   AlertTriangle, Link2, Pencil,
 } from 'lucide-react';
@@ -19,7 +19,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { HubSegmented } from '@/components/core/hub/HubSegmented';
-import { HubStatGrid, HubStatTile } from '@/components/core/hub/HubStatTile';
 import { FilterBar, applyFilters, useFilters } from '@/components/core/filters';
 import { AgentLogsViewer }     from './AgentLogsViewer';
 import { AgentRunHistoryDrawer } from './AgentRunHistoryDrawer';
@@ -37,13 +36,14 @@ import { statusTone } from '@/utils/statusTone';
 import { formatDate } from '@/utils/datetime';
 import { formatNumber } from '@/utils/decimal';
 import { DataFields } from '@/components/shared/DataFields';
+import { HubFigures } from '@/components/core/hub';
 
 const STATUS_ICON: Record<string, React.ReactNode> = {
-  completed:  <CheckCircle className="h-4 w-4 text-green-500"                 />,
-  failed:     <XCircle     className="h-4 w-4 text-red-500"                   />,
-  processing: <Loader2     className="h-4 w-4 text-blue-500 animate-spin"     />,
-  pending:    <Clock       className="h-4 w-4 text-yellow-500"                />,
-  cancelled:  <XCircle     className="h-4 w-4 text-gray-400"                  />,
+  completed:  <CheckCircle className="h-4 w-4 text-foreground"                 />,
+  failed:     <XCircle     className="h-4 w-4 text-[hsl(var(--text-failed))]"                   />,
+  processing: <Loader2     className="h-4 w-4 text-muted-foreground animate-spin"     />,
+  pending:    <Clock       className="h-4 w-4 text-[hsl(var(--accent-text))]"                />,
+  cancelled:  <XCircle     className="h-4 w-4 text-muted-foreground"                  />,
 };
 
 type StatusFilter = 'all' | 'processing' | 'completed' | 'failed' | 'cancelled' | 'stuck';
@@ -351,13 +351,15 @@ export function BackgroundAgentsPage() {
         </CardContent>
       </Card>
 
-      <HubStatGrid>
-        <HubStatTile label="Total Runs" value={totalTile(runTotals?.total)} category="Last 7 days" help="Every background agent run on record, counted on the server. Finished runs are deleted after 7 days, so this covers the last 7 days plus anything still running. Ignores the filters below." onClick={() => showStatus('all')} />
-        <HubStatTile label="Running" value={totalTile(runTotals?.running)} help="Every run that is pending or processing right now, counted on the server. Ignores the filters below." onClick={() => showStatus('processing')} />
-        <HubStatTile label="Failed" value={totalTile(runTotals?.failed)} category="Last 7 days" help="Every run on record that ended failed, counted on the server. Failed runs are deleted after 7 days. Ignores the filters below." onClick={() => showStatus('failed')} />
-        <HubStatTile label="Stuck" value={totalTile(runTotals?.stuck)} help="Every processing run with no heartbeat for more than 8 minutes, counted on the server. Ignores the filters below." onClick={() => showStatus('stuck')} />
-        <HubStatTile label="Agent Alerts" value={loading ? '—' : formatNumber(allAlerts.length)} category="Agents, not runs" help="Scheduled or event agents that will not run: disabled, or a cron agent that has never fired. Narrowed by the filters below, listed under All, and never counted as a run."onClick={() => showStatus('all')} />
-      </HubStatGrid>
+      <HubFigures
+        figures={[
+          { label: 'Total Runs', value: totalTile(runTotals?.total), note: 'Last 7 days', help: 'Every background agent run on record, counted on the server. Finished runs are deleted after 7 days, so this covers the last 7 days plus anything still running. Ignores the filters below.', onClick: () => showStatus('all') },
+          { label: 'Running', value: totalTile(runTotals?.running), help: 'Every run that is pending or processing right now, counted on the server. Ignores the filters below.', onClick: () => showStatus('processing') },
+          { label: 'Failed', value: totalTile(runTotals?.failed), note: 'Last 7 days', help: 'Every run on record that ended failed, counted on the server. Failed runs are deleted after 7 days. Ignores the filters below.', onClick: () => showStatus('failed') },
+          { label: 'Stuck', value: totalTile(runTotals?.stuck), help: 'Every processing run with no heartbeat for more than 8 minutes, counted on the server. Ignores the filters below.', onClick: () => showStatus('stuck') },
+          { label: 'Agent Alerts', value: loading ? '—' : formatNumber(allAlerts.length), note: 'Agents, not runs', help: 'Scheduled or event agents that will not run: disabled, or a cron agent that has never fired. Narrowed by the filters below, listed under All, and never counted as a run.', onClick: () => showStatus('all') },
+        ]}
+      />
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
@@ -413,11 +415,12 @@ export function BackgroundAgentsPage() {
           onCancel={(id) => void handleCancel(id)}
         />
       ) : filtered.length === 0 && agentAlerts.length === 0 ? (
-        <div className="text-center py-16 border rounded-lg">
-          <Bot className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
-          <p className="font-medium">No tasks match</p>
-          <p className="text-sm text-muted-foreground">Adjust filters or trigger an agent to see runs here.</p>
-        </div>
+        <HubEmptyState
+          variant="filtered"
+          title="No runs match"
+          description="Adjust the filters, or trigger an agent to see its runs here."
+          action={statusFilter !== 'all' ? <Button variant="outline" size="sm" onClick={() => setStatusFilter('all')}><FilterX className="mr-1.5 h-4 w-4" />Show all runs</Button> : undefined}
+        />
       ) : (
         <div className="space-y-2">
           {/* Agent-level health rows — styled identically to task rows */}
@@ -425,7 +428,7 @@ export function BackgroundAgentsPage() {
             const toneClass =
               al.kind === 'disabled'
                 ? 'text-muted-foreground'
-                : 'text-amber-600 dark:text-amber-400';
+                : 'text-[hsl(var(--accent-text))]';
             const statusLabel =
               al.kind === 'disabled' ? 'disabled' : 'never ran';
             return (
@@ -442,8 +445,8 @@ export function BackgroundAgentsPage() {
 
                   <span className="shrink-0">
                     {al.kind === 'disabled'
-                      ? <XCircle className="h-4 w-4 text-gray-400" />
-                      : <AlertTriangle className="h-4 w-4 text-yellow-500" />}
+                      ? <XCircle className="h-4 w-4 text-muted-foreground" />
+                      : <AlertTriangle className="h-4 w-4 text-[hsl(var(--accent-text))]" />}
                   </span>
 
                   <span className="flex-1 text-sm font-medium truncate">
@@ -491,7 +494,7 @@ export function BackgroundAgentsPage() {
             const stuck      = isStuck(run);
 
             return (
-              <div id={`agent-run-${run.id}`} key={run.id} className={`border rounded-lg overflow-hidden ${stuck ? 'border-yellow-500/60' : ''}`}>
+              <div id={`agent-run-${run.id}`} key={run.id} className={`border rounded-lg overflow-hidden ${stuck ? 'border-hairline' : ''}`}>
                 <div
                   role="button"
                   tabIndex={0}
@@ -515,7 +518,7 @@ export function BackgroundAgentsPage() {
                     </span>
 
                     {stuck && (
-                      <span className="text-xs inline-flex items-center text-amber-600 dark:text-amber-400">
+                      <span className="text-xs inline-flex items-center text-[hsl(var(--accent-text))]">
                         <AlertTriangle className="h-3 w-3 mr-1" />stuck
                       </span>
                     )}
@@ -558,7 +561,7 @@ export function BackgroundAgentsPage() {
                         title="Cancel task"
                         onClick={(e) => { e.stopPropagation(); handleCancel(run.id); }}
                       >
-                        <CancelIcon className="h-3 w-3 text-red-500" />
+                        <CancelIcon className="h-3 w-3 text-[hsl(var(--text-failed))]" />
                       </Button>
                     )}
 
@@ -604,13 +607,13 @@ export function BackgroundAgentsPage() {
                       {run.parent_run_id && (
                         <div className="truncate">
                           <span className="font-semibold">Parent run:</span>{' '}
-                          <code className="text-[10px]">{run.parent_run_id.slice(0, 8)}…</code>
+                          <code className="text-xs">{run.parent_run_id.slice(0, 8)}…</code>
                         </div>
                       )}
                       {run.python_job_id && (
                         <div className="truncate">
                           <span className="font-semibold">Python job:</span>{' '}
-                          <code className="text-[10px]">{run.python_job_id.slice(0, 8)}…</code>
+                          <code className="text-xs">{run.python_job_id.slice(0, 8)}…</code>
                         </div>
                       )}
                       <div>
@@ -642,7 +645,7 @@ export function BackgroundAgentsPage() {
 
                     <div>
                       <p className="text-xs font-semibold text-muted-foreground mb-1">
-                        Logs {isLive && <span className="text-blue-500 ml-1">● live</span>}
+                        Logs {isLive && <span className="text-muted-foreground ml-1">● live</span>}
                       </p>
                       <AgentLogsViewer runId={run.id} live={isLive} />
                     </div>

@@ -47,7 +47,7 @@ export default function PublicDocumentPage() {
 
   if (error && !payload) {
     return (
-      <div className="min-h-screen bg-muted/30 flex items-start justify-center px-4 py-10">
+      <div className="min-h-screen bg-background flex items-start justify-center px-4 py-10">
         <Card className="w-full max-w-md">
           <CardContent className="flex items-start gap-3 py-6 text-sm">
             <AlertCircle className="h-5 w-5 shrink-0 text-destructive" />
@@ -59,7 +59,7 @@ export default function PublicDocumentPage() {
   }
   if (!payload || !rendered) {
     return (
-      <div className="min-h-screen bg-muted/30 flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
       </div>
     );
@@ -73,12 +73,12 @@ export default function PublicDocumentPage() {
   });
 
   return (
-    <div className="min-h-screen bg-muted/30 px-4 py-6 print:bg-white print:p-0">
+    <div className="min-h-screen bg-background px-4 py-6 print:bg-white print:p-0">
       <div className="mx-auto w-full max-w-[830px] space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
           <div className="min-w-0">
-            <div className="text-sm font-semibold">{rendered.data.title} {payload.document.internal_number ?? ''}</div>
-            <div className="text-xs text-muted-foreground">
+            <h1 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">{rendered.data.title} {payload.document.internal_number ?? ''}</h1>
+            <div className="text-sm text-muted-foreground">
               {rendered.data.issuer.name}
               {payload.related?.number ? ` · for invoice ${payload.related.number}` : ''}
             </div>

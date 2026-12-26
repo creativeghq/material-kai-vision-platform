@@ -217,7 +217,7 @@ export const PnlOverviewCard: React.FC<Props> = ({ overview, segments, periodLab
 
             {expenseMix && expenseMix.length > 0 && (
               <div className="border-t border-hairline px-5 py-4">
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">What the expenses are made of</p>
+                <p className="text-xs text-muted-foreground">What the Expenses Are Made Of</p>
                 <p className="text-xs text-muted-foreground">The supplier documents ΑΑΔΕ holds for this period, grouped by how VAT applies to them.</p>
                 <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {expenseMix.map((g) => (
@@ -244,7 +244,7 @@ export const PnlOverviewCard: React.FC<Props> = ({ overview, segments, periodLab
 
             {overview && (settle.hasFigures ? (
               <div className="border-t border-hairline px-5 py-3">
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">Supplier bills in your books</p>
+                <p className="text-xs text-muted-foreground">Supplier Bills in Your Books</p>
                 <div className="mt-2 grid grid-cols-2 gap-4 sm:grid-cols-4">
                   <div>
                     <div className="text-xs font-semibold text-muted-foreground">Billed to Us — {periodLabel.toLowerCase()}</div>

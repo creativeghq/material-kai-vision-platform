@@ -348,7 +348,7 @@ export const RoomViewEditor: React.FC<Props> = ({
                       <SelectContent>{[0, 45, 90].map((r) => <SelectItem key={r} value={String(r)}>{r}°</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
-                  {warning && <p className="text-[11px] text-amber-800 dark:text-amber-300">{warning}</p>}
+                  {warning && <p className="text-[11px] text-[hsl(var(--accent-text))]">{warning}</p>}
                   <div>
                     <Label className="text-xs">Joint {choice.groutWidthMm} mm</Label>
                     <input type="range" min={0} max={10} step={0.5} value={choice.groutWidthMm}

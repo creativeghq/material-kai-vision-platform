@@ -147,12 +147,12 @@ const MyAadeModulePage: React.FC = () => {
             )}
 
             {result && (
-              <div className="p-3 rounded-lg border border-green-500/30 bg-green-500/5 space-y-3">
+              <div className="p-3 rounded-lg border border-hairline bg-surface-sunken space-y-3">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-green-700 dark:text-green-400" />
+                  <ShieldCheck className="h-4 w-4 text-foreground" />
                   <span className="text-sm font-medium">{result.basic_rec.onomasia ?? '(no name)'}</span>
                   {result.valid_afm ? (
-                    <Badge className="bg-green-500/20 text-green-700 dark:text-green-400 border-green-500/30">Active</Badge>
+                    <Badge className="bg-surface-sunken text-foreground border-hairline">Active</Badge>
                   ) : (
                     <Badge variant="destructive">Inactive</Badge>
                   )}

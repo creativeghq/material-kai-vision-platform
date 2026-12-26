@@ -24,7 +24,6 @@ import {
   Newspaper,
   PackageCheck,
   PackageSearch,
-  PackageX,
   Search,
   Sparkles,
   Store,
@@ -35,10 +34,10 @@ import {
 
 import { useAuth } from '@/contexts/AuthContext';
 import { Badge } from '@/components/core/ui/badge';
-import { Button } from '@/components/core/ui/button';
+import { Button, buttonVariants } from '@/components/core/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Skeleton } from '@/components/core/ui/skeleton';
-import { InfoHint } from '@/components/core/ui/info-hint';
+import { HubFigures } from '@/components/core/hub/HubFigures';
 import { formatMoney, formatNumber } from '@/utils/decimal';
 import {
   fetchQuota,
@@ -51,7 +50,6 @@ import {
   type PublicQuota,
 } from '@/services/publicToolsService';
 import { stockStatus } from './stockStatus';
-import './siteTheme.css';
 
 // ── Quota hook ────────────────────────────────────────────────────────────
 
@@ -72,15 +70,14 @@ export function useToolsQuota(accessToken: string | null, scanType?: string) {
 
 const SITE_URL = 'https://materialshub.gr';
 
-/** Puts <html> in the site theme while mounted and restores the app theme after. */
-function useSiteTheme() {
+/** The public tools read in the light theme; the visitor's own theme comes back on leaving. */
+function useLightTheme() {
   useEffect(() => {
     const root = document.documentElement;
     const had = { dark: root.classList.contains('dark'), light: root.classList.contains('light') };
-    root.classList.add('site-theme', 'light');
+    root.classList.add('light');
     root.classList.remove('dark');
     return () => {
-      root.classList.remove('site-theme');
       root.classList.toggle('dark', had.dark);
       root.classList.toggle('light', had.light);
     };
@@ -104,12 +101,12 @@ export function ToolsShell({
 }) {
   const { user, signOut } = useAuth();
   const isAuthenticated = !!user;
-  useSiteTheme();
+  useLightTheme();
 
   return (
-    <div className="site-theme-root min-h-screen flex flex-col">
-      <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-4 px-6 md:px-10">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <header className="sticky top-0 z-30 border-b border-hairline bg-background">
+        <div className="mx-auto flex h-16 max-w-[1380px] items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-6">
             <Link to="/" className="flex items-center" aria-label="materialshub home">
               <img src="/mh-logo.png" alt="" aria-hidden="true" className="h-7 w-auto block" />
@@ -140,7 +137,7 @@ export function ToolsShell({
             ) : (
               <Link
                 to="/auth?redirect=/tools"
-                className="inline-flex items-center gap-2 whitespace-nowrap rounded-sm bg-foreground px-4 py-2 text-sm text-background transition-opacity hover:opacity-90"
+                className={buttonVariants({ variant: 'outline', size: 'sm' })}
               >
                 <LogIn className="h-4 w-4" />
                 Sign in
@@ -149,12 +146,12 @@ export function ToolsShell({
           </div>
         </div>
       </header>
-      <main className={bare ? 'flex-1' : `flex-1 w-full mx-auto px-6 md:px-10 py-12 ${wide ? 'max-w-7xl' : 'max-w-4xl'}`}>
+      <main className={bare ? 'flex-1' : `flex-1 w-full mx-auto px-4 sm:px-6 py-8 ${wide ? 'max-w-7xl' : 'max-w-4xl'}`}>
         {children}
       </main>
-      <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-[1400px] flex-col gap-4 px-6 py-8 md:flex-row md:items-center md:justify-between md:px-10">
-          <span className="site-mono text-muted-foreground">MaterialsHub · Free tools for the trade</span>
+      <footer className="border-t border-hairline">
+        <div className="mx-auto flex max-w-[1380px] flex-col gap-4 px-4 py-8 md:flex-row md:items-center md:justify-between sm:px-6">
+          <span className="text-sm text-muted-foreground">MaterialsHub · Free tools for the trade</span>
           <nav aria-label="Footer" className="flex flex-wrap items-center gap-5 text-sm text-muted-foreground">
             <a href={SITE_URL} className="hover:text-foreground transition-colors">materialshub.gr</a>
             <Link to="/privacy" className="hover:text-foreground transition-colors">Privacy</Link>
@@ -168,13 +165,12 @@ export function ToolsShell({
 
 export function ToolHeader({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: ReactNode }) {
   return (
-    <div className="mb-10">
-      <span className="site-eyebrow">Free tool</span>
-      <h1 className="mt-5 flex items-center gap-3 text-[clamp(2rem,4.5vw,3.25rem)] leading-[1.02]">
+    <div className="mb-8">
+      <h1 className="flex items-center gap-3 text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">
         <Icon className="h-7 w-7 shrink-0 text-primary" strokeWidth={1.5} />
         {title}
       </h1>
-      <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">{children}</p>
+      <p className="mt-3 max-w-2xl text-base text-muted-foreground">{children}</p>
     </div>
   );
 }
@@ -230,12 +226,7 @@ export function ScanningPanel({ kind }: { kind: 'price' | 'mention' | 'product' 
     <Card className="mt-6 dashboard-card overflow-hidden">
       <CardHeader>
         <div className="flex items-center gap-3">
-          <div className="relative">
-            <div className="absolute inset-0 rounded-full bg-primary/20 blur-md animate-pulse" />
-            <div className="relative rounded-full bg-primary/10 p-2.5">
-              <Loader2 className="h-5 w-5 text-primary animate-spin" />
-            </div>
-          </div>
+          <Loader2 className="h-5 w-5 shrink-0 animate-spin text-primary" />
           <div>
             <CardTitle>{title}</CardTitle>
             <p className="text-xs text-muted-foreground mt-0.5">
@@ -248,9 +239,7 @@ export function ScanningPanel({ kind }: { kind: 'price' | 'mention' | 'product' 
             const Icon = s.icon;
             return (
               <li key={i} className="flex items-center gap-2.5 text-sm">
-                <div className="rounded-full bg-muted p-1">
-                  <Icon className="h-3 w-3 text-muted-foreground" />
-                </div>
+                <Icon className="h-4 w-4 text-muted-foreground" />
                 <span className="text-muted-foreground">{s.label}</span>
                 <CircleDot
                   className="h-3 w-3 text-primary/60 ml-auto animate-pulse"
@@ -262,10 +251,10 @@ export function ScanningPanel({ kind }: { kind: 'price' | 'mention' | 'product' 
         </ul>
       </CardHeader>
       <CardContent className="p-0">
-        <div className="divide-y divide-border/40">
+        <div className="divide-y divide-hairline">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="flex items-center gap-4 p-4">
-              <Skeleton className="h-9 w-9 rounded-full shrink-0" />
+              <Skeleton className="h-9 w-9 rounded-xs shrink-0" />
               <div className="flex-1 space-y-2">
                 <Skeleton className="h-4 w-1/3" />
                 <Skeleton className="h-3 w-2/3" />
@@ -324,15 +313,19 @@ export function PriceResultsCard({ data }: { data: PublicPriceScanResponse }) {
           <p className="mt-2 text-xs text-muted-foreground">Prices came back in several currencies. The figures below cover the {data.stats.currency} ones only.</p>
         )}
         {data.stats.count > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
-            <StatTile label="Lowest" help="The lowest price among the retailer results that showed one in this scan." value={formatPrice(data.stats.min, data.stats.currency)} accent="text-emerald-500 dark:text-emerald-400" />
-            <StatTile label="Median" help="The middle price of the retailer results that showed one, so a single outlier does not move it. Prices are not converted between currencies." value={formatPrice(data.stats.median, data.stats.currency)} />
-            <StatTile label="Highest" help="The highest price among the retailer results that showed one in this scan." value={formatPrice(data.stats.max, data.stats.currency)} accent="text-muted-foreground" />
-          </div>
+          <HubFigures
+            className="mt-5"
+            aria-label="Price range"
+            figures={[
+              { label: 'Lowest', value: formatPrice(data.stats.min, data.stats.currency), help: 'The lowest price among the retailer results that showed one in this scan.' },
+              { label: 'Median', value: formatPrice(data.stats.median, data.stats.currency), help: 'The middle price of the retailer results that showed one, so a single outlier does not move it. Prices are not converted between currencies.' },
+              { label: 'Highest', value: formatPrice(data.stats.max, data.stats.currency), help: 'The highest price among the retailer results that showed one in this scan.' },
+            ]}
+          />
         )}
       </CardHeader>
       <CardContent className="p-0">
-        <div className="divide-y divide-border/40">
+        <div className="divide-y divide-hairline">
           {data.results.map((r, i) => (
             <PriceResultRow key={`${r.product_url}-${i}`} r={r} isLowest={r.price != null && r.price === data.stats.min && r.currency === data.stats.currency} />
           ))}
@@ -351,18 +344,6 @@ function NothingFound({ icon: Icon, title, hint }: { icon: typeof Store; title: 
         <p className="text-xs mt-1">{hint}</p>
       </CardContent>
     </Card>
-  );
-}
-
-function StatTile({ label, help, value, accent }: { label: string; help: string; value: string; accent?: string }) {
-  return (
-    <div className="rounded-lg border border-border/40 bg-muted/20 px-3 py-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">{label}</div>
-        <InfoHint text={help} label={label} />
-      </div>
-      <div className={`text-base font-semibold mt-0.5 ${accent ?? ''}`}>{value}</div>
-    </div>
   );
 }
 
@@ -385,15 +366,12 @@ function PriceResultRow({ r, isLowest }: { r: PublicPriceResult; isLowest: boole
           <span className="font-medium truncate">{r.retailer_name}</span>
           {r.verified && <VerifiedPill />}
           {isLowest && (
-            <Badge variant="outline" className="gap-1 border-emerald-500/40 text-emerald-600 dark:text-emerald-400 text-[10px] h-5 px-2">
-              <TrendingDown className="h-2.5 w-2.5" />
-              best price
-            </Badge>
+            <span className="text-sm font-medium text-[hsl(var(--accent-text))]">Best price</span>
           )}
           <AvailabilityTag availability={r.availability} />
         </div>
         {r.product_title && <div className="text-xs text-muted-foreground truncate">{r.product_title}</div>}
-        <div className="mt-1 flex items-center gap-2 text-[10px] text-muted-foreground/80">
+        <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground/80">
           {domain && <span className="truncate">{domain}</span>}
           {r.source && (
             <>
@@ -409,9 +387,7 @@ function PriceResultRow({ r, isLowest }: { r: PublicPriceResult; isLowest: boole
           <div className="flex items-center justify-end gap-1.5 mt-0.5">
             <span className="text-xs text-muted-foreground line-through tabular-nums">{formatPrice(r.original_price, r.currency)}</span>
             {discount && discount > 0 && (
-              <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 border-0 text-[10px] h-4 px-1.5">
-                −{discount}%
-              </Badge>
+              <span className="text-sm font-medium text-[hsl(var(--accent-text))]">−{discount}%</span>
             )}
           </div>
         )}
@@ -423,10 +399,7 @@ function PriceResultRow({ r, isLowest }: { r: PublicPriceResult; isLowest: boole
 
 function VerifiedPill() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
-      <CheckCircle2 className="h-2.5 w-2.5" />
-      Verified
-    </span>
+    <Badge variant="success">Verified</Badge>
   );
 }
 
@@ -434,18 +407,12 @@ function AvailabilityTag({ availability }: { availability: string | null }) {
   const stock = stockStatus(availability);
   if (stock === 'out') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400">
-        <PackageX className="h-2.5 w-2.5" />
-        Out of stock
-      </span>
+      <Badge variant="warning">Out of Stock</Badge>
     );
   }
   if (stock === 'in') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-medium text-sky-600 dark:text-sky-400">
-        <PackageCheck className="h-2.5 w-2.5" />
-        In stock
-      </span>
+      <Badge variant="success">In Stock</Badge>
     );
   }
   return null;
@@ -454,13 +421,13 @@ function AvailabilityTag({ availability }: { availability: string | null }) {
 function RetailerFavicon({ domain }: { domain: string | null }) {
   if (!domain) {
     return (
-      <div className="h-9 w-9 rounded-full bg-muted flex items-center justify-center shrink-0">
+      <div className="h-9 w-9 rounded-xs bg-tile flex items-center justify-center shrink-0">
         <Store className="h-4 w-4 text-muted-foreground" />
       </div>
     );
   }
   return (
-    <div className="h-9 w-9 rounded-full bg-muted overflow-hidden shrink-0 flex items-center justify-center">
+    <div className="h-9 w-9 rounded-xs bg-tile overflow-hidden shrink-0 flex items-center justify-center">
       <img
         src={`https://www.google.com/s2/favicons?domain=${domain}&sz=64`}
         alt=""
@@ -515,7 +482,7 @@ export function ProductResultsCard({ data, isAuthenticated }: { data: PublicProd
         </div>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-7">
           {data.results.map((p) => (
             <ProductCard key={p.id} p={p} isAuthenticated={isAuthenticated} />
           ))}
@@ -541,28 +508,26 @@ function ProductCard({ p, isAuthenticated }: { p: PublicProductResult; isAuthent
   return (
     <Link
       to={to}
-      className="group rounded-xl border border-border/50 bg-card overflow-hidden hover:ring-1 hover:ring-primary/40 hover:shadow-md transition-all"
+      className="group min-w-0"
     >
-      <div className="aspect-square bg-muted/40 flex items-center justify-center overflow-hidden">
+      <div className="aspect-square rounded-xs bg-tile flex items-center justify-center overflow-hidden">
         {p.image_url ? (
           <img
             src={p.image_url}
             alt={p.name}
             loading="lazy"
-            className="h-full w-full object-cover group-hover:scale-[1.03] transition-transform"
+            className="h-full w-full object-cover "
             onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
           />
         ) : (
           <PackageSearch className="h-8 w-8 text-muted-foreground/40" />
         )}
       </div>
-      <div className="p-2.5">
-        <p className="text-sm font-medium line-clamp-2 group-hover:text-primary transition-colors">{p.name}</p>
-        {p.brand && <p className="text-[11px] text-muted-foreground truncate mt-0.5">{p.brand}</p>}
+      <div className="pt-3">
+        <p className="line-clamp-2 text-base font-medium group-hover:text-[hsl(var(--accent-text))]">{p.name}</p>
+        {p.brand && <p className="mt-0.5 truncate text-sm text-muted-foreground">{p.brand}</p>}
         {p.category && (
-          <Badge variant="outline" className="mt-1.5 text-[10px] px-1.5 py-0 h-4 rounded font-normal capitalize">
-            {p.category.replace(/_/g, ' ')}
-          </Badge>
+          <p className="truncate text-sm capitalize text-muted-foreground">{p.category.replace(/_/g, ' ')}</p>
         )}
       </div>
     </Link>
@@ -605,9 +570,9 @@ export function MentionResultsCard({ data }: { data: PublicMentionScanResponse }
         </div>
         {data.top_outlets.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mt-4">
-            <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium self-center mr-1">Top outlets</span>
+            <span className="text-xs text-muted-foreground font-medium self-center mr-1">Top outlets</span>
             {data.top_outlets.map((o) => (
-              <span key={o.domain} className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs">
+              <span key={o.domain} className="inline-flex items-center gap-1.5 rounded-xs bg-tile px-2.5 py-1 text-sm">
                 <img
                   src={`https://www.google.com/s2/favicons?domain=${o.domain}&sz=32`}
                   alt=""
@@ -625,7 +590,7 @@ export function MentionResultsCard({ data }: { data: PublicMentionScanResponse }
         )}
       </CardHeader>
       <CardContent className="p-0">
-        <div className="divide-y divide-border/40">
+        <div className="divide-y divide-hairline">
           {data.results.map((m, i) => (
             <MentionRow key={`${m.url}-${i}`} m={m} />
           ))}
@@ -656,8 +621,8 @@ function MentionRow({ m }: { m: PublicMentionResult }) {
               <span>{formatDate(m.published_at)}</span>
             </>
           )}
-          {m.source && <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[10px] ml-1">{prettifySource(m.source)}</span>}
-          {m.language_code && <span className="text-[10px] uppercase tracking-wide text-muted-foreground/70">{m.language_code}</span>}
+          {m.source && <span className="inline-flex items-center rounded-xs bg-muted px-2 py-0.5 text-xs ml-1">{prettifySource(m.source)}</span>}
+          {m.language_code && <span className="text-xs text-muted-foreground/70">{m.language_code}</span>}
         </div>
       </div>
       <ExternalLink className="h-4 w-4 text-muted-foreground/50 group-hover:text-foreground transition-colors shrink-0 mt-1" />
@@ -680,12 +645,10 @@ export function UpsellCard({ quota, isAuthenticated }: { quota: PublicQuota; isA
 
   if (isAuthenticated) {
     return (
-      <Card className="dashboard-card border-primary/30">
+      <Card className="dashboard-card">
         <CardHeader>
           <div className="flex items-center gap-3">
-            <div className="rounded-full bg-primary/10 p-2.5">
-              <Coins className="h-5 w-5 text-primary" />
-            </div>
+            <Coins className="h-5 w-5 shrink-0 text-primary" />
             <div>
               <CardTitle className="text-xl">Out of Credits</CardTitle>
               <p className="text-sm text-muted-foreground mt-1">
@@ -706,12 +669,10 @@ export function UpsellCard({ quota, isAuthenticated }: { quota: PublicQuota; isA
   }
 
   return (
-    <Card className="dashboard-card border-primary/30">
+    <Card className="dashboard-card">
       <CardHeader>
         <div className="flex items-center gap-3">
-          <div className="rounded-full bg-primary/10 p-2.5">
-            <Sparkles className="h-5 w-5 text-primary" />
-          </div>
+          <Sparkles className="h-5 w-5 shrink-0 text-primary" />
           <div>
             <CardTitle className="text-xl">You've used your {quota.limit} free scans today</CardTitle>
             <p className="text-sm text-muted-foreground mt-1">
@@ -722,7 +683,7 @@ export function UpsellCard({ quota, isAuthenticated }: { quota: PublicQuota; isA
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="rounded-lg border border-border/40 p-4 space-y-3">
+          <div className="rounded-lg border border-hairline p-4 space-y-3">
             <div className="flex items-center gap-2 font-semibold">
               <LogIn className="h-4 w-4 text-primary" />
               <span>Sign up — free</span>
@@ -734,7 +695,7 @@ export function UpsellCard({ quota, isAuthenticated }: { quota: PublicQuota; isA
             </ul>
             <Button asChild className="w-full gap-2"><Link to="/auth?mode=signup&redirect=/tools">Create free account</Link></Button>
           </div>
-          <div className="rounded-lg border border-border/40 p-4 space-y-3">
+          <div className="rounded-lg border border-hairline p-4 space-y-3">
             <div className="flex items-center gap-2 font-semibold">
               <Sparkles className="h-4 w-4 text-primary" />
               <span>Buy credits — pay as you go</span>

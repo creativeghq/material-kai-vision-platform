@@ -41,7 +41,7 @@ export function PackagingByFormatTable({ packaging }: { packaging: unknown }) {
                 return (
                   <TableCell key={c.key} className="text-right text-xs tabular-nums" title={est ? `Estimated: ${r.basis ?? ''}` : undefined}>
                     {v === null ? '—' : `${v}${c.unit ? ` ${c.unit}` : ''}`}
-                    {est && v !== null && <span className="ml-1 text-[11px] text-muted-foreground">est.</span>}
+                    {est && v !== null && <span className="ml-1 text-xs text-muted-foreground">est.</span>}
                   </TableCell>
                 );
               })}
@@ -50,7 +50,7 @@ export function PackagingByFormatTable({ packaging }: { packaging: unknown }) {
         </TableBody>
       </Table>
       {sources.length > 0 && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           From the maker&apos;s packing sheet:{' '}
           {sources.map((u, i) => (
             <a key={u} href={u} target="_blank" rel="noopener noreferrer" className="underline">
@@ -60,7 +60,7 @@ export function PackagingByFormatTable({ packaging }: { packaging: unknown }) {
         </p>
       )}
       {anyEstimated && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           est. = not published by the supplier; derived from the tile size or the same size in this or other brands. Hover a value for its basis.
         </p>
       )}

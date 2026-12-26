@@ -162,7 +162,7 @@ export const TenderPackagesCard: React.FC<Props> = ({
               {packages.map((p) => (
                 <button key={p.id} type="button" onClick={() => setActiveId(p.id)}
                   className={`flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs transition-colors ${
-                    p.id === activeId ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+                    p.id === activeId ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground hover:text-foreground'
                   }`}>
                   <span className="font-mono tabular-nums">{p.reference}</span>
                   {p.name}

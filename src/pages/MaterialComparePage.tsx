@@ -68,15 +68,15 @@ const MIN_COMPARE = 2;
 function ScoreBar({ value, label, note }: { value: number | null; label: string; note?: string }) {
   if (value === null) return <span className="text-muted-foreground text-sm">—</span>;
   const pct = Math.round(value * 100);
-  const color = pct >= 75 ? 'bg-green-500' : pct >= 50 ? 'bg-yellow-500' : 'bg-red-400';
+  const color = pct >= 50 ? 'bg-foreground' : 'bg-primary';
   return (
     <div className="space-y-1">
       <div className="flex justify-between text-xs">
         <span className="text-muted-foreground">{note ? `${label} (${note})` : label}</span>
         <span className="font-medium">{pct}%</span>
       </div>
-      <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-        <div className={`h-full rounded-full ${color}`} style={{ width: `${pct}%` }} />
+      <div className="h-1.5 bg-tile rounded-xs overflow-hidden">
+        <div className={`h-full rounded-xs ${color}`} style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
@@ -397,7 +397,7 @@ export default function MaterialComparePage() {
                         <td className="sticky left-0 z-10 bg-background p-3 text-sm text-muted-foreground align-top">
                           <div className="flex items-center gap-1.5">
                             {diff ? (
-                              <AlertCircle className="h-3.5 w-3.5 text-yellow-500 shrink-0" />
+                              <AlertCircle className="h-3.5 w-3.5 text-[hsl(var(--accent-text))] shrink-0" />
                             ) : (
                               <CheckCircle2 className="h-3.5 w-3.5 text-muted-foreground/40 shrink-0" />
                             )}
@@ -407,7 +407,7 @@ export default function MaterialComparePage() {
                         {row.values.map((v, i) => (
                           <td
                             key={i}
-                            className={`p-3 text-sm align-top border-l border-border/40 ${diff ? 'font-medium' : ''}`}
+                            className={`p-3 text-sm align-top border-l border-hairline ${diff ? 'font-medium' : ''}`}
                           >
                             {v}
                           </td>
@@ -434,7 +434,7 @@ export default function MaterialComparePage() {
       {products.length >= MIN_COMPARE && (
         <div className="flex items-center gap-4 text-xs text-muted-foreground pt-2">
           <div className="flex items-center gap-1.5">
-            <AlertCircle className="h-3.5 w-3.5 text-yellow-500" />
+            <AlertCircle className="h-3.5 w-3.5 text-[hsl(var(--accent-text))]" />
             Values differ across products
           </div>
           <div className="flex items-center gap-1.5">

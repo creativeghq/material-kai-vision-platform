@@ -193,7 +193,7 @@ export function GenerationProviderHealth() {
     : [];
 
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-4">
         <div className="min-w-0">
           <CardTitle>Generation Providers</CardTitle>

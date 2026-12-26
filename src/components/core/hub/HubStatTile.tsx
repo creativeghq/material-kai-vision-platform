@@ -35,7 +35,7 @@ interface HubStatTileProps {
   className?: string;
 }
 
-/** KPI TILE — one number, its label, and how it moved. */
+/** KPI: one number, its label, and how it moved. Only a chart earns a box; a plain number sits on the page under a rule. */
 export const HubStatTile: React.FC<HubStatTileProps> = ({
   label,
   value,
@@ -50,6 +50,10 @@ export const HubStatTile: React.FC<HubStatTileProps> = ({
   const good = delta ? (delta.upIsGood ?? true) === (delta.direction === 'up') : false;
   const DeltaIcon = delta?.direction === 'up' ? ArrowUp : delta?.direction === 'down' ? ArrowDown : Minus;
 
+  const boxed = Boolean(chart);
+  const frame = boxed
+    ? 'rounded-[var(--radius-panel)] border border-hairline bg-card p-5'
+    : 'border-t border-hairline pb-1 pt-3';
   const hint = <InfoHint text={help} label={label} className="mt-0.5" />;
   const body = (
     <>
@@ -64,7 +68,7 @@ export const HubStatTile: React.FC<HubStatTileProps> = ({
         </p>
       )}
 
-      <p className="mt-2 text-[1.875rem] font-medium tabular-nums leading-none tracking-tight text-foreground">
+      <p className="mt-2 text-2xl font-medium tabular-nums leading-none tracking-tight text-foreground">
         {value}
       </p>
 
@@ -100,22 +104,26 @@ export const HubStatTile: React.FC<HubStatTileProps> = ({
         <button
           type="button"
           onClick={onClick}
-          className="panel-interactive h-full w-full rounded-[var(--radius-panel)] border border-hairline bg-card p-5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className={cn(
+            'h-full w-full text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            frame,
+            boxed ? 'panel-interactive' : 'hover:border-foreground',
+          )}
         >
           {body}
         </button>
-        <span className="absolute right-5 top-5 flex">{hint}</span>
+        <span className={cn('absolute flex', boxed ? 'right-5 top-5' : 'right-0 top-3')}>{hint}</span>
       </div>
     );
   }
 
   return (
-    <div className={cn('rounded-[var(--radius-panel)] border border-hairline bg-card p-5', className)}>{body}</div>
+    <div className={cn(frame, className)}>{body}</div>
   );
 };
 
 /**
- * The dashboard grid. Auto-fits tiles at a ~220px minimum rather than pinning a
+ * The dashboard grid. Auto-fits tiles at a ~170px minimum rather than pinning a
  * column count per breakpoint: a report page can hold 3 tiles or 11, and a fixed
  * `lg:grid-cols-4` leaves an orphan on its own row for every count that is not a
  * multiple of four.
@@ -125,8 +133,8 @@ export const HubStatGrid: React.FC<{ children: React.ReactNode; className?: stri
   className,
 }) => (
   <div
-    className={cn('grid gap-3', className)}
-    style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}
+    className={cn('grid gap-x-6 gap-y-5', className)}
+    style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(170px, 100%), 1fr))' }}
   >
     {children}
   </div>

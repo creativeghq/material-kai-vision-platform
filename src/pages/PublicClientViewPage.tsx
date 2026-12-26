@@ -1,8 +1,9 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Loader2, Box, Sun, Check, MessageSquare, FileText, Grid3x3 } from 'lucide-react';
+import { Loader2, Box, Sun, Check, MessageSquare, FileText, Grid3x3, Pencil, Send } from 'lucide-react';
 import { RoomViewHotspots, type HotspotLayer, type HotspotPin } from '@/components/features/visualizer/RoomViewHotspots';
 import { Button } from '@/components/core/ui/button';
+import { Badge } from '@/components/core/ui/badge';
 import { Card } from '@/components/core/ui/card';
 import { supabase } from '@/integrations/supabase/client';
 import { edgeErrorMessage } from '@/utils/edgeError';
@@ -154,7 +155,7 @@ export default function PublicClientViewPage() {
       <div className="min-h-screen bg-background flex items-center justify-center px-6">
         <Card className="dashboard-card max-w-md w-full p-8 text-center">
           <FileText className="h-10 w-10 mx-auto mb-4 text-muted-foreground" />
-          <h1 className="text-lg font-semibold mb-2">{failed ? 'The presentation could not be loaded' : 'Presentation not available'}</h1>
+          <h1 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight mb-2">{failed ? 'The presentation could not be loaded' : 'Presentation not available'}</h1>
           <p className="text-sm text-muted-foreground">
             {failed ? 'Something went wrong on our side or with your connection. The link itself may be fine.' : 'This link may have been disabled or has expired. Please ask your designer for an updated link.'}
           </p>
@@ -169,12 +170,12 @@ export default function PublicClientViewPage() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="border-b border-border px-4 sm:px-8 py-6">
-        <div className="max-w-5xl mx-auto">
+      <header className="px-4 pt-7 sm:px-8">
+        <div className="max-w-6xl mx-auto">
           {view.project_name && (
-            <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">{view.project_name}</p>
+            <p className="mb-2 text-base text-muted-foreground">{view.project_name}</p>
           )}
-          <h1 className="text-[length:var(--text-page-title)] font-semibold">{coverTitle}</h1>
+          <h1 className="text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">{coverTitle}</h1>
           {view.cover?.subtitle && <p className="text-muted-foreground mt-1">{view.cover.subtitle}</p>}
           <div className="flex flex-wrap gap-x-6 gap-y-1 mt-3 text-sm text-muted-foreground">
             {view.cover?.client_name && <span>Prepared for <strong className="text-foreground">{view.cover.client_name}</strong></span>}
@@ -183,17 +184,17 @@ export default function PublicClientViewPage() {
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-4 sm:px-8 py-8 space-y-10">
+      <main className="max-w-6xl mx-auto px-4 sm:px-8 py-8 space-y-10">
         {/* Deck PDF */}
         {httpUrlOrNull(view.pdf_url) ? (
           <section>
-            <div className="aspect-[1190/842] w-full border border-border rounded-lg overflow-hidden bg-muted">
+            <div className="aspect-[1190/842] w-full rounded-xs border border-hairline overflow-hidden bg-muted">
               <iframe title="Presentation deck" src={httpUrlOrNull(view.pdf_url)!} className="w-full h-full" />
             </div>
             <div className="mt-3">
               <Button asChild variant="outline" size="sm">
                 <a href={httpUrlOrNull(view.pdf_url)!} target="_blank" rel="noreferrer">
-                  <FileText className="h-4 w-4 mr-1" /> Download PDF
+                  <FileText className="h-4 w-4" /> Download PDF
                 </a>
               </Button>
             </div>
@@ -206,7 +207,7 @@ export default function PublicClientViewPage() {
 
         {(view.room_views ?? []).length > 0 && (
           <section>
-            <h2 className="text-lg font-semibold flex items-center gap-2 mb-3"><Grid3x3 className="h-5 w-5 text-primary" /> Room Views</h2>
+            <h2 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight flex items-center gap-2 mb-3"><Grid3x3 className="h-5 w-5 text-primary" /> Room Views</h2>
             <p className="mb-3 text-sm text-muted-foreground">Tap a number to see what is laid on that surface.</p>
             <div className="grid gap-6">
               {(view.room_views ?? []).map((rv) => (
@@ -224,7 +225,7 @@ export default function PublicClientViewPage() {
                         feedbackRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                         window.setTimeout(() => feedbackRef.current?.focus(), 300);
                       }}>
-                        <MessageSquare className="mr-1 h-3 w-3" />Ask about this
+                        <MessageSquare className="h-3 w-3" />Ask about this
                       </Button>
                     ) : undefined}
                   />
@@ -252,7 +253,7 @@ export default function PublicClientViewPage() {
           const oy = PAD;
           return (
             <section>
-              <h2 className="text-lg font-semibold flex items-center gap-2 mb-3">
+              <h2 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight flex items-center gap-2 mb-3">
                 <Box className="h-5 w-5 text-primary" /> {plan.name || 'Room Plan'}
               </h2>
               <Card className="dashboard-card p-4">
@@ -297,7 +298,7 @@ export default function PublicClientViewPage() {
 
         {view.walkthrough && view.walkthrough.rooms.length > 0 && (
           <section>
-            <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold"><Box className="h-5 w-5 text-primary" /> Walk Through Your Design</h2>
+            <h2 className="mb-1 flex items-center gap-2 text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight"><Box className="h-5 w-5 text-primary" /> Walk Through Your Design</h2>
             <p className="mb-3 text-sm text-muted-foreground">Scroll: the plan rises into your rooms, then the finished design. A schematic of the specified design, to scale.</p>
             <Suspense fallback={<div className="flex h-40 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin" /></div>}>
               <ScrollWalkthrough
@@ -315,8 +316,8 @@ export default function PublicClientViewPage() {
         {/* Lighting moods */}
         {view.embed_lighting && view.lighting_image_url && (
           <section>
-            <h2 className="text-lg font-semibold flex items-center gap-2 mb-3"><Sun className="h-5 w-5 text-primary" /> See it under different lighting</h2>
-            <div className="border border-border rounded-lg overflow-hidden bg-muted">
+            <h2 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight flex items-center gap-2 mb-3"><Sun className="h-5 w-5 text-primary" /> See It Under Different Lighting</h2>
+            <div className="rounded-xs border border-hairline overflow-hidden bg-muted">
               <img
                 src={view.lighting_image_url}
                 alt="Lighting preview"
@@ -329,7 +330,9 @@ export default function PublicClientViewPage() {
                 <Button
                   key={p.label}
                   size="sm"
-                  variant={i === lightIdx ? 'default' : 'outline'}
+                  variant="outline"
+                  aria-pressed={i === lightIdx}
+                  className={i === lightIdx ? 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : undefined}
                   onClick={() => setLightIdx(i)}
                 >
                   {p.label}
@@ -342,23 +345,22 @@ export default function PublicClientViewPage() {
         {/* Live FF&E */}
         {view.embed_ffe && view.ffe && view.ffe.items.length > 0 && (
           <section>
-            <h2 className="text-lg font-semibold mb-3">Furniture, Fixtures &amp; Equipment</h2>
-            <Card className="dashboard-card overflow-hidden">
-              <div className="overflow-x-auto">
+            <h2 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight mb-3">Furniture, Fixtures &amp; Equipment</h2>
+            <div className="table-frame table-scroll">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-border text-left text-muted-foreground">
-                      <th className="p-3 font-medium">Room</th>
-                      <th className="p-3 font-medium">Item</th>
-                      <th className="p-3 font-medium">Dimensions</th>
-                      <th className="p-3 font-medium text-right">Qty</th>
-                      <th className="p-3 font-medium text-right">Unit</th>
-                      <th className="p-3 font-medium text-right">Total</th>
+                    <tr className="bg-table-head text-left font-semibold">
+                      <th className="px-4 py-3">Room</th>
+                      <th className="px-4 py-3">Item</th>
+                      <th className="px-4 py-3">Dimensions</th>
+                      <th className="px-4 py-3 text-right">Qty</th>
+                      <th className="px-4 py-3 text-right">Unit</th>
+                      <th className="px-4 py-3 text-right">Total</th>
                     </tr>
                   </thead>
                   <tbody>
                     {view.ffe.items.map((it, i) => (
-                      <tr key={i} className="border-b border-border/50">
+                      <tr key={i} className="border-b border-hairline">
                         <td className="p-3 text-muted-foreground">{it.room || '—'}</td>
                         <td className="p-3">{it.name}</td>
                         <td className="p-3 text-muted-foreground">{it.dimensions || '—'}</td>
@@ -385,22 +387,21 @@ export default function PublicClientViewPage() {
                     </tr>
                   </tfoot>
                 </table>
-              </div>
-            </Card>
+            </div>
           </section>
         )}
 
         {/* Handover snag list (WS4 #285) — only the snags the designer marked client-visible. */}
         {view.snags && view.snags.length > 0 && (
           <section>
-            <h2 className="text-lg font-semibold mb-3">Outstanding items</h2>
-            <Card className="dashboard-card divide-y divide-hairline">
+            <h2 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight mb-3">Outstanding Items</h2>
+            <div className="divide-y divide-hairline border-y border-hairline">
               {view.snags.map((s) => (
-                <div key={s.id} className="flex items-start gap-3 p-4">
+                <div key={s.id} className="flex items-start gap-3 py-4">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className={s.resolved ? 'text-muted-foreground line-through' : 'font-medium'}>{s.title}</p>
-                      {s.room && <span className="text-[11px] text-muted-foreground">· {s.room}</span>}
+                      {s.room && <span className="text-xs text-muted-foreground">· {s.room}</span>}
                     </div>
                     {s.photo_urls.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-2">
@@ -408,34 +409,32 @@ export default function PublicClientViewPage() {
                           <a key={u} href={u} target="_blank" rel="noreferrer">
                             {/* Names the link as well as the image — an empty alt left the client
                                 view with a row of anonymous "link"s. */}
-                            <img src={u} alt={`Snag photo ${i + 1}: ${s.title}`} loading="lazy" className="h-16 w-16 rounded-md border border-white/10 object-cover" />
+                            <img src={u} alt={`Snag photo ${i + 1}: ${s.title}`} loading="lazy" className="h-16 w-16 rounded-xs object-cover" />
                           </a>
                         ))}
                       </div>
                     )}
                   </div>
-                  <span className={`shrink-0 text-xs ${s.resolved ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-800 dark:text-amber-300'}`}>
-                    {s.resolved ? 'Done' : 'In Progress'}
-                  </span>
+                  <Badge variant={s.resolved ? 'success' : 'warning'} className="shrink-0">{s.resolved ? 'Done' : 'In Progress'}</Badge>
                 </div>
               ))}
-            </Card>
+            </div>
           </section>
         )}
 
         {/* Feedback / approval */}
         {view.feedback_enabled && (
           <section>
-            <h2 className="text-lg font-semibold flex items-center gap-2 mb-3"><MessageSquare className="h-5 w-5 text-primary" /> Your feedback</h2>
+            <h2 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight flex items-center gap-2 mb-3"><MessageSquare className="h-5 w-5 text-primary" /> Your Feedback</h2>
             <Card className="dashboard-card p-5 space-y-3">
-              {submitted && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400 flex items-center gap-2"><Check className="h-4 w-4" /> {submitted}</p>}
+              {submitted && <p role="status" className="text-sm text-foreground flex items-center gap-2"><Check className="h-4 w-4" /> {submitted}</p>}
               {sendError && <p role="alert" className="text-sm text-destructive">{sendError}</p>}
                   <input
                     type="text"
                     value={authorName}
                     onChange={(e) => setAuthorName(e.target.value)}
                     placeholder="Your Name"
-                    className="w-full rounded-md bg-background border border-border px-3 py-2 text-sm"
+                    className="w-full rounded-sm border border-hairline bg-background px-3 py-2 text-sm"
                   />
                   <textarea
                     ref={feedbackRef}
@@ -443,28 +442,28 @@ export default function PublicClientViewPage() {
                     onChange={(e) => setComment(e.target.value)}
                     placeholder="Leave a comment, or note any changes you'd like…"
                     rows={3}
-                    className="w-full rounded-md bg-background border border-border px-3 py-2 text-sm"
+                    className="w-full rounded-sm border border-hairline bg-background px-3 py-2 text-sm"
                   />
                   <div className="flex flex-wrap gap-2">
                     <Button
                       disabled={submitting}
                       onClick={() => submitFeedback('approval', 'approved')}
                     >
-                      <Check className="h-4 w-4 mr-1" /> Approve presentation
+                      <Check className="h-4 w-4" /> Approve presentation
                     </Button>
                     <Button
                       variant="outline"
                       disabled={submitting || !comment.trim()}
                       onClick={() => submitFeedback('change_request', 'changes_requested')}
                     >
-                      Request changes
+                      <Pencil className="h-4 w-4" /> Request changes
                     </Button>
                     <Button
                       variant="ghost"
                       disabled={submitting || !comment.trim()}
                       onClick={() => submitFeedback('comment')}
                     >
-                      Send comment
+                      <Send className="h-4 w-4" /> Send comment
                     </Button>
                   </div>
             </Card>

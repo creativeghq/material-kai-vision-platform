@@ -48,9 +48,9 @@ interface Subject {
 }
 
 const RING_META: Record<string, { label: string; variant: 'default' | 'secondary' | 'outline'; cls: string; order: number }> = {
-  adopt:  { label: 'Adopt',  variant: 'default',   cls: 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30', order: 0 },
-  trial:  { label: 'Trial',  variant: 'secondary', cls: 'bg-sky-500/15 text-sky-600 border-sky-500/30',             order: 1 },
-  assess: { label: 'Assess', variant: 'outline',   cls: 'bg-amber-500/15 text-amber-600 border-amber-500/30',       order: 2 },
+  adopt:  { label: 'Adopt',  variant: 'default',   cls: 'bg-muted text-foreground border-hairline', order: 0 },
+  trial:  { label: 'Trial',  variant: 'secondary', cls: 'bg-muted text-muted-foreground border-hairline',             order: 1 },
+  assess: { label: 'Assess', variant: 'outline',   cls: 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))] border-hairline',       order: 2 },
   hold:   { label: 'Hold',   variant: 'outline',   cls: 'bg-muted text-muted-foreground',                            order: 3 },
 };
 
@@ -133,10 +133,10 @@ export function TechRadarFindingsPanel({ subjectId }: Props) {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <span className={`text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded border ${ring.cls}`}>{ring.label}</span>
-                      <span className="text-[10px] text-muted-foreground">{f.category}</span>
-                      {f.is_new && <span className={`text-[10px] capitalize ${statusTone('new')}`}>new</span>}
-                      {f.status !== 'new' && <span className="text-[10px] text-muted-foreground">· {f.status}</span>}
+                      <span className={`text-xs  px-1.5 py-0.5 rounded border ${ring.cls}`}>{ring.label}</span>
+                      <span className="text-xs text-muted-foreground">{f.category}</span>
+                      {f.is_new && <span className={`text-xs capitalize ${statusTone('new')}`}>new</span>}
+                      {f.status !== 'new' && <span className="text-xs text-muted-foreground">· {f.status}</span>}
                     </div>
                     <div className="text-sm font-medium">{f.title}</div>
                   </div>
@@ -144,7 +144,7 @@ export function TechRadarFindingsPanel({ subjectId }: Props) {
                 {f.rationale && <p className="text-xs text-muted-foreground mt-1">{f.rationale}</p>}
                 {f.recommendation && <p className="text-xs mt-1"><span className="text-muted-foreground">Next: </span>{f.recommendation}</p>}
                 <div className="flex items-center justify-between gap-2 mt-2">
-                  <div className="flex items-center gap-3 text-[11px] text-muted-foreground flex-wrap">
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
                     {f.effort && <span>effort: {f.effort}</span>}
                     {f.impact && <span>impact: {f.impact}</span>}
                     {(f.evidence || []).slice(0, 2).map((e, i) =>
@@ -157,7 +157,7 @@ export function TechRadarFindingsPanel({ subjectId }: Props) {
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     {(STATUS_NEXT[f.status] || []).map((s) => (
-                      <Button key={s.to} size="sm" variant="ghost" className="h-6 px-2 text-[11px]" onClick={() => setStatus(f, s.to)}>
+                      <Button key={s.to} size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => setStatus(f, s.to)}>
                         {s.label}
                       </Button>
                     ))}

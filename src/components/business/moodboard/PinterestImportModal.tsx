@@ -257,13 +257,13 @@ export const PinterestImportModal: React.FC<PinterestImportModalProps> = ({
 
               {/* Import result with matches */}
               {importResult?.success && (
-                <div className="rounded-xl border border-green-200 bg-green-50 p-3 space-y-2">
-                  <div className="flex items-center gap-2 text-green-700">
+                <div className="rounded-xl border border-hairline bg-surface-sunken p-3 space-y-2">
+                  <div className="flex items-center gap-2 text-foreground">
                     <Check className="h-4 w-4" />
                     <span className="text-sm font-medium">Pin imported successfully!</span>
                   </div>
                   {importResult.match_error && (
-                    <p className="text-xs text-amber-800">{importResult.match_error}</p>
+                    <p className="text-xs text-[hsl(var(--accent-text))]">{importResult.match_error}</p>
                   )}
                   {importResult.matches && importResult.matches.length > 0 && (
                     <div className="mt-2">
@@ -315,8 +315,8 @@ export const PinterestImportModal: React.FC<PinterestImportModalProps> = ({
               </div>
 
               {bulkResults && (
-                <div className="rounded-xl border border-green-200 bg-green-50 p-3">
-                  <div className="flex items-center gap-2 text-green-700">
+                <div className="rounded-xl border border-hairline bg-surface-sunken p-3">
+                  <div className="flex items-center gap-2 text-foreground">
                     <Check className="h-4 w-4" />
                     <span className="text-sm font-medium">
                       {bulkResults.imported} imported, {bulkResults.failed} failed

@@ -9,11 +9,11 @@ import { Badge } from '@/components/core/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
-import { HubStatGrid, HubStatTile } from '@/components/core/hub/HubStatTile';
 import { supabase } from '@/integrations/supabase/client';
 import { formatDate, timeAgo } from '@/utils/datetime';
 import { formatNumber } from '@/utils/decimal';
 import { humanizeLabel } from '@/utils/humanize';
+import { HubFigures } from '@/components/core/hub';
 
 // Not in the generated types yet.
 const untypedRpc = supabase.rpc.bind(supabase) as unknown as (fn: string) => Promise<{ data: unknown; error: { message: string } | null }>;
@@ -192,12 +192,14 @@ const WorkspacesSection: React.FC<{ rows: WorkspaceRow[] | null; error: string |
   const activeAi = live.filter((w) => w.last_ai_activity_at && Date.now() - new Date(w.last_ai_activity_at).getTime() < 30 * 86400000).length;
   return (
     <Section title="Workspaces" description="Every business on the platform, who owns it, and whether it is being used.">
-      <HubStatGrid>
-        <HubStatTile label="Workspaces" value={rows ? formatNumber(live.length) : '—'} category="Excluding fixtures and disabled" help="Workspaces on the platform, not counting test fixtures or disabled workspaces." />
-        <HubStatTile label="Members" value={rows ? formatNumber(live.reduce((s, w) => s + w.active_members, 0)) : '—'} category="Active memberships" help="Active memberships summed across those workspaces. A person in two workspaces counts twice; pending invites are left out." />
-        <HubStatTile label="Used AI in 30 Days" value={rows ? formatNumber(activeAi) : '—'} category="Workspaces with a model call" help="Workspaces whose latest AI call in ai_usage_logs was in the last 30 days." />
-        <HubStatTile label="Without Members" value={rows ? formatNumber(live.filter((w) => w.active_members === 0).length) : '—'} category="No active member" help="Workspaces with no active member. Pending invites do not count as members." />
-      </HubStatGrid>
+      <HubFigures
+        figures={[
+          { label: 'Workspaces', value: rows ? formatNumber(live.length) : '—', note: 'Excluding fixtures and disabled', help: 'Workspaces on the platform, not counting test fixtures or disabled workspaces.' },
+          { label: 'Members', value: rows ? formatNumber(live.reduce((s, w) => s + w.active_members, 0)) : '—', note: 'Active memberships', help: 'Active memberships summed across those workspaces. A person in two workspaces counts twice; pending invites are left out.' },
+          { label: 'Used AI in 30 Days', value: rows ? formatNumber(activeAi) : '—', note: 'Workspaces with a model call', help: 'Workspaces whose latest AI call in ai_usage_logs was in the last 30 days.' },
+          { label: 'Without Members', value: rows ? formatNumber(live.filter((w) => w.active_members === 0).length) : '—', note: 'No active member', help: 'Workspaces with no active member. Pending invites do not count as members.' },
+        ]}
+      />
       <Card>
         <CardHeader>
           <CardTitle>All Workspaces</CardTitle>
@@ -314,12 +316,14 @@ export function PlatformOverviewTab() {
       <WorkspacesSection rows={data.workspaces} error={data.workspacesError} />
 
       <Section title="Quotes & Users" description="Quote requests and new sign-ups over the last 12 weeks.">
-        <HubStatGrid>
-          <HubStatTile label="Quote Requests (12w)" value={formatNumber(data.quotes.length)} help="Quote requests created in the last 12 weeks, in any status." />
-          <HubStatTile label="This Month" value={formatNumber(data.quotes.filter((q) => new Date(q.created_at) >= monthAgo).length)} help="Quote requests created since this day last month." />
-          <HubStatTile label="Accept Rate" value={data.quotes.length > 0 ? `${Math.round((won / data.quotes.length) * 100)}%` : '—'} category="Accepted or completed" help="Quote requests from the last 12 weeks now accepted or completed, as a share of all quote requests in that window." />
-          <HubStatTile label="New Users (12w)" value={formatNumber(data.signups.length)} help="User profiles created in the last 12 weeks." />
-        </HubStatGrid>
+        <HubFigures
+          figures={[
+            { label: 'Quote Requests (12w)', value: formatNumber(data.quotes.length), help: 'Quote requests created in the last 12 weeks, in any status.' },
+            { label: 'This Month', value: formatNumber(data.quotes.filter((q) => new Date(q.created_at) >= monthAgo).length), help: 'Quote requests created since this day last month.' },
+            { label: 'Accept Rate', value: data.quotes.length > 0 ? `${Math.round((won / data.quotes.length) * 100)}%` : '—', note: 'Accepted or completed', help: 'Quote requests from the last 12 weeks now accepted or completed, as a share of all quote requests in that window.' },
+            { label: 'New Users (12w)', value: formatNumber(data.signups.length), help: 'User profiles created in the last 12 weeks.' },
+          ]}
+        />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <ChartCard title="Quote Requests per Week" empty={!hasAny(weeklyQuotes)} emptyText="No quote requests in 12 weeks">
             <WeeklyBars data={weeklyQuotes} name="Quote Requests" color={COLORS[0]} />
@@ -375,11 +379,13 @@ export function PlatformOverviewTab() {
       </Section>
 
       <Section title="Credit Economy & AI Costs" description="Where AI spend goes and how much credit users hold. Per-agent detail lives on Agent Harness.">
-        <HubStatGrid>
-          <HubStatTile label="AI Cost (12w)" value={ai.totals ? `$${Number(ai.totals.provider_cost_usd).toFixed(2)}` : '—'} category={ai.totals ? `Provider cost · billed $${Number(ai.totals.billed_cost_usd).toFixed(2)}` : 'Provider cost'} help="What the AI providers charged us in the last 12 weeks: raw cost on every ai_usage_logs row plus every agent-chat turn in agent_usage_logs. The caption shows what was billed to users for the same calls, after markup." />
-          <HubStatTile label="Users Spending Credits" value={ai.totals ? formatNumber(Number(ai.totals.debiting_users)) : '—'} category="12 weeks" help="Distinct users who had credits actually debited in the last 12 weeks, from the personal and workspace credit ledgers. AI calls that debited nothing are not counted." />
-          <HubStatTile label="Users With a Balance" value={formatNumber(data.balances.filter((b) => b > 0).length)} category={`${formatNumber(data.balances.length)} credit accounts`} help="Credit accounts with a balance above zero, out of all credit accounts." />
-        </HubStatGrid>
+        <HubFigures
+          figures={[
+            { label: 'AI Cost (12w)', value: ai.totals ? `$${Number(ai.totals.provider_cost_usd).toFixed(2)}` : '—', note: ai.totals ? `Provider cost · billed $${Number(ai.totals.billed_cost_usd).toFixed(2)}` : 'Provider cost', help: 'What the AI providers charged us in the last 12 weeks: raw cost on every ai_usage_logs row plus every agent-chat turn in agent_usage_logs. The caption shows what was billed to users for the same calls, after markup.' },
+            { label: 'Users Spending Credits', value: ai.totals ? formatNumber(Number(ai.totals.debiting_users)) : '—', note: '12 weeks', help: 'Distinct users who had credits actually debited in the last 12 weeks, from the personal and workspace credit ledgers. AI calls that debited nothing are not counted.' },
+            { label: 'Users With a Balance', value: formatNumber(data.balances.filter((b) => b > 0).length), note: `${formatNumber(data.balances.length)} credit accounts`, help: 'Credit accounts with a balance above zero, out of all credit accounts.' },
+          ]}
+        />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <ChartCard title="AI Cost per Week (USD)" empty={!costTrend.some((c) => c.provider > 0 || c.billed > 0)} emptyText="No AI cost in 12 weeks">
             <ResponsiveContainer width="100%" height={220}>

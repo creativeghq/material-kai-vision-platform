@@ -112,7 +112,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
   const unitZones = schema.filter((z) => z.kind === 'units');
 
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardContent className="p-4 space-y-3">
         <div className="flex items-center justify-between">
           <div>
@@ -167,12 +167,12 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                   <option value="surface">Surface</option>
                   <option value="appliances">Appliances</option>
                 </select>
-                <label className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                <label className="flex items-center gap-1 text-xs text-muted-foreground">
                   Optional
                   <Switch checked={!!zone.optional} onCheckedChange={(v) => patchZone(zi, { optional: v })} />
                 </label>
                 {zone.optional && (
-                  <label className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                  <label className="flex items-center gap-1 text-xs text-muted-foreground">
                     On by default
                     <Switch checked={!!zone.enabled_by_default} onCheckedChange={(v) => patchZone(zi, { enabled_by_default: v })} />
                   </label>
@@ -186,7 +186,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
 
               {expanded && (
                 <div className="p-2.5 space-y-3">
-                  <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1">
                       Publishes as
                       <Input
@@ -300,14 +300,14 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                               ))}
                               {!readOnly && (
                                 <Button
-                                  variant="ghost" size="sm" className="h-6 text-[11px] text-muted-foreground"
+                                  variant="ghost" size="sm" className="h-6 text-xs text-muted-foreground"
                                   onClick={() => patchGlobal(zi, gi, { choices: [...(g.choices ?? []), { value: uniqueKey('v', (g.choices ?? []).map((x) => x.value)), label: 'New answer' }] })}
                                 >
                                   <Plus className="h-3 w-3 mr-1" /> Answer
                                 </Button>
                               )}
                             </div>
-                            <label className="flex items-center gap-1 text-[11px] text-muted-foreground whitespace-nowrap">
+                            <label className="flex items-center gap-1 text-xs text-muted-foreground whitespace-nowrap">
                               More than one
                               <Switch checked={!!g.multi} onCheckedChange={(v) => patchGlobal(zi, gi, { multi: v || undefined, default: undefined })} />
                             </label>
@@ -321,7 +321,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                               <option value="">Choose a price list…</option>
                               {optionGroups.map((og) => <option key={og} value={og}>{og}</option>)}
                             </select>
-                            <label className="flex items-center gap-1 text-[11px] text-muted-foreground whitespace-nowrap">
+                            <label className="flex items-center gap-1 text-xs text-muted-foreground whitespace-nowrap">
                               Sets the €/m
                               <Switch checked={!!g.is_rate_source} onCheckedChange={(v) => setZone(zi, setRateSource(zone, gi, v))} />
                             </label>
@@ -361,7 +361,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                           <div className="flex flex-wrap items-center gap-2">
                             <KeyInput className="h-7 w-24" value={m.key} label="key" taken={zone.modules.map((x) => x.key)} onCommit={(k) => onChange(renameModule(schema, zi, mi, k))} />
                             <Input className="h-7 flex-1 min-w-[8rem]" value={m.label} placeholder="label" onChange={(e) => patchModule(zi, mi, { label: e.target.value })} />
-                            <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                            <span className="flex items-center gap-1 text-xs text-muted-foreground">
                               Width
                               <MoneyInput className="h-7 w-16 text-right" value={m.default_width_cm ?? 0} displayDecimals={null} onValueChange={(v) => patchModule(zi, mi, { default_width_cm: atLeastZero(v) })} />cm
                             </span>
@@ -385,7 +385,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                             )}
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-3 pl-1 text-[11px] text-muted-foreground">
+                          <div className="flex flex-wrap items-center gap-3 pl-1 text-xs text-muted-foreground">
                             <label className="flex items-center gap-1">
                               Adds to the run length
                               <Switch checked={m.counts_length !== false} onCheckedChange={(v) => patchModule(zi, mi, { counts_length: v })} />
@@ -411,7 +411,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                             </span>
                             {!readOnly && (
                               <Button
-                                variant="ghost" size="sm" className="h-6 text-[11px]"
+                                variant="ghost" size="sm" className="h-6 text-xs"
                                 onClick={() => patchModule(zi, mi, {
                                   options: [...(m.options ?? []), { key: uniqueKey('o_', (m.options ?? []).map((x) => x.key)), label: 'New choice', choices: [] }],
                                 })}
@@ -430,7 +430,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                                 {!readOnly && (
                                   <>
                                     <Button
-                                      variant="ghost" size="sm" className="h-6 text-[11px] text-muted-foreground"
+                                      variant="ghost" size="sm" className="h-6 text-xs text-muted-foreground"
                                       onClick={() => patchOption(zi, mi, oi, { choices: [...(opt.choices ?? []), { value: uniqueKey('v', (opt.choices ?? []).map((x) => x.value)), label: 'New value', price: 0 }] })}
                                     >
                                       <Plus className="h-3 w-3 mr-1" /> Value
@@ -455,7 +455,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                                     className="h-6 w-20 text-right" value={c.price ?? 0} placeholder="price"
                                     onValueChange={(v) => patchOption(zi, mi, oi, { choices: (opt.choices ?? []).map((x, i) => (i === ci ? { ...x, price: atLeastZero(v) } : x)) })}
                                   />
-                                  <label className="flex items-center gap-1 text-[11px] text-muted-foreground whitespace-nowrap">
+                                  <label className="flex items-center gap-1 text-xs text-muted-foreground whitespace-nowrap">
                                     Default
                                     <Switch
                                       checked={opt.default === c.value}
@@ -528,7 +528,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                             )}
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-3 pl-1 text-[11px] text-muted-foreground">
+                          <div className="flex flex-wrap items-center gap-3 pl-1 text-xs text-muted-foreground">
                             <span className="flex items-center gap-1">
                               Aperture
                               <MoneyInput
@@ -561,7 +561,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                             </label>
                             {!readOnly && (
                               <Button
-                                variant="ghost" size="sm" className="h-6 text-[11px]"
+                                variant="ghost" size="sm" className="h-6 text-xs"
                                 onClick={() => patchAppliance(zi, ai, {
                                   placements: [...(a.placements ?? []), { value: uniqueKey('p', (a.placements ?? []).map((x) => x.value)), label: 'New position' }],
                                 })}
@@ -581,7 +581,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                                   className="h-6 flex-1 min-w-[7rem]" value={p.label} placeholder="label"
                                   onChange={(e) => patchPlacement(zi, ai, pi, { label: e.target.value })}
                                 />
-                                <span className="text-[11px] text-muted-foreground">in</span>
+                                <span className="text-xs text-muted-foreground">in</span>
                                 <select
                                   className={selectClass} value={p.housing?.zone ?? ''}
                                   onChange={(e) => patchPlacement(zi, ai, pi, {

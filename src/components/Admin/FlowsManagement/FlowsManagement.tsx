@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Workflow } from 'lucide-react';
-import { HubStatGrid, HubStatTile } from '@/components/core/hub/HubStatTile';
+import { HubFiguresInHeader } from '@/components/core/hub';
 import { HqTabbedPage } from '@/components/Admin/HQ/HqTabbedPage';
 import { MyFlowsTab } from './MyFlowsTab';
 import { FlowBuilderTab } from './FlowBuilderTab';
@@ -80,12 +80,32 @@ export const FlowsManagement: React.FC = () => {
           count: totals.failing || undefined,
           render: () => (
             <>
-              <HubStatGrid>
-                <HubStatTile label="Flows" value={formatNumber(flows.length)} category={`${formatNumber(totals.active)} active`} help="Every flow you can see, in any status: platform defaults and workspace flows. Active is the subset currently switched on." />
-                <HubStatTile label="Runs (30 Days)" value={unknown ?? formatNumber(totals.runs)} category={statsError ? 'Run history could not be read' : 'Real runs, tests excluded'} help="Flow runs started in the last 30 days, across all flows. Test runs from the builder are excluded." />
-                <HubStatTile label="Failed Runs (7 Days)" value={unknown ?? formatNumber(totals.failed)} category="Runs that ended failed" help="Flow runs started in the last 7 days that ended with status failed. Test runs are excluded." />
-                <HubStatTile label="Flows Failing" value={unknown ?? formatNumber(totals.failing)} category="At least one failure in 7 days" help="Flows with at least one failed real run in the last 7 days." />
-              </HubStatGrid>
+              <HubFiguresInHeader figures={[
+                {
+                  label: 'Flows',
+                  value: formatNumber(flows.length),
+                  note: `${formatNumber(totals.active)} active`,
+                  help: 'Every flow you can see, in any status: platform defaults and workspace flows. Active is the subset currently switched on.',
+                },
+                {
+                  label: 'Runs (30 Days)',
+                  value: unknown ?? formatNumber(totals.runs),
+                  note: statsError ? 'Run history could not be read' : 'Real runs, tests excluded',
+                  help: 'Flow runs started in the last 30 days, across all flows. Test runs from the builder are excluded.',
+                },
+                {
+                  label: 'Failed Runs (7 Days)',
+                  value: unknown ?? formatNumber(totals.failed),
+                  note: 'Runs that ended failed',
+                  help: 'Flow runs started in the last 7 days that ended with status failed. Test runs are excluded.',
+                },
+                {
+                  label: 'Flows Failing',
+                  value: unknown ?? formatNumber(totals.failing),
+                  note: 'At least one failure in 7 days',
+                  help: 'Flows with at least one failed real run in the last 7 days.',
+                },
+              ]} />
               <MyFlowsTab flows={flows} loading={loading} stats={stats} onRefresh={() => void loadData()} onOpenBuilder={openBuilder} />
             </>
           ),

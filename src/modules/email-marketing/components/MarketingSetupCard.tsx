@@ -82,16 +82,16 @@ export const MarketingSetupCard: React.FC<{
       {/* The banner states which sender is IN EFFECT — never "your own domain" when it is the
           platform's. Three distinct states, because they mean three different things. */}
       {ownSender ? (
-        <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 flex items-start gap-2">
-          <CheckCircle2 className="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" />
+        <div className="rounded-md border border-hairline bg-surface-sunken p-3 flex items-start gap-2">
+          <CheckCircle2 className="h-4 w-4 text-foreground mt-0.5 shrink-0" />
           <div className="text-sm">
             <p className="font-medium">Sending from your own {PN} account.</p>
             <p className="text-xs text-muted-foreground">Campaigns go out from your verified domain, metered by your platform daily cap.</p>
           </div>
         </div>
       ) : platformExempt ? (
-        <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 flex items-start gap-2">
-          <ShieldCheck className="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" />
+        <div className="rounded-md border border-hairline bg-surface-sunken p-3 flex items-start gap-2">
+          <ShieldCheck className="h-4 w-4 text-foreground mt-0.5 shrink-0" />
           <div className="text-sm">
             <p className="font-medium">Sending from the platform sender.</p>
             <p className="text-xs text-muted-foreground">
@@ -102,8 +102,8 @@ export const MarketingSetupCard: React.FC<{
           </div>
         </div>
       ) : (
-        <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 flex items-start gap-2">
-          <AlertTriangle className="h-4 w-4 text-amber-500 mt-0.5 shrink-0" />
+        <div className="rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))] p-3 flex items-start gap-2">
+          <AlertTriangle className="h-4 w-4 text-[hsl(var(--accent-text))] mt-0.5 shrink-0" />
           <div className="text-sm">
             <p className="font-medium">Connect your {PN} account to start sending.</p>
             <p className="text-xs text-muted-foreground">

@@ -198,12 +198,12 @@ export default function HeatPumpToolPage() {
         <div className="lg:col-span-2 space-y-4">
           {result ? (
             <>
-              <Card className="dashboard-card border-primary/30">
-                <CardContent className="p-5 text-center">
-                  <div className="text-xs uppercase tracking-wider text-muted-foreground font-medium mb-1">
-                    Recommended heat pump
+              <Card className="dashboard-card">
+                <CardContent className="p-5">
+                  <div className="mb-1.5 text-sm text-muted-foreground">
+                    Recommended Heat Pump
                   </div>
-                  <div className="text-4xl font-semibold text-primary tabular-nums">
+                  <div className="text-3xl font-medium tracking-tight tabular-nums">
                     {result.recommendedRange.minKW}–{result.recommendedRange.maxKW}
                     <span className="text-lg text-muted-foreground ml-1">kW</span>
                   </div>
@@ -222,20 +222,20 @@ export default function HeatPumpToolPage() {
                   <Row label="Effective Specific Load" value={`${result.effectiveWattsPerM2} W/m²`} muted />
                   <Row label="Required Flow Temp" value={`${result.flowTempC} °C`} muted />
                   <p className="text-xs text-muted-foreground leading-relaxed pt-1">{result.emitterNote}</p>
-                  <p className="text-[11px] text-muted-foreground/80 leading-relaxed">{result.climateBasis}</p>
+                  <p className="text-xs text-muted-foreground/80 leading-relaxed">{result.climateBasis}</p>
                 </CardContent>
               </Card>
 
-              <Card className="border-amber-500/30 bg-amber-500/5">
+              <Card className="border-hairline bg-[hsl(var(--accent-soft))]">
                 <CardContent className="p-4">
-                  <div className="flex items-center gap-2 text-xs font-medium text-amber-600 dark:text-amber-400 mb-2">
+                  <div className="flex items-center gap-2 text-xs font-medium text-[hsl(var(--accent-text))] mb-2">
                     <Info className="h-3.5 w-3.5" />
                     Before you order
                   </div>
                   <ul className="space-y-1.5 text-xs text-muted-foreground">
                     {result.caveats.map((c, i) => (
                       <li key={i} className="flex gap-1.5">
-                        <span className="text-amber-500/70">·</span>
+                        <span className="text-[hsl(var(--accent-text))]">·</span>
                         <span>{c}</span>
                       </li>
                     ))}

@@ -75,7 +75,7 @@ export const FeedSelectionEditor: React.FC<{ feed: ProductFeed; onSaved: () => v
             </div>
           )}
           {ids.length === 0 && (
-            <p className="text-xs text-amber-800 dark:text-amber-300">
+            <p className="text-xs text-[hsl(var(--accent-text))]">
               Nothing picked, so this feed serves no products at all.
             </p>
           )}

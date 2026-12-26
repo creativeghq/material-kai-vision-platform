@@ -119,10 +119,10 @@ export const EmailActionsTab: React.FC = () => {
       />
 
       {/* Actions Table */}
-      <div className="dashboard-card">
-        <div className="overflow-x-auto">
+      <div className="dashboard-card overflow-hidden !p-0">
+        <div className="table-scroll">
           <table className="w-full">
-            <thead className="sticky top-0 bg-muted/50 border-b border-border/50">
+            <thead className="bg-table-head">
               <tr>
                 <th className="text-left py-3 px-4 font-medium">Action</th>
                 <th className="text-left py-3 px-4 font-medium">Description</th>

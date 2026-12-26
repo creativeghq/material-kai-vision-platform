@@ -58,6 +58,7 @@ import {
   Eye,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { HubFigures } from '@/components/core/hub';
 
 interface DuplicatePair {
   id: string;
@@ -129,15 +130,15 @@ const FILTER_GROUPS: FilterGroupDef[] = [
 ];
 
 const CONFIDENCE_COLORS: Record<string, string> = {
-  high: 'text-red-600',
-  medium: 'text-yellow-600',
-  low: 'text-gray-500',
+  high: 'text-[hsl(var(--text-failed))]',
+  medium: 'text-[hsl(var(--accent-text))]',
+  low: 'text-muted-foreground',
 };
 
 function SimilarityBar({ value, label }: { value: number | null; label: string }) {
   if (value === null) return null;
   const pct = Math.round(value * 100);
-  const color = pct >= 80 ? 'bg-red-400' : pct >= 60 ? 'bg-yellow-400' : 'bg-green-400';
+  const color = pct >= 80 ? 'bg-destructive' : pct >= 60 ? 'bg-primary' : 'bg-muted-foreground';
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -368,20 +369,13 @@ export function DuplicateDetectionPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-4">
-        <div className="dashboard-card p-4 text-center">
-          <p className="text-3xl font-light text-primary">{stats.total}</p>
-          <p className="text-xs text-muted-foreground mt-1">Total pairs</p>
-        </div>
-        <div className="dashboard-card p-4 text-center">
-          <p className="text-3xl font-light text-yellow-600">{stats.pending}</p>
-          <p className="text-xs text-muted-foreground mt-1">Pending review</p>
-        </div>
-        <div className="dashboard-card p-4 text-center">
-          <p className="text-3xl font-light text-red-600">{stats.highConf}</p>
-          <p className="text-xs text-muted-foreground mt-1">High confidence</p>
-        </div>
-      </div>
+      <HubFigures
+        figures={[
+          { label: 'Total Pairs', value: stats.total },
+          { label: 'Pending Review', value: stats.pending, tone: (counts?.pending ?? 0) > 0 ? 'attention' : 'default' },
+          { label: 'High Confidence', value: stats.highConf },
+        ]}
+      />
 
       <FilterBar
         groups={FILTER_GROUPS}
@@ -406,7 +400,7 @@ export function DuplicateDetectionPage() {
             </div>
           ) : filtered.length === 0 ? (
             <div className="p-12 text-center space-y-2">
-              <CheckCircle2 className="h-10 w-10 text-green-500 mx-auto" />
+              <CheckCircle2 className="h-10 w-10 text-foreground mx-auto" />
               <p className="text-muted-foreground">
                 {Array.isArray(values.status) && values.status.length === 1 && values.status[0] === 'pending'
                   ? 'No pending duplicates. Run a scan to detect new ones.'
@@ -493,7 +487,7 @@ export function DuplicateDetectionPage() {
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700"
+                                  className="h-7 w-7 p-0 text-muted-foreground hover:text-muted-foreground"
                                   onClick={() => updateStatus(pair.id, 'reviewed')}
                                 >
                                   <CheckCircle2 className="h-3.5 w-3.5" />
@@ -523,7 +517,7 @@ export function DuplicateDetectionPage() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-7 w-7 p-0 text-green-600 hover:text-green-700"
+                                className="h-7 w-7 p-0 text-foreground hover:text-foreground"
                                 onClick={() => setMergeTarget(pair)}
                               >
                                 <GitMerge className="h-3.5 w-3.5" />
@@ -549,7 +543,7 @@ export function DuplicateDetectionPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-yellow-500" />
+              <AlertTriangle className="h-5 w-5 text-[hsl(var(--accent-text))]" />
               Merge Products
             </DialogTitle>
             <DialogDescription>

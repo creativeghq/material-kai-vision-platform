@@ -188,20 +188,13 @@ export const Auth: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 pb-20 relative overflow-hidden">
-      {/* Gradient background */}
-      <div className="fixed inset-0 bg-gradient-to-br from-background via-background to-primary/10 -z-10" />
-
-      {/* Decorative elements */}
-      <div className="fixed top-20 right-20 w-64 h-64 bg-primary/20 rounded-full blur-3xl -z-10 animate-float" />
-      <div className="fixed bottom-20 left-20 w-96 h-96 bg-accent/10 rounded-full blur-3xl -z-10 animate-float" style={{ animationDelay: '2s' }} />
-
-      <Card className="w-full max-w-md modern-card border-0 shadow-2xl">
+    <div className="min-h-screen flex items-center justify-center bg-background p-4 pb-20 relative">
+      <Card className="w-full max-w-md">
         <CardHeader className="text-center space-y-2 pb-6">
           <Link to="/" className="mx-auto mb-4 inline-flex items-center justify-center" aria-label="materialshub home">
             <img src="/mh-logo.png" alt="materialshub" className="h-9 w-auto" />
           </Link>
-          <CardTitle className="text-3xl font-bold">
+          <CardTitle className="text-[length:var(--text-section-title)] font-medium tracking-tight">
             {isResetMode
               ? 'Set a new password'
               : showForgotPassword
@@ -271,10 +264,10 @@ export const Auth: React.FC = () => {
               </div>
               <Button
                 type="submit"
-                className="w-full h-12 text-base font-semibold"
+                className="w-full h-11 text-base"
                 disabled={isLoading || !newPassword || newPassword !== confirmPassword}
               >
-                {isLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                 Update password
               </Button>
             </form>
@@ -292,9 +285,9 @@ export const Auth: React.FC = () => {
                   className="h-12"
                 />
               </div>
-              <Button type="submit" className="w-full h-12 text-base font-semibold" disabled={isLoading}>
-                {isLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                Send Reset Link
+              <Button type="submit" className="w-full h-11 text-base" disabled={isLoading}>
+                {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                Send reset link
               </Button>
               <div className="text-center text-sm pt-2">
                 <button
@@ -369,9 +362,9 @@ export const Auth: React.FC = () => {
                       </Button>
                     </div>
                   </div>
-                  <Button type="submit" className="w-full h-12 text-base font-semibold" disabled={isLoading}>
+                  <Button type="submit" className="w-full h-11 text-base" disabled={isLoading}>
                     {isLoading && (
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      <Loader2 className="w-4 h-4 animate-spin" />
                     )}
                     Sign In
                   </Button>
@@ -462,7 +455,7 @@ export const Auth: React.FC = () => {
                   </div>
                 </div>
                 {/* Reseller application (optional). Default signup = plain consumer of the operator. */}
-                <div className="rounded-lg border border-border/60 p-3 space-y-3">
+                <div className="rounded-lg border border-hairline p-3 space-y-3">
                   <label htmlFor="apply-reseller" className="flex items-start gap-3 cursor-pointer">
                     <Checkbox
                       id="apply-reseller"
@@ -500,9 +493,9 @@ export const Auth: React.FC = () => {
                   )}
                 </div>
 
-                <Button type="submit" className="w-full h-12 text-base font-semibold" disabled={isLoading}>
+                <Button type="submit" className="w-full h-11 text-base" disabled={isLoading}>
                   {isLoading && (
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                   )}
                   Submit
                 </Button>

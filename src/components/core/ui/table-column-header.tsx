@@ -107,7 +107,7 @@ export function TableColumnHeader<K extends string>({
             </PopoverTrigger>
             <PopoverContent align={align === 'right' ? 'end' : 'start'} className="w-56 p-1">
               <div className="flex items-center justify-between px-2 py-1.5">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <span className="text-xs font-semibold text-muted-foreground">
                   {segment.label ?? 'Filter'}
                 </span>
                 {active && (

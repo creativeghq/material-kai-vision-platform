@@ -244,7 +244,7 @@ export const EmailTemplatesTab: React.FC = () => {
         ) : (
           groupedTemplates.flatMap((group) => [
             <div key={`${group.id}-heading`} className="flex items-center gap-2 pt-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{group.label}</h4>
+              <h4 className="text-xs font-semibold text-muted-foreground">{group.label}</h4>
               <Badge variant="outline" className="text-[10px]">{group.items.length}</Badge>
             </div>,
             ...group.items.map((template) => (

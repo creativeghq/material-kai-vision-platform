@@ -227,7 +227,7 @@ export const ConversationPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
             >
               <Pin className="w-3.5 h-3.5 mt-0.5 shrink-0 text-muted-foreground" />
               <span className="min-w-0 flex-1">
-                <span className="block text-[10px] uppercase tracking-wide text-muted-foreground">
+                <span className="block text-xs text-muted-foreground">
                   Pinned
                 </span>
                 <span className="block text-xs truncate">

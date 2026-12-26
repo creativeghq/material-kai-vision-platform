@@ -383,20 +383,20 @@ export const DocumentFactoriesCrmLinker: React.FC<DocumentFactoriesCrmLinkerProp
                         <span className="text-xs text-muted-foreground">Checking…</span>
                       ) : match ? (
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-[10px] inline-flex items-center text-emerald-600 dark:text-emerald-400">
+                          <span className="text-xs inline-flex items-center text-foreground">
                             <Check className="h-3 w-3 mr-1" /> Linked
                           </span>
                           {match.is_supplier && (
-                            <span className="text-[10px] text-muted-foreground">Supplier</span>
+                            <span className="text-xs text-muted-foreground">Supplier</span>
                           )}
                           {match.vat_number && (
-                            <span className="text-[10px] font-mono text-muted-foreground">
+                            <span className="text-xs font-mono text-muted-foreground">
                               VAT {match.vat_number}
                             </span>
                           )}
                         </div>
                       ) : (
-                        <span className="text-[10px] text-muted-foreground">Not in CRM</span>
+                        <span className="text-xs text-muted-foreground">Not in CRM</span>
                       )}
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-right">

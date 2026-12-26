@@ -45,7 +45,7 @@ export function BlueprintPickerDialog({ open, onOpenChange, workspaceId, onPick 
       <div className="min-w-0">
         <div className="text-sm font-medium flex items-center gap-2">
           {b.title}
-          {b.is_platform_starter && <Badge variant="outline" className="text-[10px] h-4">Starter</Badge>}
+          {b.is_platform_starter && <Badge variant="outline" className="text-xs h-4">Starter</Badge>}
         </div>
         {b.description && <div className="text-xs text-muted-foreground line-clamp-2">{b.description}</div>}
       </div>

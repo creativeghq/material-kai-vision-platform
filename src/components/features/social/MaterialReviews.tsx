@@ -37,7 +37,7 @@ function StarRating({ value, onChange, readOnly }: { value: number; onChange?: (
           className={`transition-colors ${readOnly ? 'cursor-default' : 'cursor-pointer'}`}
         >
           <Star
-            className={`h-4 w-4 ${(hover || value) >= s ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/40'}`}
+            className={`h-4 w-4 ${(hover || value) >= s ? 'fill-[hsl(var(--accent-text))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground/40'}`}
           />
         </button>
       ))}
@@ -233,7 +233,7 @@ export const MaterialReviews: React.FC<MaterialReviewsProps> = ({ productId, cur
                 <div className="flex items-baseline gap-2 flex-wrap">
                   <span className="text-xs font-semibold">{r.user_profiles?.full_name || 'User'}</span>
                   {r.is_verified && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-1.5 py-0 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-surface-sunken px-1.5 py-0 text-[10px] font-medium text-foreground">
                       <BadgeCheck className="h-3 w-3" /> Verified purchase
                     </span>
                   )}

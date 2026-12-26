@@ -18,9 +18,9 @@ const categoryLabels: Record<string, string> = {
 };
 
 const categoryColors: Record<string, string> = {
-  trigger: 'bg-emerald-500',
-  condition: 'bg-amber-500',
-  action: 'bg-blue-500',
+  trigger: 'bg-foreground',
+  condition: 'bg-primary',
+  action: 'bg-muted-foreground',
 };
 
 export function NodeConfigPanel() {

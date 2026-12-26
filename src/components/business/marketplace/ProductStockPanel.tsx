@@ -106,7 +106,7 @@ export const ProductStockPanel: React.FC<Props> = ({
     return (
       <div className="flex items-center gap-2 text-xs">
         <Boxes className="h-3.5 w-3.5 text-muted-foreground" />
-        <span className={totalAvailable <= 0 ? 'text-destructive' : anyLow ? 'text-amber-500' : 'text-emerald-500'}>
+        <span className={totalAvailable <= 0 ? 'text-destructive' : anyLow ? 'text-[hsl(var(--accent-text))]' : 'text-foreground'}>
           {totalAvailable <= 0 ? 'Out of Stock' : anyLow ? 'Low Stock' : 'In Stock'}
         </span>
         {totalAvailable > 0 && (
@@ -173,7 +173,7 @@ export const ProductStockPanel: React.FC<Props> = ({
                       {reorder > 0 ? num(reorder) : '—'}
                     </TableCell>
                     {/* Plain coloured words, not pills — house table style. */}
-                    <TableCell className={onHand <= 0 ? 'text-destructive' : low ? 'text-amber-500' : 'text-emerald-500'}>
+                    <TableCell className={onHand <= 0 ? 'text-destructive' : low ? 'text-[hsl(var(--accent-text))]' : 'text-foreground'}>
                       {onHand <= 0 ? 'Out of Stock' : low ? 'Low' : 'In Stock'}
                     </TableCell>
                     {showListings && (
@@ -246,7 +246,7 @@ export const ProductStockPanel: React.FC<Props> = ({
                     <TableCell className="text-muted-foreground">
                       {formatDate(m.occurred_at)}
                     </TableCell>
-                    <TableCell className={m.direction === 'in' ? 'text-emerald-500' : m.direction === 'out' ? 'text-amber-500' : 'text-muted-foreground'}>
+                    <TableCell className={m.direction === 'in' ? 'text-foreground' : m.direction === 'out' ? 'text-[hsl(var(--accent-text))]' : 'text-muted-foreground'}>
                       <span className="flex items-center gap-1">
                         {m.direction === 'in'
                           ? <ArrowDownLeft className="h-3 w-3" />
@@ -276,7 +276,7 @@ const Fact: React.FC<{ label: string; value: string | number | null | undefined;
     if (value === null || value === undefined || value === '') return null;
     return (
       <div>
-        <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
+        <div className="text-xs text-muted-foreground">{label}</div>
         <div>{value}{suffix ? ` ${suffix}` : ''}</div>
       </div>
     );

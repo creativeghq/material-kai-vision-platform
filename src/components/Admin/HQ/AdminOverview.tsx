@@ -29,7 +29,7 @@ import {
 } from '@/components/core/ui/dropdown-menu';
 import { Skeleton } from '@/components/core/ui/skeleton';
 import { InfoHint } from '@/components/core/ui/info-hint';
-import { HubStatGrid, HubStatTile } from '@/components/core/hub/HubStatTile';
+import { FigureGrid, FigureTile } from '@/components/Admin/FigureTile';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { supabase } from '@/integrations/supabase/client';
 import { timeAgo } from '@/utils/datetime';
@@ -260,10 +260,10 @@ const AdminOverview: React.FC = () => {
                       key={s}
                       type="button"
                       size="sm"
-                      variant={pressed ? 'secondary' : 'ghost'}
+                      variant="ghost"
                       aria-pressed={pressed}
                       onClick={() => setSeverityFilter(s)}
-                      className="gap-1.5"
+                      className={`gap-1.5 ${pressed ? 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : ''}`}
                     >
                       {s === 'all' ? 'All' : SEVERITY_META[s].label}
                       <span className="tabular-nums text-muted-foreground">{n}</span>
@@ -328,11 +328,11 @@ const AdminOverview: React.FC = () => {
         </section>
 
         <section aria-labelledby="hq-glance-title" className="space-y-3">
-          <h2 id="hq-glance-title" className="font-sans text-sm font-semibold">At a Glance</h2>
-          <HubStatGrid>
+          <h2 id="hq-glance-title" className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">At a Glance</h2>
+          <FigureGrid>
             <GlanceTile label="Pending Approvals" help={GLANCE_HELP.approvals} loading={!attention.data && !attention.error} error={attention.error}>
               {attention.data && (
-                <HubStatTile
+                <FigureTile
                   label="Pending Approvals"
                   value={fmtInt(approvalsTotal(attention.data))}
                   category="Across six queues"
@@ -343,7 +343,7 @@ const AdminOverview: React.FC = () => {
             </GlanceTile>
             <GlanceTile label="Open Integrity Findings" help={GLANCE_HELP.integrity} loading={!attention.data && !attention.error} error={attention.error}>
               {attention.data && (
-                <HubStatTile
+                <FigureTile
                   label="Open Integrity Findings"
                   value={fmtInt(attention.data.integrity.critical + attention.data.integrity.warning + attention.data.integrity.info)}
                   category={`${fmtInt(attention.data.integrity.critical)} critical · ${fmtInt(attention.data.integrity.warning)} warning`}
@@ -354,7 +354,7 @@ const AdminOverview: React.FC = () => {
             </GlanceTile>
             <GlanceTile label="Ingestion Quality" help={GLANCE_HELP.ingestion} loading={!attention.data && !attention.error} error={attention.error}>
               {attention.data && (
-                <HubStatTile
+                <FigureTile
                   label="Ingestion Quality"
                   value={attention.data.ingestion.audited
                     ? fmtPct(ratio(attention.data.ingestion.audited - attention.data.ingestion.needs_review, attention.data.ingestion.audited))
@@ -369,7 +369,7 @@ const AdminOverview: React.FC = () => {
             </GlanceTile>
             <GlanceTile label="Generation Providers" help={GLANCE_HELP.providers} loading={!attention.data && !attention.error} error={attention.error}>
               {attention.data && (
-                <HubStatTile
+                <FigureTile
                   label="Generation Providers"
                   value={`${fmtInt(attention.data.providers.enabled - attention.data.providers.failing - attention.data.providers.unprobed)} / ${fmtInt(attention.data.providers.enabled)}`}
                   category={`${fmtInt(attention.data.providers.failing)} failing · ${fmtInt(attention.data.providers.unprobed)} unprobed`}
@@ -380,7 +380,7 @@ const AdminOverview: React.FC = () => {
             </GlanceTile>
             <GlanceTile label="Agent Turns · 7d" help={GLANCE_HELP.turns} loading={harnessLoading && !harness} error={harnessError}>
               {harness && (
-                <HubStatTile
+                <FigureTile
                   label="Agent Turns · 7d"
                   value={fmtInt(harness.kpis.turns)}
                   category={`${fmtInt(harness.kpis.conversations)} conversations · ${fmtInt(harness.kpis.users)} users`}
@@ -392,7 +392,7 @@ const AdminOverview: React.FC = () => {
             </GlanceTile>
             <GlanceTile label="Model + Tool Cost · 7d" help={GLANCE_HELP.cost} loading={harnessLoading && !harness} error={harnessError}>
               {harness && (
-                <HubStatTile
+                <FigureTile
                   label="Model + Tool Cost · 7d"
                   value={fmtUsd(harness.kpis.cost_usd)}
                   category={`${fmtUsd(harness.kpis.billed_usd)} billed`}
@@ -404,7 +404,7 @@ const AdminOverview: React.FC = () => {
             </GlanceTile>
             <GlanceTile label="Tool Failure Rate · 7d" help={GLANCE_HELP.toolFailures} loading={harnessLoading && !harness} error={harnessError}>
               {harness && (
-                <HubStatTile
+                <FigureTile
                   label="Tool Failure Rate · 7d"
                   value={fmtPct(ratio(harness.kpis.tool_failed, harness.kpis.tool_calls))}
                   category={harness.kpis.tool_calls ? `${fmtInt(harness.kpis.tool_failed)} of ${fmtInt(harness.kpis.tool_calls)} calls` : 'No tool calls in window'}
@@ -419,7 +419,7 @@ const AdminOverview: React.FC = () => {
                 const ran = harness.evals.latest.filter((c) => c.passed != null);
                 const passed = ran.filter((c) => c.passed).length;
                 return (
-                  <HubStatTile
+                  <FigureTile
                     label="Eval Pass Rate"
                     value={fmtPct(ratio(passed, ran.length))}
                     category={ran.length ? `${passed}/${ran.length} cases on their latest run` : 'No case has run yet'}
@@ -429,11 +429,11 @@ const AdminOverview: React.FC = () => {
                 );
               })()}
             </GlanceTile>
-          </HubStatGrid>
+          </FigureGrid>
         </section>
 
         <section aria-labelledby="hq-areas-title" className="space-y-3">
-          <h2 id="hq-areas-title" className="font-sans text-sm font-semibold">Explore</h2>
+          <h2 id="hq-areas-title" className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Explore</h2>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             {ADMIN_NAV.filter((g) => g.label).map((g) => (
               <Card key={g.label}>
@@ -477,12 +477,12 @@ const GlanceTile: React.FC<{ label: string; help: string; loading: boolean; erro
   if (loading) return <Skeleton className="h-[104px] rounded-md" aria-label={`Loading ${label}`} />;
   if (error && !children) {
     return (
-      <div className="rounded-md border border-hairline bg-card p-3.5">
+      <div className="border-t border-hairline pt-3">
         <div className="flex items-start justify-between gap-2">
-          <p className="text-xs font-semibold text-muted-foreground">{label}</p>
+          <p className="text-sm text-muted-foreground">{label}</p>
           <InfoHint text={help} label={label} className="mt-0.5" />
         </div>
-        <p className="mt-1 text-xs text-muted-foreground">Unknown — the source could not be read.</p>
+        <p className="mt-1.5 text-sm text-muted-foreground">Unknown — the source could not be read.</p>
       </div>
     );
   }

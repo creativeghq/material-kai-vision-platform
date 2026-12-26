@@ -214,7 +214,7 @@ export const GuideBook: React.FC<Props> = ({
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{title}</p>
-          <p className="truncate font-mono text-[11px] text-muted-foreground">{meta}</p>
+          <p className="truncate font-mono text-xs text-muted-foreground">{meta}</p>
         </div>
         {sourceUrl && (
           <Button asChild variant="outline" size="sm" className="gap-1.5">
@@ -268,7 +268,7 @@ export const GuideBook: React.FC<Props> = ({
                 type="button"
                 onClick={() => onPlayStep(i)}
                 title={i ? `Build step ${i}` : 'The Kit'}
-                className={cn('group absolute rounded-md transition-colors', on ? 'bg-amber-400/20' : 'hover:bg-amber-400/15')}
+                className={cn('group absolute rounded-md transition-colors', on ? 'bg-primary/20' : 'hover:bg-primary/15')}
                 style={{
                   left: offset + r.x + s.box.x0 * r.w,
                   top: r.y + s.box.y0 * r.h,
@@ -279,7 +279,7 @@ export const GuideBook: React.FC<Props> = ({
               >
                 <b
                   className={cn(
-                    'absolute right-1.5 top-1.5 rounded-sm bg-amber-200 px-1.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-amber-900 transition-opacity',
+                    'absolute right-1.5 top-1.5 rounded-sm bg-[hsl(var(--accent-soft))] px-1.5 py-1 text-[10px] font-semibold text-[hsl(var(--accent-text))] transition-opacity',
                     on ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
                   )}
                   style={{ mixBlendMode: 'normal' }}

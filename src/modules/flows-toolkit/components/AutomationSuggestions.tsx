@@ -185,7 +185,7 @@ export function AutomationSuggestions({ onOpenFlow, onChanged }: AutomationSugge
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">{evidenceOf(s)}</p>
                   {blocked && (
-                    <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">{s.blocked_reason}</p>
+                    <p className="mt-1 text-xs text-[hsl(var(--accent-text))]">{s.blocked_reason}</p>
                   )}
                 </div>
 

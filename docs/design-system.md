@@ -15,8 +15,34 @@ status: active
 
 ## 0. What is fixed
 
-The look applies to the whole app, in **light and dark**. It is taken, measurement by measurement, from the approved
-drawing of the Dashboard and seven more pages (#703).
+The look applies to the whole app, in **light and dark**.
+
+### The drawing: open it before you build a page
+
+The design system is drawn in one private artifact, **KAI platform redesign 2027**:
+<https://claude.ai/artifact/MbDigPta3SaDXPfVsSJBjj> (slug `a6bde645-a128-4352-8c78-ad30702b918e`). Anyone who builds a
+page, person or agent, works from it:
+
+1. Open the board **Design System** (`project/System.dc.html`, light: `project/SystemLight.dc.html`). It shows every
+   colour, size, button, tab, header, figure row, table and "not this" example.
+2. Open the board closest to your page and copy its layout. Each board has a light twin with `Light` in its file name.
+3. Build it with the components in this file. An agent reads a board with
+   `read_file(slug, path: "project/<Board>.dc.html")` on the Artifacts server.
+
+| Your page is | Copy the board |
+|---|---|
+| A list | `Crm` |
+| A record: company, contact, deal, project, property | `Company` |
+| Offers or orders sized by value | `Quotes` |
+| Money | `Finance` |
+| Analytics | `Website` |
+| Settings, account, a person's page | `Profile` |
+| The start page | `Main` |
+| The Apps menu | `Apps` |
+| Agent Hub, Inbox (layout locked) | `Agent`, `Inbox` |
+
+This file gives the rules and the component names; the drawing gives the layout. If they disagree, the newer one
+wins and the other is corrected in the same change. The names and figures in the drawing are samples, never data.
 
 ### What a redesign may not touch
 
@@ -107,6 +133,12 @@ page      bg-background       flat, no gradient, no texture
 panel     bg-card             + border-hairline + --radius-panel (24px)
 sunken    bg-surface-sunken   inside a panel: toolbar, footer
 ```
+
+**One frame.** A table is its own frame and never sits inside a second bordered box; a card never sits inside a card.
+`index.css` removes the inner border when it happens, but the fix is to drop the outer box.
+
+**Numbers are not boxes.** A row of figures is `HubFigures`: open columns with a rule above each. The totals a page
+opens with sit on the title's own row (`PageHeader figures`, or `HubFiguresInHeader` from inside a tab).
 
 **A panel is separated by a hairline, not a shadow, and does not move on hover.** Shadow
 (`shadow-overlay`) is only for what really floats: dropdown, popover, dialog, sheet, toast. A panel that
@@ -202,6 +234,9 @@ JARVIS bar and a phone.
 - **Only as wide as its label.** Never `w-full` in a card or a toolbar. A full-width button belongs in a
   phone sheet or a sign-in form.
 - Two solid buttons on a screen means one of them is wrong.
+- **A chosen option is soft, never solid**: `bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]`. This covers a
+  filter that is on, a chosen chip, the Note / Call / Meeting switch and an item in the Apps menu. A solid accent fill
+  is only for the main button.
 
 ### Tag (`Badge`)
 
@@ -327,7 +362,9 @@ that a record page has three columns with three different jobs. Those rules live
 | `HubRecordIdentity` | Avatar + name + role + quick actions, top of the left rail. |
 | `HubPanel` | A rail panel, optionally collapsible. 12px semibold header — a record page carries 8–12 of these. |
 | `HubProperty` / `HubPropertyList` | Stored fields. Stacked by default: a side-by-side pair in a 300px rail truncates every email address. |
-| `HubStatTile` / `HubStatGrid` | KPI tile with a meaning-coloured delta; auto-fitting grid (no orphan tile on the last row). |
+| `HubFigures` | A row of numbers on the page itself. The default for totals. |
+| `HubHeaderFigures` / `HubFiguresInHeader` | The page's two to four totals, on the title's row. |
+| `HubStatTile` / `HubStatGrid` | Only for a number with a change or a chart in it. KPI tile with a meaning-coloured delta; auto-fitting grid (no orphan tile on the last row). |
 | `HubSectionTabs` | A page's sections: icon tabs, with a grouped tab's own sections beneath. See §5. |
 | `HubTabNav` | Underline tabs for routes and saved views. Route tabs are real `<a>`s — middle-click and ⌘-click are how people use a tab strip. |
 | `HubSegmented` | Two or three views of the SAME list — customer side vs supplier side, all vs mine, EN vs GR. **Squared, and the selected segment's radius matches the track's.** |
@@ -474,8 +511,8 @@ a table with a joined switch above it and a total row under it.
 worth more, soonest to expire first · beside them the selected one as a card with its history and one button · tabs
 · the table, first column a picture and a two-line name.
 
-**Records copy the CRM company.** Caption, name, one-sentence summary, buttons · the running order cut into its
-payments · tabs · activity on the left (icon, date, what happened) · on the right what JARVIS noticed and how
+**Records copy the CRM company.** Picture or logo on a material, name, one-sentence
+summary, contact facts, buttons, a row of figures · the running order cut into its payments · tabs · activity on the left (icon, date, what happened) · on the right what JARVIS noticed and how
 reliably they pay.
 
 **Analytics copy the Website page.** Headline and two 34px figures · tabs · pages as a wall sized by visits, beside
@@ -496,14 +533,12 @@ Almost every screen here is one of three. Build the archetype, don't reinvent it
 
 ```
 PageHeader (+ HubTabNav for saved views)
-└── one bordered panel
-    ├── HubToolbar   search · filters · actions
-    ├── HubDataTable
-    └── footer       count / bulk actions / pagination
+├── tabs
+├── search · filters · actions      on the page, no box
+└── HubDataTable                    the only frame, with its footer inside
 ```
 
-The toolbar and the table are **one object**, not two stacked cards. Three cards down a list screen
-gives you three white boxes with two gutters of dead space between them.
+The totals sit on the title's row. No card goes around the table, and no second heading repeats the tab's name.
 
 ### Record screen
 
@@ -523,7 +558,7 @@ The work comes first and the facts sit in one side column. Below `lg` the side c
 
 ```
 PageHeader
-├── HubStatGrid    the numbers
+├── HubFigures     the numbers
 └── panels         charts and tables, each with a CardHeader
 ```
 

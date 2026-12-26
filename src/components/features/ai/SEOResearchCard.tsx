@@ -119,7 +119,7 @@ export function SEOResearchCard({ data }: { data: SEOResearchCardData }) {
               onClick={() => setTab(t)}
               className={`px-3 py-1 transition ${
                 tab === t
-                  ? 'bg-primary text-primary-foreground'
+                  ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]'
                   : 'bg-muted text-muted-foreground hover:bg-primary/10 hover:text-foreground'
               }`}
             >

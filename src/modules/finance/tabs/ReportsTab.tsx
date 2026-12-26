@@ -301,7 +301,7 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
                   if (inGroup.length === 0) return null;
                   return (
                     <React.Fragment key={g}>
-                      <div className="px-2 py-1 text-xs uppercase tracking-wide text-muted-foreground">{GROUP_LABELS[g]}</div>
+                      <div className="px-2 py-1 text-xs text-muted-foreground">{GROUP_LABELS[g]}</div>
                       {inGroup.map((r) => (
                         <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
                       ))}

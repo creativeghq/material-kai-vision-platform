@@ -89,7 +89,6 @@ export const PlansTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) => 
           <CardTitle>Campaign Plans</CardTitle>
           <CardDescription>Each plan lists what will be generated and its credit estimate. Nothing runs until it is approved.</CardDescription>
         </div>
-        <Button asChild size="sm"><Link to={AGENT_PLAN_LINK}><Sparkles className="mr-1 h-4 w-4" />Plan a campaign</Link></Button>
       </CardHeader>
       {error ? (
         <p className="px-6 pb-6 text-sm text-destructive">Could not load the plans: {error}</p>
@@ -100,7 +99,7 @@ export const PlansTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) => 
           icon={Sparkles}
           title="No campaign plans yet"
           description="Give the agent a brief and it proposes the captions, images and videos to make, with the credit estimate."
-          action={<Button asChild size="sm"><Link to={AGENT_PLAN_LINK}>Plan a campaign</Link></Button>}
+          action={<Button asChild size="sm"><Link to={AGENT_PLAN_LINK}><Sparkles className="h-4 w-4" />Plan a campaign</Link></Button>}
         />
       ) : (
         <Table>

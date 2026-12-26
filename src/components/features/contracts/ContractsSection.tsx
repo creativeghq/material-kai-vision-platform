@@ -27,8 +27,8 @@ import { formatDate } from '@/utils/datetime';
 
 const STATUS_TONE: Record<ContractStatus, string> = {
   draft: 'text-muted-foreground border-border',
-  sent: 'text-amber-600 border-amber-500/40',
-  signed: 'text-emerald-600 border-emerald-500/40',
+  sent: 'text-[hsl(var(--accent-text))] border-primary/40',
+  signed: 'text-foreground border-hairline',
   declined: 'text-destructive border-destructive/40',
   void: 'text-muted-foreground border-border line-through',
   expired: 'text-muted-foreground border-border line-through',
@@ -57,10 +57,10 @@ const CONTEXT_LABEL: Record<ContractContext, string> = {
 };
 
 const CONTEXT_BADGE: Record<ContractContext, string> = {
-  hr: 'text-violet-600 border-violet-500/40',
-  finance: 'text-sky-600 border-sky-500/40',
-  project: 'text-teal-600 border-teal-500/40',
-  realestate: 'text-emerald-600 border-emerald-500/40',
+  hr: 'text-muted-foreground border-hairline',
+  finance: 'text-muted-foreground border-hairline',
+  project: 'text-foreground border-hairline',
+  realestate: 'text-foreground border-hairline',
 };
 
 export const ContractsSection: React.FC<{
@@ -343,7 +343,7 @@ export const ContractsSection: React.FC<{
                   )}
                   {c.counterparty_name && c.counterparty_name !== names.get(c.id)?.label && <>For {c.counterparty_name} · </>}
                   {c.status === 'signed' && c.signed_at
-                    ? <span className="text-emerald-600 inline-flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Signed {formatDate(c.signed_at)}</span>
+                    ? <span className="text-foreground inline-flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Signed {formatDate(c.signed_at)}</span>
                     : c.expiry_date ? <>Expires {formatDate(c.expiry_date)}</> : <>Created {formatDate(c.created_at)}</>}
                 </div>
               </div>

@@ -117,7 +117,7 @@ export function StorageAuditPanel() {
   const totalOrphanBytes = rows?.reduce((a, r) => a + Number(r.orphan_bytes ?? 0), 0) ?? 0;
 
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">

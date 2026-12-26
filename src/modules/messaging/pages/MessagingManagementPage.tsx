@@ -9,7 +9,6 @@ import { useUrlTab } from '@/hooks/useUrlTab';
 import { MessageCircle, Send, FileText, BarChart3, Settings, Users, TestTube, Loader2 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { Button } from '@/components/core/ui/button';
-import { Badge } from '@/components/core/ui/badge';
 import { GlobalAdminHeader } from '@/components/Admin/GlobalAdminHeader';
 import { MessagingChannelsTab } from '../components/MessagingChannelsTab';
 import { MessagingTemplatesTab } from '../components/MessagingTemplatesTab';
@@ -85,31 +84,24 @@ export const MessagingManagement: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      {/* Global Admin Header */}
-      <GlobalAdminHeader icon={MessageCircle}
+      <GlobalAdminHeader
+        icon={MessageCircle}
         title="Messaging Management"
-        description="Manage WhatsApp campaigns, replies, and Push Notifications"
-        badge="WhatsApp"
+        description={loading
+          ? <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />Loading messaging data…</span>
+          : 'Manage WhatsApp campaigns, replies, and Push Notifications'}
+        figures={[
+          { label: 'Total Sent', value: analytics.totalSent == null ? '—' : formatNumber(analytics.totalSent) },
+          { label: 'Delivery Rate', value: analytics.deliveryRate == null ? '—' : `${analytics.deliveryRate.toFixed(1)}%` },
+          { label: 'Read Rate', value: analytics.readRate == null ? '—' : `${analytics.readRate.toFixed(1)}%` },
+          { label: 'Active Channels', value: channelCounts ? channelCounts.whatsapp : '—' },
+        ]}
+        actions={<Button onClick={handleTestMessage}><TestTube className="h-4 w-4" />Send test message</Button>}
       />
 
-      {/* Main Content */}
-      <div className="p-3 sm:p-6 space-y-6">
-        {/* Header Actions */}
-        <div className="flex justify-end items-center gap-2">
-          {loading && (
-            <span className="flex items-center gap-2 text-xs text-muted-foreground mr-auto">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading messaging data…
-            </span>
-          )}
-          <Button onClick={handleTestMessage}>
-            <TestTube className="mr-2 h-4 w-4" />
-            Send test message
-          </Button>
-        </div>
-
-        {/* Main Content Tabs */}
+      <div className="p-4 sm:p-6">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="w-full h-auto flex-wrap justify-start gap-2 p-2">
+          <TabsList className="w-full h-auto flex-wrap justify-start gap-2 bg-transparent p-0">
             <TabsTrigger value="channels">
               <Settings className="h-4 w-4 mr-2" />
               Channels
@@ -153,105 +145,6 @@ export const MessagingManagement: React.FC = () => {
           </TabsContent>
 
           <TabsContent value="analytics" className="space-y-4">
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {/* Total Sent Card */}
-          <div className="dashboard-card" style={{ padding: 'var(--card-padding)' }}>
-            <div className="flex items-center gap-3 mb-3">
-              <div
-                className="flex items-center justify-center flex-shrink-0"
-                style={{
-                  width: '2rem',
-                  height: '2rem',
-                  borderRadius: 'var(--radius-md)',
-                  backgroundColor: 'hsl(var(--primary) / 0.1)',
-                }}
-              >
-                <Send className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs text-muted-foreground">Total Sent</p>
-                <p className="text-lg font-bold">{formatNumber(analytics.totalSent)}</p>
-              </div>
-            </div>
-            <p className="text-xs text-muted-foreground">All channels combined</p>
-          </div>
-
-          {/* Delivery Rate Card */}
-          <div className="dashboard-card" style={{ padding: 'var(--card-padding)' }}>
-            <div className="flex items-center gap-3 mb-3">
-              <div
-                className="flex items-center justify-center flex-shrink-0"
-                style={{
-                  width: '2rem',
-                  height: '2rem',
-                  borderRadius: 'var(--radius-md)',
-                  backgroundColor: 'hsl(142 71% 45% / 0.1)',
-                }}
-              >
-                <BarChart3 className="h-4 w-4" style={{ color: 'hsl(142 71% 45%)' }} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs text-muted-foreground">Delivery Rate</p>
-                <p className="text-lg font-bold">{analytics.deliveryRate == null ? '—' : `${analytics.deliveryRate.toFixed(1)}%`}</p>
-              </div>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {formatNumber(analytics.totalDelivered)} delivered
-            </p>
-          </div>
-
-          {/* Read Rate Card */}
-          <div className="dashboard-card" style={{ padding: 'var(--card-padding)' }}>
-            <div className="flex items-center gap-3 mb-3">
-              <div
-                className="flex items-center justify-center flex-shrink-0"
-                style={{
-                  width: '2rem',
-                  height: '2rem',
-                  borderRadius: 'var(--radius-md)',
-                  backgroundColor: 'hsl(221 83% 53% / 0.1)',
-                }}
-              >
-                <MessageCircle className="h-4 w-4" style={{ color: 'hsl(221 83% 53%)' }} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs text-muted-foreground">Read Rate</p>
-                <p className="text-lg font-bold">{analytics.readRate == null ? '—' : `${analytics.readRate.toFixed(1)}%`}</p>
-              </div>
-              <Badge variant="secondary" className="text-xs">
-                WhatsApp
-              </Badge>
-            </div>
-            <p className="text-xs text-muted-foreground">{formatNumber(analytics.totalRead)} read</p>
-          </div>
-
-          {/* Channels Card */}
-          <div className="dashboard-card" style={{ padding: 'var(--card-padding)' }}>
-            <div className="flex items-center gap-3 mb-3">
-              <div
-                className="flex items-center justify-center flex-shrink-0"
-                style={{
-                  width: '2rem',
-                  height: '2rem',
-                  borderRadius: 'var(--radius-md)',
-                  backgroundColor: 'hsl(271 76% 53% / 0.1)',
-                }}
-              >
-                <Settings className="h-4 w-4" style={{ color: 'hsl(271 76% 53%)' }} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs text-muted-foreground">Active Channels</p>
-                <p className="text-lg font-bold">{channelCounts ? channelCounts.whatsapp : '—'}</p>
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <Badge variant="outline" className="text-xs flex items-center gap-1 text-green-600">
-                <MessageCircle className="h-3 w-3" />
-                {channelCounts ? channelCounts.whatsapp : '—'} WhatsApp
-              </Badge>
-            </div>
-          </div>
-        </div>
             <MessagingAnalyticsTab />
           </TabsContent>
 

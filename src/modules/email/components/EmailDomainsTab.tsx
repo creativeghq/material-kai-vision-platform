@@ -119,9 +119,9 @@ export const EmailDomainsTab: React.FC<EmailDomainsTabProps> = ({ onDomainVerifi
   const getStatusIcon = (domain: EmailDomain) => {
     if (!domain.provider_checked_at) return <HelpCircle className="h-4 w-4 text-muted-foreground" />;
     switch (domain.verification_status) {
-      case 'verified': return <CheckCircle className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />;
-      case 'failed': return <XCircle className="h-4 w-4 text-red-700 dark:text-red-400" />;
-      default: return <Clock className="h-4 w-4 text-amber-800 dark:text-amber-300" />;
+      case 'verified': return <CheckCircle className="h-4 w-4 text-foreground" />;
+      case 'failed': return <XCircle className="h-4 w-4 text-[hsl(var(--text-failed))]" />;
+      default: return <Clock className="h-4 w-4 text-[hsl(var(--accent-text))]" />;
     }
   };
 
@@ -219,7 +219,7 @@ export const EmailDomainsTab: React.FC<EmailDomainsTabProps> = ({ onDomainVerifi
       />
 
       {/* Provider dashboard link banner */}
-      <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+      <div className="rounded-lg border border-hairline bg-surface-sunken px-4 py-3 text-sm text-muted-foreground">
         Domain DNS verification is managed in the{' '}
         <a
           href={P.domainsUrl}

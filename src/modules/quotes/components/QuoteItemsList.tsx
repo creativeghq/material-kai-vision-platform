@@ -802,7 +802,7 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pl-[52px]">
                               {/* Notes */}
                               <div className="space-y-1">
-                                <label htmlFor="quoteitemslist-notes" className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                                <label htmlFor="quoteitemslist-notes" className="text-xs font-medium text-muted-foregroundr flex items-center gap-1">
                                   <Package className="h-3 w-3" /> Notes
                                 </label>
                                 {editable && onUpdateItem ? (
@@ -820,7 +820,7 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
 
                               {/* Installation Requirements */}
                               <div className="space-y-1">
-                                <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                                <span className="text-xs font-medium text-muted-foregroundr flex items-center gap-1">
                                   <Wrench className="h-3 w-3" /> Installation Requirements
                                 </span>
                                 {editable && onUpdateItem ? (
@@ -839,7 +839,7 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
                                   installation) OR the pricing tab; customers see it read-only once quoted. */}
                               {(editable || editPricing || (showPricing && item.delivery_date)) && (
                                 <div className="space-y-1">
-                                  <label htmlFor="quoteitemslist-expected-delivery" className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                                  <label htmlFor="quoteitemslist-expected-delivery" className="text-xs font-medium text-muted-foregroundr flex items-center gap-1">
                                     <Truck className="h-3 w-3" /> Expected Delivery
                                   </label>
                                   {(editable || editPricing) && onUpdateItem ? (

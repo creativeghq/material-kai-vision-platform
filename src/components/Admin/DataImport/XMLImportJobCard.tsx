@@ -96,7 +96,7 @@ export const XMLImportJobCard: React.FC<XMLImportJobCardProps> = ({
   };
 
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <CardTitle className="text-foreground flex items-center gap-2">
@@ -123,7 +123,7 @@ export const XMLImportJobCard: React.FC<XMLImportJobCardProps> = ({
           </div>
           <div>
             <p className="text-xs text-muted-foreground mb-1">Failed</p>
-            <p className="text-sm text-red-400 font-medium">{job.failed_products ?? '—'}</p>
+            <p className="text-sm text-[hsl(var(--text-failed))] font-medium">{job.failed_products ?? '—'}</p>
           </div>
         </div>
 
@@ -187,10 +187,10 @@ export const XMLImportJobCard: React.FC<XMLImportJobCardProps> = ({
 
         {/* Error Message */}
         {job.error_message && (
-          <div className="mb-4 p-3 bg-red-900/20 border border-red-700/30 rounded">
+          <div className="mb-4 p-3 bg-destructive/10 border border-destructive/40 rounded">
             <div className="flex items-center gap-2 mb-2">
-              <AlertCircle className="h-4 w-4 text-red-400" />
-              <p className="text-sm text-red-400 font-medium">Error</p>
+              <AlertCircle className="h-4 w-4 text-[hsl(var(--text-failed))]" />
+              <p className="text-sm text-[hsl(var(--text-failed))] font-medium">Error</p>
             </div>
             <p className="text-xs text-muted-foreground">{job.error_message}</p>
           </div>

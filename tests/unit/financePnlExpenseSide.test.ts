@@ -174,7 +174,7 @@ describe('every kind of expense is visible, and says whether the P&L has it', ()
   it('the dashboard states what the expense figure is MADE OF', () => {
     const card = strippedSource('src/modules/finance/components/PnlOverviewCard.tsx');
     expect(card).toMatch(/byVatTreatment\(/);
-    expect(card).toMatch(/What the expenses are made of/);
+    expect(card).toMatch(/What the Expenses Are Made Of/);
     expect(card, 'the card groups the segments itself instead of reading one derivation')
       .not.toMatch(/vat_treatment ===/);
   });
@@ -201,7 +201,7 @@ describe('every kind of expense is visible, and says whether the P&L has it', ()
   });
 
   it('what is NOT an expense is separated rather than mixed into the total', () => {
-    expect(card).toMatch(/Not an expense/);
+    expect(card).toMatch(/Not an Expense/);
     expect(card).toMatch(/notExpenseNet/);
   });
 });

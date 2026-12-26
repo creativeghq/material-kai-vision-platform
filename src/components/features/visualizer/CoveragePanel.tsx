@@ -50,9 +50,9 @@ export const CoveragePanel: React.FC<Props> = ({ coverage, priceLine, compact = 
         <div className="mt-1.5 border-t border-hairline pt-1.5">
           {/* Naming the missing input, rather than printing the short count as if it were an order. */}
           <div className="flex items-start gap-1.5">
-            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-800 dark:text-amber-300" />
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[hsl(var(--accent-text))]" />
             <div className="grid gap-0.5">
-              <span className="text-[11px] font-medium text-amber-800 dark:text-amber-300">
+              <span className="text-[11px] font-medium text-[hsl(var(--accent-text))]">
                 Not an order quantity yet
               </span>
               {!compact && c.gaps.map((g) => (

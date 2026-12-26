@@ -103,7 +103,7 @@ export const VariablesHelper: React.FC<VariablesHelperProps> = ({ triggerType, i
                 <code className="text-[11px] font-mono text-primary break-all">{v.token}</code>
                 <SensitivityBadge sensitivity={v.sensitivity} />
                 {copied === v.token ? (
-                  <Check className="h-3 w-3 text-emerald-500 shrink-0" />
+                  <Check className="h-3 w-3 text-foreground shrink-0" />
                 ) : (
                   <Copy className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 shrink-0" />
                 )}

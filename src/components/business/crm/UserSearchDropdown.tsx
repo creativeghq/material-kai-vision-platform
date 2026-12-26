@@ -108,11 +108,11 @@ export function UserSearchDropdown({
   const getTierBadgeColor = (tier?: string) => {
     switch (tier) {
       case 'pro':
-        return 'bg-blue-500/10 text-blue-500 border-blue-500/20';
+        return 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))] border-transparent';
       case 'enterprise':
-        return 'bg-purple-500/10 text-purple-500 border-purple-500/20';
+        return 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))] border-transparent';
       default:
-        return 'bg-gray-500/10 text-gray-500 border-gray-500/20';
+        return 'bg-tile text-foreground border-transparent';
     }
   };
 

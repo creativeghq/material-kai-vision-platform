@@ -1,7 +1,8 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { formatMoney } from '@/utils/decimal';
 import { useParams } from 'react-router-dom';
-import { Building2, MapPin, BedDouble, Bath, Ruler, Zap, Loader2, CheckCircle2, ExternalLink } from 'lucide-react';
+import { Building2, MapPin, BedDouble, Bath, Ruler, Zap, Send, Loader2, CheckCircle2, ExternalLink } from 'lucide-react';
+import { HubFigures } from '@/components/core/hub/HubFigures';
 import { Button } from '@/components/core/ui/button';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Input } from '@/components/core/ui/input';
@@ -60,22 +61,22 @@ export default function PublicListingPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="mx-auto max-w-5xl p-4 sm:p-8">
+      <div className="mx-auto max-w-[1380px] px-4 py-7 sm:px-6">
         <div className="mb-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h1 className="text-2xl font-semibold">{l.title || 'Property listing'}</h1>
-            <div className="text-2xl font-semibold text-primary">{money(l.price, l.currency)}{l.price_period ? <span className="text-sm text-muted-foreground">/{l.price_period}</span> : null}</div>
+            <h1 className="text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">{l.title || 'Property listing'}</h1>
+            <div className="text-2xl font-medium tabular-nums tracking-tight">{money(l.price, l.currency)}{l.price_period ? <span className="text-sm text-muted-foreground">/{l.price_period}</span> : null}</div>
           </div>
           {location && <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-3.5 w-3.5" /> {location}</p>}
         </div>
 
         {cover && (
           <div className="mb-6">
-            <img src={cover.url!} alt={cover.caption ?? ''} className="aspect-[16/9] w-full rounded-xl object-cover" />
+            <img src={cover.url!} alt={cover.caption ?? ''} className="aspect-[16/9] max-h-[34rem] w-full rounded-xs object-cover" />
             {photos.length > 1 && (
               <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
                 {photos.map((p, i) => (
-                  <button key={p.id} onClick={() => setActive(i)} aria-label={`Show photo ${i + 1} of ${photos.length}`} className={`h-16 w-24 shrink-0 overflow-hidden rounded-md border-2 ${i === active ? 'border-primary' : 'border-transparent'}`}>
+                  <button key={p.id} onClick={() => setActive(i)} aria-label={`Show photo ${i + 1} of ${photos.length}`} className={`h-16 w-24 shrink-0 overflow-hidden rounded-xs border-2 ${i === active ? 'border-primary' : 'border-transparent'}`}>
                     <img src={p.url!} alt="" className="h-full w-full object-cover" />
                   </button>
                 ))}
@@ -84,21 +85,24 @@ export default function PublicListingPage() {
           </div>
         )}
 
-        <div className="grid gap-6 md:grid-cols-3">
-          <div className="space-y-6 md:col-span-2">
-            <div className="flex flex-wrap gap-4 rounded-xl border p-4 text-sm">
-              <Fact icon={<BedDouble className="h-4 w-4" />} label="Beds" value={l.bedrooms} />
-              <Fact icon={<Bath className="h-4 w-4" />} label="Baths" value={l.bathrooms} />
-              <Fact icon={<Ruler className="h-4 w-4" />} label="Built m²" value={l.area_built ?? l.plot_area} />
-              <Fact icon={<Zap className="h-4 w-4" />} label="Energy" value={l.energy_class} />
-              <Fact label="Type" value={l.property_type} />
-              <Fact label="For" value={String(l.transaction_type || '').replace('_', ' ')} />
-            </div>
+        <div className="grid gap-x-10 gap-y-7 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="min-w-0 space-y-7">
+            <HubFigures
+              aria-label="Property facts"
+              figures={([
+                { label: 'Beds', value: l.bedrooms, icon: BedDouble },
+                { label: 'Baths', value: l.bathrooms, icon: Bath },
+                { label: 'Built m²', value: l.area_built ?? l.plot_area, icon: Ruler },
+                { label: 'Energy', value: l.energy_class, icon: Zap },
+                { label: 'Type', value: l.property_type && <span className="capitalize">{l.property_type}</span> },
+                { label: 'For', value: l.transaction_type && <span className="capitalize">{String(l.transaction_type).replace('_', ' ')}</span> },
+              ]).filter((f) => f.value != null && f.value !== '')}
+            />
 
-            {desc && <div><h2 className="mb-2 font-semibold">Description</h2><p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{desc}</p></div>}
+            {desc && <div><h2 className="mb-2.5 text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Description</h2><p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{desc}</p></div>}
 
             {httpUrlOrNull(l.video_url) && (videoEmbedUrl(l.video_url)
-              ? <div><h2 className="mb-2 font-semibold">Video</h2><iframe src={videoEmbedUrl(l.video_url)!} title="Property video" className="aspect-video w-full rounded-xl border" allow="fullscreen; picture-in-picture" sandbox="allow-scripts allow-same-origin allow-presentation" /></div>
+              ? <div><h2 className="mb-2.5 text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Video</h2><iframe src={videoEmbedUrl(l.video_url)!} title="Property video" className="aspect-video w-full rounded-xs" allow="fullscreen; picture-in-picture" sandbox="allow-scripts allow-same-origin allow-presentation" /></div>
               : <Button asChild variant="outline"><a href={httpUrlOrNull(l.video_url)!} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 h-4 w-4" /> Watch video</a></Button>)}
 
             {httpUrlOrNull(l.virtual_tour_url) && (
@@ -108,22 +112,22 @@ export default function PublicListingPage() {
             )}
 
             {Array.isArray(l.features) && l.features.length > 0 && (
-              <div><h2 className="mb-2 font-semibold">Features</h2>
-                <div className="flex flex-wrap gap-2">{l.features.map((f: string) => <span key={f} className="rounded-full bg-muted px-3 py-1 text-xs">{f}</span>)}</div>
+              <div><h2 className="mb-2.5 text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Features</h2>
+                <div className="flex flex-wrap gap-2">{l.features.map((f: string) => <span key={f} className="rounded-xs bg-tile px-2.5 py-1 text-sm">{f}</span>)}</div>
               </div>
             )}
 
             {!!data.custom_fields?.length && (
-              <div><h2 className="mb-2 font-semibold">Details</h2><CustomFieldFactList fields={data.custom_fields} /></div>
+              <div><h2 className="mb-2.5 text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Details</h2><CustomFieldFactList fields={data.custom_fields} /></div>
             )}
           </div>
 
-          <div className="md:col-span-1"><InquiryForm token={token} /></div>
+          <div><InquiryForm token={token} /></div>
         </div>
 
         {data.walkthrough && data.walkthrough.rooms.length > 0 && (
           <section className="mt-8">
-            <h2 className="font-semibold">Walk Through the Home</h2>
+            <h2 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Walk Through the Home</h2>
             <p className="mb-3 text-sm text-muted-foreground">Scroll to move through the rooms, drawn to scale. Furniture and finishes show a possible design and are not part of the sale.</p>
             <Suspense fallback={<div className="flex h-40 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin" /></div>}>
               <ScrollWalkthrough onSendChoices={null} data={data.walkthrough} />
@@ -138,11 +142,6 @@ export default function PublicListingPage() {
 const Centered: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="flex min-h-screen flex-col items-center justify-center bg-background p-6 text-center">{children}</div>
 );
-const Fact: React.FC<{ icon?: React.ReactNode; label: string; value: any }> = ({ icon, label, value }) =>
-  value == null || value === '' ? null : (
-    <div className="flex items-center gap-1.5"><span className="text-muted-foreground">{icon}</span><span className="font-medium capitalize">{value}</span><span className="text-xs text-muted-foreground">{label}</span></div>
-  );
-
 const InquiryForm: React.FC<{ token: string }> = ({ token }) => {
   const [f, setF] = useState({ name: '', email: '', phone: '', message: '' });
   const [consent, setConsent] = useState(false);
@@ -162,15 +161,15 @@ const InquiryForm: React.FC<{ token: string }> = ({ token }) => {
   };
 
   if (state === 'sent') return (
-    <div className="rounded-xl border bg-emerald-500/5 p-6 text-center">
-      <CheckCircle2 className="mx-auto mb-2 h-8 w-8 text-emerald-700 dark:text-emerald-500" />
+    <div className="rounded-[var(--radius-panel)] border border-hairline bg-tile p-6 text-center">
+      <CheckCircle2 className="mx-auto mb-2 h-8 w-8 text-foreground" />
       <p className="text-sm font-medium">Thanks — your enquiry has been sent.</p>
     </div>
   );
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-xl border p-4">
-      <h2 className="font-semibold">Enquire about this property</h2>
+    <form onSubmit={submit} className="space-y-3 rounded-[var(--radius-panel)] border border-hairline bg-card p-5 lg:sticky lg:top-4">
+      <h2 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Enquire about this property</h2>
       <Input required placeholder="Your Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
       <Input required type="email" placeholder="Email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
       <Input placeholder="Phone (optional)" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
@@ -184,7 +183,7 @@ const InquiryForm: React.FC<{ token: string }> = ({ token }) => {
         Optional — email me other properties that match what I’m looking for. You can unsubscribe at any time.
       </label>
       {err && <p className="text-xs text-destructive">{err}</p>}
-      <Button type="submit" className="w-full" disabled={state === 'sending'}>{state === 'sending' ? 'Sending…' : 'Send enquiry'}</Button>
+      <Button type="submit" className="w-full" disabled={state === 'sending'}>{state === 'sending' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{state === 'sending' ? 'Sending…' : 'Send enquiry'}</Button>
     </form>
   );
 };

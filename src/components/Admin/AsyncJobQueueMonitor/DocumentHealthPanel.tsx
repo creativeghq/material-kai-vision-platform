@@ -54,7 +54,7 @@ const SOURCE_LABELS: Record<string, { label: string; color: string }> = {
   claude_spec_vision:    { label: 'Claude Spec Vision',    color: 'bg-[hsl(var(--warning-bg))] text-[hsl(var(--warning))] border-[hsl(var(--warning)/0.25)]' },
   claude_opus_vision:    { label: 'Claude Opus Tier B',    color: 'bg-[hsl(var(--warning-bg))] text-[hsl(var(--warning))] border-[hsl(var(--warning)/0.25)]' },
   catalog_legend:        { label: 'Catalog Legend Tier C', color: 'bg-[hsl(var(--info-bg))] text-[hsl(var(--info))] border-[hsl(var(--info)/0.25)]' },
-  unknown:               { label: 'Unknown',               color: 'bg-slate-100 text-slate-800 border-slate-200' },
+  unknown:               { label: 'Unknown',               color: 'bg-surface-sunken text-foreground border-hairline' },
 };
 
 export const DocumentHealthPanel: React.FC<Props> = ({ documentId }) => {
@@ -257,7 +257,7 @@ export const DocumentHealthPanel: React.FC<Props> = ({ documentId }) => {
                 <p className="text-xs text-muted-foreground mb-1">Legend types found</p>
                 <div className="flex flex-wrap gap-1">
                   {data.legend_types_found.map(t => (
-                    <Badge variant="info" key={t} className="text-[10px] capitalize">
+                    <Badge variant="info" key={t} className="text-xs capitalize">
                       {t}
                     </Badge>
                   ))}
@@ -271,12 +271,12 @@ export const DocumentHealthPanel: React.FC<Props> = ({ documentId }) => {
                 </p>
                 <div className="flex flex-wrap gap-1">
                   {data.global_certifications.slice(0, 6).map(c => (
-                    <Badge variant="success" key={c} className="text-[10px]">
+                    <Badge variant="success" key={c} className="text-xs">
                       {c}
                     </Badge>
                   ))}
                   {data.global_certifications.length > 6 && (
-                    <Badge variant="outline" className="text-[10px]">
+                    <Badge variant="outline" className="text-xs">
                       +{data.global_certifications.length - 6}
                     </Badge>
                   )}
@@ -332,7 +332,7 @@ export const DocumentHealthPanel: React.FC<Props> = ({ documentId }) => {
             <CardTitle className="font-semibold flex items-center gap-2">
               <Eye className="h-4 w-4 text-[hsl(var(--info))]" />
               Per-Product Extraction Detail
-              <Badge variant="outline" className="ml-2 text-[10px]">
+              <Badge variant="outline" className="ml-2 text-xs">
                 showing {data.products_sample.length} of {data.total_products}
               </Badge>
             </CardTitle>
@@ -349,11 +349,11 @@ export const DocumentHealthPanel: React.FC<Props> = ({ documentId }) => {
                       </p>
                     </div>
                     {p.missing_critical.length === 0 ? (
-                      <span className="text-[10px] text-[hsl(var(--success))]">
+                      <span className="text-xs text-[hsl(var(--success))]">
                         All critical fields present
                       </span>
                     ) : (
-                      <span className="text-[10px] text-[hsl(var(--warning))]">
+                      <span className="text-xs text-[hsl(var(--warning))]">
                         {p.missing_critical.length} missing
                       </span>
                     )}
@@ -368,7 +368,7 @@ export const DocumentHealthPanel: React.FC<Props> = ({ documentId }) => {
                           <Badge
                             key={src}
                             variant="outline"
-                            className={`text-[10px] ${meta.color}`}
+                            className={`text-xs ${meta.color}`}
                           >
                             {meta.label}: {count}
                           </Badge>
@@ -380,14 +380,14 @@ export const DocumentHealthPanel: React.FC<Props> = ({ documentId }) => {
                   {/* Missing critical fields */}
                   {p.missing_critical.length > 0 && (
                     <div>
-                      <p className="text-[10px] text-muted-foreground mb-1">
+                      <p className="text-xs text-muted-foreground mb-1">
                         Missing critical fields
                       </p>
                       <div className="flex flex-wrap gap-1">
                         {p.missing_critical.map(f => (
                           <code
                             key={f}
-                            className="text-[10px] bg-[hsl(var(--error-bg))] text-[hsl(var(--error))] border border-[hsl(var(--error)/0.25)] rounded px-1.5 py-0.5"
+                            className="text-xs bg-[hsl(var(--error-bg))] text-[hsl(var(--error))] border border-[hsl(var(--error)/0.25)] rounded px-1.5 py-0.5"
                           >
                             {f}
                           </code>

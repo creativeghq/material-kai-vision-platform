@@ -112,7 +112,7 @@ export function HubDataTable<Row>({
   const colCount = columns.length + (selectable ? 1 : 0);
 
   return (
-    <div className={cn('overflow-hidden rounded-[var(--radius-panel)] border border-hairline bg-card', className)}>
+    <div className={cn('table-frame overflow-hidden rounded-[var(--radius-panel)] border border-hairline bg-card', className)}>
       <Table>
         <TableHeader>
           <TableRow>

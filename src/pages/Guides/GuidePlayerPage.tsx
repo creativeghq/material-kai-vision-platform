@@ -38,7 +38,7 @@ function StepWords({ guide, build, index, x }: { guide: InstallationGuideData; b
     .filter((p) => p && p.kind === 'hardware');
   return (
     <>
-      {chunks.map((c, i) => (codes.includes(c) ? <span key={i} className="font-mono text-amber-700 dark:text-amber-300">{c}</span> : <React.Fragment key={i}>{c}</React.Fragment>))}
+      {chunks.map((c, i) => (codes.includes(c) ? <span key={i} className="font-mono text-[hsl(var(--accent-text))]">{c}</span> : <React.Fragment key={i}>{c}</React.Fragment>))}
       {hardware.slice(0, 2).map((p) => (
         <span key={p!.id}> <b className="tabular-nums">{partCountAt(build, p!.id, x)}</b> of {partUsedTotal(build, p!.id)} {p!.name.toLowerCase()} in.</span>
       ))}
@@ -81,7 +81,7 @@ function BlueprintDrawing({ url, step, onOpen }: { url: string | null; step: Gui
       className="relative grid h-[min(52dvh,460px)] w-full cursor-zoom-in place-items-center overflow-hidden rounded-sm border-2 border-white p-3"
       style={BLUEPRINT_SHEET}
     >
-      {drawn ? <img src={drawn} alt="" className="max-h-full max-w-full object-contain" /> : <span className="font-mono text-xs font-semibold uppercase text-white">Drawing loading…</span>}
+      {drawn ? <img src={drawn} alt="" className="max-h-full max-w-full object-contain" /> : <span className="font-mono text-xs font-semibold text-white">Drawing loading…</span>}
     </button>
   );
 }
@@ -373,7 +373,7 @@ export function GuidePlayerView({ row, guide, pageUrls, sourceUrl, photoUrl = nu
   const metaLine = `${row.page_count} pages · ${guide.parts.length} parts · ${K} steps`;
   const words = current ? (
     <p className="text-sm leading-snug">
-      <span className="mr-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+      <span className="mr-1 font-mono text-xs font-semibold text-[hsl(var(--accent-text))]">
         {step ? `Step ${step} · ` : ''}{current.title}
       </span>
       <StepWords guide={guide} build={build} index={step} x={x} />
@@ -413,18 +413,18 @@ export function GuidePlayerView({ row, guide, pageUrls, sourceUrl, photoUrl = nu
       </main>
 
       <aside className={cn('pointer-events-none absolute inset-x-2 top-[max(0.5rem,env(safe-area-inset-top))] z-20 flex flex-col gap-1.5 transition-opacity sm:inset-x-auto sm:left-3 sm:top-3 sm:w-[340px] sm:gap-2.5', bookOpen && 'lg:opacity-0')}>
-        <div className="pointer-events-auto flex items-center gap-2 rounded-md border border-hairline bg-card/95 px-2 py-1.5 sm:block sm:border-0 sm:bg-transparent sm:p-0">
+        <div className="pointer-events-auto flex items-center gap-2 rounded-md border border-hairline bg-card px-2 py-1.5 sm:block sm:border-0 sm:bg-transparent sm:p-0">
           {!shared && (
             <Link to={`/guides/${row.id}`} aria-label="Back to the guide" className="inline-flex h-8 w-8 shrink-0 items-center justify-center gap-1 rounded-sm text-xs text-muted-foreground hover:text-foreground sm:mb-1 sm:h-auto sm:w-auto">
               <ArrowLeft className="h-4 w-4 sm:h-3.5 sm:w-3.5" /><span className="hidden sm:inline">Guide</span>
             </Link>
           )}
           <div className="min-w-0 flex-1">
-            <p className="hidden text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:block">Step by step</p>
-            <h1 className="truncate font-sans text-base font-bold leading-tight text-amber-700 dark:text-amber-300 sm:whitespace-normal sm:text-2xl">{guide.title}</h1>
+            <p className="hidden text-xs font-semibold text-muted-foreground sm:block">Step by step</p>
+            <h1 className="truncate text-base text-[hsl(var(--accent-text))] sm:whitespace-normal text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">{guide.title}</h1>
             {guide.summary && <p className="mt-1 hidden text-sm text-muted-foreground sm:block">{guide.summary}</p>}
           </div>
-          <p className="shrink-0 text-right font-mono text-[10px] leading-tight tabular-nums text-muted-foreground sm:hidden">
+          <p className="shrink-0 text-right font-mono text-xs leading-tight tabular-nums text-muted-foreground sm:hidden">
             <b className="text-foreground">{counts.hardware}</b>/{build.hardwareTotal} hardware<br /><b className="text-foreground">{counts.panels}</b>/{build.panelTotal} parts
           </p>
         </div>
@@ -434,27 +434,27 @@ export function GuidePlayerView({ row, guide, pageUrls, sourceUrl, photoUrl = nu
             ['Hardware in', counts.hardware, build.hardwareTotal],
             ['Parts in', counts.panels, build.panelTotal],
           ].map(([label, a, b]) => (
-            <div key={label as string} className="rounded-sm border border-hairline bg-card/90 px-2.5 py-1.5">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{label}</p>
+            <div key={label as string} className="rounded-sm border border-hairline bg-card px-2.5 py-1.5">
+              <p className="font-mono text-xs text-muted-foreground">{label}</p>
               <p className="text-lg font-semibold tabular-nums">{a}<small className="text-xs font-normal text-muted-foreground">/{b}</small></p>
             </div>
           ))}
         </div>
-        <div className="pointer-events-auto rounded-sm border border-hairline bg-card/90 px-3 py-2 sm:p-3" aria-live="polite">
+        <div className="pointer-events-auto rounded-sm border border-hairline bg-card px-3 py-2 sm:p-3" aria-live="polite">
           <div ref={wordsRef} className={cn(!wordsOpen && 'line-clamp-2 sm:line-clamp-none')}>{words}</div>
           {wordsCut && <button type="button" onClick={() => setWordsOpen((o) => !o)} className="mt-0.5 text-xs font-medium text-muted-foreground underline-offset-2 hover:underline sm:hidden">
             {wordsOpen ? 'Show less' : 'Show all'}
           </button>}
           {current?.warning && (
-            <p className="mt-2 flex gap-1.5 text-xs text-amber-800 dark:text-amber-300"><TriangleAlert className="mt-px h-3.5 w-3.5 shrink-0" />{current.warning}</p>
+            <p className="mt-2 flex gap-1.5 text-xs text-[hsl(var(--accent-text))]"><TriangleAlert className="mt-px h-3.5 w-3.5 shrink-0" />{current.warning}</p>
           )}
           {current && current.people > 1 && (
             <p className="mt-1.5 flex gap-1.5 text-xs text-muted-foreground"><Users className="mt-px h-3.5 w-3.5 shrink-0" />{current.people} people for this step</p>
           )}
         </div>
-        <div className="pointer-events-auto hidden rounded-sm border border-hairline bg-card/90 p-2 sm:block">
+        <div className="pointer-events-auto hidden rounded-sm border border-hairline bg-card p-2 sm:block">
           <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Manual · page <b className="text-foreground">{current?.page ?? '—'}</b></span>
+            <span className="font-mono text-xs text-muted-foreground">Manual · page <b className="text-foreground">{current?.page ?? '—'}</b></span>
             <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={() => setBookOpen(true)} title="Open the manual (⇧B)">
               <BookOpen className="h-3.5 w-3.5" />Open the manual
             </Button>
@@ -463,12 +463,12 @@ export function GuidePlayerView({ row, guide, pageUrls, sourceUrl, photoUrl = nu
         </div>
       </aside>
 
-      <section aria-label="Controls" className="absolute inset-x-0 bottom-0 z-20 rounded-t-md border-t border-hairline bg-card/95 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2.5 shadow-overlay sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-3 sm:w-[370px] sm:rounded-md sm:border sm:p-3">
+      <section aria-label="Controls" className="absolute inset-x-0 bottom-0 z-20 rounded-t-md border-t border-hairline bg-card px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2.5 shadow-overlay sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-3 sm:w-[370px] sm:rounded-md sm:border sm:p-3">
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" className="h-10 w-10 p-0 sm:h-9 sm:w-auto sm:px-3" onClick={prev} aria-label="Previous step" title="Previous step ([)"><ChevronLeft className="h-4 w-4" /></Button>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold">{current?.title}</p>
-            <p className="font-mono text-[11px] text-muted-foreground">{step ? `step ${step} of ${K}` : 'before step 1'} · page {current?.page}</p>
+            <p className="font-mono text-xs text-muted-foreground">{step ? `step ${step} of ${K}` : 'before step 1'} · page {current?.page}</p>
           </div>
           <Button size="sm" className="h-10 w-10 p-0 sm:h-9 sm:w-auto sm:px-3" onClick={() => setCinematic(!cine)} aria-label={cine ? 'Pause' : 'Play the build'} title={cine ? 'Pause (space)' : 'Play the build (space)'}>
             {cine ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
@@ -477,7 +477,7 @@ export function GuidePlayerView({ row, guide, pageUrls, sourceUrl, photoUrl = nu
         </div>
 
         <div className="mt-1.5 sm:mt-3">
-          <div className="hidden items-center justify-between font-mono text-[10px] uppercase tracking-wider text-muted-foreground sm:flex">
+          <div className="hidden items-center justify-between font-mono text-xs text-muted-foreground sm:flex">
             <span>The build</span><span>[ ] · 0–9 · space</span>
           </div>
           <div
@@ -499,7 +499,7 @@ export function GuidePlayerView({ row, guide, pageUrls, sourceUrl, photoUrl = nu
             {Array.from({ length: K + 1 }, (_, t) => (
               <React.Fragment key={t}>
                 <span
-                  className={cn('absolute top-0 -translate-x-1/2 font-mono text-[10px] tabular-nums', t === step ? 'font-bold text-foreground' : 'text-muted-foreground', K > 30 && t % 10 !== 0 && 'hidden sm:inline')}
+                  className={cn('absolute top-0 -translate-x-1/2 font-mono text-xs tabular-nums', t === step ? 'font-bold text-foreground' : 'text-muted-foreground', K > 30 && t % 10 !== 0 && 'hidden sm:inline')}
                   style={{ left: `${(t / K) * 100}%` }}
                 >
                   {K <= 30 || t % 5 === 0 ? t : ''}
@@ -508,8 +508,8 @@ export function GuidePlayerView({ row, guide, pageUrls, sourceUrl, photoUrl = nu
               </React.Fragment>
             ))}
             <div className="absolute left-0 right-0 top-[22px] h-1 rounded-full bg-muted" />
-            <div className="absolute left-0 top-[22px] h-1 rounded-full bg-amber-500" style={{ width: `${(x / K) * 100}%` }} />
-            <div className="absolute top-[17px] h-3.5 w-3.5 -translate-x-1/2 rounded-full border-2 border-amber-500 bg-card shadow-overlay" style={{ left: `${(x / K) * 100}%` }} />
+            <div className="absolute left-0 top-[22px] h-1 rounded-full bg-primary" style={{ width: `${(x / K) * 100}%` }} />
+            <div className="absolute top-[17px] h-3.5 w-3.5 -translate-x-1/2 rounded-full border-2 border-primary bg-card shadow-overlay" style={{ left: `${(x / K) * 100}%` }} />
           </div>
         </div>
 
@@ -568,8 +568,8 @@ export function GuidePlayerView({ row, guide, pageUrls, sourceUrl, photoUrl = nu
           {board === 'step' && current && (
             <>
               <DialogHeader className="text-left">
-                <DialogTitle className="font-mono text-lg font-bold uppercase tracking-wider text-white">{step ? `Step ${step} · ${current.title}` : current.title}</DialogTitle>
-                <DialogDescription className="font-mono text-xs font-semibold uppercase tracking-widest text-white">Sheet {current.page} of the manual · {guide.title}</DialogDescription>
+                <DialogTitle className="font-mono text-lg font-bold text-white">{step ? `Step ${step} · ${current.title}` : current.title}</DialogTitle>
+                <DialogDescription className="font-mono text-xs font-semibold text-white">Sheet {current.page} of the manual · {guide.title}</DialogDescription>
               </DialogHeader>
               <BlueprintDrawing url={pageUrl} step={current} onOpen={() => { setBoard(null); setBookOpen(true); }} />
               <div className="text-sm font-medium text-white [&_span]:!text-white [&_span]:font-bold">{words}</div>
@@ -580,21 +580,21 @@ export function GuidePlayerView({ row, guide, pageUrls, sourceUrl, photoUrl = nu
                     if (idx < 0) return null;
                     return (
                       <button key={u.part_id} type="button" className="inline-flex h-8 items-center gap-1.5 rounded-sm border-2 border-white px-2 font-mono text-xs font-semibold text-white hover:bg-white/10" onClick={() => holdPart(u.part_id)}>
-                        <b className="grid h-5 min-w-5 place-items-center rounded-full border-2 border-white px-1 text-[11px]">{partNumber(idx)}</b>
+                        <b className="grid h-5 min-w-5 place-items-center rounded-xs border-2 border-white px-1 text-xs">{partNumber(idx)}</b>
                         {guide.parts[idx].name}<span className="font-bold text-white">×{u.quantity}</span>
                       </button>
                     );
                   })}
                 </div>
               )}
-              <button type="button" className="inline-flex items-center gap-1.5 self-start font-mono text-xs font-semibold uppercase tracking-wider text-white underline-offset-4 hover:underline" onClick={() => { setBoard(null); setBookOpen(true); }}><BookOpen className="h-4 w-4" />Open the manual at this page</button>
+              <button type="button" className="inline-flex items-center gap-1.5 self-start font-mono text-xs font-semibold text-white underline-offset-4 hover:underline" onClick={() => { setBoard(null); setBookOpen(true); }}><BookOpen className="h-4 w-4" />Open the manual at this page</button>
             </>
           )}
           {board === 'hardware' && (
             <>
               <DialogHeader className="text-left">
-                <DialogTitle className="font-mono text-lg font-bold uppercase tracking-wider text-white">Hardware schedule</DialogTitle>
-                <DialogDescription className="font-mono text-xs font-semibold uppercase tracking-widest text-white">{counts.hardware} of {build.hardwareTotal} pieces in · tap one to hold it</DialogDescription>
+                <DialogTitle className="font-mono text-lg font-bold text-white">Hardware schedule</DialogTitle>
+                <DialogDescription className="font-mono text-xs font-semibold text-white">{counts.hardware} of {build.hardwareTotal} pieces in · tap one to hold it</DialogDescription>
               </DialogHeader>
               <ul className="divide-y divide-white/40 border-y-2 border-white/70">
                 {guide.parts.map((p, idx) => ({ p, idx })).filter(({ p }) => p.kind === 'hardware' || p.kind === 'accessory').map(({ p, idx }) => {
@@ -603,9 +603,9 @@ export function GuidePlayerView({ row, guide, pageUrls, sourceUrl, photoUrl = nu
                   return (
                     <li key={p.id}>
                       <button type="button" onClick={() => holdPart(p.id)} className="flex w-full items-center gap-3 px-1 py-2 text-left hover:bg-white/10">
-                        <b className="grid h-6 min-w-6 place-items-center rounded-full border-2 border-white px-1 font-mono text-xs">{partNumber(idx)}</b>
+                        <b className="grid h-6 min-w-6 place-items-center rounded-xs border-2 border-white px-1 font-mono text-xs">{partNumber(idx)}</b>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate font-mono text-sm font-bold uppercase tracking-wide">{p.name}</span>
+                          <span className="block truncate font-mono text-sm font-bold">{p.name}</span>
                           <span className="block font-mono text-xs font-semibold text-white">{p.code || '—'}</span>
                         </span>
                         <span className="hidden h-2 w-28 overflow-hidden border-2 border-white sm:block">

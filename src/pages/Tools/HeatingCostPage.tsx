@@ -94,12 +94,12 @@ export default function HeatingCostPage() {
                 <Input id="specific" type="number" inputMode="decimal" min={1} value={specific} onChange={(e) => setSpecific(e.target.value)} />
               </div>
             </div>
-            <p className="text-[11px] text-muted-foreground -mt-2">
+            <p className="text-xs text-muted-foreground -mt-2">
               Energy intensity from the building's energy performance certificate (PEA). Typical: ~40–60 well-insulated, ~70–90 partial, ~90–120 uninsulated.
             </p>
 
             <Separator />
-            <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Unit prices</div>
+            <div className="text-xs font-medium text-muted-foreground">Unit prices</div>
             <div className="grid grid-cols-2 gap-4">
               <PriceInput id="elec" label="Electricity €/kWh" value={elecPrice} onChange={setElecPrice} />
               <PriceInput id="gas" label="Gas €/kWh" value={gasPrice} onChange={setGasPrice} />
@@ -139,7 +139,7 @@ export default function HeatingCostPage() {
                     <Trophy className="h-5 w-5 text-primary" />
                   </div>
                   <div>
-                    <div className="text-xs uppercase tracking-wider text-muted-foreground font-medium">Cheapest method</div>
+                    <div className="text-xs text-muted-foreground font-medium">Cheapest method</div>
                     <div className="text-lg font-semibold">
                       {result.cheapest.label} ·{' '}
                       <span className="text-primary tabular-nums">{eur(result.cheapest.annualCostEur)}/yr</span>
@@ -149,7 +149,7 @@ export default function HeatingCostPage() {
               </Card>
 
               <Card className="dashboard-card overflow-hidden">
-                <CardContent className="p-0 divide-y divide-border/40">
+                <CardContent className="p-0 divide-y divide-hairline">
                   {result.methods.map((m) => {
                     const Icon = METHOD_ICON[m.key];
                     const barPct = maxCost > 0 ? (m.annualCostEur / maxCost) * 100 : 0;
@@ -163,21 +163,21 @@ export default function HeatingCostPage() {
                             <div className="flex items-center gap-2">
                               <span className="font-medium truncate">{m.label}</span>
                               {m.rank === 1 && (
-                                <Badge variant="outline" className="text-[10px] border-primary/40 text-primary h-5">
+                                <Badge variant="outline" className="text-xs border-primary/40 text-primary h-5">
                                   best
                                 </Badge>
                               )}
                               {m.pctVsCheapest > 0 && (
-                                <span className="text-[11px] text-muted-foreground">+{m.pctVsCheapest}%</span>
+                                <span className="text-xs text-muted-foreground">+{m.pctVsCheapest}%</span>
                               )}
                             </div>
-                            <div className="text-[11px] text-muted-foreground tabular-nums">
+                            <div className="text-xs text-muted-foreground tabular-nums">
                               {formatNumber(m.unitsPerYear)} {m.unitLabel}/yr
                             </div>
                           </div>
                           <div className="text-right shrink-0">
                             <div className="text-base font-semibold tabular-nums">{eur(m.annualCostEur)}</div>
-                            <div className="text-[10px] text-muted-foreground">per year</div>
+                            <div className="text-xs text-muted-foreground">per year</div>
                           </div>
                         </div>
                         <div className="mt-2 h-1.5 rounded-full bg-muted overflow-hidden">
@@ -192,7 +192,7 @@ export default function HeatingCostPage() {
                 </CardContent>
               </Card>
 
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
+              <p className="text-xs text-muted-foreground leading-relaxed">
                 Estimate based on {formatNumber(result.usefulDemandKwh)} kWh/yr useful demand
                 ({formatNumber(result.deliveredEnergyKwh)} kWh delivered after distribution losses). Running
                 cost only — excludes equipment purchase, installation and maintenance.

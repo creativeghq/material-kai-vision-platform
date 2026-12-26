@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
-import { HubStatGrid, HubStatTile } from '@/components/core/hub/HubStatTile';
+import { HubFigures } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { Switch } from '@/components/core/ui/switch';
@@ -503,40 +503,39 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
 
       {enabled && tracked && (
         <>
-          {/* KPI strip */}
-          <HubStatGrid>
-            <HubStatTile
-              label="Published, Last 7 Days"
-              value={counts ? counts.mentions_7d : '—'}
-              help="Mentions with a publish date in the last seven days."
-              note={failed(countsRead) ? `Count unavailable, not zero${reasonOf(countsRead) ? `: ${reasonOf(countsRead)}` : ''}` : undefined}
-            />
-            <HubStatTile
-              label="Published, Last 30 Days"
-              value={counts ? counts.mentions_30d : '—'}
-              help="Mentions with a publish date in the last thirty days."
-              note={failed(countsRead)
+          <HubFigures figures={[
+            {
+              label: 'Published, Last 7 Days',
+              value: counts ? counts.mentions_7d : '—',
+              note: failed(countsRead) ? `Count unavailable, not zero${reasonOf(countsRead) ? `: ${reasonOf(countsRead)}` : ''}` : undefined,
+              help: 'Mentions with a publish date in the last seven days.',
+            },
+            {
+              label: 'Published, Last 30 Days',
+              value: counts ? counts.mentions_30d : '—',
+              note: failed(countsRead)
                 ? `Count unavailable, not zero${reasonOf(countsRead) ? `: ${reasonOf(countsRead)}` : ''}`
-                : counts && counts.undated_30d > 0 ? `+${counts.undated_30d} found with no publish date` : undefined}
-            />
-            <HubStatTile
-              label="Sentiment Average"
-              help="Average sentiment of the current mentions, from -1 (negative) to 1 (positive)."
-              value={(
+                : counts && counts.undated_30d > 0 ? `+${counts.undated_30d} found with no publish date` : undefined,
+              help: 'Mentions with a publish date in the last thirty days.',
+            },
+            {
+              label: 'Sentiment Average',
+              value: (
                 <span className="inline-flex items-center gap-1.5">
                   {tracked.current_sentiment_avg?.toFixed(2) ?? '—'}
                   {(tracked.current_sentiment_avg ?? 0) > 0.1 ? <TrendingUp className="h-4 w-4 text-[hsl(var(--delta-good))]" />
                     : (tracked.current_sentiment_avg ?? 0) < -0.1 ? <TrendingDown className="h-4 w-4 text-[hsl(var(--text-failed))]" /> : null}
                 </span>
-              )}
-            />
-            <HubStatTile
-              label="Top Outlet"
-              help="The site that mentioned this subject most often."
-              value={<span className="block truncate text-xl leading-normal">{tracked.current_top_outlets?.[0]?.domain || '—'}</span>}
-              note={tracked.current_top_outlets?.[0]?.count ? `${tracked.current_top_outlets[0].count} mentions` : undefined}
-            />
-          </HubStatGrid>
+              ),
+              help: 'Average sentiment of the current mentions, from -1 (negative) to 1 (positive).',
+            },
+            {
+              label: 'Top Outlet',
+              value: <span className="block truncate text-xl leading-normal">{tracked.current_top_outlets?.[0]?.domain || '—'}</span>,
+              note: tracked.current_top_outlets?.[0]?.count ? `${tracked.current_top_outlets[0].count} mentions` : undefined,
+              help: 'The site that mentioned this subject most often.',
+            },
+          ]} />
 
           {/* Alert preferences */}
           <Card className="dashboard-card">

@@ -42,11 +42,11 @@ function money(cents: number, currency: string | null): string {
 }
 
 const STATUS_TONE: Record<string, string> = {
-  active: 'text-emerald-600 dark:text-emerald-400',
-  trialing: 'text-blue-500 dark:text-blue-400',
-  canceling: 'text-amber-600 dark:text-amber-400',
+  active: 'text-foreground',
+  trialing: 'text-muted-foreground',
+  canceling: 'text-[hsl(var(--accent-text))]',
   canceled: 'text-muted-foreground',
-  past_due: 'text-red-500 dark:text-red-400',
+  past_due: 'text-[hsl(var(--text-failed))]',
 };
 
 // One table per module, so each keeps its own page — a component rather than inline JSX
@@ -150,8 +150,8 @@ export const ModuleSubscribersPanel: React.FC = () => {
                     )}
                   </CardTitle>
                   <div className="flex items-center gap-4 text-sm">
-                    <span><strong className="text-green-700 dark:text-green-400">{m.active_count}</strong> active</span>
-                    <span><strong className="text-amber-800 dark:text-amber-300">{m.canceling_count}</strong> canceling</span>
+                    <span><strong className="text-foreground">{m.active_count}</strong> active</span>
+                    <span><strong className="text-[hsl(var(--accent-text))]">{m.canceling_count}</strong> canceling</span>
                     <span><strong>{m.entitled_count}</strong> entitled</span>
                     <span className="font-semibold">{money(m.mrr_cents, m.addon_currency)} MRR</span>
                   </div>

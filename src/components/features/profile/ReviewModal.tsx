@@ -174,7 +174,7 @@ export const ReviewModal: React.FC<{
           <div className="space-y-1.5">
             <Label htmlFor={`${uid}-comment`}>Review (optional)</Label>
             <textarea id={`${uid}-comment`}
-              className="w-full rounded-lg border bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-sm border border-hairline bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-primary"
               rows={4}
               placeholder="Share your experience working with this professional..."
               value={comment}

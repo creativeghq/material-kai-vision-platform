@@ -5,6 +5,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Pencil, Trash2, FileText, Loader2, Copy, Check, Mail } from 'lucide-react';
+import { HubEmptyState } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/core/ui/dialog';
 import { Input } from '@/components/core/ui/input';
@@ -146,17 +147,17 @@ export const MarketingTemplatesTab: React.FC<{ workspaceId: string }> = ({ works
       {loading ? (
         <div className="dashboard-card py-8 text-center text-muted-foreground">Loading templates…</div>
       ) : templates.length === 0 ? (
-        <div className="dashboard-card py-12 text-center">
-          <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-          <h3 className="text-lg font-semibold mb-2">No templates yet</h3>
-          <p className="text-sm text-muted-foreground mb-4">Create your first email template to build a campaign.</p>
-          <Button onClick={() => setShowCreate(true)}><Plus className="h-4 w-4 mr-2" /> New template</Button>
-        </div>
+        <HubEmptyState
+          icon={FileText}
+          title="No templates yet"
+          description="Create your first email template to build a campaign."
+          action={<Button onClick={() => setShowCreate(true)}><Plus className="h-4 w-4" /> New template</Button>}
+        />
       ) : (
-        <div className="dashboard-card">
-          <div className="overflow-x-auto">
+        <div className="dashboard-card overflow-hidden !p-0">
+          <div className="table-scroll">
           <table className="w-full">
-            <thead className="border-b border-border/50">
+            <thead className="bg-table-head">
               <tr>
                 <th className="text-left py-3 px-4 font-medium">Template</th>
                 <th className="text-left py-3 px-4 font-medium">Subject</th>
@@ -189,7 +190,7 @@ export const MarketingTemplatesTab: React.FC<{ workspaceId: string }> = ({ works
                       className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground hover:text-foreground transition-colors"
                     >
                       {t.slug}
-                      {copied === t.slug ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
+                      {copied === t.slug ? <Check className="h-3 w-3 text-foreground" /> : <Copy className="h-3 w-3" />}
                     </button>
                   </td>
                   <td className="py-3 px-4">

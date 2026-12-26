@@ -933,7 +933,7 @@ export const EmailTemplateBuilder: React.FC<EmailTemplateBuilderProps> = ({ back
                     <button
                       key={d}
                       onClick={() => setPreviewDevice(d)}
-                      className={`px-2.5 py-1.5 transition-colors ${previewDevice === d ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
+                      className={`px-2.5 py-1.5 transition-colors ${previewDevice === d ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'hover:bg-muted'}`}
                     >
                       {d === 'desktop' && <Monitor    className="h-3.5 w-3.5" />}
                       {d === 'tablet'  && <Tablet     className="h-3.5 w-3.5" />}

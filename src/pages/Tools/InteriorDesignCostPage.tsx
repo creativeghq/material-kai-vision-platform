@@ -79,7 +79,7 @@ export default function InteriorDesignCostPage() {
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-[11px] text-muted-foreground mt-1.5">
+              <p className="text-xs text-muted-foreground mt-1.5">
                 {INTERIOR_PACKAGES.find((p) => p.key === pkg)?.includes}.
               </p>
             </div>

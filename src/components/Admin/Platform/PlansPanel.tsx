@@ -66,9 +66,9 @@ export const PlansPanel: React.FC = () => {
         ) : (
           <>
             {violations.length > 0 && (
-              <Card className="border-amber-500/40 bg-amber-500/5">
+              <Card className="border-hairline bg-[hsl(var(--accent-soft))]">
                 <CardHeader className="flex-row items-start gap-2 space-y-0">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 text-amber-500" />
+                  <AlertTriangle className="mt-0.5 h-4 w-4 text-[hsl(var(--accent-text))]" />
                   <div>
                     <CardTitle>Dependency Warnings</CardTitle>
                     <CardDescription>
@@ -113,7 +113,7 @@ export const PlansPanel: React.FC = () => {
                           <TableRow>
                             <TableCell>
                               <div className="font-medium">{m.name}</div>
-                              <div className="text-[11px] text-muted-foreground">
+                              <div className="text-xs text-muted-foreground">
                                 {m.category}{!m.enabled ? ' · disabled' : ''}{dep ? ` · needs ${dep.join(', ')}` : ''}
                               </div>
                             </TableCell>

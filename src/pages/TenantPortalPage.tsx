@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { formatMoney } from '@/utils/decimal';
 import { Home, Loader2, Wrench, CheckCircle2 } from 'lucide-react';
+import { HubFigures } from '@/components/core/hub/HubFigures';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Textarea } from '@/components/core/ui/textarea';
@@ -55,40 +56,29 @@ export default function TenantPortalPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
-        <h1 className="text-2xl font-sans font-semibold">{data.property?.title || 'Your tenancy'}</h1>
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+        <h1 className="text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">{data.property?.title || 'Your tenancy'}</h1>
         {where && <p className="mt-0.5 text-sm text-muted-foreground">{where}</p>}
 
-        <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div className="rounded-xl border bg-card px-3 py-2.5">
-            <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Rent</div>
-            <div className="mt-0.5 text-lg font-semibold tabular-nums">{money(data.tenancy.rent_amount, ccy)}</div>
-            <div className="text-[11px] capitalize text-muted-foreground">{data.tenancy.rent_frequency}</div>
-          </div>
-          <div className="rounded-xl border bg-card px-3 py-2.5">
-            <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Outstanding</div>
-            <div className={`mt-0.5 text-lg font-semibold tabular-nums ${data.outstanding > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
-              {money(data.outstanding, ccy)}
-            </div>
-            {(data.outstanding_by_currency ?? []).filter((o) => o.currency !== ccy && o.amount !== 0).map((o) => (
-              <div key={o.currency} className="text-[11px] tabular-nums text-muted-foreground">+ {money(o.amount, o.currency)}</div>
-            ))}
-          </div>
-          <div className="rounded-xl border bg-card px-3 py-2.5">
-            <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Deposit</div>
-            <div className="mt-0.5 text-lg font-semibold tabular-nums">{money(data.tenancy.deposit, ccy)}</div>
-          </div>
-          <div className="rounded-xl border bg-card px-3 py-2.5">
-            <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Term ends</div>
-            <div className="mt-0.5 text-lg font-semibold">{data.tenancy.end_date ? formatDate(data.tenancy.end_date) : '—'}</div>
-          </div>
-        </div>
+        <HubFigures
+          className="mt-7"
+          aria-label="Your tenancy"
+          figures={[
+            { label: 'Rent', value: money(data.tenancy.rent_amount, ccy), note: <span className="capitalize">{data.tenancy.rent_frequency}</span> },
+            {
+              label: 'Outstanding', value: money(data.outstanding, ccy), tone: data.outstanding > 0 ? 'attention' : 'default',
+              note: (data.outstanding_by_currency ?? []).filter((o) => o.currency !== ccy && o.amount !== 0).map((o) => `+ ${money(o.amount, o.currency)}`).join(', ') || undefined,
+            },
+            { label: 'Deposit', value: money(data.tenancy.deposit, ccy) },
+            { label: 'Term Ends', value: data.tenancy.end_date ? formatDate(data.tenancy.end_date) : '—' },
+          ]}
+        />
 
-        <h2 className="mt-8 text-sm font-semibold">Rent</h2>
-        <div className="mt-2 divide-y divide-border rounded-xl border">
+        <h2 className="mt-9 text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Rent</h2>
+        <div className="mt-2 divide-y divide-hairline rounded-[var(--radius-panel)] border">
           {data.charges.length === 0 && <div className="p-6 text-center text-sm text-muted-foreground">No rent charges yet.</div>}
           {data.charges.map((c) => (
-            <div key={c.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+            <div key={c.id} className="flex items-center gap-3 py-3 text-base">
               <span className="w-24 shrink-0 text-muted-foreground">{formatDate(c.due_date)}</span>
               <span className="font-medium tabular-nums">{money(c.amount, c.currency)}</span>
               {/* The DERIVED status — the same number the agent sees. A tenant told they still owe
@@ -98,11 +88,11 @@ export default function TenantPortalPage() {
           ))}
         </div>
 
-        <h2 className="mt-8 text-sm font-semibold">Repairs</h2>
-        <div className="mt-2 divide-y divide-border rounded-xl border">
+        <h2 className="mt-9 text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Repairs</h2>
+        <div className="mt-2 divide-y divide-hairline rounded-[var(--radius-panel)] border">
           {data.maintenance.length === 0 && <div className="p-6 text-center text-sm text-muted-foreground">Nothing reported.</div>}
           {data.maintenance.map((m) => (
-            <div key={m.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+            <div key={m.id} className="flex items-center gap-3 py-3 text-base">
               <Wrench className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
               <span>{m.title}</span>
               <span className="ml-auto text-xs text-muted-foreground">{formatDate(m.reported_at)}</span>
@@ -111,15 +101,15 @@ export default function TenantPortalPage() {
           ))}
         </div>
 
-        <form onSubmit={raise} className="mt-4 space-y-3 rounded-xl border p-4">
-          <h3 className="text-sm font-semibold">Report something</h3>
-          {sent && <p className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5" /> Sent — you can report something else below.</p>}
+        <form onSubmit={raise} className="mt-6 space-y-3 rounded-[var(--radius-panel)] border border-hairline bg-card p-5">
+          <h3 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Report something</h3>
+          {sent && <p className="flex items-center gap-1.5 text-xs text-foreground"><CheckCircle2 className="h-3.5 w-3.5" /> Sent — you can report something else below.</p>}
           <Input required placeholder="What's wrong? (e.g. boiler not heating)" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           <Textarea rows={3} placeholder="Any detail that would help (optional)" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           <Button type="submit" className="w-full" disabled={sending || !form.title.trim()}>
-            {sending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null} Report to my agent
+            {sending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Wrench className="h-4 w-4" />} Report to my agent
           </Button>
-          <p className="text-[11px] text-muted-foreground">Urgent safety issues — gas, electricity, flooding — should be phoned in, not reported here.</p>
+          <p className="text-xs text-muted-foreground">Urgent safety issues — gas, electricity, flooding — should be phoned in, not reported here.</p>
         </form>
       </div>
     </div>

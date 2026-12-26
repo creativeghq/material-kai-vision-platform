@@ -17,7 +17,7 @@ import {
 
 import { Button } from '@/components/core/ui/button';
 import { HubSegmented } from '@/components/core/hub/HubSegmented';
-import { HubStatGrid, HubStatTile } from '@/components/core/hub/HubStatTile';
+import { FigureGrid, FigureTile } from '@/components/Admin/FigureTile';
 import { HubTabNav } from '@/components/core/hub/HubTabNav';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -160,9 +160,9 @@ const AgentHarnessDashboard: React.FC = () => {
               aria-label="Time window"
             />
             <Button
-              variant={live ? 'secondary' : 'outline'}
+              variant="outline" aria-pressed={live}
               size="sm"
-              className="gap-1.5"
+              className={`gap-1.5 ${live ? 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : ''}`}
               onClick={() => setLive((v) => !v)}
               title="Refresh every 30 seconds"
             >
@@ -221,7 +221,7 @@ const AgentHarnessDashboard: React.FC = () => {
               subtitle={`Headline numbers for the last ${WINDOWS.find((w) => w.value === days)?.label}, with the change against the window before it.`}
             >
               <StatGroup label="Usage & Cost">
-                <HubStatTile
+                <FigureTile
                   label="Agent Turns"
                   value={fmtInt(k.turns)}
                   category={`${fmtInt(k.conversations)} conversations · ${fmtInt(k.users)} users · ${fmtInt(k.workspaces)} workspaces`}
@@ -229,7 +229,7 @@ const AgentHarnessDashboard: React.FC = () => {
                   help="Main model turns from agent_usage_logs. Memory and next-step calls are counted separately as aux calls."
                   onClick={() => jumpTo('agents')}
                 />
-                <HubStatTile
+                <FigureTile
                   label="Model + Tool Cost"
                   value={fmtUsd(k.cost_usd)}
                   category={`${fmtUsd(k.billed_usd)} billed · ${fmtInt(Math.round(k.credits))} credits`}
@@ -237,7 +237,7 @@ const AgentHarnessDashboard: React.FC = () => {
                   help="Raw provider cost (tokens priced by ai_model_pricing) plus tool costs. Billed is after markup."
                   onClick={() => jumpTo('agents')}
                 />
-                <HubStatTile
+                <FigureTile
                   label="Turn Latency p95"
                   value={fmtMs(k.latency_p95_ms)}
                   category={`p50 ${fmtMs(k.latency_p50_ms)}`}
@@ -245,7 +245,7 @@ const AgentHarnessDashboard: React.FC = () => {
                   help="95th percentile of the full duration of main agent turns in this window, from agent_usage_logs. Aux calls and turns with no recorded latency are left out."
                   onClick={() => jumpTo('agents')}
                 />
-                <HubStatTile
+                <FigureTile
                   label="Prompt Cache Hit"
                   value={fmtPct(ratio(k.cache_read_tokens, k.input_tokens + k.cache_read_tokens + k.cache_write_tokens))}
                   category={`${fmtInt(Math.round(k.cache_read_tokens / 1000))}k read · ${fmtInt(Math.round(k.cache_write_tokens / 1000))}k written`}
@@ -255,7 +255,7 @@ const AgentHarnessDashboard: React.FC = () => {
               </StatGroup>
 
               <StatGroup label="Reliability">
-                <HubStatTile
+                <FigureTile
                   label="Turns Completed Cleanly"
                   value={fmtPct(ratio(data.turns.by_status.ok ?? 0, data.turns.total - data.turns.in_flight))}
                   category={data.turns.total
@@ -266,14 +266,14 @@ const AgentHarnessDashboard: React.FC = () => {
                   help={`Every agent-chat turn writes a row when it starts and closes it with a status: ok, error, refused, max tokens, empty, invalid tool call or cancelled. A turn still open after 5 minutes is lost: the edge isolate died.${data.turns.recording_since ? ` Recorded since ${formatDate(data.turns.recording_since, { withTime: true })}.` : ''}`}
                   onClick={() => jumpTo('failures')}
                 />
-                <HubStatTile
+                <FigureTile
                   label="Time to First Output"
                   value={fmtMs(data.turns.ttft_p50_ms)}
                   category={`p95 ${fmtMs(data.turns.ttft_p95_ms)} · p95 ${data.turns.iterations_p95 != null ? Math.round(data.turns.iterations_p95) : '—'} model steps`}
                   help="From the start of the turn to the first streamed text or tool call. Separates waiting on the model from waiting on tools."
                   onClick={() => jumpTo('agents')}
                 />
-                <HubStatTile
+                <FigureTile
                   label="Tool Failure Rate"
                   value={fmtPct(ratio(k.tool_failed, k.tool_calls))}
                   category={k.tool_calls ? `${fmtInt(k.tool_failed)} of ${fmtInt(k.tool_calls)} calls` : 'No tool calls in window'}
@@ -281,14 +281,14 @@ const AgentHarnessDashboard: React.FC = () => {
                   help="Share of agent tool calls in this window that were logged as unsuccessful (agent_tool_call_logs)."
                   onClick={() => jumpTo('tools')}
                 />
-                <HubStatTile
+                <FigureTile
                   label="Zero-Result Rate"
                   value={fmtPct(ratio(k.tool_zero, k.tool_calls - k.tool_failed))}
                   category={`${fmtInt(k.tool_zero)} successful calls returned nothing`}
                   help="Measured against calls that SUCCEEDED — a failed call is unknown, not empty."
                   onClick={() => jumpTo('tools')}
                 />
-                <HubStatTile
+                <FigureTile
                   label="Failed Requests"
                   value={fmtPct(ratio(k.requests_failed, k.requests))}
                   category={k.requests
@@ -297,7 +297,7 @@ const AgentHarnessDashboard: React.FC = () => {
                   help={`Non-2xx responses from the agent-chat edge function (api_usage_logs).${data.window.requests_capped ? ' api_usage_logs keeps 15 days, so this covers the last 15 days only.' : ''}`}
                   onClick={() => jumpTo('failures')}
                 />
-                <HubStatTile
+                <FigureTile
                   label="Empty Replies"
                   value={fmtInt(k.no_response)}
                   category={`${fmtInt(k.server_recovered)} recovered by server · ${fmtInt(k.client_cancelled)} cancelled`}
@@ -307,7 +307,7 @@ const AgentHarnessDashboard: React.FC = () => {
               </StatGroup>
 
               <StatGroup label="Quality & Automation">
-                <HubStatTile
+                <FigureTile
                   label="Eval Pass Rate"
                   value={fmtPct(ratio(evalSummary.passed, evalSummary.ran))}
                   category={evalSummary.ran
@@ -316,21 +316,21 @@ const AgentHarnessDashboard: React.FC = () => {
                   help="Share of active eval cases whose most recent run passed, whenever that run was. Cases that have never run are left out of the rate."
                   onClick={() => jumpTo('quality')}
                 />
-                <HubStatTile
+                <FigureTile
                   label="User Ratings"
                   value={`${fmtInt(k.rating_up)} / ${fmtInt(k.rating_down)}`}
                   category="Up / down"
                   help="Assistant replies in this window that a user rated thumbs up or thumbs down. Unrated replies are not counted."
                   onClick={() => jumpTo('conversations')}
                 />
-                <HubStatTile
+                <FigureTile
                   label="Background Run Failures"
                   value={fmtPct(ratio(bg.failed, bg.runs))}
                   category={`${fmtInt(bg.failed)} of ${fmtInt(bg.runs)} runs${data.background.stuck.length ? ` · ${data.background.stuck.length} stuck` : ''}`}
                   help="Share of background agent runs started in this window that ended failed. Stuck means a run still pending or running with no heartbeat for 15 minutes, at any age."
                   onClick={() => jumpTo('automation')}
                 />
-                <HubStatTile
+                <FigureTile
                   label="Flow Run Failures"
                   value={fmtPct(ratio(flowTotals.failed, flowTotals.total))}
                   category={`${fmtInt(flowTotals.failed)} of ${fmtInt(flowTotals.total)} runs`}
@@ -472,8 +472,8 @@ const AgentHarnessDashboard: React.FC = () => {
 
 const StatGroup: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div>
-    <p className="mb-2 text-xs font-semibold text-muted-foreground">{label}</p>
-    <HubStatGrid>{children}</HubStatGrid>
+    <h3 className="mb-3 text-base font-medium">{label}</h3>
+    <FigureGrid>{children}</FigureGrid>
   </div>
 );
 

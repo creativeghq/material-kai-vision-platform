@@ -20,11 +20,11 @@ export const ProductTeaser: React.FC<{
         src={imageUrl}
         alt={name}
         loading="lazy"
-        className="w-full h-28 object-cover rounded-xl mb-3 bg-muted"
+        className="w-full h-28 object-cover rounded-[var(--radius-panel)] mb-3 bg-muted"
         onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
       />
     ) : (
-      <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center mb-3">
+      <div className="w-9 h-9 rounded-[var(--radius-panel)] bg-primary/10 flex items-center justify-center mb-3">
         <Package className="h-4 w-4 text-primary" />
       </div>
     )}

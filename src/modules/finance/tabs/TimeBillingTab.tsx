@@ -380,8 +380,8 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
           <CardTitle className="flex items-center gap-2"><BarChart3 className="h-4 w-4" /> Time reports</CardTitle>
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex rounded-md border border-hairline p-0.5">
-              <button type="button" onClick={() => setRepView('user')} className={`flex items-center gap-1 rounded px-2 py-1 text-xs ${repView === 'user' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}><Users className="h-3.5 w-3.5" /> By user</button>
-              <button type="button" onClick={() => setRepView('contact')} className={`flex items-center gap-1 rounded px-2 py-1 text-xs ${repView === 'contact' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}><Contact className="h-3.5 w-3.5" /> By contact</button>
+              <button type="button" onClick={() => setRepView('user')} className={`flex items-center gap-1 rounded px-2 py-1 text-xs ${repView === 'user' ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground'}`}><Users className="h-3.5 w-3.5" /> By user</button>
+              <button type="button" onClick={() => setRepView('contact')} className={`flex items-center gap-1 rounded px-2 py-1 text-xs ${repView === 'contact' ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground'}`}><Contact className="h-3.5 w-3.5" /> By contact</button>
             </div>
             <input type="date" value={repFrom} max={repTo} onChange={(e) => setRepFrom(e.target.value)} className="h-8 rounded-md border border-hairline bg-background px-2 text-xs" />
             <span className="text-xs text-muted-foreground">→</span>

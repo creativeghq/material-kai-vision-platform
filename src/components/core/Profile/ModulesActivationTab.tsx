@@ -288,7 +288,7 @@ export const ModulesActivationTab: React.FC<{ collapsible?: boolean }> = ({ coll
       className={cn(
         'border px-3 py-1 text-xs transition-colors',
         filter === id
-          ? 'border-transparent bg-primary text-primary-foreground'
+          ? 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]'
           : 'border-border text-muted-foreground hover:text-foreground hover:border-foreground/30',
       )}
     >

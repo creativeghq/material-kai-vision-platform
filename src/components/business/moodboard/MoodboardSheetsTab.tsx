@@ -299,7 +299,7 @@ export function MoodboardSheetsTab({ moodboardId, moodboardTitle, onOpenRoomView
             {SHEET_GROUPS.map((group, gi) => (
               <React.Fragment key={group.label}>
                 {gi > 0 && <DropdownMenuSeparator />}
-                <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                <DropdownMenuLabel className="text-xs text-muted-foreground">
                   {group.label}
                 </DropdownMenuLabel>
                 {group.types.map((t) => (
@@ -367,7 +367,7 @@ export function MoodboardSheetsTab({ moodboardId, moodboardTitle, onOpenRoomView
               </div>
 
               {sheet.error_message && (
-                <div className="text-[11px] text-red-400 flex items-start gap-1">
+                <div className="text-[11px] text-[hsl(var(--text-failed))] flex items-start gap-1">
                   <AlertCircle className="h-3 w-3 mt-0.5 flex-shrink-0" />
                   <span className="line-clamp-2">{sheet.error_message}</span>
                 </div>
@@ -385,7 +385,7 @@ export function MoodboardSheetsTab({ moodboardId, moodboardTitle, onOpenRoomView
                       onClick={() => handleShare(sheet)}
                       title="Copy a public share link (30 days)"
                     >
-                      {sharedTokenId === sheet.id ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Share2 className="h-3.5 w-3.5" />}
+                      {sharedTokenId === sheet.id ? <Check className="h-3.5 w-3.5 text-foreground" /> : <Share2 className="h-3.5 w-3.5" />}
                       <span className="text-xs">Share</span>
                     </Button>
                   </>
@@ -416,7 +416,7 @@ export function MoodboardSheetsTab({ moodboardId, moodboardTitle, onOpenRoomView
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="h-7 px-2 gap-1 ml-auto text-red-400 hover:text-red-300"
+                  className="h-7 px-2 gap-1 ml-auto text-[hsl(var(--text-failed))] hover:text-[hsl(var(--text-failed))]"
                   onClick={() => handleDelete(sheet)}
                   disabled={deletingId === sheet.id}
                   title="Delete (PDF removed too)"
@@ -439,12 +439,12 @@ export function MoodboardSheetsTab({ moodboardId, moodboardTitle, onOpenRoomView
 function StatusBadge({ status }: { status: PresentationSheet['status'] }) {
   const variants: Record<PresentationSheet['status'], string> = {
     draft: 'bg-muted text-muted-foreground',
-    generating: 'bg-blue-500/10 text-blue-300',
-    ready: 'bg-emerald-500/10 text-emerald-300',
-    failed: 'bg-red-500/10 text-red-300',
+    generating: 'bg-surface-sunken text-muted-foreground',
+    ready: 'bg-surface-sunken text-foreground',
+    failed: 'bg-destructive/10 text-[hsl(var(--text-failed))]',
   };
   return (
-    <span className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full ${variants[status]}`}>
+    <span className={`text-[10px] px-2 py-0.5 rounded-full ${variants[status]}`}>
       {status}
     </span>
   );

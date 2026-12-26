@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowRightCircle, FileText, Link2, Loader2, Mail, MessagesSquare, Pencil, Phone, Plus, Trash2, Unlink, UserPlus, Package, ListChecks } from 'lucide-react';
+import { Building2, Inbox, ArrowRightCircle, FileText, Link2, Loader2, Mail, MessagesSquare, Pencil, Phone, Plus, Trash2, Unlink, UserPlus, Package, ListChecks } from 'lucide-react';
 import { CustomFieldsPanel } from '@/components/business/custom-fields/CustomFieldsPanel';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -11,13 +11,12 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/core/ui/dialog';
 import {
-  HubEmptyState, HubPanel, HubProperty, HubPropertyList, HubRecordPage,
-} from '@/components/core/hub';
+  HubEmptyState, HubPanel, HubProperty, HubPropertyList } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { formatMoney } from '@/utils/decimal';
-import { formatDate } from '@/utils/datetime';
+import { formatDate, fromLocalISODate } from '@/utils/datetime';
 import { humanizeLabel } from '@/utils/humanize';
-import { LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL } from '@/modules/crm/leadVocabulary';
+import { LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL, LEAD_STATUS_VARIANT } from '@/modules/crm/leadVocabulary';
 import { CRM_BASE, CRM_TAB, crmTabUrl } from '@/modules/crm/routes';
 import { quoteUrl } from '@/modules/quotes/routes';
 import { crmLeadsService, type Lead, type LeadQuote } from '@/services/crmLeadsService';
@@ -36,6 +35,8 @@ import { useTeammates } from '@/pages/Inbox/components/AssigneePicker';
 import { inboxApi, type InboxThread } from '@/services/inboxApi';
 import { LeadFollowUpControl } from '../components/LeadFollowUp';
 import { LeadTasksPanel } from '../components/LeadTasksPanel';
+import { Badge } from '@/components/core/ui/badge';
+import { CrmRecordPage } from '../components/CrmRecordPage';
 import { RecordSections } from '../components/RecordSections';
 
 const quoteLabel = (q: LeadQuote) => [q.quote_number, q.name].filter(Boolean).join(' · ') || 'Quote';
@@ -182,10 +183,23 @@ export const LeadDetailPage: React.FC = () => {
   };
 
   return (
-    <HubRecordPage
+    <CrmRecordPage
       icon={UserPlus}
       title={lead.name}
-      subtitle={[lead.company_name, LEAD_STATUS_LABEL[lead.status], LEAD_SOURCE_LABEL[lead.source], lead.title].filter(Boolean).join(', ')}
+      subtitle={lead.title ?? undefined}
+      badges={<Badge variant={LEAD_STATUS_VARIANT[lead.status]}>{LEAD_STATUS_LABEL[lead.status]}</Badge>}
+      facts={[
+        { icon: Building2, text: lead.company_name },
+        { icon: Mail, text: lead.email },
+        { icon: Phone, text: lead.phone, href: lead.phone ? `tel:${lead.phone}` : undefined },
+        { icon: Inbox, text: LEAD_SOURCE_LABEL[lead.source] },
+      ]}
+      figures={[
+        { label: 'Estimated Value', value: lead.estimated_value == null ? '—' : formatMoney(lead.estimated_value, lead.currency, { decimals: 0, maxDecimals: 0 }) },
+        { label: 'Quotes', value: quotes.length },
+        { label: 'Follow-Up', value: lead.follow_up_on ? formatDate(fromLocalISODate(lead.follow_up_on)) : '—', note: lead.follow_up_note ?? undefined },
+        { label: 'Received', value: formatDate(lead.created_at) },
+      ]}
       breadcrumbs={[{ label: 'CRM', to: CRM_BASE }, { label: 'Leads', to: crmTabUrl(CRM_TAB.leads) }, { label: lead.name }]}
       actions={
         <>
@@ -273,7 +287,6 @@ export const LeadDetailPage: React.FC = () => {
           )}
         </>
       }
-      left={null}
     >
       <div className="space-y-7">
       {converted && (
@@ -465,6 +478,6 @@ export const LeadDetailPage: React.FC = () => {
         ]}
       />
       </div>
-    </HubRecordPage>
+    </CrmRecordPage>
   );
 };

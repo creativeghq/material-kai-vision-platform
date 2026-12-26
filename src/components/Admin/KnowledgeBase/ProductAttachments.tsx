@@ -50,9 +50,9 @@ const PAGE_SIZE = TABLE_PAGE_SIZE;
 // table rows) — only the text tone differs per type.
 const RELATIONSHIP_TONE: Record<string, string> = {
   primary: 'text-primary',
-  specification: 'text-sky-400',
-  certification: 'text-emerald-400',
-  supplementary: 'text-amber-400',
+  specification: 'text-muted-foreground',
+  certification: 'text-foreground',
+  supplementary: 'text-[hsl(var(--accent-text))]',
   related: 'text-muted-foreground',
 };
 

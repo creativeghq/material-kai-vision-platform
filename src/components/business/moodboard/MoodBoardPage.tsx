@@ -1,11 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Plus, Palette, FileText, Trash2, Loader2, Layers } from 'lucide-react';
 
+import { HubEmptyState } from '@/components/core/hub';
+import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
-import {
-  Card,
-  CardContent,
-} from '@/components/core/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -191,26 +189,12 @@ export const MoodBoardPage = () => {
       {/* Main Content */}
       <div className="page-container py-6">
         {moodboards.length === 0 ? (
-        <Card className="text-center py-12">
-          <CardContent>
-            <Palette className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <h3 className="text-lg font-semibold mb-2">No MoodBoards Yet</h3>
-            <p className="text-muted-foreground mb-4">
-              Create your first moodboard to start organizing materials
-            </p>
-            <Button
-              onClick={() => setShowCreateDialog(true)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  setShowCreateDialog(true);
-                }
-              }}
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              Create your first moodboard
-            </Button>
-          </CardContent>
-        </Card>
+        <HubEmptyState
+          icon={Palette}
+          title="No MoodBoards Yet"
+          description="Create your first moodboard to start organizing materials."
+          action={<Button onClick={() => setShowCreateDialog(true)}><Plus className="h-4 w-4" />Create your first moodboard</Button>}
+        />
       ) : (
         /* Grid only. This was a `viewMode === 'grid' ? … : 'space-y-4'` ternary, but nothing
            ever called setViewMode, so the list branch was unreachable and the toggle that
@@ -236,8 +220,8 @@ export const MoodBoardPage = () => {
                   const previews = (board.items || []).filter(i => i.material?.thumbnail_url).slice(0, 4);
                   if (previews.length === 0) {
                     return (
-                      <div className="col-span-2 row-span-2 flex items-center justify-center bg-gradient-to-br from-primary/10 to-muted">
-                        <Palette className="h-10 w-10 text-primary/30" />
+                      <div className="col-span-2 row-span-2 flex items-center justify-center bg-tile">
+                        <Palette className="h-10 w-10 text-muted-foreground" />
                       </div>
                     );
                   }
@@ -263,13 +247,7 @@ export const MoodBoardPage = () => {
               >
                 <div className="flex items-start justify-between gap-2 mb-1">
                   <h3 className="font-semibold text-sm truncate flex-1">{board.title}</h3>
-                  <span className={`shrink-0 text-xs px-2 py-0.5 rounded-full border font-medium ${
-                    board.isPublic
-                      ? 'bg-green-50 border-green-200 text-green-700 dark:bg-green-900/20 dark:border-green-800 dark:text-green-400'
-                      : 'bg-muted border-border text-muted-foreground'
-                  }`}>
-                    {board.isPublic ? 'Public' : 'Private'}
-                  </span>
+                  <Badge variant={board.isPublic ? 'success' : 'neutral'} className="shrink-0">{board.isPublic ? 'Public' : 'Private'}</Badge>
                 </div>
                 {board.description && (
                   <p className="text-xs text-muted-foreground line-clamp-1 mb-1">{board.description}</p>
@@ -284,7 +262,7 @@ export const MoodBoardPage = () => {
               </div>
 
               {/* Action Bar */}
-              <div className="flex items-center justify-between px-4 py-2 border-t border-border">
+              <div className="flex items-center justify-between px-4 py-2 border-t border-hairline">
                 <span className="text-xs text-muted-foreground">
                   {formatDate(board.createdAt)}
                 </span>
@@ -389,6 +367,7 @@ export const MoodBoardPage = () => {
 
             <div className="flex gap-2 pt-4">
               <Button
+                variant="outline"
                 onClick={() => setShowCreateDialog(false)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {

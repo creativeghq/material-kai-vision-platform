@@ -5,6 +5,7 @@
 
 import React, { useId, useState, useEffect, useMemo } from 'react';
 import { Plus, Trash2, UserX, MessageCircle } from 'lucide-react';
+import { HubFigures } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -21,8 +22,8 @@ import { buildMessagingOptoutFilters } from './messagingFilters';
 import { format } from 'date-fns';
 
 const channelIcons: Record<string, React.ReactNode> = {
-  whatsapp: <MessageCircle className="h-4 w-4 text-green-500" />,
-  all: <UserX className="h-4 w-4 text-red-500" />,
+  whatsapp: <MessageCircle className="h-4 w-4 text-foreground" />,
+  all: <UserX className="h-4 w-4 text-[hsl(var(--text-failed))]" />,
 };
 
 const sourceLabels: Record<string, string> = {
@@ -114,33 +115,22 @@ export const MessagingOptoutsTab: React.FC = () => {
         }
       />
 
-      {/* Filters */}
-      <div className="dashboard-card">
-        <FilterBar
-          groups={filterGroups}
-          values={filterValues}
-          onChange={setFilterValues}
-          previewCount={previewCount}
-          title="Filter opt-outs"
-          searchPlaceholder="Search by phone number…"
-        />
-      </div>
+      <HubFigures
+        figures={[
+          { label: 'Total Opt-Outs', value: optouts.length },
+          { label: 'WhatsApp Opt-Outs', value: optouts.filter((o) => o.channel_type === 'whatsapp' || o.channel_type === 'all').length },
+        ]}
+      />
 
-      {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="dashboard-card">
-          <div className="text-sm text-muted-foreground">Total Opt-outs</div>
-          <div className="text-2xl font-bold">{optouts.length}</div>
-        </div>
-        <div className="dashboard-card">
-          <div className="text-sm text-muted-foreground">WhatsApp Opt-outs</div>
-          <div className="text-2xl font-bold">
-            {optouts.filter(o => o.channel_type === 'whatsapp' || o.channel_type === 'all').length}
-          </div>
-        </div>
-      </div>
+      <FilterBar
+        groups={filterGroups}
+        values={filterValues}
+        onChange={setFilterValues}
+        previewCount={previewCount}
+        title="Filter opt-outs"
+        searchPlaceholder="Search by phone number…"
+      />
 
-      {/* Opt-outs List */}
       <div className="dashboard-card">
         {loading ? (
           <div className="py-8 text-center text-muted-foreground">
@@ -154,7 +144,7 @@ export const MessagingOptoutsTab: React.FC = () => {
           <>
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="sticky top-0 bg-muted/50 border-b border-border/50">
+              <thead className="bg-table-head">
                 <tr>
                   <th className="text-left py-3 px-4 font-medium">Phone Number</th>
                   <th className="text-left py-3 px-4 font-medium">Channel</th>

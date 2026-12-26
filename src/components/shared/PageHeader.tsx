@@ -9,6 +9,8 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/core/ui/breadcrumb';
+import { cn } from '@/lib/utils';
+import { HubHeaderFigures, type HubFigure } from '@/components/core/hub/HubFigures';
 
 /** Every page under /admin/* is a child of the admin dashboard; give it the way back unless it names its own trail. */
 export function useAdminBreadcrumbs(crumbs: PageHeaderCrumb[] | undefined, title: string): PageHeaderCrumb[] | undefined {
@@ -39,6 +41,7 @@ interface PageHeaderProps {
    * one, and the back button is the only way out.
    */
   breadcrumbs?: PageHeaderCrumb[];
+  figures?: HubFigure[];
   /** Custom action buttons rendered on the right of the title row (e.g. "New MoodBoard") */
   actions?: React.ReactNode;
   /** Extra content rendered below the title row (e.g. a tab strip or filter bar) */
@@ -81,6 +84,7 @@ export function PageHeader({
   title,
   subtitle,
   breadcrumbs,
+  figures,
   actions,
   children,
 }: PageHeaderProps) {
@@ -89,8 +93,8 @@ export function PageHeader({
   return (
     <section className="page-head px-4 pt-5 sm:px-6 sm:pt-7">
       {/* The title wraps rather than truncating; actions drop under it when there is no room beside it. */}
-      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 pb-7">
-        <div className="flex min-w-0 flex-[1_1_20rem] items-start gap-4">
+      <div className={cn('flex flex-wrap items-end justify-between gap-x-7 gap-y-4', children ? 'pb-7' : 'pb-2')}>
+        <div className="flex min-w-0 flex-[1_1_14rem] items-start gap-4">
           {thumbnailUrl && (
             <img src={thumbnailUrl} alt="" className="h-14 w-14 shrink-0 rounded-xs bg-tile object-cover sm:h-[4.5rem] sm:w-[4.5rem]" />
           )}
@@ -104,6 +108,10 @@ export function PageHeader({
             </h1>
             {hasTrail && subtitle && <div className="mt-3 max-w-[34em] text-base leading-[1.4] sm:text-[1.1875rem]">{subtitle}</div>}
           </div>
+        </div>
+
+        <div data-header-figures className="empty:hidden">
+          {figures && figures.length > 0 && <HubHeaderFigures figures={figures} />}
         </div>
 
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

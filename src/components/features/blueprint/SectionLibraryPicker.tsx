@@ -60,7 +60,7 @@ export function SectionLibraryPicker({ open, onOpenChange, onPick, sections }: S
                     >
                       <Plus className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                       <span className="text-sm flex-1">{s.label}</span>
-                      <Badge variant="outline" className="text-[10px] h-4">{s.taskCount} {s.taskCount === 1 ? 'row' : 'rows'}</Badge>
+                      <Badge variant="outline" className="text-xs h-4">{s.taskCount} {s.taskCount === 1 ? 'row' : 'rows'}</Badge>
                     </button>
                   ))}
                 </div>

@@ -158,7 +158,7 @@ export function CalloutCanvas({
                   style={{ left: `${a.x * 100}%`, top: `${a.y * 100}%` }}
                   onPointerDown={handleHandlePointerDown(idx, 'anchor')}
                 >
-                  <span className={`block w-3.5 h-3.5 sm:w-3 sm:h-3 rounded-full ${selectedIdx === idx ? 'bg-red-500 ring-2 ring-white' : 'bg-red-500'}`} />
+                  <span className={`block w-3.5 h-3.5 sm:w-3 sm:h-3 rounded-full ${selectedIdx === idx ? 'bg-destructive ring-2 ring-white' : 'bg-destructive'}`} />
                 </div>
                 {/* Label box (endpoint) — bigger min-height on touch + larger padding */}
                 <div
@@ -202,7 +202,7 @@ export function CalloutCanvas({
               onClick={() => setSelectedIdx(idx)}
             >
               <div className="flex items-center gap-2">
-                <span className="text-[10px] uppercase text-muted-foreground bg-white/10 px-1.5 py-0.5 rounded">
+                <span className="text-xs text-muted-foreground bg-white/10 px-1.5 py-0.5 rounded">
                   {a.source}
                 </span>
                 {a.product_id && (
@@ -260,7 +260,7 @@ export function CalloutCanvas({
       </div>
 
       {error && (
-        <div className="text-xs text-red-400 p-2 rounded border border-red-500/30 bg-red-500/10">
+        <div className="text-xs text-[hsl(var(--text-failed))] p-2 rounded border border-destructive/40 bg-destructive/10">
           {error}
         </div>
       )}

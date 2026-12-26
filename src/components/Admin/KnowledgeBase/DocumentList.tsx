@@ -493,9 +493,9 @@ export const DocumentList: React.FC<DocumentListProps> = ({
   );
 
   const getEmbeddingStatusIcon = (status?: string) => {
-    if (status === 'success') return <CheckCircle className="h-4 w-4 text-green-500" />;
-    if (status === 'failed') return <XCircle className="h-4 w-4 text-red-500" />;
-    return <Clock className="h-4 w-4 text-yellow-500" />;
+    if (status === 'success') return <CheckCircle className="h-4 w-4 text-foreground" />;
+    if (status === 'failed') return <XCircle className="h-4 w-4 text-[hsl(var(--text-failed))]" />;
+    return <Clock className="h-4 w-4 text-[hsl(var(--accent-text))]" />;
   };
 
   // Search + filters are applied server-side (see loadDocuments), so the
@@ -543,7 +543,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                 onClick={runBackfill}
                 title="Generate embeddings for docs that are pending or failed, so agents can retrieve them"
               >
-                <Database className={`h-4 w-4 ${backfilling ? 'animate-pulse' : 'text-amber-500'}`} />
+                <Database className={`h-4 w-4 ${backfilling ? 'animate-pulse' : 'text-[hsl(var(--accent-text))]'}`} />
                 {backfilling ? 'Embedding…' : `Backfill embeddings (${embedBacklog})`}
               </Button>
             )}
@@ -653,7 +653,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                   <TableCell className="font-medium">
                     <span className="inline-flex items-center gap-1.5">
                       {isDocLocked(doc) && (
-                        <Lock className="h-3.5 w-3.5 text-amber-500" aria-label="Locked — agent-readable or auto-synced" />
+                        <Lock className="h-3.5 w-3.5 text-[hsl(var(--accent-text))]" aria-label="Locked — agent-readable or auto-synced" />
                       )}
                       {doc.title}
                     </span>
@@ -681,7 +681,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                           title="View on public KB"
                           onClick={() => window.open(`/knowledge-base?doc=${doc.id}`, '_blank')}
                         >
-                          <ExternalLink className="h-4 w-4 text-blue-500" />
+                          <ExternalLink className="h-4 w-4 text-muted-foreground" />
                         </Button>
                       )}
                       <Button
@@ -691,7 +691,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                         disabled={retryingIds.has(doc.id)}
                         onClick={() => retryEmbedding(doc)}
                       >
-                        <RefreshCw className={`h-4 w-4 ${doc.embedding_status === 'success' ? 'text-muted-foreground' : 'text-amber-500'} ${retryingIds.has(doc.id) ? 'animate-spin' : ''}`} />
+                        <RefreshCw className={`h-4 w-4 ${doc.embedding_status === 'success' ? 'text-muted-foreground' : 'text-[hsl(var(--accent-text))]'} ${retryingIds.has(doc.id) ? 'animate-spin' : ''}`} />
                       </Button>
                       <KbDocPdfButton docId={doc.id} />
                       <Button
@@ -708,7 +708,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                         onClick={() => toggleLock(doc)}
                       >
                         {isDocLocked(doc)
-                          ? <Unlock className="h-4 w-4 text-amber-500" />
+                          ? <Unlock className="h-4 w-4 text-[hsl(var(--accent-text))]" />
                           : <Lock className="h-4 w-4 text-muted-foreground" />}
                       </Button>
                       <Button

@@ -158,13 +158,13 @@ export function PlanCalibrationCanvas({
               className="h-8 text-sm"
             />
             {/* Explicit unit choice — "4" vs "4000" is the classic calibration slip. */}
-            <div className="flex rounded-full border border-white/15 overflow-hidden shrink-0">
+            <div className="flex rounded-sm border border-white/15 overflow-hidden shrink-0">
               {(['mm', 'm'] as LengthUnit[]).map((u) => (
                 <button
                   key={u}
                   type="button"
                   onClick={() => setUnit(u)}
-                  className={`px-2.5 py-1 text-xs ${unit === u ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}
+                  className={`px-2.5 py-1 text-xs ${unit === u ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground'}`}
                 >
                   {u}
                 </button>
@@ -190,7 +190,7 @@ export function PlanCalibrationCanvas({
       </div>
 
       {error && (
-        <div className="text-xs text-red-400 p-2 rounded border border-red-500/30 bg-red-500/10">
+        <div className="text-xs text-[hsl(var(--text-failed))] p-2 rounded border border-destructive/40 bg-destructive/10">
           {error}
         </div>
       )}
@@ -209,7 +209,7 @@ export function PlanCalibrationCanvas({
             )}
           </div>
           {areaCheck?.suspicious && (
-            <div className="flex items-start gap-1.5 text-amber-400">
+            <div className="flex items-start gap-1.5 text-[hsl(var(--accent-text))]">
               <TriangleAlert className="h-3.5 w-3.5 mt-0.5 shrink-0" />
               <span>
                 This scale implies {areaCheck.implied_sqm.toFixed(1)} m² but the brief said{' '}

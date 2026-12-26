@@ -57,7 +57,7 @@ function PageBoxEditor({ url, aspect, box, onChange }: { url: string | null; asp
     >
       {url && <img src={url} alt="" draggable={false} className="pointer-events-none block h-full w-full object-contain" />}
       <div
-        className="pointer-events-none absolute rounded-sm border-2 border-amber-500 bg-amber-400/15"
+        className="pointer-events-none absolute rounded-sm border-2 border-primary bg-primary/15"
         style={{ left: `${shown.x0 * 100}%`, top: `${shown.y0 * 100}%`, width: `${(shown.x1 - shown.x0) * 100}%`, height: `${(shown.y1 - shown.y0) * 100}%` }}
       />
     </div>
@@ -98,7 +98,7 @@ function StepsEditor({ row, guide, pageUrls, onChange, locked }: { row: Installa
                 >
                   <span className="w-5 shrink-0 text-right text-xs tabular-nums">{i || '—'}</span>
                   <span className="min-w-0 flex-1 truncate">{s.title}</span>
-                  <span className="shrink-0 text-[11px] tabular-nums">p{s.page}</span>
+                  <span className="shrink-0 text-xs tabular-nums">p{s.page}</span>
                 </button>
               </li>
             ))}
@@ -160,7 +160,7 @@ function PartsEditor({ guide, onChange, locked }: { guide: InstallationGuideData
       <fieldset disabled={locked} className="min-w-0">
       <div className="table-scroll">
         <table className="w-full text-sm">
-          <thead className="bg-surface-sunken text-left text-[11px] font-semibold text-muted-foreground">
+          <thead className="bg-surface-sunken text-left text-xs font-semibold text-muted-foreground">
             <tr><th className="px-3 py-2">Part</th><th className="px-3 py-2">Code</th><th className="px-3 py-2">Kind</th><th className="px-3 py-2 text-right">Count</th></tr>
           </thead>
           <tbody className="divide-y divide-hairline">
@@ -285,7 +285,7 @@ export default function GuideDetailPage() {
         <dl className="grid grid-cols-3 gap-2 text-center">
           {[['Pages', row.page_count], ['Parts', g?.parts.length ?? 0], ['Steps', g ? Math.max(g.steps.length - 1, 0) : 0]].map(([k, v]) => (
             <div key={k as string} className="rounded-sm bg-surface-sunken py-1.5">
-              <dt className="text-[11px] text-muted-foreground">{k}</dt>
+              <dt className="text-xs text-muted-foreground">{k}</dt>
               <dd className="text-base font-semibold tabular-nums">{v}</dd>
             </div>
           ))}

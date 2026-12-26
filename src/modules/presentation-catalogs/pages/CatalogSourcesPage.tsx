@@ -173,7 +173,7 @@ export const CatalogSourcesPage: React.FC = () => {
                 </div>
                 <div className="flex gap-2 shrink-0">
                   <Button size="sm" variant="ghost" onClick={() => handleCopyId(s.id)} title="Copy source_pdf_id">
-                    {copiedId === s.id ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
+                    {copiedId === s.id ? <Check className="h-4 w-4 text-foreground" /> : <Copy className="h-4 w-4" />}
                   </Button>
                   <Button size="sm" variant="ghost" onClick={() => handleDelete(s.id)} title="Delete">
                     <Trash2 className="h-4 w-4 text-destructive" />

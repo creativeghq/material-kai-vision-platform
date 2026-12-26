@@ -45,15 +45,15 @@ export const MarketplaceApprovalsTab: React.FC = () => {
   };
 
   const statusWord = (s: string) =>
-    s === 'approved' ? <span className="text-emerald-600 dark:text-emerald-400">Approved</span>
+    s === 'approved' ? <span className="text-foreground">Approved</span>
     : s === 'rejected' ? <span className="text-destructive">Rejected</span>
-    : <span className="text-amber-600 dark:text-amber-400">Pending</span>;
+    : <span className="text-[hsl(var(--accent-text))]">Pending</span>;
 
   const pending = rows.filter((r) => r.status === 'pending');
   const decided = rows.filter((r) => r.status !== 'pending');
 
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Store className="h-4 w-4" /> Marketplace Applications

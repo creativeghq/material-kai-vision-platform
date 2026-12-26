@@ -108,14 +108,14 @@ export const ProductPackagingCard: React.FC<{ productId: string; workspaceId: st
 
       {/* Derived — read-only on purpose. A second place to type these is a second place to be wrong. */}
       <div className="rounded border border-border/40 px-2.5 py-2 text-[11px] space-y-0.5">
-        <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Derived</div>
+        <div className="text-xs text-muted-foreground mb-1">Derived</div>
         <Derived label="m² per piece" value={derivedM2} suffix="m²"
           note={derivedFromGeometry ? 'from the product size' : m2Override.trim() ? 'override' : undefined} />
         <Derived label="Pieces per Pallet" value={uom?.pieces_per_pallet ?? null} />
         <Derived label="m² per box" value={uom?.m2_per_box ?? null} suffix="m²" />
         <Derived label="m² per pallet" value={uom?.m2_per_pallet ?? null} suffix="m²" />
         {!canConvertArea && (
-          <p className="flex items-start gap-1.5 text-amber-500 pt-1">
+          <p className="flex items-start gap-1.5 text-[hsl(var(--accent-text))] pt-1">
             <AlertTriangle className="h-3 w-3 mt-0.5 shrink-0" />
             No area per piece, so this product cannot be converted between pieces and m². A
             supplier line billed in m² will be refused rather than counted as pieces.

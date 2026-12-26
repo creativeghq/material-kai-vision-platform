@@ -113,7 +113,7 @@ export function AgentRunHistoryDrawer({ agent, open, onClose }: AgentRunHistoryD
                     onClick={(e) => { e.stopPropagation(); handleCancel(run.id); }}
                     title="Cancel"
                   >
-                    <XCircle className="h-3 w-3 text-red-500" />
+                    <XCircle className="h-3 w-3 text-[hsl(var(--text-failed))]" />
                   </Button>
                 )}
               </div>

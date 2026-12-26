@@ -223,7 +223,7 @@ export const PayoutsCard: React.FC<{ workspaceId: string; connections: StoreConn
             </div>
 
             {p.notes && (
-              <p className="flex items-start gap-2 text-xs text-amber-800 dark:text-amber-300">
+              <p className="flex items-start gap-2 text-xs text-[hsl(var(--accent-text))]">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{p.notes}</span>
               </p>

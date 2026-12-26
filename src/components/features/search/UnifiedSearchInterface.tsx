@@ -139,7 +139,7 @@ function SearchResultTile({ result, imageUrl, onOpen }: { result: SearchResult; 
             <Package className="h-8 w-8 text-muted-foreground/40" />
           </div>
         )}
-        <Badge variant="neutral" className="absolute top-2 right-2 text-[10px] px-1.5 py-0 h-5 tabular-nums">
+        <Badge variant="neutral" className="absolute top-2 right-2 text-xs px-1.5 py-0 h-5 tabular-nums">
           {(result.similarity_score * 100).toFixed(0)}% match
         </Badge>
       </div>

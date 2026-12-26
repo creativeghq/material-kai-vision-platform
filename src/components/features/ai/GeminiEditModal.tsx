@@ -455,7 +455,7 @@ export const GeminiEditModal: React.FC<GeminiEditModalProps> = ({
                       {COLOR_FINISHES.map((f) => (
                         <button key={f} onClick={() => toggleSub(f)}
                           className={cn('px-3 py-1.5 border text-xs font-medium transition-all',
-                            selectedSub[0] === f ? 'bg-primary text-primary-foreground border-primary' : 'border-border hover:border-primary/40')}
+                            selectedSub[0] === f ? 'border-[hsl(var(--accent-text))] bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'border-border hover:border-primary/40')}
                         >{f}</button>
                       ))}
                     </div>
@@ -498,7 +498,7 @@ export const GeminiEditModal: React.FC<GeminiEditModalProps> = ({
                       {FLOORING_GROUT.map((g) => (
                         <button key={g} onClick={() => toggleSub(g)}
                           className={cn('px-3 py-1.5 border text-xs font-medium transition-all',
-                            selectedSub[0] === g ? 'bg-primary text-primary-foreground border-primary' : 'border-border hover:border-primary/40')}
+                            selectedSub[0] === g ? 'border-[hsl(var(--accent-text))] bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'border-border hover:border-primary/40')}
                         >{g}</button>
                       ))}
                     </div>

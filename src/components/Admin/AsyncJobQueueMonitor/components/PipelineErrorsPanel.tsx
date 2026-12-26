@@ -125,7 +125,7 @@ export function PipelineErrorsPanel({ jobId, failureSummary }: Props) {
   );
 
   return (
-    <Card className="dashboard-card border-[hsl(var(--error)/0.25)]">
+    <Card className="border-[hsl(var(--error)/0.25)]">
       <CardContent className="p-4 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -188,10 +188,10 @@ export function PipelineErrorsPanel({ jobId, failureSummary }: Props) {
                       <span className="font-mono text-foreground/80">{err.product_name}</span>
                     )}
                     {err.stage && (
-                      <span className="text-[10px] text-muted-foreground">{err.stage}</span>
+                      <span className="text-xs text-muted-foreground">{err.stage}</span>
                     )}
                     {err.occurred_at && (
-                      <span className="ml-auto text-[10px] text-muted-foreground">
+                      <span className="ml-auto text-xs text-muted-foreground">
                         {formatDate(err.occurred_at, { withTime: true })}
                       </span>
                     )}

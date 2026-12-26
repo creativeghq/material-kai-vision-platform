@@ -35,7 +35,7 @@ export function DimensionsPanel({ schema, values, onChange, disabled }: Dimensio
   };
 
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardContent className="p-4">
         <div className="text-sm font-medium mb-3">Project measurements</div>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">

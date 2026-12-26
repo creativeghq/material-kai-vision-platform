@@ -1,15 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowLeft,
-  CheckCircle2,
-  ExternalLink,
-  Loader2,
-  Play,
-  RefreshCw,
-  ShoppingCart,
-  Store,
-  XCircle,
+  ArrowLeft, BarChart3, ExternalLink, Info, Loader2, Play, RefreshCw, ShoppingCart, Store,
 } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
@@ -18,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
+import { HubFigures, HubListRow, HubSection } from '@/components/core/hub';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -164,96 +157,58 @@ const IdealoPage: React.FC = () => {
         }
       />
 
-      <div className="px-3 sm:px-6 py-4 sm:py-8 space-y-6">
-        {/* Module state */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <CardTitle>How It Works</CardTitle>
-                <CardDescription className="mt-2">
-                  When enabled, this module runs in parallel with Perplexity, DataForSEO, and the
-                  Greek marketplaces on every price discovery refresh — only for products whose
-                  <code className="mx-1">country_code</code> maps to a supported Idealo locale
-                  (DE / AT / IT / UK / ES / FR). Hits override Perplexity / DataForSEO rows for
-                  the same retailer domain.
-                </CardDescription>
-              </div>
-              <Badge variant={moduleEnabled ? 'default' : 'secondary'}>
-                {moduleLoading ? 'Loading' : moduleEnabled ? 'Enabled' : 'Disabled'}
-              </Badge>
-            </div>
-          </CardHeader>
-        </Card>
+      <div className="space-y-8 p-4 sm:p-6">
+        <HubSection
+          icon={Info}
+          title="How It Works"
+          actions={
+            <Badge variant={moduleEnabled ? 'success' : 'neutral'}>
+              {moduleLoading ? 'Loading' : moduleEnabled ? 'Enabled' : 'Disabled'}
+            </Badge>
+          }
+        >
+          <p className="max-w-prose text-base text-muted-foreground">
+              When enabled, this module runs in parallel with Perplexity, DataForSEO, and the
+              Greek marketplaces on every price discovery refresh — only for products whose
+              <code className="mx-1">country_code</code> maps to a supported Idealo locale
+              (DE / AT / IT / UK / ES / FR). Hits override Perplexity / DataForSEO rows for
+              the same retailer domain.
+          </p>
+        </HubSection>
 
-        {/* 7-day usage stats */}
-        <Card>
-          <CardHeader className="flex-row items-center justify-between space-y-0">
-            <div>
-              <CardTitle>Usage · Last 7 Days</CardTitle>
-              <CardDescription>From <code>ai_usage_logs</code> tagged with this module.</CardDescription>
-            </div>
-            <Button variant="ghost" size="sm" onClick={loadStatus} disabled={statusLoading} className="gap-2">
+        <HubSection
+          icon={BarChart3}
+          title="Usage, Last 7 Days"
+          actions={
+            <Button variant="outline" size="sm" onClick={loadStatus} disabled={statusLoading}>
               <RefreshCw className={`h-4 w-4 ${statusLoading ? 'animate-spin' : ''}`} />
               Refresh
             </Button>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <p className="text-xs text-muted-foreground">Queries</p>
-                <p className="text-2xl font-light">{status?.stats.queries_7d ?? '—'}</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Credits used</p>
-                <p className="text-2xl font-light">{status?.stats.credits_7d.toFixed(2) ?? '—'}</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">By source</p>
-                <div className="flex flex-wrap gap-1 mt-1">
-                  {status && Object.keys(status.stats.per_source_7d).length > 0 ? (
-                    Object.entries(status.stats.per_source_7d).map(([s, n]) => (
-                      <Badge key={s} variant="outline">{s}: {n}</Badge>
-                    ))
-                  ) : (
-                    <span className="text-sm text-muted-foreground">No tagged events yet.</span>
-                  )}
-                </div>
-              </div>
-            </div>
-            {statusError && (
-              <p className="text-xs text-destructive mt-3">Could not load status: {statusError}</p>
-            )}
-          </CardContent>
-        </Card>
+          }
+        >
+          <HubFigures
+            figures={[
+              { label: 'Queries', value: status?.stats.queries_7d ?? '—' },
+              { label: 'Credits Used', value: status?.stats.credits_7d.toFixed(2) ?? '—' },
+              ...Object.entries(status?.stats.per_source_7d ?? {}).map(([s, n]) => ({ label: s, value: n, note: 'By source' })),
+            ]}
+          />
+          {statusError && <p className="mt-3 text-sm text-destructive">Could not load status: {statusError}</p>}
+        </HubSection>
 
-        {/* Source-status cards (one per locale host) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {(status?.sources ?? []).map((source) => (
-            <Card key={source.key}>
-              <CardHeader>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Store className="h-4 w-4 text-muted-foreground" />
-                    <CardTitle>{source.name}</CardTitle>
-                  </div>
-                  {source.configured ? (
-                    <Badge className="bg-green-500/20 text-green-600 border-green-500/30">
-                      <CheckCircle2 className="h-3 w-3 mr-1" /> Configured
-                    </Badge>
-                  ) : (
-                    <Badge variant="outline" className="text-yellow-600 border-yellow-500/30">
-                      <XCircle className="h-3 w-3 mr-1" /> Missing credentials
-                    </Badge>
-                  )}
-                </div>
-              </CardHeader>
-              <CardContent>
-                <p className="text-xs text-muted-foreground">{source.details}</p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        {(status?.sources ?? []).length > 0 && (
+          <HubSection icon={Store} title="Sources">
+            {(status?.sources ?? []).map((source) => (
+              <HubListRow
+                key={source.key}
+                icon={Store}
+                title={source.name}
+                detail={source.details}
+                end={<Badge variant={source.configured ? 'success' : 'warning'}>{source.configured ? 'Configured' : 'Missing Credentials'}</Badge>}
+              />
+            ))}
+          </HubSection>
+        )}
 
         {/* Test search */}
         <Card>

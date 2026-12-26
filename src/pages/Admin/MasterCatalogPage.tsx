@@ -16,6 +16,7 @@ import { formatDate } from '@/utils/datetime';
 import {
   catalogMasterService, type CatalogMasterProduct, type MasterPriceDrift, type MasterChangelogEntry,
 } from '@/services/catalogMasterService';
+import { HubEmptyState } from '@/components/core/hub';
 
 /**
  * Master catalog surface (#324 phases 3–4). One page, two audiences:
@@ -139,7 +140,7 @@ function MasterCatalogPage() {
               </CardHeader>
               <CardContent className="p-0">
                 {drift.length === 0 ? (
-                  <p className="text-sm text-muted-foreground py-10 text-center">Nothing to review.</p>
+                  <HubEmptyState title="Nothing to review" description="A published price change appears here when a manufacturer announces one." />
                 ) : (
                   <div className="table-scroll">
                   <table className="w-full text-sm">
@@ -163,13 +164,13 @@ function MasterCatalogPage() {
                           >
                             <td className="px-4 py-2">
                               <div>{d.name || d.normalized_sku}</div>
-                              <div className="font-mono text-[10px] text-muted-foreground">{d.normalized_sku}</div>
+                              <div className="font-mono text-xs text-muted-foreground">{d.normalized_sku}</div>
                             </td>
                             <td className="px-4 py-2 text-muted-foreground">{d.supplier_name || '—'}</td>
                             <td className="px-4 py-2 text-right tabular-nums">
                               {d.operator_cost != null ? `${d.operator_cost} ${d.operator_cost_currency ?? ''}` : <span className="text-muted-foreground">not set</span>}
                             </td>
-                            <td className={`px-4 py-2 text-right tabular-nums font-medium ${up ? 'text-destructive' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                            <td className={`px-4 py-2 text-right tabular-nums font-medium ${up ? 'text-destructive' : 'text-foreground'}`}>
                               {d.list_price} {d.list_price_currency ?? ''}
                             </td>
                             <td className="px-4 py-2 text-right">
@@ -206,9 +207,7 @@ function MasterCatalogPage() {
                   <Info className="h-4 w-4 mt-0.5 shrink-0" /> {gateMessage}
                 </div>
               ) : rows.length === 0 ? (
-                <p className="text-sm text-muted-foreground py-10 text-center">
-                  No products carry your identity yet.
-                </p>
+                <HubEmptyState title="No products carry your identity yet" />
               ) : (
                 <div className="table-scroll">
                 <table className="w-full text-sm">
@@ -237,7 +236,7 @@ function MasterCatalogPage() {
                           </td>
                           <td className="px-4 py-2">
                             {mine
-                              ? <span className="text-emerald-600 dark:text-emerald-400">Published by you</span>
+                              ? <span className="text-foreground">Published by you</span>
                               : <span className="text-muted-foreground">From our extraction</span>}
                           </td>
                           <td className="px-4 py-2 text-right whitespace-nowrap">
@@ -400,7 +399,7 @@ const PublishDialog: React.FC<{ row: CatalogMasterProduct | null; onClose: () =>
               </Button>
             </div>
             {tiers.length === 0 ? (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 One flat price. Add tiers if your price drops at volume — &ldquo;from 5 pallets, €450/m²&rdquo;.
               </p>
             ) : (

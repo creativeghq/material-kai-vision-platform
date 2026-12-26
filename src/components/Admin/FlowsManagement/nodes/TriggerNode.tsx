@@ -215,13 +215,13 @@ function TriggerNodeComponent({ data, selected }: NodeProps) {
   return (
     <div
       className={`min-w-[200px] max-w-[320px] rounded-lg border-2 bg-background shadow-sm transition-colors ${
-        selected ? 'border-emerald-500 shadow-emerald-500/20' : 'border-emerald-500/30'
+        selected ? 'border-primary' : 'border-hairline'
       }`}
     >
       {/* Header */}
-      <div className="flex items-center gap-2 px-3 py-2 bg-emerald-500/10 rounded-t-lg border-b border-emerald-500/20">
-        <Icon className="h-4 w-4 text-emerald-600" />
-        <span className="text-sm font-medium text-emerald-700 dark:text-emerald-400 truncate">
+      <div className="flex items-center gap-2 px-3 py-2 bg-surface-sunken rounded-t-lg border-b border-hairline">
+        <Icon className="h-4 w-4 text-foreground" />
+        <span className="text-sm font-medium text-foreground truncate">
           {nodeData.label}
         </span>
       </div>
@@ -243,7 +243,7 @@ function TriggerNodeComponent({ data, selected }: NodeProps) {
         type="source"
         position={Position.Bottom}
         id="output"
-        className="!w-3 !h-3 !bg-emerald-500 !border-2 !border-background"
+        className="!w-3 !h-3 !bg-foreground !border-2 !border-background"
       />
     </div>
   );

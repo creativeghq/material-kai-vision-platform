@@ -104,9 +104,9 @@ export const ChunksTab: React.FC<ChunksTabProps> = ({ workspaceId, jobIdFilter})
     if (!sourceType) return <span className="text-xs text-muted-foreground">Unknown</span>;
 
     const badges = {
-      pdf_processing: { label: 'PDF', icon: FileText, color: 'text-blue-600 dark:text-blue-400' },
-      xml_import: { label: 'XML', icon: Code, color: 'text-emerald-600 dark:text-emerald-400' },
-      web_scraping: { label: 'Web', icon: Globe, color: 'text-purple-600 dark:text-purple-400' },
+      pdf_processing: { label: 'PDF', icon: FileText, color: 'text-muted-foreground' },
+      xml_import: { label: 'XML', icon: Code, color: 'text-foreground' },
+      web_scraping: { label: 'Web', icon: Globe, color: 'text-muted-foreground' },
     };
 
     const badge = badges[sourceType as keyof typeof badges];
@@ -179,7 +179,7 @@ export const ChunksTab: React.FC<ChunksTabProps> = ({ workspaceId, jobIdFilter})
                       </TableCell>
                       <TableCell>
                         {chunk.text_embedding ? (
-                          <span className="text-xs text-emerald-600 dark:text-emerald-400">Yes</span>
+                          <span className="text-xs text-foreground">Yes</span>
                         ) : (
                           <span className="text-xs text-muted-foreground">No</span>
                         )}

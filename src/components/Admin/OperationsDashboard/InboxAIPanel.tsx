@@ -186,7 +186,7 @@ export const InboxAIPanel: React.FC = () => {
                   <div className="min-w-0">
                     <Label htmlFor={`sw-${sw.key}`} className="text-sm font-medium">{sw.title}</Label>
                     <p className="text-xs text-muted-foreground mt-0.5 max-w-[62ch]">{sw.detail}</p>
-                    <p className="text-[11px] text-muted-foreground mt-1 font-medium">{sw.cost}</p>
+                    <p className="text-xs text-muted-foreground mt-1 font-medium">{sw.cost}</p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0 pt-0.5">
                     {saving === sw.key && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
@@ -220,7 +220,7 @@ export const InboxAIPanel: React.FC = () => {
                   ? `No conversation readings billed since ${formatDate(spend.since)} — either nothing has been analysed, or this was switched off.`
                   : `${spend.calls} reading(s) since ${formatDate(spend.since)} · $${spend.usd.toFixed(2)} total · $${(spend.usd / spend.calls).toFixed(4)} each.`}
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Last checked {formatDate(new Date())} {formatTime(new Date())}
             </p>
           </>

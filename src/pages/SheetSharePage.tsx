@@ -72,11 +72,11 @@ export default function SheetSharePage() {
         <div className="flex items-center gap-2 flex-wrap">
           <FileText className="h-5 w-5 text-primary" />
           <h1 className="text-lg font-semibold">{sheet.title}</h1>
-          <span className="text-[10px] uppercase tracking-wider text-muted-foreground bg-white/5 px-2 py-0.5 rounded-full">
+          <span className="text-xs text-muted-foreground bg-white/5 px-2 py-0.5 rounded-xs">
             {SHEET_TYPE_LABELS[sheet.sheet_type as keyof typeof SHEET_TYPE_LABELS] || sheet.sheet_type}
           </span>
           {sheet.page_count && (
-            <span className="text-[10px] text-muted-foreground ml-auto">
+            <span className="text-xs text-muted-foreground ml-auto">
               {sheet.page_count} page{sheet.page_count === 1 ? '' : 's'}
             </span>
           )}
@@ -103,7 +103,7 @@ export default function SheetSharePage() {
           </Button>
         </div>
 
-        <div className="text-[11px] text-muted-foreground text-center pt-4">
+        <div className="text-xs text-muted-foreground text-center pt-4">
           Shared from Material Kai
         </div>
       </div>

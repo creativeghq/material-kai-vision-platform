@@ -284,9 +284,9 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({ workspaceId, jobIdFilt
     if (!sourceType) return <span className="text-xs text-muted-foreground">Unknown</span>;
 
     const badges = {
-      pdf_processing: { label: 'PDF', icon: FileText, color: 'text-blue-600 dark:text-blue-400' },
-      xml_import: { label: 'XML', icon: Code, color: 'text-emerald-600 dark:text-emerald-400' },
-      web_scraping: { label: 'Web', icon: Globe, color: 'text-purple-600 dark:text-purple-400' },
+      pdf_processing: { label: 'PDF', icon: FileText, color: 'text-muted-foreground' },
+      xml_import: { label: 'XML', icon: Code, color: 'text-foreground' },
+      web_scraping: { label: 'Web', icon: Globe, color: 'text-muted-foreground' },
     };
 
     const badge = badges[sourceType as keyof typeof badges];
@@ -408,10 +408,10 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({ workspaceId, jobIdFilt
                     </TableCell>
                     <TableCell>
                       {product.text_embedding_1024 ? (
-                        <span className="text-xs text-emerald-600 dark:text-emerald-400">Embedded</span>
+                        <span className="text-xs text-foreground">Embedded</span>
                       ) : (
                         <div className="flex items-center gap-1">
-                          <span className="text-xs text-red-500 dark:text-red-400">Missing</span>
+                          <span className="text-xs text-[hsl(var(--text-failed))]">Missing</span>
                           <Button
                             variant="ghost"
                             size="sm"
@@ -446,7 +446,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({ workspaceId, jobIdFilt
                         const { met, total, blocked } = readinessSummary(r);
                         return (
                           <span
-                            className={`text-xs ${blocked ? 'text-red-500 dark:text-red-400' : met === total ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}
+                            className={`text-xs ${blocked ? 'text-[hsl(var(--text-failed))]' : met === total ? 'text-foreground' : 'text-[hsl(var(--accent-text))]'}`}
                             title={blocked ? 'No published price — the embed cannot serve this product at all' : `${met} of ${total} ready`}
                           >
                             {blocked ? 'Not published' : `${met}/${total}`}
@@ -506,7 +506,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({ workspaceId, jobIdFilt
                           size="sm"
                           onClick={() => handleDelete(product.id)}
                         >
-                          <Trash2 className="h-4 w-4 text-red-500" />
+                          <Trash2 className="h-4 w-4 text-[hsl(var(--text-failed))]" />
                         </Button>
                       </div>
                     </TableCell>

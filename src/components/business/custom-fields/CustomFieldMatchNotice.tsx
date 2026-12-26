@@ -5,7 +5,7 @@ import { AlertTriangle } from 'lucide-react';
 export const CustomFieldMatchNotice: React.FC<{ match: { truncated: boolean; failed: boolean }; noun: string }> = ({ match, noun }) => {
   if (!match.failed && !match.truncated) return null;
   return (
-    <p className="flex items-center gap-1.5 text-xs text-amber-800 dark:text-amber-300">
+    <p className="flex items-center gap-1.5 text-xs text-[hsl(var(--accent-text))]">
       <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
       {match.failed
         ? `The custom field filter could not be applied, so no ${noun} are shown. Try again or clear it.`

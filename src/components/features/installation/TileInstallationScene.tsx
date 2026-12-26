@@ -433,7 +433,7 @@ export const TileInstallationScene: React.FC<Props> = ({ plan, state, shot, expl
 function LayerLabel({ position, text }: { position: [number, number, number]; text: string }) {
   return (
     <Html zIndexRange={[10, 0]} position={position} center>
-      <div className="pointer-events-none whitespace-nowrap rounded-sm border border-hairline bg-card px-1.5 py-0.5 text-[11px] text-muted-foreground">
+      <div className="pointer-events-none whitespace-nowrap rounded-sm border border-hairline bg-card px-1.5 py-0.5 text-xs text-muted-foreground">
         {text}
       </div>
     </Html>

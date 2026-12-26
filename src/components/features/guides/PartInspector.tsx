@@ -98,7 +98,7 @@ export function PartInspector({ build, guide, item, onClose, onPlayStep, appeara
           <>
             <DialogHeader className="text-left">
               <DialogTitle className="flex items-center gap-2 font-sans">
-                <span className="grid h-7 min-w-7 place-items-center rounded-full bg-foreground px-1.5 text-sm text-background">{partNumber(item.partIndex)}</span>
+                <span className="grid h-7 min-w-7 place-items-center rounded-xs bg-foreground px-1.5 text-sm text-background">{partNumber(item.partIndex)}</span>
                 {part.name}
               </DialogTitle>
               <DialogDescription>Drag to turn it, pinch or scroll to look closer.</DialogDescription>

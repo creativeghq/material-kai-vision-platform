@@ -117,7 +117,7 @@ export default function NotificationsPage() {
     <div>
       <PageHeader icon={Bell} title="Notifications" subtitle="Everything the platform has told you" />
       <div className="px-3 sm:px-6 py-4 sm:py-6">
-        <div className="dashboard-card overflow-hidden">
+        <div className="dashboard-card !p-0 overflow-hidden">
           <HubToolbar
             filters={(
               <HubSegmented options={VIEWS} value={view} onChange={changeView} aria-label="Which notifications" />

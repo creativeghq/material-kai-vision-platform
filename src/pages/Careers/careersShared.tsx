@@ -55,9 +55,9 @@ export function CompanyHeader({ company, onHome }: { company: CompanyProfile; on
   return (
     <div className="flex items-center gap-3">
       {company.logo_url ? (
-        <img src={company.logo_url} alt={company.name} className="h-11 w-11 rounded-xl object-contain bg-card border border-border/60" />
+        <img src={company.logo_url} alt={company.name} className="h-11 w-11 rounded-[var(--radius-panel)] object-contain bg-card border border-hairline" />
       ) : (
-        <div className="w-11 h-11 rounded-xl bg-primary/15 flex items-center justify-center shrink-0">
+        <div className="w-11 h-11 rounded-[var(--radius-panel)] bg-primary/15 flex items-center justify-center shrink-0">
           <Building2 className="h-6 w-6 text-primary" />
         </div>
       )}
@@ -67,7 +67,7 @@ export function CompanyHeader({ company, onHome }: { company: CompanyProfile; on
             {company.name}
           </button>
         ) : (
-          <h1 className="text-2xl font-sans font-semibold truncate">{company.name}</h1>
+          <h1 className="truncate text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">{company.name}</h1>
         )}
         {company.tagline && <p className="text-sm text-muted-foreground line-clamp-1">{company.tagline}</p>}
       </div>

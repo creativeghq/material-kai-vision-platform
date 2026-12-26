@@ -21,8 +21,8 @@ const EMAIL_TONE: Record<string, string> = {
   not_sent: 'text-muted-foreground/40',
   sent: 'text-muted-foreground',
   delivered: 'text-foreground/70',
-  opened: 'text-emerald-500',
-  clicked: 'text-emerald-500',
+  opened: 'text-foreground',
+  clicked: 'text-foreground',
   bounced: 'text-destructive',
   complained: 'text-destructive',
   failed: 'text-destructive',
@@ -41,12 +41,12 @@ const EMAIL_LABEL: Record<string, string> = {
 
 const PAGE_TONE: Record<string, string> = {
   not_viewed: 'text-muted-foreground/40',
-  viewed: 'text-emerald-500',
-  downloaded: 'text-emerald-500',
-  paid: 'text-emerald-500',
-  signed: 'text-emerald-500',
-  accepted: 'text-emerald-500',
-  declined: 'text-amber-500',
+  viewed: 'text-foreground',
+  downloaded: 'text-foreground',
+  paid: 'text-foreground',
+  signed: 'text-foreground',
+  accepted: 'text-foreground',
+  declined: 'text-[hsl(var(--accent-text))]',
 };
 
 const COMPLETED_LABEL: Record<string, string> = {
@@ -98,15 +98,15 @@ export function DeliveryTrailCell({ trail, hasPublicPage = true, className }: Pr
                 <span className="inline-flex items-center gap-0.5">
                   <Eye className={`h-3.5 w-3.5 ${PAGE_TONE[pageStatus]}`} aria-hidden />
                   {viewCount > 1 && (
-                    <span className="text-[10px] tabular-nums text-muted-foreground">{viewCount}</span>
+                    <span className="text-xs tabular-nums text-muted-foreground">{viewCount}</span>
                   )}
                 </span>
               )}
 
               {completed
-                ? <Check className="h-3.5 w-3.5 text-emerald-500" aria-hidden />
+                ? <Check className="h-3.5 w-3.5 text-foreground" aria-hidden />
                 : (t?.clickCount ?? 0) > 0
-                  ? <MousePointerClick className="h-3.5 w-3.5 text-emerald-500" aria-hidden />
+                  ? <MousePointerClick className="h-3.5 w-3.5 text-foreground" aria-hidden />
                   : null}
             </>
           )}
@@ -175,7 +175,7 @@ export function DeliveryTrailCell({ trail, hasPublicPage = true, className }: Pr
             {/* ── Outcome ────────────────────────────────────────────── */}
             {completed && (
               <div className="border-t border-border/50 pt-2">
-                <p className="font-medium text-emerald-500">
+                <p className="font-medium text-foreground">
                   {COMPLETED_LABEL[completed] ?? completed} {when(t!.completedAt)}
                 </p>
               </div>
@@ -186,7 +186,7 @@ export function DeliveryTrailCell({ trail, hasPublicPage = true, className }: Pr
                 with images off never loads it at all. Saying so in the tooltip is
                 cheaper than an operator building a false theory about a customer. */}
             {t?.firstOpenedAt && (
-              <p className="border-t border-border/50 pt-2 text-[10px] leading-snug text-muted-foreground/70">
+              <p className="border-t border-border/50 pt-2 text-xs leading-snug text-muted-foreground/70">
                 "Opened" is measured by a tracking pixel — mail privacy features can
                 trigger it without a person reading, and blocked images can hide a
                 real open. Page views and clicks are exact.

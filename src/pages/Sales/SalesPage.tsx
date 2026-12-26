@@ -139,9 +139,9 @@ export const SalesPage: React.FC = () => {
             { icon: CheckCircle, label: 'Accepted', value: orders.filter((q) => q.status === 'accepted').length },
             { icon: FileText, label: 'Drafts', value: orders.filter((q) => q.status === 'draft').length },
           ].map((s) => (
-            <div key={s.label} className="dashboard-card rounded-2xl border-0 shadow-sm p-4">
+            <div key={s.label} className="dashboard-card rounded-[var(--radius-panel)] border-0 p-4">
               <div className="flex items-center gap-3">
-                <div className="flex items-center justify-center flex-shrink-0 w-10 h-10 rounded-xl bg-primary/10">
+                <div className="flex items-center justify-center flex-shrink-0 w-10 h-10 rounded-[var(--radius-panel)] bg-primary/10">
                   <s.icon className="h-5 w-5 text-primary" />
                 </div>
                 <div className="min-w-0">
@@ -154,7 +154,7 @@ export const SalesPage: React.FC = () => {
         </div>
 
         {/* Orders table */}
-        <div className="dashboard-card rounded-2xl border-0 shadow-sm p-3 sm:p-6">
+        <div className="dashboard-card rounded-[var(--radius-panel)] border-0 p-3 sm:p-6">
           <h3 className="text-sm font-semibold text-primary flex items-center gap-2 mb-4">
             <FileText className="h-4 w-4" />
             {canSeeTeam ? 'Team Orders' : 'My Orders'}
@@ -173,7 +173,7 @@ export const SalesPage: React.FC = () => {
               <>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
-                  <thead className="sticky top-0 bg-muted/50 border-b border-border/50">
+                  <thead className="sticky top-0 bg-muted/50 border-b border-hairline">
                     <tr className="text-xs font-semibold text-muted-foreground">
                       <th className="text-left px-6 py-2.5 font-medium">Order</th>
                       <th className="text-left px-3 py-2.5 font-medium">Customer</th>
@@ -194,7 +194,7 @@ export const SalesPage: React.FC = () => {
                       return (
                       <tr
                         key={q.id}
-                        className="border-b border-border/30 hover:bg-muted/30 transition-colors cursor-pointer"
+                        className="border-b border-hairline hover:bg-muted/30 transition-colors cursor-pointer"
                         // Row onClick is a MOUSE CONVENIENCE only — the keyboard/AT path is the button on the
                         // primary cell. A <tr> cannot be made focusable correctly: tabIndex + role="button" on a
                         // row is invalid ARIA and yields a focus stop with no name.

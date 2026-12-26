@@ -230,7 +230,7 @@ export const ConversationManagerModal: React.FC<ConversationManagerModalProps> =
                         className={cn(
                           'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border',
                           active
-                            ? 'border-primary bg-primary text-primary-foreground'
+                            ? 'border-[hsl(var(--accent-text))] bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]'
                             : 'border-border/60 bg-muted/50 text-muted-foreground',
                         )}
                       >

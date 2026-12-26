@@ -264,6 +264,7 @@ export default function FlowsPage() {
                 </SelectContent>
               </Select>
             )}
+            <div className="dashboard-card !p-0 divide-y divide-hairline overflow-hidden">
             {shown.map((flow) => {
               const said = flowInWords(flow.graph_definition?.nodes ?? [], mailboxes, flow.trigger_type);
               const run = lastRuns[flow.id];
@@ -276,7 +277,7 @@ export default function FlowsPage() {
               return (
                 <div
                   key={flow.id}
-                  className="dashboard-card rounded-2xl border-0 shadow-sm p-4 hover:bg-accent transition-colors"
+                  className="px-5 py-4 transition-colors hover:bg-[hsl(var(--accent-soft))]"
                 >
                   <div className="flex items-center gap-4">
                     <div className="min-w-0 flex-1">
@@ -285,7 +286,7 @@ export default function FlowsPage() {
                         <Badge variant="info">{flowTag(flow.trigger_type)}</Badge>
                         <span className={`text-xs capitalize ${statusTone(flow.status)}`}>{flow.status}</span>
                         {failed && (
-                          <Badge variant="outline" className="gap-1 bg-red-500/10 text-red-500">
+                          <Badge variant="outline" className="gap-1 bg-destructive/10 text-[hsl(var(--text-failed))]">
                             <AlertTriangle className="h-3 w-3" />
                             Last run failed
                           </Badge>
@@ -315,14 +316,14 @@ export default function FlowsPage() {
                   </div>
 
                   {failed && errText && (
-                    <div className="mt-3 flex items-start gap-2 rounded-lg border border-red-500/20 bg-red-500/5 px-3 py-2 text-xs text-red-500">
+                    <div className="mt-3 flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-[hsl(var(--text-failed))]">
                       <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                       <div className="min-w-0 flex-1">
                         <p className="leading-snug">{errText}</p>
                         {isEmailNotConfigured && (
                           <Button
                             size="sm" variant="outline"
-                            className="mt-2 h-7 gap-1 border-red-500/30 text-red-500 hover:bg-red-500/10"
+                            className="mt-2 h-7 gap-1 border-destructive/40 text-[hsl(var(--text-failed))] hover:bg-destructive/10"
                             onClick={() => navigate('/profile?tab=keys')}
                           >
                             <Mail className="h-3.5 w-3.5" />
@@ -335,6 +336,7 @@ export default function FlowsPage() {
                 </div>
               );
             })}
+            </div>
           </div>
         )}
         </div>

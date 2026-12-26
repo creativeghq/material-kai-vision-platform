@@ -161,7 +161,7 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
   return (
     <div className="space-y-4">
       <ProductWarrantyNote productId={productId} refreshKey={savedMonths} />
-      <Card className="dashboard-card">
+      <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><ShieldCheck className="h-4 w-4" />After the sale</CardTitle>
           <CardDescription>
@@ -215,7 +215,7 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
         </CardContent>
       </Card>
 
-      <Card className="dashboard-card">
+      <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Wrench className="h-4 w-4" />Default service schedule</CardTitle>
           <CardDescription>

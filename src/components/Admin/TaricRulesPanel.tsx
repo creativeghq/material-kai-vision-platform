@@ -40,7 +40,7 @@ export const TaricRulesPanel: React.FC = () => {
   const unconfirmed = rules.filter((r) => !r.is_confirmed).length;
 
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Scale className="h-4 w-4 text-primary" />
@@ -84,16 +84,16 @@ export const TaricRulesPanel: React.FC = () => {
                       {/* A material qualifier is not decoration: a washbasin is 6910 in ceramic,
                           3922 in plastic and 7324 in steel. */}
                       {r.material_match
-                        ? <span className="font-mono text-[11px]">{r.material_match.replace(/\|/g, ' / ')}</span>
+                        ? <span className="font-mono text-xs">{r.material_match.replace(/\|/g, ' / ')}</span>
                         : <span className="text-xs">any</span>}
                     </TableCell>
                     <TableCell>
                       <div className="font-mono text-xs">{formatTaricCode(headingToCode(r.code_prefix))}</div>
-                      {descr && <div className="text-[11px] text-muted-foreground max-w-md truncate">{descr}</div>}
-                      {r.notes && <div className="text-[11px] text-amber-500 max-w-md">{r.notes}</div>}
+                      {descr && <div className="text-xs text-muted-foreground max-w-md truncate">{descr}</div>}
+                      {r.notes && <div className="text-xs text-[hsl(var(--accent-text))] max-w-md">{r.notes}</div>}
                     </TableCell>
                     {/* Plain coloured words, never a pill — house style for status columns. */}
-                    <TableCell className={r.is_confirmed ? 'text-emerald-500' : 'text-amber-500'}>
+                    <TableCell className={r.is_confirmed ? 'text-foreground' : 'text-[hsl(var(--accent-text))]'}>
                       {r.is_confirmed ? 'Confirmed' : 'Proposed'}
                     </TableCell>
                     <TableCell className="text-right">
@@ -116,7 +116,7 @@ export const TaricRulesPanel: React.FC = () => {
           </Table>
         )}
         {!loading && unconfirmed > 0 && (
-          <p className="flex items-start gap-2 text-xs text-amber-500 px-4 py-3 border-t border-border/50">
+          <p className="flex items-start gap-2 text-xs text-[hsl(var(--accent-text))] px-4 py-3 border-t border-border/50">
             <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
             A tariff heading is a legal position. These were read off the published nomenclature,
             but confirming one is you taking responsibility for it — after which every product in

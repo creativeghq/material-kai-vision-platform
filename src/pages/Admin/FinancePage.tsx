@@ -619,7 +619,7 @@ const FinancePage: React.FC = () => {
   if (loading && !workspaceId) {
     return (
       <div className="min-h-screen">
-        <GlobalAdminHeader icon={Wallet} title="Finance" description="Revenue, receivables, payables, and follow-up queue." badge="Finance" />
+        <GlobalAdminHeader icon={Wallet} title="Finance" description="Revenue, receivables, payables, and follow-up queue." />
         <div className="flex h-[calc(100vh-200px)] items-center justify-center">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
@@ -630,7 +630,7 @@ const FinancePage: React.FC = () => {
   if (!workspaceId) {
     return (
       <div className="min-h-screen">
-        <GlobalAdminHeader icon={Wallet} title="Finance" description="Revenue, receivables, payables, and follow-up queue." badge="Finance" />
+        <GlobalAdminHeader icon={Wallet} title="Finance" description="Revenue, receivables, payables, and follow-up queue." />
         <div className="p-6">
           <Card><CardContent className="p-6 text-center text-sm text-muted-foreground">No active workspace found for your account.</CardContent></Card>
         </div>
@@ -661,9 +661,6 @@ const FinancePage: React.FC = () => {
           }))}
           trailing={(!isAccountant || isOperator) && (
             <div className="hidden items-center gap-2 lg:flex">
-              {onDashboard && isOperator && (
-                <Button asChild variant="ghost" size="sm"><Link to="/admin"><Activity className="h-4 w-4" />Admin</Link></Button>
-              )}
               {!isAccountant && jumpOffs}
             </div>
           )}

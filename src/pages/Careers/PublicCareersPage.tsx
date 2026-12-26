@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Briefcase, MapPin, Loader2, Globe } from 'lucide-react';
-import { Badge } from '@/components/core/ui/badge';
 import { httpUrlOrNull } from '@/utils/safeUrl';
 import { publicCareersService, type CareersMeta } from '@/services/publicCareersService';
 import { CompanyHeader, EMPLOYMENT_LABELS, locationTypeLabel, summarySalary } from './careersShared';
@@ -47,10 +46,10 @@ export default function PublicCareersPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="mx-auto max-w-4xl px-4 py-12">
+      <div className="mx-auto max-w-4xl px-4 py-8">
         <CompanyHeader company={company} />
         <div className="mt-6 mb-10">
-          <h2 className="text-3xl font-display font-semibold tracking-tight">Open positions</h2>
+          <h2 className="text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">Open positions</h2>
           <p className="text-muted-foreground mt-1">
             {meta.jobs.length === 0 ? 'No open positions right now.' : `${meta.jobs.length} role${meta.jobs.length === 1 ? '' : 's'} we’re hiring for.`}
             {httpUrlOrNull(company.website) && (
@@ -62,7 +61,7 @@ export default function PublicCareersPage() {
         </div>
 
         {meta.jobs.length === 0 ? (
-          <div className="rounded-2xl border border-border/60 p-12 text-center text-muted-foreground">
+          <div className="py-12 text-center text-muted-foreground">
             <Briefcase className="h-8 w-8 mx-auto mb-3 opacity-40" />
             <p>No open positions right now. Check back soon.</p>
           </div>
@@ -70,8 +69,8 @@ export default function PublicCareersPage() {
           <div className="space-y-10">
             {groups.map(([dept, jobs]) => (
               <section key={dept}>
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">{dept}</h3>
-                <div className="space-y-3">
+                <h3 className="mb-2 text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">{dept}</h3>
+                <div className="divide-y divide-hairline border-y border-hairline">
                   {jobs.map((j) => {
                     const salary = summarySalary(j);
                     const locType = locationTypeLabel(j);
@@ -79,7 +78,7 @@ export default function PublicCareersPage() {
                       <Link
                         key={j.id}
                         to={`/careers/${slug}/${j.slug || j.id}`}
-                        className="block rounded-2xl border border-border/60 p-5 hover:border-primary/40 hover:shadow-sm transition-all"
+                        className="block py-4 transition-colors hover:text-[hsl(var(--accent-text))]"
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
@@ -94,7 +93,7 @@ export default function PublicCareersPage() {
                               {j.level && <span>{j.level}</span>}
                             </div>
                           </div>
-                          {salary && <Badge variant="secondary" className="shrink-0">{salary}</Badge>}
+                          {salary && <span className="shrink-0 text-base font-medium tabular-nums">{salary}</span>}
                         </div>
                       </Link>
                     );

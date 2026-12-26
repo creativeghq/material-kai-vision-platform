@@ -60,7 +60,7 @@ const DocCard: React.FC<{ doc: BrandDoc; compact?: boolean }> = ({ doc, compact 
   >
     <p className="text-sm font-medium group-hover:text-primary transition-colors line-clamp-2">{doc.title}</p>
     {!compact && doc.summary && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{doc.summary}</p>}
-    {doc.category_name && <p className="text-[10px] text-muted-foreground mt-2">{doc.category_name}</p>}
+    {doc.category_name && <p className="text-xs text-muted-foreground mt-2">{doc.category_name}</p>}
   </Link>
 );
 
@@ -222,7 +222,7 @@ export const BrandKnowledgePage: React.FC = () => {
             <div className="space-y-6">
               {groupNames.map((g) => (
                 <div key={g}>
-                  <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-2">{g}</h3>
+                  <h3 className="text-sm font-semibold text-muted-foreground mb-2">{g}</h3>
                   <div className="grid sm:grid-cols-2 gap-2">
                     {groups[g].map((d) => <DocCard key={d.id} doc={d} compact />)}
                   </div>

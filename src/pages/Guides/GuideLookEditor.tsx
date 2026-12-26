@@ -244,7 +244,7 @@ export function GuideLookEditor({ row, onSaved, toast }: {
                 >
                   <img src={c.thumb} alt={c.title ?? 'Product photo'} className="h-full w-full object-contain" loading="lazy" />
                   {(draft?.source_url === c.full || draft?.source_url === c.thumb) && (
-                    <span className="absolute inset-x-0 bottom-0 bg-primary py-0.5 text-center text-[10px] font-semibold text-primary-foreground">In use</span>
+                    <span className="absolute inset-x-0 bottom-0 bg-primary py-0.5 text-center text-xs font-semibold text-primary-foreground">In use</span>
                   )}
                 </button>
               ))}
@@ -298,7 +298,7 @@ export function GuideLookEditor({ row, onSaved, toast }: {
             </CardHeader>
             <div className="table-scroll">
               <table className="w-full text-sm">
-                <thead className="bg-surface-sunken text-left text-[11px] font-semibold text-muted-foreground">
+                <thead className="bg-surface-sunken text-left text-xs font-semibold text-muted-foreground">
                   <tr><th className="px-3 py-2">#</th><th className="px-3 py-2">Part</th><th className="px-3 py-2">Finish</th></tr>
                 </thead>
                 <tbody className="divide-y divide-hairline">

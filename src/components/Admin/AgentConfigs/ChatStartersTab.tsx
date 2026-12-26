@@ -247,7 +247,7 @@ export const ChatStartersTab: React.FC = () => {
         actions={
           <>
             <Select value={filterAgent} onValueChange={setFilterAgent}>
-              <SelectTrigger className="w-[200px] rounded-full">
+              <SelectTrigger className="w-[200px]">
                 <SelectValue placeholder="All Agents" />
               </SelectTrigger>
               <SelectContent>
@@ -293,7 +293,7 @@ export const ChatStartersTab: React.FC = () => {
         <div className="space-y-6">
           {Object.entries(grouped).map(([agent, groups]) => (
             <div key={agent} className="space-y-2">
-              <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+              <h3 className="text-sm font-semibold text-muted-foreground ">
                 {AGENT_OPTIONS.find(a => a.value === agent)?.label ?? agent}
               </h3>
               {Object.entries(groups).map(([group, items]) => {
@@ -319,19 +319,19 @@ export const ChatStartersTab: React.FC = () => {
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2 flex-wrap mb-1">
                                 <span className="text-sm font-medium">{r.name}</span>
-                                {r.is_default && <span className="text-[10px] text-muted-foreground capitalize">Default</span>}
-                                {!r.is_active && <span className={`text-[10px] inline-flex items-center capitalize ${statusTone('inactive')}`}><EyeOff className="h-2.5 w-2.5 mr-0.5" />Inactive</span>}
-                                {r.configuration?.visibility === 'admin' && <span className="text-[10px] text-muted-foreground capitalize">Admin</span>}
-                                {r.configuration?.requires_image && <span className="text-[10px] inline-flex items-center text-muted-foreground capitalize"><ImageIcon className="h-2.5 w-2.5 mr-0.5" />Image</span>}
-                                {r.configuration?.skill_hint && <Badge variant="outline" className="text-[10px]">skill: {r.configuration.skill_hint}</Badge>}
+                                {r.is_default && <span className="text-xs text-muted-foreground capitalize">Default</span>}
+                                {!r.is_active && <span className={`text-xs inline-flex items-center capitalize ${statusTone('inactive')}`}><EyeOff className="h-2.5 w-2.5 mr-0.5" />Inactive</span>}
+                                {r.configuration?.visibility === 'admin' && <span className="text-xs text-muted-foreground capitalize">Admin</span>}
+                                {r.configuration?.requires_image && <span className="text-xs inline-flex items-center text-muted-foreground capitalize"><ImageIcon className="h-2.5 w-2.5 mr-0.5" />Image</span>}
+                                {r.configuration?.skill_hint && <Badge variant="outline" className="text-xs">skill: {r.configuration.skill_hint}</Badge>}
                                 {r.configuration?.credit_estimate && (
-                                  <span className="text-[10px] text-muted-foreground">~{r.configuration.credit_estimate} cr</span>
+                                  <span className="text-xs text-muted-foreground">~{r.configuration.credit_estimate} cr</span>
                                 )}
                               </div>
                               {r.description && (
                                 <p className="text-xs text-muted-foreground line-clamp-2">{r.description}</p>
                               )}
-                              <p className="text-[10px] text-muted-foreground mt-1">
+                              <p className="text-xs text-muted-foreground mt-1">
                                 slug: <code>{r.subcategory}</code>
                                 {(r.configuration?.variables?.length ?? 0) > 0 && (
                                   <> • vars: {r.configuration.variables!.map(v => `{${v.key}}`).join(', ')}</>
@@ -343,7 +343,7 @@ export const ChatStartersTab: React.FC = () => {
                                 <Edit className="h-3.5 w-3.5" />
                               </Button>
                               <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openDelete(r)}>
-                                <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                                <Trash2 className="h-3.5 w-3.5 text-[hsl(var(--text-failed))]" />
                               </Button>
                             </div>
                           </div>
@@ -377,8 +377,8 @@ export const ChatStartersTab: React.FC = () => {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-red-100">
-                <AlertTriangle className="h-5 w-5 text-red-600" />
+              <div className="p-2 rounded-lg bg-destructive/10">
+                <AlertTriangle className="h-5 w-5 text-[hsl(var(--text-failed))]" />
               </div>
               <div>
                 <DialogTitle>Delete Starter</DialogTitle>
@@ -577,7 +577,7 @@ function StarterFormDialog({ form, setForm, isNew, saving, changeReason, setChan
                       <Input value={v.description ?? ''} onChange={(e) => setVar(i, { description: e.target.value })} placeholder="Helper text shown in the form" />
                     </FormField>
                     <Button size="icon" variant="ghost" onClick={() => removeVar(i)}>
-                      <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                      <Trash2 className="h-3.5 w-3.5 text-[hsl(var(--text-failed))]" />
                     </Button>
                   </div>
                 ))}

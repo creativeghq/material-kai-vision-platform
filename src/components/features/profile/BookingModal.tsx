@@ -146,7 +146,7 @@ export const BookingModal: React.FC<{
           <div className="space-y-1.5">
             <Label htmlFor={`${uid}-message`}>Message (optional)</Label>
             <textarea id={`${uid}-message`}
-              className="w-full rounded-lg border bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-sm border border-hairline bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-primary"
               rows={3}
               placeholder="Briefly describe what you'd like to discuss..."
               value={message}

@@ -141,8 +141,8 @@ function BrandSidebar({ slug, name }: { slug: string; name: string }) {
 
   return (
     <div className="mt-8 pt-6 border-t">
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-3">Brand</p>
-      <Link to={`/brand/${slug}`} className="block rounded-xl border bg-card overflow-hidden hover:border-primary hover:shadow-sm transition group">
+      <p className="text-xs font-semibold text-muted-foreground mb-3">Brand</p>
+      <Link to={`/brand/${slug}`} className="block rounded-[var(--radius-panel)] border border-hairline bg-card overflow-hidden hover:border-primary transition group">
         {info?.hero_image && (
           <img src={info.hero_image} alt={name} loading="lazy" className="w-full h-20 object-cover bg-muted"
             onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />
@@ -150,7 +150,7 @@ function BrandSidebar({ slug, name }: { slug: string; name: string }) {
         <div className="p-3">
           <p className="text-sm font-medium group-hover:text-primary transition-colors">{name}</p>
           {info && (
-            <p className="text-[11px] text-muted-foreground mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               {info.product_count ?? info.products?.length ?? 0} products · {info.doc_count ?? info.docs?.length ?? 0} articles
             </p>
           )}
@@ -409,7 +409,7 @@ export const PublicKnowledgeBasePage: React.FC = () => {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-4 px-4 text-center">
         <SeoHead title="Article not found" noIndex canonicalPath={`/knowledge-base/${slug || ''}`} />
-        <p className="text-lg font-light">That article doesn’t exist or isn’t public.</p>
+        <p className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">That article doesn’t exist or isn’t public.</p>
         <Button onClick={() => navigate('/knowledge-base')}>Browse the knowledge base</Button>
       </div>
     );
@@ -475,7 +475,7 @@ export const PublicKnowledgeBasePage: React.FC = () => {
           type="article"
           jsonLd={jsonLd}
         />
-        <header className="sticky top-0 z-50 border-b bg-card/90 backdrop-blur-sm">
+        <header className="sticky top-0 z-50 border-b border-hairline bg-background">
           <div className="max-w-6xl mx-auto flex items-center gap-3 px-3 sm:px-6 h-14">
             <Link
               to="/knowledge-base"
@@ -548,7 +548,7 @@ export const PublicKnowledgeBasePage: React.FC = () => {
             {faqItems.length > 0 && (
               <section className="mt-12" aria-labelledby="faq-heading">
                 <h2 id="faq-heading" className="text-xl font-medium tracking-tight mb-4">Frequently asked questions</h2>
-                <div className="border rounded-2xl px-5 bg-card divide-y">
+                <div className="border rounded-[var(--radius-panel)] px-5 bg-card divide-y">
                   {faqItems.map((f, i) => (
                     <details key={i} className="group py-4">
                       <summary className="flex items-center justify-between gap-4 cursor-pointer list-none text-sm font-medium hover:text-primary transition-colors">
@@ -567,8 +567,8 @@ export const PublicKnowledgeBasePage: React.FC = () => {
             {/* Lead-gen: related catalog products by brand → sign-up funnel */}
             <KbRelatedProducts doc={selectedDoc} />
 
-            <div className="mt-12 rounded-2xl border bg-primary/5 p-6 flex items-center gap-4">
-              <div className="w-10 h-10 rounded-xl bg-primary/15 flex items-center justify-center shrink-0">
+            <div className="mt-12 rounded-[var(--radius-panel)] border border-hairline bg-primary/5 p-6 flex items-center gap-4">
+              <div className="w-10 h-10 rounded-[var(--radius-panel)] bg-primary/15 flex items-center justify-center shrink-0">
                 <Bot className="h-5 w-5 text-primary" />
               </div>
               <div className="flex-1">
@@ -585,7 +585,7 @@ export const PublicKnowledgeBasePage: React.FC = () => {
           {(tocItems.length > 0 || docBrandSlug) && (
             <aside className="w-48 shrink-0 hidden lg:block sticky top-24 self-start">
               {tocItems.length > 0 && (
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-3">On this page</p>
+              <p className="text-xs font-semibold text-muted-foreground mb-3">On this page</p>
               )}
               <nav className="space-y-1" aria-label="Table of contents">
                 {tocItems.map((item) => (
@@ -638,34 +638,29 @@ export const PublicKnowledgeBasePage: React.FC = () => {
 
       {/* Hero */}
       <section
-        className="relative overflow-hidden py-20 px-4 text-center"
-        style={{ background: 'var(--brand-gradient)' }}
+        className="relative px-4 pb-4 pt-16 text-center"
       >
-        <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          <div className="absolute -top-24 -left-24 w-80 h-80 rounded-full opacity-25" style={{ background: 'radial-gradient(circle, hsl(320,55%,55%) 0%, transparent 70%)' }} />
-          <div className="absolute -bottom-24 -right-16 w-96 h-96 rounded-full opacity-20" style={{ background: 'radial-gradient(circle, hsl(280,45%,55%) 0%, transparent 70%)' }} />
-        </div>
         <div className="relative max-w-2xl mx-auto">
-          <h1 className="text-[length:var(--text-page-title)] font-light text-white mb-3 tracking-tight">Knowledge Base</h1>
-          <p className="text-white/65 mb-8 text-base">Installation guides, how-to answers, and materials know-how — search or browse by topic.</p>
+          <h1 className="text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em] mb-3">Knowledge Base</h1>
+          <p className="mb-7 text-base text-muted-foreground">Installation guides, how-to answers, and materials know-how — search or browse by topic.</p>
 
           {/* Search with category scope */}
-          <div className="relative max-w-xl mx-auto flex items-stretch bg-white/15 border border-white/20 rounded-full focus-within:ring-2 focus-within:ring-white/30">
+          <div className="relative max-w-xl mx-auto flex items-stretch rounded-sm border border-hairline bg-card focus-within:ring-2 focus-within:ring-ring">
             <div className="relative flex-1">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-white/50 pointer-events-none" />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="What do you need help with today?"
                 aria-label="Search knowledge base articles"
-                className="w-full pl-11 pr-4 py-3 bg-transparent rounded-full text-white placeholder:text-white/50 focus:outline-none text-sm"
+                className="w-full pl-11 pr-4 py-3 bg-transparent text-base text-foreground placeholder:text-muted-foreground focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => setCmdOpen(true)}
                 aria-label="Open quick search"
-                className="absolute right-2 top-1/2 -translate-y-1/2 hidden sm:flex items-center gap-1 border border-white/40 px-2 py-0.5 text-[10px] text-white/90 hover:bg-white/15 transition"
+                className="absolute right-2 top-1/2 -translate-y-1/2 hidden sm:flex items-center gap-1 rounded-xs border border-hairline px-2 py-0.5 text-xs text-muted-foreground hover:bg-tile"
               >
                 <span className="font-sans">⌘</span>K
               </button>
@@ -681,7 +676,7 @@ export const PublicKnowledgeBasePage: React.FC = () => {
           />
 
           <div className="mt-4 text-center">
-            <Link to="/brands" className="inline-flex items-center gap-1.5 text-sm text-white/85 hover:text-white">
+            <Link to="/brands" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
               <Tag className="h-4 w-4" /> Browse by brand
             </Link>
           </div>
@@ -689,12 +684,12 @@ export const PublicKnowledgeBasePage: React.FC = () => {
           {/* Popular topic chips */}
           {categories.length > 0 && (
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-              <span className="text-white/75 text-xs">Popular topics</span>
+              <span className="text-sm text-muted-foreground">Popular topics</span>
               {categories.slice(0, 5).map((cat) => (
                 <button
                   key={cat.id}
                   onClick={() => navigate(`/knowledge-base?cat=${cat.id}`)}
-                  className="text-xs text-white bg-white/15 hover:bg-white/25 transition-colors px-3 py-1"
+                  className="rounded-xs bg-tile px-3 py-1.5 text-sm hover:text-[hsl(var(--accent-text))]"
                 >
                   {cat.name}
                 </button>
@@ -706,7 +701,7 @@ export const PublicKnowledgeBasePage: React.FC = () => {
           <Button
             variant="ghost"
             size="sm"
-            className="text-white/90 hover:text-white hover:bg-white/15 gap-1.5"
+            className="gap-1.5"
             onClick={() => navigate('/')}
           >
             <LayoutDashboard className="h-3.5 w-3.5" />
@@ -720,7 +715,7 @@ export const PublicKnowledgeBasePage: React.FC = () => {
         {/* Search results */}
         {search.trim() ? (
           <section>
-            <h2 className="text-lg font-light mb-5">
+            <h2 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight mb-5">
               Results for "{search}"
               {scopeCatId && <span className="text-muted-foreground"> in {categories.find((c) => c.id === scopeCatId)?.name}</span>}
             </h2>
@@ -740,7 +735,7 @@ export const PublicKnowledgeBasePage: React.FC = () => {
             {searchResults.length === 0 ? (
               <p className="text-muted-foreground text-sm">No articles found.</p>
             ) : (
-              <div className="border rounded-2xl overflow-hidden bg-card divide-y">
+              <div className="divide-y divide-hairline border-y border-hairline">
                 {searchResults.map((doc) => {
                   const cat = categories.find((c) => c.id === doc.category_id);
                   return (
@@ -752,7 +747,7 @@ export const PublicKnowledgeBasePage: React.FC = () => {
                       <div>
                         <p className="font-medium text-sm">{doc.title}</p>
                         {doc.summary && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{doc.summary}</p>}
-                        {cat && <p className="text-[10px] text-muted-foreground mt-1">{cat.icon} {cat.name}</p>}
+                        {cat && <p className="text-xs text-muted-foreground mt-1">{cat.icon} {cat.name}</p>}
                       </div>
                       <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
                     </Link>
@@ -770,14 +765,14 @@ export const PublicKnowledgeBasePage: React.FC = () => {
             >
               <ArrowLeft className="h-4 w-4" /> Knowledge Base
             </button>
-            <h1 className="text-2xl font-medium tracking-tight flex items-center gap-2">
+            <h1 className="flex items-center gap-2 text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">
               {catLanding?.icon && <span>{catLanding.icon}</span>}{catLanding?.name || 'Topic'}
             </h1>
             {catLanding?.description && <p className="text-muted-foreground mt-1 max-w-2xl">{catLanding.description}</p>}
             {catLandingDocs.length === 0 ? (
               <p className="text-muted-foreground text-sm mt-6">No articles in this topic yet.</p>
             ) : (
-              <div className="mt-6 border rounded-2xl overflow-hidden bg-card divide-y">
+              <div className="mt-6 divide-y divide-hairline border-y border-hairline">
                 {catLandingDocs.map((doc) => (
                   <Link
                     key={doc.id}
@@ -802,15 +797,15 @@ export const PublicKnowledgeBasePage: React.FC = () => {
               */}
             <section
               className={`grid grid-cols-1 gap-4 -mt-20 relative z-10 ${
-                hasPublicArticles ? 'sm:grid-cols-3' : 'sm:grid-cols-1 sm:max-w-md sm:mx-auto'
-              }`}
+ hasPublicArticles ? 'sm:grid-cols-3' : 'sm:grid-cols-1 sm:max-w-md sm:mx-auto'
+ }`}
             >
               {hasPublicArticles && (
               <button
                 onClick={() => scrollToId('browse-by-topic')}
-                className="text-left rounded-2xl border bg-card p-6 hover:shadow-lg transition-all group"
+                className="text-left rounded-[var(--radius-panel)] border border-hairline bg-card p-6 hover: transition-all group"
               >
-                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-4">
+                <div className="w-12 h-12 rounded-[var(--radius-panel)] bg-primary/10 flex items-center justify-center mb-4">
                   <FileText className="h-5 w-5 text-primary" />
                 </div>
                 <p className="font-medium group-hover:text-primary transition-colors">Browse Articles</p>
@@ -821,9 +816,9 @@ export const PublicKnowledgeBasePage: React.FC = () => {
 
               <button
                 onClick={() => navigate('/agent-hub')}
-                className="text-left rounded-2xl border bg-card p-6 hover:shadow-lg transition-all group"
+                className="text-left rounded-[var(--radius-panel)] border border-hairline bg-card p-6 hover: transition-all group"
               >
-                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-4">
+                <div className="w-12 h-12 rounded-[var(--radius-panel)] bg-primary/10 flex items-center justify-center mb-4">
                   <Bot className="h-5 w-5 text-primary" />
                 </div>
                 <p className="font-medium group-hover:text-primary transition-colors">Ask the AI Assistant</p>
@@ -834,9 +829,9 @@ export const PublicKnowledgeBasePage: React.FC = () => {
               {popularDocs.length > 0 && (
               <button
                 onClick={() => scrollToId('popular-articles')}
-                className="text-left rounded-2xl border bg-card p-6 hover:shadow-lg transition-all group"
+                className="text-left rounded-[var(--radius-panel)] border border-hairline bg-card p-6 hover: transition-all group"
               >
-                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-4">
+                <div className="w-12 h-12 rounded-[var(--radius-panel)] bg-primary/10 flex items-center justify-center mb-4">
                   <TrendingUp className="h-5 w-5 text-primary" />
                 </div>
                 <p className="font-medium group-hover:text-primary transition-colors">Most Popular</p>
@@ -853,8 +848,8 @@ export const PublicKnowledgeBasePage: React.FC = () => {
                 state this offers the ways out that DO exist for them: ask the
                 assistant, or browse brands. */}
             {!hasPublicArticles && (
-              <section className="rounded-2xl border bg-card p-10 text-center">
-                <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center mx-auto mb-4">
+              <section className="rounded-[var(--radius-panel)] border border-hairline bg-card p-10 text-center">
+                <div className="w-12 h-12 rounded-[var(--radius-panel)] bg-muted flex items-center justify-center mx-auto mb-4">
                   <BookOpen className="h-5 w-5 text-muted-foreground" />
                 </div>
                 <p className="font-medium">No published articles yet</p>
@@ -878,22 +873,22 @@ export const PublicKnowledgeBasePage: React.FC = () => {
               <section id="browse-by-topic" className="scroll-mt-6">
                 <div className="flex items-center gap-2 mb-5">
                   <BookOpen className="h-5 w-5 text-muted-foreground" />
-                  <h2 className="text-lg font-light">Browse by Topic</h2>
+                  <h2 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Browse by Topic</h2>
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                   {categories.map((cat) => (
                     <button
                       key={cat.id}
                       onClick={() => navigate(`/knowledge-base?cat=${cat.id}`)}
-                      className="text-left rounded-2xl border bg-card p-5 hover:shadow-md transition-all group flex items-start gap-3"
+                      className="text-left rounded-[var(--radius-panel)] border border-hairline bg-card p-5 transition-all group flex items-start gap-3"
                     >
-                      <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center text-xl shrink-0">
+                      <div className="w-10 h-10 rounded-[var(--radius-panel)] bg-muted flex items-center justify-center text-xl shrink-0">
                         {cat.icon}
                       </div>
                       <div className="min-w-0">
                         <p className="font-medium text-sm group-hover:text-primary transition-colors">{cat.name}</p>
                         {cat.description && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{cat.description}</p>}
-                        <p className="text-[10px] text-muted-foreground mt-1.5">{cat.document_count ?? 0} article{(cat.document_count ?? 0) === 1 ? '' : 's'}</p>
+                        <p className="text-xs text-muted-foreground mt-1.5">{cat.document_count ?? 0} article{(cat.document_count ?? 0) === 1 ? '' : 's'}</p>
                       </div>
                     </button>
                   ))}
@@ -906,7 +901,7 @@ export const PublicKnowledgeBasePage: React.FC = () => {
               <section id="popular-articles" className="scroll-mt-6">
                 <div className="flex items-center gap-2 mb-5">
                   <TrendingUp className="h-5 w-5 text-muted-foreground" />
-                  <h2 className="text-lg font-light">Popular Articles</h2>
+                  <h2 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Popular Articles</h2>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {popularDocs.map((doc) => {
@@ -915,14 +910,14 @@ export const PublicKnowledgeBasePage: React.FC = () => {
                       <Link
                         key={doc.id}
                         to={docHref(doc)}
-                        className="rounded-2xl border bg-card px-5 py-4 hover:shadow-md transition-all group flex items-center justify-between gap-4"
+                        className="rounded-[var(--radius-panel)] border border-hairline bg-card px-5 py-4 transition-all group flex items-center justify-between gap-4"
                       >
                         <div className="min-w-0">
                           <p className="font-medium text-sm group-hover:text-primary transition-colors truncate">{doc.title}</p>
-                          {cat && <p className="text-[10px] text-muted-foreground mt-1">{cat.icon} {cat.name}</p>}
+                          {cat && <p className="text-xs text-muted-foreground mt-1">{cat.icon} {cat.name}</p>}
                         </div>
                         {doc.view_count > 0 && (
-                          <span className="shrink-0 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                          <span className="shrink-0 inline-flex items-center gap-1 text-xs text-muted-foreground">
                             <Eye className="h-3 w-3" />{doc.view_count}
                           </span>
                         )}

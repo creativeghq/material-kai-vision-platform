@@ -5,6 +5,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Plus, FileText, MessageCircle, Edit2, Trash2, Copy, Eye } from 'lucide-react';
+import { HubEmptyState } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { Input } from '@/components/core/ui/input';
@@ -22,13 +23,13 @@ import { messagingService, MessagingTemplate } from '../services';
 import type { MessageType } from '../services/types';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 
-const WhatsAppIcon = <MessageCircle className="h-4 w-4 text-green-500" />;
+const WhatsAppIcon = <MessageCircle className="h-4 w-4 text-foreground" />;
 
 const categoryColors: Record<string, string> = {
-  marketing: 'bg-blue-500',
-  transactional: 'bg-green-500',
-  otp: 'bg-orange-500',
-  notification: 'bg-purple-500',
+  marketing: 'bg-muted-foreground',
+  transactional: 'bg-foreground',
+  otp: 'bg-primary',
+  notification: 'bg-muted-foreground',
 };
 
 export const MessagingTemplatesTab: React.FC = () => {
@@ -143,24 +144,17 @@ export const MessagingTemplatesTab: React.FC = () => {
 
       {/* Templates List */}
       {filteredTemplates.length === 0 ? (
-        <div className="dashboard-card">
-          <div className="py-12 text-center">
-            <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold mb-2">No templates found</h3>
-            <p className="text-sm text-muted-foreground mb-4">
-              Create your first message template to get started
-            </p>
-            <Button onClick={() => setShowCreateModal(true)}>
-              <Plus className="h-4 w-4 mr-2" />
-              Create template
-            </Button>
-          </div>
-        </div>
+        <HubEmptyState
+          icon={FileText}
+          title="No templates found"
+          description="Create your first message template to get started"
+          action={<Button onClick={() => setShowCreateModal(true)}> <Plus className="h-4 w-4" /> Create template </Button>}
+        />
       ) : (
-        <div className="dashboard-card">
-          <div className="overflow-x-auto">
+        <div className="dashboard-card overflow-hidden !p-0">
+          <div className="table-scroll">
             <table className="w-full">
-              <thead className="sticky top-0 bg-muted/50 border-b border-border/50">
+              <thead className="bg-table-head">
                 <tr>
                   <th className="text-left py-3 px-4 font-medium">Template</th>
                   <th className="text-left py-3 px-4 font-medium">Channel</th>

@@ -1,11 +1,11 @@
 /**
- * The platform's one activity surface: a card titled Activity, an inline composer with
+ * The platform's one activity surface: a section titled Activity, an inline composer with
  * type chips over a textarea, and a vertical-rule feed. CRM records and quotes render these
  * same pieces; a record never draws its own activity UI.
  */
 import React from 'react';
-import { Activity, Loader2 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { Activity, Check, Loader2 } from 'lucide-react';
+import { HubSection } from '@/components/core/hub/HubSection';
 import { Button } from '@/components/core/ui/button';
 import { Textarea } from '@/components/core/ui/textarea';
 import { formatDate } from '@/utils/datetime';
@@ -20,14 +20,9 @@ export const activityRelativeTime = (iso: string): string => {
 };
 
 export const ActivityCard: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <Card>
-    <CardHeader className="pb-2">
-      <CardTitle className="flex items-center gap-2">
-        <Activity className="h-4 w-4" /> Activity
-      </CardTitle>
-    </CardHeader>
-    <CardContent className="space-y-4">{children}</CardContent>
-  </Card>
+  <HubSection icon={Activity} title="Activity">
+    <div className="space-y-5">{children}</div>
+  </HubSection>
 );
 
 export interface ActivityComposerType<K extends string> {
@@ -37,8 +32,8 @@ export interface ActivityComposerType<K extends string> {
 }
 
 const chipClass = (on: boolean) => [
-  'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors',
-  on ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+  'inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1.5 text-sm font-medium transition-colors',
+  on ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
 ].join(' ');
 
 /** A chip in the composer's type row that runs an action instead of switching type (e.g. Email). */
@@ -77,7 +72,7 @@ export function ActivityComposer<K extends string>({
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); onSubmit(); }
   };
   return (
-    <div className="rounded-xl border bg-muted/20 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/25">
+    <div className="rounded-[var(--radius-panel)] border border-hairline bg-card p-1.5 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/25">
       <div className="flex flex-wrap items-center gap-1 px-2 pt-2">
         {types.map((c) => (
           <button key={c.key} type="button" onClick={() => onTypeChange(c.key)} className={chipClass(c.key === type)}>
@@ -96,10 +91,10 @@ export function ActivityComposer<K extends string>({
         className="min-h-[2.75rem] border-0 bg-transparent shadow-none focus-visible:ring-0"
       />
       <div className="flex items-center justify-between gap-2 px-2.5 pb-2">
-        <span className="text-[10.5px] text-muted-foreground">⌘/Ctrl + Enter to save</span>
+        <span className="text-xs text-muted-foreground">⌘/Ctrl + Enter to save</span>
         <Button size="sm" onClick={onSubmit} disabled={saving || !canSubmit}>
           {saving && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
-          {submitLabel}
+          {!saving && <Check />}{submitLabel}
         </Button>
       </div>
     </div>
@@ -142,22 +137,22 @@ export const ActivityFeedList: React.FC<{
       {entries.map((a, i) => (
         <div key={a.id} className="flex gap-3">
           <div className="flex flex-col items-center">
-            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${a.tone ?? 'bg-muted text-muted-foreground'}`}>
-              <a.icon className="h-3.5 w-3.5" />
+            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] ${a.tone ?? 'bg-tile text-foreground'}`}>
+              <a.icon className="h-4 w-4" />
             </span>
-            {i < entries.length - 1 && <span className="w-px flex-1 bg-border my-1" />}
+            {i < entries.length - 1 && <span className="w-px flex-1 my-1 bg-[hsl(var(--hairline))]" />}
           </div>
           <div className="pb-4 min-w-0 flex-1">
-            <div className="flex items-baseline justify-between gap-3 text-sm">
+            <div className="flex items-baseline justify-between gap-3 text-base">
               <span className="min-w-0">{a.title}</span>
               {a.aside != null && <span className="shrink-0 tabular-nums">{a.aside}</span>}
             </div>
             {a.description && (
-              <div className={`text-xs mt-0.5 ${a.descriptionIsText ? 'text-foreground whitespace-pre-wrap' : 'text-muted-foreground'}`}>
+              <div className={`text-sm mt-0.5 ${a.descriptionIsText ? 'text-foreground whitespace-pre-wrap' : 'text-muted-foreground'}`}>
                 {a.description}
               </div>
             )}
-            <div className="text-[11px] text-muted-foreground mt-0.5">{a.meta}</div>
+            <div className="text-xs text-muted-foreground mt-0.5">{a.meta}</div>
             {a.footer}
           </div>
         </div>

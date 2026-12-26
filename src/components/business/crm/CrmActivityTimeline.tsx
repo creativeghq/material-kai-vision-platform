@@ -147,25 +147,20 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   email_bounced: MailWarning,
 };
 
-/**
- * Money-in reads green, money-out amber — the same two directions the ledger uses.
- * Engagement (they looked, they replied) reads sky, so inbound signal stands out from
- * the things we did ourselves.
- */
+const FROM_THEM = 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]';
+
+/** What came from them (money in, a look, a reply) is tinted; what we did stays neutral. */
 const TONES: Record<string, string> = {
-  payment_received: 'bg-emerald-500/15 text-emerald-500',
-  invoice_paid: 'bg-emerald-500/15 text-emerald-500',
-  payment_sent: 'bg-amber-500/15 text-amber-500',
-  bill_paid: 'bg-amber-500/15 text-amber-500',
-  page_visit: 'bg-sky-500/15 text-sky-500',
-  quote_downloaded: 'bg-sky-500/15 text-sky-500',
-  catalog_access: 'bg-sky-500/15 text-sky-500',
-  email_opened: 'bg-sky-500/15 text-sky-500',
-  email_clicked: 'bg-sky-500/15 text-sky-500',
-  client_feedback: 'bg-sky-500/15 text-sky-500',
-  moodboard_quote_requested: 'bg-sky-500/15 text-sky-500',
+  payment_received: FROM_THEM,
+  invoice_paid: FROM_THEM,
+  page_visit: FROM_THEM,
+  quote_downloaded: FROM_THEM,
+  catalog_access: FROM_THEM,
+  email_opened: FROM_THEM,
+  email_clicked: FROM_THEM,
+  client_feedback: FROM_THEM,
+  moodboard_quote_requested: FROM_THEM,
   email_bounced: 'bg-destructive/15 text-destructive',
-  conversation_update: 'bg-primary/10 text-primary',
 };
 
 /** Entities that have a page of their own — the rest are read-only feed lines. */
@@ -307,7 +302,7 @@ export const CrmActivityTimeline: React.FC<Props> = ({ target, refreshKey = 0, o
       {/* Attendees — pick which contact(s) a call/meeting is with (company record). */}
       {type !== 'note' && attendeeCandidates.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 px-2.5 pt-2">
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
             <Users className="h-3.5 w-3.5" /> With
           </span>
           {attendeeCandidates.map((p) => {
@@ -318,8 +313,8 @@ export const CrmActivityTimeline: React.FC<Props> = ({ target, refreshKey = 0, o
                 type="button"
                 onClick={() => toggleAttendee(p.id)}
                 className={[
-                  'border px-2.5 py-0.5 text-xs transition-colors',
-                  on ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:border-primary hover:text-foreground',
+                  'rounded-sm border border-hairline px-2.5 py-0.5 text-xs transition-colors',
+                  on ? 'border-[hsl(var(--accent-text))] bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground hover:border-primary hover:text-foreground',
                 ].join(' ')}
               >
                 {p.name}
@@ -381,7 +376,7 @@ export const CrmActivityTimeline: React.FC<Props> = ({ target, refreshKey = 0, o
     return {
       id: a.id,
       icon: ICONS[a.activity_type] ?? Activity,
-      tone: isNote ? 'bg-amber-500/15 text-amber-500' : TONES[a.activity_type],
+      tone: TONES[a.activity_type],
       title: isNote ? <span className="font-medium">Note</span> : a.title,
       aside: a.amount != null ? money(a.amount, a.currency) : undefined,
       description: a.description

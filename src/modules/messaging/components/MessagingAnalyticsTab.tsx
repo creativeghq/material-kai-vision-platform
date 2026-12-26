@@ -9,45 +9,16 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { RefreshCw, Send, CheckCircle, Eye, XCircle, DollarSign, MessageSquare, Timer, AlertTriangle } from 'lucide-react';
+import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { SectionHeader } from '@/components/shared/SectionHeader';
-import { InfoHint } from '@/components/core/ui/info-hint';
+import { HubEmptyState, HubFigures } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { messagingService, MessagingAnalyticsResponse } from '../services';
 import type { InboxAnalyticsResponse } from '../services/types';
 import { formatNumber } from '@/utils/decimal';
 import { toLocalISODate } from '@/utils/datetime';
-
-interface StatCardProps {
-  title: string;
-  value: string | number;
-  subtitle?: string;
-  help: string;
-  icon: React.ReactNode;
-  trend?: { value: number; isPositive: boolean };
-}
-
-const StatCard: React.FC<StatCardProps> = ({ title, value, subtitle, help, icon, trend }) => (
-  <div className="dashboard-card">
-    <div className="flex items-start justify-between">
-      <div>
-        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">{title}<InfoHint text={help} label={title} /></p>
-        <p className="text-2xl font-bold mt-1">{value}</p>
-        {subtitle && <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>}
-        {trend && (
-          <p className={`text-xs mt-1 ${trend.isPositive ? 'text-green-500' : 'text-red-500'}`}>
-            {trend.isPositive ? '+' : ''}{trend.value}% from last period
-          </p>
-        )}
-      </div>
-      <div className="p-2 bg-primary/10 rounded-lg">
-        {icon}
-      </div>
-    </div>
-  </div>
-);
 
 /** Seconds → the coarsest unit that still reads honestly. */
 function formatDuration(seconds: number | undefined): string {
@@ -160,112 +131,89 @@ export const MessagingAnalyticsTab: React.FC = () => {
         </div>
       ) : analytics ? (
         <>
-          {/* Overview Stats */}
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <StatCard
-              title="Total Sent"
-              help="WhatsApp messages sent from the platform in the selected period, whatever happened to them afterwards."
-              value={formatNumber(analytics.totalSent)}
-              icon={<Send className="h-5 w-5 text-primary" />}
-            />
-            <StatCard
-              title="Delivered"
-              help="Messages sent in the selected period that reached the recipient's phone, including those already read. Delivery rate is delivered ÷ sent; a message still waiting for a receipt counts as sent only."
-              value={formatNumber(analytics.totalDelivered)}
-              subtitle={rateCaption(analytics.deliveryRate, 'delivery rate', 'Nothing sent')}
-              icon={<CheckCircle className="h-5 w-5 text-green-500" />}
-            />
-            <StatCard
-              title="Read"
-              help="Delivered messages the recipient opened, in the selected period. Read rate is read ÷ delivered. Only counted when the recipient has read receipts on, so the real figure can be higher."
-              value={formatNumber(analytics.totalRead)}
-              subtitle={rateCaption(analytics.readRate, 'read rate', 'Nothing delivered')}
-              icon={<Eye className="h-5 w-5 text-blue-500" />}
-            />
-            <StatCard
-              title="Failed"
-              help="Messages sent in the selected period that the provider could not deliver. Failure rate is failed ÷ sent."
-              value={formatNumber(analytics.totalFailed)}
-              subtitle={rateCaption(analytics.failureRate, 'failure rate', 'Nothing sent')}
-              icon={<XCircle className="h-5 w-5 text-red-500" />}
-            />
-          </div>
+          <HubFigures figures={[
+            {
+              label: 'Total Sent',
+              value: formatNumber(analytics.totalSent),
+              help: 'WhatsApp messages sent from the platform in the selected period, whatever happened to them afterwards.',
+            },
+            {
+              label: 'Delivered',
+              value: formatNumber(analytics.totalDelivered),
+              note: rateCaption(analytics.deliveryRate, 'delivery rate', 'Nothing sent'),
+              help: "Messages sent in the selected period that reached the recipient's phone, including those already read. Delivery rate is delivered ÷ sent; a message still waiting for a receipt counts as sent only.",
+            },
+            {
+              label: 'Read',
+              value: formatNumber(analytics.totalRead),
+              note: rateCaption(analytics.readRate, 'read rate', 'Nothing delivered'),
+              help: 'Delivered messages the recipient opened, in the selected period. Read rate is read ÷ delivered. Only counted when the recipient has read receipts on, so the real figure can be higher.',
+            },
+            {
+              label: 'Failed',
+              value: formatNumber(analytics.totalFailed),
+              note: rateCaption(analytics.failureRate, 'failure rate', 'Nothing sent'),
+              help: 'Messages sent in the selected period that the provider could not deliver. Failure rate is failed ÷ sent.',
+            },
+          ]} />
 
-          {/* Cost */}
-          <div className="grid gap-4 md:grid-cols-2">
-            <StatCard
-              title="Total Cost"
-              help="Sum of the per-message price recorded on messages sent in the selected period. Reads Not Recorded when no message in the period carries a price, rather than showing zero; the note underneath says why."
-              value={analytics.totalCost == null ? 'Not Recorded' : `${analytics.totalCost.toFixed(2)} ${analytics.costCurrency ?? ''}`.trim()}
-              subtitle={
-                analytics.costNote
+          <HubFigures figures={[
+            {
+              label: 'Total Cost',
+              value: analytics.totalCost == null ? 'Not Recorded' : `${analytics.totalCost.toFixed(2)} ${analytics.costCurrency ?? ''}`.trim(),
+              note: analytics.costNote
                 ?? (analytics.totalCost != null && analytics.pricedCount > 0
                   ? `Average: ${(analytics.totalCost / analytics.pricedCount).toFixed(4)} ${analytics.costCurrency ?? ''} per message`.trim()
-                  : undefined)
-              }
-              icon={<DollarSign className="h-5 w-5 text-yellow-500" />}
-            />
-          </div>
+                  : undefined),
+              help: 'Sum of the per-message price recorded on messages sent in the selected period. Reads Not Recorded when no message in the period carries a price, rather than showing zero; the note underneath says why.',
+            },
+          ]} />
 
           {/* Two-way conversation stats — Zernio sees the replies our own logs cannot. */}
           {inbox?.volume?.summary && (
             <>
-              <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">
-                Conversations
-              </h4>
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                <StatCard
-                  title="Received"
-                  help="Messages customers sent you on connected channels in the selected period, and how many conversations they came from."
-                  value={formatNumber(inbox.volume.summary.received ?? 0)}
-                  subtitle={`${formatNumber(inbox.volume.summary.uniqueConversations ?? 0)} conversations`}
-                  icon={<MessageSquare className="h-5 w-5 text-primary" />}
-                />
-                <StatCard
-                  title="Reply Rate"
-                  help="Replies your team sent in the selected period that the provider could time, divided by the messages customers sent you. Several customer messages answered by one reply count as one reply, so this can read lower than the share of conversations answered."
-                  value={
-                    inbox.volume.summary.received > 0 && inbox.responseTime?.summary
+              <h3 className="text-lg font-medium">Conversations</h3>
+              <HubFigures figures={[
+                {
+                  label: 'Received',
+                  value: formatNumber(inbox.volume.summary.received ?? 0),
+                  note: `${formatNumber(inbox.volume.summary.uniqueConversations ?? 0)} conversations`,
+                  help: 'Messages customers sent you on connected channels in the selected period, and how many conversations they came from.',
+                },
+                {
+                  label: 'Reply Rate',
+                  value: inbox.volume.summary.received > 0 && inbox.responseTime?.summary
                       ? `${Math.round((inbox.responseTime.summary.sampleSize / inbox.volume.summary.received) * 100)}%`
-                      : '—'
-                  }
-                  subtitle={
-                    inbox.responseTime?.summary
+                      : '—',
+                  note: inbox.responseTime?.summary
                       ? `${formatNumber(inbox.responseTime.summary.sampleSize)} answered`
                       : inbox.responseTime
                         ? 'No replies measured'
-                        : 'Reply stats could not be loaded'
-                  }
-                  icon={<CheckCircle className="h-5 w-5 text-green-500" />}
-                />
-                <StatCard
-                  title="Median Reply Time"
-                  help="Half of your replies went out faster than this, measured from the customer's message. p90 is the time 90% of replies beat."
-                  value={formatDuration(inbox.responseTime?.summary?.medianSeconds)}
-                  subtitle={
-                    inbox.responseTime?.summary
+                        : 'Reply stats could not be loaded',
+                  help: 'Replies your team sent in the selected period that the provider could time, divided by the messages customers sent you. Several customer messages answered by one reply count as one reply, so this can read lower than the share of conversations answered.',
+                },
+                {
+                  label: 'Median Reply Time',
+                  value: formatDuration(inbox.responseTime?.summary?.medianSeconds),
+                  note: inbox.responseTime?.summary
                       ? `p90 ${formatDuration(inbox.responseTime.summary.p90Seconds)}`
-                      : undefined
-                  }
-                  icon={<Timer className="h-5 w-5 text-blue-500" />}
-                />
-                <StatCard
-                  title="Slowest Reply"
-                  help="The longest your team took to answer a message in the selected period, with the fastest for comparison."
-                  value={formatDuration(inbox.responseTime?.summary?.slowestSeconds)}
-                  subtitle={
-                    inbox.responseTime?.summary
+                      : undefined,
+                  help: "Half of your replies went out faster than this, measured from the customer's message. p90 is the time 90% of replies beat.",
+                },
+                {
+                  label: 'Slowest Reply',
+                  value: formatDuration(inbox.responseTime?.summary?.slowestSeconds),
+                  note: inbox.responseTime?.summary
                       ? `fastest ${formatDuration(inbox.responseTime.summary.fastestSeconds)}`
-                      : undefined
-                  }
-                  icon={<Timer className="h-5 w-5 text-amber-500" />}
-                />
-              </div>
+                      : undefined,
+                  help: 'The longest your team took to answer a message in the selected period, with the fastest for comparison.',
+                },
+              ]} />
 
               {/* Partial failure is stated, never rendered as a zero — an endpoint that 429'd
                   and a genuinely empty window look identical once you print 0. */}
               {(inbox.errors?.length ?? 0) > 0 && (
-                <p className="text-xs text-amber-500 flex items-start gap-1.5">
+                <p className="text-xs text-[hsl(var(--accent-text))] flex items-start gap-1.5">
                   <AlertTriangle className="h-3 w-3 mt-0.5 shrink-0" />
                   Some conversation stats could not be loaded, so the figures above are incomplete.
                 </p>
@@ -283,10 +231,10 @@ export const MessagingAnalyticsTab: React.FC = () => {
 
           {analytics.dailyData.length > 0 && (
             <div className="dashboard-card">
-              <h4 className="font-semibold mb-4">Daily Breakdown</h4>
+              <h3 className="mb-4 text-lg font-medium">Daily Breakdown</h3>
               <div className="table-scroll">
                 <table className="w-full">
-                  <thead className="sticky top-0 bg-muted/50 border-b border-border/50">
+                  <thead className="bg-table-head">
                     <tr>
                       <th className="text-left py-2 px-4 font-medium">Date</th>
                       <th className="text-right py-2 px-4 font-medium">Sent</th>
@@ -314,11 +262,12 @@ export const MessagingAnalyticsTab: React.FC = () => {
           )}
         </>
       ) : (
-        <div className="dashboard-card">
-          <div className="py-8 text-center text-muted-foreground">
-            No analytics data available
-          </div>
-        </div>
+        <HubEmptyState
+          icon={AlertTriangle}
+          title="No Analytics Data"
+          description="Nothing was sent in this period."
+          action={<Button variant="outline" onClick={loadAnalytics}><RefreshCw className="h-4 w-4" />Refresh</Button>}
+        />
       )}
     </div>
   );

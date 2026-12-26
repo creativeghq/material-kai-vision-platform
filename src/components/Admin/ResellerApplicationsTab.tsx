@@ -163,7 +163,7 @@ export const ResellerApplicationsTab: React.FC = () => {
                       {app.aade_checked_at && ` · ΑΑΔΕ checked ${formatDate(app.aade_checked_at)}`}
                     </p>
                     {app.status === 'aade_failed' && (app.aade_snapshot as any)?.error && (
-                      <p className="text-xs text-orange-600 mt-1">{(app.aade_snapshot as any).error}</p>
+                      <p className="text-xs text-[hsl(var(--accent-text))] mt-1">{(app.aade_snapshot as any).error}</p>
                     )}
                     {app.status === 'rejected' && app.review_notes && (
                       <p className="text-xs text-muted-foreground mt-1 italic">Reason: {app.review_notes}</p>

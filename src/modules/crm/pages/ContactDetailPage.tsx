@@ -2,7 +2,7 @@ import React, { useId, useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { ArrowLeft, Mail, Phone, Building2, MapPin, Calendar, User, FileText, Save, Link as LinkIcon, Unlink, UserPlus, Receipt, Percent, Tag, Tags, Send, Wallet, Clock, MessageSquare, MessageCircle, X, ChevronDown, Sparkles, Loader2, RefreshCw, FolderKanban , Wrench, Merge, Home, Package, ListPlus, LifeBuoy, Gift, Globe, Landmark } from 'lucide-react';
-import { HubRecordPage, HubSectionTabs, HubSubViews, type HubSectionGroup } from '@/components/core/hub';
+import { HubSectionTabs, HubSubViews, type HubSectionGroup } from '@/components/core/hub';
 import { CUSTOM_FIELDS_TAB, CustomFieldTabContents, CustomFieldsPanel, useCreateFormCustomFields, useCustomFieldTabs } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/core/ui/collapsible';
 import { PartyAccountTabs } from '@/modules/finance/components/PartyAccountTabs';
@@ -25,6 +25,7 @@ import { UserSearchDropdown } from '@/components/business/crm/UserSearchDropdown
 import { CompanySearchDropdown } from '@/components/business/crm/CompanySearchDropdown';
 import { type TimelinePerson } from '@/components/business/crm/CrmActivityTimeline';
 import { CrmRecordActivity, type CrmRecordActivityHandle } from '@/components/business/crm/CrmRecordActivity';
+import { CrmRecordPage } from '../components/CrmRecordPage';
 import { RecordBody } from '../components/RecordBody';
 import { UserAvatar } from '@/components/core/ui/UserAvatar';
 import { crmActivitiesService } from '@/services/crmActivitiesService';
@@ -672,7 +673,6 @@ export const ContactDetailPage: React.FC = () => {
         <GlobalAdminHeader icon={User}
           title="Contact Not Found"
           description="The requested contact could not be found"
-          badge="CRM"
         />
         <div className="p-6">
           <Button variant="ghost" onClick={() => navigate('/crm')}>
@@ -725,10 +725,26 @@ export const ContactDetailPage: React.FC = () => {
   };
 
   return (
-    <HubRecordPage
+    <CrmRecordPage
       icon={User}
       title={contact.name || (isNew ? 'New Contact' : 'Untitled Contact')}
       subtitle={[contact.position, primaryCompany?.name].filter(Boolean).join(', ') || undefined}
+      isNew={isNew}
+      badges={<>
+        {contact.lead_status && <Badge variant="neutral" className="capitalize">{contact.lead_status}</Badge>}
+        {!hasCompany && contact.is_client && <Badge variant="neutral">Customer</Badge>}
+        {!hasCompany && contact.is_supplier && <Badge variant="neutral">Supplier</Badge>}
+      </>}
+      facts={[
+        { icon: MapPin, text: [contact.city, contact.country].filter(Boolean).join(', ') },
+        { icon: Mail, text: contact.email, href: contact.email && contact.id ? inboxComposeEmailUrl({ to: contact.email, contactId: contact.id }) : undefined },
+        { icon: Phone, text: contact.phone, href: contact.phone ? `tel:${contact.phone}` : undefined },
+      ]}
+      figures={[
+        { label: 'Companies', value: (contact.companies ?? []).length, onClick: hasCompany ? () => setMainTab('company') : undefined },
+        ...(contact.lead_score != null ? [{ label: 'Lead Score', value: contact.lead_score, onClick: () => { setMainTab('details'); setDetailsTab('lead'); } }] : []),
+        { label: 'In CRM Since', value: formatDate(contact.created_at) },
+      ]}
       breadcrumbs={[{ label: 'CRM', to: '/crm' }, { label: 'Contacts', to: '/crm?tab=contacts' }, { label: isNew ? 'New Contact' : contact.name || 'Contact' }]}
       actions={isNew ? (
         <>
@@ -781,7 +797,6 @@ export const ContactDetailPage: React.FC = () => {
           {researchStatus && <p className="w-full text-sm text-muted-foreground">{researchStatus}</p>}
         </>
       )}
-      left={null}
       overlays={
         <>
       {!isNew && (
@@ -832,13 +847,6 @@ export const ContactDetailPage: React.FC = () => {
                 activeId={mainTab === 'details' ? `details:${detailsTab}` : mainTab} />
               <RecordBody aside={isNew ? undefined : (
                 <>
-          {(contact.lead_status || (!hasCompany && (contact.is_client || contact.is_supplier))) && (
-            <div className="flex flex-wrap gap-3">
-              {contact.lead_status && <Badge variant="neutral" className="capitalize">{contact.lead_status}</Badge>}
-              {!hasCompany && contact.is_client && <Badge variant="neutral">Customer</Badge>}
-              {!hasCompany && contact.is_supplier && <Badge variant="neutral">Supplier</Badge>}
-            </div>
-          )}
             {/* When attached to a business, financials live there — surface the company. */}
             {hasCompany && primaryCompany?.id && (
               <button type="button" onClick={() => navigate(`/crm/companies/${primaryCompany.id}`)}
@@ -1364,7 +1372,7 @@ export const ContactDetailPage: React.FC = () => {
               </TabsContent>
               </RecordBody>
             </Tabs>
-    </HubRecordPage>
+    </CrmRecordPage>
   );
 };
 
