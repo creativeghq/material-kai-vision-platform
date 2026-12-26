@@ -166,10 +166,4 @@ describe('HubFieldRow', () => {
     expect(readFileSync(join(SRC, 'components/core/hub/index.ts'), 'utf8')).toMatch(/HubFieldRow/);
   });
 
-  it('has a specimen on /design-system', () => {
-    expect(
-      readFileSync(join(SRC, 'pages/DesignSystemPage.tsx'), 'utf8'),
-      'A primitive nobody can look at is one people re-derive by hand instead.',
-    ).toMatch(/<HubFieldRow/);
-  });
 });

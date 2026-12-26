@@ -74,7 +74,6 @@ export const ClientProjectHome: React.FC<{
     <div className="min-h-screen bg-background">
       <PageHeader
         icon={FolderKanban}
-        recordTitle
         title={project.name}
         subtitle={project.description || undefined}
         actions={

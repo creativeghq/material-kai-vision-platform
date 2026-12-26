@@ -22,7 +22,7 @@
          added to the home screen. theme-color matches the near-black shell so
          the status bar blends in; black-translucent lets content sit under the
          notch (paired with the safe-area-inset padding in the app shell). -->
-    <meta name="theme-color" content="#0a090e" />
+    <meta name="theme-color" content="#151515" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -58,9 +58,8 @@
          heading rendered in the Georgia fallback and then jumped when Aleo swapped in.
          Both weights are genuinely on the dashboard (hero h1 + stat values are 600/700;
          card titles are 400) — keep both preloaded, and re-measure before dropping either. -->
-    <link rel="preload" href="/fonts/Averta-Regular.woff2" as="font" type="font/woff2" crossorigin="anonymous">
-    <link rel="preload" href="/fonts/Aleo-Regular.woff2" as="font" type="font/woff2" crossorigin="anonymous">
-    <link rel="preload" href="/fonts/Aleo-Bold.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+    <link rel="preload" href="/fonts/geologica-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+    <link rel="preload" href="/fonts/geologica-greek.woff2" as="font" type="font/woff2" crossorigin="anonymous">
 
     <!-- SEO:START — default head. For /knowledge-base/:slug, the api/kb-prerender
          serverless function replaces everything between these markers at request
@@ -91,9 +90,8 @@
          found`, and the watchdog below cannot draw its panel either, because it needs the
          same node. That is a blank screen that reports nothing. Keep it here. -->
     <div id="root"></div>
-    <!-- Apply the saved theme + accent before first paint to avoid a flash of the
-         wrong colors. Mirrors src/contexts/ThemeContext.tsx (keys: mk-theme default
-         dark, mk-accent default green). -->
+    <!-- Apply the saved theme before first paint to avoid a flash of the
+         wrong colors. Mirrors src/contexts/ThemeContext.tsx (key: mk-theme, default dark). -->
     <script>
       (function () {
         var root = document.documentElement;
@@ -104,13 +102,6 @@
           root.classList.toggle('light', t === 'light');
         } catch (e) {
           root.classList.add('dark');
-        }
-        try {
-          var a = localStorage.getItem('mk-accent');
-          if (a !== 'green' && a !== 'blue') a = 'green';
-          root.setAttribute('data-accent', a);
-        } catch (e) {
-          root.setAttribute('data-accent', 'green');
         }
       })();
     </script>

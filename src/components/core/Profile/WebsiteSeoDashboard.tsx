@@ -126,11 +126,9 @@ export const WebsiteSeoDashboard: React.FC<{ website: UserWebsite }> = ({ websit
 
   return (
     <div className="min-h-screen">
-      {/* `recordTitle` — a domain is a stored string, and Aleo has no Greek. */}
       <PageHeader
         icon={Globe}
         title={domainLabel}
-        recordTitle
         subtitle={`${website.page_count} pages indexed · Last crawl: ${timeAgo(website.last_crawled_at)}`}
         breadcrumbs={[
           { label: 'My Profile', to: '/profile' },

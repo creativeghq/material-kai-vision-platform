@@ -182,8 +182,6 @@ const PrivacyPolicyPage = lazy(() => import('./pages/legal/PrivacyPolicyPage'));
 const TermsOfServicePage = lazy(() => import('./pages/legal/TermsOfServicePage'));
 const HomePage = lazy(() => import('./pages/HomePage'));
 const ChangelogPage = lazy(() => import('./pages/ChangelogPage'));
-// Live specimen sheet for the design system — see src/components/core/hub/.
-const DesignSystemPage = lazy(() => import('./pages/DesignSystemPage'));
 
 // Module system — registers module routes declared in src/modules/*/index.ts
 import { buildModuleRoutes } from './modules/_core';
@@ -251,7 +249,7 @@ const App = () => (
                     real data (every row on it is a literal in the file), and a design reference
                     you have to hold a workspace seat to look at is the kind of reference that
                     stops being consulted and then stops being true. */}
-                <Route path="/design-system" element={<PageErrorBoundary name="Design System"><DesignSystemPage /></PageErrorBoundary>} />
+
                 {/* Public legal pages — no auth required */}
                 <Route path="/privacy" element={<PageErrorBoundary name="Privacy Policy"><PrivacyPolicyPage /></PageErrorBoundary>} />
                 <Route path="/terms" element={<PageErrorBoundary name="Terms of Service"><TermsOfServicePage /></PageErrorBoundary>} />
@@ -841,7 +839,6 @@ const App = () => (
                   }
                 />
 
-
                 {/* Material Search moved under Discover → Products ("Smart search" mode). The
                     standalone /search + legacy /search-hub now redirect there; the universal
                     Mac-style Spotlight (⌘K) is the always-available quick-search entry point. */}
@@ -1112,7 +1109,6 @@ const App = () => (
                   }
                 />
 
-
                 {/* Public profile — no auth required */}
                 <Route
                   path="/u/:userId"
@@ -1189,7 +1185,6 @@ const App = () => (
                     </AuthGuard>
                   }
                 />
-
 
                 {/* Admin: Generic per-module Settings page (renders SecretsManagerCard for the slug).
                     Every module that declares secrets in platform_secrets gets this page automatically.

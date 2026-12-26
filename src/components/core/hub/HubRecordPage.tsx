@@ -22,7 +22,7 @@ export const HubRecordPage: React.FC<HubRecordPageProps> = ({
   icon, title, subtitle, breadcrumbs, actions, left, right, children, overlays,
 }) => (
   <div className="min-h-screen bg-background">
-    <PageHeader icon={icon} recordTitle title={title} subtitle={subtitle} breadcrumbs={breadcrumbs} actions={actions} />
+    <PageHeader icon={icon} title={title} subtitle={subtitle} breadcrumbs={breadcrumbs} actions={actions} />
     <HubRecordLayout className="sm:p-6" left={left} right={right}>{children}</HubRecordLayout>
     {overlays}
   </div>

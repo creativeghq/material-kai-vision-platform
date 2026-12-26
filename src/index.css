@@ -1,6 +1,4 @@
-/* Brand fonts are SELF-HOSTED (see index.html preloads + @font-face below):
-   Averta = body/UI text, Aleo = headings/display. Both are ready before first
-   paint so text/headings don't reflow on font-swap. */
+/* Geologica is the UI face; Averta draws what it lacks. Both self-hosted. */
 /* GrapesJS editor styles — loaded globally so they are available when the lazy chunk mounts */
 @import 'grapesjs/dist/css/grapes.min.css';
 
@@ -22,19 +20,11 @@
 @font-face { font-family: 'Averta'; font-style: normal;  font-weight: 900; font-display: swap; src: url('/fonts/Averta-Black.woff2') format('woff2'); }
 @font-face { font-family: 'Averta'; font-style: italic;  font-weight: 900; font-display: swap; src: url('/fonts/Averta-BlackItalic.woff2') format('woff2'); }
 
-/* ===== Aleo — headings / display serif (self-hosted, LATIN ONLY) =====
-   No Greek, and only a partial latin-ext. --font-display falls through to Averta
-   for anything Aleo cannot draw; see the note on --font-display above.
+@font-face { font-family: 'Geologica'; font-weight: 300 700; font-display: swap; src: url('/fonts/geologica-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Geologica'; font-weight: 300 700; font-display: swap; src: url('/fonts/geologica-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Geologica'; font-weight: 300 700; font-display: swap; src: url('/fonts/geologica-greek.woff2') format('woff2'); unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF; }
+@font-face { font-family: 'Geologica'; font-weight: 300 700; font-display: swap; src: url('/fonts/geologica-cyrillic.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
 
-   UPRIGHT ONLY. Aleo is reachable from exactly two places — `h1`/`h2` and the
-   `font-display` utility — and nothing in the app renders either in italic, so
-   the three italic faces were 60KB of files no browser could ever request.
-   Weight 300 stays: three pages set `font-light` on an h1/h2. If a display
-   heading ever does need italic, the browser synthesises an oblique from the
-   upright face; add the real face back only if that is visibly wrong. */
-@font-face { font-family: 'Aleo'; font-style: normal;  font-weight: 300; font-display: swap; src: url('/fonts/Aleo-Light.woff2') format('woff2'); }
-@font-face { font-family: 'Aleo'; font-style: normal;  font-weight: 400; font-display: swap; src: url('/fonts/Aleo-Regular.woff2') format('woff2'); }
-@font-face { font-family: 'Aleo'; font-style: normal;  font-weight: 700; font-display: swap; src: url('/fonts/Aleo-Bold.woff2') format('woff2'); }
 
 @tailwind base;
 @tailwind components;
@@ -167,64 +157,57 @@ All colors MUST be HSL.
     --page-padding-x: var(--space-md);     /* Left/Right: 24px */
     --page-padding-y: 0;                   /* Top/Bottom: 0 (full height) */
     --grid-gap: var(--space-sm);           /* Grid gap: 16px — dense product grid */
-    --card-padding: 1.25rem;               /* Card padding: 20px */
+    --card-padding: 1.5rem;
     --section-spacing: var(--space-sm);    /* Section spacing: 16px */
     --hero-margin-x: var(--space-lg);      /* Hero left/right: 32px */
     --hero-margin-bottom: var(--space-md); /* Hero bottom: 24px (REDUCED from 48px) */
     --hero-padding-y: var(--space-lg);     /* Hero top/bottom: 32px (REDUCED from 64px) */
     --hero-padding-x: var(--space-md);     /* Hero left/right: 24px */
 
-    /* ===== BORDER RADIUS =====
-       Crisp product-UI corners. The old scale (8→32px) rounded a data table's
-       container harder than a macOS window; at 32px a card stops reading as a
-       panel and starts reading as a bubble. Controls are 4px, panels 6px,
-       overlays 8–10px. `--radius-full` stays for avatars, dots and status
-       pips — the only things that should ever be a circle. */
-    --radius-xs: 0.125rem; /* 2px  — checkbox, tag */
-    --radius-sm: 0.25rem;  /* 4px  — button, input, select */
-    --radius-md: 0.375rem; /* 6px  — card, panel, table container */
-    --radius-lg: 0.5rem;   /* 8px  — dialog, popover, dropdown */
-    --radius-xl: 0.625rem; /* 10px — modal, large sheet */
-    --radius-2xl: 0.75rem; /* 12px — full-bleed hero panel */
+    --radius-xs: 0.25rem;
+    --radius-sm: 0.5625rem;
+    --radius-md: 0.625rem;
+    --radius-lg: 0.875rem;
+    --radius-xl: 1.125rem;
+    --radius-2xl: 1.25rem;
     --radius-full: 9999px; /* avatars, dots, pips ONLY */
-    --radius-panel: var(--radius-md);
+    --radius-panel: 1.25rem;
 
-    --leading-xs: 1rem;
-    --leading-sm: 1.25rem;
-    --text-control: var(--text-sm);
-    --text-page-title: 1.25rem;
-    --title-weight: 600;
-    --page-header: var(--card);
-    --page-header-rule: hsl(var(--hairline));
-    --panel-header-rule: hsl(var(--hairline));
-    --panel-pad: 1rem;
-    --panel-header-pad: 0.75rem;
-    --cell-pad: 0.625rem;
-    --cell-pad-x: 0.75rem;
-    --text-tag: 0.75rem;
-    --nav-active-weight: 600;
-    --row-head: 2.25rem;
-    --text-section-title: 1rem;
-    --text-panel-title: 0.875rem;
-    --text-table-head: 0.6875rem;
+    --leading-xs: 1.125rem;
+    --leading-sm: 1.375rem;
+    --text-control: 0.875rem;
+    --text-page-title: clamp(1.625rem, 2.6vw, 2.375rem);
+    --title-weight: 500;
+    --page-header: var(--background);
+    --page-header-rule: transparent;
+    --panel-header-rule: transparent;
+    --panel-pad: 1.5rem;
+    --panel-header-pad: 1.25rem;
+    --cell-pad: 0.875rem;
+    --cell-pad-x: 1rem;
+    --text-tag: 0.875rem;
+    --row-head: 2.875rem;
+    --text-section-title: 1.3125rem;
+    --text-panel-title: 1.1875rem;
+    --text-table-head: 0.875rem;
 
-    /* Component colours: each names one part, so a look changes here and not in the component. */
-    --tile: var(--surface-sunken);
-    --section-icon: var(--muted-foreground);
-    --cell-link: var(--primary);
-    --delta-good: var(--success);
-    --text-failed: var(--error);
-    --table-head: var(--surface-sunken);
-    --table-head-foreground: var(--muted-foreground);
-    --nav-foreground: var(--muted-foreground);
-    --nav-active: hsl(var(--primary) / 0.12);
-    --nav-active-foreground: var(--primary);
-    --segment-active: var(--primary);
-    --segment-active-foreground: var(--primary-foreground);
+    /* Component colours: each names one part. */
+    --tile: 60 2% 17%;
+    --section-icon: var(--primary);
+    --cell-link: var(--foreground);
+    --delta-good: var(--foreground);
+    --text-failed: 0 85% 70%;
+    --table-head: 60 3% 18%;
+    --table-head-foreground: var(--foreground);
+    --nav-foreground: var(--foreground);
+    --nav-active: hsl(var(--foreground));
+    --nav-active-foreground: var(--background);
+    --segment-active: var(--foreground);
+    --segment-active-foreground: var(--background);
 
     /* ===== FONT SIZES ===== */
-    --text-xs: 0.75rem;    /* 12px */
-    --text-sm: 0.875rem;   /* 14px */
+    --text-xs: 0.8125rem;
+    --text-sm: 0.9375rem;
     --text-base: 1rem;     /* 16px */
     --text-lg: 1.125rem;   /* 18px */
     --text-xl: 1.25rem;    /* 20px */
@@ -236,16 +219,8 @@ All colors MUST be HSL.
     --text-7xl: 4.5rem;    /* 72px */
 
     /* ===== FONT FAMILY ===== */
-    --font-sans: 'Averta', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-    /* Averta sits between Aleo and Georgia ON PURPOSE. Aleo is a latin-only face:
-       its cmap has ZERO Greek letters (only U+03C0 pi) and just 24 of the 128
-       latin-ext codepoints. Without Averta here, every Greek company/contact name
-       in a heading silently fell through to Georgia -- a system serif that is not
-       even installed on Linux, so the same record rendered differently per OS.
-       CSS font matching is PER CHARACTER, so latin headings still get Aleo and only
-       the codepoints Aleo lacks reach Averta (which covers all 70 modern Greek
-       codepoints and all 128 latin-ext). Do not reorder these two. */
-    --font-display: 'Aleo', 'Averta', Georgia, 'Times New Roman', serif;
+    --font-sans: 'Geologica', 'Averta', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    --font-display: var(--font-sans);
 
     /* ===== FONT WEIGHTS (Open Sans - Complete Range) ===== */
     --font-light: 300;     /* Light */
@@ -270,18 +245,17 @@ All colors MUST be HSL.
     --popover: 60 1% 15%;       /* #272726 — elevated */
     --popover-foreground: 45 12% 93%;
 
-    /* Primary — the light theme's olive, lifted for dark: 7.6:1 on the page, so fills take DARK text */
-    --primary: 56 30% 55%;      /* #afaa6a */
+    --primary: 15 63% 60%;  /* #d97757 */
     --primary-foreground: 0 0% 8%;
     /* Second brand colour — claude.ai's orange; the Secondary button and highlights. */
-    --highlight: 15 63% 60%;    /* #d97757 — 5.3:1 on --card */
+    --highlight: var(--primary);
 
     /* Brand gradient (plum) — reserved for IDENTITY surfaces only (PageHeader,
        logo, hero). No longer painted on every bg-primary fill; buttons, active
        tabs and nav now use the flat --primary accent. */
-    --brand-blue: 56 28% 25%;
-    --brand-red: 56 30% 55%;
-    --brand-gradient: linear-gradient(135deg, #4a4726 0%, #65623c 46%, #8f8c5a 100%);
+    --brand-blue: 15 45% 26%;
+    --brand-red: 15 63% 60%;
+    --brand-gradient: linear-gradient(135deg, #4a2418 0%, #a3553b 46%, #d97757 100%);
 
     /* Secondary — elevation ladder step 3 (recessed) */
     --secondary: 60 1% 18%;    /* #2e2e2d */
@@ -307,7 +281,7 @@ All colors MUST be HSL.
     /* Borders - Subtle white borders */
     --border: 60 2% 21%;
     --input: 60 2% 21%;
-    --ring: 56 30% 55%;  /* Focus ring — olive accent */
+    --ring: 15 63% 60%;
 
     /* Row / list / card hover. Dark had no --surface-hover at all (only light
        defined one), so every "hover tint" in the app was a hand-picked
@@ -324,7 +298,7 @@ All colors MUST be HSL.
     /* Sidebar/TopNav - Dark theme */
     --sidebar-background: 0 0% 7%;  /* #111111 rail — a step below the page */
     --sidebar-foreground: 48 4% 62%;
-    --sidebar-accent: 56 30% 55%;  /* olive active */
+    --sidebar-accent: 15 63% 60%;
     --sidebar-accent-foreground: 0 0% 8%;
     --sidebar-border: 0 0% 16%;
 
@@ -431,6 +405,9 @@ All colors MUST be HSL.
     --glass-shadow: none;
 
     --shadow-premium: var(--shadow-md);
+
+    --mark-neutral: var(--muted-foreground);
+    --mark-attention: var(--highlight);
   }
 
 .dark {
@@ -442,60 +419,36 @@ All colors MUST be HSL.
      Activated by `html.light` (set by ThemeProvider).
      Overrides only the COLOR tokens — spacing, radii,
      typography and font weights are shared with dark.
-     Base surface: #eff1ea (hsl 78 20% 93%).
-
-     The neutral ramp is GREEN-TINTED, not warm oat. The accent is named
-     `green` and its light half is olive, so a warm-cream ground made the
-     whole theme read as "cream" and left the green nowhere but the buttons.
-     It is a pure HUE rotation of the old warm ramp (42–48 → 78–80) at the
-     same lightness steps, so every elevation gap and contrast ratio is
-     unchanged — see the ladder note on --card below. Saturation drops a few
-     points at each step because green reads more strongly than oat at equal S.
      ======================================== */
   html.light {
-    /* Layered green-tinted off-whites — the page is the deeper tone so cards
-       read as elevated WITHOUT being stark white. base #eff1ea → cards #f8f9f5. */
-    --background: 78 20% 93%;        /* #eff1ea — soft green-grey main area */
-    --foreground: 78 12% 21%;        /* #383c2f — green near-black ink, 9.9:1 on page */
+    --background: 36 33% 97%;
+    --foreground: 29 37% 12%;
 
-    --page-background: 78 20% 93%;
+    --page-background: 36 33% 97%;
 
-    /* Surface hover — deeper green tint on cards, table rows and list items. */
-    --surface-hover: 78 20% 90%;
+    --surface-hover: 37 35% 94%;
 
-    /* Cards — pale green-ivory, one step lighter than the page so panels lift.
-       The page/card luminance gap is 1.077 (the warm ramp's was 1.090) — do NOT
-       lighten the page to close it. That was tried in 7ba7149e (page → 97% L),
-       the gap collapsed to 1.02, and gradient card borders had to be bolted on
-       to fake the separation back. The page stays at 93% L. */
-    --card: 80 26% 97%;              /* #f8f9f5 */
-    --card-foreground: 78 12% 21%;
+    --card: 0 0% 100%;
+    --card-foreground: 29 37% 12%;
 
-    --popover: 80 26% 98%;
-    --popover-foreground: 78 12% 21%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 29 37% 12%;
 
-    /* Primary — muted khaki-olive (quiet-luxury); darkened to 37% L so white text
-       clears WCAG AA (≥4.5:1) in fills and the assistant chat bubble. */
-    --primary: 56 24% 37%;           /* #6b6842 — white text 5.70:1 (AA) */
+    --primary: 15 63% 44%;  /* #b74d2a */
     --primary-foreground: 0 0% 100%;
-    --highlight: 56 24% 37%;         /* light keeps one accent */
+    --highlight: 15 63% 44%;
 
-    /* Secondary — deeper green, below cards (active-nav pill tone) */
-    --secondary: 78 22% 89%;         /* #e5e9dd */
-    --secondary-foreground: 78 14% 24%;  /* 7.9:1 on --secondary */
+    /* Secondary */
+    --secondary: 37 35% 91%;
+    --secondary-foreground: 29 37% 12%;
 
     /* Muted */
-    --muted: 78 20% 90%;
-    /* Olive-grey secondary text. Measured against the DARKEST ground it lands on
-       — --surface-hover (90% L), not the page — because muted text sits on hovered
-       rows: 4.78:1 there, 5.06:1 on the page, 5.45:1 on a card. The previous
-       #767056 was 4.33:1 on the page and its comment claimed 4.7 (that figure was
-       the ratio on the CARD, i.e. measured against the wrong ground). */
-    --muted-foreground: 78 14% 36%;  /* #61694f */
+    --muted: 37 35% 93%;
+    --muted-foreground: 31 16% 36%;
 
-    /* Accent — deeper green hover */
-    --accent: 78 22% 87%;
-    --accent-foreground: 78 18% 28%;  /* 6.2:1 on --accent */
+    /* Accent */
+    --accent: 37 35% 91%;
+    --accent-foreground: 29 37% 12%;
 
     /* Amber */
     --amber: 32 90% 42%;
@@ -503,26 +456,26 @@ All colors MUST be HSL.
     --amber-foreground: 32 90% 28%;
 
     /* Destructive — warm terracotta on cream */
-    --destructive: 12 51% 50%;
+    --destructive: 350 70% 40%;  /* #ad1f36 — crimson, apart from the orange */
     --destructive-foreground: 0 0% 100%;
 
-    /* Olive brand gradient for identity surfaces (light) */
-    --brand-gradient: linear-gradient(135deg, #4a4726 0%, #65623c 46%, #8f8c5a 100%);
+    /* Identity surfaces only */
+    --brand-gradient: linear-gradient(135deg, #5c2414 0%, #8f3a20 46%, #b74d2a 100%);
 
-    /* Borders / inputs — olive-grey lines */
-    --border: 80 16% 82%;
-    --input: 80 16% 83%;
-    --ring: 56 24% 37%;
+    /* Borders / inputs */
+    --border: 37 27% 83%;
+    --input: 37 27% 80%;
+    --ring: 15 63% 44%;
 
-    /* Sidebar / TopNav — pale green bar, olive active */
-    --sidebar-background: 80 26% 97%;
-    --sidebar-foreground: 78 12% 40%;
-    --sidebar-accent: 56 24% 37%;
+    /* Sidebar / TopNav */
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 31 16% 36%;
+    --sidebar-accent: 15 63% 44%;
     --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 80 16% 82%;
+    --sidebar-border: 37 27% 83%;
 
     /* Hero */
-    --hero-background: 80 26% 97%;
+    --hero-background: 0 0% 100%;
 
     /* Stat bubble colors — coloured fills with white text still read fine */
     --bubble-sage: 95 25% 45%;
@@ -533,8 +486,8 @@ All colors MUST be HSL.
     --bubble-text-muted: 0 0% 92%;
 
     /* Card gradients */
-    --card-gradient-start: 80 26% 98%;
-    --card-gradient-end: 80 22% 94%;
+    --card-gradient-start: 0 0% 100%;
+    --card-gradient-end: 50 30% 95%;
 
     /* Subtle gradients — black-based low-alpha so they show on light */
     --gradient-sage: linear-gradient(180deg, rgba(120, 140, 100, 0.07) 0%, rgba(120, 140, 100, 0.01) 100%);
@@ -599,136 +552,18 @@ All colors MUST be HSL.
     --badge-draft-border: 0 0% 82%;
 
     /* ===== SURFACE SYSTEM (Light) ===== */
-    --hairline: 80 16% 82%;
-    --surface-sunken: 78 20% 91%;
+    --hairline: 37 27% 83%;
+    --surface-sunken: 37 35% 95%;
     --glass-background: hsl(var(--card));
     --glass-blur: 0px;
     --glass-border: hsl(var(--hairline));
     --glass-shadow: none;
 
     --shadow-premium: var(--shadow-md);
-  }
 
-  /* ========================================
-     ACCENT: BLUE  (opt-in via html[data-accent="blue"])
-     Retints ONLY the accent tokens — primary, focus ring, active nav pill and
-     the identity brand-gradient — from the default green/olive to the B2B blue.
-     Everything else (surfaces, borders, radii, typography) is inherited from the
-     base theme, so this is a pure hue swap in both modes. `green` is the default
-     and needs no block. Selector carries .light/.dark so it beats the base
-     token blocks on specificity and never leaks across modes.
-     ======================================== */
-
-  /* Blue — LIGHT theme. Cool corporate palette from the B2B screenshot: a light
-     slate-grey page, pure-white cards that lift, slate ink, and a navy→blue
-     identity gradient. Retints the neutral SURFACES too (not just the accent) so
-     the warm-cream base doesn't fight the blue. */
-  html.light[data-accent='blue'] {
-    --background: 210 40% 98%;        /* #f6f9fd — near-white cool page */
-    --page-background: 210 40% 98%;
-    --surface-hover: 214 32% 93%;     /* cool row/card hover */
-    --foreground: 217 30% 20%;        /* #232f43 — slate ink */
-
-    --card: 0 0% 100%;                /* white cards lift on the cool page */
-    --card-foreground: 217 30% 20%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 217 30% 20%;
-
-    --primary: 218 74% 46%;          /* #1e5ecc — deep AA-safe blue */
-    --primary-foreground: 0 0% 100%;
-    --highlight: 218 74% 46%;
-
-    --secondary: 214 32% 91%;        /* #e2e8f0 — cool sand replacement */
-    --secondary-foreground: 217 28% 27%;
-    --muted: 214 30% 93%;
-    --muted-foreground: 215 19% 40%; /* #525f73 slate — ~5.5:1 on cool page (AA) */
-    --accent: 214 32% 91%;
-    --accent-foreground: 217 28% 27%;
-
-    --border: 214 25% 88%;           /* #dbe1ea cool hairlines */
-    --input: 214 25% 88%;
-    --ring: 218 74% 46%;
-    --hairline: 214 25% 88%;
-    --surface-sunken: 214 32% 96%;
-
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 215 16% 42%;
-    --sidebar-accent: 218 74% 46%;
-    --sidebar-border: 214 25% 88%;
-
-    --hero-background: 0 0% 100%;
-    --card-gradient-start: 0 0% 100%;
-    --card-gradient-end: 214 30% 96%;
-
-    --brand-gradient: linear-gradient(135deg, #0f2547 0%, #1c5091 46%, #2f6fed 100%);
-  }
-
-  /* Blue — DARK theme. Same neutral charcoal ramp as the default dark; only the
-     accent changes, to claude.ai's link blue (dark text on fills, 7.3:1). */
-  html.dark[data-accent='blue'] {
-    --primary: 213 77% 68%;          /* #6da7ec */
-    --primary-foreground: 0 0% 8%;
-    --brand-blue: 214 45% 26%;
-    --brand-red: 213 77% 68%;
-    --brand-gradient: linear-gradient(135deg, #13243a 0%, #24538a 46%, #4a86cc 100%);
-    --ring: 213 77% 68%;
-    --sidebar-accent: 213 77% 68%;
-  }
-
-  /* Orange — LIGHT theme. claude.ai's cream ramp; the brand orange is deepened
-     from #c96442 (3.9:1 with white text) to #b74d2a (5.1:1). */
-  html.light[data-accent='orange'] {
-    --background: 48 33% 97%;         /* #faf9f5 — cream page */
-    --page-background: 48 33% 97%;
-    --surface-hover: 50 22% 92%;
-    --foreground: 60 3% 23%;          /* #3d3d3a — warm ink */
-
-    --card: 0 0% 100%;
-    --card-foreground: 60 3% 23%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 60 3% 23%;
-
-    --primary: 15 63% 44%;            /* #b74d2a */
-    --primary-foreground: 0 0% 100%;
-    --highlight: 15 63% 44%;
-    --destructive: 350 70% 40%;       /* #ad1f36 — crimson, apart from the orange */
-
-    --secondary: 50 22% 91%;
-    --secondary-foreground: 60 3% 23%;
-    --muted: 50 22% 93%;
-    --muted-foreground: 53 3% 40%;    /* #6b6a64 — 5.2:1 on the page */
-    --accent: 50 22% 91%;
-    --accent-foreground: 60 3% 23%;
-
-    --border: 50 18% 87%;             /* #e5e3da */
-    --input: 50 18% 87%;
-    --ring: 15 63% 44%;
-    --hairline: 50 18% 87%;
-    --surface-sunken: 50 30% 95%;
-
-    --sidebar-background: 50 26% 95%; /* #f5f4ed */
-    --sidebar-foreground: 53 3% 40%;
-    --sidebar-accent: 15 63% 44%;
-    --sidebar-border: 50 18% 87%;
-
-    --hero-background: 0 0% 100%;
-    --card-gradient-start: 0 0% 100%;
-    --card-gradient-end: 50 30% 95%;
-
-    --brand-gradient: linear-gradient(135deg, #5c2414 0%, #8f3a20 46%, #b74d2a 100%);
-  }
-
-  /* Orange — DARK theme. claude.ai's orange as primary (dark ink on fills, 5.9:1);
-     the olive takes over as the second colour. */
-  html.dark[data-accent='orange'] {
-    --primary: 15 63% 60%;            /* #d97757 */
-    --primary-foreground: 0 0% 8%;
-    --highlight: 56 30% 55%;          /* #afaa6a */
-    --brand-blue: 15 45% 26%;
-    --brand-red: 15 63% 60%;
-    --brand-gradient: linear-gradient(135deg, #4a2418 0%, #a3553b 46%, #d97757 100%);
-    --ring: 15 63% 60%;
-    --sidebar-accent: 15 63% 60%;
+    --tile: 37 33% 90%;
+    --table-head: 36 33% 82%;
+    --text-failed: var(--error);
   }
 }
 
@@ -755,16 +590,10 @@ All colors MUST be HSL.
     font-weight: var(--font-normal);
   }
 
-  /* IDENTITY headings (h1/h2) keep the brand slab serif — page titles, hero
-     copy, marketing pages. UI-CHROME headings (h3–h6: card titles, section
-     labels, panel headers) are sans, because that is what an application
-     surface reads as. Mixing a serif into a dense data UI is the single
-     loudest "this is not a product UI" signal; the brand still lands on
-     every page title. Opt a chrome heading back in with `font-display`. */
   h1, h2 {
-    font-family: var(--font-display);   /* Aleo — slab-serif display face */
-    font-weight: var(--font-semibold);  /* 600 → resolves to Aleo Bold (700) */
-    letter-spacing: -0.012em;
+    font-family: var(--font-display);
+    font-weight: var(--font-semibold);
+    letter-spacing: -0.03em;
   }
 
   h3, h4, h5, h6 {
@@ -1797,11 +1626,6 @@ html.light *::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foregr
    border-primary, focus ring, icons) read blue — no more pink.
    Un-layered so it beats Tailwind's utilities layer.
    ============================================================ */
-/* Primary fills are now the FLAT accent (magenta on dark, olive on light) so the
-   active/primary control reads instantly. The brand gradient is reserved for
-   IDENTITY surfaces (PageHeader, logo, hero), which apply var(--brand-gradient)
-   explicitly — see PageHeader.tsx. */
-
 /* ============================================================
    APP CANVAS — a flat, even ground.
    ------------------------------------------------------------
@@ -1945,4 +1769,77 @@ html.light *::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foregr
   body.print-kitchen-drawings .kitchen-drawings-print { display: block; }
   body.print-kitchen-drawings .kitchen-drawings-print > div { display: block; }
   body.print-kitchen-drawings .kitchen-sheet { page: kitchen-sheet; break-after: page; max-width: none; }
+}
+
+/* ===== Shared component treatment ===== */
+/* With no rule between them, a panel's header and body share one padding. */
+.panel > .panel-header { padding-bottom: 0; }
+.panel > .panel-header:has(+ .p-0) { padding-bottom: var(--panel-header-pad); }
+@media (max-width: 639px) {
+  :root { --panel-pad: 1.125rem; --card-padding: 1.125rem; --cell-pad: 0.75rem; --cell-pad-x: 0.75rem; }
+}
+
+/* A status is a coloured mark plus words: orange needs you, red failed, everything else is quiet. */
+.tag[data-tone] {
+  --mark: var(--mark-neutral);
+  gap: 0.4375rem;
+  padding-inline: 0;
+  border-color: transparent;
+  background: transparent;
+  color: hsl(var(--foreground));
+  font-weight: var(--font-medium);
+}
+.tag[data-tone]:not(:has(> svg))::before {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: hsl(var(--mark));
+}
+.tag[data-tone]:has(> svg) > svg { color: hsl(var(--mark)); }
+.tag[data-tone='quiet'] { color: hsl(var(--muted-foreground)); }
+.tag[data-tone='attention'] { --mark: var(--mark-attention); }
+.tag[data-tone='failed'] { --mark: var(--text-failed); color: hsl(var(--text-failed)); }
+.tag[data-tone='plain'] {
+  padding-inline: 0.4375rem;
+  background: hsl(var(--tile));
+}
+.tag[data-tone='plain']:not(:has(> svg))::before { content: none; }
+
+/* Every table, the hand-written ones included, gets one readable header band. */
+main table:not(.document-surface *) > thead,
+main table:not(.document-surface *) > thead th {
+  background-color: hsl(var(--table-head));
+  color: hsl(var(--table-head-foreground));
+}
+
+main table:not(.document-surface *) > thead th > button { color: inherit; }
+
+/* Square children would poke through a rounder panel. */
+.panel > :first-child {
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+.panel > :last-child {
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
+}
+.panel > .p-0:not(:first-child) > :last-child {
+  border-bottom-left-radius: calc(var(--radius-panel) - 1px);
+  border-bottom-right-radius: calc(var(--radius-panel) - 1px);
+}
+
+/* Rails and tabs share one light weight and one size. Active changes colour only, so nothing moves. */
+[role='tablist']:not([data-variant='pill']) > [role='tab'],
+.tabs-underline [role='tab'],
+.sidebar-item,
+.sidebar-item.active {
+  font-size: var(--text-sm);
+  font-weight: var(--font-light);
+}
+[role='tablist']:not([data-variant='pill']) > [role='tab'][data-state='active'],
+.tabs-underline [role='tab'][data-state='active'] {
+  color: hsl(var(--foreground)) !important;
+  font-weight: var(--font-light);
 }

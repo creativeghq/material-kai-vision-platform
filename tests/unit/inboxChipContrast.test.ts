@@ -58,7 +58,7 @@ function contrast(a: RGB, b: RGB): number {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
-// ── the four themes, read from the stylesheet that defines them ─────────────
+// ── the two themes, read from the stylesheet that defines them ─────────────
 function themeBlock(selector: string): string {
   const i = CSS.indexOf(selector);
   expect(i, `src/index.css no longer contains "${selector}"`).toBeGreaterThan(-1);
@@ -71,7 +71,6 @@ function themeBlock(selector: string): string {
   return '';
 }
 
-/** The accent blocks only override what differs, so they are layered onto their base mode. */
 function cardColour(...selectors: string[]): RGB {
   let triplet: string | null = null;
   for (const sel of selectors) {
@@ -84,12 +83,8 @@ function cardColour(...selectors: string[]): RGB {
 
 interface Theme { name: string; dark: boolean; card: RGB }
 const THEMES: Theme[] = [
-  { name: 'dark · green (default)', dark: true, card: cardColour(':root {') },
-  { name: 'light · green', dark: false, card: cardColour('html.light {') },
-  { name: 'dark · blue', dark: true, card: cardColour(':root {', "html.dark[data-accent='blue'] {") },
-  { name: 'light · blue', dark: false, card: cardColour('html.light {', "html.light[data-accent='blue'] {") },
-  { name: 'dark · orange', dark: true, card: cardColour(':root {', "html.dark[data-accent='orange'] {") },
-  { name: 'light · orange', dark: false, card: cardColour('html.light {', "html.light[data-accent='orange'] {") },
+  { name: 'dark (default)', dark: true, card: cardColour(':root {') },
+  { name: 'light', dark: false, card: cardColour('html.light {') },
 ];
 
 // ── the palettes under guard ────────────────────────────────────────────────
@@ -253,8 +248,8 @@ describe('inbox chips are legible in all four themes', () => {
       expect(strings.length, `no class strings found for ${what} — the guard has lost its target`)
         .toBeGreaterThan(0);
     }
-    expect(THEMES).toHaveLength(6);
-    // The two light cards are near-white and the two dark ones near-black; if that inverts,
+    expect(THEMES).toHaveLength(2);
+    // The light card is near-white and the dark one near-black; if that inverts,
     // the block parser has grabbed the wrong rule and every ratio below is measured on sand.
     for (const t of THEMES) {
       const l = luminance(t.card);
@@ -364,8 +359,6 @@ describe('inbox chips are legible in all four themes', () => {
 describe('the agent bubble is readable in every theme', () => {
   const themes: string[][] = [
     [':root {'], ['html.light {'],
-    [':root {', "html.dark[data-accent='blue'] {"], ['html.light {', "html.light[data-accent='blue'] {"],
-    [':root {', "html.dark[data-accent='orange'] {"], ['html.light {', "html.light[data-accent='orange'] {"],
   ];
   const token = (name: string, selectors: string[]): RGB => {
     let triplet = '';

@@ -1,4 +1,4 @@
-/** The redesign (#703): readable in every theme, a menu that does not move, and buttons that carry an icon. */
+/** Readable in both themes, a menu that does not move, and buttons that carry an icon. */
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -9,26 +9,18 @@ const ROOT = process.cwd();
 const SRC = join(ROOT, 'src');
 const BASELINE = join(ROOT, '.github', 'iconless-button-baseline.json');
 const BASE = readFileSync(join(SRC, 'index.css'), 'utf8');
-const LOOK = readFileSync(join(SRC, 'look-2027.css'), 'utf8');
 
 function block(css: string, selector: string): Record<string, string> {
   const at = css.indexOf(`${selector} {`);
   expect(at, `no "${selector}" block`).toBeGreaterThan(-1);
-  const body = css.slice(css.indexOf('{', at), css.indexOf('}', at));
+  const body = css.slice(css.indexOf('{', at), css.indexOf('\n  }', at));
   return Object.fromEntries([...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
 }
 
-function theme(mode: 'dark' | 'light', accent: string): Record<string, string> {
-  const own = (css: string, sel: string) => (css.includes(`${sel} {`) ? block(css, sel) : {});
-  return {
-    ...block(BASE, ':root'),
-    ...(mode === 'light' ? block(BASE, 'html.light') : {}),
-    ...own(BASE, `html.${mode}[data-accent='${accent}']`),
-    ...block(LOOK, "html[data-look='2027']"),
-    ...block(LOOK, `html.${mode}[data-look='2027']`),
-    ...own(LOOK, `html.${mode}[data-look='2027'][data-accent='${accent}']`),
-  };
-}
+const theme = (mode: 'dark' | 'light'): Record<string, string> => ({
+  ...block(BASE, ':root'),
+  ...(mode === 'light' ? block(BASE, 'html.light') : {}),
+});
 
 function resolveTriplet(t: Record<string, string>, name: string): [number, number, number] {
   let v = t[name];
@@ -66,28 +58,25 @@ const PAIRS: [string, string][] = [
   ['--segment-active-foreground', '--segment-active'],
 ];
 
-describe('the new look is readable in every theme', () => {
+describe('both themes are readable', () => {
   for (const mode of ['dark', 'light'] as const) {
-    for (const accent of ['green', 'blue', 'orange']) {
-      it(`${mode} · ${accent}`, () => {
-        const t = theme(mode, accent);
-        const low = PAIRS.flatMap(([fg, bg]) => {
-          const [a, b] = [luminance(resolveTriplet(t, fg)), luminance(resolveTriplet(t, bg))];
-          const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-          return ratio < 4.5 ? [`${fg} on ${bg}: ${ratio.toFixed(2)}:1`] : [];
-        });
-        expect(low).toEqual([]);
+    it(mode, () => {
+      const t = theme(mode);
+      const low = PAIRS.flatMap(([fg, bg]) => {
+        const [a, b] = [luminance(resolveTriplet(t, fg)), luminance(resolveTriplet(t, bg))];
+        const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        return ratio < 4.5 ? [`${fg} on ${bg}: ${ratio.toFixed(2)}:1`] : [];
       });
-    }
+      expect(low).toEqual([]);
+    });
   }
 });
 
 describe('the top menu does not move when the page changes', () => {
   it('the active and idle items carry the same weight', () => {
     const src = blankComments(readFileSync(join(SRC, 'components/core/Sidebar.tsx'), 'utf8'));
-    expect(src).toMatch(/const NAV_IDLE = '[^']*\bfont-medium\b/);
-    expect(src).toMatch(/const NAV_ACTIVE = '[^']*font-\[number:var\(--nav-active-weight\)\]/);
-    expect(theme('dark', 'orange')['--nav-active-weight']).toBe('500');
+    expect(src).toMatch(/const NAV_IDLE = '[^']*\bfont-light\b/);
+    expect(src).toMatch(/const NAV_ACTIVE = '[^']*\bfont-light\b/);
   });
 });
 

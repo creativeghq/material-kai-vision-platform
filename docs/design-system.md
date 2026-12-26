@@ -8,27 +8,14 @@ status: active
 
 # Material KAI Vision Platform: Design System
 
-> **Single source of truth for visual decisions.** Change a token here, it changes everywhere.
->
-> **Live specimen: [`/design-system`](../src/pages/DesignSystemPage.tsx)**, every surface below with the
-> real components and tokens, plus switches for dark/light, the three accents and the new design.
-> When this file and that page disagree, the page is right and this file is stale.
+> **Single source of truth for visual decisions.** The values live in `src/index.css`; a component reads a
+> token (`--table-head`, `--nav-active`, `--radius-panel`) and never a hardcoded value.
 
 ---
 
-## 0. Where the redesign stands (#703)
+## 0. What is fixed
 
-This document describes the **2027 look**. Its values live in
-[src/look-2027.css](../src/look-2027.css) under `html[data-look='2027']` and are off by default. The
-operator turns them on in Profile → Appearance → New Design Preview, for that browser only. Until it is
-approved, everyone else sees the values in `src/index.css`.
-
-On approval the values move into `index.css`, and the preview switch, the `data-look` attribute and
-`look-2027.css` are deleted in the same change.
-
-**The rule that makes this work:** a component never knows which look is on. It reads a token
-(`--table-head`, `--nav-active`, `--radius-panel`), and the look sets the token. Do not write
-`data-look` in a component, and do not hardcode a value from this page.
+The look applies to the whole app, in **light and dark**. Pages are being rebuilt on it one by one (#703).
 
 ### What a redesign may not touch
 
@@ -65,15 +52,14 @@ On approval the values move into `index.css`, and the preview switch, the `data-
 
 ## 1. Colour
 
-Two **modes** (`html.dark` / `html.light`) × three **accents** (`html[data-accent='green'|'blue'|'orange']`),
-owned by `ThemeContext` and saved per user. Six combinations, and every surface must work in all six.
-**Orange on dark is the reference**: design there first, then check the others.
+Two themes, `html.dark` (the default) and `html.light`, owned by `ThemeContext` and saved per user. Every
+surface must work in both. There is one accent, orange, and no choice of accent.
 
 **One accent, and it means something.** Orange marks what to press, where you are, and what needs you.
 Everything else is neutral. A second bright colour on a screen is a mistake, with one exception: red for
 an error, a failure or a delete.
 
-### Core tokens (orange accent)
+### Core tokens
 
 | Token | Dark | Light | Meaning |
 |---|---|---|---|
@@ -90,7 +76,7 @@ an error, a failure or a delete.
 
 ### Part tokens
 
-Each names one part of one component, so a look can change it without touching the component:
+Each names one part of one component:
 `--nav-active`, `--nav-active-foreground`, `--segment-active`, `--segment-active-foreground`,
 `--table-head-foreground`, `--section-icon`, `--cell-link`, `--delta-good`, `--text-failed`,
 `--mark-neutral`, `--mark-attention`.
@@ -98,14 +84,14 @@ Each names one part of one component, so a look can change it without touching t
 ### Rules
 
 - ✅ `bg-card`, `bg-tile`, `text-muted-foreground`, `border-hairline`, `bg-surface-sunken`
-- ❌ `bg-gray-800`, `text-white`, `border-white/10`, `#1f2937`: wrong in most themes by construction.
+- ❌ `bg-gray-800`, `text-white`, `border-white/10`, `#1f2937`: wrong in one theme by construction.
 - ❌ **Off-scale opacity** (`bg-white/8`, `border-white/12`): compiles to nothing. Use a token, or
   `bg-primary/[0.08]`.
 - A raw palette shade is always a light/dark **pair**, and its contrast is measured, not judged by eye.
 - **Never colour alone.** A tag carries a word, a change carries an arrow, a failed field carries text.
   A rising number is not automatically good: see `upIsGood` on `HubStatTile`.
-- Text needs 4.5:1. [tests/unit/look2027.test.ts](../tests/unit/look2027.test.ts) measures the pairs
-  above in all six themes.
+- Text needs 4.5:1. [tests/unit/designTokens.test.ts](../tests/unit/designTokens.test.ts) measures the pairs
+  above in both themes.
 
 ---
 
@@ -146,12 +132,8 @@ A hand-written panel uses `rounded-[var(--radius-panel)]`, or better, `<Card>`.
 **Geologica** for everything, page titles included, with Averta as the fallback. Self-hosted from
 `public/fonts/` with Latin, Greek and Cyrillic files, weights 300–700.
 
-- Until approval the current look keeps Aleo for page titles and Averta for the rest.
-- While Aleo is in use, `--font-display` is `'Aleo', 'Averta', Georgia, …` and **Averta stays second**:
-  Aleo has no Greek.
-- **The display face never renders a string from the database.** Fonts match per character, so a name
-  mixing scripts would change face mid-line. `PageHeader` takes `recordTitle`; an `h1`/`h2` holding a
-  record name takes `font-sans`.
+It draws Greek, so a record name in any script is safe in a title. Check a new face for U+0370–U+03FF before
+adopting it.
 
 ### Casing
 
@@ -206,7 +188,7 @@ for a page's single main action.
 | `link` | Inline text action. |
 
 - **An icon before the label**: `<Button><Plus /> Add product</Button>`. The icon says what the action
-  does, not what the page is about. Guarded by `look2027.test.ts`: the recorded count per file only falls.
+  does, not what the page is about. Guarded by `designTokens.test.ts`: the recorded count per file only falls.
 - **Only as wide as its label.** Never `w-full` in a card or a toolbar. A full-width button belongs in a
   phone sheet or a sign-in form.
 - Two solid buttons on a screen means one of them is wrong.
@@ -238,8 +220,8 @@ Neutral outline when unchecked, accent fill when checked, and a **dash, not a ti
 
 ### Tabs
 
-**Underline, platform-wide**, from `index.css` on `[role="tab"]`: accent line, normal text colour, same
-weight as the others. Never a filled pill, which is what a button looks like. A vertical list gets the
+**Underline, platform-wide**, from `index.css` on `[role="tab"]`: accent line, normal text colour. Tabs and
+side rails share **one light weight and one size** (`--text-sm`, 300), active or not. Never a filled pill, which is what a button looks like. A vertical list gets the
 marker on its leading edge.
 
 ### Table
@@ -294,7 +276,7 @@ profile's own fourteen, under a band reading "My Profile · Manage your account,
 billing". The fix is never a third nav:
 
 - A drill-down into a **record** becomes its own page. A website is `/websites/:id`, with the domain
-  in the `PageHeader` (`recordTitle` — a stored string, and Aleo has no Greek) and breadcrumbs back
+  in the `PageHeader` and breadcrumbs back
   to the list. The rail it carries is then the only one on screen.
 - A **settings section** with a handful of panes uses `HubTabNav`, the horizontal underline strip.
   Schedule (3) and Social Accounts (up to 11) went that way.
@@ -313,11 +295,10 @@ exemption list is shrink-only with a reason per entry.
 
 ## 5b. Icons
 
-An icon is there so a reader can recognise a row before reading it. The whole
-set in use, together: `/design-system` → Example Screen.
+An icon is there so a reader can recognise a row before reading it.
 
 - **Section titles** carry an accent icon (`SectionHeader icon`, or the icon in a `CardTitle`).
-- **Rows in a list or feed** carry a neutral icon in a soft tile: 36px, `HubIconTile`, no border, so it cannot
+- **Rows in a list or feed** carry a neutral icon in a soft tile: 36px, `bg-tile`, no border, so it cannot
   be mistaken for a button. The icon says what KIND of thing the row is.
 - **Orange in a row only when it needs you.**
 - **One thing, one icon, everywhere.** Before picking one, look at how the same thing is drawn in
@@ -344,8 +325,6 @@ that a record page has three columns with three different jobs. Those rules live
 | `HubRecordIdentity` | Avatar + name + role + quick actions, top of the left rail. |
 | `HubPanel` | A rail panel, optionally collapsible. 12px semibold header — a record page carries 8–12 of these. |
 | `HubProperty` / `HubPropertyList` | Stored fields. Stacked by default: a side-by-side pair in a 300px rail truncates every email address. |
-| `HubTimeline` + `Group` + `Item` | The activity feed. Grouped, because 200 undifferentiated events answer "what happened here" with "everything, equally". |
-| `HubIconTile` | The soft square that says what kind of thing a row is. See §5b. |
 | `HubStatTile` / `HubStatGrid` | KPI tile with a meaning-coloured delta; auto-fitting grid (no orphan tile on the last row). |
 | `HubSideNav` | The settings / section rail. Active row = tint + leading accent bar. Below `lg` it is a horizontal strip, not a column — see §5, Section rail. |
 | `HubTabNav` | Underline tabs for routes and saved views. Route tabs are real `<a>`s — middle-click and ⌘-click are how people use a tab strip. |
@@ -466,7 +445,7 @@ gives you three white boxes with two gutters of dead space between them.
 
 ### Record screen
 
-Use `<HubRecordPage>` — it IS this tree (PageHeader with `recordTitle` + breadcrumbs, then
+Use `<HubRecordPage>` — it IS this tree (PageHeader with breadcrumbs, then
 HubRecordLayout), so a record page cannot ship without the header or the gutter.
 
 ```
@@ -563,7 +542,7 @@ always.
 4. One solid button. Every button has an icon and its own width.
 5. Every section title and every list row has an icon (§5b).
 6. Tables: sortable headers, right-aligned numbers, an empty state that offers something (§6b).
-7. All **six** themes at `/design-system`, orange on dark first.
+7. Both themes, dark first.
 8. 320, 390, 768 and 1440 wide (§8b).
 9. `npm run lint:fast && npm run typecheck`, then watch the Deploy run go green.
 
@@ -613,13 +592,11 @@ Used by: `ProductCard`, `SearchResultCard`, `MoodBoardDetailPage`, `ProgressiveI
 | File | Holds |
 |---|---|
 | [src/index.css](../src/index.css) | Tokens, surface classes, tab treatment, canvas |
-| [src/look-2027.css](../src/look-2027.css) | The 2027 values, until they move into `index.css` |
 | [tailwind.config.ts](../tailwind.config.ts) | Radius scale, shadow scale, surface/hairline colours |
 | [src/components/core/ui/](../src/components/core/ui/) | Primitives |
 | [src/components/core/hub/](../src/components/core/hub/) | Patterns |
 | [src/components/shared/PageHeader.tsx](../src/components/shared/PageHeader.tsx) | Page identity band |
 | [src/components/shared/SectionHeader.tsx](../src/components/shared/SectionHeader.tsx) | Section lead-in |
-| [src/pages/DesignSystemPage.tsx](../src/pages/DesignSystemPage.tsx) | The live specimen sheet |
 | [tests/unit/designSystem.test.ts](../tests/unit/designSystem.test.ts) | The guard — what would silently undo this |
-| [tests/unit/look2027.test.ts](../tests/unit/look2027.test.ts) | Contrast in six themes, a menu that does not move, buttons with icons |
+| [tests/unit/designTokens.test.ts](../tests/unit/designTokens.test.ts) | Contrast in both themes, a menu that does not move, buttons with icons |
 | [src/utils/imageUrl.ts](../src/utils/imageUrl.ts) | `getOptimizedImageUrl` + `IMAGE_PRESETS` (§11) |

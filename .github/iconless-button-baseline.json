@@ -511,7 +511,6 @@
   "src/pages/BrandsIndexPage.tsx": 1,
   "src/pages/Careers/PublicJobPage.tsx": 3,
   "src/pages/ChangelogPage.tsx": 2,
-  "src/pages/DesignSystemPage.tsx": 15,
   "src/pages/Guides/GuideDetailPage.tsx": 4,
   "src/pages/Guides/GuideLookEditor.tsx": 3,
   "src/pages/Guides/GuidesPage.tsx": 3,

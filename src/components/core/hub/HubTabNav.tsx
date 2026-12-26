@@ -1,6 +1,5 @@
 import React from 'react';
 import { Link, useMatch, useResolvedPath } from 'react-router-dom';
-import { Plus } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -129,18 +128,3 @@ export const HubTabNav: React.FC<HubTabNavProps> = ({
   </div>
   );
 };
-
-/** "+ Add view" — the standard trailing action on a saved-views strip. */
-export const HubTabAddAction: React.FC<{ label: string; onClick?: () => void }> = ({
-  label,
-  onClick,
-}) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className="inline-flex items-center gap-0.5 rounded-xs px-1 text-xs font-semibold text-primary hover:underline"
-  >
-    <Plus className="h-3 w-3" aria-hidden="true" />
-    {label}
-  </button>
-);

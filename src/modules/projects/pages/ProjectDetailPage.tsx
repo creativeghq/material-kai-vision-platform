@@ -325,7 +325,6 @@ export const ProjectDetailPage: React.FC = () => {
       <PageHeader
         icon={FolderKanban}
         thumbnailUrl={projectCoverSrc(cover, 200)}
-        recordTitle
         title={project.name}
         subtitle={tab === 'overview' ? undefined : project.description || undefined}
         actions={

@@ -11,23 +11,19 @@ export {
   HubRecordLayout,
   HubRecordIdentity,
   HubPanel,
-  HubPanelAddAction,
   HubProperty,
   HubPropertyList,
 } from './HubRecordLayout';
 export { HubRecordPage } from './HubRecordPage';
 export { LinkedRecordsPanel } from './LinkedRecordsPanel';
 
-export { HubTimeline, HubTimelineGroup, HubTimelineItem } from './HubTimeline';
-
-export { HubIconTile } from './HubIconTile';
 export { HubStatTile, HubStatGrid } from './HubStatTile';
 export type { HubStatDelta } from './HubStatTile';
 
 export { HubSideNav, HubRailSectionLabel } from './HubSideNav';
 export type { HubNavItem, HubNavGroup } from './HubSideNav';
 
-export { HubTabNav, HubTabAddAction } from './HubTabNav';
+export { HubTabNav } from './HubTabNav';
 export type { HubTabItem } from './HubTabNav';
 export { HubSubViews } from './HubSubViews';
 export type { HubSubView } from './HubSubViews';

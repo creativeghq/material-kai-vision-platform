@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronDown, Plus } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/core/ui/avatar';
@@ -150,21 +150,6 @@ export const HubPanel: React.FC<HubPanelProps> = ({
     </section>
   );
 };
-
-/** "+ Add deal" — the standard rail-panel action. */
-export const HubPanelAddAction: React.FC<{ label: string; onClick?: () => void }> = ({
-  label,
-  onClick,
-}) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className="inline-flex items-center gap-0.5 rounded-xs text-xs font-semibold text-primary hover:underline"
-  >
-    <Plus className="h-3 w-3" aria-hidden="true" />
-    {label}
-  </button>
-);
 
 interface HubPropertyProps {
   label: string;

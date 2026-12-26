@@ -8,11 +8,11 @@
 export function statusTone(value?: string | null): string {
   const s = String(value ?? '').toLowerCase();
   if (['paid', 'approved', 'issued', 'cleared', 'accepted', 'active', 'fulfilled', 'completed', 'settled', 'confirmed', 'received', 'done', 'sent', 'published', 'live', 'connected', 'enabled', 'success', 'succeeded', 'signed', 'won', 'match', 'passed', 'verified', 'healthy', 'merged', 'reviewed', 'granted', 'shipped', 'delivered', 'categorized', 'ready', 'posted', 'reconciled', 'resolved'].includes(s))
-    return 'text-emerald-700 dark:text-emerald-400';
+    return 'text-foreground';
   if (['overdue', 'rejected', 'bounced', 'disputed', 'failed', 'cancelled', 'canceled', 'void', 'error', 'blocked', 'expired', 'disabled', 'inactive', 'lost', 'mismatch', 'suspended', 'unpaid', 'declined', 'denied', 'revoked', 'retired', 'disconnected', 'missing', 'out_of_stock'].includes(s))
     return 'text-red-700 dark:text-red-400';
   if (['partially_paid', 'partial', 'pending', 'draft', 'paused', 'processing', 'partially_fulfilled', 'new', 'planned', 'on_hold', 'scheduled', 'queued', 'in_progress', 'in_review', 'review', 'warning', 'awaiting', 'tangential', 'snoozed', 'ordered', 'due', 'open', 'stale', 'unverified', 'skipped', 'low'].includes(s))
-    return 'text-amber-800 dark:text-amber-400';
+    return 'text-primary';
   return 'text-muted-foreground';
 }
 

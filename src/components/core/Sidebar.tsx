@@ -23,8 +23,8 @@ import { WorkspaceSwitcher } from '@/components/core/WorkspaceSwitcher';
 import { AppLauncher } from '@/components/core/AppLauncher';
 import { GlobalSearch } from '@/components/core/GlobalSearch';
 
-const NAV_ACTIVE = 'bg-[var(--nav-active)] text-[hsl(var(--nav-active-foreground))] font-[number:var(--nav-active-weight)]';
-const NAV_IDLE = 'text-[hsl(var(--nav-foreground))] font-medium hover:bg-surface-hover hover:text-foreground';
+const NAV_ACTIVE = 'bg-[var(--nav-active)] text-[hsl(var(--nav-active-foreground))] font-light';
+const NAV_IDLE = 'text-[hsl(var(--nav-foreground))] font-light hover:bg-surface-hover hover:text-foreground';
 
 /** Header toggle to hide/show all prices across browse surfaces (demos / material research). */
 const ShowPricesToggle: React.FC = () => {
