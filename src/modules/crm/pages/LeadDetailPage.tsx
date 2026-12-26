@@ -292,8 +292,8 @@ export const LeadDetailPage: React.FC = () => {
       {converted && (
         <div className="rounded-md border border-hairline bg-surface-sunken px-4 py-3 text-sm">
           Converted {formatDate(lead.converted_at)}.{' '}
-          {lead.converted_contact_id && <Link className="text-primary hover:underline" to={`/crm/contacts/${lead.converted_contact_id}`}>Open contact</Link>}
-          {lead.converted_deal_id && <> · <Link className="text-primary hover:underline" to={`/crm/deals/${lead.converted_deal_id}`}>Open deal</Link></>}
+          {lead.converted_contact_id && <Link className="text-primary hover:underline" to={`/crm/contacts/${lead.converted_contact_id}`}>{lead.converted_contact?.name || 'Open contact'}</Link>}
+          {lead.converted_deal_id && <> · <Link className="text-primary hover:underline" to={`/crm/deals/${lead.converted_deal_id}`}>{lead.converted_deal?.title || 'Open deal'}</Link></>}
         </div>
       )}
 

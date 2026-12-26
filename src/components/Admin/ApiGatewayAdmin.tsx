@@ -52,6 +52,7 @@ import {
   apiGatewayService,
   type ApiKey,
 } from '@/services/apiGateway/apiGatewayService';
+import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import { supabase } from '@/integrations/supabase/client';
 import { statusTone } from '@/utils/statusTone';
 
@@ -227,7 +228,7 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
         .from('user_profiles')
         .select('user_id, full_name, email')
         .order('full_name', { ascending: true })
-        .limit(200);
+        .limit(1000);
       if (data) {
         setUsers(data.map((u: { user_id: string; full_name: string | null; email: string | null }) => ({
           id: u.user_id,
@@ -359,18 +360,18 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
                       </div>
                       <div className="space-y-1">
                         <Label htmlFor={`${uid}-new-key-user-id`}>User</Label>
-                        <Select value={newKeyUserId} onValueChange={setNewKeyUserId}>
-                          <SelectTrigger id={`${uid}-new-key-user-id`}>
-                            <SelectValue placeholder="Select user…" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {users.map((u) => (
-                              <SelectItem key={u.id} value={u.id}>
-                                {u.full_name || u.email || 'Unnamed user'}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <SearchableSelect
+                          id={`${uid}-new-key-user-id`}
+                          value={newKeyUserId}
+                          onChange={setNewKeyUserId}
+                          placeholder="Select user…"
+                          searchPlaceholder="Search name or email"
+                          options={users.map((u) => ({
+                            value: u.id,
+                            label: u.full_name || u.email || 'Unnamed user',
+                            hint: u.full_name ? u.email : null,
+                          }))}
+                        />
                       </div>
                     </div>
                     <div className="flex gap-2 justify-end">

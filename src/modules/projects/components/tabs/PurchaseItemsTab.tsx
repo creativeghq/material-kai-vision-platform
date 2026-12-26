@@ -158,6 +158,15 @@ export const PurchaseItemsTab: React.FC<{
     } finally { setGeneratingSheet(false); }
   };
 
+  const picked = rows.filter((r) => selected.has(r.id));
+  const pickedTotals = new Map<string, number>();
+  for (const r of picked) if (r.unit_cost != null) pickedTotals.set(r.currency, (pickedTotals.get(r.currency) ?? 0) + r.quantity * r.unit_cost);
+  const unpriced = picked.filter((r) => r.unit_cost == null).length;
+  const pickedSummary = [
+    [...pickedTotals].map(([c, v]) => money(v, c)).join(' + '),
+    unpriced ? `${unpriced} without a price` : '',
+  ].filter(Boolean).join(' · ');
+
   if (loading) return <div className="flex items-center justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
 
   return (
@@ -181,6 +190,7 @@ export const PurchaseItemsTab: React.FC<{
             {generatingSheet ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <FileDown className="h-3.5 w-3.5 mr-1" />}
             Generate sheet
           </Button>
+          {picked.length > 0 && <span className="text-sm tabular-nums">{picked.length} selected · {pickedSummary}</span>}
           {/* The thing the PDF could never be: a row the platform can count as committed cost,
               receive against, three-way match, and hand to the supplier portal (#378 C2). */}
           {canFinance && <Button size="sm" variant="outline" onClick={raiseOrders} disabled={raising || selected.size === 0}

@@ -167,7 +167,7 @@ export const VariationsCard: React.FC<Props> = ({
                       )}
                       {v.quote_id && (
                         <Link to={quoteUrl(v.quote_id)} className="text-xs text-primary hover:underline">
-                          Open the revised quote
+                          {v.quote?.quote_number ? `Revised quote ${v.quote.quote_number}` : 'Open the revised quote'}
                         </Link>
                       )}
                     </td>

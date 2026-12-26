@@ -39,6 +39,7 @@ export interface ProjectVariation {
   currency: string;
   cost_code_id: string | null;
   quote_id: string | null;
+  quote?: { quote_number: string | null } | null;
   order_id: string | null;
   counterparty_company_id: string | null;
   time_impact_days: number;
@@ -75,7 +76,8 @@ export interface CvrRow {
 const COLUMNS =
   'id, workspace_id, project_id, reference, direction, title, description, origin, status, value, ' +
   'currency, cost_code_id, quote_id, order_id, counterparty_company_id, time_impact_days, ' +
-  'raised_on, submitted_at, decided_at, decision_note, created_at, updated_at';
+  'raised_on, submitted_at, decided_at, decision_note, created_at, updated_at, ' +
+  'quote:quotes!project_variations_quote_id_fkey(quote_number)';
 
 function readable(error: { code?: string; message: string }): Error {
   if (error.code === '42501') return new Error('You do not have permission to change variations on this project.');

@@ -121,12 +121,18 @@ export const WebsiteFamilyRulesPanel: React.FC<{ websiteId: string; onSaved?: ()
         <CardHeader>
           <CardTitle className="text-base">Page Families</CardTitle>
           <CardDescription>
-            A family is a group of pages you want to read together — product types, articles, locations. A page belongs to the FIRST family it matches, top to bottom; a page no family matches is reported as Other, never dropped.
-            Patterns match the URL path: <code>*</code> is one folder level, <code>**</code> any depth, and <code>/tiles/**</code> also matches <code>/tiles</code> itself.
-            Where pages share a folder but are different kinds (series and factory pages side by side), match on the page type the page declares about itself (schema.org, e.g. <code>Product</code>, or <code>CollectionPage+Brand</code> for both), or on the sitemap that lists it. Every rule you fill in must hold; exact pages always match.
+            Group pages you want to read together. A page joins the first family it matches; the rest are reported as Other.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
+          <details className="w-full text-sm text-muted-foreground">
+            <summary className="cursor-pointer font-medium text-foreground">How to write a rule</summary>
+            <ul className="mt-2 list-disc space-y-1 pl-5">
+              <li>In a path, <code>*</code> is one folder level and <code>**</code> any depth. <code>/tiles/**</code> also matches <code>/tiles</code>.</li>
+              <li>If different kinds of page share a folder, match on the page type the page declares (e.g. <code>Product</code>, or <code>CollectionPage+Brand</code> for both) or on the sitemap that lists it.</li>
+              <li>Every rule you fill in must hold. Exact pages always match.</li>
+            </ul>
+          </details>
           <Button size="sm" variant="outline" onClick={suggest} disabled={busy !== null}>
             {busy === 'suggest' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Sparkles className="mr-1 h-4 w-4" />} Suggest from the site
           </Button>

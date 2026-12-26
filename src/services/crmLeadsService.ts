@@ -30,6 +30,8 @@ export interface Lead {
   converted_at: string | null;
   converted_contact_id: string | null;
   converted_deal_id: string | null;
+  converted_contact?: { name: string | null } | null;
+  converted_deal?: { title: string | null } | null;
   capture_flow_id: string | null;
   conversation_summary: string | null;
   conversation_synced_at: string | null;
@@ -84,7 +86,7 @@ export interface LeadQuote {
 const LEAD_QUOTE_SELECT = 'id, quote_number, name, status, grand_total, currency, created_at';
 
 const LEAD_SELECT =
-  'id, workspace_id, name, email, phone, company_name, source, title, request, notes, estimated_value, currency, status, lost_reason, follow_up_on, follow_up_note, owner_user_id, source_ref, created_at, updated_at, converted_at, converted_contact_id, converted_deal_id, capture_flow_id, conversation_summary, conversation_synced_at, auto_tracking, custom_fields';
+  'id, workspace_id, name, email, phone, company_name, source, title, request, notes, estimated_value, currency, status, lost_reason, follow_up_on, follow_up_note, owner_user_id, source_ref, created_at, updated_at, converted_at, converted_contact_id, converted_deal_id, capture_flow_id, conversation_summary, conversation_synced_at, auto_tracking, custom_fields, converted_contact:crm_contacts!crm_leads_converted_contact_id_fkey(name), converted_deal:crm_deals!crm_leads_converted_deal_id_fkey(title)';
 
 const blank = (v: string | null | undefined) => (v && v.trim() ? v.trim() : null);
 

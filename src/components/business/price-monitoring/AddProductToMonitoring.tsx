@@ -16,14 +16,7 @@ import {
 } from '@/components/core/ui/dialog';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/core/ui/select';
-import { Plus, Search, Loader2 } from 'lucide-react';
+import { Check, Plus, Search, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -54,6 +47,7 @@ export const AddProductToMonitoring: React.FC<AddProductToMonitoringProps> = ({
 
   // Search products when query changes
   useEffect(() => {
+    setSelectedProductId('');
     const searchProducts = async () => {
       if (!searchQuery || searchQuery.length < 2) {
         setProducts([]);
@@ -168,42 +162,31 @@ export const AddProductToMonitoring: React.FC<AddProductToMonitoringProps> = ({
             </div>
           </div>
 
-          {/* Product Selection */}
           {products.length > 0 && (
-            <div className="space-y-2">
-              <Label htmlFor="product-select">Select Product</Label>
-              <Select value={selectedProductId} onValueChange={setSelectedProductId}>
-                <SelectTrigger id="product-select">
-                  <SelectValue placeholder="Choose a product..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {products.map((product) => (
-                    <SelectItem key={product.id} value={product.id}>
-                      <div className="flex flex-col">
-                        <span className="font-medium">{product.name}</span>
-                        {product.description && (
-                          <span className="text-xs text-muted-foreground truncate max-w-md">
-                            {product.description.substring(0, 100)}
-                            {product.description.length > 100 ? '...' : ''}
-                          </span>
-                        )}
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div role="listbox" aria-label="Matching products" className="max-h-72 overflow-auto rounded-md border border-hairline divide-y divide-hairline">
+              {products.map((product) => {
+                const active = product.id === selectedProductId;
+                return (
+                  <button
+                    key={product.id}
+                    type="button"
+                    role="option"
+                    aria-selected={active}
+                    onClick={() => setSelectedProductId(product.id)}
+                    className={`flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-surface-sunken ${active ? 'bg-primary/10' : ''}`}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">{product.name}</span>
+                      {product.description && <span className="block truncate text-xs text-muted-foreground">{product.description}</span>}
+                    </span>
+                    {active && <Check className="h-4 w-4 shrink-0" />}
+                  </button>
+                );
+              })}
             </div>
           )}
 
-          {/* Refresh cadence — fixed 24h, surfaced for transparency. */}
-          <div className="space-y-2">
-            <span className="text-sm font-semibold leading-none text-foreground">Refresh cadence</span>
-            <p className="text-sm">Every 24h, measured from the last refresh.</p>
-            <p className="text-xs text-muted-foreground">
-              Products refresh once per day. The cron picks up each product whose
-              24h window has elapsed — added at 14:00 → refreshes at 14:00 the next day.
-            </p>
-          </div>
+          <p className="text-xs text-muted-foreground">Prices refresh every 24 hours.</p>
 
           {/* Search hint */}
           {searchQuery.length > 0 && products.length === 0 && !isSearching && (

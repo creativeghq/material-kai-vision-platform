@@ -8,6 +8,7 @@ import { TableColumnHeader } from '@/components/core/ui/table-column-header';
 import { HubEmptyState, HubResetFilters, HubToolbar } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { timeAgo } from '@/utils/datetime';
+import { humanizeLabel } from '@/utils/humanize';
 import { userWebsitesService, type SeoResearchRunRow, type UserWebsite } from '@/services/userWebsitesService';
 import { Loading, useLaunchQuickStart } from './seo/dashboardPrimitives';
 import { AGE_WINDOW_LABELS, AGE_WINDOW_ORDER, ageWindowOf, timeOf, useTableSegments } from './seo/useTableSegments';
@@ -65,7 +66,7 @@ export const WebsiteToolkitRunsPanel: React.FC<{ website: UserWebsite }> = ({ we
         <CardHeader className="flex flex-row items-start justify-between gap-3">
           <div>
           <CardTitle>Toolkit Runs</CardTitle>
-          <CardDescription>SEO research + audit passes the agent and toolkit ran for this website.</CardDescription>
+          <CardDescription>SEO research and audits run for this website.</CardDescription>
           </div>
           <Button size="sm" variant="outline" className="shrink-0"
             onClick={() => launchQuickStart('seo-research', 'Audit a URL', website.id)}>
@@ -79,7 +80,7 @@ export const WebsiteToolkitRunsPanel: React.FC<{ website: UserWebsite }> = ({ we
             <HubEmptyState
               variant="empty"
               title="No toolkit runs yet"
-              description="Every audit or research pass the agent runs for this site is filed here so you can re-read it later."
+              description="Each audit or research run for this site is listed here, with when it ran and whether it worked."
               action={
                 <Button size="sm" onClick={() => launchQuickStart('seo-research', 'Audit a URL', website.id)}>
                   <Plus className="w-3.5 h-3.5 mr-1" />New run
@@ -118,10 +119,10 @@ export const WebsiteToolkitRunsPanel: React.FC<{ website: UserWebsite }> = ({ we
                       {t.visible.map((r) => (
                         <TableRow key={r.id}>
                           <TableCell className="font-medium max-w-[240px] truncate">{r.label || r.subject}</TableCell>
-                          <TableCell className="text-muted-foreground">{r.kind}</TableCell>
+                          <TableCell className="text-muted-foreground">{humanizeLabel(r.kind)}</TableCell>
                           <TableCell className="text-muted-foreground">{r.country_code || '—'}</TableCell>
                           <TableCell className={r.success ? 'text-[hsl(var(--delta-good))]' : 'text-[hsl(var(--error))]'}>
-                            {r.success ? 'success' : 'failed'}
+                            {r.success ? RESULT_LABELS.success : RESULT_LABELS.failed}
                           </TableCell>
                           <TableCell className="text-muted-foreground">{timeAgo(r.created_at)}</TableCell>
                         </TableRow>

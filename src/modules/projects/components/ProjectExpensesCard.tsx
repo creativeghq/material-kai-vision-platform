@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/c
 import { Button } from '@/components/core/ui/button';
 import { HubEmptyState } from '@/components/core/hub';
 import { Input } from '@/components/core/ui/input';
+import { foldForSearch } from '@/components/core/filters/types';
 import { FormField, FormGrid } from '@/components/core/ui/form-layout';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
@@ -14,7 +15,7 @@ import { humanizeLabel } from '@/utils/humanize';
 import {
   tripExpenseService, TRIP_EXPENSE_CATEGORIES, type TripExpenseItem,
 } from '@/modules/finance/services/tripExpenseService';
-import { todayLocalISO } from '@/utils/datetime';
+import { formatDate, todayLocalISO } from '@/utils/datetime';
 
 const money = (n: number | null | undefined, c: string | null | undefined) => formatMoney(n, c ?? 'EUR');
 
@@ -244,6 +245,12 @@ const LinkExpenseDialog: React.FC<{
   const [candidates, setCandidates] = useState<TripExpenseItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const words = foldForSearch(search).split(/\s+/).filter(Boolean);
+  const shown = candidates.filter((c) => {
+    const text = foldForSearch(`${c.description ?? ''} ${c.vendor ?? ''} ${humanizeLabel(c.category || 'expense')} ${c.amount} ${c.expense_date}`);
+    return words.every((w) => text.includes(w));
+  });
 
   useEffect(() => {
     (async () => {
@@ -273,10 +280,16 @@ const LinkExpenseDialog: React.FC<{
             No unassigned expenses. Imported card spend appears here once it lands.
           </p>
         ) : (
+          <>
+          <Input type="search" aria-label="Search expenses" placeholder="Search description, vendor or amount" value={search} onChange={(e) => setSearch(e.target.value)} />
           <div className="max-h-80 overflow-auto rounded-md border border-hairline divide-y divide-hairline">
-            {candidates.map((c) => (
+            {shown.length === 0 && (
+              <HubEmptyState variant="filtered" className="py-6" title="No expenses match your search"
+                action={<Button size="sm" variant="outline" onClick={() => setSearch('')}>Clear search</Button>} />
+            )}
+            {shown.map((c) => (
               <div key={c.id} className="flex items-center gap-2 p-3">
-                <div className="w-20 shrink-0 text-xs text-muted-foreground">{c.expense_date}</div>
+                <div className="w-20 shrink-0 text-xs text-muted-foreground">{formatDate(c.expense_date)}</div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm">{c.description || humanizeLabel(c.category || 'expense')}</p>
                   <p className="text-xs text-muted-foreground">
@@ -290,6 +303,7 @@ const LinkExpenseDialog: React.FC<{
               </div>
             ))}
           </div>
+          </>
         )}
       </DialogContent>
     </Dialog>

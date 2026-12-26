@@ -192,7 +192,8 @@ export default function PageWatchesPage() {
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<PageWatch | null>(null);
   const [open, setOpen] = useState<{ watch: PageWatch; changes: PageWatchChange[] } | null>(null);
-  const [explainerOpen, setExplainerOpen] = useState<boolean>(() => readExplainerPref() ?? true);
+  const [explainerPref, setExplainerPref] = useState<boolean | null>(() => readExplainerPref());
+  const explainerOpen = explainerPref ?? (!loading && !loadError && watches.length === 0);
 
   const [search, setSearch] = useState('');
   const [kind, setKind] = useState<string>('all');
@@ -216,7 +217,8 @@ export default function PageWatchesPage() {
   useEffect(() => { void load(); }, [load]);
 
   const toggleExplainer = () => {
-    setExplainerOpen((prev) => { writeExplainerPref(!prev); return !prev; });
+    writeExplainerPref(!explainerOpen);
+    setExplainerPref(!explainerOpen);
   };
 
   const clearFilters = () => { setSearch(''); setKind('all'); setStateFilter('all'); };

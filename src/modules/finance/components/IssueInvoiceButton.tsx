@@ -22,6 +22,7 @@ export const IssueInvoiceButton: React.FC<Props> = ({ quoteId, quoteStatus }) =>
   const navigate = useNavigate();
   const provider = useInvoiceProvider();
   const [existingInvoiceId, setExistingInvoiceId] = useState<string | null>(null);
+  const [existingNumber, setExistingNumber] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -31,12 +32,13 @@ export const IssueInvoiceButton: React.FC<Props> = ({ quoteId, quoteStatus }) =>
   const check = async () => {
     const { data } = await supabase
       .from('invoices')
-      .select('id, status')
+      .select('id, display_number, internal_number')
       .eq('quote_id', quoteId)
       .not('status', 'eq', 'void')
       .limit(1)
       .maybeSingle();
     setExistingInvoiceId(data?.id ?? null);
+    setExistingNumber(data?.display_number || data?.internal_number || null);
   };
 
   if (quoteStatus !== 'accepted' && !existingInvoiceId) return null;
@@ -51,7 +53,7 @@ export const IssueInvoiceButton: React.FC<Props> = ({ quoteId, quoteStatus }) =>
         variant="outline"
         onClick={() => navigate(`/finance/invoices/${existingInvoiceId}`)}
       >
-        <Receipt className="h-4 w-4 mr-1" /> Open invoice <ExternalLink className="ml-1 h-3 w-3" />
+        <Receipt className="h-4 w-4 mr-1" /> {existingNumber ? `Invoice ${existingNumber}` : 'Open invoice'} <ExternalLink className="ml-1 h-3 w-3" />
       </Button>
     );
   }

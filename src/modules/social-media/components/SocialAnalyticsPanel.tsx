@@ -665,8 +665,7 @@ export const SocialAnalyticsPanel: React.FC = () => {
               <Users className="h-4 w-4" /> Audience
             </CardTitle>
             <CardDescription>
-              Latest follower snapshot per connected account. Refreshed daily by the Social Insights
-              Sync agent. Reach and impressions are not collected per account yet.
+              Followers per connected account, updated daily. Reach and impressions are not collected yet.
             </CardDescription>
           </div>
           <Button variant="outline" size="sm" onClick={() => void sync()} disabled={syncing || accounts.length === 0}>
@@ -739,14 +738,8 @@ export const SocialAnalyticsPanel: React.FC = () => {
               </CardTitle>
               <CardDescription>
                 {caps.aggregate
-                  ? <>Lifetime totals across this profile’s posts. LinkedIn adds these up itself, so
-                      they need no post list — which is why they work where the posts table cannot,
-                      and why they cannot be broken down per post. Saves and sends are
-                      personal-profile figures; a company page returns 0 for both, so these are not
-                      a lesser version of page analytics but a different set.</>
-                  : <>Account-level figures {platformLabel(acct.platform)} reports for the last 30
-                      days. These cover the whole account across every surface, which is a different
-                      question from what any single post did.</>}
+                  ? <>Lifetime totals across this profile’s posts, not per post. Company pages report no saves or sends.</>
+                  : <>Whole-account figures from {platformLabel(acct.platform)} for the last 30 days, across every surface.</>}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -867,13 +860,8 @@ export const SocialAnalyticsPanel: React.FC = () => {
           </CardTitle>
           <CardDescription>
             {tabPerPost
-              ? <>Everything this workspace has drafted, scheduled or published, plus up to a year
-                  of posts published natively on each connected account — Sync now imports those.
-                  Newest first, with the engagement reported for each.</>
-              : <>Everything this workspace has drafted, scheduled or published. Posts written
-                  directly on a personal profile are not listed here — LinkedIn will not enumerate
-                  them for anyone — so they arrive one URL at a time. Their engagement is still
-                  counted in the lifetime totals above.</>}
+              ? <>Posts from this workspace and from each connected account, up to a year back. Newest first.</>
+              : <>Posts from this workspace. LinkedIn does not list posts written on a personal profile, so import those by URL.</>}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

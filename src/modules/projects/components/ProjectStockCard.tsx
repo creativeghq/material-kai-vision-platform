@@ -1,5 +1,6 @@
 /** What stock is held for this job (#378 N3). */
 import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Loader2, Boxes } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -10,6 +11,10 @@ import { statusTone } from '@/utils/statusTone';
 import { useToast } from '@/hooks/use-toast';
 import { getErrorMessage } from '@/core/errors/utils';
 import { supabase } from '@/integrations/supabase/client';
+import { quoteUrl } from '@/modules/quotes/routes';
+import { FINANCE_BASE } from '@/modules/finance/routes';
+import { formatDate } from '@/utils/datetime';
+import { humanizeLabel } from '@/utils/humanize';
 
 interface StockHold {
   demand_type: 'order_item' | 'quote_item';
@@ -102,15 +107,20 @@ export const ProjectStockCard: React.FC<{ projectId: string; onOpenSection?: (ta
                   <tr key={`${r.demand_type}:${r.demand_id}`} className="border-b border-border/30">
                     <td className="px-2 py-2">{r.product_name ?? <span className="text-muted-foreground">—</span>}</td>
                     <td className="px-2 py-2 text-xs text-muted-foreground">
-                      {DOC_LABEL[r.demand_type]} {r.document_number ?? ''}
+                      <Link
+                        className="text-primary hover:underline"
+                        to={r.demand_type === 'quote_item' ? quoteUrl(r.document_id) : `${FINANCE_BASE}/orders/${r.document_id}`}
+                      >
+                        {DOC_LABEL[r.demand_type]} {r.document_number ?? ''}
+                      </Link>
                     </td>
                     <td className="px-2 py-2 text-right tabular-nums">{Number(r.quantity)}</td>
                     <td className="px-2 py-2">
-                      <Badge variant="neutral" className={`text-xs ${statusTone(r.status)}`}>{r.status}</Badge>
+                      <Badge variant="neutral" className={`text-xs ${statusTone(r.status)}`}>{humanizeLabel(r.status)}</Badge>
                     </td>
                     {/* An absent date is an em dash, not "today" — `expected_at` is only set for a
                         hold sourced from a purchase order that has not landed yet. */}
-                    <td className="px-2 py-2 text-xs text-muted-foreground">{r.expected_at ?? '—'}</td>
+                    <td className="px-2 py-2 text-xs text-muted-foreground">{r.expected_at ? formatDate(r.expected_at) : '—'}</td>
                   </tr>
                 ))}
               </tbody>

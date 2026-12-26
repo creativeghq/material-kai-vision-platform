@@ -10,6 +10,7 @@ import { FormField, FormGrid } from '@/components/core/ui/form-layout';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/core/ui/select';
+import { HubSegmented } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { moodboardAPI } from '@/services/moodboardAPI';
@@ -454,10 +455,12 @@ export function SheetWizardModal({ open, onClose, presetMoodboardId, presetMoodb
                     </div>
                   </FormField>
                 )}
-                <div className="flex gap-2">
-                  <Button type="button" size="sm" variant={backdropKind === 'upload' ? 'default' : 'outline'} onClick={() => { setBackdropKind('upload'); setRoomId(null); }}>Floor-plan image</Button>
-                  <Button type="button" size="sm" variant={backdropKind === 'rect' ? 'default' : 'outline'} onClick={() => setBackdropKind('rect')}>Blank room (mm)</Button>
-                </div>
+                <HubSegmented
+                  aria-label="Backdrop"
+                  value={backdropKind}
+                  onChange={(kind) => { setBackdropKind(kind); if (kind === 'upload') setRoomId(null); }}
+                  options={[{ value: 'upload', label: 'Floor-Plan Image' }, { value: 'rect', label: 'Blank Room (mm)' }]}
+                />
                 {backdropKind === 'upload'
                   ? <ImagePick label="Floor Plan" value={backdropUrl} onChange={setBackdropUrl} items={items} onUpload={uploadImage} />
                   : <FormGrid>
