@@ -1,5 +1,6 @@
 /** myDATA transmissions — every attempt we made, and what AADE said back. */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { humanizeLabel } from '@/utils/humanize';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, Loader2, RefreshCw, Send } from 'lucide-react';
 
@@ -56,6 +57,14 @@ const DOC_LABEL: Record<string, string> = {
   credit_notes: 'Credit Note',
   delivery_notes: 'Delivery Note',
 };
+
+const STATUS_LABEL: Record<string, string> = {
+  ...Object.fromEntries(STATUS_FILTERS.filter((f) => f.value !== 'all').map((f) => [f.value, f.label])),
+  pending: 'Pending',
+};
+
+const documentName = (s: FiscalSubmission) =>
+  [DOC_LABEL[s.document_table ?? ''] ?? 'Document', [s.series, s.aa].filter(Boolean).join(' / ')].filter(Boolean).join(' ');
 
 /** The document's own page, so a failing transmission is one click from the thing that failed. */
 function documentHref(s: FiscalSubmission): string | null {
@@ -199,9 +208,9 @@ export const TransmissionsTab: React.FC<Props> = ({ workspaceId }) => {
                       <td className="px-3 py-2">
                         {href ? (
                           <Link to={href} className="underline underline-offset-2">
-                            {DOC_LABEL[s.document_table ?? ''] ?? 'Document'}
+                            {documentName(s)}
                           </Link>
-                        ) : (DOC_LABEL[s.document_table ?? ''] ?? 'Document')}
+                        ) : documentName(s)}
                         {/* `fiscal_submissions.attempt` defaults to 1 and no writer ever sets
                             it, so a badge reading it could never appear. The timestamp above
                             carries the time, which orders the attempts honestly. */}
@@ -212,7 +221,7 @@ export const TransmissionsTab: React.FC<Props> = ({ workspaceId }) => {
                       </td>
                       <td className="px-3 py-2 text-center">
                         <Badge variant={STATUS_VARIANT[s.status] ?? 'neutral'} title={STATUS_HELP[s.status] ?? ''}>
-                          {s.status}
+                          {STATUS_LABEL[s.status] ?? humanizeLabel(s.status)}
                         </Badge>
                         {s.transmission_failure && (
                           <div className="mt-1 text-[10px] text-muted-foreground">connection lost</div>

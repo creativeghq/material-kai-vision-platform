@@ -571,6 +571,9 @@ export interface SupplierCreditNote {
   status: 'recorded' | 'void';
   issued_at: string;
   created_at: string;
+  /** Resolved by `listSupplierCreditNotes`. */
+  supplier_name?: string | null;
+  supplier_bill_number?: string | null;
 }
 
 export type QuoteActivityKind =
@@ -3047,12 +3050,18 @@ const _financeServiceCore = {
   },
 
   async listSupplierCreditNotes(opts: { workspaceId?: string; supplierBillId?: string } = {}): Promise<SupplierCreditNote[]> {
-    let q = supabase.from('supplier_credit_notes').select('*').order('issued_at', { ascending: false });
+    let q = supabase.from('supplier_credit_notes')
+      .select('*, crm_companies!supplier_credit_notes_supplier_company_id_fkey(name), crm_contacts!supplier_credit_notes_supplier_contact_id_fkey(name), supplier_bills!supplier_credit_notes_supplier_bill_id_fkey(supplier_bill_number)')
+      .order('issued_at', { ascending: false });
     if (opts.workspaceId) q = q.eq('workspace_id', opts.workspaceId);
     if (opts.supplierBillId) q = q.eq('supplier_bill_id', opts.supplierBillId);
     const { data, error } = await q;
     if (error) throw error;
-    return (data ?? []) as SupplierCreditNote[];
+    return ((data ?? []) as any[]).map(({ crm_companies, crm_contacts, supplier_bills, ...cn }) => ({
+      ...cn,
+      supplier_name: crm_companies?.name ?? crm_contacts?.name ?? null,
+      supplier_bill_number: supplier_bills?.supplier_bill_number ?? null,
+    })) as SupplierCreditNote[];
   },
 
   // -------- Quote activities --------

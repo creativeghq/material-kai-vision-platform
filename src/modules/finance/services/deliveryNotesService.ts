@@ -498,6 +498,16 @@ export const deliveryNotesService = {
       if (dn && dn.status !== 'draft') continue;
 
       const rawLines = itemsByInvoice.get(o.id) ?? [];
+      // Two lines of one item draw on the same stock, so the shortage is judged on their total.
+      const stockKey = (l: (typeof rawLines)[number]) => {
+        const m = matchWarehouseItem(l, wh);
+        return m ? `${m.product_id ?? m.id}|${l.unit ?? ''}` : null;
+      };
+      const needed = new Map<string, number>();
+      for (const l of rawLines) {
+        const k = stockKey(l);
+        if (k) needed.set(k, (needed.get(k) ?? 0) + Number(l.quantity ?? 0));
+      }
       const lines: DispatchQueueLine[] = rawLines.map((l) => {
         const match = matchWarehouseItem(l, wh);
         // Free stock across ALL warehouses, not the first matching row's raw on-hand.
@@ -513,7 +523,7 @@ export const deliveryNotesService = {
           qty_on_hand: onHand,
           // A line that matches NO stock row is short by definition, and is exactly the case a
           // null-tolerant comparison would pass silently.
-          shortfall: onHand == null ? qty > 0 : onHand < qty,
+          shortfall: onHand == null ? qty > 0 : onHand < (needed.get(stockKey(l) ?? '') ?? qty),
         };
       });
 

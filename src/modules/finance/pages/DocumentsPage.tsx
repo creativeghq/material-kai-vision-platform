@@ -1595,6 +1595,8 @@ const SupplierCreditNoteTable: React.FC<{ rows: SupplierCreditNote[]; waiting?: 
       <tr>
         <th className="px-4 py-2 text-left">Number</th>
         <th className="px-4 py-2 text-left">Date</th>
+        <th className="px-4 py-2 text-left">Supplier</th>
+        <th className="px-4 py-2 text-left">Against Bill</th>
         <th className="px-4 py-2 text-left">Reason</th>
         <th className="px-4 py-2 text-left">Status</th>
         <th className="px-4 py-2 text-right">Net</th>
@@ -1606,7 +1608,7 @@ const SupplierCreditNoteTable: React.FC<{ rows: SupplierCreditNote[]; waiting?: 
       {rows.length === 0 && (
         <DocTableEmpty
           {...empty}
-          colSpan={7}
+          colSpan={9}
           noun="supplier credit notes"
           description="A credit a supplier issued YOU — a return, a price correction, a rebate. It offsets what you owe them. These arrive through myDATA; use Fetch above to bring them in."
         />
@@ -1615,8 +1617,14 @@ const SupplierCreditNoteTable: React.FC<{ rows: SupplierCreditNote[]; waiting?: 
         <tr key={cn.id} className="border-b border-border/30">
           <td className="px-4 py-2 font-mono text-xs">{cn.supplier_credit_note_number}</td>
           <td className="px-4 py-2">{cn.issued_at ? formatDate(cn.issued_at) : '—'}</td>
+          <td className="px-4 py-2">
+            {cn.supplier_name && (cn.supplier_company_id || cn.supplier_contact_id) ? (
+              <Link className="text-primary hover:underline" to={cn.supplier_company_id ? `/crm/companies/${cn.supplier_company_id}` : `/crm/contacts/${cn.supplier_contact_id}`}>{cn.supplier_name}</Link>
+            ) : '—'}
+          </td>
+          <td className="px-4 py-2">{cn.supplier_bill_number ?? '—'}</td>
           <td className="px-4 py-2 text-muted-foreground truncate max-w-[220px]">{cn.reason ?? '—'}</td>
-          <td className={`px-4 py-2 ${cn.status === 'void' ? 'text-muted-foreground' : 'text-emerald-600 dark:text-emerald-400'}`}>{cn.status}</td>
+          <td className={`px-4 py-2 ${cn.status === 'void' ? 'text-muted-foreground' : 'text-emerald-600 dark:text-emerald-400'}`}>{humanizeLabel(cn.status)}</td>
           <td className="px-4 py-2 text-right">{formatMoney(cn.subtotal_net, cn.currency)}</td>
           <td className="px-4 py-2 text-right">{formatMoney(cn.vat_amount, cn.currency)}</td>
           <td className="px-4 py-2 text-right font-medium">{formatMoney(cn.total, cn.currency)}</td>

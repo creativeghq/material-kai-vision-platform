@@ -156,6 +156,11 @@ export const NewDeliveryNoteDialog: React.FC<{
   const addItem = (id: string) => {
     const w = warehouse.find((x) => x.id === id);
     if (!w) return;
+    // Picking an item already on the note adds to its line; the note says one total per item.
+    if (lines.some((l) => l.warehouse_item_id === w.id)) {
+      setLines((ls) => ls.map((l) => (l.warehouse_item_id === w.id ? { ...l, quantity: Number(l.quantity) + 1 } : l)));
+      return;
+    }
     setLines((ls) => [...ls, { warehouse_item_id: w.id, product_id: w.product_id, description: w.name, sku: w.sku, quantity: 1, unit: w.unit }]);
   };
   /** Declared once: it is both the toolbar control and the empty state's way out. */

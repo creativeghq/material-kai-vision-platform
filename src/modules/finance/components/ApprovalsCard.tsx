@@ -6,6 +6,9 @@
  * approver per band — not a single yes/no anyone with the setting can flip.
  */
 import React, { useId, useCallback, useEffect, useState } from 'react';
+import { formatMoney } from '@/modules/finance/services/financeService';
+import { Link } from 'react-router-dom';
+import { humanizeLabel } from '@/utils/humanize';
 import { Loader2, AlertTriangle, ShieldCheck, Plus, Trash2, Check, X } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -24,7 +27,7 @@ import { useToast } from '@/hooks/use-toast';
 import { WORKSPACE_MEMBER_ROLES, workspaceRoleLabel } from '@/auth/workspaceRoles';
 import {
   approvalService, SUBJECT_LABEL,
-  type ApprovalPolicy, type ApprovalRequest, type ApprovalSubject, type ApprovalAction,
+  type ApprovalSubjectRef, type ApprovalPolicy, type ApprovalRequest, type ApprovalSubject, type ApprovalAction,
 } from '@/modules/finance/services/approvalService';
 
 const SUBJECTS: ApprovalSubject[] = [
@@ -59,6 +62,7 @@ export const ApprovalsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }
   const [policies, setPolicies] = useState<ApprovalPolicy[]>([]);
   const [requests, setRequests] = useState<ApprovalRequest[]>([]);
   const [draft, setDraft] = useState<(Partial<ApprovalPolicy> & { workspace_id: string; subject: ApprovalSubject }) | null>(null);
+  const [names, setNames] = useState<Map<string, ApprovalSubjectRef>>(new Map());
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -72,6 +76,7 @@ export const ApprovalsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }
         approvalService.listRequests(workspaceId),
       ]);
       setPolicies(ps); setRequests(rs); setFailed(false);
+      setNames(await approvalService.namesOf(rs.filter((r) => r.status === 'pending')).catch(() => new Map()));
     } catch {
       setPolicies([]); setRequests([]); setFailed(true);
     } finally { setLoading(false); }
@@ -358,14 +363,16 @@ export const ApprovalsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }
               <div key={r.id} className="space-y-2 rounded-md border border-hairline p-2 text-xs">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="warning">{SUBJECT_LABEL[r.subject]}</Badge>
-                  <span className="tabular-nums">{r.amount != null ? r.amount.toFixed(2) : '—'}</span>
-                  <span className="text-muted-foreground">{r.entity_table} {r.entity_id.slice(0, 8)}</span>
-                  {r.approver_role && <span className="text-muted-foreground">needs {r.approver_role}</span>}
+                  <span className="tabular-nums">{r.amount != null ? formatMoney(Number(r.amount), names.get(r.entity_id)?.currency ?? 'EUR') : '—'}</span>
+                  {names.get(r.entity_id)?.href
+                    ? <Link to={names.get(r.entity_id)!.href!} className="font-medium text-primary hover:underline">{names.get(r.entity_id)!.label}</Link>
+                    : <span className="font-medium">{names.get(r.entity_id)?.label ?? humanizeLabel(r.entity_table)}</span>}
+                  {r.approver_role && <span className="text-muted-foreground">needs {workspaceRoleLabel(r.approver_role)}</span>}
                 </div>
                 {r.request_reason && <p className="text-muted-foreground">{r.request_reason}</p>}
                 {Object.keys(r.context ?? {}).length > 0 && (
-                  <p className="font-mono text-[11px] text-muted-foreground">
-                    {Object.entries(r.context).map(([k, v]) => `${k}: ${String(v)}`).join(' · ')}
+                  <p className="text-[11px] text-muted-foreground">
+                    {Object.entries(r.context).filter(([, v]) => v !== null && typeof v !== 'object').map(([k, v]) => `${humanizeLabel(k)}: ${String(v)}`).join(' · ')}
                   </p>
                 )}
                 <div className="flex flex-wrap items-end gap-2">

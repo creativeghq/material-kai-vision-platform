@@ -1,4 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { FINANCE_BASE } from '@/modules/finance/routes';
+import { Link } from 'react-router-dom';
+import { humanizeLabel } from '@/utils/humanize';
 import { useSearchParams } from 'react-router-dom';
 import {
   Plus, Loader2, Trash2, Paperclip, Send, FileText, Check, X, ExternalLink, MapPin, UserPlus,
@@ -746,9 +749,9 @@ const TripLinkedRecordsCard: React.FC<{
         {sales.map((o) => (
           <div key={o.id} className="flex items-center justify-between border-b border-border/30 px-5 py-2 text-sm">
             <span className="truncate">
-              <span className="font-medium">{o.order_number ?? o.id.slice(0, 8)}</span>
+              <Link to={`${FINANCE_BASE}/orders/${o.id}`} className="font-medium text-primary hover:underline">{o.order_number ?? 'Open Order'}</Link>
               {o.party_name && <span className="text-muted-foreground"> · {o.party_name}</span>}
-              <span className={`ml-2 text-xs ${statusTone(o.status)}`}>{o.status}</span>
+              <span className={`ml-2 text-xs ${statusTone(o.status)}`}>{humanizeLabel(o.status)}</span>
             </span>
             <span className="tabular-nums">{formatMoney(Number(o.total), o.currency)}</span>
           </div>
@@ -758,9 +761,9 @@ const TripLinkedRecordsCard: React.FC<{
         {purchases.map((o) => (
           <div key={o.id} className="flex items-center justify-between border-b border-border/30 px-5 py-2 text-sm">
             <span className="truncate">
-              <span className="font-medium">{o.order_number ?? o.id.slice(0, 8)}</span>
+              <Link to={`${FINANCE_BASE}/orders/${o.id}`} className="font-medium text-primary hover:underline">{o.order_number ?? 'Open Order'}</Link>
               {o.party_name && <span className="text-muted-foreground"> · {o.party_name}</span>}
-              <span className={`ml-2 text-xs ${statusTone(o.status)}`}>{o.status}</span>
+              <span className={`ml-2 text-xs ${statusTone(o.status)}`}>{humanizeLabel(o.status)}</span>
             </span>
             <span className="tabular-nums">{formatMoney(Number(o.total), o.currency)}</span>
           </div>
@@ -770,9 +773,9 @@ const TripLinkedRecordsCard: React.FC<{
         {links.bills.map((b) => (
           <div key={b.id} className="flex items-center justify-between border-b border-border/30 px-5 py-2 text-sm">
             <span className="truncate">
-              <span className="font-medium">{b.supplier_name || b.number || b.id.slice(0, 8)}</span>
+              <span className="font-medium">{[b.supplier_name, b.number].filter(Boolean).join(' · ') || 'Expense'}</span>
               {b.issued_at && <span className="text-muted-foreground"> · {formatDate(b.issued_at)}</span>}
-              <span className={`ml-2 text-xs ${statusTone(b.status)}`}>{b.status}</span>
+              <span className={`ml-2 text-xs ${statusTone(b.status)}`}>{humanizeLabel(b.status)}</span>
             </span>
             <span className="tabular-nums">{formatMoney(Number(b.total), b.currency)}</span>
           </div>
@@ -1010,6 +1013,7 @@ const AddExpenseDialog: React.FC<{
         billable, project_id: projectId || null, order_id: orderId || null,
       });
       setDescription(''); setVendor(''); setAmount(''); setBillable(false); setProjectId(''); setOrderId('');
+      setProjectLink({ kind: 'none' }); setOrderLink({ kind: 'none' });
       onOpenChange(false);
       onAdded();
     } catch (err: any) {

@@ -6,6 +6,7 @@
  * derived in SQL and enforced at the write; this formats the answer and records the signature.
  */
 import { supabase } from '@/integrations/supabase/client';
+import { FINANCE_BASE } from '@/modules/finance/routes';
 
 import type {
   ApprovalSubject, ApprovalAction, CreditVerdict, MarginVerdict,
@@ -48,6 +49,36 @@ export interface ApprovalRequest {
   decided_by: string | null;
   decided_at: string | null;
   decision_reason: string | null;
+}
+
+/** What a request is about, in the words the approver knows it by. */
+export interface ApprovalSubjectRef { label: string; href: string | null; currency: string | null }
+
+async function namesOf(
+  requests: ApprovalRequest[],
+): Promise<Map<string, ApprovalSubjectRef>> {
+  const out = new Map<string, ApprovalSubjectRef>();
+  const ids = (t: string) => [...new Set(requests.filter((r) => r.entity_table === t).map((r) => r.entity_id))];
+  const lines = ids('order_items');
+  const { data: lineRows } = lines.length
+    ? await supabase.from('order_items').select('id, description, order_id').in('id', lines) : { data: [] };
+  const orderIds = [...new Set([...ids('orders'), ...(lineRows ?? []).map((l) => l.order_id)])];
+  const [orders, variations, applications] = await Promise.all([
+    orderIds.length ? supabase.from('orders').select('id, order_number, currency, customer:crm_companies!orders_customer_company_id_fkey(name), supplier:crm_companies!orders_supplier_company_id_fkey(name)').in('id', orderIds) : null,
+    ids('project_variations').length ? supabase.from('project_variations').select('id, project_id, reference, title, currency').in('id', ids('project_variations')) : null,
+    ids('project_applications').length ? supabase.from('project_applications').select('id, project_id, reference, currency').in('id', ids('project_applications')) : null,
+  ]);
+  for (const o of (orders?.data ?? []) as any[]) {
+    const party = o.supplier?.name ?? o.customer?.name;
+    out.set(o.id, { label: ['Order', o.order_number].filter(Boolean).join(' ') + (party ? ` · ${party}` : ''), href: `${FINANCE_BASE}/orders/${o.id}`, currency: o.currency });
+  }
+  for (const l of lineRows ?? []) {
+    const o = out.get(l.order_id);
+    out.set(l.id, { label: [l.description, o?.label].filter(Boolean).join(' · '), href: o?.href ?? null, currency: o?.currency ?? null });
+  }
+  for (const v of variations?.data ?? []) out.set(v.id, { label: ['Variation', v.reference, v.title].filter(Boolean).join(' '), href: `/projects/${v.project_id}`, currency: v.currency });
+  for (const a of applications?.data ?? []) out.set(a.id, { label: ['Application', a.reference].filter(Boolean).join(' '), href: `/projects/${a.project_id}`, currency: a.currency });
+  return out;
 }
 
 export const approvalService = {
@@ -103,6 +134,8 @@ export const approvalService = {
     if (error) throw error;
     return (data ?? []) as ApprovalPolicy[];
   },
+
+  namesOf,
 
   async savePolicy(p: Partial<ApprovalPolicy> & { workspace_id: string; subject: ApprovalSubject }) {
     const { error } = await supabase.from('approval_policies').upsert(p, { onConflict: 'id' });

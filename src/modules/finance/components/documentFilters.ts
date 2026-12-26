@@ -178,8 +178,8 @@ export function buildDocumentFilters(
           fields: [
             {
               key: 'q', type: 'text', label: 'Search',
-              placeholder: 'Search number / Reason…',
-              accessor: (r) => [r.credit_note_number, r.reason],
+              placeholder: 'Search number / supplier / reason…',
+              accessor: (r) => [r.credit_note_number, r.supplier_credit_note_number, r.supplier_name, r.supplier_bill_number, r.reason],
             },
             {
               key: 'document_type', type: 'multi', label: 'Type',
@@ -219,9 +219,9 @@ export function buildDocumentFilters(
           fields: [
             {
               key: 'q', type: 'text', label: 'Search',
-              placeholder: 'Search supplier / VAT / document type…',
+              placeholder: 'Search supplier / VAT / number / MARK…',
               // The type name as well as its code — nobody searches for "2.1".
-              accessor: (r) => [r.issuer_name, r.issuer_vat, r.doc_type, r.doc_type && mydataTypeName(r.doc_type, mydataTypes)],
+              accessor: (r) => [r.issuer_name, r.issuer_vat, r.supplier_invoice_number, [r.series, r.aa].filter(Boolean).join(' '), r.mark, r.doc_type, r.doc_type && mydataTypeName(r.doc_type, mydataTypes)],
             },
             {
               // Worded as the outcome, matching the table's "Handled" column — "classified"
@@ -299,7 +299,7 @@ export function buildDocumentFilters(
         {
           key: 'general', label: 'General', icon: FileText,
           fields: [
-            { key: 'q', type: 'text', label: 'Search', placeholder: 'Search note number…', accessor: (r) => r.delivery_note_number },
+            { key: 'q', type: 'text', label: 'Search', placeholder: 'Search number / customer / order…', accessor: (r) => [r.delivery_note_number, r.party_name, r.orders?.order_number, r.inbound_documents?.issuer_name] },
             {
               key: 'kind', type: 'multi', label: 'Kind',
               options: [{ value: 'dispatch', label: 'Dispatch' }, { value: 'receipt', label: 'Receipt' }],

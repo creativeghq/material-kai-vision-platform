@@ -404,7 +404,7 @@ export const DispatchBoard: React.FC<{ workspaceId: string; readOnly: boolean }>
   );
 };
 
-/** Open a printable run sheet (one picking block per order) in a new window. Pure client render. */
+/** Open a printable run sheet (total to pick, then one block per order) in a new window. Pure client render. */
 function printRunSheet(orders: DispatchQueueOrder[]) {
   const esc = escapeHtml; // was a local `& < >`-only escaper (left " ' unescaped — attribute-unsafe)
   const today = formatDate(new Date());
@@ -422,6 +422,24 @@ function printRunSheet(orders: DispatchQueueOrder[]) {
         </tbody>
       </table>
     </div>`).join('');
+  const totals = new Map<string, { description: string; sku: string | null; unit: string | null; quantity: number; orders: Set<string> }>();
+  for (const o of orders) for (const l of o.lines) {
+    const k = [l.product_id ?? l.sku ?? l.description.toLowerCase(), l.description.toLowerCase(), l.unit ?? ''].join('|');
+    const t = totals.get(k) ?? { description: l.description, sku: l.sku, unit: l.unit, quantity: 0, orders: new Set<string>() };
+    t.quantity += l.quantity;
+    t.orders.add(String(o.internal_number ?? ''));
+    totals.set(k, t);
+  }
+  const pickList = orders.length < 2 ? '' : `
+    <div class="order">
+      <div class="ohead"><strong>Total to pick</strong></div>
+      <table>
+        <thead><tr><th>☐</th><th>Item</th><th>SKU</th><th class="r">Qty</th><th>Orders</th></tr></thead>
+        <tbody>
+          ${[...totals.values()].sort((a, b) => a.description.localeCompare(b.description)).map((t) => `<tr><td>☐</td><td>${esc(t.description)}</td><td>${esc(t.sku ?? '')}</td><td class="r">${esc(Math.round(t.quantity * 1000) / 1000)}${t.unit ? ' ' + esc(t.unit) : ''}</td><td>${esc([...t.orders].filter(Boolean).join(', '))}</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>Dispatch run sheet — ${esc(today)}</title>
     <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
     <style>
@@ -438,6 +456,7 @@ function printRunSheet(orders: DispatchQueueOrder[]) {
       <h1>Dispatch run sheet</h1>
       <div class="sub">${esc(today)} · ${orders.length} order${orders.length === 1 ? '' : 's'}</div>
       <button onclick="window.print()" style="margin-bottom:12px;padding:6px 14px">Print</button>
+      ${pickList}
       ${blocks}
     </body></html>`;
   const w = window.open('', '_blank');

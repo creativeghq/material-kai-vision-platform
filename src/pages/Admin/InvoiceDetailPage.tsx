@@ -75,6 +75,20 @@ const InvoiceDetailPage: React.FC = () => {
   const canEditProject = can('finance.manage');
   const authCode = useFiscalAuthCode('invoices', invoiceId ?? '', (invoice as any)?.fiscal_mark ?? null);
 
+  const sourceOrderId = (invoice as any)?.order_id as string | null | undefined;
+  const sourceQuoteId = (invoice as any)?.quote_id as string | null | undefined;
+  const [sourceNumbers, setSourceNumbers] = useState<{ order: string | null; quote: string | null }>({ order: null, quote: null });
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.all([
+      sourceOrderId ? supabase.from('orders').select('order_number').eq('id', sourceOrderId).maybeSingle() : null,
+      sourceQuoteId ? supabase.from('quotes').select('quote_number').eq('id', sourceQuoteId).maybeSingle() : null,
+    ]).then(([o, q]) => {
+      if (!cancelled) setSourceNumbers({ order: o?.data?.order_number ?? null, quote: q?.data?.quote_number ?? null });
+    });
+    return () => { cancelled = true; };
+  }, [sourceOrderId, sourceQuoteId]);
+
   /** Consume `?action=` from InvoiceActionsMenu. */
   const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
@@ -297,8 +311,8 @@ const InvoiceDetailPage: React.FC = () => {
           {(inv.order_id || inv.quote_id) && (
             <HubProperty label="Source">
               <span className="flex flex-wrap gap-3">
-                {inv.order_id && <Link to={`${financeBase}/orders/${inv.order_id}`} className="text-primary hover:underline">View order</Link>}
-                {(invoice as any).quote_id && <Link to={`/quotes/${(invoice as any).quote_id}`} className="text-primary hover:underline">View quote</Link>}
+                {inv.order_id && <Link to={`${financeBase}/orders/${inv.order_id}`} className="text-primary hover:underline">{sourceNumbers.order ? `Order ${sourceNumbers.order}` : 'Order'}</Link>}
+                {(invoice as any).quote_id && <Link to={`/quotes/${(invoice as any).quote_id}`} className="text-primary hover:underline">{sourceNumbers.quote ? `Quote ${sourceNumbers.quote}` : 'Quote'}</Link>}
               </span>
             </HubProperty>
           )}

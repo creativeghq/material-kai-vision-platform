@@ -95,7 +95,7 @@ import { useConnectEmailGate } from '@/modules/email/hooks/useConnectEmailGate';
 import { MoneyInput } from '@/components/core/ui/money-input';
 import { TablePagination, clampPage, TABLE_PAGE_SIZE } from '@/components/core/ui/table-pagination';
 import { FilterBar, useFilterValues, type FilterGroupDef, type FilterValues } from '@/components/core/filters';
-import { UNITS } from '@/lib/units';
+import { UNITS, unitSuffix } from '@/lib/units';
 import { PaymentReceiptActions } from '@/modules/finance/components/PaymentReceiptActions';
 import { PaymentRowActions } from '@/modules/finance/components/PaymentRowActions';
 import { formatDate, todayLocalISO, toLocalISODate } from '@/utils/datetime';
@@ -3557,7 +3557,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                   </div>
                   {items.map((it) => {
                     const gross = Number(it.net_value) + Number(it.vat_amount);
-                    const unitLabel = UNIT_OPTIONS.find((u) => u.code === it.measurement_unit_code)?.label ?? (it.measurement_unit_code || '—');
+                    const unitLabel = it.measurement_unit_code ? unitSuffix(it.measurement_unit_code) : '—';
                     const supName = it.supplier_company_id ? supplierNames.get(it.supplier_company_id) : undefined;
                     const lineCost = it.unit_cost != null ? Number(it.unit_cost) * Number(it.quantity) : null;
                     const lineProfit = lineCost != null ? Number(it.net_value) - lineCost : null;
@@ -3844,7 +3844,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                     <MoneyInput className="h-8 text-right text-sm px-1" displayDecimals={null} value={l.quantity} onValueChange={(v) => setEditItem(i, { quantity: v ?? 0 })} />
                     <Select value={l.unit_code} onValueChange={(v) => setEditItem(i, { unit_code: v })}>
                       <SelectTrigger className="h-8 text-xs px-1.5"><SelectValue /></SelectTrigger>
-                      <SelectContent>{UNIT_OPTIONS.map((u) => <SelectItem key={u.code} value={u.code}>{u.label}</SelectItem>)}</SelectContent>
+                      <SelectContent>{UNIT_OPTIONS.map((u) => <SelectItem key={u.code} value={u.code}>{u.label}</SelectItem>)}{l.unit_code && !UNIT_OPTIONS.some((u) => u.code === l.unit_code) && <SelectItem value={l.unit_code}>{l.unit_code}</SelectItem>}</SelectContent>
                     </Select>
                     <MoneyInput className="h-8 text-right text-sm px-1" value={l.unit_price} onValueChange={(v) => setEditItem(i, { unit_price: v ?? 0 })} />
                     {order.order_type === 'sales' && (
@@ -4164,7 +4164,10 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 </p>
               ) : fin.invoices.map((iv) => (
                 <div key={iv.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border/40 px-3 py-1.5 text-sm first:border-t-0">
-                  <span className="font-mono text-xs">{iv.internal_number ?? iv.id.slice(0, 8)} · {humanizeLabel(iv.status)}</span>
+                  <span className="text-xs">
+                    <Link to={`${financeBase}/invoices/${iv.id}`} className="font-medium text-primary hover:underline">{iv.internal_number ?? 'Open Invoice'}</Link>
+                    <span className="text-muted-foreground"> · {humanizeLabel(iv.status)}</span>
+                  </span>
                   <span className="flex items-center gap-2">
                     <span className="tabular-nums">{formatMoney(Number(iv.total), iv.currency)} <span className="text-[10px] text-muted-foreground">due {formatMoney(Number(iv.amount_due), iv.currency)}</span></span>
                     {order.store_order_id && iv.status !== 'draft' && (

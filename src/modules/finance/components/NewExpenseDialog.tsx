@@ -915,12 +915,9 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
             </FormGrid>
           </FormSection>
 
-          <div className="flex items-center justify-between rounded-md border border-border/60 p-3">
-            <div>
-              <Label htmlFor="newexpense-exclude-pnl" className="text-sm">Exclude from P&amp;L</Label>
-              <p className="text-[11px] text-muted-foreground">Kept on record, but left out of P&amp;L, expense and profit totals. VAT, balances and cash still count it.</p>
-            </div>
+          <div className="flex items-center gap-2" title="Left out of P&amp;L, expense and profit totals. VAT, balances and cash still count it.">
             <Switch id="newexpense-exclude-pnl" checked={excludeFromPnl} onCheckedChange={setExcludeFromPnl} />
+            <Label htmlFor="newexpense-exclude-pnl" className="text-xs text-muted-foreground">Exclude from P&amp;L</Label>
           </div>
 
           <FormSection title="Payment">
