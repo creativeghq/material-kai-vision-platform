@@ -12,6 +12,8 @@ import { HubEmptyState, HubIconTile, HubLead, HubSubViews } from '@/components/c
 import { ModuleTabGate } from '@/components/core/ModuleTabGate';
 import { useToast } from '@/hooks/use-toast';
 import { OrdersPanel } from '@/modules/finance/components/OrdersPanel';
+import { EditSupplierBillDialog } from '@/modules/finance/components/EditSupplierBillDialog';
+import { financeCategoriesService, type FinanceCategory } from '@/modules/finance/services/financeCategoriesService';
 import { AttachFinanceDialog } from '../AttachFinanceDialog';
 import { ProjectExpensesCard } from '../ProjectExpensesCard';
 import { TenderPackagesCard } from '../TenderPackagesCard';
@@ -46,10 +48,12 @@ const PurchaseTiles: React.FC<{ summary: ProjectPurchaseSummary | null; failed: 
   );
 };
 
-const SupplierBillsCard: React.FC<{ projectId: string; onChanged: () => void }> = ({ projectId, onChanged }) => {
+const SupplierBillsCard: React.FC<{ projectId: string; workspaceId: string; onChanged: () => void }> = ({ projectId, workspaceId, onChanged }) => {
   const { toast } = useToast();
   const [summary, setSummary] = useState<ProjectFinanceSummary | null>(null);
   const [attaching, setAttaching] = useState(false);
+  const [openBillId, setOpenBillId] = useState<string | null>(null);
+  const [categories, setCategories] = useState<FinanceCategory[]>([]);
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
@@ -66,6 +70,13 @@ const SupplierBillsCard: React.FC<{ projectId: string; onChanged: () => void }> 
       await load();
       onChanged();
     } catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); }
+  };
+
+  const openBill = async (id: string) => {
+    try {
+      if (categories.length === 0) setCategories((await financeCategoriesService.list(workspaceId)).filter((c) => c.kind !== 'income'));
+      setOpenBillId(id);
+    } catch (err: any) { toast({ title: 'Could not open the bill', description: err?.message, variant: 'destructive' }); }
   };
 
   const attachButton = (
@@ -100,7 +111,9 @@ const SupplierBillsCard: React.FC<{ projectId: string; onChanged: () => void }> 
               <div key={r.id} className="p-4 flex items-center gap-3">
                 <HubIconTile icon={FileText} />
                 <div className="flex-1 min-w-0">
-                  <p className="truncate text-base">{r.label || r.id.slice(0, 8)}</p>
+                  <button type="button" className="block max-w-full truncate text-left text-base text-[hsl(var(--accent-text))] hover:underline" onClick={() => void openBill(r.id)}>
+                    {r.label || r.id.slice(0, 8)}
+                  </button>
                   <p className="text-sm text-muted-foreground">{r.issued_at ? formatDate(r.issued_at) : 'Draft'}</p>
                 </div>
                 <div className="text-right shrink-0">
@@ -115,6 +128,15 @@ const SupplierBillsCard: React.FC<{ projectId: string; onChanged: () => void }> 
           </div>
         )}
       </CardContent>
+      {workspaceId && (
+        <EditSupplierBillDialog
+          workspaceId={workspaceId}
+          billId={openBillId}
+          onOpenChange={(v) => { if (!v) setOpenBillId(null); }}
+          onSaved={() => { void load(); onChanged(); }}
+          categories={categories}
+        />
+      )}
       {attaching && (
         <AttachFinanceDialog
           projectId={projectId}
@@ -178,7 +200,7 @@ export const PurchasesTab: React.FC<{
           ) },
           { id: 'bills', label: 'Supplier Bills', icon: ReceiptText, content: (
             <ModuleTabGate moduleSlug="sales-finance" moduleName="Sales & Finance" blurb="Purchase orders, tenders and supplier bills for this project.">
-              <SupplierBillsCard key={billsVersion} projectId={projectId} onChanged={() => void loadSummary()} />
+              <SupplierBillsCard key={billsVersion} projectId={projectId} workspaceId={workspaceId ?? ''} onChanged={() => void loadSummary()} />
             </ModuleTabGate>
           ) },
           { id: 'expenses', label: 'Expenses', icon: Wallet, content: (
