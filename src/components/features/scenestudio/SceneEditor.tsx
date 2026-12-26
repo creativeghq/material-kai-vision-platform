@@ -1832,7 +1832,6 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         <p className="text-xs text-muted-foreground">Then click a floor, a wall or a ceiling; what will change lights up blue. Tiles are laid at their real size, with joints.</p>
       </CardContent>
     </Card>
-    <ModelCredits objects={objects} />
     {libraryRoom && (
       <LibraryFind
         key={`library-room-${libraryRoom.id}`}
@@ -2529,6 +2528,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         <aside aria-label="Materials and styles" className="relative min-w-0">
           <div className="custom-scrollbar space-y-3 md:absolute md:inset-0 md:overflow-y-auto">
             {editing ? sidePanel : materialsPanel}
+            <ModelCredits objects={objects} />
             <StylePanel
               styles={styles} references={references} active={styleChoice} busy={rendering} disabled={rendering || reading || noRoom}
               onPick={pickStyle} plan={colourPlan} onPlanChange={setColourPlan} onRender={() => void render(styleChoice)}
