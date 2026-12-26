@@ -25,6 +25,7 @@ import {
 } from '../kitchenComposition.generated.ts';
 import { CABINET_HARDWARE, CABINET_HARDWARE_OPTIONS } from '../cabinetHardware.generated.ts';
 import { CLIENT_LOOKS, CLIENT_LOOK_LABELS } from '../sceneClientLook.generated.ts';
+import { dressFromLibrary, furnishScene } from './scene-furnish.ts';
 import { cabinetAssemblies, DEFAULT_CONSTRUCTION, hingeBandsOfSchema, type BoardSlot } from '../cabinetPanels.generated.ts';
 
 const MODULE_SLUG = 'scene-studio';
@@ -198,7 +199,7 @@ export const createManageScenesTool = (
   onChunk?: (chunk: any) => void,
   uploads: string[] = [],
 ) => tool(
-  async ({ action, storey, stair_shape, image_url, kind, name, scene_id: sceneIdArg, object, mode, room, area, part, product, colour, project, fronts, handles, look, blueprint, units, seating_cm, sun_hour, night, note, hide, line, series, option_name, price_delta, recipient_email, recipient_name, confirm, style, style_reference_url, drawing, page, pages, image_urls, rerender, video_model: mode_model, roof_shape, pitch_deg, overhang_m, zone_kind, side, depth_m, margin_m, fence_kind, plant, quote, answer_id }) => {
+  async ({ action, storey, stair_shape, image_url, kind, name, scene_id: sceneIdArg, object, mode, room, area, part, product, colour, project, fronts, handles, look, blueprint, units, seating_cm, sun_hour, night, note, hide, line, series, option_name, price_delta, recipient_email, recipient_name, confirm, style, style_reference_url, drawing, page, pages, image_urls, rerender, video_model: mode_model, roof_shape, pitch_deg, overhang_m, zone_kind, side, depth_m, margin_m, fence_kind, plant, quote, answer_id, brief }) => {
     const denied = await moduleGate(workspaceId, MODULE_SLUG);
     if (denied) return denied;
     if (!userId || !jwt) return JSON.stringify({ success: false, error: 'Scene Studio needs a signed-in user.' });
@@ -227,6 +228,22 @@ export const createManageScenesTool = (
           : { success: false, error: `No 3D room called "${name}". List the scenes to see their names.` });
       }
       scene_id = pick.id;
+    }
+
+    if (action === 'furnish') {
+      if (!scene_id || !brief?.trim()) return JSON.stringify({ success: false, error: 'furnish needs the 3D room (scene_id or name) and the brief.' });
+      const out = await furnishScene(sb, userId, workspaceId, scene_id, brief, room);
+      if ('error' in out) return JSON.stringify({ success: false, error: out.error });
+      const dressed = await dressFromLibrary(jwt, scene_id, out.placed);
+      const { data: scene } = await sb.from('floor_plans').select(SCENE_COLUMNS).eq('id', scene_id).maybeSingle();
+      if (scene) onChunk?.({ type: 'scene_studio_scene', scene: { ...(scene as Record<string, unknown>), intent: { mode: 'view', object_id: null, room_id: null, nonce: Date.now() } }, timestamp: Date.now() });
+      return JSON.stringify({
+        success: true, placed: out.placed.map((p) => `${p.label} (${p.space})`), credits_used: out.credits_used,
+        corrected_by_checker: out.fixes, still_wrong: out.problems, asked_designer_again: out.revised,
+        problems_as_proposed: out.checks.proposed, problems_as_placed: out.checks.placed, ...dressed,
+        message: `${out.placed.length} pieces stand in the room at estimated sizes. Say what the checker corrected in a line, and name every item in still_wrong. `
+          + 'Pieces in drawn_shapes have no library model: offer to make one 3D (paid, the user confirms) or to place a catalogue product instead.',
+      });
     }
 
     if (action === 'storeys' || action === 'add_storey' || action === 'add_stairs') {
@@ -1321,9 +1338,10 @@ export const createManageScenesTool = (
       + 'set_roof: puts a roof (roof_shape, pitch_deg, overhang_m, a roofing product or colour) over the top of a storey; set_facade: one finish on every outside wall (cladding, brick or stone product, or a render colour); '
       + 'set_plot: the plot round the house (margin_m); add_zone: a lawn, terrace, deck, pool or driveway along one side; add_fence: a fence, hedge, railing or low wall round the plot with a gate; '
       + 'add_plant: a real 3D tree, shrub or garden piece from the plant library. open mode exterior shows it all from outside. '
+      + 'furnish (brief, optionally room): furnishes the spaces from a brief, charged once: a designer model proposes every piece, a checker then sets pieces back on their walls, keeps doors, low windows and 800 mm walkways clear and separates overlaps, the designer gets one more pass at what is still wrong, and free library models dress the pieces where one fits; existing pieces stay where they are. '
       + 'Every render, drawing set and video returns to the conversation.',
     schema: z.object({
-      action: z.enum(['create', 'status', 'list', 'open', 'finish', 'price_kitchen', 'handles', 'cut_list', 'layout', 'price_line', 'share_walkthrough', 'render', 'renders', 'drawing_set', 'elevation_renders', 'before_after', 'assembly_sheets', 'walkthrough_video', 'photograph', 'bake_light', 'client_look', 'callout', 'storeys', 'add_storey', 'add_stairs', 'outside', 'set_roof', 'set_facade', 'set_plot', 'add_zone', 'add_fence', 'add_plant', 'materials', 'add_to_quote', 'place_product', 'choices', 'offer_choice', 'offer_layout', 'withdraw_choice', 'accept_choices']).describe('What to do. callout labels an object in the 3D room with its name and a short note.'),
+      action: z.enum(['create', 'status', 'list', 'open', 'finish', 'price_kitchen', 'handles', 'cut_list', 'layout', 'price_line', 'share_walkthrough', 'render', 'renders', 'drawing_set', 'elevation_renders', 'before_after', 'assembly_sheets', 'walkthrough_video', 'photograph', 'bake_light', 'client_look', 'callout', 'storeys', 'add_storey', 'add_stairs', 'outside', 'set_roof', 'set_facade', 'set_plot', 'add_zone', 'add_fence', 'add_plant', 'materials', 'add_to_quote', 'place_product', 'choices', 'offer_choice', 'offer_layout', 'withdraw_choice', 'accept_choices', 'furnish']).describe('What to do. callout labels an object in the 3D room with its name and a short note.'),
       storey: z.string().max(60).optional().describe('open: the storey to show (e.g. First Floor, or whole house); add_storey: a name for the new storey; add_stairs: the storey the stairs start on (default the lowest).'),
       stair_shape: z.enum(STAIR_SHAPES).optional().describe('add_stairs: straight, l_shape, u_shape or spiral (default straight).'),
       image_url: z.string().url().optional().describe('create: the https URL of the plan, photo or render.'),
@@ -1332,7 +1350,7 @@ export const createManageScenesTool = (
       scene_id: z.string().uuid().optional().describe('status/open/finish: the scene.'),
       object: z.string().max(120).optional().describe('open/finish/callout: the object, by its name in the room (e.g. sofa).'),
       mode: z.enum(['view', 'plan', 'walk', 'tour', 'make_3d', 'find_similar', 'drawings', 'exterior']).optional().describe('open: what to do in the room; plan opens the 2D floor plan of a storey square-on (walls, doors and windows, rooms with areas, furniture, scale bar, legend; pan, zoom, click to inspect, PDF) with a 2D / 3D toggle; find_similar (with object) selects a piece the catalogue does not have, so the user finds a photo of something like it and makes it 3D in the room\'s colours; exterior shows the house from outside with its roof on (render with mode exterior renders the house and garden photo-real from outside); tour flies the camera through every space in turn; drawings opens the kitchen drawing set (plan, elevations, cut list) to print.'),
-      room: z.string().max(120).optional().describe('open/finish/render/offer_choice/offer_layout: the space, by name (e.g. living room).'),
+      room: z.string().max(120).optional().describe('open/finish/render/offer_choice/offer_layout/furnish: the space, by name (e.g. living room).'),
       area: z.enum(['floor', 'walls', 'ceiling']).optional().describe('finish / offer_choice: which surface of the space.'),
       part: z.enum(SCENE_OBJECT_SLOTS).optional().describe('finish / offer_choice with object: which part (upholstery, legs, fronts, worktop, handles…); default the main one.'),
       product: z.string().max(200).optional().describe('finish / offer_choice: the catalogue product, by exact name or id.'),
@@ -1377,6 +1395,7 @@ export const createManageScenesTool = (
       image_urls: z.array(z.string().url()).min(2).max(MAX_SHEETS).optional().describe('create: several plan images read into ONE house, one per storey (ground first) plus a site plan.'),
       rerender: z.boolean().optional().describe('before_after: render from the photo again even when one exists (the room changed since).'),
       video_model: z.string().max(80).optional().describe('before_after: an AI video model key for a generated clip instead of the free drawn one; only when the person asks for it.'),
+      brief: z.string().max(2000).optional().describe('furnish: who lives there and what each space needs, in the person\'s words (e.g. a young couple, warm modern; island with 3 stools, 3-seat sofa and TV, double bed with two bedside tables).'),
       blueprint: z.string().max(200).optional().describe('price_kitchen: the kitchen blueprint to price with, by name: New Kitchen From Boards prices from the boards, New Kitchen per running metre; default the first one listed.'),
     }),
   },

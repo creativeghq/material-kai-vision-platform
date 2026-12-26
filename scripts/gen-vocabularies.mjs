@@ -18,6 +18,7 @@ export const VOCABULARIES = [
   ['src/lib/installation/guideSchema.ts', 'supabase/functions/_shared/installationGuideSchema.generated.ts'],
   ['src/lib/scene/sceneReadSchema.ts', 'supabase/functions/_shared/sceneReadSchema.generated.ts'],
   ['src/lib/scene/roomLayout.ts', 'supabase/functions/_shared/sceneRoomLayout.generated.ts'],
+  ['src/lib/scene/furnishCheck.ts', 'supabase/functions/_shared/sceneFurnishCheck.generated.ts'],
   ['src/lib/scene/levels.ts', 'supabase/functions/_shared/sceneLevels.generated.ts'],
   ['src/lib/scene/envelope.ts', 'supabase/functions/_shared/sceneEnvelope.generated.ts'],
   ['src/lib/scene/kitchenComposition.ts', 'supabase/functions/_shared/kitchenComposition.generated.ts'],

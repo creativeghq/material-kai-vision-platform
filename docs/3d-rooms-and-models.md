@@ -370,6 +370,21 @@ object, make it 3D from a photo (`object-3d`, paid, unchanged). A material that 
   texels (the weave, stitching) is added back at up to ±8 levels (`keepDetail`), so a dyed cushion is still fabric, not plastic. Demo: sofa cushions
   #cfc5b4 (the living-room curtains), bed cushions #8fa3ad (the bedroom artwork).
 
+## 4d. Furnish from a brief (`manage_scenes` action `furnish`)
+
+- **A model proposes, a deterministic checker corrects.** One Claude Fable 5.2 turn (prompt `generation/scene_furnish/propose`,
+  JSON-schema output) places every piece of a brief on the measured plan. `src/lib/scene/furnishCheck.ts` (mirrored to
+  `_shared/sceneFurnishCheck.generated.ts`) then backs wall pieces onto their wall facing in, swaps a long piece's width/depth when
+  given the wrong way round, turns seats to the TV or table, moves pieces out of door swings and from in front of low windows,
+  separates overlaps and widens gaps under 600 mm to 800 mm. Nightstands and what stands on a piece move with it, and a move that
+  would push any of them through a wall is not made. Existing pieces are `fixed` and never moved.
+- **One more pass, then honesty.** What the checker cannot fix goes back to the model once (`.../revise`); the revision is kept only
+  if it leaves fewer problems. Whatever is still wrong is returned as `still_wrong` and must be said, never hidden.
+- **`layoutProblems` is the yardstick** for any proposal (Claude, Astra, a person): outside the room, overlaps, facing a wall, off
+  its wall, tight gaps, door and window blocked. Charged once per furnish (`scene-furnish`), refunded when no layout comes back.
+- Free-standing pieces then try a free library model (`scene-library` use); the rest stay drawn and can be made 3D on request.
+  The catalogue is not searched for furniture here: place a catalogue product with `place_product`.
+
 ## 5. Model choices and the measurements behind them
 
 All on our own inputs (IKEA-style packshots, Demo Apartment renders), 2026-11-24 … 26. One sample per model per case.
