@@ -124,11 +124,13 @@ async function collect(db: DbClient, asset: any, userId: string): Promise<Respon
   }
   try {
     const postId = await attachToPost(db, asset, url, Number(asset.credits_used ?? 0), userId);
-    await db.from('creative_assets').update({ social_post_id: postId }).eq('id', asset.id);
+    const { error: linkErr } = await db.from('creative_assets').update({ social_post_id: postId }).eq('id', asset.id);
+    if (linkErr) throw new Error(`the post could not be linked: ${linkErr.message}`);
     return jsonResponse({ success: true, status: 'done', video_url: url, post_id: postId, credits_used: Number(asset.credits_used ?? 0) });
   } catch (e) {
     const error = `The video is ready but ${(e as Error).message}`;
-    await db.from('creative_assets').update({ error }).eq('id', asset.id);
+    const { error: noteErr } = await db.from('creative_assets').update({ error }).eq('id', asset.id);
+    if (noteErr) return fail(`${error}, and that could not be recorded: ${noteErr.message}`, 500);
     return jsonResponse({ success: true, status: 'done', video_url: url, post_id: null, attach_error: error });
   }
 }
