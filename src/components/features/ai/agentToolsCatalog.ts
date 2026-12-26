@@ -394,7 +394,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
     id: 'manage_creative', name: 'Creative Studio', category: 'Creative Studio',
     moduleSlug: 'creative-studio',
     desc: 'Turns a campaign brief into a plan of captions, images, branded creatives (logo, headline, price on the image) and videos with a credit estimate, then generates it as draft posts once you approve.',
-    examples: ['Plan an Instagram campaign for our new porcelain series', 'Show my campaign plans', 'What is in my brand kit?'],
+    examples: ['Make a product video with its price for Instagram', 'Plan an Instagram campaign for our new porcelain series', 'Show my campaign plans', 'What is in my brand kit?'],
   },
 
   // ── Reviews (module-gated; per-user via RLS; public reply confirm-gated) ──
@@ -2205,6 +2205,23 @@ export const TOOLKITS: ToolkitDefinition[] = [
           { key: 'price', label: 'Price or Offer', kind: 'text', required: false, placeholder: 'From €24.90/m², until 31 December' },
           { key: 'video', label: 'Include Video?', kind: 'text', required: false, placeholder: 'One short reel' },
         ],
+      },
+      {
+        label: 'Make a product video', description: 'A finished video from your own photos', icon: 'Video',
+        prompt: 'Make a short video from a template.',
+        promptTemplate: 'Make a short {{channel}} video from a video template about: {{subject}}. Price or offer: {{price}}. Template: {{template}}. Read video_templates and pick the best fit if I named none, use real photos from our catalogue or projects, propose the plan with its credit estimate, and wait for my approval.',
+        form: [
+          { key: 'subject', label: 'What Is It About?', kind: 'text', required: true, placeholder: 'The product, project or tip' },
+          { key: 'channel', label: 'Channel', kind: 'text', required: true, placeholder: 'Instagram' },
+          { key: 'price', label: 'Price or Offer', kind: 'text', required: false, placeholder: 'From €24.90/m², until 31 December' },
+          { key: 'template', label: 'Template', kind: 'text', required: false, placeholder: 'Product with Price' },
+        ],
+      },
+      {
+        label: 'Video Templates', description: 'Ready-made designs and your saved ones', icon: 'LayoutTemplate',
+        prompt: 'Show the video templates.',
+        done: 'Here are the video templates.',
+        run: { tool: 'manage_creative', fixedArgs: { action: 'video_templates' } },
       },
       {
         label: 'My Campaign Plans', description: 'Recent plans, their status and credits', icon: 'ListChecks',

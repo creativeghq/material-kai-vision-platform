@@ -617,6 +617,137 @@
         }
       }
     },
+    "/render-template-video": {
+      "post": {
+        "tags": [
+          "Social"
+        ],
+        "summary": "Make a Creative Studio template video: the workspace's own photos and words, in its brand, as an MP4",
+        "operationId": "post_render_template_video",
+        "description": "Requires the `creative-studio` module and `marketing.seo` on the asset's workspace. The asset is a `creative_assets` row of kind `video` whose layout names a `creative_video_templates` slug; its plan must be approved. `start` reviews changed wording, claims the asset, debits `creative-template-video` and hands the scene to the render service (about a minute); a failed start is refunded. `status` collects the finished file: it is stored, put on the group's draft post (or opens one) and the asset is marked done; a failed render is refunded once and an earlier version stays in place. Photos must be PUBLIC objects in this project's storage.\n\n**Actions** (`action` in the body):\n- `start` — Render the video, optionally with new words or movement. → `{success: boolean, status: 'rendering', credits_used: number}`\n- `status` — Collect the video when it is finished. → `{success: boolean, status: string, video_url?: string, post_id?: string, error?: string, refunded?: number}`",
+        "security": [
+          {
+            "supabaseJwt": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (validation error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (missing/invalid credential)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (role/entitlement)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "asset_id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "start"
+                        ],
+                        "description": "Render the video, optionally with new words or movement."
+                      },
+                      "asset_id": {
+                        "type": "string",
+                        "description": "creative_assets id of a template video"
+                      },
+                      "copy": {
+                        "type": "object",
+                        "description": "{headline, subhead, price, cta, note, details[]}; replaces the stored words"
+                      },
+                      "settings": {
+                        "type": "object",
+                        "description": "{style: calm|editorial|bold, tempo: slow|normal|fast, sound: boolean}"
+                      }
+                    },
+                    "description": "Returns: {success: boolean, status: 'rendering', credits_used: number}"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "asset_id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "status"
+                        ],
+                        "description": "Collect the video when it is finished."
+                      },
+                      "asset_id": {
+                        "type": "string",
+                        "description": "creative_assets id of a template video"
+                      }
+                    },
+                    "description": "Returns: {success: boolean, status: string, video_url?: string, post_id?: string, error?: string, refunded?: number}"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "action"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/server-maintenance-report": {
       "post": {
         "tags": [

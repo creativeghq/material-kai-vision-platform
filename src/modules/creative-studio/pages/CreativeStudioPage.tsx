@@ -12,13 +12,15 @@ import { HubEmptyState, HubTabNav, type HubTabItem } from '@/components/core/hub
 import { BrandKitTab } from '../components/BrandKitTab';
 import { LibraryTab } from '../components/LibraryTab';
 import { AGENT_PLAN_LINK, PlansTab } from '../components/PlansTab';
+import { VideoTemplatesTab } from '../components/VideoTemplatesTab';
 
 const TABS: HubTabItem[] = [
   { id: 'plans', label: 'Plans' },
+  { id: 'video-templates', label: 'Video Templates' },
   { id: 'library', label: 'Library' },
   { id: 'brand-kit', label: 'Brand Kit' },
 ];
-type TabId = 'plans' | 'library' | 'brand-kit';
+type TabId = 'plans' | 'video-templates' | 'library' | 'brand-kit';
 const isTab = (v: string | null): v is TabId => TABS.some((t) => t.id === v);
 
 export const CreativeStudioPage: React.FC = () => {
@@ -52,6 +54,7 @@ export const CreativeStudioPage: React.FC = () => {
         ) : (
           <Tabs value={activeTab} onValueChange={goToTab} className="w-full">
             <TabsContent value="plans" className="mt-0"><PlansTab workspaceId={activeWorkspaceId} /></TabsContent>
+            <TabsContent value="video-templates" className="mt-0"><VideoTemplatesTab workspaceId={activeWorkspaceId} /></TabsContent>
             <TabsContent value="library" className="mt-0"><LibraryTab workspaceId={activeWorkspaceId} /></TabsContent>
             <TabsContent value="brand-kit" className="mt-0"><BrandKitTab workspaceId={activeWorkspaceId} /></TabsContent>
           </Tabs>

@@ -4241,6 +4241,39 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
     }
   },
   {
+    "name": "render-template-video",
+    "tag": "Social",
+    "methods": [
+      "POST"
+    ],
+    "summary": "Make a Creative Studio template video: the workspace's own photos and words, in its brand, as an MP4",
+    "description": "Requires the `creative-studio` module and `marketing.seo` on the asset's workspace. The asset is a `creative_assets` row of kind `video` whose layout names a `creative_video_templates` slug; its plan must be approved. `start` reviews changed wording, claims the asset, debits `creative-template-video` and hands the scene to the render service (about a minute); a failed start is refunded. `status` c",
+    "fields": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "start",
+          "status"
+        ],
+        "required": true,
+        "description": "Which operation to run"
+      },
+      "asset_id": {
+        "type": "string",
+        "required": true,
+        "description": "creative_assets id of a template video"
+      },
+      "copy": {
+        "type": "object",
+        "description": "{headline, subhead, price, cta, note, details[]}; replaces the stored words"
+      },
+      "settings": {
+        "type": "object",
+        "description": "{style: calm|editorial|bold, tempo: slow|normal|fast, sound: boolean}"
+      }
+    }
+  },
+  {
     "name": "reset-platform",
     "tag": "Admin",
     "methods": [

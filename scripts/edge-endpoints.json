@@ -245,6 +245,59 @@
     ]
   },
   {
+    "name": "render-template-video",
+    "tag": "Social",
+    "summary": "Make a Creative Studio template video: the workspace's own photos and words, in its brand, as an MP4",
+    "description": "Requires the `creative-studio` module and `marketing.seo` on the asset's workspace. The asset is a `creative_assets` row of kind `video` whose layout names a `creative_video_templates` slug; its plan must be approved. `start` reviews changed wording, claims the asset, debits `creative-template-video` and hands the scene to the render service (about a minute); a failed start is refunded. `status` collects the finished file: it is stored, put on the group's draft post (or opens one) and the asset is marked done; a failed render is refunded once and an earlier version stays in place. Photos must be PUBLIC objects in this project's storage.",
+    "security": [
+      "supabaseJwt"
+    ],
+    "docs": null,
+    "methods": [
+      "POST"
+    ],
+    "actions": [
+      {
+        "name": "start",
+        "summary": "Render the video, optionally with new words or movement.",
+        "params": [
+          {
+            "name": "asset_id",
+            "type": "string",
+            "required": true,
+            "desc": "creative_assets id of a template video"
+          },
+          {
+            "name": "copy",
+            "type": "object",
+            "required": false,
+            "desc": "{headline, subhead, price, cta, note, details[]}; replaces the stored words"
+          },
+          {
+            "name": "settings",
+            "type": "object",
+            "required": false,
+            "desc": "{style: calm|editorial|bold, tempo: slow|normal|fast, sound: boolean}"
+          }
+        ],
+        "response": "{success: boolean, status: 'rendering', credits_used: number}"
+      },
+      {
+        "name": "status",
+        "summary": "Collect the video when it is finished.",
+        "params": [
+          {
+            "name": "asset_id",
+            "type": "string",
+            "required": true,
+            "desc": "creative_assets id of a template video"
+          }
+        ],
+        "response": "{success: boolean, status: string, video_url?: string, post_id?: string, error?: string, refunded?: number}"
+      }
+    ]
+  },
+  {
     "name": "server-maintenance-report",
     "tag": "Monitoring Crons",
     "summary": "A platform server's weekly maintenance report, and its poll for an on-demand run",

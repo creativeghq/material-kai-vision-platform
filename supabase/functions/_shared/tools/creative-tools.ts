@@ -26,6 +26,11 @@ import {
   type CreativeAspectRatio, type CreativeAssetKind, type CreativeAssetStatus, type CreativePlanStatus,
 } from '../creative-studio/creativeVocabulary.generated.ts';
 
+import {
+  VIDEO_DETAILS_MAX, VIDEO_DETAIL_CHARS, VIDEO_MAX_PHOTOS, VIDEO_STYLES, VIDEO_TEMPLATE_SERVICE, VIDEO_TEMPO_RATES, VIDEO_TEMPOS,
+  cleanVideoCopy, cleanVideoSettings, missingVideoCopy, videoDuration, videoFields, type VideoScene, type VideoStyle, type VideoTempo,
+} from '../creative-studio/videoScene.generated.ts';
+
 const MODULE_SLUG = 'creative-studio';
 const CAPABILITY = 'marketing.seo';
 const IMAGE_PRICING_KEY = 'gemini-nano-banana-3';
@@ -74,11 +79,20 @@ const assetInput = z.object({
   prompt: z.string().min(1).max(4000).describe(
     'caption: the angle to write about. image: what the picture shows. creative: what the overlay is for. video: the motion, camera and mood.',
   ),
-  headline: z.string().max(CREATIVE_COPY_LIMITS.headline).optional().describe('creative only: the large line, in the post language. Short.'),
-  subhead: z.string().max(CREATIVE_COPY_LIMITS.subhead).optional().describe('creative only: one supporting line.'),
-  cta: z.string().max(CREATIVE_COPY_LIMITS.cta).optional().describe('creative only: the button text. Omit to use the brand kit default CTA.'),
-  price: z.string().max(CREATIVE_COPY_LIMITS.price).optional().describe('creative only: a price badge, exactly as it should print (e.g. "από 24,90 €/m²"). Only a real price the user gave.'),
+  headline: z.string().max(CREATIVE_COPY_LIMITS.headline).optional().describe('creative or template video: the large line, in the post language. Short.'),
+  subhead: z.string().max(CREATIVE_COPY_LIMITS.subhead).optional().describe('creative or template video: one supporting line.'),
+  cta: z.string().max(CREATIVE_COPY_LIMITS.cta).optional().describe('creative or template video: the button text. Omit to use the brand kit default CTA.'),
+  price: z.string().max(CREATIVE_COPY_LIMITS.price).optional().describe('creative or template video: a price badge, exactly as it should print (e.g. "από 24,90 €/m²"). Only a real price the user gave.'),
   preset: z.string().max(40).optional().describe('creative only: a layout slug from the presets action. Default bottom-gradient.'),
+  template: z.string().max(60).optional().describe(
+    'video: make it from a template instead of AI footage. A slug or a saved template\'s id from the video_templates action. Real photos, exact words, a fraction of the credits.',
+  ),
+  details: z.array(z.string().max(VIDEO_DETAIL_CHARS)).max(VIDEO_DETAILS_MAX).optional().describe(
+    'template video only: short lines in the post language. What they mean depends on the template (facts, steps, photo names, before/after labels): read its when_to_use.',
+  ),
+  video_style: z.enum(VIDEO_STYLES).optional().describe('template video only: how it moves. Omit for the template default.'),
+  video_tempo: z.enum(VIDEO_TEMPOS).optional().describe('template video only. Default normal.'),
+  video_sound: z.boolean().optional().describe('template video only: sound effects on the movements. Default on.'),
   product_id: z.string().uuid().optional().describe(
     'creative / video: the catalogue product it advertises. A creative then uses the product cover photo as its background (no image needed in the group); a video keeps the product in shot.',
   ),
@@ -107,6 +121,11 @@ interface AssetInput {
   price?: string;
   preset?: string;
   product_id?: string;
+  template?: string;
+  details?: string[];
+  video_style?: VideoStyle;
+  video_tempo?: VideoTempo;
+  video_sound?: boolean;
 }
 
 /** The product's cover photo, read AS the user so row-level security decides what they may advertise. */
@@ -138,8 +157,39 @@ async function estimateAsset(svc: any, a: AssetInput): Promise<{ credits: number
     return { credits: gen === null || check === null ? null : gen + check, model: IMAGE_PRICING_KEY };
   }
   if (a.kind === 'creative') return { credits: 0, model: 'compose' };
+  if (a.template) return { credits: await estimateServiceCredits(svc, VIDEO_TEMPLATE_SERVICE), model: 'template' };
   const model = (a.video_model ?? DEFAULT_REEL_MODEL) as VideoModel;
   return { credits: CREDIT_COSTS[model] ?? null, model };
+}
+
+type TemplateRow = { slug: string; scene: VideoScene; required: string[]; photos_min: number; photos_max: number; default_style: string; saved?: Record<string, unknown> };
+const TEMPLATE_COLUMNS = 'slug, scene, required, photos_min, photos_max, default_style';
+
+/** A starter by slug, or this workspace's saved copy by id. */
+async function findTemplate(svc: any, ws: string, ref: string): Promise<TemplateRow | null> {
+  let slug = ref;
+  let saved: Record<string, unknown> | undefined;
+  if (/^[0-9a-f-]{36}$/i.test(ref)) {
+    const { data: own } = await svc.from('workspace_video_templates').select('template_slug, settings').eq('id', ref).eq('workspace_id', ws).maybeSingle();
+    if (!own) return null;
+    slug = own.template_slug;
+    saved = own.settings ?? {};
+  }
+  const { data } = await svc.from('creative_video_templates').select(TEMPLATE_COLUMNS).eq('slug', slug).eq('is_active', true).maybeSingle();
+  return data ? { ...data, saved } : null;
+}
+
+/** The words, style and length a template video is stored with, or what is missing. */
+function templateLayout(a: AssetInput, t: TemplateRow, kitCta: string | null, photos: number): { problems: string[]; layout: Record<string, unknown>; seconds: number } {
+  const settings = cleanVideoSettings({
+    style: a.video_style ?? t.saved?.style, tempo: a.video_tempo ?? t.saved?.tempo, sound: a.video_sound ?? t.saved?.sound,
+  }, t.default_style);
+  const copy = cleanVideoCopy({ headline: a.headline, subhead: a.subhead, price: a.price, cta: a.cta ?? t.saved?.cta ?? kitCta, details: a.details });
+  const problems: string[] = [];
+  const missing = missingVideoCopy(t.required, copy);
+  if (missing.length) problems.push(`The "${t.slug}" video needs ${missing.join(', ')}.`);
+  if (photos < t.photos_min) problems.push(`The "${t.slug}" video needs ${t.photos_min} photo(s) and has ${photos}; add reference_image_urls stored on this platform.`);
+  return { problems, layout: { template: t.slug, ...settings, ...copy }, seconds: Math.round(videoDuration(t.scene, VIDEO_TEMPO_RATES[settings.tempo])) };
 }
 
 /** Orders assets so a group's caption runs before its image, and its image before its video. */
@@ -168,7 +218,7 @@ function planProblems(assets: AssetInput[]): string[] {
       problems.push(`Group "${group}"'s branded creative says nothing: give it a headline, a subhead or a price.`);
     }
     const video = items.find((i) => i.kind === 'video');
-    if (video && !items.some((i) => i.kind === 'image') && !(video.reference_image_urls?.length)) {
+    if (video && !video.template && !items.some((i) => i.kind === 'image') && !(video.reference_image_urls?.length)) {
       problems.push(`Group "${group}" has a video with nothing to animate: add an image to the group or a reference_image_url.`);
     }
   }
@@ -202,7 +252,7 @@ function planView(plan: any, assets: any[]) {
     assets: assets.map((a) => ({
       id: a.id, position: a.position, group: a.group_key, kind: a.kind, channel: a.channel,
       aspect_ratio: a.aspect_ratio, model: a.model_used ?? a.model, duration_seconds: a.duration_seconds,
-      prompt: a.prompt, layout: a.kind === 'creative' ? a.layout ?? {} : undefined, estimated_credits: Number(a.estimated_credits || 0),
+      prompt: a.prompt, layout: a.layout && Object.keys(a.layout).length ? a.layout : undefined, estimated_credits: Number(a.estimated_credits || 0),
       status: a.status as CreativeAssetStatus,
       status_label: CREATIVE_ASSET_STATUS_LABELS[a.status as CreativeAssetStatus] ?? a.status,
       post_id: a.social_post_id, output_url: a.output_url, output_text: a.output_text,
@@ -268,6 +318,13 @@ async function runAsset(svc: any, jwt: string, userId: string, ws: string, plan:
       patch: { social_post_id: res.data.post_id ?? groupPost, output_url: res.data.image_url ?? null, credits_used: 0, model_used: 'compose' },
     };
   }
+  if (asset.layout?.template) {
+    if (!asset.reference_image_urls?.length && siblings.some((s) => s.kind === 'image' && s.status !== 'done')) {
+      return { status: 'skipped', patch: { error: 'The post\'s image did not finish, so there is no photo for the video.' } };
+    }
+    res = await callEdge(jwt, 'render-template-video', { action: 'start', asset_id: asset.id });
+    return res.ok ? { status: 'rendering', patch: {} } : failed(res);
+  }
   const still = siblings.find((s) => s.kind === 'image' && s.status === 'done')?.output_url ?? asset.reference_image_urls?.[0] ?? null;
   if (!still) {
     const imageLeft = siblings.some((s) => s.kind === 'image' && s.status !== 'done');
@@ -324,7 +381,15 @@ function failed(res: Edge & { ok: false }): Outcome {
   };
 }
 
+/** Template videos settle their own row: render-template-video stores, attaches or refunds. True when none is left rendering. */
+async function collectTemplateVideos(jwt: string, assets: any[]): Promise<boolean> {
+  const open = assets.filter((x) => x.status === 'rendering' && x.layout?.template);
+  const results = await Promise.all(open.map((a) => callEdge(jwt, 'render-template-video', { action: 'status', asset_id: a.id })));
+  return results.every((r) => r.ok && r.data.status !== 'rendering');
+}
+
 async function collectRendering(svc: any, jwt: string, assets: any[]): Promise<void> {
+  await collectTemplateVideos(jwt, assets);
   for (const a of assets.filter((x) => x.status === 'rendering' && x.job_id)) {
     const res = await callEdge(jwt, 'generate-social-video', { action: 'status', job_id: a.job_id });
     if (!res.ok) {
@@ -390,11 +455,19 @@ async function runPlan(svc: any, jwt: string, userId: string, ws: string, planId
     } catch (e) {
       outcome = { status: 'failed', patch: { error: (e as Error).message } };
     }
-    await svc.from('creative_assets').update({
-      ...outcome.patch, status: outcome.status,
-      ...(outcome.status === 'rendering' ? {} : { finished_at: new Date().toISOString() }),
-    }).eq('id', asset.id);
+    if (!(asset.layout?.template && outcome.status === 'rendering')) {
+      await svc.from('creative_assets').update({
+        ...outcome.patch, status: outcome.status,
+        ...(outcome.status === 'rendering' ? {} : { finished_at: new Date().toISOString() }),
+      }).eq('id', asset.id);
+    }
     if (outcome.stopRun) { stopped = outcome.stopRun; break; }
+  }
+
+  for (;;) {
+    const now = await readPlan(svc, ws, planId);
+    if ('error' in now || await collectTemplateVideos(jwt, now.assets) || Date.now() - started > RUN_BUDGET_MS) break;
+    await new Promise((r) => setTimeout(r, 4000));
   }
 
   await settlePlanStatus(svc, planId);
@@ -455,6 +528,31 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       return JSON.stringify({ success: true, default: DEFAULT_CREATIVE_PRESET, presets: data ?? [] });
     }
 
+    if (action === 'video_templates') {
+      const [starters, own, credits] = await Promise.all([
+        svc.from('creative_video_templates').select(`${TEMPLATE_COLUMNS}, name, description, when_to_use, category`).eq('is_active', true).order('sort_order'),
+        svc.from('workspace_video_templates').select('id, name, template_slug, settings').eq('workspace_id', workspaceId).order('name'),
+        estimateServiceCredits(svc, VIDEO_TEMPLATE_SERVICE),
+      ]);
+      if (starters.error) return fail(`Could not read the video templates: ${starters.error.message}`);
+      if (own.error) return fail(`Could not read your saved video templates: ${own.error.message}`);
+      const templates = ((starters.data ?? []) as any[]).map((t) => {
+        const fields = videoFields(t.scene);
+        return {
+          template: t.slug, name: t.name, category: t.category, description: t.description, when_to_use: t.when_to_use,
+          required: t.required, fields: [...fields.copy, ...(fields.details ? ['details'] : [])],
+          photos: t.photos_min === t.photos_max ? `${t.photos_min}` : `${t.photos_min}-${t.photos_max}`,
+          seconds: Math.round(t.scene.duration), default_style: t.default_style,
+        };
+      });
+      const saved = ((own.data ?? []) as any[]).map((o) => ({ template: o.id, name: o.name, based_on: o.template_slug, settings: o.settings }));
+      onChunk?.({ type: 'creative_video_templates', video_templates: [
+        ...saved.map((s) => ({ name: s.name, use: `Your copy of ${templates.find((t) => t.template === s.based_on)?.name ?? s.based_on}`, photos: null, seconds: null })),
+        ...templates.map((t) => ({ name: t.name, use: t.description, photos: t.photos, seconds: t.seconds })),
+      ], timestamp: Date.now() });
+      return JSON.stringify({ success: true, credits_per_video: credits, saved, templates, edit_at: 'Creative Studio → Video Templates' });
+    }
+
     if (action === 'list_plans') {
       const { data, error } = await svc.from('creative_plan_summaries')
         .select('id, title, status, asset_count, done_count, failed_count, open_count, estimated_credits, credits_used, created_at')
@@ -472,6 +570,16 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       if (assets.length > CREATIVE_PLAN_MAX_ASSETS) return fail(`A plan holds at most ${CREATIVE_PLAN_MAX_ASSETS} assets; split it into two plans.`);
       const ordered = orderAssets(assets.map((a) => ({ ...a, group: a.group || 'g1', channel: a.channel.toLowerCase() })));
       const problems = [...await attachProducts(jwt, userId, workspaceId, ordered), ...planProblems(ordered)];
+      const { data: kitCta } = await svc.from('workspace_brand_kits').select('default_cta').eq('workspace_id', workspaceId).maybeSingle();
+      const templated = new Map<AssetInput, { layout: Record<string, unknown>; seconds: number }>();
+      for (const a of ordered.filter((x) => x.kind === 'video' && x.template)) {
+        const t = await findTemplate(svc, workspaceId, a.template!);
+        if (!t) { problems.push(`There is no video template "${a.template}"; call video_templates for the list.`); continue; }
+        const photos = (a.reference_image_urls?.length ?? 0) + (ordered.some((x) => x.group === a.group && x.kind === 'image') ? 1 : 0);
+        const made = templateLayout(a, t, kitCta?.default_cta ?? null, Math.min(photos, VIDEO_MAX_PHOTOS));
+        problems.push(...made.problems);
+        templated.set(a, made);
+      }
       const asked = [...new Set(ordered.filter((a) => a.kind === 'creative').map((a) => a.preset ?? DEFAULT_CREATIVE_PRESET))];
       if (asked.length) {
         const { data: known } = await svc.from('creative_layout_presets').select('slug').eq('is_active', true).in('slug', asked);
@@ -488,7 +596,6 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         brief: input.brief ?? {}, language: input.brief?.language ?? 'en', status: 'draft',
       }).select('id').single();
       if (error) return fail(`Could not save the plan: ${error.message}`);
-      const { data: kitCta } = await svc.from('workspace_brand_kits').select('default_cta').eq('workspace_id', workspaceId).maybeSingle();
       const imageRatio = (group: string) => ordered.find((x) => x.group === group && x.kind === 'image')?.aspect_ratio ?? '1:1';
       const defaultRatio = (a: AssetInput) => a.kind === 'video' ? '9:16' : a.kind === 'creative' ? imageRatio(a.group) : '1:1';
       const rows = ordered.map((a, i) => ({
@@ -499,9 +606,9 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
             headline: a.headline, subhead: a.subhead, cta: a.cta ?? kitCta?.default_cta ?? undefined, price: a.price,
             preset: a.preset ?? DEFAULT_CREATIVE_PRESET,
           }).filter(([, v]) => typeof v === 'string' && v.trim()))
-          : {},
+          : templated.get(a)?.layout ?? {},
         model: a.kind === 'video' ? estimates[i].model : null,
-        duration_seconds: a.kind === 'video' ? (a.duration_seconds ?? 10) : null,
+        duration_seconds: a.kind === 'video' ? (templated.get(a)?.seconds ?? a.duration_seconds ?? 10) : null,
         prompt: a.prompt, product_id: a.kind === 'caption' || a.kind === 'image' ? null : a.product_id ?? null,
         reference_image_urls: a.reference_image_urls ?? [], estimated_credits: estimates[i].credits ?? 0,
       }));
@@ -623,12 +730,15 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       '  run          → continue an approved plan (a run stops after ~100s; call again until nothing is left).',
       '  status       → the plan, each asset and its result; collects videos that finished rendering.',
       '  retry_failed → re-run failed assets (asks for approval).   cancel → stop a plan.   list_plans → recent plans.',
+      '  video_templates → ready-made video designs (product with price, before/after, room materials, tips…) and the ones this workspace saved.',
+      '                 PREFER a template video over AI footage: it shows the real photos and the exact words, and costs a fraction. Set `template`,',
+      '                 its required words and its photos on the video asset. Use AI footage only when the user wants filmed movement.',
       '  presets      → the overlay layouts a creative can use, with the formats each suits. 0 credits.',
       'Everything generated is a DRAFT social post. Publishing is manage_social publish/schedule, only for what the user approves.',
       'Plan from the brand kit and the brand voice: check brand_kit first. Keep video to what was asked — it is the expensive part.',
     ].join('\n'),
     schema: z.object({
-      action: z.enum(['brand_kit', 'presets', 'list_plans', 'propose_plan', 'approve', 'run', 'status', 'retry_failed', 'cancel']),
+      action: z.enum(['brand_kit', 'presets', 'video_templates', 'list_plans', 'propose_plan', 'approve', 'run', 'status', 'retry_failed', 'cancel']),
       plan_id: z.string().uuid().optional().describe('approve / run / status / retry_failed / cancel: the plan.'),
       title: z.string().max(200).optional().describe('propose_plan: a short name for the campaign.'),
       brief: z.object({

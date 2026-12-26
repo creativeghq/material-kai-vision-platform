@@ -216,6 +216,7 @@ export const RESULT_SETUP_DESTINATION: Record<string, { destination: string; lab
   document_templates_list: { destination: 'admin-knowledge-base', label: 'Add a template' },
   google_ads_account: { destination: 'google-ads-settings', label: 'Open Google Ads settings' },
   creative_brand_kit: { destination: 'creative-studio-brand-kit', label: 'Edit the brand kit' },
+  creative_video_templates: { destination: 'creative-studio-video-templates', label: 'Open Video Templates' },
 };
 
 /**

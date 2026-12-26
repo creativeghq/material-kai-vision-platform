@@ -1,0 +1,84 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+import { stripComments } from '../helpers/stripComments';
+import {
+  VIDEO_DETAILS_MAX, VIDEO_SOUNDS, VIDEO_STYLES, VIDEO_STYLE_PARAMS, cleanVideoCopy, cleanVideoSettings, missingVideoCopy,
+  mountVideoScene, videoColors, videoContrast, videoDuration, videoFields, type VideoScene,
+} from '@/modules/creative-studio/videoScene';
+
+const ROOT = join(__dirname, '..', '..');
+const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8'));
+
+const SCENE: VideoScene = {
+  duration: 9.5,
+  background: 'dark',
+  layers: [
+    { type: 'photo', x: 0, y: 0, w: 1, h: 1, photo: 0, at: 0 },
+    { type: 'stack', x: 0, y: 0, w: 1, h: 1, anchor: 'top', align: 'left', gap: 10, at: 0, items: [
+      { type: 'text', field: 'headline', size: 100, color: 'light', at: 0.5, sound: 'pop' },
+      { type: 'button', size: 40, fill: 'accent', color: 'onAccent', at: 1 },
+    ] },
+  ],
+};
+
+describe('Creative Studio template videos', () => {
+  it('the engine is self-contained, because the renderer receives only its source', () => {
+    const source = mountVideoScene.toString();
+    const module = readFileSync(join(ROOT, 'src/modules/creative-studio/videoScene.ts'), 'utf8');
+    const outside = [...module.matchAll(/^(?:export )?(?:const|function) (\w+)/gm)].map((m) => m[1]).filter((n) => n !== 'mountVideoScene');
+    expect(outside.length).toBeGreaterThan(10);
+    for (const name of outside) expect(source, `${name} is undefined inside the renderer`).not.toMatch(new RegExp(`\\b${name}\\b`));
+  });
+
+  it('asks only for the words a template prints', () => {
+    expect(videoFields(SCENE)).toEqual({ copy: ['headline', 'cta'], details: false });
+  });
+
+  it('drops unknown words and over-long lists from stored or posted copy', () => {
+    const copy = cleanVideoCopy({ headline: '  Tivoli  ', html: '<b>', price: 12, details: ['a', '', 3, ...Array(9).fill('b')] });
+    expect(Object.keys(copy).sort()).toEqual(['details', 'headline']);
+    expect(copy.headline).toBe('Tivoli');
+    expect(copy.details).toHaveLength(VIDEO_DETAILS_MAX);
+    expect(missingVideoCopy(['headline', 'price', 'details'], copy)).toEqual(['price']);
+  });
+
+  it('falls back to the template default for a setting it does not know', () => {
+    expect(cleanVideoSettings({ style: 'cartoon', tempo: 'warp' }, 'bold')).toEqual({ style: 'bold', tempo: 'normal', sound: true });
+    expect(Object.keys(VIDEO_STYLE_PARAMS).sort()).toEqual([...VIDEO_STYLES].sort());
+  });
+
+  it('keeps the button visible whatever two colours a brand kit holds', () => {
+    for (const [primary, accent] of [['#FFFFFF', null], ['#2F3B2A', '#2F3B2A'], ['#D9B65C', null], ['#111111', '#FFFFFF'], [null, null]] as const) {
+      const c = videoColors({ color_primary: primary, color_accent: accent });
+      expect(videoContrast(c.accent, c.primary)).toBeGreaterThanOrEqual(1.8);
+      expect(videoContrast(c.onPrimary, c.primary)).toBeGreaterThanOrEqual(4.5);
+      expect(videoContrast(c.onAccent, c.accent)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('a length is a whole number of frames', () => {
+    for (const tempo of [0.85, 1, 1.2]) expect(Math.abs(videoDuration(SCENE, tempo) * 30 % 1)).toBeLessThan(1e-6);
+  });
+
+  it('every sound a template can name is a published file', () => {
+    expect(readdirSync(join(ROOT, 'public/static/video-sounds')).sort()).toEqual(VIDEO_SOUNDS.map((s) => `${s}.wav`).sort());
+  });
+
+  it('claims the asset before it charges, and charges before it renders', () => {
+    const fn = read('supabase/functions/render-template-video/index.ts');
+    const start = fn.slice(fn.indexOf('async function start('));
+    const claim = start.indexOf("status: 'rendering', started_at");
+    const debit = start.indexOf('await debitExternalServiceCredits(');
+    const render = start.indexOf('/render`');
+    expect(claim).toBeGreaterThan(0);
+    expect(debit).toBeGreaterThan(claim);
+    expect(render).toBeGreaterThan(debit);
+    expect(start.indexOf('ownPublic(p)')).toBeLessThan(claim);
+  });
+
+  it('sends the printed words of a template video to the compliance review', () => {
+    expect(read('supabase/functions/_shared/creative-studio/compliance.ts')).toMatch(/Object\.keys\(a\.layout\)\.length \? \{ printed_words: a\.layout \}/);
+  });
+});

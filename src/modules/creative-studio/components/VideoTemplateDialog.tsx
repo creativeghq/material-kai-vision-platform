@@ -1,0 +1,139 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Loader2, Play, Square } from 'lucide-react';
+
+import { useToast } from '@/hooks/use-toast';
+import { Button } from '@/components/core/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
+import { FormField, FormGrid, FormSection } from '@/components/core/ui/form-layout';
+import { Input } from '@/components/core/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
+import { Switch } from '@/components/core/ui/switch';
+import { Textarea } from '@/components/core/ui/textarea';
+
+import type { CreativeAspectRatio } from '../creativeVocabulary';
+import type { VideoTemplate } from '../services/creativeStudioService';
+import {
+  VIDEO_COPY_LABELS, VIDEO_COPY_LIMITS, VIDEO_DETAILS_MAX, VIDEO_DETAIL_CHARS, VIDEO_STYLES, VIDEO_STYLE_LABELS, VIDEO_TEMPOS, VIDEO_TEMPO_LABELS,
+  cleanVideoCopy, missingVideoCopy, videoFields, type VideoCopy, type VideoSettings, type VideoStyle, type VideoTempo,
+} from '../videoScene';
+import { VideoScenePreview, type VideoBrand } from './VideoScenePreview';
+
+export interface VideoDraft { copy: VideoCopy; settings: VideoSettings; name: string }
+
+export const VideoTemplateDialog: React.FC<{
+  template: VideoTemplate;
+  initial: VideoDraft;
+  photos: string[];
+  brand: VideoBrand;
+  ratio?: CreativeAspectRatio;
+  /** `library` names and keeps a copy; `asset` renders one video of a plan again. */
+  mode: 'library' | 'asset';
+  submitLabel: string;
+
+  onClose: () => void;
+  onSubmit: (draft: VideoDraft) => Promise<void>;
+}> = ({ template, initial, photos, brand, ratio, mode, submitLabel, onClose, onSubmit }) => {
+  const { toast } = useToast();
+  const [copy, setCopy] = useState<VideoCopy>(initial.copy);
+  const [details, setDetails] = useState((initial.copy.details ?? []).join('\n'));
+  const [settings, setSettings] = useState<VideoSettings>(initial.settings);
+  const [name, setName] = useState(initial.name);
+  const [playing, setPlaying] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const stop = useCallback(() => setPlaying(false), []);
+
+  useEffect(() => { setPlaying(false); }, [settings.style, settings.tempo]);
+
+  const fields = videoFields(template.scene);
+  const words = cleanVideoCopy({ ...copy, details: details.split('\n') });
+  const missing = missingVideoCopy(template.required, words);
+  const optional = (f: string) => !template.required.includes(f);
+  const blocked = busy || (mode === 'library' ? !name.trim() : missing.length > 0);
+
+  const submit = async () => {
+    setBusy(true);
+    try {
+      await onSubmit({ copy: words, settings, name: name.trim() });
+      onClose();
+    } catch (e) {
+      toast({ title: 'Not saved', description: (e as Error).message, variant: 'destructive' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => { if (!o && !busy) onClose(); }}>
+      <DialogContent className="max-w-4xl">
+        <DialogHeader>
+          <DialogTitle>{mode === 'asset' ? 'Edit Video' : template.name}</DialogTitle>
+          <DialogDescription>
+            {template.description} Logo, colours and font come from the{' '}
+            <Link className="text-primary underline" to="/creative-studio?tab=brand-kit">Brand Kit</Link>.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 md:grid-cols-[1fr_minmax(0,18rem)]">
+          <div className="space-y-4">
+            {mode === 'library' && (
+              <FormSection title="Your Copy" description="The name, movement, sound and button are saved. The words below only change this preview.">
+                <FormField label="Name"><Input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} /></FormField>
+              </FormSection>
+            )}
+            <FormSection title="Movement and Sound">
+              <FormGrid>
+                <FormField label="Style">
+                  <Select value={settings.style} onValueChange={(v) => setSettings((s) => ({ ...s, style: v as VideoStyle }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>{VIDEO_STYLES.map((v) => <SelectItem key={v} value={v}>{VIDEO_STYLE_LABELS[v]}</SelectItem>)}</SelectContent>
+                  </Select>
+                </FormField>
+                <FormField label="Speed">
+                  <Select value={settings.tempo} onValueChange={(v) => setSettings((s) => ({ ...s, tempo: v as VideoTempo }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>{VIDEO_TEMPOS.map((v) => <SelectItem key={v} value={v}>{VIDEO_TEMPO_LABELS[v]}</SelectItem>)}</SelectContent>
+                  </Select>
+                </FormField>
+                <FormField label="Sound Effects">
+                  <div className="flex h-9 items-center">
+                    <Switch checked={settings.sound} onCheckedChange={(v) => setSettings((s) => ({ ...s, sound: v }))} aria-label="Sound effects" />
+                  </div>
+                </FormField>
+              </FormGrid>
+            </FormSection>
+            <FormSection title="Words">
+              <FormGrid>
+                {fields.copy.map((f) => (
+                  <FormField key={f} label={VIDEO_COPY_LABELS[f]} optional={optional(f)}>
+                    <Input value={copy[f] ?? ''} maxLength={VIDEO_COPY_LIMITS[f]} onChange={(e) => setCopy((c) => ({ ...c, [f]: e.target.value }))} />
+                  </FormField>
+                ))}
+              </FormGrid>
+              {fields.details && (
+                <FormField label={VIDEO_COPY_LABELS.details} optional={optional('details')} hint={`One per line, up to ${VIDEO_DETAILS_MAX} lines of ${VIDEO_DETAIL_CHARS} characters.`}>
+                  <Textarea rows={4} value={details} onChange={(e) => setDetails(e.target.value)} />
+                </FormField>
+              )}
+            </FormSection>
+          </div>
+          <div className="space-y-2">
+            <VideoScenePreview
+              scene={template.scene} settings={settings} copy={words} photos={photos} brand={brand} ratio={ratio}
+              playing={playing} audible onEnd={stop}
+            />
+            <Button variant="outline" size="sm" className="w-full" onClick={() => setPlaying((p) => !p)}>
+              {playing ? <Square className="mr-1 h-3.5 w-3.5" /> : <Play className="mr-1 h-3.5 w-3.5" />}{playing ? 'Stop' : 'Play with sound'}
+            </Button>
+          </div>
+        </div>
+        <DialogFooter>
+
+          <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button onClick={() => void submit()} disabled={blocked}>
+            {busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}{submitLabel}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};

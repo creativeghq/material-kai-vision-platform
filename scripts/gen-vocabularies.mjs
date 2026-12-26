@@ -43,6 +43,7 @@ export const VOCABULARIES = [
   ['src/modules/google-ads/campaignSpec.ts', 'supabase/functions/_shared/google-ads/campaignSpec.generated.ts'],
   ['src/modules/google-ads/audit.ts', 'supabase/functions/_shared/google-ads/audit.generated.ts'],
   ['src/modules/creative-studio/creativeVocabulary.ts', 'supabase/functions/_shared/creative-studio/creativeVocabulary.generated.ts'],
+  ['src/modules/creative-studio/videoScene.ts', 'supabase/functions/_shared/creative-studio/videoScene.generated.ts'],
   ['src/services/seo/collectorSchedules.ts', 'supabase/functions/_shared/seo/collectorSchedules.generated.ts'],
   ['src/services/seo/citableSources.ts', 'supabase/functions/_shared/seo/citableSources.generated.ts'],
   ['src/components/core/Profile/seo/onPageChecks.ts', 'supabase/functions/_shared/seo/onPageChecks.generated.ts'],

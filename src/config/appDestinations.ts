@@ -126,6 +126,7 @@ export const APP_DESTINATIONS: readonly AppDestination[] = [
   { id: 'google-ads-drafts', breadcrumb: 'Google Ads → Drafts', route: '/google-ads?tab=drafts' },
   { id: 'google-ads-overview', breadcrumb: 'Google Ads → Overview', route: '/google-ads?tab=overview' },
   { id: 'creative-studio-plans', breadcrumb: 'Creative Studio → Plans', route: '/creative-studio?tab=plans' },
+  { id: 'creative-studio-video-templates', breadcrumb: 'Creative Studio → Video Templates', route: '/creative-studio?tab=video-templates' },
   { id: 'creative-studio-library', breadcrumb: 'Creative Studio → Library', route: '/creative-studio?tab=library' },
   { id: 'creative-studio-brand-kit', breadcrumb: 'Creative Studio → Brand Kit', route: '/creative-studio?tab=brand-kit' },
   { id: 'showroom-scenes', breadcrumb: 'Showroom Scenes → All Scenes', route: '/showroom-scenes' },

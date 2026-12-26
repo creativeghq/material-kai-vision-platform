@@ -3,6 +3,9 @@ import { edgeError } from '@/utils/edgeError';
 import type { Database } from '@/integrations/supabase/types';
 
 import type { ComplianceReview, CreativeAssetView, CreativePlanViewModel } from '../components/CreativePlanView';
+import type { VideoBrand } from '../components/VideoScenePreview';
+import type { VideoDraft } from '../components/VideoTemplateDialog';
+import type { VideoCopy, VideoScene, VideoSettings } from '../videoScene';
 import type {
   CreativeAspectRatio, CreativeAssetKind, CreativeAssetStatus, CreativeCopyField, CreativePlanStatus,
 } from '../creativeVocabulary';
@@ -12,6 +15,21 @@ export type BrandKitInput = Omit<BrandKitRow, 'workspace_id' | 'updated_at' | 'u
 export type PlanSummary = Database['public']['Views']['creative_plan_summaries']['Row'];
 export type LayoutPreset = Pick<Database['public']['Tables']['creative_layout_presets']['Row'], 'slug' | 'name' | 'description' | 'aspect_ratios'>;
 export type CreativeCopy = Partial<Record<CreativeCopyField, string>>;
+
+export interface VideoTemplate {
+  slug: string;
+  name: string;
+  description: string;
+  category: string;
+  required: string[];
+  photos_min: number;
+  photos_max: number;
+  default_style: string;
+  scene: VideoScene;
+  sample: { photos: string[]; copy: VideoCopy };
+}
+export interface SavedVideoTemplate { id: string; name: string; template_slug: string; settings: Record<string, unknown> }
+export interface VideoRenderStatus { status: CreativeAssetStatus; error?: string | null; attach_error?: string }
 
 export interface ComposeResult {
   image_url?: string;
@@ -43,7 +61,7 @@ export interface BusinessIdentity {
 const BUCKET = 'generation-images';
 const LOGO_MAX_BYTES = 5 * 1024 * 1024;
 
-const ASSET_COLUMNS = 'id, position, group_key, kind, channel, aspect_ratio, model, model_used, duration_seconds, prompt, layout, estimated_credits, status, compliance, social_post_id, output_url, output_text, credits_used, error';
+const ASSET_COLUMNS = 'id, position, group_key, kind, channel, aspect_ratio, model, model_used, duration_seconds, prompt, layout, reference_image_urls, estimated_credits, status, compliance, social_post_id, output_url, output_text, credits_used, error';
 
 const asReview = (v: unknown): ComplianceReview | null =>
   v && typeof v === 'object' && 'verdict' in v ? v as ComplianceReview : null;
@@ -80,7 +98,7 @@ export const creativeStudioService = {
         id: a.id, position: a.position, group: a.group_key, kind: a.kind as CreativeAssetKind, channel: a.channel,
         aspect_ratio: a.aspect_ratio as CreativeAspectRatio | null, model: a.model_used ?? a.model,
         duration_seconds: a.duration_seconds, prompt: a.prompt,
-        layout: (a.layout ?? {}) as CreativeAssetView['layout'], estimated_credits: Number(a.estimated_credits),
+        layout: (a.layout ?? {}) as CreativeAssetView['layout'], reference_image_urls: a.reference_image_urls, estimated_credits: Number(a.estimated_credits),
         status: a.status as CreativeAssetStatus, post_id: a.social_post_id, output_url: a.output_url,
         output_text: a.output_text, credits_used: a.credits_used == null ? null : Number(a.credits_used), error: a.error,
         compliance: asReview(a.compliance),
@@ -113,6 +131,56 @@ export const creativeStudioService = {
     });
     if (error) throw await edgeError(error, 'The creative could not be rendered');
     return data as ComposeResult;
+  },
+
+  async listVideoTemplates(): Promise<VideoTemplate[]> {
+    const { data, error } = await supabase.from('creative_video_templates')
+      .select('slug, name, description, category, required, photos_min, photos_max, default_style, scene, sample')
+      .eq('is_active', true).order('sort_order');
+    if (error) throw error;
+    return (data ?? []).map((t) => ({ ...t, scene: t.scene as unknown as VideoScene, sample: t.sample as unknown as VideoTemplate['sample'] }));
+  },
+
+  async listSavedVideoTemplates(workspaceId: string): Promise<SavedVideoTemplate[]> {
+    const { data, error } = await supabase.from('workspace_video_templates')
+      .select('id, name, template_slug, settings').eq('workspace_id', workspaceId).order('name');
+    if (error) throw error;
+    return (data ?? []).map((t) => ({ ...t, settings: (t.settings ?? {}) as Record<string, unknown> }));
+  },
+
+  async saveVideoTemplate(workspaceId: string, id: string | null, slug: string, draft: VideoDraft): Promise<void> {
+    const settings = { style: draft.settings.style, tempo: draft.settings.tempo, sound: draft.settings.sound, ...(draft.copy.cta ? { cta: draft.copy.cta } : {}) };
+    const { data, error } = id
+      ? await supabase.from('workspace_video_templates').update({ name: draft.name, settings }).eq('id', id).eq('workspace_id', workspaceId).select('id')
+      : await supabase.from('workspace_video_templates').insert({ workspace_id: workspaceId, template_slug: slug, name: draft.name, settings }).select('id');
+    if (error) throw new Error(error.code === '23505' ? 'You already have a template with that name.' : error.message);
+    if (!data?.length) throw new Error('That template no longer exists.');
+  },
+
+  async deleteVideoTemplate(workspaceId: string, id: string): Promise<void> {
+    const { error } = await supabase.from('workspace_video_templates').delete().eq('id', id).eq('workspace_id', workspaceId);
+    if (error) throw error;
+  },
+
+  async getVideoBrand(workspaceId: string): Promise<VideoBrand> {
+    const { kit, identity } = await this.getBrandKit(workspaceId);
+    return {
+      font: kit?.font_family ?? null, color_primary: kit?.color_primary ?? null, color_accent: kit?.color_accent ?? null,
+      logo: { light: logoPublicUrl(kit?.logo_storage_path) ?? identity.logo_url, dark: logoPublicUrl(kit?.logo_dark_storage_path), name: identity.business_name },
+    };
+  },
+
+  async renderVideo(assetId: string, input: { copy: VideoCopy; settings: VideoSettings }): Promise<void> {
+    const { error } = await supabase.functions.invoke('render-template-video', {
+      body: { action: 'start', asset_id: assetId, copy: input.copy, settings: input.settings },
+    });
+    if (error) throw await edgeError(error, 'The video could not be started');
+  },
+
+  async videoStatus(assetId: string): Promise<VideoRenderStatus> {
+    const { data, error } = await supabase.functions.invoke('render-template-video', { body: { action: 'status', asset_id: assetId } });
+    if (error) throw await edgeError(error, 'The video could not be checked');
+    return data as VideoRenderStatus;
   },
 
   async getBrandKit(workspaceId: string): Promise<{ kit: BrandKitRow | null; identity: BusinessIdentity }> {

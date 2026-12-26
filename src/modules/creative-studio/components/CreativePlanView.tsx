@@ -27,7 +27,8 @@ export interface CreativeAssetView {
   model: string | null;
   duration_seconds: number | null;
   prompt: string;
-  layout?: Partial<Record<CreativeCopyField | 'preset', string>>;
+  layout?: Partial<Record<CreativeCopyField | 'preset' | 'template', string>>;
+  reference_image_urls?: string[];
   estimated_credits: number;
   status: CreativeAssetStatus;
   post_id: string | null;
@@ -78,8 +79,8 @@ const ASSET_STATUS_VARIANT: Record<CreativeAssetStatus, 'success' | 'warning' | 
 const credits = (n: number | null | undefined) => formatNumber(n == null ? null : Number(n));
 
 function AssetResult({ asset, onEdit }: { asset: CreativeAssetView; onEdit?: (asset: CreativeAssetView) => void }) {
-  const edit = onEdit && asset.kind === 'creative' && asset.status !== 'running' && (
-    <Button variant="outline" size="sm" className="mt-1" onClick={() => onEdit(asset)}><PencilLine className="mr-1 h-3.5 w-3.5" />Edit overlay</Button>
+  const edit = onEdit && (asset.kind === 'creative' || Boolean(asset.layout?.template)) && asset.status !== 'running' && asset.status !== 'rendering' && (
+    <Button variant="outline" size="sm" className="mt-1" onClick={() => onEdit(asset)}><PencilLine className="mr-1 h-3.5 w-3.5" />{asset.kind === 'video' ? 'Edit video' : 'Edit overlay'}</Button>
   );
   if (asset.status === 'failed' || asset.status === 'skipped' || asset.status === 'held') {
     return <div><span className="text-xs text-muted-foreground">{asset.error ?? '—'}</span>{edit}</div>;
@@ -102,7 +103,12 @@ function AssetResult({ asset, onEdit }: { asset: CreativeAssetView; onEdit?: (as
     );
   }
   if (asset.kind === 'video' && asset.output_url) {
-    return <video src={asset.output_url} className="h-14 w-24 rounded-sm border border-hairline object-cover" controls muted preload="metadata" />;
+    return (
+      <div className="flex flex-col items-start">
+        <video src={asset.output_url} className="h-28 w-24 rounded-sm border border-hairline object-cover" controls preload="metadata" />
+        {edit}
+      </div>
+    );
   }
   if (asset.kind === 'caption' && asset.output_text) {
     return <p className="line-clamp-3 max-w-[22rem] whitespace-pre-line text-xs">{asset.output_text}</p>;
@@ -175,7 +181,7 @@ export const CreativePlanView: React.FC<{
                     {a.kind === 'video' && a.duration_seconds ? ` · ${a.duration_seconds}s` : ''}
                   </td>
                   <td className="max-w-[18rem] px-3 py-2 text-xs">
-                    <span className="line-clamp-3">{a.kind === 'creative' && a.layout?.headline ? a.layout.headline : a.prompt}</span>
+                    <span className="line-clamp-3">{a.layout?.headline ? a.layout.headline : a.prompt}</span>
                   </td>
                   <td className="px-3 py-2">
                     <Badge variant={ASSET_STATUS_VARIANT[a.status] ?? 'neutral'}>{CREATIVE_ASSET_STATUS_LABELS[a.status] ?? a.status}</Badge>

@@ -87,6 +87,29 @@ export const BRAND_KIT_FONT_SOURCES: Record<BrandKitFont, { fontsource: string; 
   'Open Sans': { fontsource: 'open-sans', serif: false },
 };
 
+/** Pinned: an npm release never changes, so the preview, the stills and the videos draw the same face. */
+export const FONTSOURCE_PINS: Record<string, { version: string; subsets: readonly string[] }> = {
+  inter: { version: '5.3.1', subsets: ['latin', 'latin-ext', 'greek'] },
+  arimo: { version: '5.3.1', subsets: ['latin', 'latin-ext', 'greek'] },
+  gelasio: { version: '5.3.1', subsets: ['latin', 'latin-ext'] },
+  montserrat: { version: '5.3.1', subsets: ['latin', 'latin-ext'] },
+  'playfair-display': { version: '5.3.1', subsets: ['latin', 'latin-ext'] },
+  lato: { version: '5.3.1', subsets: ['latin', 'latin-ext'] },
+  roboto: { version: '5.3.1', subsets: ['latin', 'latin-ext', 'greek'] },
+  'open-sans': { version: '5.3.1', subsets: ['latin', 'latin-ext', 'greek'] },
+  'noto-serif': { version: '5.3.1', subsets: ['latin', 'latin-ext', 'greek'] },
+};
+
+/** The brand face first, then the face that has Greek. */
+export function brandFontFamilies(font: string | null | undefined, serifByDefault = false): string[] {
+  const src = BRAND_KIT_FONT_SOURCES[font as BrandKitFont] ?? (serifByDefault ? null : BRAND_KIT_FONT_SOURCES.Inter);
+  const fallback = !src || src.serif ? 'noto-serif' : 'inter';
+  return !src || src.fontsource === fallback ? [fallback] : [src.fontsource, fallback];
+}
+
+export const fontsourceUrl = (family: string, subset: string, weight: number, format: 'woff' | 'woff2'): string =>
+  `https://cdn.jsdelivr.net/npm/@fontsource/${family}@${FONTSOURCE_PINS[family]?.version}/files/${family}-${subset}-${weight}-normal.${format}`;
+
 export const BRAND_KIT_COLOR_FIELDS = ['color_primary', 'color_secondary', 'color_accent', 'color_text'] as const;
 export type BrandKitColorField = typeof BRAND_KIT_COLOR_FIELDS[number];
 

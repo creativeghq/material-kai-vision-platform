@@ -3699,6 +3699,7 @@ export type Database = {
           product_id: string | null
           prompt: string
           reference_image_urls: string[]
+          render_ref: string | null
           social_post_id: string | null
           started_at: string | null
           status: string
@@ -3729,6 +3730,7 @@ export type Database = {
           product_id?: string | null
           prompt: string
           reference_image_urls?: string[]
+          render_ref?: string | null
           social_post_id?: string | null
           started_at?: string | null
           status?: string
@@ -3759,6 +3761,7 @@ export type Database = {
           product_id?: string | null
           prompt?: string
           reference_image_urls?: string[]
+          render_ref?: string | null
           social_post_id?: string | null
           started_at?: string | null
           status?: string
@@ -3856,6 +3859,60 @@ export type Database = {
           title?: string
           updated_at?: string
           workspace_id?: string
+        }
+        Relationships: []
+      }
+      creative_video_templates: {
+        Row: {
+          category: string
+          created_at: string
+          default_style: string
+          description: string
+          is_active: boolean
+          name: string
+          photos_max: number
+          photos_min: number
+          required: string[]
+          sample: Json
+          scene: Json
+          slug: string
+          sort_order: number
+          updated_at: string
+          when_to_use: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          default_style?: string
+          description: string
+          is_active?: boolean
+          name: string
+          photos_max?: number
+          photos_min?: number
+          required?: string[]
+          sample?: Json
+          scene: Json
+          slug: string
+          sort_order?: number
+          updated_at?: string
+          when_to_use: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          default_style?: string
+          description?: string
+          is_active?: boolean
+          name?: string
+          photos_max?: number
+          photos_min?: number
+          required?: string[]
+          sample?: Json
+          scene?: Json
+          slug?: string
+          sort_order?: number
+          updated_at?: string
+          when_to_use?: string
         }
         Relationships: []
       }
@@ -36112,6 +36169,54 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "workspace_user_levels_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workspace_video_templates: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          settings: Json
+          template_slug: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          settings?: Json
+          template_slug: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          settings?: Json
+          template_slug?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_video_templates_template_slug_fkey"
+            columns: ["template_slug"]
+            isOneToOne: false
+            referencedRelation: "creative_video_templates"
+            referencedColumns: ["slug"]
+          },
+          {
+            foreignKeyName: "workspace_video_templates_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"

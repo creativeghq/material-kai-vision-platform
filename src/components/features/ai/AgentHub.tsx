@@ -679,6 +679,7 @@ const AGENT_RESULT_TITLES: Record<string, string> = {
   creative_plan: 'Campaign Plan',
   creative_brand_kit: 'Brand Kit',
   creative_plans: 'Campaign Plans',
+  creative_video_templates: 'Video Templates',
   social_post: 'Social Post',
   social_best_time: 'Best Time to Post',
   social_insights: 'Social Insights',
