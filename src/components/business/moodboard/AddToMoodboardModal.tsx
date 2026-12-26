@@ -1,5 +1,5 @@
 import React, { useId, useState, useEffect } from 'react';
-import { Plus, Palette, Loader2 } from 'lucide-react';
+import { Plus, Palette, Loader2, ArrowLeft } from 'lucide-react';
 
 import {
   Dialog,
@@ -205,7 +205,7 @@ export const AddToMoodboardModal: React.FC<AddToMoodboardModalProps> = ({
 
           {loading ? (
             <div className="flex justify-center py-8">
-              <Loader2 className="h-8 w-8 animate-spin" style={{ color: 'hsl(var(--primary))' }} />
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
           ) : showCreateNew ? (
             /* Create New Moodboard Form */
@@ -235,15 +235,11 @@ export const AddToMoodboardModal: React.FC<AddToMoodboardModalProps> = ({
                   className="flex-1"
                   disabled={processing}
                 >
-                  Back
+                  <ArrowLeft />Back
                 </Button>
                 <Button
                   onClick={handleCreateAndAdd}
                   className="flex-1"
-                  style={{
-                    backgroundColor: 'hsl(var(--primary))',
-                    color: 'white',
-                  }}
                   disabled={processing}
                 >
                   {processing ? (
@@ -265,10 +261,6 @@ export const AddToMoodboardModal: React.FC<AddToMoodboardModalProps> = ({
               </p>
               <Button
                 onClick={() => setShowCreateNew(true)}
-                style={{
-                  backgroundColor: 'hsl(var(--primary))',
-                  color: 'white',
-                }}
               >
                 <Plus className="h-4 w-4 mr-2" />
                 Create first moodboard
@@ -290,7 +282,7 @@ export const AddToMoodboardModal: React.FC<AddToMoodboardModalProps> = ({
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      <Palette className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
+                      <Palette className="h-4 w-4 text-primary" />
                       <div className="flex-1">
                         <p className="font-medium">
                           {moodboard.title}
@@ -307,10 +299,6 @@ export const AddToMoodboardModal: React.FC<AddToMoodboardModalProps> = ({
                 <Button
                   onClick={handleAddToExisting}
                   className="flex-1"
-                  style={{
-                    backgroundColor: 'hsl(var(--primary))',
-                    color: 'white',
-                  }}
                   disabled={!selectedMoodboardId || processing}
                 >
                   {processing ? (

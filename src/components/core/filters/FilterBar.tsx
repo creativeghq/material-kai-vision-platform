@@ -81,16 +81,16 @@ export const FilterBar: React.FC<FilterBarProps> = ({
 
       {modalGroups.length > 0 && (
         <Button
-          variant={count > 0 ? 'default' : 'outline'}
+          variant="outline"
           size="sm"
-          className="h-8 gap-1.5 text-xs"
+          className={cn('h-8 gap-1.5 text-xs', count > 0 && 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]')}
           onClick={() => setOpen(true)}
           title="Filters"
         >
           <Filter className="h-3.5 w-3.5" />
           Filters
           {count > 0 && (
-            <span className="ml-0.5 rounded-full bg-primary-foreground/25 px-1.5 text-[10px] tabular-nums">{count}</span>
+            <span className="ml-0.5 text-xs tabular-nums">{count}</span>
           )}
         </Button>
       )}

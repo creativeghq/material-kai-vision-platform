@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { countOf } from '@/modules/finance/components/FinanceSheet';
 import { CheckCircle2, Download, Loader2, RefreshCw, UserPlus, Users } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
@@ -208,7 +209,7 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: 
           <span>
             <span className="font-semibold">1. Read the lines from AADE.</span>{' '}
             <span className="text-muted-foreground">
-              {unread.length > 0 ? `${unread.length} document(s) still need it.` : 'Done.'}
+              {unread.length > 0 ? `${countOf(unread.length, 'document')} still ${unread.length === 1 ? 'needs' : 'need'} it.` : 'Done.'}
             </span>
           </span>
           <Button size="sm" variant="outline" onClick={readLines} disabled={busy !== null}>
@@ -222,7 +223,7 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: 
               <span className="font-semibold">2. Add the customers the CRM does not have.</span>{' '}
               <span className="text-muted-foreground">
                 {progress ?? (customerGaps.length > 0
-                  ? `${customerGaps.length} customer(s), listed below, hold ${count('needs_customer')} document(s). Each is looked up in AADE's registry by ΑΦΜ and saved with its legal name, address and ΔΟΥ; an ΑΦΜ already in the CRM is never added twice.`
+                  ? `${countOf(customerGaps.length, 'customer')}, listed below, ${customerGaps.length === 1 ? 'holds' : 'hold'} ${countOf(count('needs_customer'), 'document')}. Each is looked up in AADE's registry by ΑΦΜ and saved with its legal name, address and ΔΟΥ; an ΑΦΜ already in the CRM is never added twice.`
                   : 'None missing.')}
               </span>
             </span>
@@ -251,12 +252,12 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: 
             <span className="font-semibold">3. Import.</span>{' '}
             <span className="text-muted-foreground">
               {ready} ready now
-              {count('needs_credited_invoice') > 0 && `; ${count('needs_credited_invoice')} credit note(s) wait for the invoice they correct`}.
+              {count('needs_credited_invoice') > 0 && `; ${countOf(count('needs_credited_invoice'), 'credit note')} waiting for the invoice being corrected`}.
             </span>
           </span>
           <Button size="sm" onClick={runImport} disabled={busy !== null || ready === 0}>
             {busy === 'import' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Download className="mr-1 h-3.5 w-3.5" />}
-            Import {ready} document(s)
+            Import {countOf(ready, 'document')}
           </Button>
         </li>
       </ol>

@@ -6,6 +6,7 @@
  * under-declaration runs to €1.000.000.
  */
 import React, { useCallback, useEffect, useState } from 'react';
+import { countOf } from '@/modules/finance/components/FinanceSheet';
 import { Loader2, AlertTriangle, CheckCircle2, Boxes, Save } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
@@ -146,7 +147,7 @@ export const PackagingDeclarationCard: React.FC<{ workspaceId: string }> = ({ wo
                 <span>{declaration.year}</span>
                 {declaration.products_without_composition > 0 && (
                   <Badge variant="warning">
-                    {declaration.products_without_composition} product(s) with no composition
+                    {countOf(declaration.products_without_composition ?? 0, 'product')} with no composition
                   </Badge>
                 )}
               </div>
@@ -185,7 +186,7 @@ export const PackagingDeclarationCard: React.FC<{ workspaceId: string }> = ({ wo
                           </span>
                           {r.unweighed_components > 0 && (
                             <span className="block text-xs text-primary">
-                              {r.unweighed_components} component(s) have no weight, so their kg are missing
+                              {countOf(r.unweighed_components ?? 0, 'component has', 'components have')} no weight, so their kg are missing
                             </span>
                           )}
                         </TableCell>

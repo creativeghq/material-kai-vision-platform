@@ -4,8 +4,8 @@
  */
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowDownLeft, ArrowUpRight, Copy, Landmark, Loader2, MoreHorizontal, RefreshCw, X } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { ArrowDownLeft, ArrowUpRight, Copy, Landmark, Link2, Loader2, MoreHorizontal, RefreshCw, X } from 'lucide-react';
+import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
@@ -598,18 +598,16 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
 
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <CardTitle className="flex items-center gap-2 text-base"><Landmark className="h-4 w-4" /> Bank Feed</CardTitle>
-            <CardDescription className="text-xs">
-              Money movement across your accounts. Lines on a BANK account are matched against open
-              invoices — whether they arrived from Revolut or from an imported statement. Stripe and Viva
-              lines mirror payments their own webhooks already settled and are never re-matched.
-            </CardDescription>
-          </div>
-          <div className="flex gap-2">
+    <FinanceSheet
+      note={(
+        <>
+          Money movement across your accounts. Lines on a BANK account are matched against open
+          invoices — whether they arrived from Revolut or from an imported statement. Stripe and Viva
+          lines mirror payments their own webhooks already settled and are never re-matched.
+        </>
+      )}
+      actions={(
+        <>
             {importAccounts.length > 0 && (
               <Select value="" onValueChange={(id) => {
                 const a = importAccounts.find((x) => x.id === id);
@@ -623,21 +621,19 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                 </SelectContent>
               </Select>
             )}
-            <Button size="sm" variant="outline" onClick={matchNow} disabled={busy}>Match now</Button>
+            <Button size="sm" variant="outline" onClick={matchNow} disabled={busy}><Link2 className="h-3.5 w-3.5" />Match now</Button>
             <Button size="sm" variant="outline" onClick={syncNow} disabled={busy}>
               <RefreshCw className="mr-1 h-3.5 w-3.5" />Sync
             </Button>
-          </div>
-        </div>
-        {/* Filters */}
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        </>
+      )}
+    >
+        <div className="mb-4 flex flex-wrap items-center gap-2">
           <HubSegmented aria-label="Match status" options={MATCH_STATUS_OPTIONS} value={(statusF || 'all') as MatchStatusFilter}
             onChange={(v) => setFilters((f) => ({ ...f, status: v === 'all' ? undefined : v }))} />
           <FilterBar groups={filterGroups} values={filters} onChange={setFilters}
             searchPlaceholder="Counterparty, reference or ID" title="Filter transactions" />
         </div>
-      </CardHeader>
-      <CardContent className="p-0">
         {focusTx && (
           <div className="flex items-center justify-between gap-2 border-b border-hairline bg-surface-sunken px-5 py-2 text-xs text-muted-foreground">
             <span>Showing the transaction from your notification.</span>
@@ -864,7 +860,6 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
         {!loading && (
           <TablePagination page={page} total={total} onPageChange={setPage} label="transactions" />
         )}
-      </CardContent>
 
       <Dialog open={!!picking} onOpenChange={(o) => !o && setPicking(null)}>
         <DialogContent className="max-w-md">
@@ -1146,6 +1141,6 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
           onImported={() => { setImportFor(null); void load(); }}
         />
       )}
-    </Card>
+    </FinanceSheet>
   );
 };

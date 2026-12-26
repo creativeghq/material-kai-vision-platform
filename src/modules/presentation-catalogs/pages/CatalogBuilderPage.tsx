@@ -24,7 +24,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { getErrorMessage } from '@/core/errors/utils';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
-import { InfoHint } from '@/components/core/ui/info-hint';
+import { HubLead } from '@/components/core/hub/HubFigures';
 import { statusTone } from '@/utils/statusTone';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Input } from '@/components/core/ui/input';
@@ -701,12 +701,14 @@ export const CatalogBuilderPage: React.FC = () => {
         </TabsContent>
 
         <TabsContent value="log" className="mt-4 space-y-4">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <MiniStat icon={Eye} label="Page Views" help="Every page view of this catalog ever recorded. The table below lists only the 100 most recent events." value={visitorTotals?.pageViews ?? null} />
-            <MiniStat icon={FileDown} label="PDF downloads" help="Every PDF download of this catalog ever recorded. The table below lists only the 100 most recent events." value={visitorTotals?.pdfDownloads ?? null} />
-            <MiniStat icon={Activity} label="Gate Granted" help="Every email gate attempt on this catalog that was let in. The table below lists only the 50 most recent attempts." value={visitorTotals?.gateGranted ?? null} />
-            <MiniStat icon={Activity} label="Gate Denied" help="Every email gate attempt on this catalog that was refused. The table below lists only the 50 most recent attempts." value={visitorTotals?.gateDenied ?? null} variant={(visitorTotals?.gateDenied ?? 0) > 0 ? 'destructive' : 'default'} />
-          </div>
+          <HubLead
+            lead={{ label: 'Page Views', icon: Eye, help: 'Every page view of this catalog ever recorded. The table below lists only the 100 most recent events.', value: visitorTotals?.pageViews == null ? '—' : formatNumber(visitorTotals.pageViews) }}
+            figures={[
+              { label: 'PDF Downloads', icon: FileDown, help: 'Every PDF download of this catalog ever recorded. The table below lists only the 100 most recent events.', value: visitorTotals?.pdfDownloads == null ? '—' : formatNumber(visitorTotals.pdfDownloads) },
+              { label: 'Gate Granted', icon: Activity, help: 'Every email gate attempt on this catalog that was let in. The table below lists only the 50 most recent attempts.', value: visitorTotals?.gateGranted == null ? '—' : formatNumber(visitorTotals.gateGranted) },
+              { label: 'Gate Denied', icon: Activity, help: 'Every email gate attempt on this catalog that was refused. The table below lists only the 50 most recent attempts.', value: visitorTotals?.gateDenied == null ? '—' : formatNumber(visitorTotals.gateDenied), tone: (visitorTotals?.gateDenied ?? 0) > 0 ? 'bad' : 'default' },
+            ]}
+          />
 
           <Card>
             <CardHeader className="flex-row items-center justify-between pb-3">
@@ -910,21 +912,6 @@ export const CatalogBuilderPage: React.FC = () => {
     </div>
   );
 };
-
-const MiniStat: React.FC<{
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  help: string;
-  value: number | null;
-  variant?: 'default' | 'destructive';
-}> = ({ icon: Icon, label, help, value, variant }) => (
-  <Card className="dashboard-card">
-    <CardContent className="p-3 flex flex-col gap-1">
-      <div className="text-xs text-muted-foreground flex items-center gap-1"><Icon className="h-3 w-3" /> {label}<InfoHint text={help} label={label} className="ml-auto" /></div>
-      <div className={`text-2xl font-light ${variant === 'destructive' ? 'text-destructive' : 'text-foreground'}`}>{value === null ? '—' : formatNumber(value)}</div>
-    </CardContent>
-  </Card>
-);
 
 async function proposeSlug(title: string): Promise<string> {
   return title

@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle, BadgeCheck, Check, ChevronDown, ChevronUp, ChevronsUpDown, ExternalLink, Eye,
-  Loader2, Pencil, Plus, Star, Store, Trash2,
+  Loader2, Pencil, Plus, Star, Store, Trash2, X,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -19,7 +19,7 @@ import {
   Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
 } from '@/components/core/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/core/ui/popover';
-import { HubEmptyState, HubStatGrid, HubStatTile } from '@/components/core/hub';
+import { HubEmptyState, HubLead } from '@/components/core/hub';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -401,21 +401,14 @@ export const AmbassadorTab: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* ── What the profile currently says ─────────────────────────────────── */}
-      <HubStatGrid>
-        <HubStatTile label="Brands" category="You represent" value={rows.length} help="Brands you have added to your profile as ones you promote, featured or not." />
-        <HubStatTile
-          label="Categories" category="Covered" value={covered.length}
-          help="Distinct material categories you promote at least one brand in."
-        />
-        <HubStatTile
-          label="On our list" category="Suppliers" value={onListCount}
-          help="Brands matched to a company on the platform's supplier list. If that company has an account here, it can see that you promote it."
-        />
-        <HubStatTile
-          label="Featured" category="Lead brands" value={rows.filter((r) => r.is_featured).length}
-          help="Shown first, above the per-category lists, on your public profile."
-        />
-      </HubStatGrid>
+      <HubLead
+        lead={{ label: 'Brands You Represent', value: String(rows.length), help: 'Brands you have added to your profile as ones you promote, featured or not.' }}
+        figures={[
+          { label: 'Categories Covered', value: covered.length, help: 'Distinct material categories you promote at least one brand in.' },
+          { label: 'Suppliers on Our List', value: onListCount, help: "Brands matched to a company on the platform's supplier list. If that company has an account here, it can see that you promote it." },
+          { label: 'Featured Lead Brands', value: rows.filter((r) => r.is_featured).length, help: 'Shown first, above the per-category lists, on your public profile.' },
+        ]}
+      />
 
       {!isPublic && (
         <Card className="border-hairline bg-[hsl(var(--accent-soft))]">
@@ -588,7 +581,7 @@ export const AmbassadorTab: React.FC = () => {
                             size="sm" variant="ghost" className="h-7 px-2"
                             onClick={() => setConfirmDelete(null)}
                           >
-                            Cancel
+                            <X />Cancel
                           </Button>
                         </span>
                       ) : (
@@ -802,7 +795,7 @@ function AmbassadorshipEditor({
       )}
 
       <div className="flex justify-end gap-2">
-        <Button size="sm" variant="ghost" onClick={onCancel} disabled={saving}>Cancel</Button>
+        <Button size="sm" variant="ghost" onClick={onCancel} disabled={saving}><X />Cancel</Button>
         <Button size="sm" onClick={onSave} disabled={saving}>
           {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
           {draft.id ? 'Save changes' : 'Add brand'}

@@ -2,7 +2,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { FINANCE_BASE } from '@/modules/finance/routes';
-import { CreditCard, Download, Loader2, Plus, Receipt } from 'lucide-react';
+import { CreditCard, Download, Loader2, Plus, Receipt, X } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -193,7 +193,7 @@ export const CardsExpensesCard: React.FC<{ workspaceId: string; standalone?: boo
                           })}>
                           Set
                         </Button>
-                        <Button size="sm" variant="ghost" className="text-xs" onClick={() => setLimitCardId(null)}>Cancel</Button>
+                        <Button size="sm" variant="ghost" className="text-xs" onClick={() => setLimitCardId(null)}><X />Cancel</Button>
                       </span>
                     ) : (
                       <Button size="sm" variant="ghost" className="text-xs" disabled={busy !== null}

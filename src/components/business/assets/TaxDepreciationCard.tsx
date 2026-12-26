@@ -7,9 +7,10 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Loader2, AlertTriangle, Scale, Calculator, ChevronDown, CheckCircle2, Pencil, Wand2, Info,
+  Loader2, AlertTriangle, Calculator, ChevronDown, CheckCircle2, Pencil, Wand2, Info, X,
 } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { HubFigures } from '@/components/core/hub';
+import { FinanceSheet, countOf } from '@/modules/finance/components/FinanceSheet';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -149,19 +150,11 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
   const fmt = (n: number | undefined) => (n == null ? '—' : formatMoney(n, 'EUR'));
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Scale className="h-4 w-4 text-primary" /> Tax Depreciation ({LEGAL_BASIS})
-        </CardTitle>
-        <CardDescription>
-          The yearly write-off the tax office accepts for your fixed assets: a fixed percentage of cost
-          per category, set by law. It runs beside the book depreciation in the register, and the gap
-          between the two is an adjustment on the income-tax return.
-        </CardDescription>
-      </CardHeader>
-
-      <CardContent className="space-y-3">
+    <FinanceSheet
+      title={`Tax Depreciation (${LEGAL_BASIS})`}
+      note="The yearly write-off the tax office accepts for your fixed assets: a fixed percentage of cost per category, set by law. It runs beside the book depreciation in the register, and the gap between the two is an adjustment on the income-tax return."
+    >
+      <div className="space-y-4">
         <Collapsible open={showGuide} onOpenChange={setGuideOpen}>
           <CollapsibleTrigger asChild>
             <button type="button" className="flex w-full items-center gap-2 text-left text-xs font-medium text-foreground">
@@ -211,16 +204,19 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
         {!loading && !failed && (
           <>
             {diff && (
-              <div className="space-y-1 rounded-md border border-hairline bg-surface-sunken p-3 text-xs">
-                <p className="flex items-center gap-2 font-medium">
+              <div className="space-y-2 text-xs">
+                <p className="flex items-center gap-2 text-base font-medium">
                   <Calculator className="h-3.5 w-3.5" /> Book vs Tax
                 </p>
                 {differenceIsReportable(diff) ? (
-                  <dl className="grid grid-cols-3 gap-2 tabular-nums">
-                    <div><dt className="text-muted-foreground">Book Depreciation</dt><dd className="font-medium">{fmt(diff.book_total)}</dd></div>
-                    <div><dt className="text-muted-foreground">Tax Depreciation</dt><dd className="font-medium">{fmt(diff.tax_total)}</dd></div>
-                    <div><dt className="text-muted-foreground">Adjustment</dt><dd className="font-medium">{fmt(diff.difference)}</dd></div>
-                  </dl>
+                  <HubFigures
+                    aria-label="Book vs tax"
+                    figures={[
+                      { label: 'Book Depreciation', value: fmt(diff.book_total) },
+                      { label: 'Tax Depreciation', value: fmt(diff.tax_total) },
+                      { label: 'Adjustment', value: fmt(diff.difference) },
+                    ]}
+                  />
                 ) : (
                   <p className="text-muted-foreground">No adjustment can be worked out yet.</p>
                 )}
@@ -228,7 +224,7 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
                 {differenceIsReportable(diff) && <p className="text-muted-foreground">{ADJUSTMENT_DOCUMENT}</p>}
                 {(diff.unknown_assets ?? 0) > 0 && (
                   <p className="text-[hsl(var(--accent-text))]">
-                    {diff.unknown_assets} asset(s) are left out of the totals. {diff.unknown_reason}
+                    {countOf(diff.unknown_assets ?? 0, 'asset is', 'assets are')} left out of the totals. {diff.unknown_reason}
                   </p>
                 )}
                 {diff.assets.filter((a) => taxBasisIsUnknown(a.tax_status)).slice(0, 6).map((a) => (
@@ -342,7 +338,7 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
 
           </>
         )}
-      </CardContent>
+      </div>
 
       <Dialog open={!!draft} onOpenChange={(o) => { if (!o) setDraft(null); }}>
         <DialogContent className="max-w-lg">
@@ -409,7 +405,7 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
               </div>
 
               <DialogFooter>
-                <Button variant="outline" onClick={() => setDraft(null)} disabled={busy}>Cancel</Button>
+                <Button variant="outline" onClick={() => setDraft(null)} disabled={busy}><X />Cancel</Button>
                 <Button onClick={save} disabled={busy || draft.percent === '' || !draft.from}>
                   {busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />} Save rate
                 </Button>
@@ -418,6 +414,6 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
           )}
         </DialogContent>
       </Dialog>
-    </Card>
+    </FinanceSheet>
   );
 };

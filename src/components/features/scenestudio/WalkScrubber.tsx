@@ -91,9 +91,9 @@ export const WalkScrubber = forwardRef<WalkScrubberHandle, {
             onPointerDown={onDown} onPointerMove={onMove} onKeyDown={onKey}
             className={cn('relative flex h-6 cursor-pointer touch-none items-center rounded-sm', FOCUS)}>
             <div className="h-1 w-full overflow-hidden rounded-xs bg-hairline">
-              <div ref={fill} className="h-full w-0 bg-primary" />
+              <div ref={fill} className="h-full w-0 bg-[hsl(var(--accent-text))]" />
             </div>
-            <div ref={thumb} aria-hidden className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-primary shadow-overlay" style={{ left: 0 }} />
+            <div ref={thumb} aria-hidden className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-[hsl(var(--accent-text))] shadow-overlay" style={{ left: 0 }} />
           </div>
           {stops.map((s, i) => {
             const room = (stops[i + 1]?.at ?? 1) - s.at;

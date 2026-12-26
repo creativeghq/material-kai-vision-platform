@@ -4,10 +4,10 @@ import { Building2, Inbox, Loader2, PackageCheck } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import {
-  HubCellEmpty, HubCellLink, HubFilterSelect, HubResetFilters, HubSortButton, HubToolbar,
+  HubCellEmpty, HubCellLink, HubFilterSelect, HubLead, HubResetFilters, HubSortButton, HubToolbar,
   HUB_FILTER_ALL, useHubTable, type HubTableField,
 } from '@/components/core/hub';
 import {
@@ -173,26 +173,17 @@ export const ExpenseBacklogCard: React.FC<Props> = ({ workspaceId, categories, c
   };
 
   return (
-    <Card>
-      <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0">
-        <div className="min-w-0">
-          <CardTitle className="flex items-center gap-2 text-sm">
-            <Inbox className="h-4 w-4 text-muted-foreground" /> Waiting to become expenses
-          </CardTitle>
-          <p className="pt-1 text-xs text-muted-foreground">
-            Documents suppliers filed against you in myDATA. Until one is booked it is in no
-            report, no P&amp;L and no VAT return.
-          </p>
-        </div>
-        {bookable && (
-          <div className="shrink-0 text-right">
-            <div className="text-lg font-semibold tabular-nums">{formatMoney(bookable.will_book_total, 'EUR')}</div>
-            <div className="text-xs text-muted-foreground">{bookable.docs.toLocaleString()} documents</div>
-          </div>
-        )}
-      </CardHeader>
-
-      <CardContent className="p-0">
+    <div className="space-y-4">
+      <HubLead
+        lead={{
+          label: 'Waiting to Become Expenses',
+          icon: Inbox,
+          value: bookable && !error ? formatMoney(bookable.will_book_total, 'EUR', { decimals: 0, maxDecimals: 0 }) : '—',
+          note: 'Documents suppliers filed against you in myDATA. Until one is booked it is in no report, no P&L and no VAT return.',
+        }}
+        figures={bookable && !error ? [{ label: 'Documents', value: bookable.docs.toLocaleString() }] : []}
+      />
+      <FinanceSheet>
         {error && (
           <div className="flex items-center justify-between gap-3 border-b border-primary/40 bg-[hsl(var(--accent-soft))] px-4 py-2 text-xs text-primary">
             <span>Could not read the inbox — <span className="opacity-80">{error}</span>.</span>
@@ -344,7 +335,7 @@ export const ExpenseBacklogCard: React.FC<Props> = ({ workspaceId, categories, c
 
         {/* Without this a document nobody will ever book looks like work outstanding. */}
         {others.length > 0 && (
-          <div className="border-t border-hairline px-5 py-3">
+          <div className="mt-7">
             <div className="text-xs font-semibold text-muted-foreground">Not bookable, and why</div>
             <ul className="mt-2 grid gap-2 sm:grid-cols-2">
               {others.map((o) => {
@@ -365,7 +356,7 @@ export const ExpenseBacklogCard: React.FC<Props> = ({ workspaceId, categories, c
             </ul>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </FinanceSheet>
+    </div>
   );
 };

@@ -2,19 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { MousePointerClick } from 'lucide-react';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { HubFigures } from '@/components/core/hub/HubFigures';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { userWebsitesService } from '@/services/userWebsitesService';
 import { formatDate } from '@/utils/datetime';
 import { compact, statusPresentation } from './seoMetrics';
 import { Sparkline } from './Sparkline';
 import type { AiReferrals } from './aiCitations';
-
-const Figure: React.FC<{ label: string; value: string | null; help: string }> = ({ label, value, help }) => (
-  <div className="min-w-0" title={help}>
-    <p className="text-xs text-muted-foreground">{label}</p>
-    <p className="text-lg font-semibold tabular-nums text-foreground">{value ?? '—'}</p>
-  </div>
-);
 
 /** Visitors an AI assistant sent to the site, from GA4's session source. */
 export const AiReferralsPanel: React.FC<{ websiteId: string }> = ({ websiteId }) => {
@@ -37,7 +31,7 @@ export const AiReferralsPanel: React.FC<{ websiteId: string }> = ({ websiteId })
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <MousePointerClick className="h-4 w-4 text-primary" />
-          Visitors sent by AI assistants
+          Visitors Sent by AI Assistants
         </CardTitle>
         <CardDescription>
           Sessions that arrived from ChatGPT, Perplexity, Copilot, Gemini and other assistants, as Google Analytics
@@ -58,20 +52,12 @@ export const AiReferralsPanel: React.FC<{ websiteId: string }> = ({ websiteId })
           />
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <Figure label="AI-referred sessions" value={compact(data.ai_sessions)} help="Sessions whose GA4 source is an AI assistant." />
-              <Figure
-                label="Share of traffic"
-                value={data.ai_share != null ? `${data.ai_share}%` : null}
-                help="AI-referred sessions divided by sessions from the sources Google Analytics reported."
-              />
-              <Figure
-                label="Engaged Rate"
-                value={data.ai_engaged_rate != null ? `${data.ai_engaged_rate}%` : null}
-                help={`Engaged sessions from assistants. Site-wide: ${data.site_engaged_rate ?? '—'}%.`}
-              />
-              <Figure label="Key Events" value={compact(Number(data.ai_conversions))} help="Conversions (key events) from AI-referred sessions." />
-            </div>
+            <HubFigures figures={[
+              { label: 'AI-Referred Sessions', value: compact(data.ai_sessions) ?? '—', help: 'Sessions whose GA4 source is an AI assistant.' },
+              { label: 'Share of Traffic', value: data.ai_share != null ? `${data.ai_share}%` : '—', help: 'AI-referred sessions divided by sessions from the sources Google Analytics reported.' },
+              { label: 'Engaged Rate', value: data.ai_engaged_rate != null ? `${data.ai_engaged_rate}%` : '—', help: `Engaged sessions from assistants. Site-wide: ${data.site_engaged_rate ?? '—'}%.` },
+              { label: 'Key Events', value: compact(Number(data.ai_conversions)) ?? '—', help: 'Conversions (key events) from AI-referred sessions.' },
+            ]} />
             {data.site_engaged_rate != null && data.ai_engaged_rate != null && (
               <p className="text-xs text-muted-foreground">
                 Site-wide engaged rate is {data.site_engaged_rate}%, so an assistant&rsquo;s visitor is
@@ -92,7 +78,7 @@ export const AiReferralsPanel: React.FC<{ websiteId: string }> = ({ websiteId })
                       <th className="px-3 py-2 text-right">Sessions</th>
                       <th className="px-3 py-2 text-right">Engaged</th>
                       <th className="px-3 py-2 text-right">Key Events</th>
-                      <th className="px-3 py-2 text-left">GA4 source</th>
+                      <th className="px-3 py-2 text-left">GA4 Source</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-hairline">

@@ -1,12 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, PackageSearch, Truck, PackageCheck, RefreshCw } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
 import { HubSegmented } from '@/components/core/hub';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { SectionHeader } from '@/components/shared/SectionHeader';
 
 /**
  * Finance procurement board off the stock_allocations ledger.
@@ -65,19 +64,17 @@ const AllocationCard: React.FC<{ row: AllocationRow; lane: 'needs' | 'on_order' 
 const Lane: React.FC<{
   title: string; icon: React.ElementType; count: number; rows: AllocationRow[]; lane: 'needs' | 'on_order' | 'reserved';
 }> = ({ title, icon: Icon, count, rows, lane }) => (
-  <Card className="flex-1 min-w-[260px]">
-    <CardHeader>
-      <CardTitle className="flex items-center gap-2">
+  <section className="min-w-[260px] flex-1 space-y-3">
+      <h2 className="flex items-center gap-2 border-b border-hairline pb-3 text-base font-medium">
         <Icon className="h-4 w-4" /> {title}
         <Badge variant="outline" className="ml-auto">{count}</Badge>
-      </CardTitle>
-    </CardHeader>
-    <CardContent className="space-y-2">
+      </h2>
+    <div className="space-y-2">
       {rows.length === 0
         ? <p className="text-xs text-muted-foreground py-6 text-center">Nothing here.</p>
         : rows.map((r) => <AllocationCard key={r.id} row={r} lane={lane} />)}
-    </CardContent>
-  </Card>
+    </div>
+  </section>
 );
 
 export const SourcingBoardPanel: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
@@ -102,9 +99,8 @@ export const SourcingBoardPanel: React.FC<{ workspaceId: string }> = ({ workspac
 
   return (
     <div className="space-y-4">
-      <SectionHeader
-        title="Sourcing"
-        subtitle="What needs ordering, what's on its way, and what's reserved for customers."
+      <FinanceSheet
+        note="What needs ordering, what's on its way, and what's reserved for customers."
         actions={<>
           <HubSegmented
             aria-label="Sourcing scope"
@@ -125,10 +121,10 @@ export const SourcingBoardPanel: React.FC<{ workspaceId: string }> = ({ workspac
           <Loader2 className="h-4 w-4 animate-spin" /> Loading…
         </div>
       ) : (
-        <div className="flex gap-4 flex-wrap items-start">
-          <Lane title="Needs ordering" icon={PackageSearch} count={data?.counts.needs_ordering ?? 0} rows={data?.needs_ordering ?? []} lane="needs" />
+        <div className="flex flex-wrap items-start gap-8">
+          <Lane title="Needs Ordering" icon={PackageSearch} count={data?.counts.needs_ordering ?? 0} rows={data?.needs_ordering ?? []} lane="needs" />
           <Lane title="On Order" icon={Truck} count={data?.counts.on_order ?? 0} rows={data?.on_order ?? []} lane="on_order" />
-          <Lane title="Arrived · reserved" icon={PackageCheck} count={data?.counts.reserved ?? 0} rows={data?.reserved ?? []} lane="reserved" />
+          <Lane title="Arrived · Reserved" icon={PackageCheck} count={data?.counts.reserved ?? 0} rows={data?.reserved ?? []} lane="reserved" />
         </div>
       )}
     </div>

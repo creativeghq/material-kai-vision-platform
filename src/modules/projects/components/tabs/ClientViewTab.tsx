@@ -469,7 +469,7 @@ export const ClientViewTab: React.FC<ClientViewTabProps> = ({ projectId, project
                 Save &amp; generate PDF
               </Button>
               <Button variant="outline" onClick={() => save(false)} disabled={saving}>Save draft</Button>
-              <Button variant="ghost" onClick={() => setEditorOpen(false)}>Cancel</Button>
+              <Button variant="ghost" onClick={() => setEditorOpen(false)}><X />Cancel</Button>
             </div>
           </CardContent>
         </Card>

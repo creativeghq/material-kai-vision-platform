@@ -259,6 +259,7 @@ export const QuoteDetailCustomerPage: React.FC = () => {
         title={title}
         subtitle={`Created ${formatDate(quote.created_at)} · Expires ${formatDate(quote.expires_at)}`}
         breadcrumbs={[{ label: 'Quotes', to: '/quotes' }, { label: title }]}
+        badges={<QuoteStatusBadge status={quote.status} />}
         actions={
           <>
             <Button variant="outline" size="sm" onClick={() => setSaveTemplateOpen(true)}>
@@ -340,7 +341,6 @@ export const QuoteDetailCustomerPage: React.FC = () => {
           <>
             <HubPanel title="Details">
               <HubPropertyList>
-                <HubProperty label="Status" layout="inline"><QuoteStatusBadge status={quote.status} /></HubProperty>
                 <HubProperty label="Grand Total" layout="inline">
                   <span className="font-semibold tabular-nums">
                     {showsPrices && totals?.grand_total != null ? formatMoney(totals.grand_total, quote.currency) : 'Not priced yet'}
@@ -391,7 +391,7 @@ export const QuoteDetailCustomerPage: React.FC = () => {
             <AlertCircle className="mt-0.5 h-[18px] w-[18px] shrink-0 text-primary" />
             <div>
               <p className="font-medium">Action Required</p>
-              Please accept or reject all {pendingUpsells.length} pending extra(s) before you can accept this quote.
+              Please accept or reject all {pendingUpsells.length} pending {pendingUpsells.length === 1 ? 'extra' : 'extras'} before you can accept this quote.
               Go to the <strong>Extras</strong> tab to review them.
             </div>
           </div>

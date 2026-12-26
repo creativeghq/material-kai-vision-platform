@@ -1,6 +1,6 @@
 import React, { useId, useCallback, useEffect, useState } from 'react';
 import {
-  Tags, Plus, Trash2, Loader2, RefreshCw, Lock, Search, X, Package, Pencil,
+  Tags, Plus, Trash2, Loader2, RefreshCw, Lock, Search, X, Package, Pencil, Check, FilterX,
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Checkbox } from '@/components/core/ui/checkbox';
@@ -277,7 +277,7 @@ export const CategoriesPanel: React.FC = () => {
             icon={Search}
             variant="filtered"
             title="Nothing matches these filters"
-            action={<Button size="sm" variant="outline" onClick={() => setValues({})}>Clear filters</Button>}
+            action={<Button size="sm" variant="outline" onClick={() => setValues({})}><FilterX />Clear filters</Button>}
           />
         ) : (
           <Table>
@@ -441,7 +441,7 @@ export const CategoriesPanel: React.FC = () => {
             </div>
           )}
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setForm(null)}>Cancel</Button>
+            <Button variant="ghost" onClick={() => setForm(null)}><X />Cancel</Button>
             <Button onClick={() => void handleSave()} disabled={busyAction === 'save' || !form?.name.trim()}>
               {busyAction === 'save' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {form?.id ? 'Save' : 'Create'}
@@ -605,7 +605,7 @@ const CategoryMembersDialog: React.FC<{
         </div>
 
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>Done</Button>
+          <Button variant="ghost" onClick={onClose}><Check />Done</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

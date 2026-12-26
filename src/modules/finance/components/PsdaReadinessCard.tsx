@@ -6,6 +6,7 @@
  * it. So the route is stated, with the reason it is still open.
  */
 import React, { useCallback, useEffect, useState } from 'react';
+import { countOf } from '@/modules/finance/components/FinanceSheet';
 import { Link } from 'react-router-dom';
 import { Loader2, AlertTriangle, CheckCircle2, Truck } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -103,7 +104,7 @@ export const PsdaReadinessCard: React.FC<{ workspaceId: string }> = ({ workspace
               </Badge>
               {route.route && <span>{ROUTE_LABEL[route.route]}</span>}
               <span className="tabular-nums">
-                {route.untransmitted_events} event(s) untransmitted ·{' '}
+                {countOf(route.untransmitted_events ?? 0, 'event')} untransmitted ·{' '}
                 {route.offline_events_pending} recorded offline
               </span>
             </div>

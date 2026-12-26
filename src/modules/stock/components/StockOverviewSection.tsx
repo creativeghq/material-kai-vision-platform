@@ -1,10 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeftRight, ArrowRight, Boxes, ClipboardList, Coins, Inbox, Loader2, MapPin, PackageCheck, PackageX, RotateCw, Ship, ShoppingCart, Truck, Warehouse as WarehouseIcon } from 'lucide-react';
 
-import { HubEmptyState, HubListRow, HubLowerBand, HubMaterialImage, HubMaterialWall, HubMosaicNumber, HubSection, HubSegmented, HubSplitBar } from '@/components/core/hub';
-import { Badge } from '@/components/core/ui/badge';
+import { HubEmptyState, HubListRow, HubLowerBand, HubMaterialWall, HubMosaicNumber, HubSection, HubSplitBar } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { TablePagination, clampPage, paginate } from '@/components/core/ui/table-pagination';
 import { useToast } from '@/hooks/use-toast';
 import { deliveryNotesService } from '@/modules/finance/services/deliveryNotesService';
@@ -21,18 +19,6 @@ const fmtMoney = (n: number, ccy?: string) => {
 
 const qty = (n: number, unit?: string) => `${formatNumber(Number(n))}${unit ? ` ${unit}` : ''}`;
 const many = (n: number, one: string, more = `${one}s`) => `${formatNumber(n)} ${n === 1 ? one : more}`;
-
-type StockLevel = 'fine' | 'low' | 'out';
-type StockFilter = 'all' | 'low' | 'out';
-type StockItem = Pick<WarehouseItem, 'qty_on_hand' | 'reorder_point'>;
-const levelOf = (i: StockItem): StockLevel => (i.qty_on_hand <= 0 ? 'out' : i.reorder_point > 0 && i.qty_on_hand <= i.reorder_point ? 'low' : 'fine');
-
-const LevelTag: React.FC<{ item: StockItem }> = ({ item }) => {
-  const level = levelOf(item);
-  if (level === 'out') return <Badge variant="error">Out of Stock</Badge>;
-  if (level === 'low') return <Badge variant="warning">Low Stock</Badge>;
-  return <Badge variant="success">In Stock</Badge>;
-};
 
 function headline(ov: StockOverview): string {
   if (ov.items === 0) return 'Nothing is on the shelves yet.';
@@ -59,8 +45,6 @@ export const StockOverviewSection: React.FC<{ workspaceId: string; onNavigate?: 
   const [lowPage, setLowPage] = useState(1);
   const [data, setData] = useState<OverviewData>({ items: null, warehouses: [], shipments: null, dispatch: null });
   const [picked, setPicked] = useState<string | null>(null);
-  const [filter, setFilter] = useState<StockFilter>('all');
-  const [page, setPage] = useState(1);
   /** Which reads failed. Each block reports its own failure; one failing read no longer blanks the tab. */
   const [failed, setFailed] = useState<{ overview?: string; valuation?: string; low?: string }>({});
   const [reloadKey, setReloadKey] = useState(0);
@@ -127,9 +111,7 @@ export const StockOverviewSection: React.FC<{ workspaceId: string; onNavigate?: 
 
   const stock = useMemo(() => [...(data.items ?? [])].sort((a, b) => b.qty_on_hand - a.qty_on_hand), [data.items]);
   const wall = useMemo(() => stock.filter((i) => i.qty_on_hand > 0).slice(0, 6), [stock]);
-  const shown = useMemo(() => (filter === 'all' ? stock : stock.filter((i) => levelOf(i) === filter)), [stock, filter]);
-  const rows = paginate(shown, clampPage(page, shown.length));
-  const pictures = useStockPictures(useMemo(() => [...new Set([...wall, ...rows])], [wall, rows]));
+  const pictures = useStockPictures(wall);
   const warehouseName = (id: string | null) => data.warehouses.find((w) => w.id === id)?.name ?? null;
 
   if (loading) return <div className="page-gutter flex justify-center py-24"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
@@ -348,71 +330,6 @@ export const StockOverviewSection: React.FC<{ workspaceId: string; onNavigate?: 
               </HubSection>
             )}
           </div>
-
-          {stock.length > 0 && (
-            <HubSection
-              icon={Boxes} title="Inventory"
-              actions={(
-                <HubSegmented<StockFilter>
-                  aria-label="Stock level"
-                  value={filter}
-                  onChange={(v) => { setFilter(v); setPage(1); }}
-                  options={[{ value: 'all', label: 'All' }, { value: 'low', label: 'Low Stock' }, { value: 'out', label: 'Out of Stock' }]}
-                />
-              )}
-            >
-              <div className="overflow-hidden rounded-[1.25rem] border border-hairline bg-card">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Item</TableHead>
-                      <TableHead className="hidden md:table-cell">Warehouse</TableHead>
-                      <TableHead className="hidden sm:table-cell">Status</TableHead>
-                      <TableHead className="hidden text-right md:table-cell">Reserved</TableHead>
-                      <TableHead className="hidden text-right lg:table-cell">Reorder</TableHead>
-                      <TableHead className="text-right">On Hand</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {rows.length === 0 && (
-                      <TableRow><TableCell colSpan={6}>
-                        <HubEmptyState
-                          variant="filtered" title="No material at this level"
-                          action={<Button variant="outline" onClick={() => setFilter('all')}><RotateCw className="h-4 w-4" />Clear filter</Button>}
-                        />
-                      </TableCell></TableRow>
-                    )}
-                    {rows.map((i) => (
-                      <TableRow key={i.id}>
-                        <TableCell>
-                          <div className="flex items-center gap-3">
-                            <HubMaterialImage src={pictures[i.id]} className="h-9 w-9 shrink-0 rounded-xs" iconClassName="h-4 w-4" />
-                            <div className="min-w-0">
-                              <div className="truncate font-medium">{i.name}</div>
-                              <div className="truncate text-xs text-muted-foreground">{i.sku ?? '—'}</div>
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell className="hidden text-muted-foreground md:table-cell">{[warehouseName(i.warehouse_id), i.location].filter(Boolean).join(' · ') || '—'}</TableCell>
-                        <TableCell className="hidden sm:table-cell"><LevelTag item={i} /></TableCell>
-                        <TableCell className="hidden text-right tabular-nums text-muted-foreground md:table-cell">{qty(i.qty_reserved)}</TableCell>
-                        <TableCell className="hidden text-right tabular-nums text-muted-foreground lg:table-cell">{i.reorder_point > 0 ? qty(i.reorder_point) : '—'}</TableCell>
-                        <TableCell className="whitespace-nowrap text-right font-medium tabular-nums">{qty(i.qty_on_hand, i.unit)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                  <TableFooter>
-                    <TableRow>
-                      <TableCell className="text-[1.0625rem] font-semibold">{many(shown.length, 'item')}</TableCell>
-                      <TableCell colSpan={4} className="hidden sm:table-cell" />
-                      <TableCell className="whitespace-nowrap text-right text-[1.0625rem] font-semibold tabular-nums">{filter === 'all' && value !== null ? fmtMoney(value, val?.currencies?.[0]) : ''}</TableCell>
-                    </TableRow>
-                  </TableFooter>
-                </Table>
-              </div>
-              <TablePagination page={page} total={shown.length} onPageChange={setPage} label="items" />
-            </HubSection>
-          )}
         </div>
       </HubLowerBand>
     </>

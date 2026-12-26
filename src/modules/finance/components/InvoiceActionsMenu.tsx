@@ -593,7 +593,7 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
           <ol className="relative border-l border-hairline ml-2 space-y-3 text-sm">
             {buildHistory(detail).map((e, idx) => (
               <li key={idx} className="ml-4">
-                <span className="absolute -left-[5px] mt-1.5 h-2 w-2 rounded-full bg-primary" />
+                <span className="absolute -left-[5px] mt-1.5 h-2 w-2 rounded-full bg-[hsl(var(--accent-text))]" />
                 <div className="flex items-center justify-between gap-2">
                   <span>{e.label}</span>
                   <span className="text-xs text-muted-foreground whitespace-nowrap">{e.when ? formatDate(e.when, { withTime: true }) : ''}</span>

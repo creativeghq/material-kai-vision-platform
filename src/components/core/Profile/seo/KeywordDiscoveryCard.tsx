@@ -9,7 +9,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle, Check, Loader2, Plus, RefreshCw, Sparkles, Undo2, X,
+  AlertTriangle, Check, Loader2, Plus, RefreshCw, Sparkles, Undo2, X, FilterX,
 } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
@@ -19,7 +19,7 @@ import { Input } from '@/components/core/ui/input';
 import { Switch } from '@/components/core/ui/switch';
 import { Table, TableBody, TableCell, TableRow, TableHeader } from '@/components/core/ui/table';
 import { TablePagination, clampPage, paginate } from '@/components/core/ui/table-pagination';
-import { HubEmptyState, HubSegmented, HubToolbar } from '@/components/core/hub';
+import { HubEmptyState, HubLead, HubSegmented, HubToolbar } from '@/components/core/hub';
 import {
   TableColumnHeader, nextSort, segmentOptions, type TableSort,
 } from '@/components/core/ui/table-column-header';
@@ -287,7 +287,7 @@ export const KeywordDiscoveryCard: React.FC<{
             icon={AlertTriangle}
             title="Could not load the candidates"
             description={loadError ?? 'The candidate list could not be loaded.'}
-            action={<Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>}
+            action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>}
           />
         </CardContent>
       </Card>
@@ -369,12 +369,14 @@ export const KeywordDiscoveryCard: React.FC<{
           <>
             {/* Every query in the window accounted for. The three numbers that are not
                 opportunities are the ones that explain a short list. */}
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Figure value={counts.eligible} label="clear the bar" tone="primary" />
-              <Figure value={counts.watching} label="visible, below the bar" />
-              <Figure value={counts.tracked} label="already tracked" />
-              <Figure value={counts.junk} label="operators, not queries" />
-            </div>
+            <HubLead
+              lead={{ label: 'Clear the Bar', value: String(counts.eligible) }}
+              figures={[
+                { label: 'Visible, Below the Bar', value: counts.watching },
+                { label: 'Already Tracked', value: counts.tracked },
+                { label: 'Operators, Not Queries', value: counts.junk },
+              ]}
+            />
 
             {data.note && (
               <p className="rounded-sm border border-hairline bg-surface-sunken px-3 py-2 text-xs leading-snug text-muted-foreground">
@@ -527,7 +529,7 @@ export const KeywordDiscoveryCard: React.FC<{
                     description="The queries are still there — the search box or a column filter is excluding them."
                     action={
                       <Button size="sm" variant="outline" onClick={() => { setSearch(''); setReasons([]); setIntents([]); }}>
-                        Clear filters
+                        <FilterX />Clear filters
                       </Button>
                     }
                   />
@@ -585,16 +587,5 @@ export const KeywordDiscoveryCard: React.FC<{
     </Card>
   );
 };
-
-function Figure({ value, label, tone }: { value: number; label: string; tone?: 'primary' }) {
-  return (
-    <div>
-      <p className={`text-2xl font-semibold tabular-nums ${tone === 'primary' ? 'text-primary' : 'text-foreground'}`}>
-        {value}
-      </p>
-      <p className="text-xs leading-snug text-muted-foreground">{label}</p>
-    </div>
-  );
-}
 
 export default KeywordDiscoveryCard;

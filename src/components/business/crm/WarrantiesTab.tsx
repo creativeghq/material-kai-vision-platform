@@ -5,7 +5,7 @@ import { ordersService } from '@/modules/finance/services/ordersService';
 import { WarrantyCertificateDialog } from '@/components/business/crm/WarrantyCertificateDialog';
 import {
   AlarmClock, CheckCircle2, Download, FileCheck2, FilePlus2, History, Loader2, Paperclip, Plus, ShieldCheck,
-  Trash2, Wrench, SkipForward,
+  Trash2, Wrench, SkipForward, RefreshCw, X,
 } from 'lucide-react';
 import { VisitChargeCell, VisitChargeDialog } from '@/components/business/crm/ServiceVisitCharge';
 import { Card, CardContent } from '@/components/core/ui/card';
@@ -276,7 +276,7 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
           ) : failed ? (
             <div className="flex flex-wrap items-center justify-between gap-2 pr-4">
               <WorkPanelError>The units of this customer could not be read just now. That does not mean there are none.</WorkPanelError>
-              <Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>
+              <Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>
             </div>
           ) : assets.length === 0 ? (
             <HubEmptyState
@@ -490,7 +490,7 @@ const LogServiceDialog: React.FC<{
           </FormField>
         </FormGrid>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="outline" onClick={onClose}><X />Cancel</Button>
           <Button disabled={busy || !form.completed_on || form.completed_on > today() || costInvalid}
             onClick={() => onSave({
               completed_on: form.completed_on,
@@ -660,7 +660,7 @@ const AddUnitDialog: React.FC<{
           </FormSection>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}><X />Cancel</Button>
           <Button onClick={() => void save()} disabled={saving || !form.name.trim()}>
             {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Register
           </Button>

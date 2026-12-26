@@ -1,6 +1,6 @@
 /** Merchandise register: one company's, one contact's, or the whole workspace's when neither is given. */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Gift, Plus } from 'lucide-react';
+import { Gift, Plus, FilterX, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent } from '@/components/core/ui/card';
@@ -164,7 +164,7 @@ export const MerchandiseCard: React.FC<{
         {failed ? (
           <>
             <WorkPanelError>The merchandise could not be read just now. This does not mean there is none.</WorkPanelError>
-            <div className="px-5 pb-5"><Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button></div>
+            <div className="px-5 pb-5"><Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button></div>
           </>
         ) : !data || !s ? <WorkPanelLoading /> : items.length === 0 ? (
           <HubEmptyState icon={Gift} title="No merchandise yet" action={addButton}
@@ -199,7 +199,7 @@ export const MerchandiseCard: React.FC<{
                 empty={<HubEmptyState icon={Gift} title="Nothing is in place now" description="Everything in the register came back or is gone." action={addButton} />} />
             ) : (
               <HubDataTable className="rounded-none border-0" rows={t.rows} columns={columns} rowId={(r) => r.id} sort={t.sort} onSortChange={t.setSort}
-                empty={<HubEmptyState variant="filtered" title="No merchandise matches" action={<Button size="sm" variant="outline" onClick={t.reset}>Clear filters</Button>} />} />
+                empty={<HubEmptyState variant="filtered" title="No merchandise matches" action={<Button size="sm" variant="outline" onClick={t.reset}><FilterX />Clear filters</Button>} />} />
             )}
           </>
         )}

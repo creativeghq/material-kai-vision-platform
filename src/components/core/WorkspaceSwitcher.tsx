@@ -1,6 +1,6 @@
 import React, { useId, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Check, Plus, Loader2, Network } from 'lucide-react';
+import { Building2, Check, Plus, Loader2, Network, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -178,7 +178,7 @@ const CreateWorkspaceDialog: React.FC<{
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}><X />Cancel</Button>
           <Button onClick={submit} disabled={busy}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Create'}
           </Button>

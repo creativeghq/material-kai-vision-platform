@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button } from '@/components/core/ui/button';
@@ -134,7 +135,7 @@ export function ProductCertificateDialog({ productId, draft, onClose, onSaved }:
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="outline" onClick={onClose}><X />Cancel</Button>
           <Button onClick={() => void save()} disabled={saving || !form.standard.trim()}>
             {saving ? 'Saving…' : 'Save certificate'}
           </Button>

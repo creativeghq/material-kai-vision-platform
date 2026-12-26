@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Check, ChevronsUpDown, Loader2, Plus, X } from 'lucide-react';
+import { Check, ChevronsUpDown, Loader2, Plus, X, ArrowLeft } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/core/ui/popover';
 import {
   Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator,
@@ -144,7 +144,7 @@ export const CategoryMultiSelect: React.FC<Props> = ({
             </div>
             {createError && <p className="text-xs text-destructive">{createError}</p>}
             <div className="flex justify-end gap-2">
-              <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>Back</Button>
+              <Button size="sm" variant="ghost" onClick={() => setDraft(null)}><ArrowLeft />Back</Button>
               <Button size="sm" onClick={() => void submitDraft()} disabled={creating || !draft.name.trim()}>
                 {creating && <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />}
                 Create

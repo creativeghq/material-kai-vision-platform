@@ -7,9 +7,9 @@ import {
   Plus, Loader2, Trash2, Paperclip, Send, FileText, Check, X, ExternalLink, MapPin, UserPlus,
   ShoppingCart, Receipt, ScanLine, BadgeCheck, Plane,
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
 import {
-  HubEmptyState, HubToolbar, HubFilterSelect, HubResetFilters, HubSortButton, HubCellEmpty, useHubTable,
+  HubEmptyState, HubFigures, HubToolbar, HubFilterSelect, HubResetFilters, HubSortButton, HubCellEmpty, useHubTable,
   HUB_FILTER_ALL, type HubTableField, type HubSort,
 } from '@/components/core/hub';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
@@ -34,7 +34,6 @@ import {
 import { parseDecimal } from '@/utils/decimal';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { FilterBar, optionsFromRows, scopedFilterValue, useFilters, type FilterGroupDef } from '@/components/core/filters';
-import { SectionHeader } from '@/components/shared/SectionHeader';
 import { OptionalTag } from '@/components/core/ui/form-layout';
 import { formatDate, todayLocalISO } from '@/utils/datetime';
 import { receiptScanService, splitForForm, RECEIPT_ACCEPT, ReceiptTooLargeError } from '@/services/receiptScanService';
@@ -133,9 +132,8 @@ export const TripExpensesPanel: React.FC<Props> = ({ workspaceId, canReview }) =
 
   return (
     <div className="space-y-4">
-      <SectionHeader
-        title="Expense Cards"
-        subtitle={canReview
+      <FinanceSheet
+        note={canReview
           ? 'Review the team’s expense cards (trips, monthly expenses, …). Approve or reject each line; approved totals can post a reimbursement payable.'
           : 'Track your expenses by card — a sales trip, a month of expenses, anything — attach receipts, and submit to finance for approval.'}
         actions={<>
@@ -149,9 +147,8 @@ export const TripExpensesPanel: React.FC<Props> = ({ workspaceId, canReview }) =
         </>}
       />
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[320px_1fr]">
-        <Card>
-          <CardContent className="p-0">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[320px_1fr]">
+        <div className="min-w-0">
             {loading ? (
               <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
             ) : failed ? (
@@ -192,8 +189,7 @@ export const TripExpensesPanel: React.FC<Props> = ({ workspaceId, canReview }) =
               <TablePagination page={page} total={reportsView.length} onPageChange={setPage} label="cards" />
               </>
             )}
-          </CardContent>
-        </Card>
+        </div>
 
         <div className="min-w-0">
           {selectedId ? (
@@ -206,7 +202,7 @@ export const TripExpensesPanel: React.FC<Props> = ({ workspaceId, canReview }) =
               onDeleted={() => { setSelectedId(null); void load(); }}
             />
           ) : (
-            <Card><CardContent className="py-16 text-center text-sm text-muted-foreground">Select a trip card to view its expenses.</CardContent></Card>
+            <p className="py-16 text-center text-sm text-muted-foreground">Select a trip card to view its expenses.</p>
           )}
         </div>
       </div>
@@ -453,20 +449,20 @@ const TripCardDetail: React.FC<{
   };
 
   if (loading || !report) {
-    return <Card><CardContent className="py-16 flex justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></CardContent></Card>;
+    return <div className="flex justify-center py-16"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
   }
 
   return (
     <div className="space-y-4">
-    <Card>
-      <CardHeader className="space-y-2">
+    <section className="space-y-4">
+      <div className="space-y-4">
         <div className="flex items-start justify-between gap-2 flex-wrap">
           <div>
-            <CardTitle className="flex items-center gap-2 flex-wrap">
+            <h2 className="flex flex-wrap items-center gap-2 text-xl font-medium">
               <Badge variant="secondary" className="text-xs">{EXPENSE_CARD_TYPE_LABEL[report.card_type] ?? 'Trip'}</Badge>
               {report.title}
               <Badge variant={STATUS_VARIANT[report.status]} className="text-xs">{TRIP_STATUS_LABEL[report.status]}</Badge>
-            </CardTitle>
+            </h2>
             <div className="mt-0.5 text-xs text-muted-foreground">
               {[report.destination, report.purpose].filter(Boolean).join(' · ')}
               {(report.trip_start || report.trip_end) && <> · {report.trip_start ?? '?'} → {report.trip_end ?? '?'}</>}
@@ -512,12 +508,15 @@ const TripCardDetail: React.FC<{
         </div>
 
         {/* Totals strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <Totals label="Total" value={report.total_amount} currency={report.currency} />
-          <Totals label="Approved" value={report.approved_amount} currency={report.currency} tone="green" />
-          <Totals label="Rejected" value={report.rejected_amount} currency={report.currency} tone="red" />
-          <Totals label="Pending" value={report.pending_amount} currency={report.currency} tone="amber" />
-        </div>
+        <HubFigures
+          aria-label="Card totals"
+          figures={[
+            { label: 'Total', value: formatMoney(Number(report.total_amount), report.currency) },
+            { label: 'Approved', value: formatMoney(Number(report.approved_amount), report.currency) },
+            { label: 'Rejected', value: formatMoney(Number(report.rejected_amount), report.currency), tone: Number(report.rejected_amount) > 0 ? 'bad' : undefined },
+            { label: 'Pending', value: formatMoney(Number(report.pending_amount), report.currency), tone: Number(report.pending_amount) > 0 ? 'attention' : undefined },
+          ]}
+        />
         {Number(report.planned_amount) > 0 && (
           <div className="text-xs text-muted-foreground">
             Planned, not yet booked: {formatMoney(Number(report.planned_amount), report.currency)}
@@ -533,9 +532,9 @@ const TripCardDetail: React.FC<{
         {report.reimbursed_at && (
           <div className="text-xs text-foreground">Reimbursed on {formatDate(report.reimbursed_at)}.</div>
         )}
-      </CardHeader>
+      </div>
 
-      <CardContent className="p-0">
+      <div className="min-w-0">
         {items.length === 0 ? (
           <HubEmptyState
             icon={FileText}
@@ -672,7 +671,7 @@ const TripCardDetail: React.FC<{
           </Table>
           </>
         )}
-      </CardContent>
+      </div>
 
       <BookingDialog target={booking} onOpenChange={(o) => { if (!o) setBooking(null); }} onSaved={() => void refreshAll()} />
 
@@ -703,7 +702,7 @@ const TripCardDetail: React.FC<{
         onOpenChange={setAddOpen}
         onAdded={refreshAll}
       />
-    </Card>
+    </section>
 
     <TripLinkedRecordsCard links={links} cardCurrency={report.currency} spent={Number(report.total_amount)} />
     </div>
@@ -729,22 +728,18 @@ const TripLinkedRecordsCard: React.FC<{
   const sales = links.orders.filter((o) => o.order_type === 'sales');
   const purchases = links.orders.filter((o) => o.order_type === 'purchase');
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-sm">Filed against this card</CardTitle>
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <Totals label="Claimed Here" value={spent} currency={cardCurrency} />
-          {/* Each currency on its own tile. One figure spanning EUR and GBP is a wrong number
-              that still looks like a number, so the RPC groups and this renders the groups. */}
-          {links.earned.map((m: TripMoneyByCurrency) => (
-            <Totals key={`e:${m.currency}`} label="Orders Won" value={Number(m.amount)} currency={m.currency} tone="green" />
-          ))}
-          {links.filed.map((m: TripMoneyByCurrency) => (
-            <Totals key={`f:${m.currency}`} label="Bills Filed" value={Number(m.amount)} currency={m.currency} tone="amber" />
-          ))}
-        </div>
-      </CardHeader>
-      <CardContent className="p-0">
+    <section className="space-y-3 pt-4">
+      <h2 className="text-base font-medium">Filed Against This Card</h2>
+      {/* Each currency on its own figure: the RPC groups by currency and this never sums them. */}
+      <HubFigures
+        aria-label="Filed against this card"
+        figures={[
+          { label: 'Claimed Here', value: formatMoney(Number(spent), cardCurrency) },
+          ...links.earned.map((m: TripMoneyByCurrency) => ({ label: 'Orders Won', value: formatMoney(Number(m.amount), m.currency) })),
+          ...links.filed.map((m: TripMoneyByCurrency) => ({ label: 'Bills Filed', value: formatMoney(Number(m.amount), m.currency) })),
+        ]}
+      />
+      <div>
         {sales.length > 0 && <LinkRowGroup icon={<ShoppingCart className="h-3 w-3" />} text="Orders Won" />}
         {sales.map((o) => (
           <div key={o.id} className="flex items-center justify-between border-b border-hairline px-5 py-2 text-sm">
@@ -780,8 +775,8 @@ const TripLinkedRecordsCard: React.FC<{
             <span className="tabular-nums">{formatMoney(Number(b.total), b.currency)}</span>
           </div>
         ))}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 };
 
@@ -790,14 +785,6 @@ const LinkRowGroup: React.FC<{ icon: React.ReactNode; text: string }> = ({ icon,
     {icon}{text}
   </div>
 );
-
-const Totals: React.FC<{ label: string; value: number; currency: string; tone?: 'green' | 'red' | 'amber' }> = ({ label, value, currency, tone }) => (
-  <div className="rounded-md border border-hairline px-2.5 py-1.5">
-    <div className="text-xs text-muted-foreground">{label}</div>
-    <div className={`text-sm font-medium tabular-nums ${tone === 'green' ? 'text-foreground' : tone === 'red' ? 'text-destructive' : tone === 'amber' ? 'text-primary' : ''}`}>{formatMoney(Number(value), currency)}</div>
-  </div>
-);
-
 
 const NewTripCardDialog: React.FC<{
   workspaceId: string;

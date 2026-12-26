@@ -171,11 +171,15 @@ export const DeliveryNoteDetailPage: React.FC = () => {
         { label: 'Delivery Notes', to: financeTabUrl(FINANCE_TAB.deliveryNotes) },
         { label: title },
       ]}
-      actions={
+      badges={
         <>
           <Badge variant={STATUS_VARIANT[note.status] ?? 'neutral'}>{humanizeLabel(note.status)}</Badge>
           {note.fiscal_mark && !note.fiscal_cancellation_mark && <Badge variant="success">myDATA ✓</Badge>}
           {note.fiscal_cancellation_mark && <Badge variant="warning">myDATA cancelled</Badge>}
+        </>
+      }
+      actions={
+        <>
           {isDraft && (
             <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
               <Pencil className="mr-1.5 h-4 w-4" />Edit

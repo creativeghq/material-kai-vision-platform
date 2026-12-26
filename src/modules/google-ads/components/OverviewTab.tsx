@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Megaphone, Plus } from 'lucide-react';
+import { Megaphone, Plus, X } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { FormField } from '@/components/core/ui/form-layout';
 import { MoneyInput } from '@/components/core/ui/money-input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
-import { HubEmptyState, HubFigures } from '@/components/core/hub';
+import { HubEmptyState, HubLead } from '@/components/core/hub';
 
 import type { GoogleAdsEntityStatus } from '../campaignSpec';
 import { googleAdsService, type GoogleAdsCampaignRow } from '../services/googleAdsService';
@@ -70,34 +70,36 @@ export const GoogleAdsOverviewTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ c
       ) : account.error ? (
         <Card><LoadError what="the account totals" message={account.error} onRetry={account.reload} /></Card>
       ) : (
-        <HubFigures figures={[
-          {
+        <HubLead
+          lead={{
             label: 'Cost',
             value: money(cost, currency),
             help: `Total ad spend across the whole Google Ads account in the last ${days} complete days, ending yesterday, in the account currency.`,
-          },
-          {
-            label: 'Clicks',
-            value: count(total('clicks')),
-            help: `Ad clicks across the whole Google Ads account in the last ${days} complete days, ending yesterday.`,
-          },
-          {
-            label: 'Impressions',
-            value: count(total('impressions')),
-            help: `Times the account's ads were shown in the last ${days} complete days, ending yesterday, as Google Ads reports it.`,
-          },
-          {
-            label: 'Conversions',
-            value: count(conversions),
-            help: `Conversions Google Ads attributed to the account's ads in the last ${days} complete days, ending yesterday, using the conversion actions set up in the account.`,
-          },
-          {
-            label: 'Cost per Conversion',
-            value: conversions > 0 ? money(cost / conversions, currency) : '—',
-            note: conversions > 0 ? undefined : 'No conversions were recorded in this window.',
-            help: `Cost divided by conversions for the last ${days} complete days, ending yesterday.`,
-          },
-        ]} />
+          }}
+          figures={[
+            {
+              label: 'Clicks',
+              value: count(total('clicks')),
+              help: `Ad clicks across the whole Google Ads account in the last ${days} complete days, ending yesterday.`,
+            },
+            {
+              label: 'Impressions',
+              value: count(total('impressions')),
+              help: `Times the account's ads were shown in the last ${days} complete days, ending yesterday, as Google Ads reports it.`,
+            },
+            {
+              label: 'Conversions',
+              value: count(conversions),
+              help: `Conversions Google Ads attributed to the account's ads in the last ${days} complete days, ending yesterday, using the conversion actions set up in the account.`,
+            },
+            {
+              label: 'Cost per Conversion',
+              value: conversions > 0 ? money(cost / conversions, currency) : '—',
+              note: conversions > 0 ? undefined : 'No conversions were recorded in this window.',
+              help: `Cost divided by conversions for the last ${days} complete days, ending yesterday.`,
+            },
+          ]}
+        />
       )}
 
       <Card>
@@ -204,7 +206,7 @@ export const GoogleAdsOverviewTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ c
             <MoneyInput value={budgetValue} onValueChange={setBudgetValue} />
           </FormField>
           <DialogFooter>
-            <Button variant="outline" disabled={busy} onClick={() => setBudgetRow(null)}>Cancel</Button>
+            <Button variant="outline" disabled={busy} onClick={() => setBudgetRow(null)}><X />Cancel</Button>
             <Button disabled={busy || !budgetValue || budgetValue <= 0} onClick={() => { void applyBudget(); }}>Save budget</Button>
           </DialogFooter>
         </DialogContent>

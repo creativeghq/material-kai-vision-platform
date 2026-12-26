@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import {
   Loader2, FileText, Receipt, Printer, BookOpen, Coins, Users, Banknote,
-  ChevronDown, Mail, Download, Copy, RotateCcw, ExternalLink, RefreshCw, ShoppingCart, ArrowLeft,
+  ChevronDown, Mail, Download, Copy, RotateCcw, ExternalLink, RefreshCw, ShoppingCart, ArrowLeft, Upload,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { escapeHtml } from '@/utils/escapeHtml';
@@ -43,7 +43,8 @@ import { OpeningBalanceCard } from '@/modules/finance/components/OpeningBalanceC
 import { ImportOpeningBalancesDialog } from '@/modules/finance/components/ImportOpeningBalancesDialog';
 import { UnlinkedInboundIssuersCard } from '@/modules/finance/components/UnlinkedInboundIssuersCard';
 import { RecordPaymentDialog } from '@/modules/finance/components/RecordPaymentDialog';
-import { HubEmptyState } from '@/components/core/hub';
+import { HubEmptyState, HubLead } from '@/components/core/hub';
+import { FinanceSheet, wholeMoney } from '@/modules/finance/components/FinanceSheet';
 
 /** A list row: the CRM party plus its account from the party ledger (null when that read failed). */
 type PartyListRow = PartyRow & {
@@ -292,48 +293,39 @@ export const PartiesTab: React.FC<Props> = ({ workspaceId, statementsEnabled, au
           Statement balances could not be loaded ({balancesError}). The Statement column and “We owe suppliers” show “—” until they can.
         </div>
       )}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <Card><CardContent>
-          <div className="text-sm text-muted-foreground">Total customers owe</div>
-          <div className={`mt-1.5 text-[1.75rem] font-medium leading-tight tracking-tight tabular-nums ${totals.rcv > 0 ? 'text-primary' : ''}`}>{formatMoney(totals.rcv)}</div>
-        </CardContent></Card>
-        <Card title="Outstanding due within the last 30 days"><CardContent>
-          <div className="text-sm text-muted-foreground">Overdue 1–30 days</div>
-          <div className="mt-1.5 text-[1.75rem] font-medium leading-tight tracking-tight tabular-nums">{formatMoney(totals.due_0_30)}</div>
-        </CardContent></Card>
-        <Card title="Outstanding 31–90 days past due"><CardContent>
-          <div className="text-sm text-muted-foreground">Overdue 31–90 days</div>
-          <div className={`mt-1.5 text-[1.75rem] font-medium leading-tight tracking-tight tabular-nums ${totals.due_31_90 > 0 ? 'text-primary' : ''}`}>{formatMoney(totals.due_31_90)}</div>
-        </CardContent></Card>
-        <Card title="Outstanding more than 90 days past due"><CardContent>
-          <div className="text-sm text-muted-foreground">Overdue 90+ days</div>
-          <div className={`mt-1.5 text-[1.75rem] font-medium leading-tight tracking-tight tabular-nums ${totals.due_90_plus > 0 ? 'text-primary' : ''}`}>{formatMoney(totals.due_90_plus)}</div>
-        </CardContent></Card>
-        <Card title="Per supplier statement: bills, AADE documents not yet booked and opening balances, less payments. EUR only.">
-          <CardContent>
-            <div className="text-sm text-muted-foreground">We owe suppliers · statement</div>
-            <div className="mt-1.5 text-[1.75rem] font-medium leading-tight tracking-tight tabular-nums">{balancesError ? '—' : formatMoney(totals.pay)}</div>
-          </CardContent>
-        </Card>
-      </div>
+      <HubLead
+        lead={{
+          label: 'Total Customers Owe',
+          icon: Users,
+          value: loading ? '—' : wholeMoney(totals.rcv),
+        }}
+        figures={loading ? [] : [
+          { label: 'Overdue 1–30 Days', value: formatMoney(totals.due_0_30), help: 'Outstanding due within the last 30 days' },
+          { label: 'Overdue 31–90 Days', value: formatMoney(totals.due_31_90), help: 'Outstanding 31–90 days past due', tone: totals.due_31_90 > 0 ? 'attention' : undefined },
+          { label: 'Overdue 90+ Days', value: formatMoney(totals.due_90_plus), help: 'Outstanding more than 90 days past due', tone: totals.due_90_plus > 0 ? 'attention' : undefined },
+          {
+            label: 'We Owe Suppliers · Statement',
+            value: balancesError ? '—' : formatMoney(totals.pay),
+            help: 'Per supplier statement: bills, AADE documents not yet booked and opening balances, less payments. EUR only.',
+          },
+        ]}
+      />
 
       <UnlinkedInboundIssuersCard issuers={unlinked} />
 
-      <Card>
-        <CardHeader className="flex-row items-center justify-between gap-3 flex-wrap space-y-0">
-          <CardTitle className="flex items-center gap-2">
-            <Users className="h-4 w-4" /> Customers &amp; Suppliers
-          </CardTitle>
-          <div className="flex items-center gap-2 flex-wrap">
+      <FinanceSheet
+        actions={(
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm">Import opening balances <ChevronDown className="ml-1 h-3.5 w-3.5" /></Button>
+                <Button variant="outline" size="sm"><Upload className="h-3.5 w-3.5" />Import opening balances <ChevronDown className="ml-1 h-3.5 w-3.5" /></Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onSelect={() => setImportSide('supplier')}>Supplier balances (CSV)</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setImportSide('customer')}>Customer balances (CSV)</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+        )}
+        filters={(
             <FilterBar
               groups={filterGroups}
               values={filterValues}
@@ -342,9 +334,8 @@ export const PartiesTab: React.FC<Props> = ({ workspaceId, statementsEnabled, au
               searchPlaceholder="Name or email"
               title="Filter parties"
             />
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
+        )}
+      >
           {loading ? (
             <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
           ) : filtered.length === 0 ? (
@@ -456,8 +447,7 @@ export const PartiesTab: React.FC<Props> = ({ workspaceId, statementsEnabled, au
             <TablePagination page={page} total={filtered.length} onPageChange={setPage} label="parties" />
             </>
           )}
-        </CardContent>
-      </Card>
+      </FinanceSheet>
 
       {importSide && (
         <ImportOpeningBalancesDialog

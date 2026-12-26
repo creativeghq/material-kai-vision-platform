@@ -10,7 +10,7 @@ export interface HubSplitPart {
   tone: 'accent' | 'strong' | 'soft';
 }
 
-const FILL = { accent: 'bg-primary', strong: 'bg-[hsl(var(--track-strong))]', soft: 'bg-[hsl(var(--track))]' } as const;
+const FILL = { accent: 'bg-[hsl(var(--accent-text))]', strong: 'bg-[hsl(var(--track-strong))]', soft: 'bg-[hsl(var(--track))]' } as const;
 
 /** SPLIT BAR: one figure broken into its parts, each piece as wide as its share. */
 export const HubSplitBar: React.FC<{ parts: HubSplitPart[]; className?: string }> = ({ parts, className }) => (

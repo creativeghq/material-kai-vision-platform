@@ -112,7 +112,7 @@ export const AdminRoleUpgradeRequestsPanel: React.FC<Props> = ({ userId, onUpdat
               ))}
               {reviewed.length > 0 && (
                 <div className="pt-3 border-t space-y-2">
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">History</p>
+                  <p className="text-xs font-medium text-muted-foreground">History</p>
                   {reviewed.map((req) => (
                     <RequestRow key={req.id} request={req} />
                   ))}
@@ -150,7 +150,7 @@ export const AdminRoleUpgradeRequestsPanel: React.FC<Props> = ({ userId, onUpdat
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setActionTarget(null)} disabled={submitting}>Cancel</Button>
+            <Button variant="outline" onClick={() => setActionTarget(null)} disabled={submitting}><X />Cancel</Button>
             <Button
               onClick={submit}
               disabled={submitting}

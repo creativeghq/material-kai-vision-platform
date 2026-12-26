@@ -8,7 +8,7 @@ import {
   DialogFooter,
 } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
-import { Sparkles, FileImage, Layers, Lightbulb, Droplets, Zap, Ruler, ListTree, FileText, Album, LayoutGrid, ListChecks, Grid3x3 } from 'lucide-react';
+import { Sparkles, FileImage, Layers, Lightbulb, Droplets, Zap, Ruler, ListTree, FileText, Album, LayoutGrid, ListChecks, Grid3x3, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import {
   SHEET_TYPE_LABELS,
@@ -241,7 +241,7 @@ export function SheetTypePreviewModal({ open, sheetType, onCancel, onContinue }:
 
         <DialogFooter className="gap-2">
           <Button variant="ghost" onClick={onCancel}>
-            Cancel
+            <X />Cancel
           </Button>
           <Button className="gap-2" onClick={() => onContinue(sheetType)}>
             <Sparkles className="h-4 w-4" />

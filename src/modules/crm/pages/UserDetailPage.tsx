@@ -12,8 +12,9 @@ import {
   Edit2,
   Key,
   FileText,
-  Building2,
+  Building2, X,
 } from 'lucide-react';
+import { HubLead } from '@/components/core/hub';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { UserAvatar } from '@/components/core/ui/UserAvatar';
 import { CollapsibleCard } from '@/components/business/crm/CollapsibleCard';
@@ -156,39 +157,14 @@ const AIUsageTab: React.FC<{ userId: string }> = ({ userId }) => {
 
   return (
     <div className="space-y-4">
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="pt-6">
-            <div className="text-2xl font-medium tabular-nums">
-              {totals ? `$${Number(totals.total_billed_cost_usd).toFixed(4)}` : '—'}
-            </div>
-            <p className="text-xs text-muted-foreground">Total AI Cost (Billed)</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="text-2xl font-medium tabular-nums">
-              {totals ? Number(totals.total_credits_debited).toFixed(2) : '—'}
-            </div>
-            <p className="text-xs text-muted-foreground">Credits Used</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="text-2xl font-medium tabular-nums">{totals ? totals.total_calls : '—'}</div>
-            <p className="text-xs text-muted-foreground">Total API Calls</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="text-2xl font-medium tabular-nums">
-              {totals ? formatNumber(Number(totals.total_input_tokens) + Number(totals.total_output_tokens)) : '—'}
-            </div>
-            <p className="text-xs text-muted-foreground">Total Tokens</p>
-          </CardContent>
-        </Card>
-      </div>
+      <HubLead
+        lead={{ label: 'Total AI Cost (Billed)', value: totals ? `$${Number(totals.total_billed_cost_usd).toFixed(4)}` : '—' }}
+        figures={[
+          { label: 'Credits Used', value: totals ? Number(totals.total_credits_debited).toFixed(2) : '—' },
+          { label: 'Total API Calls', value: totals ? totals.total_calls : '—' },
+          { label: 'Total Tokens', value: totals ? formatNumber(Number(totals.total_input_tokens) + Number(totals.total_output_tokens)) : '—' },
+        ]}
+      />
 
       {/* Usage by Model */}
       {byModel.length > 0 && (
@@ -549,7 +525,7 @@ export const UserDetailPage: React.FC = () => {
                     loadUser();
                   }}
                 >
-                  Cancel
+                  <X />Cancel
                 </Button>
                 <Button onClick={handleSave} disabled={saving}>
                   <Save className="h-4 w-4 mr-2" />

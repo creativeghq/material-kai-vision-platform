@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, Merge } from 'lucide-react';
+import { Loader2, Merge, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { Alert, AlertDescription } from '@/components/core/ui/alert';
@@ -213,7 +213,7 @@ export const MergeRecordsDialog: React.FC<{
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={merging}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={merging}><X />Cancel</Button>
           <Button variant="destructive" onClick={runMerge} disabled={!preview || !!preview.blocked || loading || merging}>
             {merging ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Merge className="mr-2 h-4 w-4" />}
             Merge into {survivorName}

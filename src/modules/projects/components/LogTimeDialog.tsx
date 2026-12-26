@@ -1,6 +1,6 @@
 /** Log hours against a job — from the job (#378 C6). */
 import React, { useId, useCallback, useEffect, useState } from 'react';
-import { Loader2, Clock } from 'lucide-react';
+import { Loader2, Clock, X } from 'lucide-react';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/core/ui/dialog';
@@ -156,7 +156,7 @@ export const LogTimeDialog: React.FC<{
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}><X />Cancel</Button>
           <Button onClick={save} disabled={!canSave}>
             {busy && <Loader2 className="h-4 w-4 mr-1 animate-spin" />} Log time
           </Button>

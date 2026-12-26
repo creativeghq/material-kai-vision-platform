@@ -86,7 +86,7 @@ export const FeedSelectionEditor: React.FC<{ feed: ProductFeed; onSaved: () => v
         <p className="text-xs text-muted-foreground">
           {ids.length === 0
             ? 'No products picked yet, so this feed serves nothing. Pick them from the catalogue once it has products.'
-            : `${ids.length} product(s) picked.`}
+            : `${ids.length} ${ids.length === 1 ? 'product' : 'products'} picked.`}
         </p>
       )}
 

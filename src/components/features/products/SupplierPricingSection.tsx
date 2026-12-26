@@ -1,6 +1,6 @@
 import React, { useId, useCallback, useEffect, useState } from 'react';
 import { SearchableSelect } from '@/components/core/ui/searchable-select';
-import { Loader2, Plus, Trash2, Star, Truck, RefreshCw } from 'lucide-react';
+import { Loader2, Plus, Trash2, Star, Truck, RefreshCw, Pencil, X } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -176,7 +176,7 @@ export const SupplierPricingSection: React.FC<Props> = ({ productId, workspaceId
                         <Star className="h-3.5 w-3.5" />
                       </Button>
                     )}
-                    <Button size="sm" variant="ghost" className="h-8" onClick={() => setEditing(r)}>Edit</Button>
+                    <Button size="sm" variant="ghost" className="h-8" onClick={() => setEditing(r)}><Pencil />Edit</Button>
                     <Button size="sm" variant="ghost" className="h-8 text-destructive" aria-label="Remove supplier" disabled={busyId === r.id} onClick={() => remove(r)}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
@@ -310,7 +310,7 @@ const SupplierRowDialog: React.FC<{
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="outline" onClick={onClose}><X />Cancel</Button>
           <Button onClick={submit} disabled={saving}>
             {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Save'}
           </Button>

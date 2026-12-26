@@ -7,13 +7,14 @@
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, AlertTriangle, FileSignature, ArrowRightLeft } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/core/ui/select';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
+import { HubLead } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import {
@@ -73,18 +74,8 @@ export const ChequePortfolioCard: React.FC<{ workspaceId: string }> = ({ workspa
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <FileSignature className="h-4 w-4 text-primary" /> Αξιόγραφα
-        </CardTitle>
-        <CardDescription>
-          A cheque changes hands: received, endorsed to a supplier, discounted at a bank, or
-          bounced. Every hand is a link, and a pledged security is out of reach on purpose.
-        </CardDescription>
-      </CardHeader>
-
-      <CardContent className="space-y-3">
+    <FinanceSheet note="A cheque changes hands: received, endorsed to a supplier, discounted at a bank, or bounced. Every hand is a link, and a pledged security is out of reach on purpose.">
+      <div className="space-y-4">
         {loading && (
           <p className="flex items-center gap-2 text-xs text-muted-foreground">
             <Loader2 className="h-3.5 w-3.5 animate-spin" /> Reading the portfolio…
@@ -100,13 +91,14 @@ export const ChequePortfolioCard: React.FC<{ workspaceId: string }> = ({ workspa
         )}
 
         {!loading && !failed && portfolio && (
-          <div className="rounded-md border border-hairline bg-surface-sunken p-2 text-xs text-muted-foreground">
-            <p className="font-medium tabular-nums">
-              Spendable {portfolio.spendable ?? 0} · pledged {portfolio.pledged ?? 0} · endorsed on{' '}
-              {portfolio.endorsed_on ?? 0} · discounted {portfolio.discounted ?? 0}
-            </p>
-            <p className="mt-1">{portfolio.reason}</p>
-          </div>
+          <HubLead
+            lead={{ label: 'Spendable Αξιόγραφα', icon: FileSignature, value: String(portfolio.spendable ?? 0), note: portfolio.reason }}
+            figures={[
+              { label: 'Pledged', value: String(portfolio.pledged ?? 0) },
+              { label: 'Endorsed On', value: String(portfolio.endorsed_on ?? 0) },
+              { label: 'Discounted', value: String(portfolio.discounted ?? 0) },
+            ]}
+          />
         )}
 
         {!loading && !failed && cheques.length === 0 && (
@@ -182,7 +174,7 @@ export const ChequePortfolioCard: React.FC<{ workspaceId: string }> = ({ workspa
             )}
           </div>
         ))}
-      </CardContent>
-    </Card>
+      </div>
+    </FinanceSheet>
   );
 };

@@ -13,7 +13,8 @@ Three [Finance module](finance-system.md) surfaces that feed documents and stock
 > **Now a standalone paid add-on: the "Stock" module (`/stock`).** Inventory was extracted from the Finance
 > "Warehouse" tab into a first-class entitlement-gated module (`public.modules.slug='stock'`, `is_addon=true`,
 > `price_tier='pro'`), mirroring HR (#252). Home is [`src/modules/stock/`](../src/modules/stock/) →
-> `StockPage` with Overview / Inventory / Movements / Stock-counts tabs (Inventory reuses `WarehousePanel`).
+> `StockPage` with grouped sections: Overview; Stock (Inventory, Locations, Lots & Tones, Movements); Inbound; Dispatch;
+> Resupply; Stock Counts; Valuation. Inventory is `WarehousePanel`, and every section uses one list shape (`StockList`).
 > Nav item `moduleSlug:'stock'` + `requireCapability:'warehouse.manage'`; the route is EntitlementGuard-wrapped.
 > The old Finance tab is a redirect pointer. Backfill granted `stock` to every `sales-finance`-entitled workspace
 > (operator root auto-entitled) so no existing user lost access. **The paid gate is REAL at the DB write boundary**:
@@ -98,9 +99,21 @@ asserts the matrix against `PERSONA_CAPABILITIES` — widening a persona fails t
 
 Frontend: `WarehousePanel.tsx` (warehouse selector, item table, receive/issue/transfer/delete, `AddItemDialog` catalog search + `AddDealerProductDialog`, `AddWarehouseDialog`); `inboundService.ts` + `InboundSetupCard.tsx` + the Expenses (Inbox) tab in `DocumentsPage`. Mounted in the Finance "Warehouse" tab (`FinancePage.tsx`).
 
+### Inventory is one list
+Goods approved from supplier invoices are ordinary stock rows: approval always creates the `warehouse_items` row, at
+zero when the line was added to the catalogue only. **Added From** says "Supplier Invoice" when an approved line points
+at the item, "Other" when none does, and "Not Known" when the approvals could not be read or passed the 500 the read
+returns. The invoice lines behind an item, and Undo, open from its row. The waiting queue stays a separate step
+(**Review queue**), because nothing enters stock until somebody approves it.
+
 ### Stock counts (stocktake / reconcile)
-`create_stock_count(ws, warehouse)` snapshots every item in a warehouse into `stock_count_lines` (blind
-count sheet, `system_qty` frozen). The user enters physical `counted_qty` per line; `post_stock_count(count)`
+A new count opens filled: nobody adds items by hand. It can be narrowed to one location, which removes the other lines
+from the fresh draft. **Add a found item** is only for something on the shelf that is not on the sheet; it joins at zero
+and moves nothing until the count is posted. The year-end inventory (Απογραφή) is also filled from current stock when it
+is opened, with unit values left blank.
+
+`create_stock_count(ws, warehouse)` snapshots every item in a warehouse into `stock_count_lines` (`system_qty` shown as
+Expected, with a switch to hide it for a blind count). The user enters physical `counted_qty` per line; `post_stock_count(count)`
 records an `adjust` `stock_movement` for each counted line that differs from the LIVE on-hand (so the ledger
 stays the single source of truth), stamps `adjusted_lines`, and flips the count to `posted`. `cancel_stock_count`
 discards a draft. `stock_overview(ws)` powers the module dashboard KPIs. All four are `SECURITY DEFINER`,

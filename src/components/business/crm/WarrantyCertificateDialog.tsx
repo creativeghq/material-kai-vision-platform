@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { FileCheck2, Loader2 } from 'lucide-react';
+import { FileCheck2, Loader2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/core/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
@@ -79,7 +79,7 @@ export const WarrantyCertificateDialog: React.FC<{
           </DialogDescription>
         </DialogHeader>
         {error ? (
-          <HubEmptyState variant="error" title="The unit could not be read" description={error} action={<Button size="sm" variant="outline" onClick={onClose}>Close</Button>} />
+          <HubEmptyState variant="error" title="The unit could not be read" description={error} action={<Button size="sm" variant="outline" onClick={onClose}><X />Close</Button>} />
         ) : !draft ? (
           <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         ) : programs.length === 0 ? (
@@ -116,7 +116,7 @@ export const WarrantyCertificateDialog: React.FC<{
               {program?.service_interval_months ? ' A unit with no service schedule also gets the recurring check the warranty asks for.' : ''} A certificate issued here before is replaced; a document you uploaded yourself is kept. Nothing is emailed.
             </p>
             <DialogFooter>
-              <Button variant="outline" onClick={onClose}>Cancel</Button>
+              <Button variant="outline" onClick={onClose}><X />Cancel</Button>
               <Button disabled={saving || !form.program_id || !form.purchased_on || !form.issued_on} onClick={() => void issue()}>
                 {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Issue certificate
               </Button>

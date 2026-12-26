@@ -98,9 +98,10 @@ export const InboxSidebar: React.FC<{ s: InboxPageState; variant?: 'rail' | 'dra
         </div>
       )}
 
-      <div role="tablist" aria-label="Inbox source" className="flex items-center gap-3 px-3 border-b border-hairline shrink-0">
+      <div role="tablist" data-variant="pill" aria-label="Inbox source" className="flex shrink-0 flex-wrap items-center gap-x-0.5 gap-y-1 border-b border-hairline p-2">
         {visibleModes(isPlatformOperator).map((m) => (
-          <button key={m.key} role="tab" data-nav-row aria-selected={mode === m.key} onClick={() => setMode(m.key)} className="text-xs py-2">
+          <button key={m.key} role="tab" data-nav-row aria-selected={mode === m.key} onClick={() => setMode(m.key)}
+            className={`min-h-8 rounded-sm px-2 text-xs transition-colors ${mode === m.key ? 'bg-[hsl(var(--nav-active))] text-[hsl(var(--nav-active-foreground))]' : 'text-muted-foreground hover:bg-surface-hover hover:text-foreground'}`}>
             {m.label}
           </button>
         ))}

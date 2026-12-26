@@ -409,7 +409,7 @@ export const ContactDetailPage: React.FC = () => {
     try {
       const s = await scoreLead(activeWorkspaceId, id);
       setContact((prev) => prev ? { ...prev, lead_score: s.lead_score, health_score: s.health_score } : prev);
-      toast({ title: `Lead scored ${s.lead_score}/100`, description: `${s.rationale ?? ''} · ${s.credits} credit(s)` });
+      toast({ title: `Lead scored ${s.lead_score}/100`, description: `${s.rationale ?? ''} · ${s.credits} ${s.credits === 1 ? 'credit' : 'credits'}` });
     } catch (e) { toast({ title: 'Scoring failed', description: e instanceof Error ? e.message : 'Try again', variant: 'destructive' }); }
     finally { setScoringLead(false); }
   };
@@ -730,6 +730,7 @@ export const ContactDetailPage: React.FC = () => {
       title={contact.name || (isNew ? 'New Contact' : 'Untitled Contact')}
       subtitle={[contact.position, primaryCompany?.name].filter(Boolean).join(', ') || undefined}
       isNew={isNew}
+      logoPath={primaryCompany?.logo_path}
       badges={<>
         {contact.lead_status && <Badge variant="neutral" className="capitalize">{contact.lead_status}</Badge>}
         {!hasCompany && contact.is_client && <Badge variant="neutral">Customer</Badge>}
@@ -936,7 +937,7 @@ export const ContactDetailPage: React.FC = () => {
                                     <button type="button" onClick={() => navigate(`/crm/companies/${c.company_id}`)} className="hover:underline">
                                       {c.company_name}
                                     </button>
-                                    {c.is_primary && <span className="text-[9px] uppercase opacity-70">primary</span>}
+                                    {c.is_primary && <span className="text-xs opacity-70">Primary</span>}
                                     <button type="button" onClick={() => handleDetachCompany(c.relationship_id)} aria-label="Remove company" className="rounded-full p-0.5 opacity-70 hover:bg-muted hover:opacity-100">
                                       <X className="h-3 w-3" />
                                     </button>

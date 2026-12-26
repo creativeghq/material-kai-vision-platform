@@ -170,7 +170,7 @@ const WizardStep: React.FC<{
                 s === 'done' ? 'bg-green-500' :
                 s === 'failed' ? 'bg-destructive' :
                 s === 'skipped' ? 'bg-muted-foreground/30' :
-                s === 'running' || s === 'awaiting_input' ? 'bg-primary ring-2 ring-primary/30' :
+                s === 'running' || s === 'awaiting_input' ? 'bg-[hsl(var(--accent-text))] ring-2 ring-primary/30' :
                 'bg-muted';
               return <span key={id} className={cn('h-1.5 flex-1 rounded-full transition', cls)} />;
             })}

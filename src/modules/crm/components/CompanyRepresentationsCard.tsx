@@ -2,7 +2,7 @@ import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { HubCellLink } from '@/components/core/hub';
-import { Factory, Handshake, Loader2, Mail, Phone, Plus, Trash2 } from 'lucide-react';
+import { Factory, Handshake, Loader2, Mail, Phone, Plus, Trash2, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
@@ -270,7 +270,7 @@ function AddRepresentationDialog({ open, onOpenChange, side, companyId, workspac
           )}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}><X />Cancel</Button>
           <Button onClick={() => void save()} disabled={!picked || saving}>{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Link</Button>
         </DialogFooter>
       </DialogContent>

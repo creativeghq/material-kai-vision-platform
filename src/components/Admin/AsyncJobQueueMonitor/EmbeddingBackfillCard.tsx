@@ -57,7 +57,7 @@ export const EmbeddingBackfillCard: React.FC = () => {
     <div className="dashboard-card">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <Database className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
+          <Database className="h-4 w-4" style={{ color: 'hsl(var(--accent-text))' }} />
           <p className="text-sm font-semibold">Embedding Coverage</p>
           {!loading && allClear && (
             <span className="flex items-center gap-1 text-xs text-[hsl(var(--success))]">

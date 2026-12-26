@@ -6,7 +6,7 @@
  * every supplier recovery in the pile.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, LifeBuoy, Plus } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, LifeBuoy, Plus, X } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -196,7 +196,7 @@ export const WarrantyClaimsCard: React.FC<{ workspaceId: string; companyId?: str
             <Button size="sm" onClick={create} disabled={busy || !draft.description.trim()}>
               <Plus className="mr-1 h-3.5 w-3.5" /> Raise a claim
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setFormOpen(false)} disabled={busy}>Cancel</Button>
+            <Button size="sm" variant="ghost" onClick={() => setFormOpen(false)} disabled={busy}><X />Cancel</Button>
           </WorkPanelForm>
         )}
 

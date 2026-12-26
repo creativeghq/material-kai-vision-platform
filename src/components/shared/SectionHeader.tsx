@@ -19,7 +19,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({ icon: Icon, title,
   <div className={cn('mb-4 flex flex-wrap items-start justify-between gap-3', className)}>
     <div className="min-w-0">
       <h2 className="flex items-center gap-2 font-sans text-[length:var(--text-section-title)] font-[number:var(--title-weight)] tracking-tight">
-        {Icon && <Icon className="h-[1em] w-[1em] shrink-0 text-[hsl(var(--section-icon))]" />}
+        {Icon && <Icon className="h-[1em] w-[1em] shrink-0 text-[hsl(var(--accent-text))]" />}
         {title}
       </h2>
       {subtitle && <p className="mt-0.5 max-w-2xl text-sm text-muted-foreground">{subtitle}</p>}

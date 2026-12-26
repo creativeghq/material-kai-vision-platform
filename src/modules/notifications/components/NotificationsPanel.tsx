@@ -274,7 +274,7 @@ export const NotificationsPanel: React.FC = () => {
 
                   {/* Unread dot */}
                   {!n.is_read && (
-                    <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
+                    <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[hsl(var(--accent-text))] shrink-0" />
                   )}
                 </div>
                 );

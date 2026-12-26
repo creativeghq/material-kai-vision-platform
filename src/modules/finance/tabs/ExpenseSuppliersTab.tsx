@@ -2,7 +2,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2, Inbox, Check, Building2, ChevronRight, ExternalLink, UserPlus, Users, CalendarDays, Coins, Wallet } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { HubLead } from '@/components/core/hub';
+import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
 import { Button } from '@/components/core/ui/button';
 import { Badge, badgeVariants } from '@/components/core/ui/badge';
 import { cn } from '@/lib/utils';
@@ -225,26 +226,27 @@ export const ExpenseSuppliersTab: React.FC<{
       />
     )}
     {pane === 'suppliers' && (
-    <Card>
-      <CardHeader className="flex-row items-start justify-between gap-3 flex-wrap space-y-0">
-        <div className="min-w-0">
-          <CardTitle className="flex items-center gap-2 text-sm">
-            <Building2 className="h-4 w-4 text-muted-foreground" /> Expenses by supplier
-          </CardTitle>
-          <p className="pt-1 text-xs text-muted-foreground">
-            {loading
-              ? 'Reading the inbox…'
-              : error
-                ? 'The supplier list could not be read — the figures below are missing, not zero.'
-                : totals.suppliers === 0
-                  ? 'Nothing has been filed against you in myDATA yet.'
-                  : <>
-                      {totals.docs.toLocaleString()} document{totals.docs === 1 ? '' : 's'} from {totals.suppliers.toLocaleString()} supplier{totals.suppliers === 1 ? '' : 's'}
-                      {totals.unfiled > 0 ? ` · ${totals.unfiled.toLocaleString()} still to file` : ' · all filed'}.
-                      {' '}Filing a supplier is permanent — the next invoice from them files itself.
-                    </>}
-          </p>
-        </div>
+    <>
+    <HubLead
+      lead={{
+        label: 'Still to File',
+        icon: Inbox,
+        value: loading || error ? '—' : totals.unfiled.toLocaleString(),
+        note: loading
+          ? 'Reading the inbox…'
+          : error
+            ? 'The supplier list could not be read — the figures here are missing, not zero.'
+            : totals.suppliers === 0
+              ? 'Nothing has been filed against you in myDATA yet.'
+              : `${totals.unfiled > 0 ? 'Documents waiting for a category.' : 'All filed.'} Filing a supplier is permanent — the next invoice from them files itself.`,
+      }}
+      figures={loading || error ? [] : [
+        { label: 'Documents', value: totals.docs.toLocaleString() },
+        { label: 'Suppliers', value: totals.suppliers.toLocaleString() },
+      ]}
+    />
+    <FinanceSheet
+      filters={(
         <FilterBar
           groups={filterGroups}
           values={filterValues}
@@ -253,8 +255,8 @@ export const ExpenseSuppliersTab: React.FC<{
           searchPlaceholder="Supplier or ΑΦΜ"
           title="Filter suppliers"
         />
-      </CardHeader>
-      <CardContent className="p-0">
+      )}
+    >
         {/* A source that FAILED must not render as a source that is empty. */}
         {error && (
           <div className="flex items-center justify-between gap-3 border-b border-primary/40 bg-[hsl(var(--accent-soft))] px-4 py-2 text-xs text-primary">
@@ -428,8 +430,8 @@ export const ExpenseSuppliersTab: React.FC<{
             <TablePagination page={page} total={filtered.length} onPageChange={setPage} label="suppliers" />
           </>
         )}
-      </CardContent>
-    </Card>
+    </FinanceSheet>
+    </>
     )}
 
     {/* One supplier's whole run of documents. Keyed on the ΑΦΜ so switching suppliers starts a

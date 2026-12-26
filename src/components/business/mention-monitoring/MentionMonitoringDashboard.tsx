@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/core/ui/sheet';
-import { Sparkles, RefreshCw, ExternalLink, Bot, Ghost, Plus } from 'lucide-react';
+import { Sparkles, RefreshCw, ExternalLink, Bot, Ghost, Plus, FilterX } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { FilterBar, scopedFilterValue, useFilters } from '@/components/core/filters';
@@ -164,7 +164,7 @@ const MentionMonitoringDashboard: React.FC = () => {
                   ? `${rows.length} subject${rows.length === 1 ? ' is' : 's are'} tracked — the current filters exclude ${rows.length === 1 ? 'it' : 'them all'}.`
                   : 'Track a brand or a keyword to see where it turns up in news, blogs and AI answers.'}
                 action={rows.length ? (
-                  <Button variant="outline" onClick={() => setFilterValues({})}>Clear filters</Button>
+                  <Button variant="outline" onClick={() => setFilterValues({})}><FilterX />Clear filters</Button>
                 ) : (
                   <Button onClick={() => setCreating(true)}>
                     <Plus className="h-4 w-4" /> Track a subject

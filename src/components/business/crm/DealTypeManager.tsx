@@ -1,6 +1,6 @@
 /** Deal type & stage management (#311). */
 import React, { useCallback, useEffect, useState } from 'react';
-import { Plus, Trash2, Trophy, XCircle, Loader2, ChevronUp, ChevronDown, Lock, Mail } from 'lucide-react';
+import { Plus, Trash2, Trophy, XCircle, Loader2, ChevronUp, ChevronDown, Lock, Mail, Check, RefreshCw, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -98,7 +98,7 @@ export const DealTypeManager: React.FC<Props> = ({ ws, onClose, onChanged }) => 
         {loadError && (
           <div role="alert" className="flex items-center gap-2 rounded-sm border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
             <span className="flex-1">{loadError}</span>
-            <Button size="sm" variant="outline" onClick={() => { setLoadError(null); setTypes(null); void loadTypes(); }}>Retry</Button>
+            <Button size="sm" variant="outline" onClick={() => { setLoadError(null); setTypes(null); void loadTypes(); }}><RefreshCw />Retry</Button>
           </div>
         )}
 
@@ -222,7 +222,7 @@ export const DealTypeManager: React.FC<Props> = ({ ws, onClose, onChanged }) => 
           </div>
         </div>
 
-        <DialogFooter><Button variant="ghost" onClick={onClose}>Done</Button></DialogFooter>
+        <DialogFooter><Button variant="ghost" onClick={onClose}><Check />Done</Button></DialogFooter>
       </DialogContent>
 
       {emailFor && selected && (
@@ -308,8 +308,8 @@ const StageEmailDialog: React.FC<{
           </div>
         </div>
         <DialogFooter className="gap-2">
-          {rule && <Button variant="ghost" className="mr-auto text-destructive" onClick={remove} disabled={busy}>Remove</Button>}
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          {rule && <Button variant="ghost" className="mr-auto text-destructive" onClick={remove} disabled={busy}><Trash2 />Remove</Button>}
+          <Button variant="ghost" onClick={onClose}><X />Cancel</Button>
           <Button onClick={save} disabled={busy}>{rule ? 'Save' : 'Turn on'}</Button>
         </DialogFooter>
       </DialogContent>

@@ -2,7 +2,7 @@
 import React from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { SectionHeader as SharedSectionHeader } from '@/components/shared/SectionHeader';
-import { HubEmptyState, HubStatTile } from '@/components/core/hub';
+import { HubEmptyState } from '@/components/core/hub';
 import { formatMoney } from '@/utils/decimal';
 import { statusBadgeVariant } from '@/utils/recordDisplay';
 
@@ -22,10 +22,6 @@ export function hrMoney(
 ): string {
   if (n == null && !opts.nullDash) return formatMoney(0, currency, { decimals: opts.minDecimals ?? 2 });
   return formatMoney(n, currency, { decimals: opts.minDecimals ?? 2 });
-}
-
-export function HrStat({ label, value, hint, help }: { label: string; value: React.ReactNode; hint?: string; help: string }) {
-  return <HubStatTile label={label} value={value} note={hint} help={help} />;
 }
 
 export function SectionHeader({ icon, title, subtitle, actions }: { icon: LucideIcon; title: string; subtitle?: string; actions?: React.ReactNode }) {

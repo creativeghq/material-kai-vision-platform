@@ -431,12 +431,12 @@ export const SearchAnalyticsDashboard = ({ tab, timeRange }: { tab: SearchAnalyt
               <CardContent>
                 {(() => {
                   const stages = [
-                    { name: 'Query Understanding (LLM)', value: perfStats.avg_query_understanding_ms || 0, color: 'bg-primary' },
-                    { name: 'Embedding Generation', value: perfStats.avg_embedding_generation_ms || 0, color: 'bg-primary' },
-                    { name: 'Vector + Fulltext Search', value: perfStats.avg_vector_search_ms || 0, color: 'bg-primary' },
-                    { name: 'Fulltext Search', value: perfStats.avg_fulltext_search_ms || 0, color: 'bg-primary' },
-                    { name: 'Scoring', value: perfStats.avg_scoring_ms || 0, color: 'bg-primary' },
-                    { name: 'Enhancement (related products/images)', value: perfStats.avg_enhancement_ms || 0, color: 'bg-primary' },
+                    { name: 'Query Understanding (LLM)', value: perfStats.avg_query_understanding_ms || 0, color: 'bg-[hsl(var(--accent-text))]' },
+                    { name: 'Embedding Generation', value: perfStats.avg_embedding_generation_ms || 0, color: 'bg-[hsl(var(--accent-text))]' },
+                    { name: 'Vector + Fulltext Search', value: perfStats.avg_vector_search_ms || 0, color: 'bg-[hsl(var(--accent-text))]' },
+                    { name: 'Fulltext Search', value: perfStats.avg_fulltext_search_ms || 0, color: 'bg-[hsl(var(--accent-text))]' },
+                    { name: 'Scoring', value: perfStats.avg_scoring_ms || 0, color: 'bg-[hsl(var(--accent-text))]' },
+                    { name: 'Enhancement (related products/images)', value: perfStats.avg_enhancement_ms || 0, color: 'bg-[hsl(var(--accent-text))]' },
                   ].filter((s) => s.value > 0);
                   const max = Math.max(...stages.map((s) => s.value), 1);
 

@@ -4,8 +4,8 @@ import { Copy, FileUp, Landmark, Loader2, Pencil, Plus } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
-import { HubEmptyState, HubStatGrid, HubStatTile } from '@/components/core/hub';
+import { FinanceSheet, countOf } from '@/modules/finance/components/FinanceSheet';
+import { HubEmptyState, HubLead } from '@/components/core/hub';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { useToast } from '@/hooks/use-toast';
@@ -98,39 +98,40 @@ export const TaxObligationsCard: React.FC<{ workspaceId: string }> = ({ workspac
   return (
     <div className="space-y-4">
       {data && (
-        <HubStatGrid>
-          <HubStatTile
-            label="Next Payment"
-            value={next ? money(next.amount) : 'Nothing due'}
-            note={next ? `${next.title} · by ${formatDate(next.due_on)}` : undefined}
-            help="The most urgent unpaid tax or contribution: anything overdue first, then the earliest due date."
-          />
-          <HubStatTile
-            label="Overdue"
-            value={money(data.summary.overdue_total)}
-            note={data.summary.overdue_count ? `${data.summary.overdue_count} payment${data.summary.overdue_count === 1 ? '' : 's'}` : 'None'}
-            help="Past their due date with no payment recorded against them."
-          />
-          <HubStatTile
-            label="Due in 30 Days"
-            value={money(data.summary.due_30_total)}
-            help="Unpaid amounts due within the next 30 days, including VAT AADE's pre-fill expects."
-          />
-          <HubStatTile
-            label={`Paid in ${year}`}
-            value={money(data.summary.paid_total)}
-            help="Tax and contribution payments recorded as paid, by due date in the year."
-          />
-        </HubStatGrid>
+        <HubLead
+          lead={{
+            label: 'Next Payment',
+            icon: Landmark,
+            value: next ? money(next.amount) : 'Nothing due',
+            note: next ? `${next.title} · by ${formatDate(next.due_on)}` : undefined,
+            help: 'The most urgent unpaid tax or contribution: anything overdue first, then the earliest due date.',
+          }}
+          figures={[
+            {
+              label: 'Overdue',
+              value: money(data.summary.overdue_total),
+              note: data.summary.overdue_count ? countOf(data.summary.overdue_count, 'payment') : 'None',
+              help: 'Past their due date with no payment recorded against them.',
+              tone: data.summary.overdue_count > 0 ? 'attention' : undefined,
+            },
+            {
+              label: 'Due in 30 Days',
+              value: money(data.summary.due_30_total),
+              help: "Unpaid amounts due within the next 30 days, including VAT AADE's pre-fill expects.",
+            },
+            {
+              label: `Paid in ${year}`,
+              value: money(data.summary.paid_total),
+              help: 'Tax and contribution payments recorded as paid, by due date in the year.',
+            },
+          ]}
+        />
       )}
 
-      <Card>
-        <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
-          <div className="space-y-1">
-            <CardTitle>Taxes &amp; Contributions</CardTitle>
-            <CardDescription>What the business owes AADE and e-EFKA: VAT returns, payroll tax and EFKA, income tax, ENFIA.</CardDescription>
-          </div>
-          <div className="flex flex-wrap items-center justify-end gap-2">
+      <FinanceSheet
+        note="What the business owes AADE and e-EFKA: VAT returns, payroll tax and EFKA, income tax, ENFIA."
+        actions={(
+          <>
             <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
               <SelectTrigger className="h-9 w-[110px]" aria-label="Year"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -145,9 +146,9 @@ export const TaxObligationsCard: React.FC<{ workspaceId: string }> = ({ workspac
                 <Button size="sm" onClick={addEmpty}><Plus className="mr-1 h-4 w-4" /> Add tax payment</Button>
               </>
             )}
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
+          </>
+        )}
+      >
           {data && data.summary.not_recorded_count > 0 && (
             <div className="border-b border-hairline bg-surface-sunken px-4 py-2 text-xs text-muted-foreground">
               {data.summary.not_recorded_count} VAT return{data.summary.not_recorded_count === 1 ? ' has' : 's have'} no filed result recorded, so AADE&apos;s pre-fill is shown.{' '}
@@ -256,8 +257,7 @@ export const TaxObligationsCard: React.FC<{ workspaceId: string }> = ({ workspac
               </TableBody>
             </Table>
           )}
-        </CardContent>
-      </Card>
+      </FinanceSheet>
 
       {paying && paying.id && (
         <RecordPaymentDialog

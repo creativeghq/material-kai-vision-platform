@@ -55,10 +55,10 @@ import {
   Percent,
   RefreshCw,
   Trash2,
-  Eye,
+  Eye, X,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { HubFigures } from '@/components/core/hub';
+import { HubLead } from '@/components/core/hub';
 
 interface DuplicatePair {
   id: string;
@@ -138,7 +138,7 @@ const CONFIDENCE_COLORS: Record<string, string> = {
 function SimilarityBar({ value, label }: { value: number | null; label: string }) {
   if (value === null) return null;
   const pct = Math.round(value * 100);
-  const color = pct >= 80 ? 'bg-destructive' : pct >= 60 ? 'bg-primary' : 'bg-muted-foreground';
+  const color = pct >= 80 ? 'bg-destructive' : pct >= 60 ? 'bg-[hsl(var(--accent-text))]' : 'bg-muted-foreground';
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -295,7 +295,7 @@ export function DuplicateDetectionPage() {
       const result = await res.json();
       toast({
         title: 'Scan complete',
-        description: `Found ${result.duplicate_pairs_found} duplicate pair(s).`,
+        description: `Found ${result.duplicate_pairs_found} duplicate ${result.duplicate_pairs_found === 1 ? 'pair' : 'pairs'}.`,
       });
       load();
     } catch (err) {
@@ -369,10 +369,10 @@ export function DuplicateDetectionPage() {
       </div>
 
       {/* Stats */}
-      <HubFigures
+      <HubLead
+        lead={{ label: 'Pending Review', value: String(stats.pending), tone: (counts?.pending ?? 0) > 0 ? 'attention' : 'default' }}
         figures={[
           { label: 'Total Pairs', value: stats.total },
-          { label: 'Pending Review', value: stats.pending, tone: (counts?.pending ?? 0) > 0 ? 'attention' : 'default' },
           { label: 'High Confidence', value: stats.highConf },
         ]}
       />
@@ -564,7 +564,7 @@ export function DuplicateDetectionPage() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setMergeTarget(null)}>
-              Cancel
+              <X />Cancel
             </Button>
             <Button
               className="gap-2"

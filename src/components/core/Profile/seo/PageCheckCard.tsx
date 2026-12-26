@@ -3,7 +3,7 @@ import { Loader2, Play, Square } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
-import { HubStatGrid, HubStatTile } from '@/components/core/hub';
+import { HubLead } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { timeAgo } from '@/utils/datetime';
 import { pageFamiliesService, type PageCheckState } from '@/services/seo/pageFamiliesService';
@@ -76,13 +76,15 @@ export const PageCheckCard: React.FC<{ websiteId: string; onChecked?: () => void
           </p>
         )}
         {state && (
-          <HubStatGrid>
-            <HubStatTile label="Listed in Sitemap" help="Pages the site's sitemap listed at its latest read. The note counts those Page Check has never visited." value={state.listed.toLocaleString()} note={unchecked ? `${unchecked.toLocaleString()} never checked` : undefined} />
-            <HubStatTile label="Live" help="Known pages that answered normally at their last Page Check, whether or not the sitemap still lists them." value={state.live.toLocaleString()} />
-            <HubStatTile label="Redirected" help="Known pages that redirected elsewhere at their last Page Check. They are not counted as pages of the site." value={state.redirected.toLocaleString()} note={state.listed_redirected ? `${state.listed_redirected.toLocaleString()} still listed in the sitemap` : state.redirected ? 'Not counted as pages' : undefined} />
-            <HubStatTile label="Gone" help="Known pages that no longer exist (not found or removed) at their last Page Check." value={state.gone.toLocaleString()} note={state.listed_gone ? `${state.listed_gone.toLocaleString()} still listed in the sitemap` : undefined} />
-            <HubStatTile label="Page Type Read" help="Pages whose structured data declared what they are (product, collection, article), read during Page Check." value={state.typed.toLocaleString()} />
-          </HubStatGrid>
+          <HubLead
+            lead={{ label: 'Listed in Sitemap', help: "Pages the site's sitemap listed at its latest read. The note counts those Page Check has never visited.", value: state.listed.toLocaleString(), note: unchecked ? `${unchecked.toLocaleString()} never checked` : undefined }}
+            figures={[
+              { label: 'Live', help: 'Known pages that answered normally at their last Page Check, whether or not the sitemap still lists them.', value: state.live.toLocaleString() },
+              { label: 'Redirected', help: 'Known pages that redirected elsewhere at their last Page Check. They are not counted as pages of the site.', value: state.redirected.toLocaleString(), note: state.listed_redirected ? `${state.listed_redirected.toLocaleString()} still listed in the sitemap` : state.redirected ? 'Not counted as pages' : undefined },
+              { label: 'Gone', help: 'Known pages that no longer exist (not found or removed) at their last Page Check.', value: state.gone.toLocaleString(), note: state.listed_gone ? `${state.listed_gone.toLocaleString()} still listed in the sitemap` : undefined },
+              { label: 'Page Type Read', help: 'Pages whose structured data declared what they are (product, collection, article), read during Page Check.', value: state.typed.toLocaleString() },
+            ]}
+          />
         )}
         {state && state.listed_redirected + state.listed_gone > 0 && (
           <p className="text-sm text-primary">

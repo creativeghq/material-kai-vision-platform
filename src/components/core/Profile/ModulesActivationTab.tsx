@@ -47,7 +47,7 @@ const formatDate = (iso: string | null | undefined): string | null =>
 // (Docs, …), the business surfaces moved into the App Launcher (surface:'app' with a moduleSlug —
 // CRM, Finance, Quotes, Projects, Inbox, HR), plus any purchasable add-on. This is what makes
 // ALL active modules show up, not only add-ons.
-const tenantFacingSlugs = new Set<string>([
+const tenantFacingSlugs = () => new Set<string>([
   ...registeredModules
     .filter((m) => m.navItems.some((n) => n.location === 'workspace'))
     .map((m) => m.manifest.slug),
@@ -138,8 +138,9 @@ export const ModulesActivationTab: React.FC<{ collapsible?: boolean }> = ({ coll
   // workspace launcher entry, joined with their presentation meta + entitlement state.
   const tiles = useMemo<ModuleTile[]>(
     () => {
+      const tenantFacing = tenantFacingSlugs();
       const eligible = new Set(
-        catalog.filter((m) => m.is_addon || tenantFacingSlugs.has(m.slug)).map((m) => m.slug),
+        catalog.filter((m) => m.is_addon || tenantFacing.has(m.slug)).map((m) => m.slug),
       );
       // A sub-module never floats as a loose card: pull in its parent's catalog row so it has
       // somewhere to nest, even when the parent itself isn't tenant-facing on its own (Payments
@@ -434,7 +435,7 @@ export const ModulesActivationTab: React.FC<{ collapsible?: boolean }> = ({ coll
                 <div className="truncate font-medium">{m.name}</div>
                 {hasIt ? (
                   <Badge variant="secondary" className="shrink-0 gap-1 text-xs">
-                    <span className="h-1.5 w-1.5 rounded-full bg-primary" /> Active
+                    <span className="h-1.5 w-1.5 rounded-full bg-[hsl(var(--accent-text))]" /> Active
                   </Badge>
                 ) : price ? (
                   <Badge variant="outline" className="shrink-0 text-xs">{price}</Badge>

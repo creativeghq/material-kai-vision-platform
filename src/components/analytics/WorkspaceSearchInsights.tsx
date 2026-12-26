@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { SearchX, TriangleAlert } from 'lucide-react';
 
+import { HubFigures } from '@/components/core/hub/HubFigures';
 import { Badge } from '@/components/core/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -67,17 +68,10 @@ export function WorkspaceSearchInsights({ days = 30 }: { days?: number }) {
           const v = coverageVerdict(d.zero_result_share);
           return (
             <>
-              <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
-                <span className="text-sm">
-                  <span className="text-2xl font-semibold tabular-nums">{d.searches}</span>
-                  <span className="ml-2 text-muted-foreground">searches in {d.window_days} days</span>
-                </span>
-                <span className="text-sm">
-                  <span className="text-2xl font-semibold tabular-nums">{d.answered}</span>
-                  <span className="ml-2 text-muted-foreground">found something</span>
-                </span>
-                <Badge variant={TONE[v.tone]}>{v.label}</Badge>
-              </div>
+              <HubFigures figures={[
+                { label: 'Searches', value: d.searches, note: `In ${d.window_days} days` },
+                { label: 'Found Something', value: d.answered, note: <Badge variant={TONE[v.tone]}>{v.label}</Badge> },
+              ]} />
 
               {d.unmet.length > 0 && (
                 <div>

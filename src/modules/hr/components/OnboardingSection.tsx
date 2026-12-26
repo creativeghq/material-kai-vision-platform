@@ -84,7 +84,7 @@ export function OnboardingSection({ workspaceId, canManage }: { workspaceId: str
                       )}
                     </div>
                   </div>
-                  <div className="mt-2.5 h-2.5 overflow-hidden rounded-[2px] bg-[hsl(var(--track))]"><div className="h-full rounded-[2px] bg-primary" style={{ width: `${pct}%` }} /></div>
+                  <div className="mt-2.5 h-2.5 overflow-hidden rounded-[2px] bg-[hsl(var(--track))]"><div className="h-full rounded-[2px] bg-[hsl(var(--accent-text))]" style={{ width: `${pct}%` }} /></div>
                   <div className="mt-3 space-y-1">
                     {list.map((t) => (
                       <div key={t.id} className="group flex min-h-[2.5rem] items-center gap-2.5">

@@ -7018,9 +7018,9 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                         <span className="text-base leading-none animate-pulse" aria-hidden>⚡</span>
                         <span className="text-sm font-semibold text-foreground">Working on it</span>
                         <div className="flex gap-1">
-                          <div className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce [animation-delay:-0.3s]"></div>
-                          <div className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce [animation-delay:-0.15s]"></div>
-                          <div className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce"></div>
+                          <div className="w-1.5 h-1.5 rounded-full bg-[hsl(var(--accent-text))] animate-bounce [animation-delay:-0.3s]"></div>
+                          <div className="w-1.5 h-1.5 rounded-full bg-[hsl(var(--accent-text))] animate-bounce [animation-delay:-0.15s]"></div>
+                          <div className="w-1.5 h-1.5 rounded-full bg-[hsl(var(--accent-text))] animate-bounce"></div>
                         </div>
                         <ThinkingTimer isActive={isLoading} onElapsedCapture={elapsedTimeRef} />
                       </div>

@@ -1,6 +1,6 @@
 /** Pay a supplier bill via Revolut — in context, from the Payables row (#315). */
 import React, { useRef } from 'react';
-import { Loader2, Send } from 'lucide-react';
+import { Loader2, Send, X } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Input } from '@/components/core/ui/input';
@@ -229,7 +229,7 @@ export const PayViaRevolutDialog: React.FC<{
               </div>
             )}
             <div className="flex justify-end gap-2 pt-1">
-              <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
+              <Button variant="ghost" onClick={onClose} disabled={busy}><X />Cancel</Button>
               <Button onClick={send} disabled={busy}>
                 {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Send className="mr-1 h-3.5 w-3.5" />}
                 {direct ? 'Send payment' : 'Create draft'}

@@ -194,7 +194,7 @@ export const AssignTemplateModal: React.FC<AssignTemplateModalProps> = ({
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={saving}>
-            Cancel
+            <X />Cancel
           </Button>
           <Button onClick={handleSave} disabled={saving || loading}>
             {saving ? 'Saving...' : 'Save'}

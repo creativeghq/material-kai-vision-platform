@@ -1,5 +1,5 @@
 import React, { useId, useEffect, useState } from 'react';
-import { Plus, Loader2, Layers } from 'lucide-react';
+import { Plus, Loader2, Layers, X } from 'lucide-react';
 
 import {
   Dialog,
@@ -251,7 +251,7 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
               className="flex-1"
               disabled={processing}
             >
-              Cancel
+              <X />Cancel
             </Button>
             <Button
               onClick={handleCreate}

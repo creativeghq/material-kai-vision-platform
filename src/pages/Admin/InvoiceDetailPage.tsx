@@ -384,13 +384,13 @@ const InvoiceDetailPage: React.FC = () => {
           note: costKnown ? `COGS ${formatMoney(totalCogs, cur)}${marginPct != null ? ` · ${marginPct.toFixed(1)}% of net` : ''}` : 'No cost recorded on any line',
         },
       ]}
-      actions={
+      badges={
         <>
           <Badge variant={STATUS_VARIANT[invoice.status] ?? 'neutral'}>{humanizeLabel(invoice.status)}</Badge>
           {inv.has_shipping && <Badge variant="neutral" className="gap-1"><Truck className="h-3 w-3" /> With shipping</Badge>}
-          {actions}
         </>
       }
+      actions={actions}
       left={left}
       overlays={
         <>

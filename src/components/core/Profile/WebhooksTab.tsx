@@ -9,7 +9,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/core/ui/dialog';
 import {
-  Webhook, Loader2, Plus, Trash2, RefreshCw, Copy, Check, AlertTriangle, ScrollText,
+  Webhook, Loader2, Plus, Trash2, RefreshCw, Copy, Check, AlertTriangle, ScrollText, X,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -280,7 +280,7 @@ export const WebhooksTab: React.FC = () => {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setAddOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setAddOpen(false)}><X />Cancel</Button>
             <Button onClick={create} disabled={saving || !url || selected.length === 0}>
               {saving && <Loader2 className="h-4 w-4 animate-spin" />} Create
             </Button>
@@ -305,7 +305,7 @@ export const WebhooksTab: React.FC = () => {
             </Button>
           </div>
           <DialogFooter>
-            <Button onClick={() => setRevealedSecret(null)}>Done</Button>
+            <Button onClick={() => setRevealedSecret(null)}><Check />Done</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

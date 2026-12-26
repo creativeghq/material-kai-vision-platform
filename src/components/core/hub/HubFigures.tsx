@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 
 import { InfoHint } from '@/components/core/ui/info-hint';
 import { cn } from '@/lib/utils';
+import { HubMosaicNumber } from './HubMosaicNumber';
 
 export interface HubFigure {
   label: string;
@@ -14,6 +15,8 @@ export interface HubFigure {
   tone?: 'default' | 'muted' | 'attention' | 'bad';
   action?: React.ReactNode;
   onClick?: () => void;
+  /** A figure that filters the list below: is it the one shown now? */
+  pressed?: boolean;
 }
 
 const TONE: Record<NonNullable<HubFigure['tone']>, string> = {
@@ -39,7 +42,7 @@ const Figure: React.FC<{ figure: HubFigure; compact?: boolean }> = ({ figure: f,
       </dt>
       <dd className="mt-1.5">
         {f.onClick
-          ? <button type="button" onClick={f.onClick} className="rounded-xs text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{value}</button>
+          ? <button type="button" onClick={f.onClick} aria-pressed={f.pressed} className="rounded-xs text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{value}</button>
           : value}
         {f.note && <p className="mt-1.5 text-sm leading-snug text-muted-foreground">{f.note}</p>}
         {f.action && <div className="mt-1.5">{f.action}</div>}
@@ -55,10 +58,42 @@ export const HubFigures: React.FC<{ figures: HubFigure[]; 'aria-label'?: string;
   <dl
     aria-label={ariaLabel}
     className={cn('grid gap-x-6 gap-y-5', className)}
-    style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(10rem, 100%), 1fr))' }}
+    style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(8rem, 100%), 1fr))' }}
   >
     {figures.map((f) => <Figure key={f.label} figure={f} />)}
   </dl>
+);
+
+/** LEAD: the one number a page is about on the left, the rest in ruled columns on the right. */
+export const HubLead: React.FC<{
+  lead: Omit<HubFigure, 'value'> & { value: string };
+  figures?: HubFigure[];
+  /** The page's own title above the number. Omit when a `PageHeader` already names the page. */
+  title?: string;
+  children?: React.ReactNode;
+  className?: string;
+}> = ({ lead, figures = [], title, children, className }) => (
+  <section aria-label={lead.label} className={cn('flex flex-wrap items-end gap-x-14 gap-y-6 pb-2', className)}>
+    <div className="min-w-0 flex-[1_1_18rem]">
+      {title && <h1 className="mb-4 text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-tight tracking-tight">{title}</h1>}
+      <p className="mb-3 flex items-center gap-1.5 text-base text-muted-foreground">
+        {lead.icon && <lead.icon className="h-4 w-4 shrink-0" aria-hidden="true" />}
+        {lead.label}
+        {lead.help && <InfoHint text={lead.help} label={lead.label} />}
+      </p>
+      {lead.onClick
+        ? <button type="button" onClick={lead.onClick} aria-pressed={lead.pressed} aria-label={`${lead.label}: ${lead.value}`} className="block max-w-full rounded-xs text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><HubMosaicNumber value={lead.value} className="max-h-16 w-auto max-w-full" /></button>
+        : <HubMosaicNumber value={lead.value} className="max-h-16 w-auto max-w-full" />}
+      {lead.note && <p className="mt-3 text-sm text-muted-foreground">{lead.note}</p>}
+      {lead.action && <div className="mt-3">{lead.action}</div>}
+    </div>
+    {(figures.length > 0 || children) && (
+      <div className="min-w-0 flex-[2_1_26rem]">
+        <HubFigures figures={figures} />
+        {children}
+      </div>
+    )}
+  </section>
 );
 
 /** The same numbers on the title's own row. Use for the two to four totals a page opens with. */

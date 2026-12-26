@@ -1,17 +1,16 @@
 import React from 'react';
 import { Briefcase, CalendarDays, CalendarOff, ClipboardList, HelpCircle, Plane, UserCheck, Users } from 'lucide-react';
 
-import { HubMosaicNumber } from '@/components/core/hub';
+import { HubFigures, HubMosaicNumber } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
-import { InfoHint } from '@/components/core/ui/info-hint';
 import { cn } from '@/lib/utils';
 import { todayLocalISO } from '@/utils/datetime';
 import type { HrAnalytics } from '../../services/hrService';
 import { countOf, longDay, type Day, type Presence } from './days';
 
 const TILE: Record<Presence, string> = {
-  in: 'bg-primary',
-  asked: 'bg-[repeating-linear-gradient(135deg,hsl(var(--primary))_0_2px,transparent_2px_4px)] ring-1 ring-inset ring-primary',
+  in: 'bg-[hsl(var(--accent-text))]',
+  asked: 'bg-[repeating-linear-gradient(135deg,hsl(var(--accent-text))_0_2px,transparent_2px_4px)] ring-1 ring-inset ring-[hsl(var(--accent-text))]',
   off: 'bg-[hsl(var(--track-strong))]',
 };
 const LEGEND: { kind: Presence; label: string }[] = [{ kind: 'in', label: 'expected in' }, { kind: 'asked', label: 'asked for the day off' }, { kind: 'off', label: 'off' }];
@@ -27,14 +26,6 @@ function headline(today: Day, pending: number, headcount: number): string {
   const first = `${off === 0 ? '' : `${countOf(today, 'in', 'asked')} of `}${people(today.people.length)} ${today.people.length === 1 ? 'is' : 'are'} expected in today`;
   return ask ? `${first}, and ${ask}` : first;
 }
-
-const Fact: React.FC<{ icon: typeof Users; label: string; value: number; note?: string; help: string }> = ({ icon: Icon, label, value, note, help }) => (
-  <div className="flex min-h-[3.25rem] items-center gap-3 border-b border-hairline py-1.5">
-    <Icon aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-primary" />
-    <dt className="flex min-w-0 flex-1 items-center gap-1.5 text-base">{label}<InfoHint text={help} label={label} /></dt>
-    <dd className="text-right"><span className="text-xl font-medium tabular-nums">{value}</span>{note && <span className="ml-1.5 text-sm text-muted-foreground">{note}</span>}</dd>
-  </div>
-);
 
 export const HrToday: React.FC<{
   data: HrAnalytics;
@@ -62,7 +53,7 @@ export const HrToday: React.FC<{
 
   return (
     <div className="page-head space-y-7">
-      <div className="flex flex-wrap items-start gap-x-14 gap-y-7">
+      <div className="flex flex-wrap items-end gap-x-14 gap-y-7">
         <div className="min-w-0 flex-[1.7_1_min(32rem,100%)]">
           <h1 className="mb-[1.625rem] max-w-[17em] text-balance text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.12] tracking-[-0.035em]">
             {headline(today, pending, data.headcount)}
@@ -74,14 +65,16 @@ export const HrToday: React.FC<{
               : `${data.headcount === 1 ? 'Person' : 'People'} on the roster. No working days are set, so the days ahead cannot be shown.`}
           </p>
         </div>
-        <dl className="min-w-0 flex-[1_1_min(21rem,100%)]">
-          <Fact icon={Users} label="Headcount" value={data.headcount} help="Everyone currently employed: active staff plus people on leave. People who have left (terminated) are not counted." />
-          <Fact icon={UserCheck} label="Active" value={data.active} help="Employees on the roster whose status is active." />
-          <Fact icon={CalendarOff} label="On Leave Today" value={data.on_leave_today} help="Employees with an approved absence of any type covering today's date." />
-          <Fact icon={Briefcase} label="Open Positions" value={data.open_positions} help="Job postings whose status is open." />
-          <Fact icon={ClipboardList} label="Onboarding Tasks" value={data.onboarding_pending} note="pending" help="Onboarding tasks across all new starters that are still pending." />
-          <Fact icon={Plane} label="Absence Days" value={data.total_absence_days} note="this year" help="Working days (Monday to Friday, public holidays not excluded) of approved absence of every type, for all employees, in the current calendar year. An absence that crosses 1 January counts only its days inside this year. Pending and rejected requests are not counted." />
-        </dl>
+        <div className="min-w-0 flex-[1.6_1_min(26rem,100%)]">
+          <HubFigures figures={[
+            { label: 'Headcount', icon: Users, value: data.headcount, help: 'Everyone currently employed: active staff plus people on leave. People who have left (terminated) are not counted.' },
+            { label: 'Active', icon: UserCheck, value: data.active, help: 'Employees on the roster whose status is active.' },
+            { label: 'On Leave Today', icon: CalendarOff, value: data.on_leave_today, help: "Employees with an approved absence of any type covering today's date." },
+            { label: 'Open Positions', icon: Briefcase, value: data.open_positions, help: 'Job postings whose status is open.' },
+            { label: 'Onboarding Tasks', icon: ClipboardList, value: data.onboarding_pending, note: 'pending', help: 'Onboarding tasks across all new starters that are still pending.' },
+            { label: 'Absence Days', icon: Plane, value: data.total_absence_days, note: 'this year', help: 'Working days (Monday to Friday, public holidays not excluded) of approved absence of every type, for all employees, in the current calendar year. An absence that crosses 1 January counts only its days inside this year. Pending and rejected requests are not counted.' },
+          ]} />
+        </div>
       </div>
 
       <div className="flex flex-wrap items-stretch gap-5">

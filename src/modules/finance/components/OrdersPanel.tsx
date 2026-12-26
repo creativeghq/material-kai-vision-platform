@@ -18,7 +18,7 @@ import { CustomFieldMatchNotice } from '@/components/business/custom-fields/Cust
 import { RelatedPartyFields } from '@/components/business/custom-fields/RelatedPartyFields';
 import { useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { customerLinkMenuActions } from '@/modules/finance/components/customerLinkActions';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -214,6 +214,7 @@ export const OrdersPanel: React.FC<{
   const [loading, setLoading] = useState(true);
   // Inside a CRM party (company/contact) the list is already scoped — hide the filter cluster.
   const embedded = !!(companyId || contactId || fixedType);
+  const onRecord = !!(companyId || contactId || projectId);
   // Filters live in the URL on the standalone Finance list, so a filtered view is shareable AND
   // so another surface can link straight into one. The dashboard's Orders block addresses
   // `Confirmed` / `Draft` this way; without the URL half it would open the tab showing everything
@@ -393,16 +394,13 @@ export const OrdersPanel: React.FC<{
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       {/* Workspace-wide, so hidden on a company, contact or project record. */}
-      {!companyId && !contactId && !projectId && <OrderWorklistPanel workspaceId={workspaceId} />}
-      <Card>
-        <CardHeader className="flex-row items-center justify-between gap-3 flex-wrap space-y-0">
-          <CardTitle className="flex items-center gap-2">
-            <ShoppingCart className="h-4 w-4" /> {fixedType === 'purchase' ? 'Purchase Orders' : fixedType === 'sales' ? 'Sales orders' : 'Orders'}
-          </CardTitle>
-          <div className="flex items-center gap-2 flex-wrap">
-            {!embedded && (
+      {!onRecord && <OrderWorklistPanel workspaceId={workspaceId} />}
+      <FinanceSheet
+        title={fixedType === 'purchase' ? 'Purchase Orders' : fixedType === 'sales' ? 'Sales Orders' : onRecord ? 'Orders' : 'All Orders'}
+        filters={!embedded && (
+          <>
               <FilterBar
                 groups={orderGroups}
                 values={filterValues}
@@ -411,8 +409,11 @@ export const OrdersPanel: React.FC<{
                 searchPlaceholder="Party or number"
                 title="Filter orders"
               >{orderCf.picker}</FilterBar>
-            )}
-            {!embedded && <CustomFieldMatchNotice match={cfMatch} noun="orders" />}
+            <CustomFieldMatchNotice match={cfMatch} noun="orders" />
+          </>
+        )}
+        actions={(
+          <>
             {/* One entry point, one dropdown — the order kind is an explicit choice in the menu
                 (a "pre-order" is just a sales order saved as a draft). */}
             {fixedType === 'purchase' ? (
@@ -443,9 +444,9 @@ export const OrdersPanel: React.FC<{
                 )}
               </DropdownMenuContent>
             </DropdownMenu>}
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
+          </>
+        )}
+      >
           {loading ? (
             <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
           ) : rows.length === 0 ? (
@@ -573,8 +574,7 @@ export const OrdersPanel: React.FC<{
             <TablePagination page={page} total={total} onPageChange={setPage} label="orders" />
             </>
           )}
-        </CardContent>
-      </Card>
+      </FinanceSheet>
 
       <NewOrderModal
         workspaceId={workspaceId}
@@ -3630,7 +3630,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                               className="relative mt-0.5 shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground">
                               <MoreVertical className="h-3.5 w-3.5" />
                               {lineNeedsAttention && (
-                                <span className="absolute right-0 top-0 h-1.5 w-1.5 rounded-full bg-primary" />
+                                <span className="absolute right-0 top-0 h-1.5 w-1.5 rounded-full bg-[hsl(var(--accent-text))]" />
                               )}
                             </button>
                           </DropdownMenuTrigger>

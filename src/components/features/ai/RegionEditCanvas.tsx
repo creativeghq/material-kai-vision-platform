@@ -338,7 +338,7 @@ export const RegionEditCanvas: React.FC<RegionEditCanvasProps> = ({
                 style={{ width: 28, height: 28 }}
               >
                 <div
-                  className={cn('rounded-full', brushSize === size ? 'bg-primary' : 'bg-muted-foreground')}
+                  className={cn('rounded-full', brushSize === size ? 'bg-[hsl(var(--accent-text))]' : 'bg-muted-foreground')}
                   style={{ width: Math.max(4, size / 5), height: Math.max(4, size / 5) }}
                 />
               </button>

@@ -260,7 +260,7 @@ export const TileInstallationViewer: React.FC<Props> = ({ plan, colors, tileImag
           </Button>
           <span className="text-xs tabular-nums text-muted-foreground">Step {safeIndex + 1} of {steps.length}</span>
           <div className="h-1.5 min-w-[6rem] flex-1 overflow-hidden rounded-sm bg-muted">
-            <div className="h-full bg-primary" style={{ width: `${Math.round(progress * 100)}%` }} />
+            <div className="h-full bg-[hsl(var(--accent-text))]" style={{ width: `${Math.round(progress * 100)}%` }} />
           </div>
           <Button variant="ghost" size="sm" onClick={playWhole} className="gap-1.5">
             <RotateCcw className="h-4 w-4" />

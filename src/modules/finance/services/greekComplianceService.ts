@@ -5,6 +5,7 @@
  * myDATA submission; the VAT pre-fill forfeits the deduction on a breach rather than warning.
  */
 import { supabase } from '@/integrations/supabase/client';
+import { warehouseService } from '@/services/warehouseService';
 
 import type { RollForward, PrefillVerdict, MeasurementMethod } from '@/modules/finance/greekComplianceRules';
 import type { VatReturnSnapshot } from '@/modules/finance/vatReturn';
@@ -95,17 +96,49 @@ export const greekComplianceService = {
   async openApografi(input: {
     workspaceId: string; countedOn: string; referenceDate: string;
     fiscalYear: number; kind?: 'opening' | 'closing';
-  }) {
+  }): Promise<string> {
     const { data: auth } = await supabase.auth.getUser();
-    const { error } = await supabase.from('apografi_records').insert({
+    const { data, error } = await supabase.from('apografi_records').insert({
       workspace_id: input.workspaceId,
       counted_on: input.countedOn,
       reference_date: input.referenceDate,
       fiscal_year: input.fiscalYear,
       kind: input.kind ?? 'closing',
       created_by: auth?.user?.id ?? null,
-    });
+    }).select('id').single();
     if (error) throw error;
+    return (data as { id: string }).id;
+  },
+
+  /**
+   * Copy current stock into an empty draft, one line per item per warehouse. Reads stock, never
+   * changes it, and refuses a sheet that already has lines so a second press cannot double them.
+   * The unit value stays blank: no client-readable source gives the cost of one item.
+   */
+  async fillApografiFromStock(workspaceId: string, recordId: string): Promise<number> {
+    const { count, error: haveErr } = await supabase.from('apografi_lines')
+      .select('id', { count: 'exact', head: true }).eq('record_id', recordId);
+    if (haveErr) throw haveErr;
+    if ((count ?? 0) > 0) throw new Error('This inventory already has lines.');
+
+    const held = (await warehouseService.listItems(workspaceId)).filter((i) => Number(i.qty_on_hand) > 0);
+    const rows = held.map((i) => ({
+      record_id: recordId, workspace_id: workspaceId, description: i.name, unit: i.unit, quantity: i.qty_on_hand,
+      warehouse_id: i.warehouse_id, product_id: i.product_id, warehouse_item_id: i.id,
+      measurement_method: 'indirect' as const, measurement_note: 'Quantity from the platform stock record.',
+    }));
+    try {
+      for (let i = 0; i < rows.length; i += 500) {
+        const { error } = await supabase.from('apografi_lines').insert(rows.slice(i, i + 500));
+        if (error) throw error;
+      }
+    } catch (err) {
+      // Leave it empty rather than half filled, so the fill can be run again.
+      const { error: undoErr } = await supabase.from('apografi_lines').delete().eq('record_id', recordId).eq('workspace_id', workspaceId);
+      if (undoErr) throw new Error(`The fill stopped part way and its lines could not be removed: ${undoErr.message}`);
+      throw err;
+    }
+    return rows.length;
   },
 
   /** What moved between the count and the reference date. */

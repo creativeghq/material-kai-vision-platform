@@ -277,7 +277,7 @@ export const RevolutConfigCard: React.FC<Props> = ({ workspaceId }) => {
               <Button size="sm" variant="outline" disabled={busy !== null}
                 onClick={() => run('Sync labels', async () => {
                   const out = await callRevolutApi<{ created: number; total: number }>('sync-labels', workspaceId);
-                  toast({ title: 'Labels synced', description: `${out.created} new label(s) of ${out.total} categories.` });
+                  toast({ title: 'Labels synced', description: `${out.created} new ${out.created === 1 ? 'label' : 'labels'} of ${out.total} categories.` });
                 })}>
                 Sync labels
               </Button>

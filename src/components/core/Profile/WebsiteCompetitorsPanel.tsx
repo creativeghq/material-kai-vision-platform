@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Loader2, Plus, SearchX, Swords, Trash2 } from 'lucide-react';
+import { Loader2, Plus, SearchX, Swords, Trash2, FilterX } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -33,7 +33,7 @@ const METRICS: { key: string; label: string }[] = [
 
 /** Distinct in both themes and distinguishable for the common colour-vision deficiencies. */
 const LINE_COLORS = [
-  'hsl(var(--primary))',
+  'hsl(var(--accent-text))',
   '#e8710a',
   '#1a73e8',
   '#12b886',
@@ -306,7 +306,7 @@ export const WebsiteCompetitorsPanel: React.FC<{ website: UserWebsite }> = ({ we
                 icon={SearchX}
                 title="No tracked domains match these filters"
                 description={`All ${rows.length} domains are still tracked; the search or a filter is hiding them.`}
-                action={<Button size="sm" variant="outline" onClick={t.clear}>Clear filters</Button>}
+                action={<Button size="sm" variant="outline" onClick={t.clear}><FilterX />Clear filters</Button>}
               />
             ) : (
             <ul className="space-y-1.5">

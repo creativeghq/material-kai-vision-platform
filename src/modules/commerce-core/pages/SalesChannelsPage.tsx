@@ -1,6 +1,6 @@
 import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Plug, Plus, Trash2, KeyRound, AlertTriangle, Rss, Copy, RefreshCw, Banknote, BarChart3 } from 'lucide-react';
+import { Plug, Plus, Trash2, KeyRound, AlertTriangle, Rss, Copy, RefreshCw, Banknote, BarChart3, FilterX, Save, Sparkles, X } from 'lucide-react';
 import { useUrlTab } from '@/hooks/useUrlTab';
 
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -333,7 +333,7 @@ export default function SalesChannelsPage() {
                 </div>
                 <div className="flex gap-2">
                   <Button onClick={submit}>Save connection</Button>
-                  <Button variant="ghost" onClick={() => setAdding(false)}>Cancel</Button>
+                  <Button variant="ghost" onClick={() => setAdding(false)}><X />Cancel</Button>
                 </div>
               </CardContent>
             </Card>
@@ -417,12 +417,12 @@ export default function SalesChannelsPage() {
                       <Label htmlFor={`${uid}-rotate-secret-${fieldIdx}`}>Webhook Secret</Label>
                       <div className="flex gap-2">
                         <Input id={`${uid}-rotate-secret-${fieldIdx}`} value={rotateSecret} onChange={(e) => setRotateSecret(e.target.value)} className="font-mono text-xs" placeholder="Leave blank to keep the current one" />
-                        <Button type="button" variant="outline" onClick={() => setRotateSecret(generateWebhookSecret())}>Generate</Button>
+                        <Button type="button" variant="outline" onClick={() => setRotateSecret(generateWebhookSecret())}><Sparkles />Generate</Button>
                       </div>
                     </div>
                     <div className="flex gap-2">
-                      <Button size="sm" onClick={() => submitRotate(row)}>Save</Button>
-                      <Button size="sm" variant="ghost" onClick={() => setRotating(null)}>Cancel</Button>
+                      <Button size="sm" onClick={() => submitRotate(row)}><Save />Save</Button>
+                      <Button size="sm" variant="ghost" onClick={() => setRotating(null)}><X />Cancel</Button>
                     </div>
                   </div>
                 ) : null}
@@ -501,8 +501,8 @@ export default function SalesChannelsPage() {
                     <p className="text-xs text-muted-foreground">{FEED_FORMATS.find((f) => f.value === feedFormat)?.hint}</p>
                   </div>
                   <div className="flex gap-2 sm:col-span-2">
-                    <Button size="sm" onClick={submitFeed}>Create</Button>
-                    <Button size="sm" variant="ghost" onClick={() => setAddingFeed(false)}>Cancel</Button>
+                    <Button size="sm" onClick={submitFeed}><Plus />Create</Button>
+                    <Button size="sm" variant="ghost" onClick={() => setAddingFeed(false)}><X />Cancel</Button>
                   </div>
                 </div>
               )}
@@ -612,7 +612,7 @@ export default function SalesChannelsPage() {
                             <HubEmptyState
                               variant="filtered"
                               title="No activity matches"
-                              action={<Button size="sm" variant="outline" onClick={logTable.reset}>Clear filters</Button>}
+                              action={<Button size="sm" variant="outline" onClick={logTable.reset}><FilterX />Clear filters</Button>}
                             />
                           </td>
                         </tr>

@@ -1,5 +1,5 @@
 import React, { useId, useCallback, useEffect, useState } from 'react';
-import { Banknote, Plus, Trash2, Wand2, Check, AlertTriangle } from 'lucide-react';
+import { Banknote, Plus, Trash2, Wand2, Check, AlertTriangle, X } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -106,7 +106,7 @@ export const PayoutsCard: React.FC<{ workspaceId: string; connections: StoreConn
       toast({
         title: r.outcome === 'reconciled' ? 'Settled' : r.outcome.replace(/_/g, ' '),
         description: r.notes ?? r.reason
-          ?? `${r.settled_orders ?? 0} order(s) settled, and the commission is booked to eCommerce Fees.`,
+          ?? `${r.settled_orders ?? 0} ${(r.settled_orders ?? 0) === 1 ? 'order' : 'orders'} settled, and the commission is booked to eCommerce Fees.`,
         variant: r.outcome === 'reconciled' ? undefined : 'destructive',
       });
     } catch (err) {
@@ -177,7 +177,7 @@ export const PayoutsCard: React.FC<{ workspaceId: string; connections: StoreConn
             </div>
             <div className="flex items-end gap-2">
               <Button size="sm" onClick={submit}>Save and match</Button>
-              <Button size="sm" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button>
+              <Button size="sm" variant="ghost" onClick={() => setAdding(false)}><X />Cancel</Button>
             </div>
           </div>
         )}

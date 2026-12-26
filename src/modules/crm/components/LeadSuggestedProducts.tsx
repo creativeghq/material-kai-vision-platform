@@ -94,7 +94,7 @@ export const LeadSuggestedProducts: React.FC<{
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search for something else, such as a brand or model" className="pl-9" aria-label="Search the catalogue" />
           </div>
-          <Button type="submit" variant="outline" disabled={loading || query.trim().length < 2}>Search</Button>
+          <Button type="submit" variant="outline" disabled={loading || query.trim().length < 2}><Search />Search</Button>
         </form>
 
         {!loading && !error && (

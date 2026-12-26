@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Plus, Palette, FileText, Trash2, Loader2, Layers } from 'lucide-react';
+import { Plus, Palette, FileText, Trash2, Loader2, Layers, X } from 'lucide-react';
 
 import { HubEmptyState } from '@/components/core/hub';
 import { Badge } from '@/components/core/ui/badge';
@@ -376,7 +376,7 @@ export const MoodBoardPage = () => {
                 }}
                 className="flex-1"
               >
-                Cancel
+                <X />Cancel
               </Button>
               <Button
                 onClick={handleCreateMoodBoard}

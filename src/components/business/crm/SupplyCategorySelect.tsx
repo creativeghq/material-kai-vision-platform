@@ -152,7 +152,7 @@ export const SupplyCategorySelect: React.FC<Props> = ({ target, readOnly, classN
     if (list.length === 0) return null;
     return (
       <div className="space-y-2">
-        <div className="text-xs uppercase tracking-wide text-muted-foreground">
+        <div className="text-xs text-muted-foreground">
           {label}
           {hint && <span className="ml-2 normal-case tracking-normal">{hint}</span>}
         </div>

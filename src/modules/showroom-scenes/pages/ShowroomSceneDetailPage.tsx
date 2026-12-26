@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Brush, ExternalLink, Images, Loader2, Package, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { Brush, ExternalLink, Images, Loader2, Package, Plus, Sparkles, Trash2, X } from 'lucide-react';
 
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/core/ui/button';
@@ -61,7 +61,7 @@ const ProductPicker: React.FC<{ open: boolean; workspaceId: string; onClose: () 
           {q.trim() && hits.length === 0 && <p className="col-span-3 py-6 text-center text-sm text-muted-foreground">No products match.</p>}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button variant="outline" onClick={onClose} disabled={busy}><X />Cancel</Button>
           <Button
             disabled={busy || picked.size === 0}
             onClick={async () => { setBusy(true); try { await onAdd([...picked]); onClose(); } finally { setBusy(false); } }}
@@ -229,7 +229,7 @@ export const ShowroomSceneDetailPage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-surface-sunken px-4 py-3 text-sm">
             <span>Render {toRender.length} {toRender.length === 1 ? 'variant' : 'variants'} for <strong>{toRender.length * REGION_EDIT_CREDITS} credits</strong>? Each is edited from the original photo.</span>
             <span className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={() => setConfirmRender(false)}>Cancel</Button>
+              <Button variant="outline" size="sm" onClick={() => setConfirmRender(false)}><X />Cancel</Button>
               <Button size="sm" onClick={() => void renderAll()}>Render now</Button>
             </span>
           </div>

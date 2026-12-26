@@ -13,7 +13,7 @@ import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { SectionHeader } from '@/components/shared/SectionHeader';
-import { HubEmptyState, HubFigures } from '@/components/core/hub';
+import { HubEmptyState, HubFigures, HubLead } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { messagingService, MessagingAnalyticsResponse } from '../services';
 import type { InboxAnalyticsResponse } from '../services/types';
@@ -131,43 +131,42 @@ export const MessagingAnalyticsTab: React.FC = () => {
         </div>
       ) : analytics ? (
         <>
-          <HubFigures figures={[
-            {
+          <HubLead
+            lead={{
               label: 'Total Sent',
               value: formatNumber(analytics.totalSent),
               help: 'WhatsApp messages sent from the platform in the selected period, whatever happened to them afterwards.',
-            },
-            {
-              label: 'Delivered',
-              value: formatNumber(analytics.totalDelivered),
-              note: rateCaption(analytics.deliveryRate, 'delivery rate', 'Nothing sent'),
-              help: "Messages sent in the selected period that reached the recipient's phone, including those already read. Delivery rate is delivered ÷ sent; a message still waiting for a receipt counts as sent only.",
-            },
-            {
-              label: 'Read',
-              value: formatNumber(analytics.totalRead),
-              note: rateCaption(analytics.readRate, 'read rate', 'Nothing delivered'),
-              help: 'Delivered messages the recipient opened, in the selected period. Read rate is read ÷ delivered. Only counted when the recipient has read receipts on, so the real figure can be higher.',
-            },
-            {
-              label: 'Failed',
-              value: formatNumber(analytics.totalFailed),
-              note: rateCaption(analytics.failureRate, 'failure rate', 'Nothing sent'),
-              help: 'Messages sent in the selected period that the provider could not deliver. Failure rate is failed ÷ sent.',
-            },
-          ]} />
-
-          <HubFigures figures={[
-            {
-              label: 'Total Cost',
-              value: analytics.totalCost == null ? 'Not Recorded' : `${analytics.totalCost.toFixed(2)} ${analytics.costCurrency ?? ''}`.trim(),
-              note: analytics.costNote
-                ?? (analytics.totalCost != null && analytics.pricedCount > 0
-                  ? `Average: ${(analytics.totalCost / analytics.pricedCount).toFixed(4)} ${analytics.costCurrency ?? ''} per message`.trim()
-                  : undefined),
-              help: 'Sum of the per-message price recorded on messages sent in the selected period. Reads Not Recorded when no message in the period carries a price, rather than showing zero; the note underneath says why.',
-            },
-          ]} />
+            }}
+            figures={[
+              {
+                label: 'Delivered',
+                value: formatNumber(analytics.totalDelivered),
+                note: rateCaption(analytics.deliveryRate, 'delivery rate', 'Nothing sent'),
+                help: "Messages sent in the selected period that reached the recipient's phone, including those already read. Delivery rate is delivered ÷ sent; a message still waiting for a receipt counts as sent only.",
+              },
+              {
+                label: 'Read',
+                value: formatNumber(analytics.totalRead),
+                note: rateCaption(analytics.readRate, 'read rate', 'Nothing delivered'),
+                help: 'Delivered messages the recipient opened, in the selected period. Read rate is read ÷ delivered. Only counted when the recipient has read receipts on, so the real figure can be higher.',
+              },
+              {
+                label: 'Failed',
+                value: formatNumber(analytics.totalFailed),
+                note: rateCaption(analytics.failureRate, 'failure rate', 'Nothing sent'),
+                help: 'Messages sent in the selected period that the provider could not deliver. Failure rate is failed ÷ sent.',
+              },
+              {
+                label: 'Total Cost',
+                value: analytics.totalCost == null ? 'Not Recorded' : `${analytics.totalCost.toFixed(2)} ${analytics.costCurrency ?? ''}`.trim(),
+                note: analytics.costNote
+                  ?? (analytics.totalCost != null && analytics.pricedCount > 0
+                    ? `Average: ${(analytics.totalCost / analytics.pricedCount).toFixed(4)} ${analytics.costCurrency ?? ''} per message`.trim()
+                    : undefined),
+                help: 'Sum of the per-message price recorded on messages sent in the selected period. Reads Not Recorded when no message in the period carries a price, rather than showing zero; the note underneath says why.',
+              },
+            ]}
+          />
 
           {/* Two-way conversation stats — Zernio sees the replies our own logs cannot. */}
           {inbox?.volume?.summary && (

@@ -1,16 +1,17 @@
 import React, { useId, useEffect, useState } from 'react';
 import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import { Loader2, Plus, Ship, RefreshCw, PackageCheck, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
-import { HubEmptyState } from '@/components/core/hub';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { HubCellEmpty, HubLead, type HubColumn, type HubTableField } from '@/components/core/hub';
+import { figure } from '../figure';
+import { StockList } from './StockList';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
+import { formatDate } from '@/utils/datetime';
 import { supabase } from '@/integrations/supabase/client';
 import { stockService, type InboundShipment } from '../services/stockService';
 import { ordersService, type OrderItem } from '@/modules/finance/services/ordersService';
@@ -22,6 +23,7 @@ const STAGE_LABEL: Record<string, string> = {
   pending: 'Pending', booked: 'Booked', gate_in: 'Gate In', loaded: 'Loaded', departed: 'Departed',
   in_transit: 'In Transit', arrived: 'Arrived', discharged: 'Discharged', gate_out: 'Gate Out', delivered: 'Delivered', unknown: 'Unknown',
 };
+const TYPE_LABEL: Record<string, string> = { container: 'Container', bl: 'Bill of Lading', booking: 'Booking' };
 const progressPct = (status: string) => {
   const i = STAGES.indexOf(status);
   return i < 0 ? 0 : Math.round((i / (STAGES.length - 1)) * 100);
@@ -31,6 +33,16 @@ const statusTone = (status: string) =>
     : status === 'arrived' || status === 'discharged' || status === 'gate_out' ? 'warning' as const
     : 'neutral' as const;
 
+const ARRIVED = ['arrived', 'discharged', 'gate_out', 'delivered'];
+
+const FIELDS: HubTableField<InboundShipment>[] = [
+  { id: 'reference', sortValue: (s) => s.reference,
+    searchText: (s) => `${s.reference} ${s.carrier ?? ''} ${s.origin ?? ''} ${s.destination ?? ''} ${s.order?.order_number ?? ''}` },
+  { id: 'status', sortValue: (s) => STAGES.indexOf(s.status), filterValue: (s) => s.status, filterLabel: 'Status', filterOptionLabel: (v) => STAGE_LABEL[v] ?? v },
+  { id: 'carrier', sortValue: (s) => s.carrier, filterValue: (s) => s.carrier, filterLabel: 'Carrier' },
+  { id: 'eta', sortValue: (s) => s.eta },
+];
+
 export const InboundSection: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { toast } = useToast();
   const [rows, setRows] = useState<InboundShipment[]>([]);
@@ -38,15 +50,14 @@ export const InboundSection: React.FC<{ workspaceId: string }> = ({ workspaceId 
   const [addOpen, setAddOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
+  const [failed, setFailed] = useState<string | null>(null);
   /** The shipment being received, with its PO's lines — received line by line, not all at once. */
   const [receiving, setReceiving] = useState<{ shipment: InboundShipment; orderNumber: string | null; items: OrderItem[] } | null>(null);
 
   const load = async () => {
     setLoading(true);
-    // Stop-tracking removes rows, so the current page may no longer exist after a reload.
-    try { const next = await stockService.listShipments(workspaceId); setRows(next); setPage((p) => clampPage(p, next.length)); }
-    catch (err: any) { toast({ title: 'Failed to load shipments', description: err?.message, variant: 'destructive' }); }
+    try { setRows(await stockService.listShipments(workspaceId)); setFailed(null); }
+    catch (err: any) { setFailed(err?.message ?? 'unknown error'); toast({ title: 'Failed to load shipments', description: err?.message, variant: 'destructive' }); }
     finally { setLoading(false); }
   };
   useEffect(() => { void load(); /* eslint-disable-next-line */ }, [workspaceId]);
@@ -93,97 +104,85 @@ export const InboundSection: React.FC<{ workspaceId: string }> = ({ workspaceId 
     finally { setBusy(null); }
   };
 
-  return (
-    <Card>
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <CardTitle className="flex items-center gap-2"><Ship className="h-5 w-5 text-primary" /> Inbound Shipments</CardTitle>
-          <p className="text-xs text-muted-foreground mt-0.5">Track containers/BLs in transit and receive them into stock on arrival.</p>
+  const columns: HubColumn<InboundShipment>[] = [
+    { id: 'reference', header: 'Reference', cell: (s) => {
+      const open = expanded === s.id;
+      return (
+        <div className="min-w-[12rem]">
+          <button type="button" className="flex items-center gap-1 font-medium" aria-expanded={open} onClick={() => setExpanded(open ? null : s.id)}>
+            {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+            <span className="font-mono">{s.reference}</span>
+          </button>
+          <div className="ml-[1.125rem] text-xs text-muted-foreground">{TYPE_LABEL[s.tracking_type] ?? s.tracking_type}</div>
+          {open && (
+            <div className="ml-[1.125rem] mt-2 space-y-1 text-xs">
+              {s.last_event && <p>Latest: {s.last_event}</p>}
+              {s.milestones.length === 0 ? <p className="text-muted-foreground">No milestone detail yet.</p> : (
+                <ol className="space-y-0.5">
+                  {s.milestones.map((m, i) => (
+                    <li key={i} className="flex gap-2">
+                      <span className="w-20 shrink-0 text-muted-foreground">{m.date ? formatDate(m.date) : '—'}</span>
+                      <span>{m.name}{m.location ? ` · ${m.location}` : ''}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          )}
         </div>
-        <Button size="sm" className="shrink-0" onClick={() => setAddOpen(true)}><Plus className="h-4 w-4" /> Track shipment</Button>
-      </CardHeader>
-      <CardContent className="p-0">
-        {loading ? (
-          <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
-        ) : rows.length === 0 ? (
-          <HubEmptyState
-            icon={Ship}
-            title="No shipments tracked yet"
-            description="Add a container or BL number and the shipment is followed from the port to your door, with milestones as it moves."
-            action={<Button size="sm" onClick={() => setAddOpen(true)}><Plus className="h-4 w-4" /> Track shipment</Button>}
-          />
-        ) : (
-          <div className="table-scroll relative">
-          <table className="w-full text-sm">
-            <thead className="text-sm font-semibold text-muted-foreground">
-              <tr className="border-b border-hairline">
-                <th className="px-4 py-[0.8125rem] text-left">Reference</th>
-                <th className="px-4 py-[0.8125rem] text-left">Route</th>
-                <th className="px-4 py-[0.8125rem] text-left">Status</th>
-                <th className="px-4 py-[0.8125rem] text-left">ETA</th>
-                <th className="px-4 py-[0.8125rem] text-left">PO</th>
-                <th className="px-4 py-[0.8125rem]"><span className="sr-only">Actions</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {paginate(rows, page).map((s) => {
-                const arrived = ['arrived', 'discharged', 'gate_out', 'delivered'].includes(s.status);
-                const open = expanded === s.id;
-                return (
-                  <React.Fragment key={s.id}>
-                    <tr className="border-b border-hairline align-top">
-                      <td className="px-4 py-[0.8125rem] font-medium">
-                        <button className="flex items-center gap-1" onClick={() => setExpanded(open ? null : s.id)}>
-                          {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-                          <span className="font-mono">{s.reference}</span>
-                        </button>
-                        <div className="text-xs text-muted-foreground ml-4">{s.tracking_type.toUpperCase()}{s.carrier ? ` · ${s.carrier}` : ''}</div>
-                      </td>
-                      <td className="px-4 py-[0.8125rem] text-xs text-muted-foreground">{[s.origin, s.destination].filter(Boolean).join(' → ') || '—'}</td>
-                      <td className="px-4 py-[0.8125rem]">
-                        <Badge variant={statusTone(s.status)}>{STAGE_LABEL[s.status] ?? s.status}</Badge>
-                        <div className="mt-1 h-1.5 w-28 overflow-hidden bg-[hsl(var(--track))]"><div className="h-full bg-primary" style={{ width: `${progressPct(s.status)}%` }} /></div>
-                      </td>
-                      <td className="px-4 py-[0.8125rem] text-xs">{s.eta ?? '—'}</td>
-                      <td className="px-4 py-[0.8125rem] text-xs">{s.order?.order_number ?? (s.order_id ? 'linked' : '—')}</td>
-                      <td className="px-4 py-[0.8125rem] text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button size="sm" variant="ghost" title="Refresh" disabled={busy === s.id} onClick={() => refresh(s)}>{busy === s.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}</Button>
-                          {arrived && s.order_id && s.is_active && (
-                            <Button size="sm" variant="ghost" title="Receive what arrived into the warehouse" disabled={busy === s.id} onClick={() => receive(s)}><PackageCheck className="h-4 w-4 text-foreground" /></Button>
-                          )}
-                          <Button size="sm" variant="ghost" title="Stop tracking" disabled={busy === s.id} onClick={() => remove(s)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                        </div>
-                      </td>
-                    </tr>
-                    {open && (
-                      <tr className="border-b border-hairline bg-muted/10">
-                        <td colSpan={6} className="px-8 py-2">
-                          {s.last_event && <div className="text-xs mb-1">Latest: {s.last_event}</div>}
-                          {s.milestones.length === 0 ? (
-                            <div className="text-xs text-muted-foreground">No milestone detail yet.</div>
-                          ) : (
-                            <ol className="text-xs space-y-0.5">
-                              {s.milestones.map((m, i) => (
-                                <li key={i} className="flex gap-2">
-                                  <span className="text-muted-foreground w-24 shrink-0">{m.date ? m.date.slice(0, 10) : '—'}</span>
-                                  <span>{m.name}{m.location ? ` · ${m.location}` : ''}</span>
-                                </li>
-                              ))}
-                            </ol>
-                          )}
-                        </td>
-                      </tr>
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-          </div>
+      );
+    } },
+    { id: 'carrier', header: 'Carrier', cell: (s) => s.carrier ?? <HubCellEmpty /> },
+    { id: 'route', header: 'Route', cell: (s) => [s.origin, s.destination].filter(Boolean).join(' to ') || <HubCellEmpty /> },
+    { id: 'status', header: 'Status', cell: (s) => (
+      <>
+        <Badge variant={statusTone(s.status)}>{STAGE_LABEL[s.status] ?? s.status}</Badge>
+        <div className="mt-1 h-1.5 w-28 overflow-hidden bg-[hsl(var(--track))]"><div className="h-full bg-[hsl(var(--accent-text))]" style={{ width: `${progressPct(s.status)}%` }} /></div>
+      </>
+    ) },
+    { id: 'eta', header: 'Expected', cell: (s) => (s.eta ? formatDate(s.eta) : <HubCellEmpty />) },
+    { id: 'order', header: 'Purchase Order', cell: (s) => s.order?.order_number ?? (s.order_id ? 'Linked' : <HubCellEmpty />) },
+    { id: 'actions', header: <span className="sr-only">Actions</span>, align: 'right', cell: (s) => (
+      <div className="flex items-center justify-end gap-1">
+        {ARRIVED.includes(s.status) && s.order_id && s.is_active && (
+          <Button size="sm" variant="outline" disabled={busy === s.id} onClick={() => receive(s)}><PackageCheck className="h-4 w-4" />Receive</Button>
         )}
-        {!loading && <TablePagination page={page} total={rows.length} onPageChange={setPage} label="shipments" />}
-      </CardContent>
+        <Button size="sm" variant="ghost" title="Refresh" aria-label="Refresh" disabled={busy === s.id} onClick={() => refresh(s)}>{busy === s.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}</Button>
+        <Button size="sm" variant="ghost" title="Stop tracking" aria-label="Stop tracking" disabled={busy === s.id} onClick={() => remove(s)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+      </div>
+    ) },
+  ];
+
+  const known = !loading && !failed;
+  const waiting = rows.filter((s) => ARRIVED.includes(s.status) && s.order_id && s.is_active).length;
+  const trackButton = <Button size="sm" onClick={() => setAddOpen(true)}><Plus className="h-4 w-4" />Track shipment</Button>;
+
+  return (
+    <div className="space-y-6">
+      <HubLead
+        lead={{
+          label: 'Shipments On The Way', icon: Ship,
+          value: figure(rows.filter((s) => !ARRIVED.includes(s.status)).length, known),
+          note: 'Containers and bills of lading, received into stock when they arrive.',
+        }}
+        figures={[
+          { label: 'Ready To Receive', value: figure(waiting, known), tone: known && waiting > 0 ? 'attention' : 'default', note: 'Arrived, with a purchase order still open' },
+          { label: 'Arrived', value: figure(rows.filter((s) => ARRIVED.includes(s.status)).length, known) },
+          { label: 'Without A Purchase Order', value: figure(rows.filter((s) => !s.order_id).length, known), note: 'Cannot be received from here' },
+        ]}
+      />
+      <StockList
+        rows={rows} rowId={(s) => s.id} columns={columns} fields={FIELDS} noun="shipments" loading={loading}
+        failed={failed ? `${failed}. This is not a statement that nothing is on the way.` : null}
+        onRetry={() => void load()}
+        searchPlaceholder="Reference, carrier or order"
+        actions={rows.length > 0 && trackButton}
+        empty={{
+          icon: Ship, title: 'No shipments tracked yet',
+          description: 'Add a container or BL number and the shipment is followed from the port to your door, with milestones as it moves.',
+          action: trackButton,
+        }}
+      />
       <AddShipmentDialog open={addOpen} onOpenChange={setAddOpen} workspaceId={workspaceId} onAdded={async () => { setAddOpen(false); await load(); }} />
       {receiving && (
         <ReceiveOrderLinesDialog
@@ -195,7 +194,7 @@ export const InboundSection: React.FC<{ workspaceId: string }> = ({ workspaceId 
           onReceived={() => { const sh = receiving.shipment; setReceiving(null); void afterReceive(sh); }}
         />
       )}
-    </Card>
+    </div>
   );
 };
 
@@ -239,7 +238,7 @@ const AddShipmentDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) =>
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
-        <DialogHeader><DialogTitle>Track an Inbound Shipment</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Track an Inbound Shipment</DialogTitle><DialogDescription>A container, bill of lading or booking, followed from the port to your door.</DialogDescription></DialogHeader>
         <div className="space-y-3">
           <div className="grid grid-cols-3 gap-3">
             <div className="col-span-2 space-y-1"><Label htmlFor={`${uid}-reference`}>Reference</Label><Input id={`${uid}-reference`} autoFocus value={reference} onChange={(e) => setReference(e.target.value)} placeholder="MSCU1234567" /></div>
@@ -269,7 +268,7 @@ const AddShipmentDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) =>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
-          <Button onClick={submit} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Start tracking'}</Button>
+          <Button onClick={submit} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ship className="h-4 w-4" />}Start tracking</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

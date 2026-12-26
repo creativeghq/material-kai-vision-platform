@@ -70,7 +70,7 @@ export const GaRealtimeCard: React.FC<{ websiteId: string }> = ({ websiteId }) =
         ) : (
           <div className="grid gap-4 sm:grid-cols-4">
             <div>
-              <p className="text-3xl font-semibold tabular-nums">{data.active_users ?? '—'}</p>
+              <p className="text-3xl font-medium tabular-nums">{data.active_users ?? '—'}</p>
               <p className="text-xs text-muted-foreground">on the site</p>
             </div>
             <div>

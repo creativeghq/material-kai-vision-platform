@@ -1,5 +1,5 @@
 import React, { useId, useState } from 'react';
-import { Calendar, Clock } from 'lucide-react';
+import { Calendar, Clock, X } from 'lucide-react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from '@/components/core/ui/dialog';
@@ -159,7 +159,7 @@ export const BookingModal: React.FC<{
               {saving ? 'Booking…' : 'Confirm Booking'}
             </Button>
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              <X />Cancel
             </Button>
           </div>
         </div>

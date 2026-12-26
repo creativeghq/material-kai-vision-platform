@@ -24,7 +24,7 @@ import { WorkspacesDialog, useCanSwitchWorkspace } from '@/components/core/Works
 import { AppLauncher } from '@/components/core/AppLauncher';
 import { GlobalSearch } from '@/components/core/GlobalSearch';
 
-const NAV_ACTIVE = 'bg-[var(--nav-active)] text-[hsl(var(--nav-active-foreground))] font-medium';
+const NAV_ACTIVE = 'bg-[hsl(var(--nav-active))] text-[hsl(var(--nav-active-foreground))] font-medium';
 const NAV_IDLE = 'text-[hsl(var(--nav-foreground))] font-medium hover:bg-surface-hover hover:text-foreground';
 
 export const Sidebar: React.FC = () => {

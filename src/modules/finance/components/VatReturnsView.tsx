@@ -4,8 +4,8 @@ import { ChevronDown, ChevronRight, Copy, Landmark, Loader2 } from 'lucide-react
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
-import { HubEmptyState, HubStatGrid, HubStatTile } from '@/components/core/hub';
+import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
+import { HubEmptyState, HubLead } from '@/components/core/hub';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { useToast } from '@/hooks/use-toast';
@@ -98,15 +98,14 @@ export const VatReturnsView: React.FC<Props> = ({ workspaceId, reloadToken, onRe
 
   return (
     <div className="space-y-4">
-      <Card>
-        <CardContent className="flex flex-col gap-3 p-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-start gap-2 text-sm text-muted-foreground">
-            <Landmark className="mt-0.5 h-4 w-4 shrink-0" />
-            <div>
+      <FinanceSheet
+        note={(
+            <>
               <div>Each VAT return, period by period: AADE&apos;s pre-fill, what was filed, and what is due and paid.</div>
               <div>A credit carries into the next return until a period has VAT to pay.</div>
-            </div>
-          </div>
+            </>
+        )}
+        actions={(
           <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
             <SelectTrigger className="h-9 w-[120px]" aria-label="Year"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -115,8 +114,8 @@ export const VatReturnsView: React.FC<Props> = ({ workspaceId, reloadToken, onRe
               ))}
             </SelectContent>
           </Select>
-        </CardContent>
-      </Card>
+        )}
+      />
 
       {loading && !data ? (
         <div className="flex items-center justify-center py-10 text-muted-foreground">
@@ -145,36 +144,39 @@ export const VatReturnsView: React.FC<Props> = ({ workspaceId, reloadToken, onRe
         />
       ) : data ? (
         <>
-          <HubStatGrid>
-            <HubStatTile
-              label="Next Payment"
-              value={next ? money(next.next_instalment ?? next.payable) : 'Nothing due'}
-              note={next ? `${vatPeriodLabel(next.period_start, months)} · ${vatStateOf(next.state).label} · by ${formatDate(next.next_due_on)}` : undefined}
-              help="The oldest period that still needs a return filed or a payment made. Until the filed return is recorded, the amount is AADE's pre-fill."
-            />
-            <HubStatTile
-              label="Credit Carried Forward"
-              value={latest ? money(latest.credit_out ?? 0) : '—'}
-              note={latest ? `After ${vatPeriodLabel(latest.period_start, months)}` : undefined}
-              help="VAT credit left after the last finished period. It is set against the next period that has VAT to pay."
-            />
-            <HubStatTile
-              label="Last Filed Return"
-              value={lastFiled ? outcomeText(lastFiled.outcome) : 'None recorded'}
-              note={lastFiled ? vatPeriodLabel(lastFiled.period_start, months) : 'Record a return from the table below.'}
-              help="The most recent return recorded here as filed. Returns are filed in myAADE, by you or your accountant."
-            />
-          </HubStatGrid>
+          <HubLead
+            lead={{
+              label: 'Next Payment',
+              icon: Landmark,
+              value: next ? money(next.next_instalment ?? next.payable) : 'Nothing due',
+              note: next ? `${vatPeriodLabel(next.period_start, months)} · ${vatStateOf(next.state).label} · by ${formatDate(next.next_due_on)}` : undefined,
+              help: "The oldest period that still needs a return filed or a payment made. Until the filed return is recorded, the amount is AADE's pre-fill.",
+            }}
+            figures={[
+              {
+                label: 'Credit Carried Forward',
+                value: latest ? money(latest.credit_out ?? 0) : '—',
+                note: latest ? `After ${vatPeriodLabel(latest.period_start, months)}` : undefined,
+                help: 'VAT credit left after the last finished period. It is set against the next period that has VAT to pay.',
+              },
+              {
+                label: 'Last Filed Return',
+                value: lastFiled ? outcomeText(lastFiled.outcome) : 'None recorded',
+                note: lastFiled ? vatPeriodLabel(lastFiled.period_start, months) : 'Record a return from the table below.',
+                help: 'The most recent return recorded here as filed. Returns are filed in myAADE, by you or your accountant.',
+              },
+            ]}
+          />
 
-          <Card>
-            <CardHeader>
-              <CardTitle>VAT Returns {year}</CardTitle>
-              <CardDescription>
+          <FinanceSheet
+            title={`VAT Returns ${year}`}
+            note={(
+              <>
                 {data.source.fetched_at ? `AADE's figures fetched on ${formatDate(data.source.fetched_at)}` : 'Not fetched'}
                 {!data.opening_credit_recorded && ` · No credit is recorded as carried into ${vatPeriodLabel(data.chain_starts, months)}, so the chain starts from none`}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-0">
+              </>
+            )}
+          >
               {periods.length === 0 ? (
                 <HubEmptyState
                   icon={Landmark}
@@ -295,8 +297,7 @@ export const VatReturnsView: React.FC<Props> = ({ workspaceId, reloadToken, onRe
                   </TableBody>
                 </Table>
               )}
-            </CardContent>
-          </Card>
+          </FinanceSheet>
         </>
       ) : null}
 

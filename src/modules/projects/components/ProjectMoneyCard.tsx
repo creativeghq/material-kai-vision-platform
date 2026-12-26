@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, ArrowRight, Loader2, Wallet } from 'lucide-react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { HubSection } from '@/components/core/hub';
+import { HubLead, HubSection } from '@/components/core/hub';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
-import { cn } from '@/lib/utils';
 import { formatMoney } from '@/utils/decimal';
 import {
   parseProjectPnl,
@@ -122,11 +121,11 @@ const Body: React.FC<{
 
   let owedValue = '…';
   let owedHint = 'Unpaid on issued invoices, incl. VAT';
-  let owedTone: 'unknown' | undefined;
+  let owedTone: 'attention' | undefined;
   if (owed === 'failed') {
     owedValue = 'Unknown';
     owedHint = 'Could not be loaded — unknown, not zero';
-    owedTone = 'unknown';
+    owedTone = 'attention';
   } else if (owed) {
     owedValue = owed.currencies.length > 1
       ? 'Mixed Currencies'
@@ -155,29 +154,31 @@ const Body: React.FC<{
         </ul>
       )}
 
-      <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3">
-        <Stat
-          label="Contract incl. Variations"
-          value={contract.total > 0 ? money(contract.total) : '—'}
-          hint={contract.variations_approved !== 0
+      <HubLead
+        lead={{
+          label: 'Contract incl. Variations',
+          value: contract.total > 0 ? money(contract.total) : '—',
+          note: contract.variations_approved !== 0
             ? `${money(contract.variations_approved)} approved variations`
             : contract.variations_pending_count > 0
               ? `${contract.variations_pending_count} variation${contract.variations_pending_count === 1 ? '' : 's'} awaiting a decision`
-              : 'Accepted quotes'}
-        />
-        <Stat label="Billed" value={money(pnl.billed_revenue)} hint={billedHint} />
-        <Stat label="Customers Owe" value={owedValue} hint={owedHint} tone={owedTone} onClick={() => onOpenSection('billing')} />
-        <Stat label="Spent" value={money(pnl.actual_cost)} hint="Supplier bills, labour and approved expenses" />
-        <Stat label="On Order" value={money(pnl.committed_cost)} hint="Purchase orders not billed yet" onClick={() => onOpenSection('purchases')} />
-        <Stat
-          label="Forecast Margin"
-          value={onContract ? money(pnl.forecast_margin_amount) : '—'}
-          hint={!onContract
-            ? 'Needs an accepted quote'
-            : `${pnl.forecast_margin_pct !== null ? `${pnl.forecast_margin_pct}% of ` : 'Against '}accepted quotes${contract.variations_approved !== 0 ? ', before variations' : ''}`}
-          tone={onContract && pnl.forecast_margin_amount < 0 ? 'bad' : undefined}
-        />
-      </div>
+              : 'Accepted quotes',
+        }}
+        figures={[
+          { label: 'Billed', value: money(pnl.billed_revenue), note: billedHint },
+          { label: 'Customers Owe', value: owedValue, note: owedHint, tone: owedTone, onClick: () => onOpenSection('billing') },
+          { label: 'Spent', value: money(pnl.actual_cost), note: 'Supplier bills, labour and approved expenses' },
+          { label: 'On Order', value: money(pnl.committed_cost), note: 'Purchase orders not billed yet', onClick: () => onOpenSection('purchases') },
+          {
+            label: 'Forecast Margin',
+            value: onContract ? money(pnl.forecast_margin_amount) : '—',
+            note: !onContract
+              ? 'Needs an accepted quote'
+              : `${pnl.forecast_margin_pct !== null ? `${pnl.forecast_margin_pct}% of ` : 'Against '}accepted quotes${contract.variations_approved !== 0 ? ', before variations' : ''}`,
+            tone: onContract && pnl.forecast_margin_amount < 0 ? 'bad' : undefined,
+          },
+        ]}
+      />
 
       {pnl.pending_expense_cost > 0 && (
         <p className="text-xs text-muted-foreground">
@@ -220,31 +221,6 @@ const CostTrend: React.FC<{ snaps: CostSnapshot[] | null | 'failed'; money: Mone
         </LineChart>
       </ResponsiveContainer>
     </div>
-  );
-};
-
-const Stat: React.FC<{
-  label: string;
-  value: string;
-  hint?: string;
-  tone?: 'bad' | 'unknown';
-  onClick?: () => void;
-}> = ({ label, value, hint, tone, onClick }) => {
-  const body = (
-    <>
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className={cn(
-        'truncate text-2xl font-medium tracking-tight tabular-nums',
-        tone === 'bad' && 'text-destructive',
-        tone === 'unknown' && 'text-primary',
-      )}>{value}</p>
-      {hint && <p className="truncate text-sm text-muted-foreground" title={hint}>{hint}</p>}
-    </>
-  );
-  return onClick ? (
-    <button type="button" onClick={onClick} className="min-w-0 rounded-sm text-left hover:bg-surface-sunken">{body}</button>
-  ) : (
-    <div className="min-w-0">{body}</div>
   );
 };
 

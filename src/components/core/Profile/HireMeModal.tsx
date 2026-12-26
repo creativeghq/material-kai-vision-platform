@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Mail, Send, Loader2, CheckSquare, Square, CreditCard, Building2 } from 'lucide-react';
+import { Mail, Send, Loader2, CheckSquare, Square, CreditCard, Building2, X } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -199,7 +199,7 @@ export const HireMeModal: React.FC<HireMeModalProps> = ({
                     {toUserName} will get back to you at {form.email}.
                   </p>
                 </div>
-                <Button onClick={handleClose} className="mt-2">Close</Button>
+                <Button onClick={handleClose} className="mt-2"><X />Close</Button>
               </>
             )}
           </div>
@@ -321,7 +321,7 @@ export const HireMeModal: React.FC<HireMeModalProps> = ({
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={handleClose}>
-                Cancel
+                <X />Cancel
               </Button>
               <Button type="submit" disabled={loading}>
                 {loading ? (

@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { timeAgo } from '@/utils/datetime';
-import { Loader2, RefreshCw, ExternalLink, CheckCircle2, AlertTriangle, LineChart, Unplug, ChevronRight, ShieldCheck } from 'lucide-react';
+import { Loader2, RefreshCw, ExternalLink, CheckCircle2, AlertTriangle, LineChart, Unplug, ChevronRight, ShieldCheck, FilterX } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/core/ui/card';
 import {
-  HubSegmented, HubToolbar, HubEmptyState, HubFilterSelect, HubResetFilters,
+  HubSegmented, HubToolbar, HubEmptyState, HubFilterSelect, HubLead, HubResetFilters,
 } from '@/components/core/hub';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import {
@@ -21,7 +21,6 @@ import {
   userWebsitesService, type UserWebsite, type GscStatus, type GscSummary, type GscQueryPageRows,
 } from '@/services/userWebsitesService';
 import { safeHref } from '@/utils/safeUrl';
-import { InfoHint } from '@/components/core/ui/info-hint';
 import { KeywordActions } from './seo/KeywordActions';
 import { GscQueryLens, GSC_LENS_LABELS, type GscLens } from './seo/GscQueryLens';
 
@@ -45,23 +44,10 @@ const WINDOWS: { value: string; label: string; title: string }[] = [
 ];
 
 /** Search Console figures are a VALUE or a stated REASON (CLAUDE.md rule 3). */
-function GscMetric({ label, help, value, status }: { label: string; help: string; value: string; status: string | undefined }) {
+function gscFigure(label: string, help: string, value: string, status: string | undefined) {
   const p = status === 'ok' ? null : sourceStatusPresentation(status);
-  if (!p) return <Metric label={label} help={help} value={value} />;
-  return (
-    <Metric
-      label={label}
-      help={help}
-      value={
-        <span
-          className={`text-base font-medium ${p.tone === 'warning' ? 'text-primary' : 'text-muted-foreground'}`}
-          title={p.explain}
-        >
-          {p.placeholder}
-        </span>
-      }
-    />
-  );
+  if (!p) return { label, help, value };
+  return { label, help, value: p.placeholder || 'Unknown', note: p.explain, tone: p.tone === 'warning' ? 'attention' as const : 'muted' as const };
 }
 
 /**
@@ -339,12 +325,14 @@ export const WebsiteGscPanel: React.FC<{ website: UserWebsite }> = ({ website })
           {status.last_sync_error && (
             <div className="mb-3 text-xs text-[hsl(var(--error))] flex items-start gap-1"><AlertTriangle className="w-3 h-3 mt-0.5" /><span className="break-all">{status.last_sync_error}</span></div>
           )}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <GscMetric label="Clicks" help="Clicks from Google search results to this property over the chosen window, which ends on the latest day Search Console has reported." value={t?.clicks != null ? fmt(t.clicks) : '—'} status={summary?.status} />
-            <GscMetric label="Impressions" help="Times a link to this property appeared in Google search results over the chosen window, from Search Console." value={t?.impressions != null ? fmt(t.impressions) : '—'} status={summary?.status} />
-            <GscMetric label="Avg CTR" help="Clicks divided by impressions over the chosen window, from Search Console." value={t?.ctr != null ? `${t.ctr.toFixed(1)}%` : '—'} status={summary?.status} />
-            <GscMetric label="Avg Position" help="Average Google ranking position over the chosen window, as Search Console reports it. Lower is better." value={t?.position != null ? t.position.toFixed(1) : '—'} status={summary?.status} />
-          </div>
+          <HubLead
+            lead={gscFigure('Clicks', 'Clicks from Google search results to this property over the chosen window, which ends on the latest day Search Console has reported.', t?.clicks != null ? fmt(t.clicks) : '—', summary?.status)}
+            figures={[
+              gscFigure('Impressions', 'Times a link to this property appeared in Google search results over the chosen window, from Search Console.', t?.impressions != null ? fmt(t.impressions) : '—', summary?.status),
+              gscFigure('Avg CTR', 'Clicks divided by impressions over the chosen window, from Search Console.', t?.ctr != null ? `${t.ctr.toFixed(1)}%` : '—', summary?.status),
+              gscFigure('Avg Position', 'Average Google ranking position over the chosen window, as Search Console reports it. Lower is better.', t?.position != null ? t.position.toFixed(1) : '—', summary?.status),
+            ]}
+          />
           {summary?.note && (
             // Which day this actually ends on, and whether the stored history is
             // shorter than the window asked for. Both are invisible otherwise — a
@@ -375,7 +363,7 @@ export const WebsiteGscPanel: React.FC<{ website: UserWebsite }> = ({ website })
                   <div key={d.value} className="flex items-center gap-3">
                     <span className="text-xs w-20 capitalize text-muted-foreground">{(d.value || '').toLowerCase()}</span>
                     <div className="flex-1 h-2 rounded-full bg-muted overflow-hidden">
-                      <div className="h-full bg-primary rounded-full" style={{ width: `${pct}%` }} />
+                      <div className="h-full bg-[hsl(var(--accent-text))] rounded-full" style={{ width: `${pct}%` }} />
                     </div>
                     <span className="text-xs tabular-nums w-24 text-right">{fmt(d.clicks)} clicks</span>
                     <span className="text-xs tabular-nums w-10 text-right text-muted-foreground">{pct}%</span>
@@ -524,7 +512,7 @@ export const WebsiteGscPanel: React.FC<{ website: UserWebsite }> = ({ website })
                   description={activePage
                     ? 'Search Console reported no query traffic to this page in this window, or the search excludes it.'
                     : 'Search Console has rows in this window — the filters are excluding them.'}
-                  action={<Button size="sm" variant="outline" onClick={clearFilters}>Clear filters</Button>}
+                  action={<Button size="sm" variant="outline" onClick={clearFilters}><FilterX />Clear filters</Button>}
                 />
               )}
               <TablePagination
@@ -666,23 +654,12 @@ function Sparkline({ points }: { points: number[] }) {
   const area = `${d} L ${w} ${h} L 0 ${h} Z`;
   return (
     <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="w-full h-11" role="img" aria-label="Clicks trend">
-      <path d={area} fill="hsl(var(--primary) / 0.12)" />
-      <path d={d} fill="none" stroke="hsl(var(--primary))" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      <path d={area} fill="hsl(var(--accent-text) / 0.12)" />
+      <path d={d} fill="none" stroke="hsl(var(--accent-text))" strokeWidth="2" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
 
-function Metric({ label, help, value }: { label: string; help: string; value: React.ReactNode }) {
-  return (
-    <div className="border rounded-lg p-3 bg-muted/20">
-      <div className="flex items-center gap-1.5">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <InfoHint text={help} label={label} />
-      </div>
-      <p className="text-2xl font-semibold tabular-nums">{value}</p>
-    </div>
-  );
-}
 function Empty({ text }: { text: string }) {
   return <div className="text-center py-10 text-sm text-muted-foreground px-6">{text}</div>;
 }

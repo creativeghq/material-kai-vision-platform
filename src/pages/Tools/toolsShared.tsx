@@ -37,7 +37,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { Button, buttonVariants } from '@/components/core/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Skeleton } from '@/components/core/ui/skeleton';
-import { HubFigures } from '@/components/core/hub/HubFigures';
+import { HubLead } from '@/components/core/hub/HubFigures';
 import { formatMoney, formatNumber } from '@/utils/decimal';
 import {
   fetchQuota,
@@ -313,11 +313,10 @@ export function PriceResultsCard({ data }: { data: PublicPriceScanResponse }) {
           <p className="mt-2 text-xs text-muted-foreground">Prices came back in several currencies. The figures below cover the {data.stats.currency} ones only.</p>
         )}
         {data.stats.count > 0 && (
-          <HubFigures
+          <HubLead
             className="mt-5"
-            aria-label="Price range"
+            lead={{ label: 'Lowest', value: formatPrice(data.stats.min, data.stats.currency), help: 'The lowest price among the retailer results that showed one in this scan.' }}
             figures={[
-              { label: 'Lowest', value: formatPrice(data.stats.min, data.stats.currency), help: 'The lowest price among the retailer results that showed one in this scan.' },
               { label: 'Median', value: formatPrice(data.stats.median, data.stats.currency), help: 'The middle price of the retailer results that showed one, so a single outlier does not move it. Prices are not converted between currencies.' },
               { label: 'Highest', value: formatPrice(data.stats.max, data.stats.currency), help: 'The highest price among the retailer results that showed one in this scan.' },
             ]}

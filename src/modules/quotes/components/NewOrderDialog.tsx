@@ -1,5 +1,5 @@
 import React, { useId, useEffect, useState } from 'react';
-import { Building2, Loader2, Search, User, UserPlus } from 'lucide-react';
+import { Building2, Loader2, Search, User, UserPlus, Plus, X } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -164,8 +164,8 @@ export const NewOrderDialog: React.FC<{
                   </div>
                 )}
                 <div className="flex justify-end gap-2">
-                  <Button size="sm" variant="ghost" onClick={() => { setAddingContact(false); setContactDuplicate(null); }}>Cancel</Button>
-                  <Button size="sm" onClick={() => void quickAddContact()} disabled={busy}>Add</Button>
+                  <Button size="sm" variant="ghost" onClick={() => { setAddingContact(false); setContactDuplicate(null); }}><X />Cancel</Button>
+                  <Button size="sm" onClick={() => void quickAddContact()} disabled={busy}><Plus />Add</Button>
                 </div>
               </div>
             ) : (
@@ -203,7 +203,7 @@ export const NewOrderDialog: React.FC<{
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}><X />Cancel</Button>
           <Button onClick={createOrder} disabled={busy || !customer || !orderName.trim()}>
             {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating…</> : <>Create &amp; add products</>}
           </Button>

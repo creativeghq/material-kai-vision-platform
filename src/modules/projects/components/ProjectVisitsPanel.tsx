@@ -1,5 +1,5 @@
 import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
-import { CalendarClock, CalendarPlus, Check, Loader2, MapPin, X } from 'lucide-react';
+import { CalendarClock, CalendarPlus, Check, Loader2, MapPin, X, RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -90,7 +90,7 @@ export const ProjectVisitsPanel: React.FC<{ project: ProjectWithClient; isOwner:
         {failed ? (
           <p className="text-sm text-primary">
             Visits could not be loaded.
-            <Button variant="ghost" size="sm" className="ml-2" onClick={load}>Retry</Button>
+            <Button variant="ghost" size="sm" className="ml-2" onClick={load}><RefreshCw />Retry</Button>
           </p>
         ) : visits === null ? (
           <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
@@ -263,7 +263,7 @@ const BookVisitDialog: React.FC<{
           <label className="flex items-center gap-2 text-sm"><Checkbox checked={remind} onCheckedChange={(v) => setRemind(!!v)} />Remind me by email an hour before</label>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}><X />Cancel</Button>
           <Button onClick={() => void submit()} disabled={busy || !date || !time}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Book</Button>
         </DialogFooter>
       </DialogContent>
@@ -368,7 +368,7 @@ const RequestVisitDialog: React.FC<{
           <div className="space-y-1.5"><Label htmlFor="visit-msg">Message (optional)</Label><Textarea id="visit-msg" rows={2} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="e.g. I'd like to see the oak flooring and matt tiles" /></div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}><X />Cancel</Button>
           <Button onClick={() => void submit()} disabled={busy || !picked}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Request</Button>
         </DialogFooter>
       </DialogContent>

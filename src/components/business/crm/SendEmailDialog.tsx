@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2, Send, FileText, Mail } from 'lucide-react';
+import { Loader2, Send, FileText, Mail, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { escapeHtml } from '@/utils/escapeHtml';
 import { useToast } from '@/hooks/use-toast';
@@ -415,7 +415,7 @@ export const SendEmailDialog: React.FC<SendEmailDialogProps> = ({
         </Tabs>
 
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose} disabled={sending}>Cancel</Button>
+          <Button variant="ghost" onClick={onClose} disabled={sending}><X />Cancel</Button>
           {mode === 'template' ? (
             <Button onClick={handleSendTemplate} disabled={!canSendTemplate}>
               {sending ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <Send className="h-4 w-4 mr-1.5" />}

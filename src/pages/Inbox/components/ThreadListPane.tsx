@@ -165,11 +165,11 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
                     if (press.current.fired) { press.current.fired = false; return; }
                     if (selectedIds.size > 0) toggleSelected(t.id); else void openThread(t.id);
                   }}
-                  className={`w-full text-left select-none md:select-auto [-webkit-touch-callout:none] md:[-webkit-touch-callout:default] ${selecting ? 'px-4 md:pl-8' : 'px-4 md:group-hover:pl-8'} py-3 flex gap-3 border-l-2 border-b border-hairline transition-colors active:bg-surface-hover ${selected ? 'bg-primary/[0.06]' : ''} ${active ? 'md:bg-surface-hover md:border-l-primary border-l-transparent' : 'border-l-transparent hover:bg-surface-hover'}`}
+                  className={`w-full text-left select-none md:select-auto [-webkit-touch-callout:none] md:[-webkit-touch-callout:default] ${selecting ? 'px-4 md:pl-8' : 'px-4 md:group-hover:pl-8'} py-3 flex gap-3 border-l-[3px] border-b border-b-hairline transition-colors active:bg-surface-hover ${selected ? 'bg-primary/[0.06]' : ''} ${active ? 'md:bg-surface-hover md:border-l-primary border-l-transparent' : 'border-l-transparent hover:bg-surface-hover'}`}
                 >
                   {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- touch shortcut; the row and its long-press stay the accessible way in */}
                   <div
-                    className="relative shrink-0 mt-0.5"
+                    className="relative mt-0.5 shrink-0 self-start"
                     onClick={(e) => {
                       if (!isMobile || !isMember) return;
                       e.stopPropagation();
@@ -195,7 +195,7 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      {t.unread && <span className="w-2 h-2 rounded-full bg-primary shrink-0" />}
+                      {t.unread && <span className="w-2 h-2 rounded-full bg-[hsl(var(--accent-text))] shrink-0" />}
                       <span className={`flex-1 truncate text-[15px] md:text-sm ${t.unread ? 'font-semibold text-foreground' : 'text-foreground/90'}`}>{name}</span>
                       <span className={`text-xs md:text-[11px] shrink-0 tabular-nums ${t.unread ? 'text-primary font-medium md:font-normal md:text-muted-foreground' : 'text-muted-foreground'}`}>{timeAgo(t.last_message_at)}</span>
                     </div>
@@ -208,13 +208,13 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
                     <div className="flex items-center gap-x-2 gap-y-1 mt-1.5 flex-wrap">
                       <SourceWord source={source} className="hidden md:inline-flex" />
                       {t.has_attachments && (
-                        <span className="hidden md:inline-flex items-center gap-1 rounded-sm border border-hairline bg-card px-1.5 py-0.5 text-[11px] leading-none text-muted-foreground">
+                        <span className="hidden md:inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                           <Paperclip className="w-3 h-3" />Files
                         </span>
                       )}
                       {assignee ? (
                         <span className="hidden md:inline-flex items-center gap-1 text-[11px] text-foreground/80 truncate max-w-[9rem]" title={`Assigned to ${assignee}`}>
-                          <UserAvatar userId={t.assigned_user_id} name={assignee} className="h-4 w-4 text-[8px]" />
+                          <UserAvatar userId={t.assigned_user_id} name={assignee} className="h-5 w-5 shrink-0 text-[8px]" />
                           <span className="truncate">{assignee}</span>
                         </span>
                       ) : (
@@ -257,7 +257,7 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
   const folders = showFolders ? whatsAppFolders(visibleThreads, wsLabels) : [];
 
   return (
-    <div className={`md:dashboard-card bg-card md:col-span-4 lg:col-span-3 flex-1 min-h-0 md:flex-none flex flex-col overflow-hidden p-0 ${activeId ? 'hidden md:flex' : 'flex'}`}>
+    <div className={`md:dashboard-card bg-card md:col-span-4 lg:col-span-3 flex-1 min-h-0 md:flex-none flex flex-col overflow-hidden p-0 md:p-0 ${activeId ? 'hidden md:flex' : 'flex'}`}>
       <div className="md:hidden flex items-center gap-1 h-14 px-1.5 border-b border-hairline bg-card shrink-0">
         {selecting ? (
           <>
@@ -343,7 +343,7 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
           </>
         )}
       </div>
-      <div className="px-3 pt-1 pb-2 md:p-3 border-b border-hairline bg-card md:bg-surface-sunken space-y-2 md:space-y-3 shrink-0">
+      <div className="px-3 pt-1 pb-2 md:p-3 border-b border-hairline bg-card space-y-2 md:space-y-2 shrink-0">
         <div className="hidden md:flex items-center gap-2">
           <div className="relative flex-1">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />

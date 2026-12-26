@@ -1,6 +1,6 @@
 /** Expenses booked against this project (#285). */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Loader2, Plus, Link2, Link2Off, Receipt, X } from 'lucide-react';
+import { Loader2, Plus, Link2, Link2Off, Receipt, RefreshCw, X } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { HubEmptyState } from '@/components/core/hub';
@@ -98,7 +98,7 @@ export const ProjectExpensesCard: React.FC<{
         ) : failed ? (
           <div className="space-y-2 p-5 text-sm text-primary">
             <p>The expenses on this project could not be loaded. They are unknown, not none.</p>
-            <Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>
+            <Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>
           </div>
         ) : items.length === 0 ? (
           <HubEmptyState
@@ -227,7 +227,7 @@ const AddProjectExpenseDialog: React.FC<{
             rebillable.
           </p>
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
+            <Button variant="ghost" size="sm" onClick={onClose}><X />Cancel</Button>
             <Button size="sm" onClick={save} disabled={saving}>
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Add expense'}
             </Button>

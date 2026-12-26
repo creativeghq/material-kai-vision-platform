@@ -70,7 +70,7 @@ export const ConversationPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
   return (
     <MobileFullScreen
       active={fullScreen}
-      className={`md:dashboard-card md:col-span-5 lg:col-span-7 flex-1 min-h-0 flex flex-col overflow-hidden p-0 ${activeId ? 'flex' : 'hidden md:flex'}`}
+      className={`md:dashboard-card md:col-span-5 lg:col-span-7 flex-1 min-h-0 flex flex-col overflow-hidden p-0 md:p-0 ${activeId ? 'flex' : 'hidden md:flex'}`}
     >
       {!activeThread ? (
         <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground text-sm gap-2">

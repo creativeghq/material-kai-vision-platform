@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, Loader2 } from 'lucide-react';
+import { Eye, Loader2, X } from 'lucide-react';
 
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/core/ui/button';
@@ -111,7 +111,7 @@ export const CreativeOverlayDialog: React.FC<{
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={busy !== null}>Cancel</Button>
+          <Button variant="outline" onClick={onClose} disabled={busy !== null}><X />Cancel</Button>
           <Button variant="secondary" onClick={() => void run('preview')} disabled={busy !== null}>
             <Eye className="mr-1 h-4 w-4" />Preview
           </Button>

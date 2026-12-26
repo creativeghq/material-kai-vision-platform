@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Download, Loader2 } from 'lucide-react';
+import { ArrowLeft, Download, Loader2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { quotePDFService } from '../services/QuotePDFService';
@@ -79,7 +79,7 @@ export function QuotePreviewPage() {
         {!loading && error && (
           <div className="flex flex-col items-center gap-3 text-center">
             <p className="text-sm text-destructive">{error}</p>
-            <Button variant="outline" size="sm" onClick={() => void load()}>Try again</Button>
+            <Button variant="outline" size="sm" onClick={() => void load()}><RefreshCw />Try again</Button>
           </div>
         )}
         {!loading && !error && pdfUrl && (

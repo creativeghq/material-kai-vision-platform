@@ -303,7 +303,7 @@ export const ClientPicker: React.FC<ClientPickerProps> = ({ value, onChange, dis
                 disabled={savingNew}
                 className="flex-1"
               >
-                Cancel
+                <X />Cancel
               </Button>
               <Button
                 type="button"

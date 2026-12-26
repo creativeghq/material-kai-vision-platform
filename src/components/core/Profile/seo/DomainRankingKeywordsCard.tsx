@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ExternalLink, SearchX } from 'lucide-react';
+import { ExternalLink, SearchX, FilterX } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -89,7 +89,7 @@ export const DomainRankingKeywordsCard: React.FC<{ website: UserWebsite }> = ({ 
             icon={SearchX}
             title="No keywords match these filters"
             description={`All ${kws.length} keywords are still here; the search or a column filter is hiding them.`}
-            action={<Button size="sm" variant="outline" onClick={t.clear}>Clear filters</Button>}
+            action={<Button size="sm" variant="outline" onClick={t.clear}><FilterX />Clear filters</Button>}
           />
         ) : (
           <div className="table-scroll">

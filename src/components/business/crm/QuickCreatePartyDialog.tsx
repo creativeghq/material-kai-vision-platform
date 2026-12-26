@@ -1,5 +1,5 @@
 import React from 'react';
-import { Building2, Loader2, User } from 'lucide-react';
+import { Building2, Loader2, User, X } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import {
@@ -161,7 +161,7 @@ export const QuickCreatePartyDialog: React.FC<Props> = ({ kind, initialName = ''
         </div>
 
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button variant="ghost" onClick={onClose}><X />Cancel</Button>
           <Button onClick={() => void submit()} disabled={busy || !name.trim()}>
             {busy && <Loader2 className="animate-spin" />}
             Create {label}

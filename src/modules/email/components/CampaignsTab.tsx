@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Plus, Send, Trash2 } from 'lucide-react';
+import { Plus, Send, Trash2, FilterX } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
@@ -287,7 +287,7 @@ export const CampaignsTab: React.FC = () => {
               <HubEmptyState
                 variant="filtered"
                 title="No campaigns match"
-                action={<Button size="sm" variant="outline" onClick={t.reset}>Clear filters</Button>}
+                action={<Button size="sm" variant="outline" onClick={t.reset}><FilterX />Clear filters</Button>}
               />
             }
           />

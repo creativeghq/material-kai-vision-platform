@@ -1,6 +1,6 @@
 import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Loader2, Boxes, RefreshCw, Send, Check, History, Info, Trash2 } from 'lucide-react';
+import { Loader2, Boxes, RefreshCw, Send, Check, History, Info, Trash2, X } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -81,7 +81,7 @@ function MasterCatalogPage() {
       const res = await catalogMasterService.acceptPrice(d.master_product_id);
       toast({
         title: 'Price accepted',
-        description: `Your catalog cost is now ${res.cost} ${d.list_price_currency ?? 'EUR'} on ${res.productsUpdated} product(s). No other workspace was touched.`,
+        description: `Your catalog cost is now ${res.cost} ${d.list_price_currency ?? 'EUR'} on ${res.productsUpdated} ${res.productsUpdated === 1 ? 'product' : 'products'}. No other workspace was touched.`,
       });
       await load();
     } catch (e: any) {
@@ -427,7 +427,7 @@ const PublishDialog: React.FC<{ row: CatalogMasterProduct | null; onClose: () =>
           </p>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="outline" onClick={onClose}><X />Cancel</Button>
           <Button onClick={submit} disabled={saving}>
             {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Publish'}
           </Button>

@@ -4,8 +4,8 @@
  */
 
 import React, { useId, useState, useEffect, useMemo } from 'react';
-import { Plus, Trash2, UserX, MessageCircle } from 'lucide-react';
-import { HubFigures } from '@/components/core/hub';
+import { Plus, Trash2, UserX, MessageCircle, X } from 'lucide-react';
+import { HubLead } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -115,9 +115,9 @@ export const MessagingOptoutsTab: React.FC = () => {
         }
       />
 
-      <HubFigures
+      <HubLead
+        lead={{ label: 'Total Opt-Outs', value: String(optouts.length) }}
         figures={[
-          { label: 'Total Opt-Outs', value: optouts.length },
           { label: 'WhatsApp Opt-Outs', value: optouts.filter((o) => o.channel_type === 'whatsapp' || o.channel_type === 'all').length },
         ]}
       />
@@ -334,7 +334,7 @@ const AddOptoutModal: React.FC<AddOptoutModalProps> = ({ workspaceId, defaultCha
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              <X />Cancel
             </Button>
             <Button type="submit" disabled={saving}>
               {saving ? 'Adding...' : 'Add Opt-out'}

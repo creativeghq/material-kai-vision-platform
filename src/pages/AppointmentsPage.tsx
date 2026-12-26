@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import {
   Calendar, Clock, Loader2, User, Mail, MessageSquare, CheckCircle2,
-  XCircle, ChevronRight, Inbox, StickyNote, Link2 as LinkIcon,
+  XCircle, ChevronRight, Inbox, StickyNote, Link2 as LinkIcon, FilterX, RefreshCw,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { HubEmptyState } from '@/components/core/hub';
@@ -432,7 +432,7 @@ export const AppointmentsPage: React.FC = () => {
       ) : loadError ? (
         <div className="py-12 text-center text-sm text-[hsl(var(--accent-text))]">
           Appointments could not be loaded: {loadError}.{' '}
-          <Button size="sm" variant="outline" className="ml-2" onClick={() => void load()}>Retry</Button>
+          <Button size="sm" variant="outline" className="ml-2" onClick={() => void load()}><RefreshCw />Retry</Button>
         </div>
       ) : filtered.length === 0 ? (
         activeCount > 0 ? (
@@ -441,7 +441,7 @@ export const AppointmentsPage: React.FC = () => {
             variant="filtered"
             title="No appointments match your filters"
             description={`Your filters exclude all ${appointments.length} of them.`}
-            action={<Button size="sm" variant="outline" onClick={() => setFilterValues({})}>Clear filters</Button>}
+            action={<Button size="sm" variant="outline" onClick={() => setFilterValues({})}><FilterX />Clear filters</Button>}
           />
         ) : (
           // The way out of an empty Appointments list is one section away in the same rail, which

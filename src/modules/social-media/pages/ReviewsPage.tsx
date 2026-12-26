@@ -9,7 +9,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Star, MessageSquare, RefreshCw, Loader2, ExternalLink } from 'lucide-react';
+import { Star, MessageSquare, RefreshCw, Loader2, ExternalLink, X } from 'lucide-react';
 
 import { supabase } from '@/integrations/supabase/client';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -290,7 +290,7 @@ export const ReviewsPage: React.FC = () => {
                             <Button size="sm" variant="ghost" className="h-7 text-xs"
                               disabled={posting}
                               onClick={() => { setReplyingTo(null); setReplyText(''); }}>
-                              Cancel
+                              <X />Cancel
                             </Button>
                           </div>
                         </div>

@@ -1,7 +1,8 @@
 /** The two sides are never merged: ΑΑΔΕ's book confirms ours, and where it does not, it is named. */
 import React from 'react';
 import { AlertTriangle, CheckCircle2, ChevronDown, Loader2, RefreshCw, Scale, Send } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
+import { HubLead } from '@/components/core/hub';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/core/ui/collapsible';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -160,20 +161,16 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
   const undeclared = deviations.filter((d) => !deviationIsDeclared(d)).length;
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Scale className="h-4 w-4 text-primary" /> VAT Return
-            </CardTitle>
-            <CardDescription className="max-w-2xl text-xs">
-              Prepares your periodic VAT declaration (Φ.2): the VAT you charged minus the VAT you
-              paid. It works the figure out from your own documents, checks it against what ΑΑΔΕ
-              already holds in myDATA for the same months, and lists what explains any gap. You
-              still file the Φ.2 in myAADE; this page prepares it and records that it was filed.
-            </CardDescription>
-          </div>
+    <FinanceSheet
+      note={(
+        <>
+          Prepares your periodic VAT declaration (Φ.2): the VAT you charged minus the VAT you
+          paid. It works the figure out from your own documents, checks it against what ΑΑΔΕ
+          already holds in myDATA for the same months, and lists what explains any gap. You
+          still file the Φ.2 in myAADE; this page prepares it and records that it was filed.
+        </>
+      )}
+      filters={(
           <div className="flex flex-wrap items-end gap-2">
             <Select
               value={presets.find((p) => p.from === range.from && p.to === range.to)?.key ?? 'custom'}
@@ -202,15 +199,14 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
               <RefreshCw className="mr-1 h-3.5 w-3.5" /> Reload
             </Button>
           </div>
-        </div>
-      </CardHeader>
-
-      <CardContent className="space-y-5 pt-5">
+      )}
+    >
+      <div className="space-y-6">
         {filingFrequency == null && (
           <p className="flex items-start gap-2 text-xs text-primary">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             Your filing frequency could not be read from Finance → Settings, so monthly periods are
-            listed first. Pick a quarter below if you file quarterly.
+            listed first. Pick a quarter above if you file quarterly.
           </p>
         )}
 
@@ -258,38 +254,35 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
 
         {!loading && snap && (
           <>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-md border border-hairline bg-surface-sunken p-3">
-                <p className="text-xs text-muted-foreground">Your Figure</p>
-                <p className="mt-1 text-lg font-semibold"><Figure value={snap.ours.payable} /></p>
-                <p className="text-xs text-muted-foreground">{vatPayableLabel(snap.ours.payable)}</p>
-              </div>
-              <div className="rounded-md border border-hairline bg-surface-sunken p-3">
-                <p className="text-xs text-muted-foreground">ΑΑΔΕ&apos;s Figure (myDATA)</p>
-                <p className="mt-1 text-lg font-semibold">
-                  <Figure value={snap.aade.payable} status={bothSides ?? undefined} />
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {bothVerdict?.hasFigures ? vatPayableLabel(snap.aade.payable) : bothVerdict?.detail}
-                </p>
-              </div>
-              <div className="rounded-md border border-hairline bg-surface-sunken p-3">
-                <p className="text-xs text-muted-foreground">Difference</p>
-                <p className="mt-1 text-lg font-semibold"><Figure value={snap.difference.payable} /></p>
-                <p className="text-xs text-muted-foreground">
-                  {snap.difference.payable == null
+            <HubLead
+              lead={{
+                label: 'Your Figure',
+                icon: Scale,
+                value: snap.ours.payable == null ? 'Unknown' : formatMoney(snap.ours.payable),
+                note: vatPayableLabel(snap.ours.payable),
+              }}
+              figures={[
+                {
+                  label: 'ΑΑΔΕ’s Figure (myDATA)',
+                  value: <Figure value={snap.aade.payable} status={bothSides ?? undefined} />,
+                  note: bothVerdict?.hasFigures ? vatPayableLabel(snap.aade.payable) : bothVerdict?.detail,
+                },
+                {
+                  label: 'Difference',
+                  value: <Figure value={snap.difference.payable} />,
+                  note: snap.difference.payable == null
                     ? 'Nothing to compare against for these months.'
-                    : 'Your figure minus ΑΑΔΕ’s. Zero means the two agree.'}
-                </p>
-              </div>
-            </div>
+                    : 'Your figure minus ΑΑΔΕ’s. Zero means the two agree.',
+                },
+              ]}
+            />
 
             <div>
               <h3 className="mb-2 text-sm font-semibold">Your return, line by line</h3>
               {(snap.ours.unconverted_docs ?? 0) > 0 && (
                 <p className="mb-2 flex items-start gap-2 text-xs text-destructive">
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                  {snap.ours.unconverted_docs} foreign-currency document(s) have no exchange rate, so they are left out of
+                  {snap.ours.unconverted_docs} foreign-currency {snap.ours.unconverted_docs === 1 ? 'document has' : 'documents have'} no exchange rate, so {snap.ours.unconverted_docs === 1 ? 'it is' : 'they are'} left out of
                   every figure here. Your figure is incomplete until each has its rate.
                 </p>
               )}
@@ -299,7 +292,7 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
                   nil return, not a missing one.
                 </p>
               ) : (
-                <div className="overflow-hidden rounded-md border border-hairline">
+                <div>
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -337,7 +330,7 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
               <p className="mb-2 text-xs text-muted-foreground">
                 Net amounts before VAT. Income is what you invoiced; expenses are what suppliers invoiced you.
               </p>
-              <div className="overflow-hidden rounded-md border border-hairline">
+              <div>
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -432,7 +425,7 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
                     holds loses that deduction unless the extra is declared on a myDATA document.
                   </p>
                   {isWorkspaceManager && (
-                    <Button size="sm" onClick={openPeriod} disabled={busy}>Open this period</Button>
+                    <Button size="sm" onClick={openPeriod} disabled={busy}><CheckCircle2 className="h-3.5 w-3.5" />Open this period</Button>
                   )}
                 </div>
               ) : (
@@ -526,7 +519,7 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
             </div>
           </>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </FinanceSheet>
   );
 };

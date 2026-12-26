@@ -159,7 +159,7 @@ export const TradeAccountView: React.FC<{ identity: TradeIdentity; embedded?: bo
           {items.length > 0 && (
             <>
               <p className="tabular-nums font-medium">
-                {items.length} open item(s)
+                {items.length} open {items.length === 1 ? 'item' : 'items'}
                 {netBalance !== null && <> · {netBalance.toFixed(2)} {balanceCurrency} outstanding</>}
               </p>
               {netBalance === null && (

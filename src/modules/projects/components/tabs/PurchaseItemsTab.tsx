@@ -517,7 +517,7 @@ const PurchaseItemDialog: React.FC<{
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button variant="outline" onClick={onClose} disabled={busy}><X />Cancel</Button>
           <Button onClick={save} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null} {isEdit ? 'Save' : 'Add'}</Button>
         </DialogFooter>
       </DialogContent>

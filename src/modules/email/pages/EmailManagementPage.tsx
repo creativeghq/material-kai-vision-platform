@@ -74,7 +74,7 @@ export const EmailManagement: React.FC = () => {
         description={loading
           ? <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />Loading analytics…</span>
           : 'Manage email domains, templates, and monitor delivery analytics'}
-        figures={[
+        figures={activeTab === 'analytics' ? undefined : [
           { label: 'Total Sent', value: formatNumber(analytics.totalSent), note: 'Last 30 days' },
           { label: 'Delivery Rate', value: `${analytics.deliveryRate.toFixed(1)}%`, note: `${formatNumber(analytics.totalDelivered)} delivered` },
           { label: 'Bounce Rate', value: `${analytics.bounceRate.toFixed(1)}%`, note: `${formatNumber(analytics.totalBounced)} bounced`, tone: analytics.bounceRate > 5 ? 'bad' : 'default' },

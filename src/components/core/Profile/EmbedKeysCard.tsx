@@ -15,7 +15,7 @@ import {
   type EmbedKey, type EmbedAnalyticsSummary,
 } from '@/services/embedKeysService';
 import { supabaseConfig } from '@/config/apis/supabaseConfig';
-import { HubEmptyState } from '@/components/core/hub';
+import { HubEmptyState, HubFigures } from '@/components/core/hub';
 import { EmbedWidgetDialog } from '@/components/core/Profile/embed/EmbedWidgetDialog';
 import { EMBED_WIDGETS, widgetsForKey } from '@/components/core/Profile/embed/embedWidgets';
 
@@ -165,19 +165,12 @@ export const EmbedKeysCard: React.FC = () => {
 
         <CardContent className="space-y-3">
           {analytics && analytics.total > 0 && (
-            <div className="rounded-md border border-border/60 p-4">
+            <div>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="text-sm font-medium">Last {analytics.days} days</span>
-                <span className="text-xs text-muted-foreground">{analytics.total} events</span>
+                <span className="text-xs text-muted-foreground">{analytics.total} {analytics.total === 1 ? 'event' : 'events'}</span>
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {EMBED_EVENT_LABELS.map(([key, label]) => (
-                  <div key={key}>
-                    <p className="text-lg font-semibold tabular-nums">{analytics.by_event[key] ?? 0}</p>
-                    <p className="text-xs text-muted-foreground">{label}</p>
-                  </div>
-                ))}
-              </div>
+              <HubFigures className="mt-3" figures={EMBED_EVENT_LABELS.map(([key, label]) => ({ label, value: analytics.by_event[key] ?? 0 }))} />
               {analytics.generation?.count > 0 && (
                 <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-border/60 pt-3">
                   <span className="flex items-center gap-1.5 text-xs text-muted-foreground">

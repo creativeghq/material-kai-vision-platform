@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, ExternalLink, Loader2, Search } from 'lucide-react';
+import { Check, ExternalLink, Loader2, Search, X } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -157,7 +157,7 @@ export const QuestionPagePicker: React.FC<{
           )}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="outline" onClick={onClose}><X />Cancel</Button>
           <Button onClick={() => void save()} disabled={!target || saving}>
             {saving && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}{target ? 'Add to this page' : 'Pick a page first'}
           </Button>

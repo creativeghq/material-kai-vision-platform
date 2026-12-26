@@ -5,11 +5,10 @@ import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { HubNotice } from '@/components/core/hub/HubNotice';
 import { HubSection } from '@/components/core/hub/HubSection';
 import { Button } from '@/components/core/ui/button';
-import { InfoHint } from '@/components/core/ui/info-hint';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import type { AiVisibility, GaSummary, GscSummary, SeoGscSummary } from '@/services/userWebsitesService';
 import { modelLabel } from './aiCitations';
-import { compact, formatMetricValue, isPresent, metricDescriptor, statusPresentation, type SeoMetric } from './seoMetrics';
+import { compact, isPresent, statusPresentation, type SeoMetric } from './seoMetrics';
 
 export interface LeadRead<T> { data: T | null; error: string | null; loading: boolean }
 
@@ -31,31 +30,6 @@ export function websiteHeadline(ga: GaSummary | null, gsc: SeoGscSummary | null)
   const [amount, ...noun] = say(n).split(' ');
   return `${amount} ${change > 0 ? 'more' : 'fewer'} ${noun.join(' ')}${perDay >= 1 ? ' a day' : ''} than the ${pick.days} days before.`;
 }
-
-/** One of the two figures beside the headline: a value, or the reason there is none. */
-export const LeadFigure: React.FC<{
-  icon: React.ComponentType<{ className?: string }>;
-  metricKey: 'sessions' | 'clicks';
-  label: string;
-  metric: SeoMetric | null | undefined;
-  error: string | null;
-  loading: boolean;
-}> = ({ icon: Icon, metricKey, label, metric, error, loading }) => {
-  const d = metricDescriptor(metricKey);
-  const p = statusPresentation(error ? 'collector_failed' : metric?.status ?? 'not_collected');
-  const present = !error && isPresent(metric);
-  return (
-    <div className="min-w-0">
-      <div className={present || loading ? 'text-[2.125rem] font-medium leading-[1.1] tracking-tight tabular-nums' : 'text-xl font-medium leading-[1.9] tracking-tight text-muted-foreground'}>
-        {loading ? '…' : present ? formatMetricValue(metric!.value as number, d.format) : p.placeholder || 'Unknown'}
-      </div>
-      <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-        <Icon className="h-4 w-4" /> {label}
-        <InfoHint text={present || loading ? d.help : `${error ? `Could not load: ${error}` : metric?.note || p.explain} ${d.help}`} label={label} />
-      </div>
-    </div>
-  );
-};
 
 const MAX_SQUARES = 40;
 

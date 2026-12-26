@@ -108,7 +108,13 @@ describe('an approval can be taken back, and the product survives it', () => {
     expect(panel).toContain('movement_qty');
     expect(panel).toContain('qty_on_hand');
     expect(panel).toContain('undoIntakeApproval');
-    expect(warehouse).toContain('IntakeAdditionsPanel');
+    expect(warehouse).toContain('IntakeLinesDialog');
+  });
+
+  it('intake goods are rows of the one stock list, not a second table', () => {
+    expect(warehouse).toMatch(/header: 'Added From'/);
+    expect(warehouse.match(/<StockList/g)).toHaveLength(1);
+    expect(panel).not.toMatch(/<Table|HubDataTable|StockList/);
   });
 
   it('the reads go through the derivations, not a client-side join', () => {
@@ -117,7 +123,9 @@ describe('an approval can be taken back, and the product survives it', () => {
   });
 
   it('a failed read is unknown, not "nothing was added"', () => {
-    expect(panel).toMatch(/not a statement that nothing was added/);
+    // null additions = unread; every item is then Not Known, never Other.
+    expect(warehouse).toMatch(/catch \{ setAdditions\(null\); \}/);
+    expect(warehouse).toMatch(/complete \? 'Other' : null/);
   });
 });
 

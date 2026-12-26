@@ -873,12 +873,19 @@ export const PendingProductsCard: React.FC<{
 
 const BareShell: React.FC<{ children: React.ReactNode }> = ({ children }) => <div>{children}</div>;
 
-/**
- * The intake queue as it sits on the Inventory tab: one fixed-height strip with the counts, and
- * the full queue in a modal. Inline, the list loaded in late and pushed the stock table down.
- */
-export const SupplierIntakeLauncher: React.FC<{ workspaceId: string; warehouses: Warehouse[]; onChanged?: () => void }> =
-({ workspaceId, warehouses, onChanged }) => {
+export interface IntakeQueueState {
+  /** null while loading, or when the read failed. */
+  summary: { lines: number; suppliers: number; cost: string | null; otherCurrencies: boolean } | null;
+  loadError: string | null;
+  openQueue: () => void;
+}
+
+/** The intake queue behind the Inventory tab: its counts for the caller to print, and the full queue in a modal. */
+export const SupplierIntakeLauncher: React.FC<{
+  workspaceId: string; warehouses: Warehouse[]; onChanged?: () => void;
+  children: (queue: IntakeQueueState) => React.ReactNode;
+}> =
+({ workspaceId, warehouses, onChanged, children }) => {
   const [groups, setGroups] = useState<IntakeSupplierGroup[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -908,30 +915,7 @@ export const SupplierIntakeLauncher: React.FC<{ workspaceId: string; warehouses:
 
   return (
     <>
-      <Card>
-        <CardContent className="flex h-14 items-center gap-3 px-5 py-0">
-          <PackagePlus className={`h-4 w-4 shrink-0 ${summary && summary.lines > 0 ? 'text-[hsl(var(--warning))]' : 'text-muted-foreground'}`} />
-          <span className="shrink-0 text-sm font-medium">From Supplier Invoices</span>
-          {loadError ? (
-            <span className="truncate text-xs text-destructive">Could not load the queue: {loadError}</span>
-          ) : !summary ? (
-            <div className="h-4 w-48 rounded bg-muted animate-pulse" />
-          ) : summary.lines === 0 ? (
-            <span className="truncate text-xs text-muted-foreground">Nothing waiting to review</span>
-          ) : (
-            <span className="flex min-w-0 items-center gap-2 text-xs tabular-nums text-muted-foreground">
-              <Badge variant="warning" className="text-xs tabular-nums">
-                {summary.lines} line{summary.lines === 1 ? '' : 's'} · {summary.suppliers} supplier{summary.suppliers === 1 ? '' : 's'}
-              </Badge>
-              {summary.cost && <span className="truncate">{summary.cost}{summary.otherCurrencies ? ' + other currencies' : ''}</span>}
-            </span>
-          )}
-          <Button size="sm" variant={summary && summary.lines > 0 ? 'secondary' : 'outline'} className="ml-auto h-8 shrink-0"
-            onClick={() => setOpen(true)}>
-            {summary && summary.lines > 0 ? 'Review queue' : 'Open queue'}
-          </Button>
-        </CardContent>
-      </Card>
+      {children({ summary: loadError ? null : summary, loadError, openQueue: () => setOpen(true) })}
       <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) void refresh(); }}>
         <DialogContent className="flex max-h-[92vh] w-[96vw] max-w-6xl flex-col gap-0 overflow-hidden p-0">
           <DialogHeader className="border-b border-hairline px-5 py-4">

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, Loader2, MoreHorizontal } from 'lucide-react';
+import { ChevronDown, Loader2, MoreHorizontal, X } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import {
   DropdownMenu,
@@ -93,7 +93,7 @@ function useQuoteStatusMove(quote: StatusQuote, onChanged: () => void) {
           />
         </FormField>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setDeclineOpen(false)} disabled={busy}>Cancel</Button>
+          <Button variant="outline" onClick={() => setDeclineOpen(false)} disabled={busy}><X />Cancel</Button>
           <Button variant="destructive" onClick={() => void apply('rejected', reason)} disabled={busy}>
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
             Mark declined
@@ -185,7 +185,7 @@ export const QuoteStatusMenu: React.FC<{
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setAcceptOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setAcceptOpen(false)}><X />Cancel</Button>
             <Button onClick={() => { setAcceptOpen(false); onAccept?.(); }}>Mark accepted</Button>
           </DialogFooter>
         </DialogContent>

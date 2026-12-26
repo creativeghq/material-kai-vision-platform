@@ -3,7 +3,7 @@
 // searches published docs via FTS (no embeddings).
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { BookText, Plus, Save, Trash2, Loader2, Pencil } from 'lucide-react';
+import { BookText, Plus, Save, Trash2, Loader2, Pencil, Check, FilterX, RefreshCw, X } from 'lucide-react';
 import { HubEmptyState } from '@/components/core/hub';
 import ReactMarkdown from 'react-markdown';
 import { lazyWithRetry } from '@/utils/lazyWithRetry';
@@ -252,7 +252,7 @@ const DocsPage: React.FC = () => {
             ) : loadFailed ? (
               <div>
                 <HubEmptyState variant="error" title="Could not load your docs" description="This is a loading problem. It does not mean you have none."
-                  action={<Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>} />
+                  action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>} />
               </div>
             ) : filtered.length === 0 ? (
               // This branch tests the FILTERED list, so with a filter on it used to claim
@@ -272,7 +272,7 @@ const DocsPage: React.FC = () => {
                     variant="filtered"
                     title="No docs match your filters"
                     description={`${docs.length} ${docs.length === 1 ? 'doc exists' : 'docs exist'} — the current filters exclude ${docs.length === 1 ? 'it' : 'them all'}.`}
-                    action={activeCount > 0 ? <Button size="sm" variant="outline" onClick={resetFilters}>Clear filters</Button> : undefined}
+                    action={activeCount > 0 ? <Button size="sm" variant="outline" onClick={resetFilters}><FilterX />Clear filters</Button> : undefined}
                   />
                 )}
               </div>
@@ -350,8 +350,8 @@ const DocsPage: React.FC = () => {
                           <pre className="mt-2 text-xs bg-muted rounded p-2 whitespace-pre-wrap max-h-64 overflow-auto">{s.proposed_content_markdown}</pre>
                         </details>
                         <div className="flex justify-end gap-2">
-                          <Button size="sm" variant="outline" onClick={() => doReview(s.id, 'reject')} disabled={busy}>Reject</Button>
-                          <Button size="sm" onClick={() => doReview(s.id, 'accept')} disabled={busy}>Accept</Button>
+                          <Button size="sm" variant="outline" onClick={() => doReview(s.id, 'reject')} disabled={busy}><X />Reject</Button>
+                          <Button size="sm" onClick={() => doReview(s.id, 'accept')} disabled={busy}><Check />Accept</Button>
                         </div>
                       </div>
                     ))}
@@ -386,7 +386,7 @@ const DocsPage: React.FC = () => {
                       <MarkdownEditor value={suggestBody} onChange={setSuggestBody} minHeight={240} />
                       <Input value={suggestReason} onChange={(e) => setSuggestReason(e.target.value)} placeholder="Why this change? (optional)" />
                       <div className="flex justify-end gap-2">
-                        <Button size="sm" variant="outline" onClick={() => setSuggesting(false)}>Cancel</Button>
+                        <Button size="sm" variant="outline" onClick={() => setSuggesting(false)}><X />Cancel</Button>
                         <Button size="sm" onClick={submitSuggest} disabled={busy}>
                           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Send suggestion'}
                         </Button>

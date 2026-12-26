@@ -368,7 +368,7 @@ export const SelectionsTab: React.FC<Props> = ({ projectId, workspaceId, currenc
                       <TableCell>
                         <span className="font-medium">{a.label}</span>
                         <span className="block text-xs text-muted-foreground">
-                          {a.room_name ?? a.category_key ?? 'Whole Project'} · {a.selections} selection(s)
+                          {a.room_name ?? a.category_key ?? 'Whole Project'} · {a.selections} {a.selections === 1 ? 'selection' : 'selections'}
                           {a.unpriced > 0 ? `, ${a.unpriced} unpriced` : ''}
                         </span>
                       </TableCell>
@@ -634,7 +634,7 @@ const AddSelectionDialog: React.FC<{
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={close} disabled={busy}>Cancel</Button>
+          <Button variant="outline" onClick={close} disabled={busy}><X />Cancel</Button>
           <Button onClick={() => void add()} disabled={busy}>{busy && <Loader2 className="animate-spin" />} Add selection</Button>
         </DialogFooter>
       </DialogContent>
@@ -732,7 +732,7 @@ const LinkOrderDialog: React.FC<{
           {line?.order_item_id && (
             <Button variant="outline" onClick={() => void link(null)} disabled={busy}><Unlink /> Unlink</Button>
           )}
-          <Button variant="outline" onClick={onClose} disabled={busy}>Close</Button>
+          <Button variant="outline" onClick={onClose} disabled={busy}><X />Close</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

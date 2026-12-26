@@ -430,7 +430,7 @@ export const DrawingMarkupDialog: React.FC<Props> = ({
               />
             </div>
             <Button size="sm" disabled={busy} onClick={() => void applyCalibration()}>Set scale</Button>
-            <Button size="sm" variant="ghost" onClick={() => setCalibrating(null)}>Cancel</Button>
+            <Button size="sm" variant="ghost" onClick={() => setCalibrating(null)}><X />Cancel</Button>
           </div>
         )}
 

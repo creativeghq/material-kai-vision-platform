@@ -64,7 +64,7 @@ export const ConnectionSettingsCard: React.FC<{
       } else {
         onSaved();
         toast({
-          title: `${data?.created ?? 0} order(s) the webhook never delivered`,
+          title: `${data?.created ?? 0} ${(data?.created ?? 0) === 1 ? 'order' : 'orders'} the webhook never delivered`,
           description: `${data?.duplicate ?? 0} already held, ${data?.review ?? 0} need review, ${data?.failed ?? 0} failed.`,
         });
       }

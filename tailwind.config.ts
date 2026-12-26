@@ -115,6 +115,10 @@ export default {
 					foreground: 'hsl(var(--primary-foreground))',
 				},
 			},
+			borderColor: { primary: 'hsl(var(--accent-text))' },
+			fill: { primary: 'hsl(var(--accent-text))' },
+			stroke: { primary: 'hsl(var(--accent-text))' },
+			ringColor: { primary: 'hsl(var(--ring))' },
 			// Product-UI corner scale. `xl`/`2xl`/`3xl` are OVERRIDDEN (Tailwind
 			// ships 12/16/24px) because they are used on hundreds of containers
 			// across the app and the old values rounded a data panel harder than

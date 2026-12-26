@@ -1,6 +1,6 @@
 /** The first steps of a new project, each ticked off by the data itself and linking to where it is done. */
 import React, { useState } from 'react';
-import { ArrowRight, CheckCircle2, Circle, Loader2, Rocket } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Circle, Loader2, Rocket, X } from 'lucide-react';
 
 import { HubListRow, HubSection } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
@@ -127,7 +127,7 @@ const SetClientDialog: React.FC<{
         </DialogHeader>
         <ClientPicker value={value} onChange={setValue} disabled={saving} mode={isAdmin ? 'admin' : 'simple'} />
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}><X />Cancel</Button>
           <Button onClick={save} disabled={saving || (!value.client_company_id && !value.client_contact_id)}>
             {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Save
           </Button>

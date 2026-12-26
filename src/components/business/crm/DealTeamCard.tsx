@@ -6,7 +6,7 @@
  * `crm_deal_members` inherits the deal's own visibility rather than restating it.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { Plus, Trash2, Loader2 } from 'lucide-react';
+import { Plus, Trash2, Loader2, RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
@@ -57,7 +57,7 @@ export const DealTeamCard: React.FC<{ dealId: string; workspaceId: string | null
           : loadError ? (
             <div role="alert" className="flex items-center gap-2 text-xs text-destructive">
               <span className="flex-1">Could not load the deal team: {loadError}</span>
-              <Button size="sm" variant="outline" className="h-7 px-2 text-[11px]" onClick={() => { setMembers(null); void load(); }}>Retry</Button>
+              <Button size="sm" variant="outline" className="h-7 px-2 text-[11px]" onClick={() => { setMembers(null); void load(); }}><RefreshCw />Retry</Button>
             </div>
           )
           : members.length === 0 ? <p className="text-xs text-muted-foreground">Nobody assigned yet.</p>

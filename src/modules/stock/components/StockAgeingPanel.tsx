@@ -5,29 +5,57 @@
  * quantity, so nothing raises. Tile ranges are discontinued by the FACTORY, not by us — which is
  * the earliest signal there is, and everything else only tells you once the stock has already sat.
  */
-import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, AlertTriangle, Hourglass, Save } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { Link } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Boxes, CalendarClock, Hourglass, Loader2, Save } from 'lucide-react';
+import { HubCellEmpty, HubLead, type HubColumn, type HubTableField } from '@/components/core/hub';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
+import { FormField, FormGrid } from '@/components/core/ui/form-layout';
+import { figure } from '../figure';
+import { StockList } from './StockList';
+import { formatMoney } from '@/modules/finance/services/financeService';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
-import { Label } from '@/components/core/ui/label';
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/core/ui/table';
 import { useToast } from '@/hooks/use-toast';
-import { todayLocalISO } from '@/utils/datetime';
+import { formatDate, todayLocalISO } from '@/utils/datetime';
 import {
   ageingService, describeAge, provisionIsIncomplete, poolsNeedingAttention,
-  type AgeingPosition, type ProvisionBand,
+  type AgeingPosition, type AgeingRow, type ProvisionBand,
 } from '@/modules/stock/services/ageingService';
-import { formatValuation } from '@/modules/stock/stockValuationRules';
 
 /** A starting policy an operator can edit, not a rule the platform decides. */
 const SUGGESTED = [
   { days_from: 0, days_to: 180, percent: 0 },
   { days_from: 180, days_to: 365, percent: 25 },
   { days_from: 365, days_to: null as number | null, percent: 75 },
+];
+
+const needsAttention = (r: AgeingRow) => r.discontinued_on != null || (r.provision_percent ?? 0) > 0;
+
+const FIELDS: HubTableField<AgeingRow>[] = [
+  { id: 'item', sortValue: (r) => r.item, searchText: (r) => `${r.item ?? ''} ${r.lot} ${r.tone} ${r.calibre}` },
+  { id: 'state', filterValue: (r) => (r.discontinued_on ? 'discontinued' : needsAttention(r) ? 'provision' : 'fine'), filterLabel: 'State',
+    filterOptionLabel: (v) => (v === 'discontinued' ? 'Discontinued' : v === 'provision' ? 'Carries A Provision' : 'No Provision') },
+  { id: 'history', sortValue: (r) => r.days_since_last_sale },
+  { id: 'quantity', sortValue: (r) => r.quantity },
+  { id: 'value', sortValue: (r) => r.value },
+  { id: 'provision', sortValue: (r) => (r.provision_percent == null ? null : r.provision) },
+];
+
+const COLUMNS: HubColumn<AgeingRow>[] = [
+  { id: 'item', header: 'Item', cell: (r) => (
+    <span className="font-medium">
+      {r.item ?? '—'}
+      {r.discontinued_on && <Badge variant="error" className="ml-2">Discontinued {formatDate(r.discontinued_on)}</Badge>}
+      {r.is_remainder && <Badge variant="neutral" className="ml-2">Remainder</Badge>}
+    </span>
+  ) },
+  { id: 'lot', header: 'Lot / Tone', cell: (r) => [r.lot, r.tone, r.calibre].filter(Boolean).join(' / ') || <HubCellEmpty /> },
+  { id: 'history', header: 'History', cell: (r) => describeAge(r) },
+  { id: 'quantity', header: 'Quantity', align: 'right', cell: (r) => r.quantity },
+  { id: 'value', header: 'Value', align: 'right', cell: (r) => (r.value == null ? <HubCellEmpty /> : formatMoney(r.value)) },
+  { id: 'provision', header: 'Provision', align: 'right', cell: (r) => (r.provision_percent == null ? <HubCellEmpty /> : `${formatMoney(r.provision)} (${r.provision_percent}%)`) },
 ];
 
 export const StockAgeingPanel: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
@@ -37,6 +65,7 @@ export const StockAgeingPanel: React.FC<{ workspaceId: string }> = ({ workspaceI
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [policyOpen, setPolicyOpen] = useState(false);
   const [from, setFrom] = useState(() => todayLocalISO());
 
   const load = useCallback(async () => {
@@ -59,6 +88,7 @@ export const StockAgeingPanel: React.FC<{ workspaceId: string }> = ({ workspaceI
     setBusy(true);
     try {
       await ageingService.setPolicy(workspaceId, from, SUGGESTED);
+      setPolicyOpen(false);
       await load();
       toast({ title: 'Provision policy in force' });
     } catch (err: unknown) {
@@ -70,115 +100,66 @@ export const StockAgeingPanel: React.FC<{ workspaceId: string }> = ({ workspaceI
     } finally { setBusy(false); }
   };
 
-  const worst = poolsNeedingAttention(position);
+  // Worst first, then the rest of the shelves, so the list is every lot and not only the bad ones.
+  const rows = useMemo(() => {
+    const worst = poolsNeedingAttention(position);
+    const ids = new Set(worst.map((r) => r.pool_id));
+    return [...worst, ...(position?.rows ?? []).filter((r) => !ids.has(r.pool_id))];
+  }, [position]);
+
+  const known = !loading && !failed && !!position && position.status !== 'no_stock' && position.status !== 'not_found';
+  const noPolicy = position?.status === 'no_policy';
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Hourglass className="h-5 w-5 text-primary" /> Ageing and obsolescence
-        </CardTitle>
-        <CardDescription>
-          Aged per lot rather than per SKU — an old tone inside a live product is exactly the case.
-          The bands are dated, because changing them changes what past reporting said.
-        </CardDescription>
-      </CardHeader>
+    <div className="space-y-6">
+      <HubLead
+        lead={{
+          label: 'Provision For Old Stock', icon: Hourglass,
+          value: known && !noPolicy && position.provision != null ? formatMoney(position.provision) : '—',
+          note: !loading && !failed && position ? (
+            <span className={provisionIsIncomplete(position) ? 'text-[hsl(var(--accent-text))]' : undefined}>{position.reason}</span>
+          ) : undefined,
+          action: noPolicy ? <Button size="sm" onClick={() => setPolicyOpen(true)}><CalendarClock className="h-4 w-4" />Set a provision policy</Button> : undefined,
+        }}
+        figures={[
+          { label: 'Stock Value', value: known && position.value != null ? formatMoney(position.value) : '—' },
+          { label: 'Never Sold', value: figure(position?.never_sold_pools, known), note: 'Lots with no sale on record' },
+          { label: 'Without A Cost', value: figure(position?.unvalued_pools, known), tone: known && (position.unvalued_pools ?? 0) > 0 ? 'attention' : 'default', note: 'Left out of both sums' },
+        ]}
+      />
+      <StockList
+        rows={rows} rowId={(r) => r.pool_id} columns={COLUMNS} fields={FIELDS} noun="lots" loading={loading}
+        failed={failed ? 'The ageing could not be worked out just now. That is not a statement that nothing needs writing down.' : null}
+        onRetry={() => void load()}
+        searchPlaceholder="Item, lot or tone"
+        empty={{
+          icon: Hourglass, title: 'Nothing on the shelves to age',
+          description: 'Each lot shows here with the time since it last sold, once stock has been received.',
+          action: <Button size="sm" variant="outline" asChild><Link to="/warehouse?tab=inventory"><Boxes className="h-4 w-4" />Open inventory</Link></Button>,
+        }}
+        note={bands.length > 0 ? `Policy: ${bands.map((b) => `${b.days_from} to ${b.days_to ?? 'more'} days ${b.percent}%`).join(', ')}.` : undefined}
+      />
 
-      <CardContent className="space-y-3">
-        {loading && (
-          <p className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Ageing the shelves…
-          </p>
-        )}
-
-        {!loading && failed && (
-          <p className="flex items-start gap-2 text-xs text-destructive">
-            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            The ageing could not be derived just now. That is not a statement that nothing needs
-            writing down.
-          </p>
-        )}
-
-        {!loading && !failed && position && (
-          <div
-            className={`rounded-md border p-2 text-xs ${
-              provisionIsIncomplete(position)
-                ? 'border-hairline bg-surface-sunken text-primary'
-                : 'border-hairline bg-surface-sunken text-muted-foreground'
-            }`}
-          >
-            <div className="flex flex-wrap items-center gap-2 font-medium">
-              Provision: <span className="tabular-nums">{formatValuation(position.provision)}</span>
-              <span className="tabular-nums">of {formatValuation(position.value)}</span>
-            </div>
-            <p className="mt-1">{position.reason}</p>
-          </div>
-        )}
-
-        {position?.status === 'no_policy' && (
-          <div className="flex flex-wrap items-end gap-2 rounded-sm border border-hairline p-4">
-            <div>
-              <Label htmlFor="prov-from" className="text-xs">In Force From</Label>
-              <Input
-                id="prov-from" type="date" className="mt-1 h-9 w-40 text-sm" value={from}
-                onChange={(e) => setFrom(e.target.value)}
-              />
-            </div>
+      <Dialog open={policyOpen} onOpenChange={setPolicyOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Provision Policy</DialogTitle>
+            <DialogDescription>
+              Nothing for the first 6 months, 25% from 6 months, 75% from 12 months. A starting point to edit, not a rule the platform decides for you.
+            </DialogDescription>
+          </DialogHeader>
+          <FormGrid>
+            <FormField label="In Force From" hint="Dated, because changing it changes what past reports said">
+              <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+            </FormField>
+          </FormGrid>
+          <DialogFooter>
             <Button onClick={adoptPolicy} disabled={busy}>
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              Adopt 0% / 25% / 75% at 6 and 12 months
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Put in force
             </Button>
-            <p className="text-xs text-muted-foreground">
-              A starting point to edit, not a rule the platform decides for you.
-            </p>
-          </div>
-        )}
-
-        {bands.length > 0 && (
-          <p className="text-xs text-muted-foreground">
-            {bands.map((b) => `${b.days_from}–${b.days_to ?? '∞'}d: ${b.percent}%`).join(' · ')}
-          </p>
-        )}
-
-        {worst.length > 0 && (
-          <div className="table-scroll relative">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Item</TableHead>
-                  <TableHead>Lot / Tone</TableHead>
-                  <TableHead>History</TableHead>
-                  <TableHead className="text-right">Quantity</TableHead>
-                  <TableHead className="text-right">Value</TableHead>
-                  <TableHead className="text-right">Provision</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {worst.map((r) => (
-                  <TableRow key={r.pool_id}>
-                    <TableCell>
-                      {r.item ?? '—'}
-                      {r.discontinued_on && (
-                        <Badge variant="error" className="ml-2">discontinued {r.discontinued_on}</Badge>
-                      )}
-                      {r.is_remainder && <Badge variant="neutral" className="ml-2">remainder</Badge>}
-                    </TableCell>
-                    <TableCell className="tabular-nums">
-                      {[r.lot, r.tone, r.calibre].filter(Boolean).join(' / ') || '—'}
-                    </TableCell>
-                    <TableCell>{describeAge(r)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{r.quantity}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatValuation(r.value)}</TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {r.provision_percent == null ? '—' : `${formatValuation(r.provision)} (${r.provision_percent}%)`}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 };

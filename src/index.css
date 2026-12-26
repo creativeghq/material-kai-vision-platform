@@ -199,24 +199,24 @@ All colors MUST be HSL.
     --table-head: 60 3% 18%;
     --table-head-foreground: var(--foreground);
     --nav-foreground: var(--foreground);
-    --nav-active: hsl(var(--foreground));
-    --nav-active-foreground: var(--background);
+    --nav-active: 26 30% 29%;
+    --nav-active-foreground: 45 57% 97%;
     /* Page layout parts: the lower band, soft accent, bars, tiles and picture labels. */
     --page-lower: 0 0% 6%;
-    --accent-text: 24 60% 67%;
-    --accent-soft: 22 37% 15%;
+    --accent-text: 37 38% 72%;
+    --accent-soft: 28 18% 19%;
     --track: 43 5% 28%;
     --track-strong: 41 7% 57%;
     --material-empty: 60 2% 16%;
-    --mosaic-1: 21 52% 50%;
-    --mosaic-2: 19 52% 39%;
-    --mosaic-3: 24 58% 63%;
-    --photo-label: 0 0% 8%;
-    --on-photo-track: 33 9% 34%;
-    --on-photo-accent: 24 60% 62%;
-    --notice: 24 30% 12%;
-    --segment-active: var(--foreground);
-    --segment-active-foreground: var(--background);
+    --mosaic-1: 37 36% 68%;
+    --mosaic-2: 31 24% 50%;
+    --mosaic-3: 39 45% 80%;
+    --photo-label: 23 45% 10%;
+    --on-photo-track: 26 18% 42%;
+    --on-photo-accent: 37 36% 68%;
+    --notice: 26 30% 17%;
+    --segment-active: 26 30% 29%;
+    --segment-active-foreground: 45 57% 97%;
 
     /* ===== FONT SIZES ===== */
     --text-xs: 0.8125rem;
@@ -258,9 +258,9 @@ All colors MUST be HSL.
     --popover: 60 1% 15%;       /* #272726 — elevated */
     --popover-foreground: 45 12% 93%;
 
-    --primary: 20 52% 44%;  /* #ab6036 */
-    --primary-foreground: 0 0% 100%;
-    /* Second brand colour — claude.ai's orange; the Secondary button and highlights. */
+    --primary: 37 36% 68%;
+    --primary-foreground: 25 58% 6%;
+    /* The website beige again: tags that need attention and highlights. */
     --highlight: var(--primary);
 
     /* Brand gradient (plum) — reserved for IDENTITY surfaces only (PageHeader,
@@ -268,7 +268,7 @@ All colors MUST be HSL.
        tabs and nav now use the flat --primary accent. */
     --brand-blue: 22 50% 18%;
     --brand-red: 20 52% 44%;
-    --brand-gradient: linear-gradient(135deg, #2a1a0f 0%, #6e3f22 46%, #ab6036 100%);
+    --brand-gradient: linear-gradient(135deg, #25170e 0%, #604734 60%, #cbb490 100%);
 
     /* Secondary — elevation ladder step 3 (recessed) */
     --secondary: 60 1% 18%;    /* #2e2e2d */
@@ -294,7 +294,7 @@ All colors MUST be HSL.
     /* Borders - Subtle white borders */
     --border: 60 2% 21%;
     --input: 60 2% 21%;
-    --ring: 20 52% 44%;
+    --ring: 37 36% 68%;
 
     /* Row / list / card hover. Dark had no --surface-hover at all (only light
        defined one), so every "hover tint" in the app was a hand-picked
@@ -311,8 +311,8 @@ All colors MUST be HSL.
     /* Sidebar/TopNav - Dark theme */
     --sidebar-background: 0 0% 7%;  /* #111111 rail — a step below the page */
     --sidebar-foreground: 48 4% 62%;
-    --sidebar-accent: 20 52% 44%;
-    --sidebar-accent-foreground: 0 0% 8%;
+    --sidebar-accent: 37 36% 68%;
+    --sidebar-accent-foreground: 25 58% 6%;
     --sidebar-border: 0 0% 16%;
 
     /* Hero section background */
@@ -434,47 +434,47 @@ All colors MUST be HSL.
      typography and font weights are shared with dark.
      ======================================== */
   html.light {
-    --page-lower: 37 30% 92%;
-    --accent-text: 20 58% 29%;
-    --accent-soft: 26 48% 89%;
-    --track: 37 26% 73%;
-    --track-strong: 32 17% 42%;
-    --material-empty: 37 33% 86%;
-    --mosaic-1: 20 55% 36%;
-    --mosaic-2: 19 58% 26%;
-    --mosaic-3: 22 48% 48%;
-    --photo-label: 29 37% 12%;
-    --on-photo-track: 33 9% 34%;
-    --on-photo-accent: 24 60% 62%;
-    --notice: 29 37% 12%;
-    --background: 36 33% 97%;
-    --foreground: 29 37% 12%;
+    --page-lower: 36 43% 93%;
+    --accent-text: 26 30% 29%;
+    --accent-soft: 37 38% 88%;
+    --track: 37 22% 77%;
+    --track-strong: 26 15% 46%;
+    --material-empty: 36 35% 87%;
+    --mosaic-1: 26 30% 29%;
+    --mosaic-2: 26 24% 40%;
+    --mosaic-3: 37 36% 62%;
+    --photo-label: 23 45% 10%;
+    --on-photo-track: 26 20% 42%;
+    --on-photo-accent: 37 36% 68%;
+    --notice: 26 30% 29%;
+    --background: 45 57% 97%;
+    --foreground: 23 45% 10%;
 
-    --page-background: 36 33% 97%;
+    --page-background: 45 57% 97%;
 
-    --surface-hover: 37 35% 94%;
+    --surface-hover: 36 43% 94%;
 
     --card: 0 0% 100%;
-    --card-foreground: 29 37% 12%;
+    --card-foreground: 23 45% 10%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 29 37% 12%;
+    --popover-foreground: 23 45% 10%;
 
-    --primary: 20 55% 33%;  /* #824726 */
-    --primary-foreground: 0 0% 100%;
+    --primary: 37 36% 68%;
+    --primary-foreground: 25 58% 6%;
     --highlight: 20 55% 33%;
 
     /* Secondary */
-    --secondary: 37 35% 91%;
-    --secondary-foreground: 29 37% 12%;
+    --secondary: 36 43% 91%;
+    --secondary-foreground: 23 45% 10%;
 
     /* Muted */
-    --muted: 37 35% 93%;
-    --muted-foreground: 31 16% 36%;
+    --muted: 36 43% 93%;
+    --muted-foreground: 26 15% 36%;
 
     /* Accent */
-    --accent: 37 35% 91%;
-    --accent-foreground: 29 37% 12%;
+    --accent: 36 43% 91%;
+    --accent-foreground: 23 45% 10%;
 
     /* Amber */
     --amber: 32 90% 42%;
@@ -486,19 +486,19 @@ All colors MUST be HSL.
     --destructive-foreground: 0 0% 100%;
 
     /* Identity surfaces only */
-    --brand-gradient: linear-gradient(135deg, #2a1a0f 0%, #55301a 46%, #824726 100%);
+    --brand-gradient: linear-gradient(135deg, #25170e 0%, #604734 60%, #cbb490 100%);
 
     /* Borders / inputs */
-    --border: 37 27% 83%;
+    --border: 35 22% 83%;
     --input: 37 27% 80%;
-    --ring: 20 55% 33%;
+    --ring: 26 30% 29%;
 
     /* Sidebar / TopNav */
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 31 16% 36%;
-    --sidebar-accent: 20 55% 33%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 37 27% 83%;
+    --sidebar-foreground: 26 15% 36%;
+    --sidebar-accent: 37 36% 68%;
+    --sidebar-accent-foreground: 25 58% 6%;
+    --sidebar-border: 35 22% 83%;
 
     /* Hero */
     --hero-background: 0 0% 100%;
@@ -578,8 +578,8 @@ All colors MUST be HSL.
     --badge-draft-border: 0 0% 82%;
 
     /* ===== SURFACE SYSTEM (Light) ===== */
-    --hairline: 37 27% 83%;
-    --surface-sunken: 37 35% 95%;
+    --hairline: 35 22% 83%;
+    --surface-sunken: 36 43% 95%;
     --glass-background: hsl(var(--card));
     --glass-blur: 0px;
     --glass-border: hsl(var(--hairline));
@@ -587,8 +587,8 @@ All colors MUST be HSL.
 
     --shadow-premium: var(--shadow-md);
 
-    --tile: 37 33% 90%;
-    --table-head: 36 33% 82%;
+    --tile: 36 38% 90%;
+    --table-head: 37 36% 84%;
     --text-failed: var(--error);
   }
 }
@@ -1042,7 +1042,7 @@ All colors MUST be HSL.
 
   .input-dark:focus {
     @apply outline-none;
-    border-color: hsl(var(--primary));
+    border-color: hsl(var(--accent-text));
     box-shadow: 0 0 0 3px hsl(var(--primary) / 0.16);
   }
 
@@ -1431,7 +1431,6 @@ html.light .on-photo .border-white\/20 { border-color: rgba(255,255,255,0.2); }
    rule 5 doesn't darken it. Substring match is safe here: only saturated
    color fills ever carry white text, and a stray "stays white" is
    harmless (unlike a wrongful darken). */
-html.light .bg-primary .text-white, html.light .bg-primary.text-white,
 html.light .bg-destructive .text-white, html.light .bg-destructive.text-white,
 html.light .bg-success .text-white, html.light .bg-success.text-white,
 html.light .bg-error .text-white, html.light .bg-error.text-white,
@@ -1506,7 +1505,7 @@ html.light *::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foregr
 .msg-assistant [class*="bg-white"] { background-color: hsl(var(--muted)); }
 .msg-assistant [class*="bg-black"] { background-color: hsl(var(--secondary)); }
 .msg-assistant [class*="border-white"] { border-color: hsl(var(--border)); }
-.msg-assistant a { color: hsl(var(--primary)); }
+.msg-assistant a { color: hsl(var(--accent-text)); }
 
 /* ============================================================
    ARTIFACT PAGE — the modal body
@@ -1609,7 +1608,7 @@ html.light *::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foregr
 
 [role="tablist"]:not([data-variant="pill"]) > [role="tab"][data-state="active"],
 .tabs-underline [role="tab"][data-state="active"] {
-  color: hsl(var(--primary)) !important;
+  color: hsl(var(--accent-text)) !important;
   font-weight: var(--font-semibold);
 }
 
@@ -1624,7 +1623,7 @@ html.light *::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foregr
   right: 0.75rem;
   bottom: 0;
   height: 2px;
-  background: hsl(var(--primary));
+  background: hsl(var(--accent-text));
 }
 
 /* ──────────────────────────────────────────────────────────────────────────────
@@ -1671,7 +1670,7 @@ html.light *::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foregr
   :root { --panel-pad: 1.125rem; --card-padding: 1.125rem; --cell-pad: 0.75rem; --cell-pad-x: 0.75rem; }
 }
 
-/* A status is a coloured mark plus words: orange needs you, red failed, everything else is quiet. */
+/* A status is a coloured mark plus words: brown needs you, red failed, everything else is quiet. */
 .tag[data-tone] {
   --mark: var(--mark-neutral);
   gap: 0.4375rem;
@@ -1753,7 +1752,7 @@ main table:not(.document-surface *) > thead th > button { color: inherit; }
   position: absolute;
   inset: auto 0 0;
   height: 3px;
-  background: hsl(var(--primary));
+  background: hsl(var(--accent-text));
 }
 .section-tab:focus-visible,
 .segment:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -2px; }
@@ -1794,26 +1793,26 @@ main table:not(.document-surface *) > thead th > button { color: inherit; }
 
 /* STAGE: a dark ground in both themes, for the one thing on a page that should stand apart. */
 .stage {
-  --background: 24 26% 9%;
-  --card: 24 20% 14%;
-  --tile: 26 16% 21%;
-  --surface-hover: 24 18% 18%;
-  --hairline: 27 14% 24%;
-  --foreground: 38 30% 95%;
-  --card-foreground: 38 30% 95%;
-  --muted-foreground: 34 16% 70%;
-  --track: 28 12% 32%;
-  --accent-text: 24 62% 68%;
-  --accent-soft: 22 37% 18%;
-  --material-empty: 26 16% 18%;
-  --mosaic-1: 24 60% 60%;
-  --mosaic-2: 21 54% 47%;
-  --mosaic-3: 30 62% 74%;
+  --background: 26 30% 29%;
+  --card: 26 27% 35%;
+  --tile: 26 22% 40%;
+  --surface-hover: 26 25% 38%;
+  --hairline: 26 20% 43%;
+  --foreground: 45 57% 97%;
+  --card-foreground: 45 57% 97%;
+  --muted-foreground: 37 30% 80%;
+  --track: 26 16% 48%;
+  --accent-text: 37 42% 76%;
+  --accent-soft: 26 24% 40%;
+  --material-empty: 26 22% 37%;
+  --mosaic-1: 37 36% 68%;
+  --mosaic-2: 39 45% 80%;
+  --mosaic-3: 37 26% 55%;
   border-radius: 1.75rem;
   background: hsl(var(--background));
   color: hsl(var(--foreground));
 }
-html.dark .stage { --background: 24 28% 11%; box-shadow: inset 0 0 0 1px hsl(var(--hairline)); }
+html.dark .stage { --background: 26 30% 16%; --card: 26 24% 22%; --tile: 26 20% 26%; --surface-hover: 26 22% 25%; --hairline: 26 18% 30%; box-shadow: inset 0 0 0 1px hsl(var(--hairline)); }
 
 /* Columns with a line between them. Lines left of a row's first column fall outside the clip. */
 .columns-ruled { --column-gap: 3.5rem; display: grid; column-gap: var(--column-gap); row-gap: 2.5rem; overflow-x: clip; }
@@ -1870,3 +1869,47 @@ main:has(.jarvis-bar) > * { flex-shrink: 0; }
   background-color: hsl(var(--surface-sunken));
 }
 .panel .panel .table-frame { background-color: transparent; }
+
+/* A table standing on the page itself is its own frame. */
+#main-content :is(.data-table, .table-scroll):not(:is(.panel, .dashboard-card, .table-frame.border, .data-table, .table-scroll, .document-surface, .stage, [role='dialog']) *, .border > *, .table-frame) {
+  border: 1px solid hsl(var(--hairline));
+  border-radius: var(--radius-panel);
+  background-color: hsl(var(--card));
+}
+#main-content :is(.data-table, .table-scroll) > table > tbody > tr:last-child > td { border-bottom-width: 0; }
+#main-content :is(.data-table, .table-scroll):not(:is(.panel, .dashboard-card) *) + .border-t { border-top-width: 0; }
+
+/* SECTION MENU: a page's sections and the open one's own list, one floating card that stays in reach. */
+.section-menu {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 30;
+  overflow: hidden;
+  border: 1px solid hsl(var(--hairline));
+  border-radius: 0.875rem;
+  background: hsl(var(--card));
+  box-shadow: 0 10px 28px -20px hsl(var(--foreground) / 0.45);
+}
+.section-menu-row { display: flex; align-items: center; gap: 0.25rem; padding: 0.25rem; }
+.section-menu .section-tab {
+  min-height: 2.375rem;
+  padding-inline: 0.75rem;
+  border-radius: 0.625rem;
+  font-weight: var(--font-normal);
+}
+.section-menu .section-tab:hover { background: hsl(var(--surface-hover)); }
+.section-menu .section-tab[data-active] {
+  background: hsl(var(--nav-active));
+  color: hsl(var(--nav-active-foreground)) !important;
+  font-weight: var(--font-normal);
+}
+.section-menu .section-tab[data-active]::after { content: none; }
+/* An open group runs into its own list below it. */
+.section-menu[data-nested] .section-menu-main { padding-bottom: 0; align-items: stretch; }
+.section-menu[data-nested] .section-menu-main .section-tab { min-height: 2.625rem; margin-bottom: 0.25rem; }
+.section-menu[data-nested] .section-menu-main .section-tab[data-active] { margin-bottom: 0; border-end-start-radius: 0; border-end-end-radius: 0; }
+.section-menu-sub { background: hsl(var(--nav-active)); }
+.section-menu .section-menu-sub .section-tab { min-height: 2.125rem; color: hsl(var(--nav-active-foreground) / 0.82); }
+.section-menu .section-menu-sub .section-tab:hover { background: hsl(var(--nav-active-foreground) / 0.12); color: hsl(var(--nav-active-foreground)); }
+.section-menu .section-menu-sub .section-tab[data-active] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)) !important; }
+@media (max-width: 639px) { .section-menu .section-tab { min-height: 2.75rem; } }

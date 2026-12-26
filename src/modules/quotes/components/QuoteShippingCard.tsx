@@ -6,7 +6,7 @@
  */
 import React, { useId, useEffect, useState } from 'react';
 import { formatMoney } from '@/utils/decimal';
-import { Loader2, Ship, Calculator, Plus } from 'lucide-react';
+import { Loader2, Ship, Calculator, Plus, X } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -150,7 +150,7 @@ const GetQuoteModal: React.FC<{ open: boolean; onOpenChange: (v: boolean) => voi
       onDone();
       if (q.status === 'pending') toast({ title: 'Request sent to the operator', description: 'Offers will appear under Shipping once they respond.' });
       else if (q.offer_count === 0) toast({ title: 'No offers found', description: 'Try a different route or mode.' });
-      else toast({ title: `${q.offer_count} offer(s) found`, description: 'Add one to the quote below.' });
+      else toast({ title: `${q.offer_count} ${q.offer_count === 1 ? 'offer' : 'offers'} found`, description: 'Add one to the quote below.' });
       onOpenChange(false);
     } catch (err: any) {
       toast({ title: 'Quote failed', description: err?.message, variant: 'destructive' });
@@ -188,7 +188,7 @@ const GetQuoteModal: React.FC<{ open: boolean; onOpenChange: (v: boolean) => voi
           <p className="text-[11px] text-muted-foreground">Your shipping request is sent for pricing — offers appear under Shipping once ready, then add one to the quote.</p>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}><X />Cancel</Button>
           <Button onClick={submit} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Get quote'}</Button>
         </DialogFooter>
       </DialogContent>

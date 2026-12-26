@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
-import { HubIconTile } from '@/components/core/hub';
+import { HubFigures, HubIconTile } from '@/components/core/hub';
 import { formatNumber } from '@/utils/decimal';
 import { websiteHref } from '@/utils/emailSignature';
 import { ProfileCover } from './ProfileCover';
@@ -100,7 +100,7 @@ export const ProfileHero: React.FC<ProfileHeroProps> = (p) => {
             {p.isPublic ? <EyeOff /> : <Eye />}{p.isPublic ? 'Hide page' : 'Show page'}
           </Button>
           <span aria-live="polite" className="ml-2 inline-flex items-center gap-2 text-sm text-muted-foreground">
-            <span aria-hidden="true" className={`h-2 w-2 rounded-[2px] ${p.isPublic ? 'bg-primary' : 'bg-[hsl(var(--track))]'}`} />
+            <span aria-hidden="true" className={`h-2 w-2 rounded-[2px] ${p.isPublic ? 'bg-[hsl(var(--accent-text))]' : 'bg-[hsl(var(--track))]'}`} />
             {p.isPublic ? 'Anyone can find your page' : 'Private, only you can see it'}
           </span>
         </div>
@@ -134,15 +134,7 @@ export const ProfileStrength: React.FC<{
   return (
     <section className="space-y-6">
       {stats.length > 0 && (
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
-          {stats.map((s) => (
-            <div key={s.label} className="min-w-0 border-t border-hairline pt-3">
-              <dt className="text-sm text-muted-foreground">{s.label}</dt>
-              <dd className="mt-1.5 text-3xl font-medium leading-none tracking-tight tabular-nums">{typeof s.value === 'number' ? formatNumber(s.value) : s.value}</dd>
-              {s.hint && <dd className="mt-1.5 text-sm text-muted-foreground">{s.hint}</dd>}
-            </div>
-          ))}
-        </dl>
+        <HubFigures figures={stats.map((s) => ({ label: s.label, value: typeof s.value === 'number' ? formatNumber(s.value) : s.value, note: s.hint }))} />
       )}
       {missing.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[var(--radius-panel)] border border-hairline bg-card px-5 py-4">
@@ -154,7 +146,7 @@ export const ProfileStrength: React.FC<{
             className="flex gap-1" role="progressbar" aria-label="Profile strength"
             aria-valuenow={done} aria-valuemin={0} aria-valuemax={strength.length}
           >
-            {strength.map((s, i) => <span key={s.key} className={`h-5 w-4 rounded-[2px] ${i < done ? 'bg-primary' : 'bg-[hsl(var(--track))]'}`} />)}
+            {strength.map((s, i) => <span key={s.key} className={`h-5 w-4 rounded-[2px] ${i < done ? 'bg-[hsl(var(--accent-text))]' : 'bg-[hsl(var(--track))]'}`} />)}
           </div>
           <div className="flex min-w-0 flex-wrap gap-2">
             {missing.map((m) => (

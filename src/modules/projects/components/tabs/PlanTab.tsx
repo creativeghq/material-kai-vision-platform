@@ -2,7 +2,7 @@ import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 
 import { useNavigate } from 'react-router-dom';
 import {
   Loader2, Plus, ClipboardList, FileText, Save, History, LayoutTemplate, Trash2, Sparkles, RefreshCw, Package,
-  MoreHorizontal,
+  MoreHorizontal, X,
 } from 'lucide-react';
 
 import { Card } from '@/components/core/ui/card';
@@ -473,8 +473,8 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
             <Input id={`${uid}-save-as-title`} value={saveAsTitle} onChange={(e) => setSaveAsTitle(e.target.value)} placeholder="e.g. Standard Bathroom Reno" />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setSaveAsOpen(false)}>Cancel</Button>
-            <Button disabled={busy || !saveAsTitle.trim()} onClick={saveAsBlueprint}>Save</Button>
+            <Button variant="outline" onClick={() => setSaveAsOpen(false)}><X />Cancel</Button>
+            <Button disabled={busy || !saveAsTitle.trim()} onClick={saveAsBlueprint}><Save />Save</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

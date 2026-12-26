@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { edgeError } from '@/utils/edgeError';
+import { warehouseService } from '@/services/warehouseService';
 
 // Client for the `stock-api` edge function (Overview / Movements / Stocktake). Every call passes the
 // active workspace_id; the edge function re-derives access from the caller (JWT) and enforces
@@ -74,6 +75,11 @@ export interface StockCountLine {
   counted_qty: number | null;
   note: string | null;
 }
+
+/** One item a new count will open with. */
+export interface CountableItem { id: string; location: string | null }
+
+const COUNT_PAGE = 1000;
 
 export interface ReorderResult {
   ok: boolean;
@@ -281,6 +287,72 @@ export const stockService = {
   getCount: (ws: string, count_id: string) => call<{ count: StockCount; lines: StockCountLine[] }>('get-count', ws, { count_id }),
   createCount: (ws: string, warehouse_id: string, note?: string) =>
     call<{ count_id: string }>('create-count', ws, { warehouse_id, note }).then((r) => r.count_id),
+  /** What `create_stock_count` will put on the sheet for this warehouse. */
+  async countableItems(ws: string, warehouseId: string): Promise<CountableItem[]> {
+    const out: CountableItem[] = [];
+    for (let from = 0; ; from += COUNT_PAGE) {
+      const { data, error } = await supabase.from('warehouse_items').select('id, location')
+        .eq('workspace_id', ws).eq('warehouse_id', warehouseId).order('id').range(from, from + COUNT_PAGE - 1);
+      if (error) throw error;
+      out.push(...((data ?? []) as CountableItem[]));
+      if ((data ?? []).length < COUNT_PAGE) return out;
+    }
+  },
+  /** Every line of a sheet. The edge read stops at one page, which would hide the rest of a big warehouse. */
+  async countLines(countId: string): Promise<StockCountLine[]> {
+    const out: StockCountLine[] = [];
+    for (let from = 0; ; from += COUNT_PAGE) {
+      const { data, error } = await supabase.from('stock_count_lines').select('*')
+        .eq('count_id', countId).order('name').order('id').range(from, from + COUNT_PAGE - 1);
+      if (error) throw error;
+      out.push(...((data ?? []) as unknown as StockCountLine[]));
+      if ((data ?? []).length < COUNT_PAGE) return out;
+    }
+  },
+  /**
+   * Open a count already filled from stock, narrowed to one shelf when asked. Changes no stock.
+   * If the narrowing fails the draft is cancelled, so no sheet claims a scope it does not have.
+   */
+  async openCount(ws: string, input: { warehouseId: string; note?: string; outOfScope: string[] }): Promise<string> {
+    const id = await stockService.createCount(ws, input.warehouseId, input.note);
+    try {
+      for (let i = 0; i < input.outOfScope.length; i += 100) {
+        const { error } = await supabase.from('stock_count_lines').delete()
+          .eq('count_id', id).eq('workspace_id', ws).in('warehouse_item_id', input.outOfScope.slice(i, i + 100));
+        if (error) throw error;
+      }
+    } catch (err) {
+      await stockService.cancelCount(ws, id).catch(() => undefined);
+      throw err;
+    }
+    return id;
+  },
+  /**
+   * Put something found on the shelf on the sheet. A product with no row in this warehouse gets one
+   * at zero, which moves nothing; the counted quantity reaches stock only when the count is posted.
+   */
+  async addFoundLine(ws: string, count: StockCount, product: { id: string; name: string; sku: string | null; unit: string }): Promise<StockCountLine> {
+    const { data: held, error: heldErr } = await supabase.from('warehouse_items')
+      .select('id, name, sku, unit, qty_on_hand')
+      .eq('workspace_id', ws).eq('warehouse_id', count.warehouse_id).eq('product_id', product.id).is('variant_key', null)
+      .limit(1).maybeSingle();
+    if (heldErr) throw heldErr;
+    const itemId = held?.id ?? await warehouseService.createItem({
+      workspaceId: ws, warehouse_id: count.warehouse_id, product_id: product.id,
+      name: product.name, sku: product.sku ?? undefined, unit: product.unit, qty_on_hand: 0,
+    });
+    const { data: existing, error: exErr } = await supabase.from('stock_count_lines').select('*')
+      .eq('count_id', count.id).eq('warehouse_item_id', itemId).limit(1).maybeSingle();
+    if (exErr) throw exErr;
+    if (existing) return existing as unknown as StockCountLine;
+    const { data, error } = await supabase.from('stock_count_lines').insert({
+      count_id: count.id, workspace_id: ws, warehouse_item_id: itemId, product_id: product.id,
+      name: held?.name ?? product.name, sku: held?.sku ?? product.sku, unit: held?.unit ?? product.unit,
+      system_qty: Number(held?.qty_on_hand ?? 0),
+    }).select('*').single();
+    if (error) throw error;
+    return data as unknown as StockCountLine;
+  },
   updateCountLine: (ws: string, line_id: string, patch: { counted_qty?: number | null; note?: string | null }) =>
     call<{ line: StockCountLine }>('update-count-line', ws, { line_id, ...patch }).then((r) => r.line),
   postCount: (ws: string, count_id: string) =>

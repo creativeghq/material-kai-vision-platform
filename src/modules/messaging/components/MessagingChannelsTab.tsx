@@ -5,7 +5,7 @@
  */
 
 import React, { useId, useState, useEffect } from 'react';
-import { Plus, MessageCircle, Check, Trash2, Edit2, RefreshCw, Download, Loader2, KeyRound, AlertTriangle, Webhook, HeartPulse, History } from 'lucide-react';
+import { Plus, MessageCircle, Check, Trash2, Edit2, RefreshCw, Download, Loader2, KeyRound, AlertTriangle, Webhook, HeartPulse, History, X } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { HubEmptyState } from '@/components/core/hub';
 import { Badge } from '@/components/core/ui/badge';
@@ -145,7 +145,7 @@ export const MessagingChannelsTab: React.FC = () => {
       setHealth(Object.fromEntries(res.accounts.map((a) => [a.accountId, a])));
       const bad = res.summary.error + res.summary.needsReconnect;
       toast({
-        title: bad > 0 ? `${bad} number(s) need attention` : 'All numbers healthy',
+        title: bad > 0 ? `${bad} ${bad === 1 ? 'number' : 'numbers'} ${bad === 1 ? 'needs' : 'need'} attention` : 'All numbers healthy',
         description: bad > 0
           ? 'Affected channels have been deactivated so sends stop failing silently.'
           : `${res.summary.total} checked.`,
@@ -169,9 +169,9 @@ export const MessagingChannelsTab: React.FC = () => {
       setBackfilling(true);
       const res = await messagingService.backfillInbox({ limit: 100 });
       toast({
-        title: res.imported > 0 ? `Imported ${res.imported} message(s)` : 'Nothing new to import',
+        title: res.imported > 0 ? `Imported ${res.imported} ${res.imported === 1 ? 'message' : 'messages'}` : 'Nothing new to import',
         description: res.message
-          ?? `${res.conversations} conversation(s) scanned across ${res.accounts} account(s).`
+          ?? `${res.conversations} ${res.conversations === 1 ? 'conversation' : 'conversations'} scanned across ${res.accounts} ${res.accounts === 1 ? 'account' : 'accounts'}.`
              + ((res.errors?.length ?? 0) > 0 ? ` ${res.errors!.length} could not be read.` : ''),
         variant: (res.errors?.length ?? 0) > 0 ? 'destructive' : undefined,
       });
@@ -278,7 +278,7 @@ export const MessagingChannelsTab: React.FC = () => {
       const result = await messagingService.syncChannels();
       toast({
         title: result.synced > 0 ? 'Sync Complete' : 'No Accounts Found',
-        description: result.message || `Synced ${result.synced} WhatsApp account(s) from Zernio`,
+        description: result.message || `Synced ${result.synced} WhatsApp ${result.synced === 1 ? 'account' : 'accounts'} from Zernio`,
       });
       loadChannels();
     } catch (error: any) {
@@ -345,7 +345,7 @@ export const MessagingChannelsTab: React.FC = () => {
               <p className="text-sm text-muted-foreground mt-1">{plan.warning}</p>
               <p className="text-xs text-muted-foreground mt-1">
                 {plan.profiles.used}/{plan.profiles.limit ?? '?'} profiles used
-                {plan.plan ? ` on the ${plan.plan} plan` : ''} · {plan.workspacesMapped} workspace(s) mapped
+                {plan.plan ? ` on the ${plan.plan} plan` : ''} · {plan.workspacesMapped} {plan.workspacesMapped === 1 ? 'workspace' : 'workspaces'} mapped
               </p>
             </div>
           </div>
@@ -590,7 +590,7 @@ const OnboardingPickerModal: React.FC<{
         </button>
       </div>
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+        <Button type="button" variant="outline" onClick={onClose}><X />Cancel</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>
@@ -651,7 +651,7 @@ const ConnectWhatsAppModal: React.FC<{ onClose: () => void; onSuccess: () => voi
             <Input id={`${uid}-display-name`} value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} placeholder="Support line" />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={onClose}><X />Cancel</Button>
             <Button type="submit" disabled={saving}>{saving ? 'Connecting...' : 'Connect'}</Button>
           </DialogFooter>
         </form>
@@ -721,7 +721,7 @@ const EditChannelModal: React.FC<{ channel: MessagingChannel; onClose: () => voi
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={onClose}><X />Cancel</Button>
             <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Update'}</Button>
           </DialogFooter>
         </form>

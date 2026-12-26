@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Edit, Eye, Trash2, Mail } from 'lucide-react';
+import { Plus, Edit, Eye, Trash2, Mail, FilterX } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
@@ -237,7 +237,7 @@ export const EmailTemplatesTab: React.FC = () => {
                 icon={Mail}
                 title="No templates match the current filters"
                 description="Widen the filter to see the rest of your templates."
-                action={<Button size="sm" variant="outline" onClick={() => setFilterValues({})}>Clear filters</Button>}
+                action={<Button size="sm" variant="outline" onClick={() => setFilterValues({})}><FilterX />Clear filters</Button>}
               />
             )}
           </div>

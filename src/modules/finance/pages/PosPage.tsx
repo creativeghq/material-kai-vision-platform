@@ -732,7 +732,7 @@ const PosPage: React.FC = () => {
           {session ? (
             <>
               <div className="flex items-center gap-2">
-                <span className="inline-flex h-2 w-2 rounded-full bg-primary" />
+                <span className="inline-flex h-2 w-2 rounded-full bg-[hsl(var(--accent-text))]" />
                 <span className="font-medium">Shift open</span>
                 <span className="text-xs text-muted-foreground">since {formatTime(session.opened_at)} · float {formatMoney(session.opening_float, currency)}</span>
               </div>

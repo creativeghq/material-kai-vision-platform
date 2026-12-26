@@ -55,7 +55,7 @@ export const PaidOnTimeCard: React.FC<{ payments: NonNullable<CompanyTrade['paym
       </div>
       <div aria-hidden="true" className="mb-2.5 mt-3 flex h-[22px] gap-1">
         {payments.map((p) => (
-          <span key={p.id} className={`flex-1 rounded-[2px] ${p.onTime ? 'bg-primary' : 'bg-[hsl(var(--track-strong))]'}`} />
+          <span key={p.id} className={`flex-1 rounded-[2px] ${p.onTime ? 'bg-[hsl(var(--accent-text))]' : 'bg-[hsl(var(--track-strong))]'}`} />
         ))}
       </div>
       <p className="text-sm text-muted-foreground">

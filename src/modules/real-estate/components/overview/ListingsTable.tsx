@@ -20,7 +20,7 @@ export const ListingsTable: React.FC<{ rows: PropertyListItem[]; covers: Record<
   const at = clampPage(page, rows.length, perPage);
   useEffect(() => { setPage(1); }, [rows]);
   return (
-    <div className="overflow-hidden rounded-[1.25rem] border border-hairline bg-card">
+    <div>
       <div className="table-scroll">
         <table className="w-full min-w-[760px] text-base">
           <thead>

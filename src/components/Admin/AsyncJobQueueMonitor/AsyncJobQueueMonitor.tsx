@@ -2374,7 +2374,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                         {!isJobCompleted && !isJobFailed && (selectedJob?.progress || 0) > 0 && (
                           <div className="mt-2 h-1.5 w-full bg-hairline rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-primary rounded-full transition-all duration-500"
+                              className="h-full bg-[hsl(var(--accent-text))] rounded-full transition-all duration-500"
                               style={{ width: `${selectedJob?.progress || 0}%` }}
                             />
                           </div>

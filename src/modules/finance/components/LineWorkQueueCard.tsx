@@ -6,8 +6,8 @@
  * promised, and sorting it to the bottom of "later" makes it read as comfortable.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, AlertTriangle, CalendarClock, TrendingDown } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { Loader2, AlertTriangle, TrendingDown } from 'lucide-react';
+import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
 import { Badge } from '@/components/core/ui/badge';
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -47,18 +47,8 @@ export const LineWorkQueueCard: React.FC<{ workspaceId: string }> = ({ workspace
   const rows = queue?.rows ?? [];
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <CalendarClock className="h-4 w-4 text-primary" /> What is late
-        </CardTitle>
-        <CardDescription>
-          Open order lines by how late they are. A line with no promised date is its own bucket —
-          nothing can be late if nothing was promised.
-        </CardDescription>
-      </CardHeader>
-
-      <CardContent className="space-y-3">
+    <FinanceSheet note="Open order lines by how late they are. A line with no promised date is its own bucket — nothing can be late if nothing was promised.">
+      <div className="space-y-3">
         {loading && (
           <p className="flex items-center gap-2 text-xs text-muted-foreground">
             <Loader2 className="h-3.5 w-3.5 animate-spin" /> Reading the queue…
@@ -162,7 +152,7 @@ export const LineWorkQueueCard: React.FC<{ workspaceId: string }> = ({ workspace
             </ul>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </FinanceSheet>
   );
 };

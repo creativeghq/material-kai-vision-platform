@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowRight, Bot, ChevronDown, ChevronRight, FilePlus2, Loader2, MessageSquareQuote, Play, Power, Plus, Quote, Users } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Bot, ChevronDown, ChevronRight, FilePlus2, Loader2, MessageSquareQuote, Play, Power, Plus, Quote, Users, X } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -8,6 +8,7 @@ import { Input } from '@/components/core/ui/input';
 import { Textarea } from '@/components/core/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
+import { HubLead } from '@/components/core/hub/HubFigures';
 import {
   userWebsitesService,
   type AiAnswers,
@@ -109,20 +110,8 @@ function MonitoringBanner({
   );
 }
 
-const Stat: React.FC<{ label: string; value: string | null; reason?: string | null; help: string }> = ({
-  label, value, reason, help,
-}) => (
-  <div className="min-w-0" title={help}>
-    <p className="text-xs text-muted-foreground">{label}</p>
-    {value != null ? (
-      <p className="text-lg font-semibold tabular-nums text-foreground">{value}</p>
-    ) : (
-      <>
-        <p className="text-lg font-semibold text-primary">Unknown</p>
-        {reason && <p className="text-xs leading-snug text-muted-foreground">{reason}</p>}
-      </>
-    )}
-  </div>
+const known = (label: string, value: string | null, help: string, reason?: string | null) => (
+  value != null ? { label, value, help } : { label, value: 'Unknown', help, note: reason ?? undefined, tone: 'attention' as const }
 );
 
 const RivalList: React.FC<{ rivals: AiRival[]; empty: string }> = ({ rivals, empty }) => {
@@ -139,7 +128,7 @@ const RivalList: React.FC<{ rivals: AiRival[]; empty: string }> = ({ rivals, emp
             {r.domain ?? r.name}
           </span>
           <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-sm bg-muted">
-            <div className="h-full bg-primary/60" style={{ width: `${(r.answers / top) * 100}%` }} />
+            <div className="h-full bg-[hsl(var(--accent-text)/0.6)]" style={{ width: `${(r.answers / top) * 100}%` }} />
           </div>
           <span className="w-8 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{r.answers}</span>
           <span className="hidden w-28 shrink-0 truncate text-xs text-muted-foreground sm:block">
@@ -493,7 +482,7 @@ export const WebsiteAiVisibilityPanel: React.FC<{
           </label>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setEditing(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => setEditing(false)}><X />Cancel</Button>
           <Button onClick={saveEditor} disabled={saving}>{saving ? 'Saving…' : 'Save questions'}</Button>
         </DialogFooter>
       </DialogContent>
@@ -935,33 +924,24 @@ export const WebsiteAiVisibilityPanel: React.FC<{
               </span>
             </p>
           )}
-          <div className="grid grid-cols-2 gap-4 border-t border-hairline pt-3 sm:grid-cols-3 lg:grid-cols-6">
-            <Stat
-              label="Named Rate"
-              value={t.share_of_voice != null ? `${t.share_of_voice}%` : null}
-              reason={t.answered === 0 ? 'Nothing answered, so this is unknown.' : null}
-              help="Answers that named you divided by answers that came back. Failed calls are excluded."
-            />
-            <Stat
-              label="Cited Rate"
-              value={report?.totals.citation_rate != null ? `${report.totals.citation_rate}%` : null}
-              reason={noSources ? 'No answer carried a source.' : t.answered === 0 ? 'Nothing answered.' : null}
-              help="Answers that linked your site divided by answers that came back."
-            />
-            <Stat label="Answered" value={`${t.answered} of ${t.probes}`} help="Questions that got an answer, of those asked." />
-            <Stat label="Carried Sources" value={String(t.with_citations)} help="Answers that linked any source at all." />
-            <Stat
-              label="Avg rank when named"
-              value={t.avg_position != null ? `#${t.avg_position}` : null}
-              reason={t.mentioned === 0 ? 'Never named, so no rank.' : null}
-              help="Where you appeared in a ranked answer that named you."
-            />
-            <Stat
-              label="Subjects Asked About"
-              value={String(t.subjects_probed)}
-              help={`Since ${t.first_run_at ? formatDate(t.first_run_at) : '—'} · answered by ${PROBE_TIER_LABEL[tier as MentionProbeTier] ?? tier}.`}
-            />
-          </div>
+          <HubLead
+            className="border-t border-hairline pt-4"
+            lead={known('Named Rate', t.share_of_voice != null ? `${t.share_of_voice}%` : null,
+              'Answers that named you divided by answers that came back. Failed calls are excluded.',
+              t.answered === 0 ? 'Nothing answered, so this is unknown.' : null)}
+            figures={[
+              known('Cited Rate', report?.totals.citation_rate != null ? `${report.totals.citation_rate}%` : null,
+                'Answers that linked your site divided by answers that came back.',
+                noSources ? 'No answer carried a source.' : t.answered === 0 ? 'Nothing answered.' : null),
+              known('Answered', `${t.answered} of ${t.probes}`, 'Questions that got an answer, of those asked.'),
+              known('Carried Sources', String(t.with_citations), 'Answers that linked any source at all.'),
+              known('Avg. Rank When Named', t.avg_position != null ? `#${t.avg_position}` : null,
+                'Where you appeared in a ranked answer that named you.',
+                t.mentioned === 0 ? 'Never named, so no rank.' : null),
+              known('Subjects Asked About', String(t.subjects_probed),
+                `Since ${t.first_run_at ? formatDate(t.first_run_at) : '—'} · answered by ${PROBE_TIER_LABEL[tier as MentionProbeTier] ?? tier}.`),
+            ]}
+          />
           {(() => {
             const pts = data.trend.filter((w) => w.v != null);
             return (
@@ -974,7 +954,7 @@ export const WebsiteAiVisibilityPanel: React.FC<{
                 ) : (
                   <p className="text-xs text-muted-foreground">
                     {data.trend.length > pts.length
-                      ? `${data.trend.length - pts.length} week(s) had questions but no answer, so they have no rate. `
+                      ? `${data.trend.length - pts.length} ${data.trend.length - pts.length === 1 ? 'week' : 'weeks'} had questions but no answer, so no rate. `
                       : ''}
                     A trend needs two weeks with answers; there {pts.length === 1 ? 'is one' : 'are none'}.
                   </p>

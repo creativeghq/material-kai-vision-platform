@@ -45,7 +45,7 @@ export interface Deal {
   created_at: string;
   updated_at: string;
   contact?: { id: string; name: string | null; email?: string | null } | null;
-  company?: { id: string; name: string | null } | null;
+  company?: { id: string; name: string | null; logo_path?: string | null } | null;
   property?: { id: string; title: string | null; reference_code: string | null; town: string | null } | null;
   project?: { id: string; name: string | null } | null;
   task_total?: number;
@@ -85,7 +85,7 @@ const DEAL_SELECT =
   'expected_close_date, lost_reason, notes, contact_id, company_id, property_id, project_id, ' +
   'owner_user_id, created_at, updated_at, custom_fields, ' +
   'contact:crm_contacts!crm_deals_contact_id_fkey ( id, name, email ), ' +
-  'company:crm_companies ( id, name ), ' +
+  'company:crm_companies ( id, name, logo_path ), ' +
   'property:properties ( id, title, reference_code, town ), ' +
   'project:projects!crm_deals_project_id_fkey ( id, name ), ' +
   'tasks:crm_deal_tasks ( id, done )';

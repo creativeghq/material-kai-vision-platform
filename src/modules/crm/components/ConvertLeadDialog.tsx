@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -55,7 +56,7 @@ export const ConvertLeadDialog: React.FC<Props> = ({ lead, onClose }) => {
           Also open a deal in the pipeline
         </label>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button variant="outline" onClick={onClose} disabled={busy}><X />Cancel</Button>
           <Button onClick={() => void convert()} disabled={busy}>{busy ? 'Converting…' : 'Convert'}</Button>
         </DialogFooter>
       </DialogContent>

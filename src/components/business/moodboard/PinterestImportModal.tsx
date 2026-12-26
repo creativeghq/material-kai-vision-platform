@@ -124,7 +124,7 @@ export const PinterestImportModal: React.FC<PinterestImportModalProps> = ({
       setBulkImporting(true);
       const result = await pinterestService.importPinsBulk(urls, moodboardId, true);
       setBulkResults({ imported: result.imported, failed: result.failed });
-      toast({ title: 'Bulk Import Complete', description: `${result.imported} pin(s) imported, ${result.failed} failed` });
+      toast({ title: 'Bulk Import Complete', description: `${result.imported} ${result.imported === 1 ? 'pin' : 'pins'} imported, ${result.failed} failed` });
       onImportComplete?.();
     } catch (err) {
       toast({ title: 'Bulk Import Failed', description: err instanceof Error ? err.message : 'Failed', variant: 'destructive' });

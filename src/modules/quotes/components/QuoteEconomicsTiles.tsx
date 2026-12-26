@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 
-import { HubStatGrid, HubStatTile } from '@/components/core/hub/HubStatTile';
+import { HubFigures } from '@/components/core/hub/HubFigures';
 import { formatMoney } from '@/utils/decimal';
 import { quotesService } from '../services/QuotesService';
 import { costStatusNote, type QuoteEconomics } from '../utils/quoteEconomics';
@@ -17,30 +17,25 @@ export const QuoteEconomicsTiles: React.FC<{ quoteId: string; refreshKey?: unkno
 
   if (!e) return null;
   const note = costStatusNote(e);
-  const noteEl = note ? <p className="text-xs text-primary">{note}</p> : undefined;
   const basis = e.cost_basis === 'snapshot' ? 'Buy prices frozen at acceptance' : e.cost_basis === 'live' ? 'Current buy prices' : e.cost_basis === 'mixed' ? 'Frozen and current buy prices' : undefined;
 
   return (
-    <HubStatGrid>
-      <HubStatTile label="Revenue (Net)" value={formatMoney(e.revenue_net, e.currency)} help="After the cash discount and accepted extras, before VAT." />
-      <HubStatTile
-        label="Cost"
-        value={formatMoney(e.cost, e.currency)}
-        category={basis}
-        help="Quantity × buy price for every line that has one."
-        chart={e.uncosted_revenue > 0 && e.cost != null ? <p className="text-xs text-muted-foreground">{formatMoney(e.uncosted_revenue, e.currency)} of revenue has no buy price</p> : undefined}
-      />
-      <HubStatTile
-        label="Gross Profit"
-        value={<span className={e.gross_profit != null && e.gross_profit < 0 ? 'text-destructive' : undefined}>{formatMoney(e.gross_profit, e.currency)}</span>}
-        help="Revenue minus cost, over the lines that have a buy price. Lines without one are left out, never counted at zero cost."
-        chart={noteEl}
-      />
-      <HubStatTile
-        label="Margin"
-        value={e.margin_pct == null ? '—' : `${e.margin_pct}%`}
-        help="Gross profit ÷ revenue of the costed lines."
-      />
-    </HubStatGrid>
+    <HubFigures figures={[
+      { label: 'Revenue (Net)', value: formatMoney(e.revenue_net, e.currency), help: 'After the cash discount and accepted extras, before VAT.' },
+      {
+        label: 'Cost',
+        value: formatMoney(e.cost, e.currency),
+        note: [basis, e.uncosted_revenue > 0 && e.cost != null && `${formatMoney(e.uncosted_revenue, e.currency)} of revenue has no buy price`].filter(Boolean).join('. ') || undefined,
+        help: 'Quantity × buy price for every line that has one.',
+      },
+      {
+        label: 'Gross Profit',
+        value: formatMoney(e.gross_profit, e.currency),
+        tone: e.gross_profit != null && e.gross_profit < 0 ? 'bad' : undefined,
+        note: note ? <span className="text-primary">{note}</span> : undefined,
+        help: 'Revenue minus cost, over the lines that have a buy price. Lines without one are left out, never counted at zero cost.',
+      },
+      { label: 'Margin', value: e.margin_pct == null ? '—' : `${e.margin_pct}%`, help: 'Gross profit ÷ revenue of the costed lines.' },
+    ]} />
   );
 };

@@ -8,21 +8,20 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { humanizeLabel } from '@/utils/humanize';
 import { SearchableSelect } from '@/components/core/ui/searchable-select';
-import { Loader2, AlertTriangle, Ship, Plus, Save, ArrowRight, X } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { ArrowRight, Coins, FolderOpen, Plus, X } from 'lucide-react';
+import { HubCellEmpty, HubDataTable, HubLead, HubSection, type HubColumn, type HubTableField } from '@/components/core/hub';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
+import { FormField, FormGrid } from '@/components/core/ui/form-layout';
+import { figure } from '../figure';
+import { StockList } from './StockList';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { Input } from '@/components/core/ui/input';
-import { Label } from '@/components/core/ui/label';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/core/ui/select';
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/core/ui/table';
-import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { useToast } from '@/hooks/use-toast';
-import { todayLocalISO } from '@/utils/datetime';
+import { formatDate, todayLocalISO } from '@/utils/datetime';
 import { formatMoney } from '@/modules/finance/services/financeService';
 import { parseDecimal } from '@/utils/decimal';
 
@@ -35,6 +34,15 @@ import {
 
 const BASES: AllocationBasis[] = ['weight', 'volume', 'value', 'quantity', 'equal'];
 const KINDS = ['freight', 'duty', 'customs', 'clearance', 'demurrage', 'insurance', 'handling', 'inland', 'other'];
+
+const FIELDS: HubTableField<ImportFolder>[] = [
+  { id: 'reference', sortValue: (f) => f.reference, searchText: (f) => `${f.reference} ${f.container_number ?? ''}` },
+  { id: 'container', sortValue: (f) => f.container_number },
+  { id: 'status', sortValue: (f) => f.status, filterValue: (f) => f.status, filterLabel: 'Status', filterOptionLabel: (v) => humanizeLabel(v) },
+  { id: 'basis', filterValue: (f) => f.allocation_basis, filterLabel: 'Basis', filterOptionLabel: (v) => BASIS_LABEL[v as AllocationBasis] ?? v },
+  { id: 'expected', sortValue: (f) => f.expected_arrival },
+  { id: 'arrived', sortValue: (f) => f.arrived_on },
+];
 
 export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { toast } = useToast();
@@ -52,6 +60,7 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
   const [ordersFailed, setOrdersFailed] = useState(false);
   const [folderError, setFolderError] = useState<string | null>(null);
   const [attachId, setAttachId] = useState('');
+  const [newOpen, setNewOpen] = useState(false);
 
   const load = useCallback(async () => {
     if (!workspaceId) return;
@@ -92,6 +101,7 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
         workspace_id: workspaceId, reference: newRef.trim(), allocation_basis: newBasis,
       });
       setNewRef('');
+      setNewOpen(false);
       await load();
       await openFolder(f.id);
     } catch (err: unknown) {
@@ -142,179 +152,105 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
   const openFolderRow = folders.find((f) => f.id === openId) ?? null;
   const folderCurrency = openFolderRow?.currency ?? 'EUR';
 
+  const columns: HubColumn<ImportFolder>[] = [
+    { id: 'reference', header: 'Reference', cell: (f) => <span className="font-medium">{f.reference}</span> },
+    { id: 'container', header: 'Container', cell: (f) => f.container_number ?? <HubCellEmpty /> },
+    { id: 'status', header: 'Status', cell: (f) => <Badge variant="neutral">{humanizeLabel(f.status)}</Badge> },
+    { id: 'basis', header: 'Basis', cell: (f) => BASIS_LABEL[f.allocation_basis] },
+    { id: 'expected', header: 'Expected', cell: (f) => (f.expected_arrival ? formatDate(f.expected_arrival) : <HubCellEmpty />) },
+    { id: 'arrived', header: 'Arrived', cell: (f) => (f.arrived_on ? formatDate(f.arrived_on) : <HubCellEmpty />) },
+    { id: 'actions', header: <span className="sr-only">Actions</span>, align: 'right', cell: (f) => (
+      <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); void openFolder(f.id); }}><ArrowRight className="h-4 w-4" />Open</Button>
+    ) },
+  ];
+
+  const known = !loading && !failed;
+  const count = (st: ImportFolder['status']) => figure(folders.filter((f) => f.status === st).length, known);
+  const newButton = <Button size="sm" onClick={() => setNewOpen(true)}><Plus className="h-4 w-4" />New folder</Button>;
+
   return (
-    <Card>
-      <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
-        <div>
-          <CardTitle className="flex items-center gap-2">
-            <Ship className="h-5 w-5 text-primary" /> Import folders
-          </CardTitle>
-          <CardDescription>
-            The container is what the on-costs attach to — one container often holds several orders,
-            and one order can span containers.
-          </CardDescription>
-        </div>
-      </CardHeader>
+    <div className="space-y-8">
+      <HubLead
+        lead={{
+          label: 'Import Folders', icon: FolderOpen, value: figure(folders.length, known),
+          note: 'One folder is one container. Freight and duty are added to it and shared over the goods inside.',
+        }}
+        figures={[
+          { label: 'On The Way', value: count('open') },
+          { label: 'Received', value: count('received') },
+          { label: 'Closed', value: count('closed') },
+        ]}
+      />
 
-      <CardContent className="space-y-4">
-        {loading && (
-          <p className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading folders…
-          </p>
-        )}
+      <StockList
+        rows={folders} rowId={(f) => f.id} columns={columns} fields={FIELDS} noun="folders" loading={loading}
+        onRowClick={(f) => void openFolder(f.id)}
+        failed={failed ? 'The import folders could not be read just now. That is not a statement that there are none.' : null}
+        onRetry={() => void load()}
+        searchPlaceholder="Reference or container"
+        actions={folders.length > 0 && newButton}
+        empty={{
+          icon: FolderOpen, title: 'No import folders',
+          description: 'Until a container exists, freight and duty have nowhere to land and never reach the cost of the goods.',
+          action: newButton,
+        }}
+      />
 
-        {!loading && failed && (
-          <p className="flex items-start gap-2 text-xs text-destructive">
-            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            The import folders could not be read just now. That is not a statement that there are
-            none.
-          </p>
-        )}
-
-        {!loading && !failed && folders.length === 0 && (
-          <HubEmptyState
-            title="No import folders"
-            description="Until a container exists, freight and duty have nowhere to land and never reach cost per m²."
-          />
-        )}
-
-        {folders.length > 0 && (
-          <div className="table-scroll relative">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Reference</TableHead>
-                  <TableHead>Container</TableHead>
-                  <TableHead>Basis</TableHead>
-                  <TableHead>Arrived</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {folders.map((f) => (
-                  <TableRow key={f.id}>
-                    <TableCell>{f.reference}</TableCell>
-                    <TableCell className="tabular-nums">{f.container_number ?? '—'}</TableCell>
-                    <TableCell>{BASIS_LABEL[f.allocation_basis]}</TableCell>
-                    <TableCell className="tabular-nums">{f.arrived_on ?? '—'}</TableCell>
-                    <TableCell><Badge variant="neutral">{humanizeLabel(f.status)}</Badge></TableCell>
-                    <TableCell className="text-right">
-                      <Button size="sm" variant="ghost" onClick={() => openFolder(f.id)}><ArrowRight className="h-4 w-4" />Open</Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-end gap-2 rounded-sm border border-hairline p-4">
-          <div>
-            <Label htmlFor="folder-ref" className="text-xs">New folder reference</Label>
-            <Input
-              id="folder-ref" className="mt-1 h-9 w-48 text-sm" value={newRef}
-              onChange={(e) => setNewRef(e.target.value)} placeholder="CNT-2026-01"
-            />
-          </div>
-          <div>
-            <Label htmlFor="folder-basis" className="text-xs">Apportion By</Label>
-            <Select value={newBasis} onValueChange={(v) => setNewBasis(v as AllocationBasis)}>
-              <SelectTrigger id="folder-basis" className="mt-1 h-9 w-64 text-sm"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {BASES.map((b) => <SelectItem key={b} value={b}>{BASIS_LABEL[b]}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <Button onClick={create} disabled={busy || !newRef.trim()}>
-            <Plus className="h-4 w-4" /> Create
-          </Button>
-        </div>
-
-        {openId && (
-          <div className="space-y-3 rounded-md border border-hairline p-3">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-medium">{openFolderRow?.reference ?? 'Import folder'}{openFolderRow?.container_number ? ` · ${openFolderRow.container_number}` : ''}</p>
-              <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => { setOpenId(null); setFolderError(null); }}><X className="h-4 w-4" />Close</Button>
-            </div>
+      {openId && (
+        <HubSection
+          icon={FolderOpen}
+          title={`${openFolderRow?.reference ?? 'Import Folder'}${openFolderRow?.container_number ? ` · ${openFolderRow.container_number}` : ''}`}
+          actions={<Button size="sm" variant="ghost" onClick={() => { setOpenId(null); setFolderError(null); }}><X className="h-4 w-4" />Close</Button>}
+        >
+          <div className="space-y-5">
             {folderError && (
-              <p className="text-xs text-destructive">This folder&rsquo;s costs could not be read ({folderError}) — not a statement that it has none.</p>
+              <p className="text-sm text-destructive">This folder&rsquo;s costs could not be read ({folderError}). That is not a statement that it has none.</p>
             )}
-            {ordersFailed && (
-              <p className="text-xs text-primary">Purchase orders could not be read, so none can be attached right now.</p>
-            )}
+            {ordersFailed && <p className="text-sm text-primary">Purchase orders could not be read, so none can be attached right now.</p>}
             {allocation && (
-              <div
-                className={`rounded-md border p-2 text-xs ${
-                  allocationRefused(allocation)
-                    ? 'border-destructive/40 bg-destructive/10 text-destructive'
-                    : allocationIsForecast(allocation)
-                      ? 'border-hairline bg-surface-sunken text-primary'
-                      : 'border-hairline bg-surface-sunken text-muted-foreground'
-                }`}
-              >
-                <p>{allocation.reason}</p>
-                {variance != null && (
-                  <p className="mt-1 tabular-nums">
-                    Actual against forecast: {variance >= 0 ? '+' : ''}{formatMoney(variance, folderCurrency)}
-                  </p>
-                )}
-              </div>
+              <p className={allocationRefused(allocation) ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
+                {allocationIsForecast(allocation) ? 'Forecast. ' : ''}{allocation.reason}
+                {variance != null && ` Actual against forecast: ${variance >= 0 ? '+' : ''}${formatMoney(variance, folderCurrency)}.`}
+              </p>
             )}
 
-            {/* A folder with no orders on it apportions nothing, and the allocation says so
-                rather than reporting a confident zero. */}
-            <div className="flex flex-wrap items-end gap-2">
-              <div>
-                <Label htmlFor="attach-order" className="text-xs">Purchase order in this container</Label>
+            <div className="flex flex-wrap items-end gap-3">
+              <FormField label="Purchase Order In This Container" htmlFor="attach-order">
                 <SearchableSelect
-                  id="attach-order" value={attachId} onChange={setAttachId} className="mt-1 h-8 w-64 text-xs"
+                  id="attach-order" value={attachId} onChange={setAttachId} className="w-64"
                   placeholder="Choose an order" searchPlaceholder="Search order or supplier…"
                   options={orders.map((o) => ({ value: o.id, label: o.order_number ?? 'No number', hint: o.supplier_name }))}
                 />
-              </div>
-              <Button variant="outline" onClick={attach} disabled={busy || !attachId}>
-                <Plus className="h-4 w-4" /> Attach
-              </Button>
+              </FormField>
+              <Button variant="outline" onClick={attach} disabled={busy || !attachId}><Plus className="h-4 w-4" />Attach order</Button>
             </div>
 
-            <div className="flex flex-wrap items-end gap-2">
-              <div>
-                <Label htmlFor="cost-kind" className="text-xs">Cost</Label>
+            <div className="flex flex-wrap items-end gap-3">
+              <FormField label="Cost">
                 <Select value={cost.kind} onValueChange={(v) => setCost((c) => ({ ...c, kind: v }))}>
-                  <SelectTrigger id="cost-kind" className="mt-1 h-9 w-40 text-sm"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {KINDS.map((k) => <SelectItem key={k} value={k}>{humanizeLabel(k)}</SelectItem>)}
                   </SelectContent>
                 </Select>
-              </div>
-              <div>
-                <Label htmlFor="cost-stage" className="text-xs">Stage</Label>
-                <Select
-                  value={cost.stage}
-                  onValueChange={(v) => setCost((c) => ({ ...c, stage: v as 'forecast' | 'actual' }))}
-                >
-                  <SelectTrigger id="cost-stage" className="mt-1 h-9 w-36 text-sm"><SelectValue /></SelectTrigger>
+              </FormField>
+              <FormField label="Stage">
+                <Select value={cost.stage} onValueChange={(v) => setCost((c) => ({ ...c, stage: v as 'forecast' | 'actual' }))}>
+                  <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="forecast">Forecast</SelectItem>
                     <SelectItem value="actual">Actual Invoice</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-              <div>
-                <Label htmlFor="cost-amount" className="text-xs">Amount</Label>
-                <Input
-                  id="cost-amount" type="number" className="mt-1 h-9 w-32 text-sm"
-                  value={cost.amount} onChange={(e) => setCost((c) => ({ ...c, amount: e.target.value }))}
-                />
-              </div>
-              <Button onClick={addCost} disabled={busy || !cost.amount.trim()}>
-                <Save className="h-4 w-4" /> Add
-              </Button>
+              </FormField>
+              <FormField label="Amount">
+                <Input type="number" className="w-32" value={cost.amount} onChange={(e) => setCost((c) => ({ ...c, amount: e.target.value }))} />
+              </FormField>
+              <Button variant="outline" onClick={addCost} disabled={busy || !cost.amount.trim()}><Coins className="h-4 w-4" />Add cost</Button>
             </div>
 
             {costs.length > 0 && (
-              <ul className="space-y-0.5 text-xs text-muted-foreground">
+              <ul className="space-y-1 text-sm text-muted-foreground">
                 {costs.map((c) => (
                   <li key={c.id} className="tabular-nums">
                     {COST_STAGE_LABEL[c.stage] ?? c.stage} · {titleWord(c.kind)} · {formatMoney(c.amount, c.currency)}
@@ -325,34 +261,45 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
             )}
 
             {(allocation?.allocation?.length ?? 0) > 0 && (
-              <div className="table-scroll relative">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Line</TableHead>
-                      <TableHead className="text-right">Quantity</TableHead>
-                      <TableHead className="text-right">Basis</TableHead>
-                      <TableHead className="text-right">On-cost</TableHead>
-                      <TableHead className="text-right">Per Unit</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {allocation?.allocation?.map((l) => (
-                      <TableRow key={l.order_item_id}>
-                        <TableCell>{l.description ?? '—'}</TableCell>
-                        <TableCell className="text-right tabular-nums">{l.quantity}</TableCell>
-                        <TableCell className="text-right tabular-nums">{l.measure ?? '—'}</TableCell>
-                        <TableCell className="text-right tabular-nums">{l.on_cost == null ? '—' : formatMoney(l.on_cost, folderCurrency)}</TableCell>
-                        <TableCell className="text-right tabular-nums">{l.on_cost_per_unit == null ? '—' : formatMoney(l.on_cost_per_unit, folderCurrency)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+              <HubDataTable
+                rows={allocation?.allocation ?? []} rowId={(l) => l.order_item_id}
+                columns={[
+                  { id: 'line', header: 'Line', cell: (l) => l.description ?? <HubCellEmpty /> },
+                  { id: 'quantity', header: 'Quantity', align: 'right', cell: (l) => l.quantity },
+                  { id: 'measure', header: 'Basis', align: 'right', cell: (l) => l.measure ?? <HubCellEmpty /> },
+                  { id: 'on_cost', header: 'On-Cost', align: 'right', cell: (l) => (l.on_cost == null ? <HubCellEmpty /> : formatMoney(l.on_cost, folderCurrency)) },
+                  { id: 'per_unit', header: 'Per Unit', align: 'right', cell: (l) => (l.on_cost_per_unit == null ? <HubCellEmpty /> : formatMoney(l.on_cost_per_unit, folderCurrency)) },
+                ]}
+              />
             )}
           </div>
-        )}
-      </CardContent>
-    </Card>
+        </HubSection>
+      )}
+
+      <Dialog open={newOpen} onOpenChange={setNewOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>New Import Folder</DialogTitle>
+            <DialogDescription>One container. Its freight, duty and other costs are shared over the goods inside it.</DialogDescription>
+          </DialogHeader>
+          <FormGrid>
+            <FormField label="Reference">
+              <Input value={newRef} onChange={(e) => setNewRef(e.target.value)} placeholder="CNT-2026-01" />
+            </FormField>
+            <FormField label="Apportion By">
+              <Select value={newBasis} onValueChange={(v) => setNewBasis(v as AllocationBasis)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {BASES.map((b) => <SelectItem key={b} value={b}>{BASIS_LABEL[b]}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </FormField>
+          </FormGrid>
+          <DialogFooter>
+            <Button onClick={create} disabled={busy || !newRef.trim()}><Plus className="h-4 w-4" />Create folder</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 };

@@ -1,12 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, ArrowDown, ArrowRight, ArrowUp, Layers, Loader2 } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowRight, ArrowUp, Layers, Loader2, Minus } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
-import { HubEmptyState, HubSection, HubSegmented, HubStatGrid, HubStatTile } from '@/components/core/hub';
-import type { HubStatDelta } from '@/components/core/hub';
+import { HubEmptyState, HubFigures, HubLead, HubSection, HubSegmented, type HubFigure } from '@/components/core/hub';
 import { formatDate } from '@/utils/datetime';
 import { safeHref } from '@/utils/safeUrl';
 import {
@@ -58,18 +57,20 @@ function SourceStrip({ report }: { report: FamilyReport }) {
   );
 }
 
-function deltaOf(now: number, prev: number, caption: string): HubStatDelta | undefined {
+function deltaOf(now: number, prev: number, caption: string): React.ReactNode {
   if (!prev) return undefined;
   const d = (now - prev) / prev;
-  return {
-    value: `${d > 0 ? '+' : ''}${Math.round(d * 100)}%`,
-    direction: Math.abs(d) < 0.005 ? 'flat' : d > 0 ? 'up' : 'down',
-    caption,
-  };
+  const Icon = Math.abs(d) < 0.005 ? Minus : d > 0 ? ArrowUp : ArrowDown;
+  const tone = Math.abs(d) < 0.005 ? '' : d > 0 ? 'text-[hsl(var(--delta-good))]' : 'text-[hsl(var(--text-failed))]';
+  return (
+    <span className="tabular-nums">
+      <span className={`inline-flex items-center gap-1 font-medium ${tone}`}><Icon className="h-3 w-3" aria-hidden="true" />{d > 0 ? '+' : ''}{Math.round(d * 100)}%</span> {caption}
+    </span>
+  );
 }
 
 /** The headline row: the figures a weekly reader looks at first. */
-export function FamilyHeadline({ report }: { report: FamilyReport }) {
+export function FamilyHeadline({ report, lead = false }: { report: FamilyReport; lead?: boolean }) {
   const t = report.totals;
   if (!t) return null;
   const searchOk = report.sources.search.status === 'ok';
@@ -78,20 +79,19 @@ export function FamilyHeadline({ report }: { report: FamilyReport }) {
   const searchNote = searchOk ? undefined : sourceStatusNote(report.sources.search.status);
   const span = `the last ${report.period.days} days of Google Search Console data`;
   const th = report.thresholds;
-  return (
-    <HubStatGrid>
-      <HubStatTile label="Pages Shown in Google" help={`Distinct pages that got at least one Google web search impression in ${span}.`} value={searchOk ? compact(t.pages_shown) : DASH}
-        note={searchOk ? (t.pages ? `${Math.round((Math.min(t.pages_shown, t.pages) / t.pages) * 100)}% of ${compact(t.pages)} live pages` : undefined) : searchNote} />
-      <HubStatTile label="Clicks" help={`Clicks from Google web search to the site in ${span}, compared with the ${report.period.days} days before.`} value={searchOk ? compact(t.clicks) : DASH} delta={searchOk ? deltaOf(t.clicks, t.clicks_prev, vs) : undefined} note={searchNote} />
-      <HubStatTile label="Impressions" help={`Times the site's pages appeared in Google web search results in ${span}, compared with the ${report.period.days} days before.`} value={searchOk ? compact(t.impressions) : DASH} delta={searchOk ? deltaOf(t.impressions, t.impressions_prev, vs) : undefined} note={searchNote} />
-      <HubStatTile label="Leads" help="Lead events recorded by Google Analytics 4, attributed to pages by landing page. Counts only the event names chosen as leads for this site." value={leadsOk ? compact(t.leads) : DASH}
-        note={leadsOk ? (report.sources.leads.confirmed === false ? 'Suggested lead events, by landing page' : 'Lead events, by landing page') : sourceStatusNote(report.sources.leads.status)} />
-      <HubStatTile label="Pages to Retitle" help={`Pages averaging a top-10 Google position with at least ${th.title_min_impressions} impressions but a click-through rate under ${Math.round(th.title_max_ctr * 100)}% in ${span}.`} value={searchOk ? compact(t.title_candidates) : DASH}
-        note={searchOk ? 'Top 10 in Google, rarely clicked' : searchNote} />
-      <HubStatTile label="Image Impressions" help={`Times the site's pages appeared in Google Images results in ${span}.`} value={report.sources.images.status === 'ok' ? compact(t.image_impressions) : DASH}
-        note={report.sources.images.status === 'ok' ? 'Google Images' : sourceStatusNote(report.sources.images.status)} />
-    </HubStatGrid>
-  );
+  const clicks = { label: 'Clicks', help: `Clicks from Google web search to the site in ${span}, compared with the ${report.period.days} days before.`, value: searchOk ? compact(t.clicks) : DASH, note: searchOk ? deltaOf(t.clicks, t.clicks_prev, vs) : searchNote };
+  const rest: HubFigure[] = [
+    { label: 'Impressions', help: `Times the site's pages appeared in Google web search results in ${span}, compared with the ${report.period.days} days before.`, value: searchOk ? compact(t.impressions) : DASH, note: searchOk ? deltaOf(t.impressions, t.impressions_prev, vs) : searchNote },
+    { label: 'Pages Shown in Google', help: `Distinct pages that got at least one Google web search impression in ${span}.`, value: searchOk ? compact(t.pages_shown) : DASH,
+      note: searchOk ? (t.pages ? `${Math.round((Math.min(t.pages_shown, t.pages) / t.pages) * 100)}% of ${compact(t.pages)} live pages` : undefined) : searchNote },
+    { label: 'Leads', help: 'Lead events recorded by Google Analytics 4, attributed to pages by landing page. Counts only the event names chosen as leads for this site.', value: leadsOk ? compact(t.leads) : DASH,
+      note: leadsOk ? (report.sources.leads.confirmed === false ? 'Suggested lead events, by landing page' : 'Lead events, by landing page') : sourceStatusNote(report.sources.leads.status) },
+    { label: 'Pages to Retitle', help: `Pages averaging a top-10 Google position with at least ${th.title_min_impressions} impressions but a click-through rate under ${Math.round(th.title_max_ctr * 100)}% in ${span}.`, value: searchOk ? compact(t.title_candidates) : DASH,
+      note: searchOk ? 'Top 10 in Google, rarely clicked' : searchNote },
+    { label: 'Image Impressions', help: `Times the site's pages appeared in Google Images results in ${span}.`, value: report.sources.images.status === 'ok' ? compact(t.image_impressions) : DASH,
+      note: report.sources.images.status === 'ok' ? 'Google Images' : sourceStatusNote(report.sources.images.status) },
+  ];
+  return lead ? <HubLead lead={clicks} figures={rest} /> : <HubFigures figures={[clicks, ...rest]} />;
 }
 
 function Trend({ f }: { f: FamilyRow }) {
@@ -122,7 +122,7 @@ export function FamilyReportView({ report, onOpenRules }: { report: FamilyReport
 
   return (
     <div className="space-y-4">
-      <FamilyHeadline report={report} />
+      <FamilyHeadline report={report} lead />
       <SourceStrip report={report} />
       {report.sources.leads.status === 'collector_failed' && report.sources.leads.note && (
         <p className="flex items-start gap-1.5 text-xs text-primary">

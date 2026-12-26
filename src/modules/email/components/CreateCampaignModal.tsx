@@ -594,7 +594,7 @@ export const CreateCampaignModal: React.FC<CreateCampaignModalProps> = ({
               <h4 className="font-medium mb-2">Sending Information</h4>
               <div className="space-y-1 text-sm text-muted-foreground">
                 <p>• Emails will be sent at a rate of ~500 per hour</p>
-                <p>• Estimated time: {Math.ceil(estimatedRecipients / 500)} hour(s)</p>
+                <p>• Estimated time: {Math.ceil(estimatedRecipients / 500)} {(Math.ceil(estimatedRecipients / 500)) === 1 ? 'hour' : 'hours'}</p>
                 <p>• You can pause or cancel the campaign at any time</p>
               </div>
             </div>
@@ -604,7 +604,7 @@ export const CreateCampaignModal: React.FC<CreateCampaignModalProps> = ({
 
       <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
-              Cancel
+              <X />Cancel
             </Button>
             <Button type="submit" disabled={loading}>
               {loading ? 'Creating...' : 'Create Campaign'}

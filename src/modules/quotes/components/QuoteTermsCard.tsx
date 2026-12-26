@@ -55,7 +55,7 @@ export const QuoteTermsCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
   return (
     <div className="dashboard-card space-y-4">
       <div className="flex items-center gap-2">
-        <ScrollText className="h-5 w-5" style={{ color: 'hsl(var(--primary))' }} />
+        <ScrollText className="h-5 w-5 text-primary" />
         <h2 className="text-xl font-semibold">Offer Terms &amp; Validity</h2>
       </div>
       <p className="text-sm text-muted-foreground">

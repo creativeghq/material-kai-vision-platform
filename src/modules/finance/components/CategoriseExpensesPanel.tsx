@@ -6,11 +6,11 @@ import React from 'react';
 import { AlertTriangle, Check, Sparkles, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { FinanceSheet, countOf } from '@/modules/finance/components/FinanceSheet';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import {
-  HubFilterSelect, HubResetFilters, HubSortButton, HubToolbar,
+  HubFilterSelect, HubLead, HubResetFilters, HubSortButton, HubToolbar,
   HUB_FILTER_ALL, useHubTable, type HubTableField,
 } from '@/components/core/hub';
 import { formatMoney } from '@/utils/decimal';
@@ -262,97 +262,72 @@ export const CategoriseExpensesPanel: React.FC<{
   });
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <CardTitle className="text-sm">Categorise the inlet</CardTitle>
-            <p className="pt-1 text-xs text-muted-foreground">
-              One decision per supplier, not per document — and it sticks, so everything that
-              arrives from them later is filed the same way without being asked again. Their
-              registered ΚΑΔ decides it where we hold one; the trade name is read only where we
-              do not.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
+    <div className="space-y-4">
+      {data && (
+        <HubLead
+          lead={{
+            label: 'Value in the Inlet',
+            icon: Sparkles,
+            value: formatMoney(data.pending_net, 'EUR', { decimals: 0, maxDecimals: 0 }),
+            note: `Waiting on a category: ${countOf(data.pending_issuers, 'supplier')}, ${countOf(data.pending_docs, 'document')}`,
+          }}
+          figures={[
+            { label: 'With a Registered ΚΑΔ', value: data.pending_with_kad.toLocaleString(), note: `of ${countOf(data.pending_issuers, 'supplier')}` },
+            { label: 'Already Decided', value: data.decided_issuers.toLocaleString(), note: data.decided_issuers === 1 ? 'supplier' : 'suppliers' },
+            ...(selected.length > 0
+              ? [{ label: 'Selected', value: formatMoney(selectedNet, 'EUR'), note: countOf(selectedDocs, 'document') }]
+              : []),
+          ]}
+        />
+      )}
+      <FinanceSheet
+        note={(
+          <>
+            One decision per supplier, not per document — and it sticks, so everything that
+            arrives from them later is filed the same way without being asked again. Their
+            registered ΚΑΔ decides it where we hold one; the trade name is read only where we
+            do not.
+          </>
+        )}
+        actions={(
+          <>
             {data && (
               <Button onClick={() => void apply()} disabled={applying || selected.length === 0}>
-                <Check className="mr-2 h-3.5 w-3.5" />
+                <Check className="h-3.5 w-3.5" />
                 {applying ? 'Applying…' : `Apply ${selected.length || ''}`.trim()}
               </Button>
             )}
             <Button variant={data ? 'outline' : 'secondary'} size="sm" onClick={() => void suggest()} disabled={loading}>
               {data
-                ? <><RefreshCw className={`mr-2 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Re-run</>
-                : <><Sparkles className="mr-2 h-3.5 w-3.5" /> Suggest categories</>}
+                ? <><RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />Re-run</>
+                : <><Sparkles className="h-3.5 w-3.5" />Suggest categories</>}
             </Button>
-          </div>
-        </div>
-      </CardHeader>
-
+          </>
+        )}
+      >
       {error && (
-        <CardContent className="pt-4">
-          <p className="flex items-start gap-2 text-xs text-primary">
-            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            {error}
-          </p>
-        </CardContent>
+        <p className="flex items-start gap-2 text-sm text-primary">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          {error}
+        </p>
       )}
 
       {loading && !data && (
-        <CardContent className="pt-4">
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            Reading the suppliers and proposing a category for each…
-          </p>
-        </CardContent>
+        <p className="py-6 text-center text-sm text-muted-foreground">
+          Reading the suppliers and proposing a category for each…
+        </p>
       )}
 
       {!data && !loading && !error && (
-        <CardContent className="pt-4">
-          <p className="text-sm text-muted-foreground">
-            Received documents arrive under the inlet they came through, which says nothing about
-            what the money bought. This proposes a category per supplier and shows you each one
-            with its reason before anything is written.
-          </p>
-        </CardContent>
+        <p className="max-w-[80ch] text-sm text-muted-foreground">
+          Received documents arrive under the inlet they came through, which says nothing about
+          what the money bought. This proposes a category per supplier and shows you each one
+          with its reason before anything is written.
+        </p>
       )}
 
       {data && (
-        <CardContent className="space-y-4 pt-4">
-          <div className="flex flex-wrap items-end gap-x-8 gap-y-3 border-b border-hairline pb-3">
-            <div>
-              <p className="text-xs text-muted-foreground">Waiting on a category</p>
-              <p className="text-sm font-semibold tabular-nums">
-                {data.pending_issuers.toLocaleString()} suppliers ·{' '}
-                {data.pending_docs.toLocaleString()} documents
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Value in the inlet</p>
-              <p className="text-sm font-semibold tabular-nums">{formatMoney(data.pending_net, 'EUR')}</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">With a registered ΚΑΔ</p>
-              <p className="text-sm font-semibold tabular-nums">
-                {data.pending_with_kad.toLocaleString()} of {data.pending_issuers.toLocaleString()}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Already decided</p>
-              <p className="text-sm font-semibold tabular-nums">
-                {data.decided_issuers.toLocaleString()} suppliers
-              </p>
-            </div>
-            {selected.length > 0 && (
-              <div className="border-l border-hairline pl-8">
-                <p className="text-xs text-muted-foreground">Selected</p>
-                <p className="text-sm font-semibold tabular-nums">
-                  {selectedDocs.toLocaleString()} documents · {formatMoney(selectedNet, 'EUR')}
-                </p>
-              </div>
-            )}
-          </div>
-
+        <div className="space-y-4">
           {rows.length > 8 && (
             <HubToolbar
               className="rounded-md border border-hairline"
@@ -430,8 +405,9 @@ export const CategoriseExpensesPanel: React.FC<{
               Nothing is waiting on a category.
             </p>
           )}
-        </CardContent>
+        </div>
       )}
-    </Card>
+      </FinanceSheet>
+    </div>
   );
 };

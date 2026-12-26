@@ -1,7 +1,7 @@
 // Create a business from anywhere OUTSIDE the CRM pages — an expense payee, a bill issuer, a
 // counterparty on a form — with the same identity lookup the CRM "Add company" flow uses.
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Loader2, Building2 } from 'lucide-react';
+import { Loader2, Building2, X } from 'lucide-react';
 
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
@@ -248,7 +248,7 @@ export const QuickAddCompanyDialog: React.FC<Props> = ({
         </div>
 
         <DialogFooter>
-          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={saving}>Cancel</Button>
+          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={saving}><X />Cancel</Button>
           {/* `probing` latches Create shut while the dedupe probe is in flight. Without it Create
               could win the debounce race and file the duplicate the probe was about to find. */}
           <Button type="button" onClick={() => void handleCreate()} disabled={saving || lookupBusy || probing || !draft.name.trim()}>

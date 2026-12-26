@@ -160,7 +160,7 @@ const Card: React.FC<{
             <span className="tabular-nums">{task.subtask_done_count}/{task.subtask_total_count}</span>
           </div>
           <div className="h-1 overflow-hidden rounded-sm bg-surface-sunken">
-            <div className="h-full bg-primary" style={{ width: `${subPct}%` }} />
+            <div className="h-full bg-[hsl(var(--accent-text))]" style={{ width: `${subPct}%` }} />
           </div>
         </div>
       )}

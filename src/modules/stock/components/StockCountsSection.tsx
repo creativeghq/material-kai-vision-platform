@@ -1,25 +1,28 @@
-import React, { useId, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Loader2, Plus, ClipboardList, CheckCircle2, XCircle, ClipboardCheck, Snowflake, RotateCw, X } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import {
+  ArrowLeft, Boxes, CheckCircle2, ClipboardCheck, ClipboardList, Eye, EyeOff, Loader2, PackagePlus, Plus, Snowflake, X, XCircle,
+} from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
-import { Label } from '@/components/core/ui/label';
+import { FormField } from '@/components/core/ui/form-layout';
 import { Badge } from '@/components/core/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { parseDecimal } from '@/utils/decimal';
-import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { warehouseService, type Warehouse } from '@/services/warehouseService';
-import { stockService, type StockCount, type StockCountLine } from '../services/stockService';
+import { stockService, type CountableItem, type StockCount, type StockCountLine } from '../services/stockService';
 import {
   locationService, countNeedsFreezing, countHasDrifted, type CountDrift,
 } from '@/modules/stock/services/locationService';
 import { FilterBar, scopedFilterValue, useFilters } from '@/components/core/filters';
 import { buildStockCountFilters } from './stockCountFilters';
 import { formatDate } from '@/utils/datetime';
-import { HubEmptyState } from '@/components/core/hub';
+import { HubCellEmpty, HubLead, type HubColumn, type HubTableField } from '@/components/core/hub';
+import { StockList } from './StockList';
+import { FoundItemDialog } from './FoundItemDialog';
+import { figure } from '../figure';
 
 const STATUS_META: Record<string, { tone: 'warning' | 'success' | 'neutral'; label: string }> = {
   draft: { tone: 'warning', label: 'Draft' },
@@ -27,32 +30,23 @@ const STATUS_META: Record<string, { tone: 'warning' | 'success' | 'neutral'; lab
   cancelled: { tone: 'neutral', label: 'Cancelled' },
 };
 
-/** Count-sheet header strip: progress, and the switch that unblinds the sheet. */
-const CountProgress: React.FC<{ counted: number; total: number; reveal: boolean; onToggle: () => void }> = ({ counted, total, reveal, onToggle }) => (
-  <div className="flex items-center justify-between gap-2 border-b border-hairline px-3 py-1.5 text-xs text-muted-foreground">
-    <span className="tabular-nums">{counted} of {total} counted</span>
-    <button type="button" className="text-primary hover:underline" onClick={onToggle}>
-      {reveal ? 'Hide system quantities' : 'Show system quantities'}
-    </button>
-  </div>
-);
-
-const VarianceCell: React.FC<{ v: number | null }> = ({ v }) => (
-  <td className={`px-3 py-2 text-right tabular-nums ${v == null || v === 0 ? 'text-muted-foreground' : v > 0 ? 'text-foreground' : 'text-destructive'}`}>
-    {v == null ? '—' : v > 0 ? `+${v}` : v}
-  </td>
-);
+const COUNT_FIELDS: HubTableField<StockCount>[] = [
+  { id: 'created', sortValue: (c) => c.created_at },
+  { id: 'warehouse', sortValue: (c) => c.warehouse?.name ?? null, searchText: (c) => `${c.warehouse?.name ?? ''} ${c.note ?? ''}` },
+  { id: 'status', sortValue: (c) => c.status },
+  { id: 'adjusted', sortValue: (c) => c.adjusted_lines },
+];
 
 export const StockCountsSection: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { toast } = useToast();
   const [counts, setCounts] = useState<StockCount[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState<string | null>(null);
   const [newOpen, setNewOpen] = useState(false);
   const [openCountId, setOpenCountId] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // App Launcher deep-link: /warehouse?tab=counts&new=count opens the New stocktake dialog.
+  // App Launcher deep-link: /warehouse?tab=counts&new=count opens the New Stock Count dialog.
   useEffect(() => {
     if (searchParams.get('new') === 'count') {
       setNewOpen(true);
@@ -64,110 +58,94 @@ export const StockCountsSection: React.FC<{ workspaceId: string }> = ({ workspac
 
   const load = async () => {
     setLoading(true);
-    // Cancelling a count drops it from the list, so re-clamp after every reload.
-    try { const next = await stockService.listCounts(workspaceId); setCounts(next); setPage((p) => clampPage(p, next.length)); }
-    catch (err: any) { toast({ title: 'Failed to load counts', description: err?.message, variant: 'destructive' }); }
-    finally { setLoading(false); }
+    try { setCounts(await stockService.listCounts(workspaceId)); setFailed(null); }
+    catch (err: any) {
+      setFailed(err?.message ?? 'The read failed');
+      toast({ title: 'Failed to load counts', description: err?.message, variant: 'destructive' });
+    } finally { setLoading(false); }
   };
   useEffect(() => { void load(); /* eslint-disable-next-line */ }, [workspaceId]);
 
   const filterGroups = useMemo(() => buildStockCountFilters(counts), [counts]);
   const { values: filterValues, setValues: setFilterValues, reset: resetFilters, filtered, previewCount, activeCount } =
     useFilters<StockCount>(counts, filterGroups);
-  // A narrowed list is a different list — restart at the first page.
-  useEffect(() => { setPage(1); }, [filterValues]);
+
+  if (openCountId) {
+    return (
+      <CountSheet
+        countId={openCountId} workspaceId={workspaceId}
+        warehouseName={counts.find((c) => c.id === openCountId)?.warehouse?.name ?? null}
+        onClose={() => setOpenCountId(null)} onChanged={load}
+      />
+    );
+  }
+
+  const known = !loading && !failed;
+  const drafts = counts.filter((c) => c.status === 'draft').length;
+  const lastPosted = counts.map((c) => c.posted_at).filter(Boolean).sort().at(-1);
+
+  const columns: HubColumn<StockCount>[] = [
+    { id: 'created', header: 'Created', cell: (c) => formatDate(c.created_at) },
+    { id: 'warehouse', header: 'Warehouse', cell: (c) => c.warehouse?.name ?? <HubCellEmpty /> },
+    { id: 'status', header: 'Status', cell: (c) => {
+      const meta = STATUS_META[c.status] ?? STATUS_META.draft;
+      return <Badge variant={meta.tone}>{meta.label}</Badge>;
+    } },
+    { id: 'note', header: 'Note', cell: (c) => <span className="block max-w-[20rem] truncate" title={c.note ?? undefined}>{c.note ?? <HubCellEmpty />}</span> },
+    { id: 'adjusted', header: 'Adjusted', align: 'right', cell: (c) => c.adjusted_lines ?? <HubCellEmpty /> },
+    { id: 'actions', header: <span className="sr-only">Actions</span>, align: 'right', cell: (c) => (
+      <Button size="sm" variant="outline" onClick={() => setOpenCountId(c.id)}>
+        <ClipboardList className="h-4 w-4" />{c.status === 'draft' ? 'Open' : 'View'}
+      </Button>
+    ) },
+  ];
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-        <CardTitle className="flex items-center gap-2"><ClipboardList className="h-5 w-5 text-primary" /> Stock Counts (Stocktake)</CardTitle>
-        <div className="flex flex-wrap items-center gap-2">
-          {counts.length > 0 && (
-            <FilterBar
-              groups={filterGroups}
-              values={filterValues}
-              onChange={setFilterValues}
-              previewCount={previewCount}
-              title="Filter stock counts"
-              searchPlaceholder="Search counts…"
-            />
-          )}
-          <Button size="sm" onClick={() => setNewOpen(true)}><Plus /> New count</Button>
-        </div>
-      </CardHeader>
-      <CardContent className="p-0">
-        {loading ? (
-          <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
-        ) : filtered.length === 0 ? (
-          activeCount > 0 ? (
-            <HubEmptyState
-              variant="filtered"
-              icon={ClipboardList}
-              title="No stock counts match your filters"
-              description="Widen the filter to see the counts you have already run."
-              action={<Button size="sm" variant="outline" onClick={resetFilters}><RotateCw className="h-4 w-4" />Clear filters</Button>}
-            />
-          ) : (
-            <HubEmptyState
-              icon={ClipboardList}
-              title="No stock counts yet"
-              description="A stock count reconciles what is physically on the shelf against what the system thinks is there, and posts the difference as an adjustment."
-              action={<Button size="sm" onClick={() => setNewOpen(true)}><Plus /> Start a count</Button>}
-            />
-          )
-        ) : (
-          <div className="table-scroll relative">
-          <table className="w-full text-sm">
-            <thead className="text-sm font-semibold text-muted-foreground">
-              <tr className="border-b border-hairline">
-                <th className="px-4 py-[0.8125rem] text-left">Created</th>
-                <th className="px-4 py-[0.8125rem] text-left">Warehouse</th>
-                <th className="px-4 py-[0.8125rem] text-left">Status</th>
-                <th className="px-4 py-[0.8125rem] text-left">Note</th>
-                <th className="px-4 py-[0.8125rem] text-right">Adjusted</th>
-                <th className="px-4 py-[0.8125rem]"><span className="sr-only">Actions</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {paginate(filtered, page).map((c) => {
-                const meta = STATUS_META[c.status] ?? STATUS_META.draft;
-                return (
-                  <tr key={c.id} className="border-b border-hairline">
-                    <td className="px-4 py-[0.8125rem] whitespace-nowrap text-xs text-muted-foreground">{formatDate(c.created_at)}</td>
-                    <td className="px-4 py-[0.8125rem]">{c.warehouse?.name ?? '—'}</td>
-                    <td className="px-4 py-[0.8125rem]"><Badge variant={meta.tone}>{meta.label}</Badge></td>
-                    <td className="px-4 py-[0.8125rem] text-muted-foreground truncate max-w-[16rem]">{c.note ?? '—'}</td>
-                    <td className="px-4 py-[0.8125rem] text-right text-muted-foreground">{c.adjusted_lines ?? '—'}</td>
-                    <td className="px-4 py-[0.8125rem] text-right">
-                      <Button size="sm" variant="ghost" onClick={() => setOpenCountId(c.id)}>
-                        <ClipboardList className="h-4 w-4" />
-                        {c.status === 'draft' ? 'Open' : 'View'}
-                      </Button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          </div>
+    <div className="space-y-6">
+      <HubLead
+        lead={{
+          label: 'Counts in Progress', icon: ClipboardList, value: figure(drafts, known),
+          note: 'A new count opens filled with what the platform has in stock. You only write what you find.',
+        }}
+        figures={[
+          { label: 'Posted', value: figure(counts.filter((c) => c.status === 'posted').length, known) },
+          { label: 'Last Posted', value: known && lastPosted ? formatDate(lastPosted) : '—' },
+        ]}
+      />
+      <StockList
+        rows={filtered} rowId={(c) => c.id} columns={columns} fields={COUNT_FIELDS} noun="counts" loading={loading}
+        failed={failed ? `${failed}. This is not a statement that nothing was counted.` : null}
+        onRetry={() => void load()}
+        outerFilter={activeCount > 0 ? { total: counts.length, onReset: resetFilters } : undefined}
+        searchPlaceholder="Warehouse or note"
+        leading={counts.length > 0 && (
+          <FilterBar groups={filterGroups} values={filterValues} onChange={setFilterValues} previewCount={previewCount} title="Filter stock counts" />
         )}
-        {!loading && <TablePagination page={page} total={filtered.length} onPageChange={setPage} label="counts" />}
-      </CardContent>
-
+        actions={<Button size="sm" onClick={() => setNewOpen(true)}><Plus /> New count</Button>}
+        empty={{
+          icon: ClipboardList, title: 'No stock counts yet',
+          description: 'A count lists everything the platform has in a warehouse. You write what is really on the shelf and post the difference.',
+          action: <Button size="sm" onClick={() => setNewOpen(true)}><Plus /> Start a count</Button>,
+        }}
+      />
       <NewCountDialog open={newOpen} onOpenChange={setNewOpen} workspaceId={workspaceId}
         initialWarehouseName={scopedFilterValue(filterValues, 'warehouse')}
         onCreated={async (id) => { setNewOpen(false); await load(); setOpenCountId(id); }} />
-      <CountSheetDialog countId={openCountId} workspaceId={workspaceId}
-        onOpenChange={(v) => { if (!v) setOpenCountId(null); }} onChanged={load} />
-    </Card>
+    </div>
   );
 };
+
+const ALL_LOCATIONS = '__all__';
+const NO_LOCATION = '__none__';
 
 const NewCountDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) => void; workspaceId: string; initialWarehouseName?: string; onCreated: (id: string) => void }> = ({ open, onOpenChange, workspaceId, initialWarehouseName, onCreated }) => {
   const uid = useId();
   const { toast } = useToast();
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [whId, setWhId] = useState('');
+  const [items, setItems] = useState<CountableItem[] | null>(null);
+  const [itemsFailed, setItemsFailed] = useState(false);
+  const [location, setLocation] = useState(ALL_LOCATIONS);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -183,12 +161,31 @@ const NewCountDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) => vo
     })();
   }, [open, workspaceId, initialWarehouseName, toast]);
 
+  useEffect(() => {
+    if (!open || !whId) return;
+    let live = true;
+    setItems(null); setItemsFailed(false); setLocation(ALL_LOCATIONS);
+    stockService.countableItems(workspaceId, whId)
+      .then((r) => { if (live) setItems(r); }, () => { if (live) setItemsFailed(true); });
+    return () => { live = false; };
+  }, [open, whId, workspaceId]);
+
+  const locations = useMemo(() => [...new Set((items ?? []).map((i) => i.location?.trim()).filter((l): l is string => !!l))].sort(), [items]);
+  const inScope = (i: CountableItem) => location === ALL_LOCATIONS
+    || (location === NO_LOCATION ? !i.location?.trim() : i.location?.trim() === location);
+  const chosen = (items ?? []).filter(inScope);
+  const scopeNote = location === ALL_LOCATIONS ? '' : location === NO_LOCATION ? 'No Location Set' : location;
+
   const submit = async () => {
     if (!whId) { toast({ title: 'Pick a warehouse', variant: 'destructive' }); return; }
     try {
       setBusy(true);
-      const id = await stockService.createCount(workspaceId, whId, note.trim() || undefined);
-      toast({ title: 'Count started — enter physical quantities' });
+      const id = await stockService.openCount(workspaceId, {
+        warehouseId: whId,
+        note: [scopeNote, note.trim()].filter(Boolean).join(' — ') || undefined,
+        outOfScope: (items ?? []).filter((i) => !inScope(i)).map((i) => i.id),
+      });
+      toast({ title: 'Count opened', description: 'Every item is on the sheet. Write what you find.' });
       onCreated(id);
     } catch (err: any) { toast({ title: 'Failed to start count', description: err?.message, variant: 'destructive' }); }
     finally { setBusy(false); }
@@ -196,51 +193,82 @@ const NewCountDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) => vo
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm">
+      <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>New Stock Count</DialogTitle>
-          <DialogDescription>Start a physical stocktake for a warehouse and reconcile counted quantities.</DialogDescription>
+          <DialogDescription>The sheet opens with everything the platform has here and the quantity it expects. Nothing in stock changes until you post it.</DialogDescription>
         </DialogHeader>
-        <div className="space-y-3">
-          <div className="space-y-1">
-            <Label htmlFor={`${uid}-wh-id`}>Warehouse</Label>
+        <div className="space-y-4">
+          <FormField label="Warehouse" htmlFor={`${uid}-wh`}>
             <Select value={whId} onValueChange={setWhId}>
-              <SelectTrigger id={`${uid}-wh-id`}><SelectValue placeholder="Choose a warehouse" /></SelectTrigger>
+              <SelectTrigger id={`${uid}-wh`}><SelectValue placeholder="Choose a warehouse" /></SelectTrigger>
               <SelectContent>{warehouses.map((w) => <SelectItem key={w.id} value={w.id}>{w.name}{w.is_default ? ' (default)' : ''}</SelectItem>)}</SelectContent>
             </Select>
-          </div>
-          <div className="space-y-1"><Label htmlFor={`${uid}-note`}>Note</Label><Input id={`${uid}-note`} value={note} onChange={(e) => setNote(e.target.value)} placeholder="optional — e.g. Q3 physical count" /></div>
-          <p className="text-xs text-muted-foreground">Every item in the warehouse is snapshotted into a blind count sheet. Enter the physical quantities, then post to reconcile.</p>
+          </FormField>
+          {locations.length > 0 && (
+            <FormField label="Location" htmlFor={`${uid}-loc`}>
+              <Select value={location} onValueChange={setLocation}>
+                <SelectTrigger id={`${uid}-loc`}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL_LOCATIONS}>All Locations</SelectItem>
+                  {locations.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}
+                  {(items ?? []).some((i) => !i.location?.trim()) && <SelectItem value={NO_LOCATION}>No Location Set</SelectItem>}
+                </SelectContent>
+              </Select>
+            </FormField>
+          )}
+          <FormField label="Note (optional)" htmlFor={`${uid}-note`}>
+            <Input id={`${uid}-note`} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Q3 physical count" />
+          </FormField>
+          <p className="text-sm">
+            {itemsFailed ? 'How many items are here could not be read. The sheet will still open with all of them.'
+              : !items ? 'Reading the stock…'
+                : items.length === 0 ? 'The platform has no stock in this warehouse, so the sheet opens empty. Approve supplier lines or import opening stock first, or add what you find.'
+                  : `${chosen.length.toLocaleString('en-US')} item${chosen.length === 1 ? '' : 's'} will be on the sheet.`}
+          </p>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
-          <Button onClick={submit} disabled={busy || !whId}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Start count'}</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}><X className="h-4 w-4" />Cancel</Button>
+          <Button onClick={submit} disabled={busy || !whId || (!items && !itemsFailed)}>
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ClipboardCheck className="h-4 w-4" />} Start count
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 };
 
-const CountSheetDialog: React.FC<{ countId: string | null; workspaceId: string; onOpenChange: (v: boolean) => void; onChanged: () => void }> = ({ countId, workspaceId, onOpenChange, onChanged }) => {
+const CountSheet: React.FC<{ countId: string; workspaceId: string; warehouseName: string | null; onClose: () => void; onChanged: () => void }> = ({ countId, workspaceId, warehouseName, onClose, onChanged }) => {
   const { toast } = useToast();
-  const open = !!countId;
   const [count, setCount] = useState<StockCount | null>(null);
   const [lines, setLines] = useState<StockCountLine[]>([]);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  /** A draft sheet is BLIND: the counter does not see the system figure unless they ask to. */
-  const [reveal, setReveal] = useState(false);
-  const [loading, setLoading] = useState(false);
+  /** Expected quantities show by default; hiding them gives a blind count. */
+  const [reveal, setReveal] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [foundOpen, setFoundOpen] = useState(false);
+  /** Where each item sits. Empty when it could not be read; the sheet works without it. */
+  const [places, setPlaces] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
-  // #428 -- what moved since the freeze. Without it a sale made while somebody was counting
-  // reads as a miscount, and the counter gets the blame for it.
+  // What moved since the freeze: without it a sale made during the count reads as a miscount.
   const [drift, setDrift] = useState<CountDrift | null>(null);
 
-  const refreshDrift = React.useCallback(async (id: string) => {
+  const refreshDrift = useCallback(async (id: string) => {
     try { setDrift(await locationService.countDrift(id)); } catch { setDrift(null); }
   }, []);
 
+  const warehouseId = count?.warehouse_id;
+  useEffect(() => {
+    if (!warehouseId) return;
+    let live = true;
+    stockService.countableItems(workspaceId, warehouseId)
+      .then((r) => { if (live) setPlaces(Object.fromEntries(r.filter((i) => i.location).map((i) => [i.id, i.location as string]))); }, () => undefined);
+    return () => { live = false; };
+  }, [workspaceId, warehouseId]);
+
   const freeze = async () => {
-    if (!countId) return;
     setBusy(true);
     try {
       const res = await locationService.freezeCount(countId);
@@ -252,26 +280,27 @@ const CountSheetDialog: React.FC<{ countId: string | null; workspaceId: string; 
   };
 
   useEffect(() => {
-    if (!countId) { setCount(null); setLines([]); setDrafts({}); setDrift(null); return; }
     void refreshDrift(countId);
     (async () => {
       setLoading(true);
       try {
         const res = await stockService.getCount(workspaceId, countId);
+        const all = res.lines.length < 1000 ? res.lines : await stockService.countLines(countId);
         setCount(res.count);
-        setLines(res.lines);
-        setDrafts(Object.fromEntries(res.lines.map((l) => [l.id, l.counted_qty == null ? '' : String(l.counted_qty)])));
-      } catch (err: any) { toast({ title: 'Failed to load count', description: err?.message, variant: 'destructive' }); }
+        setFailed(null);
+        setLines(all);
+        setDrafts(Object.fromEntries(all.map((l) => [l.id, l.counted_qty == null ? '' : String(l.counted_qty)])));
+      } catch (err: any) { setFailed(err?.message ?? 'The read failed'); }
       finally { setLoading(false); }
     })();
-  }, [countId, workspaceId, toast]);
+  }, [countId, workspaceId, refreshDrift, attempt]);
 
   const readOnly = count?.status !== 'draft';
   const blind = !readOnly && !reveal;
   const uncounted = lines.filter((l) => (drafts[l.id] ?? '').trim() === '').length;
 
   /**
-   * The latest persisted lines, readable after an `await` (#355 WH-1).
+   * The latest persisted lines, readable after an `await`.
    *
    * `flushPendingEdits` waits on in-flight blur saves and must then compare drafts against what
    * those saves stored. A closure over `lines` captures the value from the render that created
@@ -348,7 +377,7 @@ const CountSheetDialog: React.FC<{ countId: string | null; workspaceId: string; 
       const res = await stockService.postCount(workspaceId, count.id);
       toast({ title: `Count posted — ${res.adjusted_lines} item(s) adjusted` });
       onChanged();
-      onOpenChange(false);
+      onClose();
     } catch (err: any) { toast({ title: 'Post failed', description: err?.message, variant: 'destructive' }); }
     finally { setBusy(false); }
   };
@@ -361,7 +390,7 @@ const CountSheetDialog: React.FC<{ countId: string | null; workspaceId: string; 
       await stockService.cancelCount(workspaceId, count.id);
       toast({ title: 'Count cancelled' });
       onChanged();
-      onOpenChange(false);
+      onClose();
     } catch (err: any) { toast({ title: 'Cancel failed', description: err?.message, variant: 'destructive' }); }
     finally { setBusy(false); }
   };
@@ -375,88 +404,91 @@ const CountSheetDialog: React.FC<{ countId: string | null; workspaceId: string; 
     return Math.round((parsed - Number(line.system_qty)) * 1000) / 1000;
   };
 
+  const fields = useMemo<HubTableField<StockCountLine>[]>(() => [
+    { id: 'name', sortValue: (l) => l.name, searchText: (l) => `${l.name} ${l.sku ?? ''}` },
+    { id: 'sku', sortValue: (l) => l.sku },
+    { id: 'location', sortValue: (l) => places[l.warehouse_item_id] ?? null, filterValue: (l) => places[l.warehouse_item_id] ?? null, filterLabel: 'Location' },
+    { id: 'counted', filterValue: (l) => (l.counted_qty == null ? 'Not Counted' : 'Counted'), filterLabel: 'Progress' },
+    { id: 'expected', sortValue: (l) => Number(l.system_qty) },
+  ], [places]);
+
+  const columns: HubColumn<StockCountLine>[] = [
+    { id: 'name', header: 'Item', cell: (l) => <>{l.name} <span className="text-xs text-muted-foreground">/ {l.unit}</span></> },
+    { id: 'sku', header: 'SKU', cell: (l) => (l.sku ? <span className="font-mono text-xs">{l.sku}</span> : <HubCellEmpty />) },
+    { id: 'location', header: 'Location', cell: (l) => places[l.warehouse_item_id] ?? <HubCellEmpty /> },
+    ...(blind ? [] : [{ id: 'expected', header: 'Expected', align: 'right' as const, cell: (l: StockCountLine) => <span className="tabular-nums">{l.system_qty}</span> }]),
+    { id: 'counted', header: 'Counted', align: 'right', cell: (l) => (readOnly ? (l.counted_qty ?? <HubCellEmpty />) : (
+      <Input
+        type="text" inputMode="decimal" value={drafts[l.id] ?? ''} aria-label={`Counted quantity of ${l.name}`}
+        onChange={(e) => setDrafts((d) => ({ ...d, [l.id]: e.target.value }))}
+        onBlur={() => saveLine(l)}
+        className="ml-auto h-9 w-24 text-right"
+      />
+    )) },
+    ...(blind ? [] : [{ id: 'difference', header: 'Difference', align: 'right' as const, cell: (l: StockCountLine) => {
+      const v = variance(l);
+      return v == null ? <HubCellEmpty /> : (
+        <span className={`tabular-nums ${v === 0 ? 'text-muted-foreground' : v < 0 ? 'text-destructive' : ''}`}>{v > 0 ? `+${v}` : v}</span>
+      );
+    } }]),
+  ];
+
+  const known = !loading && !failed;
+  const different = lines.filter((l) => { const v = variance(l); return v != null && v !== 0; }).length;
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ClipboardCheck className="h-4 w-4" /> Count sheet
-            {count && <Badge variant={STATUS_META[count.status]?.tone}>{STATUS_META[count.status]?.label}</Badge>}
-          </DialogTitle>
-        </DialogHeader>
-        {loading ? (
-          <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
-        ) : (
-          <div className="rounded-md border border-hairline">
-            {!readOnly && lines.length > 0 && (
-              <CountProgress counted={lines.length - uncounted} total={lines.length} reveal={reveal} onToggle={() => setReveal((r) => !r)} />
-            )}
-            <div className="table-scroll max-h-[60vh] overflow-y-auto">
-            <table className="w-full text-sm">
-              <thead className="text-sm font-semibold text-muted-foreground sticky top-0 bg-background">
-                <tr className="border-b border-hairline">
-                  <th className="px-4 py-[0.8125rem] text-left">Item</th>
-                  {!blind && <th className="px-4 py-[0.8125rem] text-right">System</th>}
-                  <th className="px-4 py-[0.8125rem] text-right">Counted</th>
-                  {!blind && <th className="px-4 py-[0.8125rem] text-right">Variance</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {lines.length === 0 && <tr><td colSpan={blind ? 2 : 4} className="px-3 py-8 text-center text-muted-foreground">No items in this warehouse.</td></tr>}
-                {lines.map((l) => {
-                  const v = variance(l);
-                  return (
-                    <tr key={l.id} className="border-b border-hairline">
-                      <td className="px-4 py-[0.8125rem]">
-                        {l.name} <span className="text-xs text-muted-foreground">/ {l.unit}</span>
-                        {l.sku && <div className="font-mono text-xs text-muted-foreground">{l.sku}</div>}
-                      </td>
-                      {!blind && <td className="px-4 py-[0.8125rem] text-right tabular-nums text-muted-foreground">{l.system_qty}</td>}
-                      <td className="px-4 py-[0.8125rem] text-right">
-                        {readOnly ? (l.counted_qty ?? '—') : (
-                          <Input
-                            type="text" inputMode="decimal" value={drafts[l.id] ?? ''}
-                            onChange={(e) => setDrafts((d) => ({ ...d, [l.id]: e.target.value }))}
-                            onBlur={() => saveLine(l)}
-                            className="h-8 w-24 text-right text-xs ml-auto" placeholder="—"
-                          />
-                        )}
-                      </td>
-                      {!blind && <VarianceCell v={v} />}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            </div>
-          </div>
-        )}
-        {drift && (
-          <p
-            className={`rounded-md border p-2 text-xs ${
-              countNeedsFreezing(drift) || countHasDrifted(drift)
-                ? 'border-hairline bg-surface-sunken text-primary'
-                : 'border-hairline bg-surface-sunken text-muted-foreground'
-            }`}
-          >
-            {drift.reason}
-          </p>
-        )}
-        <DialogFooter className="gap-2">
-          {!readOnly && count && (
-            <>
-              {countNeedsFreezing(drift) && (
-                <Button variant="outline" onClick={freeze} disabled={busy}>
-                  <Snowflake className="h-4 w-4" /> Freeze before counting
-                </Button>
-              )}
-              <Button variant="ghost" className="text-destructive" onClick={cancel} disabled={busy}><XCircle className="h-4 w-4" /> Cancel count</Button>
-              <Button onClick={post} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><CheckCircle2 className="h-4 w-4" /> Post count</>}</Button>
-            </>
+    <div className="space-y-6">
+      <Button size="sm" variant="ghost" onClick={onClose}><ArrowLeft className="h-4 w-4" />All counts</Button>
+      <HubLead
+        lead={{
+          label: `Count Sheet${warehouseName ? `: ${warehouseName}` : ''}`, icon: ClipboardCheck,
+          value: known ? `${lines.length - uncounted}/${lines.length}` : '—',
+          note: count?.note ?? 'Items counted, out of all on the sheet.',
+        }}
+        figures={[
+          { label: 'Status', value: count ? (STATUS_META[count.status]?.label ?? count.status) : '—' },
+          { label: 'Still to Count', value: figure(uncounted, known) },
+          { label: 'Different', value: blind ? '—' : figure(different, known), note: blind ? 'Hidden with the expected quantities' : undefined, tone: known && !blind && different > 0 ? 'attention' : 'default' },
+        ]}
+      />
+      {drift && !readOnly && (
+        <p className={`text-sm ${countNeedsFreezing(drift) || countHasDrifted(drift) ? 'text-primary' : 'text-muted-foreground'}`}>{drift.reason}</p>
+      )}
+      <StockList
+        rows={lines} rowId={(l) => l.id} columns={columns} fields={fields} noun="lines" loading={loading}
+        failed={failed} onRetry={() => setAttempt((n) => n + 1)}
+        searchPlaceholder="Item or SKU"
+        actions={!readOnly && count ? <>
+          {countNeedsFreezing(drift) && (
+            <Button size="sm" variant="outline" onClick={freeze} disabled={busy}><Snowflake className="h-4 w-4" /> Freeze before counting</Button>
           )}
-          {readOnly && <Button variant="outline" onClick={() => onOpenChange(false)}><X className="h-4 w-4" />Close</Button>}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          <Button size="sm" variant="outline" onClick={() => setReveal((r) => !r)}>
+            {reveal ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}{reveal ? 'Hide expected' : 'Show expected'}
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setFoundOpen(true)}><PackagePlus className="h-4 w-4" /> Add a found item</Button>
+          <Button size="sm" variant="outline" onClick={cancel} disabled={busy}><XCircle className="h-4 w-4" /> Cancel count</Button>
+          <Button size="sm" onClick={post} disabled={busy || lines.length === 0}>
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />} Post count
+          </Button>
+        </> : undefined}
+        empty={{
+          icon: Boxes, title: 'The platform has no stock here',
+          description: 'Stock appears after supplier lines are approved or opening stock is imported in Inventory. Then a new count opens filled.',
+          action: <Button size="sm" variant="outline" asChild><Link to="/warehouse?tab=inventory"><Boxes className="h-4 w-4" />Open Inventory</Link></Button>,
+        }}
+        note={readOnly ? undefined : 'Lines you leave empty are posted as not counted, and their stock stays as it is.'}
+      />
+      {count && (
+        <FoundItemDialog
+          open={foundOpen} onOpenChange={setFoundOpen} workspaceId={workspaceId}
+          onPick={async (p) => {
+            const line = await stockService.addFoundLine(workspaceId, count, p);
+            setLines((prev) => (prev.some((l) => l.id === line.id) ? prev : [line, ...prev]));
+            setDrafts((d) => ({ ...d, [line.id]: d[line.id] ?? '' }));
+            toast({ title: `${line.name} is on the sheet`, description: 'Write the quantity you found.' });
+          }}
+        />
+      )}
+    </div>
   );
 };

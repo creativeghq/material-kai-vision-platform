@@ -1,7 +1,8 @@
 import React from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Warehouse as WarehouseIcon, ScanLine, LayoutDashboard, Boxes, ArrowLeftRight, ClipboardList, TrendingUp, Ship, Truck, Coins, MapPin, Layers, FolderOpen, BadgePercent, Hourglass, FileSignature, AlertTriangle, Route, PackageCheck, ScrollText } from 'lucide-react';
-import { HubEmptyState, HubSectionTabs, HubSubViews, type HubSectionGroup } from '@/components/core/hub';
+import { Warehouse as WarehouseIcon, ScanLine, LayoutDashboard, Boxes, ArrowLeftRight, ClipboardList, TrendingUp, Ship, Truck, Coins, MapPin, Layers, FolderOpen, BadgePercent, Hourglass, FileSignature, AlertTriangle, Route, PackageCheck, ScrollText, ListChecks } from 'lucide-react';
+import { HubEmptyState, HubSectionTabs, type HubSectionGroup } from '@/components/core/hub';
+import type { Capability } from '@/auth/capabilities';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -30,26 +31,60 @@ import { ApografiPanel } from '../components/ApografiPanel';
 import { LocationsPanel } from '../components/LocationsPanel';
 
 const STOCK_SECTIONS: HubSectionGroup[] = [
-  { items: [
-    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { items: [{ id: 'overview', label: 'Overview', icon: LayoutDashboard }] },
+  { label: 'Stock', icon: Boxes, items: [
     { id: 'inventory', label: 'Inventory', icon: Boxes },
     { id: 'locations', label: 'Locations', icon: MapPin },
-    { id: 'valuation', label: 'Valuation', icon: Coins },
-    { id: 'resupply', label: 'Resupply', icon: TrendingUp },
-    { id: 'inbound', label: 'Inbound', icon: Ship },
-    { id: 'dispatch', label: 'Dispatch', icon: Truck },
+    { id: 'lots', label: 'Lots & Tones', icon: Layers },
     { id: 'movements', label: 'Movements', icon: ArrowLeftRight },
-    { id: 'counts', label: 'Stock Counts', icon: ClipboardList },
+  ] },
+  { label: 'Inbound', icon: Ship, items: [
+    { id: 'inbound', label: 'Shipments', icon: Ship },
+    { id: 'supplier', label: 'Supplier Movements', icon: ArrowLeftRight },
+    { id: 'differences', label: 'Receiving Differences', icon: AlertTriangle },
+    { id: 'folders', label: 'Import Folders', icon: FolderOpen },
+  ] },
+  { label: 'Dispatch', icon: Truck, items: [
+    { id: 'dispatch', label: 'Board', icon: PackageCheck },
+    { id: 'vans', label: 'Van Runs', icon: Route },
+    { id: 'transit', label: 'In Transit', icon: Truck },
+  ] },
+  { label: 'Resupply', icon: TrendingUp, items: [
+    { id: 'resupply', label: 'Forecast', icon: TrendingUp },
+    { id: 'contracts', label: 'Contracts, Holds & Processing', icon: FileSignature },
+  ] },
+  { label: 'Stock Counts', icon: ClipboardList, items: [
+    { id: 'counts', label: 'Stocktakes', icon: ListChecks },
+    { id: 'apografi', label: 'Year-End Inventory (Απογραφή)', icon: ScrollText },
+  ] },
+  { label: 'Valuation', icon: Coins, items: [
+    { id: 'valuation', label: 'Value', icon: Coins },
+    { id: 'ageing', label: 'Ageing', icon: Hourglass },
+    { id: 'rebates', label: 'Rebates', icon: BadgePercent },
   ] },
 ];
-const TABS = STOCK_SECTIONS.flatMap((g) => g.items.map((i) => i.id));
+
+/** Who may open a section beyond `warehouse.manage`. A launcher chip carries the same gate. */
+const SECTION_NEEDS: Record<string, Capability[]> = {
+  supplier: ['movement.record'],
+  differences: ['movement.record', 'finance.operate'],
+  vans: ['movement.record'],
+  transit: ['movement.record'],
+};
+
+const SECTION_IDS = STOCK_SECTIONS.flatMap((g) => g.items.map((i) => i.id));
 
 export default function StockPage() {
   const { activeWorkspaceId, loading: wsLoading } = useWorkspace();
   const { can } = usePermissions();
   const [searchParams, setSearchParams] = useSearchParams();
-  const raw = searchParams.get('tab') || 'overview';
-  const tab = TABS.includes(raw) ? raw : 'overview';
+  const allowed = (id: string) => !SECTION_NEEDS[id] || SECTION_NEEDS[id].some((c) => can(c));
+  // A second level used to live in `?view=`; an old `?tab=valuation&view=lots` opens `lots`.
+  const wanted = [searchParams.get('view'), searchParams.get('tab')].find((id) => id && SECTION_IDS.includes(id)) ?? 'overview';
+  const tab = allowed(wanted)
+    ? wanted
+    : STOCK_SECTIONS.find((g) => g.items.some((i) => i.id === wanted))?.items.find((i) => allowed(i.id))?.id ?? 'overview';
+  const groups = STOCK_SECTIONS.map((g) => ({ ...g, items: g.items.filter((i) => allowed(i.id)) }));
 
   const setTab = (v: string) => {
     const p = new URLSearchParams(searchParams);
@@ -93,7 +128,7 @@ export default function StockPage() {
       <div className={onOverview ? 'page-gutter pt-3' : 'px-4 pt-3 sm:px-6'}>
         <HubSectionTabs
           aria-label="Warehouse sections"
-          groups={STOCK_SECTIONS}
+          groups={groups}
           activeId={tab}
           onSelect={setTab}
           trailing={<div className="hidden items-center gap-3 lg:flex">{extras}</div>}
@@ -104,66 +139,25 @@ export default function StockPage() {
       {onOverview ? <StockOverviewSection workspaceId={ws} onNavigate={setTab} /> : (<>
         <PageHeader icon={WarehouseIcon} title="Warehouse" subtitle="Inventory, movements, dispatch, resupply & stocktake" />
 
-          <div className="min-w-0 space-y-7 px-4 pb-8 sm:px-6">
-            <TabsContent value="inventory" className="mt-0 space-y-6">
-              <WarehousePanel workspaceId={ws} />
-            </TabsContent>
-            <TabsContent value="locations" className="mt-0 space-y-6">
-              <LocationsPanel workspaceId={ws} />
-            </TabsContent>
-            <TabsContent value="valuation" className="mt-0 space-y-6">
-              <HubSubViews
-                aria-label="Valuation views"
-                views={[
-                  { id: 'value', label: 'Value', icon: Coins, content: <StockValuationSection workspaceId={ws} /> },
-                  { id: 'lots', label: 'Lots & Tones', icon: Layers, content: <StockPoolsPanel workspaceId={ws} /> },
-                  { id: 'folders', label: 'Import Folders', icon: FolderOpen, content: <ImportFoldersPanel workspaceId={ws} /> },
-                  { id: 'rebates', label: 'Rebates', icon: BadgePercent, content: <RebatesPanel workspaceId={ws} /> },
-                  { id: 'ageing', label: 'Ageing', icon: Hourglass, content: <StockAgeingPanel workspaceId={ws} /> },
-                ]}
-              />
-            </TabsContent>
-            <TabsContent value="resupply" className="mt-0 space-y-6">
-              <HubSubViews
-                aria-label="Resupply views"
-                views={[
-                  { id: 'forecast', label: 'Forecast', icon: TrendingUp, content: <ResupplySection workspaceId={ws} /> },
-                  { id: 'contracts', label: 'Contracts, Holds & Processing', icon: FileSignature, content: <VerticalGapsPanel workspaceId={ws} /> },
-                ]}
-              />
-            </TabsContent>
-            <TabsContent value="inbound" className="mt-0 space-y-6">
-              <HubSubViews
-                aria-label="Inbound views"
-                views={[
-                  { id: 'shipments', label: 'Shipments', icon: Ship, content: <InboundSection workspaceId={ws} /> },
-                  { id: 'supplier', label: 'Supplier Movements', icon: ArrowLeftRight, hidden: !can('movement.record'), content: <InboundMovementsPanel workspaceId={ws} /> },
-                  { id: 'differences', label: 'Receiving Differences', icon: AlertTriangle, hidden: !(can('movement.record') || can('finance.operate')), content: <ReceivingDifferencesPanel workspaceId={ws} canFile={can('finance.operate')} /> },
-                ]}
-              />
-            </TabsContent>
-            <TabsContent value="dispatch" className="mt-0 space-y-6">
-              <HubSubViews
-                aria-label="Dispatch views"
-                views={[
-                  { id: 'board', label: 'Board', icon: PackageCheck, content: <DispatchBoard workspaceId={ws} readOnly={!can('finance.manage')} /> },
-                  { id: 'vans', label: 'Van Runs', icon: Route, hidden: !can('movement.record'), content: <VanRunsCard workspaceId={ws} /> },
-                  { id: 'transit', label: 'In Transit', icon: Truck, hidden: !can('movement.record'), content: <MovementsInTransitCard workspaceId={ws} /> },
-                ]}
-              />
-            </TabsContent>
-            <TabsContent value="movements" className="mt-0 space-y-6">
-              <MovementsSection workspaceId={ws} />
-            </TabsContent>
-            <TabsContent value="counts" className="mt-0 space-y-6">
-              <HubSubViews
-                aria-label="Stock count views"
-                views={[
-                  { id: 'stocktakes', label: 'Stocktakes', icon: ClipboardList, content: <StockCountsSection workspaceId={ws} /> },
-                  { id: 'apografi', label: 'Year-End Inventory (Απογραφή)', icon: ScrollText, content: <ApografiPanel workspaceId={ws} /> },
-                ]}
-              />
-            </TabsContent>
+          <div className="min-w-0 px-4 pb-8 pt-4 sm:px-6">
+            <TabsContent value="inventory" className="mt-0"><WarehousePanel workspaceId={ws} /></TabsContent>
+            <TabsContent value="locations" className="mt-0"><LocationsPanel workspaceId={ws} /></TabsContent>
+            <TabsContent value="lots" className="mt-0"><StockPoolsPanel workspaceId={ws} /></TabsContent>
+            <TabsContent value="movements" className="mt-0"><MovementsSection workspaceId={ws} /></TabsContent>
+            <TabsContent value="inbound" className="mt-0"><InboundSection workspaceId={ws} /></TabsContent>
+            <TabsContent value="supplier" className="mt-0"><InboundMovementsPanel workspaceId={ws} /></TabsContent>
+            <TabsContent value="differences" className="mt-0"><ReceivingDifferencesPanel workspaceId={ws} canFile={can('finance.operate')} /></TabsContent>
+            <TabsContent value="folders" className="mt-0"><ImportFoldersPanel workspaceId={ws} /></TabsContent>
+            <TabsContent value="dispatch" className="mt-0"><DispatchBoard workspaceId={ws} readOnly={!can('finance.manage')} /></TabsContent>
+            <TabsContent value="vans" className="mt-0"><VanRunsCard workspaceId={ws} /></TabsContent>
+            <TabsContent value="transit" className="mt-0"><MovementsInTransitCard workspaceId={ws} /></TabsContent>
+            <TabsContent value="resupply" className="mt-0"><ResupplySection workspaceId={ws} /></TabsContent>
+            <TabsContent value="contracts" className="mt-0"><VerticalGapsPanel workspaceId={ws} /></TabsContent>
+            <TabsContent value="counts" className="mt-0"><StockCountsSection workspaceId={ws} /></TabsContent>
+            <TabsContent value="apografi" className="mt-0"><ApografiPanel workspaceId={ws} /></TabsContent>
+            <TabsContent value="valuation" className="mt-0"><StockValuationSection workspaceId={ws} /></TabsContent>
+            <TabsContent value="ageing" className="mt-0"><StockAgeingPanel workspaceId={ws} /></TabsContent>
+            <TabsContent value="rebates" className="mt-0"><RebatesPanel workspaceId={ws} /></TabsContent>
           </div>
       </>)}
     </Tabs>

@@ -357,7 +357,7 @@ const NewVariationDialog: React.FC<{
             <CostCodePicker id={`${uid}-cost-code-id`} value={costCodeId} onChange={setCostCodeId} />
           </div>
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
+            <Button variant="ghost" size="sm" onClick={onClose}><X />Cancel</Button>
             <Button size="sm" onClick={() => void save()} disabled={saving}>
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Add'}
             </Button>

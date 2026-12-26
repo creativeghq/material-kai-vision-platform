@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Copy, FileSearch, Loader2, RefreshCw, Sparkles, X } from 'lucide-react';
+import { Copy, FileSearch, Loader2, RefreshCw, Sparkles, X, ArrowRight, FilterX } from 'lucide-react';
 
 import {
-  HubCellEmpty, HubDataTable, HubEmptyState, HubFilterSelect, HubStatGrid, HubToolbar, type HubColumn,
+  HubCellEmpty, HubDataTable, HubEmptyState, HubFilterSelect, HubToolbar, type HubColumn,
 } from '@/components/core/hub';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -21,7 +21,7 @@ import { formatNumber } from '@/utils/decimal';
 import { timeAgo } from '@/utils/datetime';
 import { humanEdgeRefusal } from '@/utils/edgeError';
 import { CheckInventoryList } from './CheckInventoryList';
-import { SeoMetricTile } from './SeoMetricTile';
+import { SeoMetricLead } from './SeoMetricLead';
 import type { SeoMetricDescriptor } from './seoMetrics';
 
 const PAGE_SIZE = 50;
@@ -131,11 +131,10 @@ export const WebsitePagesPanel: React.FC<{ website: UserWebsite }> = ({ website 
 
   return (
     <div className="space-y-4">
-      <HubStatGrid>
-        {SUMMARY_TILES.map((d) => (
-          <SeoMetricTile key={d.key} descriptor={d} metric={summary?.[d.key as keyof PageReviewSummary]} />
-        ))}
-      </HubStatGrid>
+      <SeoMetricLead
+        leadKey={SUMMARY_TILES[0].key}
+        metrics={SUMMARY_TILES.map((d) => ({ descriptor: d, metric: summary?.[d.key as keyof PageReviewSummary] }))}
+      />
 
       <Card className="dashboard-card overflow-hidden">
         <CardHeader>
@@ -180,7 +179,7 @@ export const WebsitePagesPanel: React.FC<{ website: UserWebsite }> = ({ website 
                 <HubEmptyState
                   variant="filtered" title="No page matches"
                   description="Nothing on this site matches the search or filter."
-                  action={<Button size="sm" variant="outline" onClick={() => { setFilter('all'); setSearch(''); }}>Clear filters</Button>}
+                  action={<Button size="sm" variant="outline" onClick={() => { setFilter('all'); setSearch(''); }}><FilterX />Clear filters</Button>}
                 />
               ) : (
                 <HubEmptyState
@@ -194,7 +193,7 @@ export const WebsitePagesPanel: React.FC<{ website: UserWebsite }> = ({ website 
                   <span className="tabular-nums">{offset + 1}–{Math.min(offset + PAGE_SIZE, total)} of {formatNumber(total)}</span>
                   <div className="flex gap-2">
                     <Button size="sm" variant="outline" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}>Previous</Button>
-                    <Button size="sm" variant="outline" disabled={offset + PAGE_SIZE >= total} onClick={() => setOffset(offset + PAGE_SIZE)}>Next</Button>
+                    <Button size="sm" variant="outline" disabled={offset + PAGE_SIZE >= total} onClick={() => setOffset(offset + PAGE_SIZE)}><ArrowRight />Next</Button>
                   </div>
                 </div>
               ) : undefined}

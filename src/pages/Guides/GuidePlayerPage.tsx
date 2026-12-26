@@ -508,7 +508,7 @@ export function GuidePlayerView({ row, guide, pageUrls, sourceUrl, photoUrl = nu
               </React.Fragment>
             ))}
             <div className="absolute left-0 right-0 top-[22px] h-1 rounded-full bg-muted" />
-            <div className="absolute left-0 top-[22px] h-1 rounded-full bg-primary" style={{ width: `${(x / K) * 100}%` }} />
+            <div className="absolute left-0 top-[22px] h-1 rounded-full bg-[hsl(var(--accent-text))]" style={{ width: `${(x / K) * 100}%` }} />
             <div className="absolute top-[17px] h-3.5 w-3.5 -translate-x-1/2 rounded-full border-2 border-primary bg-card shadow-overlay" style={{ left: `${(x / K) * 100}%` }} />
           </div>
         </div>

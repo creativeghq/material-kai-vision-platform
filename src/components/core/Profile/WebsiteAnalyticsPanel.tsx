@@ -6,7 +6,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/core/ui/select';
-import { HubStatGrid } from '@/components/core/hub/HubStatTile';
 import { useToast } from '@/hooks/use-toast';
 import { timeAgo } from '@/utils/datetime';
 import {
@@ -15,7 +14,7 @@ import {
   type GaSummary,
   type UserWebsite,
 } from '@/services/userWebsitesService';
-import { SeoMetricTile } from './seo/SeoMetricTile';
+import { SeoMetricLead } from './seo/SeoMetricLead';
 import { ANALYTICS_METRICS, compact, type SeoMetric } from './seo/seoMetrics';
 import { GaBreakdownTable, num, sessionsColumn, trendColumn } from './seo/GaBreakdownTable';
 import { GaRealtimeCard } from './seo/GaRealtimeCard';
@@ -193,17 +192,15 @@ export const WebsiteAnalyticsPanel: React.FC<{ website: UserWebsite }> = ({ webs
           </div>
         )}
 
-        <HubStatGrid>
-          {ANALYTICS_METRICS.map((d) => (
-            <SeoMetricTile
-              key={d.key}
-              descriptor={d}
-              metric={(summary?.metrics?.[d.key] as SeoMetric | undefined)
-                ?? (loadError ? { value: null, previous: null, delta: null, delta_pct: null, status: 'collector_failed', note: loadError, series: [] } : null)}
-              deltaCaption="vs previous period"
-            />
-          ))}
-        </HubStatGrid>
+        <SeoMetricLead
+          leadKey="sessions"
+          metrics={ANALYTICS_METRICS.map((d) => ({
+            descriptor: d,
+            metric: (summary?.metrics?.[d.key] as SeoMetric | undefined)
+              ?? (loadError ? { value: null, previous: null, delta: null, delta_pct: null, status: 'collector_failed', note: loadError, series: [] } : null),
+          }))}
+          deltaCaption="vs previous period"
+        />
 
         {topChannels.length > 0 && (
           <div className="border-t border-hairline pt-3">
@@ -213,7 +210,7 @@ export const WebsiteAnalyticsPanel: React.FC<{ website: UserWebsite }> = ({ webs
                 <div key={c.channel} className="flex items-center gap-3">
                   <span className="w-40 shrink-0 truncate text-xs text-foreground">{c.channel}</span>
                   <div className="h-2 flex-1 overflow-hidden rounded-sm bg-muted">
-                    <div className="h-full bg-primary/60" style={{ width: `${((c.sessions ?? 0) / channelTotal) * 100}%` }} />
+                    <div className="h-full bg-[hsl(var(--accent-text)/0.6)]" style={{ width: `${((c.sessions ?? 0) / channelTotal) * 100}%` }} />
                   </div>
                   <span className="w-16 text-right text-xs tabular-nums text-muted-foreground">
                     {c.sessions != null ? compact(c.sessions) : '—'}

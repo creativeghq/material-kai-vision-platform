@@ -143,18 +143,26 @@ export const LAUNCHER_SECTIONS: Record<string, LauncherSection[]> = {
     { label: 'Contacts', to: '/marketing/email?tab=contacts', icon: Users },
     { label: 'Setup', to: '/marketing/email?tab=setup', icon: Settings },
   ],
-  // Warehouse (nav id 'stock', route /warehouse) — src/modules/stock/pages/StockPage.tsx tabs:
-  // overview | inventory | locations | valuation | resupply | inbound | dispatch | movements |
-  // counts (URL-backed + validated).
+  // Warehouse (nav id 'stock', route /warehouse): one chip per STOCK_SECTIONS entry, same groups and gates.
   stock: [
-    { label: 'Inventory', to: '/warehouse?tab=inventory', icon: Boxes },
-    { label: 'Locations', to: '/warehouse?tab=locations', icon: MapPin },
-    { label: 'Valuation', to: '/warehouse?tab=valuation', icon: Scale },
-    { label: 'Resupply', to: '/warehouse?tab=resupply', icon: TrendingUp },
-    { label: 'Inbound', to: '/warehouse?tab=inbound', icon: Ship },
-    { label: 'Dispatch', to: '/warehouse?tab=dispatch', icon: Truck },
-    { label: 'Movements', to: '/warehouse?tab=movements', icon: ArrowLeftRight },
-    { label: 'Stock Counts', to: '/warehouse?tab=counts', icon: ClipboardList },
+    { label: 'Inventory', to: '/warehouse?tab=inventory', icon: Boxes, group: 'Stock' },
+    { label: 'Locations', to: '/warehouse?tab=locations', icon: MapPin, group: 'Stock' },
+    { label: 'Lots & Tones', to: '/warehouse?tab=lots', icon: Layers, group: 'Stock' },
+    { label: 'Movements', to: '/warehouse?tab=movements', icon: ArrowLeftRight, group: 'Stock' },
+    { label: 'Shipments', to: '/warehouse?tab=inbound', icon: Ship, group: 'Inbound' },
+    { label: 'Supplier Movements', to: '/warehouse?tab=supplier', icon: ArrowLeftRight, group: 'Inbound', requireAnyCapability: ['movement.record'] },
+    { label: 'Receiving Differences', to: '/warehouse?tab=differences', icon: ClipboardCheck, group: 'Inbound', requireAnyCapability: ['movement.record', 'finance.operate'] },
+    { label: 'Import Folders', to: '/warehouse?tab=folders', icon: FolderOpen, group: 'Inbound' },
+    { label: 'Board', to: '/warehouse?tab=dispatch', icon: Truck, group: 'Dispatch' },
+    { label: 'Van Runs', to: '/warehouse?tab=vans', icon: MapPin, group: 'Dispatch', requireAnyCapability: ['movement.record'] },
+    { label: 'In Transit', to: '/warehouse?tab=transit', icon: Truck, group: 'Dispatch', requireAnyCapability: ['movement.record'] },
+    { label: 'Forecast', to: '/warehouse?tab=resupply', icon: TrendingUp, group: 'Resupply' },
+    { label: 'Contracts, Holds & Processing', to: '/warehouse?tab=contracts', icon: FileText, group: 'Resupply' },
+    { label: 'Stocktakes', to: '/warehouse?tab=counts', icon: ClipboardList, group: 'Stock Counts' },
+    { label: 'Year-End Inventory (Απογραφή)', to: '/warehouse?tab=apografi', icon: BookOpen, group: 'Stock Counts' },
+    { label: 'Value', to: '/warehouse?tab=valuation', icon: Scale, group: 'Valuation' },
+    { label: 'Ageing', to: '/warehouse?tab=ageing', icon: Clock, group: 'Valuation' },
+    { label: 'Rebates', to: '/warehouse?tab=rebates', icon: Coins, group: 'Valuation' },
   ],
   // MoodBoards (nav id 'moodboard', route /moodboard). The board list is the Open target; the
   // high-value work is the AI presentation sheets — surface them as ONE agent deep-link so a click

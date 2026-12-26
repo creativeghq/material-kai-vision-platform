@@ -1,6 +1,6 @@
 import React, { useCallback, useId, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Copy, Loader2, Search, Sparkles } from 'lucide-react';
+import { ArrowLeft, Copy, Loader2, Search, Sparkles, Check } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { Button } from '@/components/core/ui/button';
@@ -826,7 +826,7 @@ export const EmbedWidgetDialog: React.FC<Props> = ({ open, onOpenChange, workspa
               {saving && <Loader2 className="animate-spin" />}Create widget
             </Button>
           )}
-          {step === 'code' && !creating && <Button variant="outline" onClick={() => onOpenChange(false)}>Done</Button>}
+          {step === 'code' && !creating && <Button variant="outline" onClick={() => onOpenChange(false)}><Check />Done</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Copy, Loader2, Send, ShieldCheck, Zap } from 'lucide-react';
+import { Copy, Loader2, Send, ShieldCheck, Zap, RefreshCw } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -87,7 +87,7 @@ export const WebsiteIndexNowPanel: React.FC<{ website: UserWebsite }> = ({ websi
   };
 
   if (error) {
-    return <HubEmptyState icon={Zap} title="IndexNow is unavailable right now" description={error} action={<Button variant="outline" onClick={() => void load()}>Try again</Button>} />;
+    return <HubEmptyState icon={Zap} title="IndexNow is unavailable right now" description={error} action={<Button variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>} />;
   }
   if (!state) {
     return <div className="flex items-center gap-2 p-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading IndexNow…</div>;

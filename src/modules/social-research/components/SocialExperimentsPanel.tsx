@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FlaskConical, Loader2, Plus, RefreshCw } from 'lucide-react';
+import { FlaskConical, Loader2, Plus, RefreshCw, X } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -149,7 +149,7 @@ export const SocialExperimentsPanel: React.FC = () => {
                           </Button>
                           <Button size="sm" variant="ghost" disabled={busy !== null}
                             onClick={() => void act(`close-${e.id}`, () => socialResearchService.closeExperiment(e.id), 'Test not closed')}>
-                            Close
+                            <X />Close
                           </Button>
                         </span>
                       )}
@@ -201,7 +201,7 @@ export const SocialExperimentsPanel: React.FC = () => {
             </FormGrid>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setCreating(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setCreating(false)}><X />Cancel</Button>
             <Button onClick={create} disabled={!canCreate || busy !== null}>
               {busy === 'create' && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />} Create test
             </Button>

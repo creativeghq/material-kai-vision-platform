@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { X, Users, BarChart3, Trash2, Play, Pause, Mail } from 'lucide-react';
+import { X, Users, BarChart3, Trash2, Play, Pause, Mail, Send } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { HubFigures } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
@@ -63,9 +63,9 @@ interface CampaignStats {
 const statusColors = {
   draft: 'bg-muted-foreground',
   scheduled: 'bg-muted-foreground',
-  sending: 'bg-primary',
+  sending: 'bg-[hsl(var(--accent-text))]',
   sent: 'bg-foreground',
-  paused: 'bg-primary',
+  paused: 'bg-[hsl(var(--accent-text))]',
   cancelled: 'bg-destructive',
 };
 
@@ -333,7 +333,7 @@ export const CampaignDetailsModal: React.FC<CampaignDetailsModalProps> = ({
                   placeholder="test@example.com"
                 />
                 <Button onClick={handleSendTest} disabled={actionLoading}>
-                  Send
+                  <Send />Send
                 </Button>
               </div>
             </div>

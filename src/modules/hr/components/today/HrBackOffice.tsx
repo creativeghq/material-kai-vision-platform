@@ -112,7 +112,7 @@ const Bars: React.FC<{ rows: { label: string; value: number }[] }> = ({ rows }) 
       {rows.map((r) => (
         <div key={r.label}>
           <div className="flex items-baseline justify-between gap-3 text-base"><dt className="truncate">{r.label}</dt><dd className="font-medium tabular-nums">{r.value}</dd></div>
-          <div aria-hidden="true" className="mt-1.5 h-2.5 rounded-[2px] bg-[hsl(var(--track))]"><div className="h-full rounded-[2px] bg-primary" style={{ width: `${(r.value / top) * 100}%` }} /></div>
+          <div aria-hidden="true" className="mt-1.5 h-2.5 rounded-[2px] bg-[hsl(var(--track))]"><div className="h-full rounded-[2px] bg-[hsl(var(--accent-text))]" style={{ width: `${(r.value / top) * 100}%` }} /></div>
         </div>
       ))}
     </dl>

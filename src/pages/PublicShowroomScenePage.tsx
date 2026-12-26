@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 import { formatMoney } from '@/utils/decimal';
@@ -258,7 +258,7 @@ export default function PublicShowroomScenePage() {
                 {formError && <p className="text-xs text-destructive">{formError}</p>}
                 <div className="flex gap-2">
                   <Button type="submit" size="sm" disabled={sending}>{sending ? 'Sending…' : 'Send enquiry'}</Button>
-                  <Button type="button" size="sm" variant="outline" onClick={() => setEnquiring(false)}>Cancel</Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => setEnquiring(false)}><X />Cancel</Button>
                 </div>
               </form>
             )}

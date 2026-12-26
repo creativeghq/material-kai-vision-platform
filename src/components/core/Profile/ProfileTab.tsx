@@ -438,7 +438,7 @@ function ServiceForm({
       </div>
 
       <div className="flex gap-2 justify-end pt-1">
-        <Button size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>
+        <Button size="sm" variant="ghost" onClick={onCancel}><X />Cancel</Button>
         <Button size="sm" onClick={() => onSave(form)} disabled={!form.name.trim() || busy}>
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />} Save service
         </Button>
@@ -1252,7 +1252,7 @@ export const ProfileTab: React.FC<{ heroSlot: HTMLElement | null }> = ({ heroSlo
                 <Input value={newSkill} onChange={(e) => setNewSkill(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addSkill())}
                   placeholder="e.g. AutoCAD, Sustainability, Textiles…" className="flex-1" autoFocus />
-                <Button size="sm" onClick={addSkill} disabled={!newSkill.trim()}>Add</Button>
+                <Button size="sm" onClick={addSkill} disabled={!newSkill.trim()}><Plus />Add</Button>
                 <Button size="sm" variant="ghost" onClick={() => { setAddingSkill(false); setNewSkill(''); }}><X className="h-4 w-4" /></Button>
               </div>
             )}
@@ -1347,7 +1347,7 @@ export const ProfileTab: React.FC<{ heroSlot: HTMLElement | null }> = ({ heroSlo
                     />
                   </div>
                   <div className="flex gap-2 justify-end pt-1">
-                    <Button size="sm" type="button" variant="ghost" onClick={() => setShowRegForm(false)}>Cancel</Button>
+                    <Button size="sm" type="button" variant="ghost" onClick={() => setShowRegForm(false)}><X />Cancel</Button>
                     <Button size="sm" type="submit" disabled={regSubmitting || !regForm.company_name.trim() || !regForm.factory_claimed_name.trim()}>
                       {regSubmitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                       Submit Request
@@ -1394,7 +1394,7 @@ export const ProfileTab: React.FC<{ heroSlot: HTMLElement | null }> = ({ heroSlo
               <div className="space-y-2">
                 <SearchCombobox options={moodboardOptions} value={featuredMoodboardId ?? ''}
                   onSelect={(v) => saveFeatured(v || null)} placeholder="Select a moodboard…" />
-                <Button size="sm" variant="ghost" onClick={() => setEditingFeatured(false)}>Cancel</Button>
+                <Button size="sm" variant="ghost" onClick={() => setEditingFeatured(false)}><X />Cancel</Button>
               </div>
             )}
             <div className="flex-1" />

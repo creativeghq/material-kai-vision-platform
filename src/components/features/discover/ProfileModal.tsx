@@ -551,7 +551,7 @@ export function ProfileModal({ userId, onClose }: ProfileModalProps) {
                                         <span className="text-xs text-muted-foreground">{width}%</span>
                                       </div>
                                       <div className="h-2 rounded-full bg-primary/10 overflow-hidden">
-                                        <div className="h-full rounded-full bg-primary/60 transition-all duration-500" style={{ width: `${width}%` }} />
+                                        <div className="h-full rounded-full bg-[hsl(var(--accent-text)/0.6)] transition-all duration-500" style={{ width: `${width}%` }} />
                                       </div>
                                     </div>
                                   );

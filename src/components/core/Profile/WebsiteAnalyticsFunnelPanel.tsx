@@ -83,7 +83,7 @@ export const WebsiteAnalyticsFunnelPanel: React.FC<{ website: UserWebsite }> = (
                     </span>
                   </div>
                   <div className="h-6 w-full overflow-hidden rounded-sm bg-surface-sunken">
-                    <div className="h-full bg-primary/70" style={{ width: `${width}%` }} />
+                    <div className="h-full bg-[hsl(var(--accent-text)/0.7)]" style={{ width: `${width}%` }} />
                   </div>
                   {s.step_index > 0 && s.dropped != null && s.dropped > 0 && (
                     <p className="mt-0.5 text-xs text-muted-foreground">

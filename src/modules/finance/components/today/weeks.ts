@@ -7,14 +7,9 @@ export type TileKind = 'in' | 'order' | 'out' | 'tax';
 export interface WeekItem { key: string; kind: TileKind; who: string; detail: string; amount: number; to: string }
 export interface Week { start: string; label: string; items: WeekItem[] }
 
-/** The two "what if" switches: customers paying late, and one supplier bill waiting. */
-export interface WhatIf { customersLate: boolean; heldBillId: string | null }
-
 const WEEKS = 13;
-const LATE_DAYS = 14;
-export const HOLD_DAYS = 42;
 
-export const addDays = (day: string, days: number) => {
+const addDays = (day: string, days: number) => {
   const [y, m, d] = day.split('-').map(Number);
   return toLocalISODate(new Date(y, m - 1, d + days));
 };
@@ -23,7 +18,7 @@ export const dayLabel = (day: string) => {
   return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 };
 
-export function buildWeeks(rows: OpenRow[], taxes: TaxObligationRow[], currency: string, whatIf: WhatIf): Week[] {
+export function buildWeeks(rows: OpenRow[], taxes: TaxObligationRow[], currency: string): Week[] {
   const now = new Date();
   const monday = addDays(toLocalISODate(now), -((now.getDay() + 6) % 7));
   const weeks: Week[] = Array.from({ length: WEEKS }, (_, i) => {
@@ -37,8 +32,7 @@ export function buildWeeks(rows: OpenRow[], taxes: TaxObligationRow[], currency:
   };
   for (const o of rows) {
     if (o.late || !o.due || (o.r.currency || 'EUR') !== currency) continue;
-    const wait = o.side === 'in' ? (whatIf.customersLate ? LATE_DAYS : 0) : o.r.id === whatIf.heldBillId ? HOLD_DAYS : 0;
-    const day = addDays(o.due, wait);
+    const day = o.due;
     put(day, {
       key: `${o.side}-${o.r.entry_kind}-${o.r.id}`,
       kind: o.side === 'out' ? 'out' : o.r.entry_kind === 'order' ? 'order' : 'in',

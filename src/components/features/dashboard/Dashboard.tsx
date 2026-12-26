@@ -5,7 +5,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useDisplayProfile } from '@/hooks/useDisplayProfile';
 import { BackOffice } from './BackOffice';
 import { LatestWidgets } from './LatestWidgets';
-import { StartStrip } from './StartStrip';
 import { TodayPanel } from './TodayPanel';
 import { useOrderBoard } from './useDashboardDay';
 
@@ -18,7 +17,6 @@ export const Dashboard: React.FC = () => {
     <div className="page-flush">
       <div className="page-gutter space-y-8 pb-8 pt-7">
         <TodayPanel person={person} board={board} />
-        <StartStrip />
       </div>
       <HubLowerBand showLabel="Show the back office" hideLabel="Hide the back office" storageKey="mk-dashboard-back-office">
         <div className="space-y-10">

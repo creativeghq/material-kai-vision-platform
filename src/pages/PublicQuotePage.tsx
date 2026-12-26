@@ -21,7 +21,7 @@ import { CustomFieldFactList, CustomFieldFactsCard, type SurfaceField } from '@/
 import { CustomerFieldsForm, type CustomerFormField } from '@/components/business/custom-fields/CustomerFieldsForm';
 import { parseEdgeError } from '@/utils/edgeError';
 import { useToast } from '@/hooks/use-toast';
-import { HubFigures, HubIconTile, HubMaterialImage } from '@/components/core/hub';
+import { HubIconTile, HubLead, HubMaterialImage } from '@/components/core/hub';
 import { QuoteSlab } from '@/modules/quotes/components/QuoteSlab';
 import type { QuoteItem } from '@/modules/quotes/services/QuotesService';
 import { PublicBillingDetailsCard, type BillingParty } from '@/modules/quotes/components/PublicBillingDetailsCard';
@@ -144,7 +144,7 @@ function StepTrack({ done, steps }: { done: number; steps: string[] }) {
           <li key={label} className="min-w-[7rem] flex-1" aria-current={state === 'current' ? 'step' : undefined}>
             <span
               aria-hidden="true"
-              className={`block h-3 rounded-[2px] ${state === 'todo' ? 'bg-[hsl(var(--track))]' : state === 'current' ? 'bg-primary/45' : 'bg-primary'}`}
+              className={`block h-3 rounded-[2px] ${state === 'todo' ? 'bg-[hsl(var(--track))]' : state === 'current' ? 'bg-[hsl(var(--accent-text)/0.45)]' : 'bg-[hsl(var(--accent-text))]'}`}
             />
             <span className={`mt-2 flex items-center gap-1.5 ${state === 'current' ? 'font-semibold' : 'text-muted-foreground'}`}>
               {state === 'done' && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}{label}
@@ -480,10 +480,9 @@ export default function PublicQuotePage() {
           {downloadButtons}
         </div>
 
-        <HubFigures
-          aria-label="Quote summary"
+        <HubLead
+          lead={{ label: 'Total', value: money(finalRow?.value ?? quote.grand_total, currency) }}
           figures={[
-            { label: 'Total', value: money(finalRow?.value ?? quote.grand_total, currency) },
             { label: 'Prepared For', value: quote.client_name || '—' },
             { label: 'Date', value: quote.created_at ? formatDate(quote.created_at) : '—' },
             { label: 'Valid Until', value: quote.expires_at ? formatDate(quote.expires_at) : '—', tone: expired ? 'bad' : 'default' },

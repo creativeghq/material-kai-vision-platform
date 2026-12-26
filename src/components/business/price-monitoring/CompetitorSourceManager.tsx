@@ -11,7 +11,7 @@ import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Alert, AlertDescription } from '@/components/core/ui/alert';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, X } from 'lucide-react';
 import { addUrlOnly } from '@/services/priceMonitoringApi';
 
 interface CompetitorSourceManagerProps {
@@ -112,7 +112,7 @@ export const CompetitorSourceManager: React.FC<CompetitorSourceManagerProps> = (
 
           <div className="flex justify-end gap-2 pt-4">
             <Button type="button" variant="outline" onClick={handleClose}>
-              Cancel
+              <X />Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? 'Adding...' : 'Add Source'}

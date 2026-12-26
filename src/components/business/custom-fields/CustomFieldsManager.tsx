@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Archive, ArchiveRestore, FolderPlus, GripVertical, Loader2, Lock, Pencil, Plus, SlidersHorizontal } from 'lucide-react';
+import { Archive, ArchiveRestore, FolderPlus, GripVertical, Loader2, Lock, Pencil, Plus, SlidersHorizontal, RefreshCw } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -143,7 +143,7 @@ const ManagerBody: React.FC<Props> = ({ module }) => {
           {(failed || capsFailed) && (
             <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-hairline px-4 py-3 text-sm">
               <span>{failed ? 'The custom fields could not be read just now.' : 'Your permission to change fields could not be checked just now.'}</span>
-              <Button size="sm" variant="outline" onClick={() => { void refresh(); void loadCaps(); }}>Try again</Button>
+              <Button size="sm" variant="outline" onClick={() => { void refresh(); void loadCaps(); }}><RefreshCw />Try again</Button>
             </div>
           )}
           {failed ? null : loading ? (

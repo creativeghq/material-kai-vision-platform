@@ -199,10 +199,10 @@ export const InvoicingPanel: React.FC<Props> = (_props) => {
   return (
     <div className="space-y-4">
       {erpActive && (
-        <Card className="border-amber-500/30 bg-amber-500/5">
+        <Card className="border-[hsl(var(--warning)/0.3)] bg-[hsl(var(--warning-bg))]">
           <CardHeader>
             <div className="flex items-start gap-2">
-              <AlertTriangle className="h-4 w-4 text-amber-500 mt-0.5" />
+              <AlertTriangle className="h-4 w-4 text-[hsl(var(--warning))] mt-0.5" />
               <div className="flex-1">
                 <CardTitle className="font-medium">
                   Invoice issuance is handled by {provider.name}

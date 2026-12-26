@@ -161,7 +161,7 @@ export const AddPartyModal: React.FC<{
             <div className="space-y-4 py-2">
               {GROUPS.filter((group) => offeredKinds.some((k) => k.group === group)).map((group) => (
                 <div key={group} className="space-y-2">
-                  <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <div className="text-xs font-semibold text-muted-foreground">
                     {PARTY_GROUP_LABEL[group]}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

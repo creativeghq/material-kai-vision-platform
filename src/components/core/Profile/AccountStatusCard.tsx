@@ -16,7 +16,7 @@ import { Textarea } from '@/components/core/ui/textarea';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/core/ui/dialog';
-import { PowerOff, Loader2, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { PowerOff, Loader2, AlertTriangle, CheckCircle2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { workspaceLifecycleService } from '@/services/workspaceLifecycleService';
@@ -58,7 +58,7 @@ export const AccountStatusCard: React.FC = () => {
       const res = await workspaceLifecycleService.disable(activeWorkspaceId, reason || undefined);
       toast({
         title: 'Account disabled',
-        description: `${(res.companies_rehomed ?? 0) + (res.contacts_rehomed ?? 0)} customer record(s) moved to the operator. Your invoices stay here and remain readable.`,
+        description: `${(res.companies_rehomed ?? 0) + (res.contacts_rehomed ?? 0)} customer ${((res.companies_rehomed ?? 0) + (res.contacts_rehomed ?? 0)) === 1 ? 'record' : 'records'} moved to the operator. Your invoices stay here and remain readable.`,
       });
       setOpen(false);
       setConfirmName('');
@@ -139,7 +139,7 @@ export const AccountStatusCard: React.FC = () => {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setOpen(false)}><X />Cancel</Button>
             <Button
               variant="destructive"
               disabled={busy || confirmName.trim() !== workspaceName.trim()}

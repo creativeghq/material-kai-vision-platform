@@ -240,7 +240,7 @@ export const PhoneNumbersTab: React.FC = () => {
       if (r.restored > 0) {
         toast({ title: 'Back on', description: `Settled and your number${r.restored === 1 ? '' : 's'} came back.` });
       } else if (r.settled > 0) {
-        toast({ title: `${r.settled} month(s) settled`, description: 'An earlier month is still outstanding, so the hold stays until it clears.' });
+        toast({ title: `${r.settled} ${r.settled === 1 ? 'month' : 'months'} settled`, description: 'An earlier month is still outstanding, so the hold stays until it clears.' });
       } else {
         toast({
           title: 'Still unpaid',

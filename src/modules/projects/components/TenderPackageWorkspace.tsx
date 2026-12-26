@@ -6,7 +6,7 @@ import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import {
   Loader2, Plus, Trash2, UserPlus, Download, Check, ListOrdered, Users, Send,
-  AlertTriangle, Copy, Scale,
+  AlertTriangle, Copy, Scale, X,
 } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
@@ -475,7 +475,7 @@ const NewPackageItem: React.FC<{
         <CostCodePicker id={`${uid}-cost-code-id`} value={costCodeId} onChange={setCostCodeId} className="h-9" />
       </div>
       <div className="col-span-6 flex justify-end gap-2">
-        <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
+        <Button variant="ghost" size="sm" onClick={onClose}><X />Cancel</Button>
         <Button size="sm" onClick={() => void save()} disabled={saving || !description.trim()}>
           {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Add'}
         </Button>
@@ -563,7 +563,7 @@ const BidRateGrid: React.FC<{
               <Check className="h-3.5 w-3.5" /> Mark received
             </Button>
           )}
-          <Button size="sm" variant="ghost" onClick={onClose}>Close</Button>
+          <Button size="sm" variant="ghost" onClick={onClose}><X />Close</Button>
         </div>
       </div>
 

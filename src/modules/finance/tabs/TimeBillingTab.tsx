@@ -5,6 +5,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Loader2, Plus, Trash2, Clock, Search, FilePlus2, CheckCircle2, BarChart3, Users, Contact } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Button } from '@/components/core/ui/button';
 import { HubEmptyState, HubTabNav } from '@/components/core/hub';
@@ -240,7 +241,7 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
       <>
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Clock className="h-4 w-4" /> Log time</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Clock className="h-4 w-4" /> Log Time</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <FormField label="What did you do?">
@@ -309,13 +310,13 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
       </Card>
 
       {/* Unbilled + bill action */}
-      <Card>
-        <CardHeader className="flex-row items-center justify-between space-y-0 gap-3 flex-wrap">
-          <CardTitle>Unbilled Time</CardTitle>
-          <div className="flex items-center gap-3 text-xs">
+      <FinanceSheet
+        title="Unbilled Time"
+        actions={(
+          <>
             {selectedRows.length > 0 && (
               <>
-                <span className="text-muted-foreground">{selectedRows.length} selected · {formatMoney(selectedTotal)}</span>
+                <span className="text-sm text-muted-foreground">{selectedRows.length} selected · {formatMoney(selectedTotal)}</span>
                 <Button size="sm" disabled={billing || mixedCustomers} onClick={bill}>
                   {billing ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <FilePlus2 className="h-3.5 w-3.5 mr-1" />} Create invoice
                 </Button>
@@ -324,9 +325,9 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
             {unbilled.length > 0 && (
               <FilterBar groups={unbilledFilterGroups} values={ubFilterValues} onChange={setUbFilterValues} previewCount={ubPreview} title="Filter unbilled time" />
             )}
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
+          </>
+        )}
+      >
           {loading ? (
             <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
           ) : unbilled.length === 0 ? (
@@ -367,18 +368,16 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
             <TablePagination page={unbilledPage} total={unbilledView.length} onPageChange={setUnbilledPage} label="entries" />
             </>
           )}
-        </CardContent>
-      </Card>
+      </FinanceSheet>
 
       <UnbilledVisitsCard workspaceId={workspaceId} />
       </>
       )}
 
       {view === 'reports' && (
-      <Card>
-        <CardHeader className="flex-row items-center justify-between space-y-0 flex-wrap gap-2">
-          <CardTitle className="flex items-center gap-2"><BarChart3 className="h-4 w-4" /> Time reports</CardTitle>
-          <div className="flex flex-wrap items-center gap-2">
+      <FinanceSheet
+        filters={(
+          <>
             <div className="flex rounded-md border border-hairline p-0.5">
               <button type="button" onClick={() => setRepView('user')} className={`flex items-center gap-1 rounded px-2 py-1 text-xs ${repView === 'user' ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground'}`}><Users className="h-3.5 w-3.5" /> By user</button>
               <button type="button" onClick={() => setRepView('contact')} className={`flex items-center gap-1 rounded px-2 py-1 text-xs ${repView === 'contact' ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground'}`}><Contact className="h-3.5 w-3.5" /> By contact</button>
@@ -386,9 +385,9 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
             <input type="date" value={repFrom} max={repTo} onChange={(e) => setRepFrom(e.target.value)} className="h-8 rounded-md border border-hairline bg-background px-2 text-xs" />
             <span className="text-xs text-muted-foreground">→</span>
             <input type="date" value={repTo} min={repFrom} onChange={(e) => setRepTo(e.target.value)} className="h-8 rounded-md border border-hairline bg-background px-2 text-xs" />
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
+          </>
+        )}
+      >
           {repLoading ? (
             <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
           ) : repView === 'user' ? (
@@ -454,17 +453,14 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
               </div>
             )
           )}
-        </CardContent>
-      </Card>
+      </FinanceSheet>
       )}
 
 
       {view === 'billed' && (billed.length === 0 ? (
         <HubEmptyState icon={CheckCircle2} title="Nothing billed yet" description="Time entries move here once they are billed onto an invoice." />
       ) : (
-        <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-foreground" /> Billed</CardTitle></CardHeader>
-          <CardContent className="p-0">
+        <FinanceSheet>
             <div className="divide-y divide-hairline">
               {paginate(billed, billedPage).map((e) => (
                 <div key={e.id} className="flex items-center gap-3 px-4 py-2 text-sm">
@@ -478,8 +474,7 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
               ))}
             </div>
             <TablePagination page={billedPage} total={billed.length} onPageChange={setBilledPage} label="entries" />
-          </CardContent>
-        </Card>
+        </FinanceSheet>
       ))}
     </div>
   );

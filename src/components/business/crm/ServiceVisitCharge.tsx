@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Loader2, Plus, Trash2 } from 'lucide-react';
+import { Loader2, Plus, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -140,7 +140,7 @@ export const VisitChargeDialog: React.FC<{ visit: VisitBilling; onClose: () => v
           </FormField>
         )}
         <DialogFooter>
-          <Button variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
+          <Button variant="outline" disabled={busy} onClick={onClose}><X />Cancel</Button>
           <Button disabled={busy || !ready} onClick={() => void save()}>
             {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Save
           </Button>

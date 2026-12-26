@@ -4,8 +4,8 @@ import { AlertTriangle, BookOpen, FileSpreadsheet, Loader2, Printer } from 'luci
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
-import { HubEmptyState, HubTabNav } from '@/components/core/hub';
+import { FinanceSheet, countOf, wholeMoney } from '@/modules/finance/components/FinanceSheet';
+import { HubEmptyState, HubLead, HubTabNav } from '@/components/core/hub';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/utils/datetime';
@@ -112,30 +112,45 @@ export const IncomeExpenseBook: React.FC<Props> = ({
   const fetchedAt = book?.sources.classifications.fetched_at ?? book?.sources.issued_documents.fetched_at ?? null;
 
   return (
-    <Card>
-      <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0">
-        <div>
-          <CardTitle>Income–Expense Book</CardTitle>
-          <CardDescription>
+    <div className="space-y-6">
+      {side && !empty && !loading && (
+        <HubLead
+          lead={{
+            label: `${BOOK_TITLE[dir].en} · Net`,
+            icon: BookOpen,
+            value: wholeMoney(side.totals.net),
+            note: countOf(side.totals.docs, 'document'),
+          }}
+          figures={[
+            { label: 'VAT', value: formatMoney(side.totals.vat) },
+            ...(withheld ? [{ label: 'Withheld', value: formatMoney(side.totals.withheld) }] : []),
+            { label: 'Total', value: formatMoney(side.totals.total) },
+          ]}
+        />
+      )}
+      <FinanceSheet
+        note={(
+          <>
             Βιβλίο Εσόδων-Εξόδων · {formatDate(from)} — {formatDate(to)} · every document AADE holds, split by
             the category your accountant filed in myDATA
             {fetchedAt ? <> · Read from AADE on <span className="text-foreground">{formatDate(fetchedAt)}</span></> : ' · Sales and classifications never read from AADE'}
-          </CardDescription>
-        </div>
-        <div className="flex flex-wrap gap-2">
+          </>
+        )}
+        actions={(
+          <>
           <Button size="sm" variant="outline" disabled={!book || loading} onClick={print}>
             <Printer className="mr-1 h-3.5 w-3.5" /> Print / PDF
           </Button>
           <Button size="sm" variant="outline" disabled={!book || loading} onClick={excel}>
             <FileSpreadsheet className="mr-1 h-3.5 w-3.5" /> Excel
           </Button>
-        </div>
-      </CardHeader>
+          </>
+        )}
+      >
 
       {book && !empty && (
         <HubTabNav
           aria-label="Book side"
-          className="px-4"
           activeId={dir}
           onSelect={(id) => setDir(id as BookDirection)}
           items={(['expense', 'income'] as const).map((d) => ({ id: d, label: BOOK_TITLE[d].en, count: book[d].totals.docs }))}
@@ -143,24 +158,23 @@ export const IncomeExpenseBook: React.FC<Props> = ({
       )}
 
       {(updateErrors.length > 0 || (book && !empty && neverRead)) && (
-        <CardContent className="border-b border-hairline py-2 text-xs text-primary">
+        <div className="py-3 text-sm text-primary">
           <AlertTriangle className="mr-1 inline h-3.5 w-3.5" />
           {updateErrors.length > 0
             ? `The last refresh did not update this book: ${updateErrors.join('; ')}. It shows what was read before.`
             : 'Your sales and the accountant\'s classifications have not been read from AADE for this period yet — press Refresh from AADE.'}
-        </CardContent>
+        </div>
       )}
 
       {side && side.totals.unclassified_docs > 0 && (
-        <CardContent className="border-b border-hairline py-2 text-xs text-primary">
+        <div className="py-3 text-sm text-primary">
           <AlertTriangle className="mr-1 inline h-3.5 w-3.5" />
           {side.totals.unclassified_docs} {side.totals.unclassified_docs === 1 ? 'document is' : 'documents are'} not
           classified by your accountant in myDATA (or classified for a different amount than the document). Those
           amounts sit in “Not classified in myDATA”.
-        </CardContent>
+        </div>
       )}
 
-      <CardContent className="p-0">
         {loading ? (
           <div className="flex items-center justify-center py-10 text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Reading the book…
@@ -251,16 +265,16 @@ export const IncomeExpenseBook: React.FC<Props> = ({
             </TableBody>
           </Table>
         ) : null}
-      </CardContent>
 
       {side && dir === 'expense' && (
-        <CardContent className="border-t border-hairline pt-3 text-xs text-muted-foreground">
+        <div className="pt-3 text-xs text-muted-foreground">
           Payroll and rent appear once your accountant files them with AADE (myDATA 17.1 and 16.1) — payroll is
           usually filed once, at year end. Where an expense was filed including its non-deductible VAT, that VAT is
           counted in the expense, as your accountant books it. The monthly check compares the documents with AADE&apos;s
           own book, which leaves payroll entries out.
-        </CardContent>
+        </div>
       )}
-    </Card>
+      </FinanceSheet>
+    </div>
   );
 };

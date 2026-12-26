@@ -4,7 +4,7 @@ import { foldForSearch } from '@/components/core/filters/types';
 import { formatDate } from '@/utils/datetime';
 import { humanizeLabel } from '@/utils/humanize';
 import { Input } from '@/components/core/ui/input';
-import { X, Loader2 } from 'lucide-react';
+import { X, Loader2, RefreshCw } from 'lucide-react';
 import { formatMoney } from '@/utils/decimal';
 import { Button } from '@/components/core/ui/button';
 import { HubEmptyState } from '@/components/core/hub';
@@ -58,7 +58,7 @@ export const AttachFinanceDialog: React.FC<{
         ) : failed ? (
           <div className="py-4 text-sm text-primary">
             <p>The {noun}s could not be loaded, so we cannot say whether any are unattached.</p>
-            <Button size="sm" variant="outline" className="mt-3" onClick={() => void load()}>Try again</Button>
+            <Button size="sm" variant="outline" className="mt-3" onClick={() => void load()}><RefreshCw />Try again</Button>
           </div>
         ) : candidates.length === 0 ? (
           <HubEmptyState

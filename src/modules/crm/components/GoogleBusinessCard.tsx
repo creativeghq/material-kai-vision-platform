@@ -179,7 +179,7 @@ export const GoogleBusinessCard: React.FC<Props> = ({
               />
             </HubFieldRow.Field>
             <HubFieldRow.Actions>
-              <Button variant="ghost" onClick={() => setEditingQuery(false)} disabled={busy}>Cancel</Button>
+              <Button variant="ghost" onClick={() => setEditingQuery(false)} disabled={busy}><X />Cancel</Button>
               <Button onClick={runLookup} disabled={busy || !query.trim()}>
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} Search
               </Button>

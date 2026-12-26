@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, CalendarClock, FileBarChart, Loader2, Play, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, CalendarClock, FileBarChart, Loader2, Play, Plus, Trash2, X } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -188,7 +188,7 @@ export const WebsiteReportsPanel: React.FC<{ website: UserWebsite }> = ({ websit
                 {busy === 'create' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
                 Create report
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => setCreating(false)}>Cancel</Button>
+              <Button size="sm" variant="ghost" onClick={() => setCreating(false)}><X />Cancel</Button>
             </div>
           </div>
         )}

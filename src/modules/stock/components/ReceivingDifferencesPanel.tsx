@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ClipboardList, Loader2, RefreshCw, FilePlus, List } from 'lucide-react';
-import { HubEmptyState, HubSegmented } from '@/components/core/hub';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { ClipboardList, Loader2, RefreshCw, FilePlus, List, PackageCheck } from 'lucide-react';
+import { HubCellEmpty, HubLead, HubSegmented, type HubColumn, type HubTableField } from '@/components/core/hub';
+import { figure } from '../figure';
+import { StockList } from './StockList';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/utils/datetime';
 import { humanizeLabel } from '@/utils/humanize';
@@ -16,17 +16,28 @@ import { daysLeft, differingLines, type ReceiptDifference } from '../inboundRece
 
 const fmt = (n: number | null) => (n == null ? '—' : String(Number(n)));
 
+const noteState = (d: ReceiptDifference) => (!d.receiving_note ? 'none' : d.receiving_note.filed ? 'filed' : 'draft');
+
+const FIELDS: HubTableField<ReceiptDifference>[] = [
+  { id: 'supplier', sortValue: (d) => d.supplier, filterValue: (d) => d.supplier, filterLabel: 'Supplier',
+    searchText: (d) => `${d.supplier ?? ''} ${d.document ?? ''} ${differingLines(d).map((l) => l.description ?? l.item_code ?? '').join(' ')}` },
+  { id: 'deadline', sortValue: (d) => d.deadline_at },
+  { id: 'note', filterValue: noteState, filterLabel: 'Receiving Note',
+    filterOptionLabel: (v) => ({ none: 'Not Drafted', draft: 'Draft', filed: 'Filed' }[v] ?? v) },
+];
+
 export const ReceivingDifferencesPanel: React.FC<{ workspaceId: string; canFile: boolean }> = ({ workspaceId, canFile }) => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [openOnly, setOpenOnly] = useState(true);
   const [rows, setRows] = useState<ReceiptDifference[] | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setRows(null);
-    try { setRows(await inboundMovementService.differences(workspaceId, openOnly)); }
-    catch (e) { setRows([]); toast({ title: 'Could not load differences', description: (e as Error).message, variant: 'destructive' }); }
+    try { setRows(await inboundMovementService.differences(workspaceId, openOnly)); setFailed(null); }
+    catch (e) { setRows([]); setFailed((e as Error).message); toast({ title: 'Could not load differences', description: (e as Error).message, variant: 'destructive' }); }
   }, [workspaceId, openOnly, toast]);
   useEffect(() => { void load(); }, [load]);
 
@@ -53,100 +64,88 @@ export const ReceivingDifferencesPanel: React.FC<{ workspaceId: string; canFile:
     } finally { setBusy(null); }
   };
 
-  return (
-    <Card>
-      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
-        <div>
-          <CardTitle className="flex items-center gap-2"><ClipboardList className="h-5 w-5 text-primary" /> Receiving Differences</CardTitle>
-          <CardDescription>
-            What was counted against a supplier&apos;s movement and did not match. A difference is stated on a receiving
-            note within 15 days of the receipt.
-          </CardDescription>
-        </div>
-        <div className="flex items-center gap-1">
-          <HubSegmented aria-label="Which differences" value={openOnly ? 'open' : 'all'} onChange={(v) => setOpenOnly(v === 'open')} options={[{ value: 'open', label: 'Open' }, { value: 'all', label: 'All' }]} />
-          <Button size="icon" variant="ghost" aria-label="Reload" onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
-        </div>
-      </CardHeader>
-      <CardContent className="p-0">
-        {rows === null ? (
-          <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
-        ) : rows.length === 0 ? (
-          <HubEmptyState
-            icon={ClipboardList}
-            variant={openOnly ? 'filtered' : 'empty'}
-            title={openOnly ? 'No open differences' : 'No differences recorded'}
-            description="Differences appear here when a counted delivery does not match the supplier's document."
-            action={openOnly ? <Button size="sm" variant="outline" onClick={() => setOpenOnly(false)}><List className="h-4 w-4" />Show all</Button> : undefined}
-          />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Supplier</TableHead>
-                <TableHead>Document</TableHead>
-                <TableHead>Lines</TableHead>
-                <TableHead>Deadline</TableHead>
-                <TableHead>Receiving Note</TableHead>
-                <TableHead>Claim</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((d) => {
-                const left = daysLeft(d.deadline_at);
-                return (
-                  <TableRow key={d.receipt_id}>
-                    <TableCell>
-                      <div className="font-medium">{d.supplier ?? '—'}</div>
-                      {d.payment_held && <Badge variant="warning" className="mt-0.5">Payment Held</Badge>}
-                    </TableCell>
-                    <TableCell>{d.document ?? '—'}</TableCell>
-                    <TableCell className="text-xs">
-                      {differingLines(d).map((l) => (
-                        <div key={l.line_number}>
-                          {l.description ?? l.item_code ?? `Line ${l.line_number}`}: expected {fmt(l.expected)}, good {fmt(l.good)}
-                          {l.damaged > 0 ? `, ${fmt(l.damaged)} damaged` : ''}
-                        </div>
-                      ))}
-                      <EvidencePhotos subject="inbound_document" subjectId={d.inbound_document_id} workspaceId={workspaceId} canAdd />
-                    </TableCell>
-                    <TableCell>
-                      <div>{formatDate(d.deadline_at)}</div>
-                      {!d.receiving_note?.filed && (
-                        <Badge variant={left <= 3 ? 'error' : left <= 7 ? 'warning' : 'neutral'}>
-                          {left < 0 ? `${-left} days late` : `${left} days left`}
-                        </Badge>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {d.receiving_note ? (
-                        <Link className="hover:underline" to={deliveryNoteUrl(d.receiving_note.id)}>
-                          {d.receiving_note.number ?? 'Draft'} · {d.receiving_note.filed ? 'Filed' : humanizeLabel(d.receiving_note.status)}
-                        </Link>
-                      ) : '—'}
-                    </TableCell>
-                    <TableCell>{d.supplier_claim ? <Badge variant="neutral">{humanizeLabel(d.supplier_claim.status)}</Badge> : '—'}</TableCell>
-                    <TableCell className="text-right">
-                      {canFile ? (
-                        <div className="flex justify-end gap-1">
-                          {busy === d.inbound_document_id && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
-                          {!d.receiving_note && (
-                            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => void openNote(d)}><FilePlus className="h-4 w-4" />Draft receiving note</Button>
-                          )}
-                          {!d.supplier_claim && (
-                            <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => void openClaim(d)}><FilePlus className="h-4 w-4" />Draft claim</Button>
-                          )}
-                        </div>
-                      ) : <span className="text-xs text-muted-foreground">Finance files these</span>}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+  const columns: HubColumn<ReceiptDifference>[] = [
+    { id: 'supplier', header: 'Supplier', cell: (d) => (
+      <>
+        <div className="font-medium">{d.supplier ?? '—'}</div>
+        {d.payment_held && <Badge variant="warning" className="mt-0.5">Payment Held</Badge>}
+      </>
+    ) },
+    { id: 'document', header: 'Document', cell: (d) => d.document ?? <HubCellEmpty /> },
+    { id: 'lines', header: 'Lines', cell: (d) => (
+      <div className="min-w-[14rem] text-xs">
+        {differingLines(d).map((l) => (
+          <div key={l.line_number}>
+            {l.description ?? l.item_code ?? `Line ${l.line_number}`}: expected {fmt(l.expected)}, good {fmt(l.good)}
+            {l.damaged > 0 ? `, ${fmt(l.damaged)} damaged` : ''}
+          </div>
+        ))}
+        <EvidencePhotos subject="inbound_document" subjectId={d.inbound_document_id} workspaceId={workspaceId} canAdd />
+      </div>
+    ) },
+    { id: 'deadline', header: 'Deadline', cell: (d) => {
+      const left = daysLeft(d.deadline_at);
+      return (
+        <>
+          <div>{formatDate(d.deadline_at)}</div>
+          {!d.receiving_note?.filed && (
+            <Badge variant={left <= 3 ? 'error' : left <= 7 ? 'warning' : 'neutral'}>{left < 0 ? `${-left} days late` : `${left} days left`}</Badge>
+          )}
+        </>
+      );
+    } },
+    { id: 'note', header: 'Receiving Note', cell: (d) => (d.receiving_note ? (
+      <Link className="hover:underline" to={deliveryNoteUrl(d.receiving_note.id)}>
+        {d.receiving_note.number ?? 'Draft'} · {d.receiving_note.filed ? 'Filed' : humanizeLabel(d.receiving_note.status)}
+      </Link>
+    ) : <HubCellEmpty />) },
+    { id: 'claim', header: 'Claim', cell: (d) => (d.supplier_claim ? <Badge variant="neutral">{humanizeLabel(d.supplier_claim.status)}</Badge> : <HubCellEmpty />) },
+    { id: 'actions', header: <span className="sr-only">Actions</span>, align: 'right', cell: (d) => (canFile ? (
+      <div className="flex justify-end gap-1">
+        {busy === d.inbound_document_id && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+        {!d.receiving_note && (
+          <Button size="sm" variant="outline" disabled={!!busy} onClick={() => void openNote(d)}><FilePlus className="h-4 w-4" />Draft receiving note</Button>
         )}
-      </CardContent>
-    </Card>
+        {!d.supplier_claim && (
+          <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => void openClaim(d)}><FilePlus className="h-4 w-4" />Draft claim</Button>
+        )}
+      </div>
+    ) : <span className="text-xs text-muted-foreground">Finance files these</span>) },
+  ];
+
+  const known = rows !== null && !failed;
+  const all = rows ?? [];
+  const dueSoon = all.filter((d) => !d.receiving_note?.filed && daysLeft(d.deadline_at) <= 7).length;
+
+  return (
+    <div className="space-y-6">
+      <HubLead
+        lead={{
+          label: openOnly ? 'Open Differences' : 'All Differences', icon: ClipboardList, value: figure(all.length, known),
+          note: 'What was counted and did not match the supplier’s document. It is stated on a receiving note within 15 days of the receipt.',
+        }}
+        figures={[
+          { label: 'Due Within 7 Days', value: figure(dueSoon, known), tone: known && dueSoon > 0 ? 'attention' : 'default' },
+          { label: 'Payment Held', value: figure(all.filter((d) => d.payment_held).length, known), note: 'Until the difference is settled' },
+          { label: 'Without A Receiving Note', value: figure(all.filter((d) => !d.receiving_note).length, known) },
+        ]}
+      />
+      <StockList
+        key={openOnly ? 'open' : 'all'}
+        rows={all} rowId={(d) => d.receipt_id} columns={columns} fields={FIELDS} noun="differences" loading={rows === null}
+        failed={failed ? `${failed}. This is not a statement that everything matched.` : null}
+        onRetry={() => void load()}
+        searchPlaceholder="Supplier, document or item"
+        leading={<HubSegmented aria-label="Which differences" value={openOnly ? 'open' : 'all'} onChange={(v) => setOpenOnly(v === 'open')} options={[{ value: 'open', label: 'Open' }, { value: 'all', label: 'All' }]} />}
+        actions={<Button size="icon" variant="ghost" aria-label="Reload" onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>}
+        empty={{
+          icon: ClipboardList, title: openOnly ? 'No open differences' : 'No differences recorded',
+          description: 'Differences appear here when a counted delivery does not match the supplier’s document.',
+          action: openOnly
+            ? <Button size="sm" variant="outline" onClick={() => setOpenOnly(false)}><List className="h-4 w-4" />Show all</Button>
+            : <Button size="sm" variant="outline" asChild><Link to="/warehouse?tab=supplier"><PackageCheck className="h-4 w-4" />Open supplier movements</Link></Button>,
+        }}
+      />
+    </div>
   );
 };

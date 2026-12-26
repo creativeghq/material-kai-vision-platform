@@ -6,7 +6,7 @@
  * is then theirs.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { Users, Link2, Plus } from 'lucide-react';
+import { Users, Link2, Plus, X } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -171,7 +171,7 @@ export const TradePortalCard: React.FC<{ workspaceId: string; companyId: string 
                 >
                   <Plus className="mr-1 h-3.5 w-3.5" /> Add
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => setFormOpen(false)} disabled={busy}>Cancel</Button>
+                <Button size="sm" variant="ghost" onClick={() => setFormOpen(false)} disabled={busy}><X />Cancel</Button>
               </WorkPanelForm>
             )}
 

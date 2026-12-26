@@ -5,23 +5,19 @@ import {
 } from 'lucide-react';
 
 import {
-  HubEmptyState, HubListRow, HubLowerBand, HubMaterialWall, HubMosaicNumber, HubSection, HubSegmented,
+  HubEmptyState, HubFigures, HubListRow, HubLowerBand, HubMaterialWall, HubMosaicNumber, HubSection, HubSegmented,
 } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { formatDate } from '@/utils/datetime';
-import { formatMoney } from '@/utils/decimal';
 import { displayValue } from '@/utils/labelCase';
 import { propertyName } from '@/utils/propertyLabel';
 import { realEstateService, type PropertyListItem, type RealEstateDashboard } from '../../services/realEstateService';
+import { askingTotals, count, isRental, whole } from '../askingTotals';
 import { StateBadge } from '../StateBadge';
 import { ListingsTable, placeOf } from './ListingsTable';
 import { useListingCovers } from './useListingCovers';
 
 type Kind = 'all' | 'sale' | 'rent';
-const RENT = new Set(['rent', 'short_let']);
-const ON_MARKET = new Set(['active', 'under_offer']);
-const whole = (n: number, ccy: string) => formatMoney(n, ccy || 'EUR', { decimals: 0, maxDecimals: 0 });
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function headline(d: RealEstateDashboard): string {
   if (d.totals.listings === 0) return 'No listings yet.';
@@ -29,13 +25,6 @@ function headline(d: RealEstateDashboard): string {
   const parts = [d.new_leads > 0 && count(d.new_leads, 'new lead', 'new leads'), viewings > 0 && `${count(viewings, 'viewing', 'viewings')} this week`].filter(Boolean);
   return parts.length ? `${parts.join(' and ')}.` : `${count(d.totals.active, 'listing', 'listings')} on the market, and no new lead is waiting.`;
 }
-
-const Figure: React.FC<{ label: string; value: number; onClick: () => void }> = ({ label, value, onClick }) => (
-  <button type="button" onClick={onClick} className="rounded-xs border-b border-hairline py-3 text-left hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-    <span className="block text-sm text-muted-foreground">{label}</span>
-    <span className="block text-[1.625rem] font-medium leading-tight tracking-tight tabular-nums">{value}</span>
-  </button>
-);
 
 const Go: React.FC<{ onClick: () => void; text: string }> = ({ onClick, text }) => (
   <Button variant="outline" size="sm" onClick={onClick}><ArrowRight className="h-4 w-4" />{text}</Button>
@@ -114,11 +103,11 @@ export const ListingsOverview: React.FC<{
 
   const wall = useMemo(
     () => (rows ?? []).filter((r) => !['sold', 'rented', 'withdrawn', 'archived'].includes(r.listing_status))
-      .sort((a, b) => Number(RENT.has(a.transaction_type)) - Number(RENT.has(b.transaction_type)) || (b.price ?? 0) - (a.price ?? 0)).slice(0, 6),
+      .sort((a, b) => Number(isRental(a)) - Number(isRental(b)) || (b.price ?? 0) - (a.price ?? 0)).slice(0, 6),
     [rows],
   );
   const shown = useMemo(
-    () => (rows ?? []).filter((r) => kind === 'all' || (kind === 'rent') === RENT.has(r.transaction_type)),
+    () => (rows ?? []).filter((r) => kind === 'all' || (kind === 'rent') === isRental(r)),
     [rows, kind],
   );
 
@@ -133,13 +122,7 @@ export const ListingsOverview: React.FC<{
   }
 
   const loading = !d || !rows;
-  const asking = new Map<string, { total: number; n: number }>();
-  for (const r of rows ?? []) {
-    if (r.price == null || RENT.has(r.transaction_type) || !ON_MARKET.has(r.listing_status)) continue;
-    const at = asking.get(r.currency || 'EUR') ?? { total: 0, n: 0 };
-    asking.set(r.currency || 'EUR', { total: at.total + Number(r.price), n: at.n + 1 });
-  }
-  const [main, ...others] = [...asking.entries()].sort((a, b) => b[1].total - a[1].total);
+  const [main, ...others] = askingTotals(rows ?? []);
   const row = wall.find((r) => r.id === picked) ?? wall[0];
   const sold = (d?.commission ?? []).filter((c) => c.sold_count > 0);
   const unbilled = sold.reduce((n, c) => n + c.sold_count - c.invoiced_count, 0);
@@ -161,23 +144,26 @@ export const ListingsOverview: React.FC<{
             </h1>
             {loading ? <div className="h-24 max-w-[500px] rounded-xs bg-card" /> : main ? (
               <>
-                <HubMosaicNumber value={whole(main[1].total, main[0])} className="max-w-[500px]" />
+                <HubMosaicNumber value={whole(main.total, main.currency)} className="max-w-[500px]" />
                 <p className="mt-4 text-base text-muted-foreground">
-                  Asked in total for {count(main[1].n, 'listing', 'listings')} for sale{others.length > 0 ? `, plus ${others.map(([c, v]) => whole(v.total, c)).join(' and ')}` : ''}.
+                  Asked in total for {count(main.n, 'listing', 'listings')} for sale{others.length > 0 ? `, plus ${others.map((o) => whole(o.total, o.currency)).join(' and ')}` : ''}.
                 </p>
               </>
             ) : <p className="max-w-prose text-base text-muted-foreground">{d.totals.listings === 0 ? 'Add the first property, or import the book you already have.' : 'No listing for sale is active with a price.'}</p>}
           </div>
           <div className="min-w-0 flex-[1_1_min(21rem,100%)] space-y-5">
             {d && (
-              <div className="grid grid-cols-3 gap-x-5">
-                <Figure label="Listings" value={d.totals.listings} onClick={() => onTab('listings')} />
-                <Figure label="Active" value={d.totals.active} onClick={() => onTab('listings')} />
-                <Figure label="Public" value={d.totals.public} onClick={() => onTab('listings')} />
-                <Figure label="Draft" value={d.totals.draft} onClick={() => onTab('listings')} />
-                <Figure label="Under Offer" value={d.totals.under_offer} onClick={() => onTab('listings')} />
-                <Figure label="New Leads" value={d.new_leads} onClick={() => onTab('leads')} />
-              </div>
+              <HubFigures
+                aria-label="Listings and leads"
+                figures={[
+                  { label: 'Listings', value: d.totals.listings, onClick: () => onTab('listings') },
+                  { label: 'Active', value: d.totals.active, onClick: () => onTab('listings') },
+                  { label: 'Public', value: d.totals.public, onClick: () => onTab('listings') },
+                  { label: 'Draft', value: d.totals.draft, onClick: () => onTab('listings') },
+                  { label: 'Under Offer', value: d.totals.under_offer, onClick: () => onTab('listings') },
+                  { label: 'New Leads', value: d.new_leads, tone: d.new_leads > 0 ? 'attention' : 'default', onClick: () => onTab('leads') },
+                ]}
+              />
             )}
             {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
           </div>

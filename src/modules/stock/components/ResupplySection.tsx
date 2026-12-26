@@ -1,18 +1,34 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, Sparkles, ShoppingCart, TrendingUp, TrendingDown, Minus, AlertTriangle, Clock, RotateCw } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { Loader2, Sparkles, ShoppingCart, TrendingUp, TrendingDown, Minus, AlertTriangle, ArrowLeftRight, Clock } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { HubCellEmpty, HubLead, type HubColumn, type HubTableField } from '@/components/core/hub';
+import { figure } from '../figure';
+import { StockList } from './StockList';
 import { Button } from '@/components/core/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { CreditTopUpDialog, type CreditTopUpRequest } from '@/components/core/CreditTopUpDialog';
-import { TablePagination, paginate } from '@/components/core/ui/table-pagination';
 import { stockService, type ForecastCandidate } from '../services/stockService';
 import { ContainerFillNotice } from '@/modules/stock/components/ContainerFillNotice';
 
 const TrendBadge: React.FC<{ t: ForecastCandidate['trend'] }> = ({ t }) => {
-  if (t === 'accelerating') return <span className="inline-flex items-center text-xs text-primary"><TrendingUp className="h-3 w-3 mr-1" />rising</span>;
-  if (t === 'slowing') return <span className="inline-flex items-center text-xs text-muted-foreground"><TrendingDown className="h-3 w-3 mr-1" />slowing</span>;
-  return <span className="inline-flex items-center text-xs text-muted-foreground"><Minus className="h-3 w-3 mr-1" />steady</span>;
+  if (t === 'accelerating') return <span className="inline-flex items-center text-xs text-primary"><TrendingUp className="h-3 w-3 mr-1" />Rising</span>;
+  if (t === 'slowing') return <span className="inline-flex items-center text-xs text-muted-foreground"><TrendingDown className="h-3 w-3 mr-1" />Slowing</span>;
+  return <span className="inline-flex items-center text-xs text-muted-foreground"><Minus className="h-3 w-3 mr-1" />Steady</span>;
 };
+
+const isFlagged = (c: ForecastCandidate) => c.stockout_before_reorder || c.below_reorder;
+
+const FIELDS: HubTableField<ForecastCandidate>[] = [
+  { id: 'item', sortValue: (c) => c.name, searchText: (c) => `${c.name} ${c.sku ?? ''}` },
+  { id: 'need', filterValue: (c) => (isFlagged(c) ? 'yes' : 'no'), filterLabel: 'Need',
+    filterOptionLabel: (v) => (v === 'yes' ? 'Will Run Short' : 'Covered') },
+  { id: 'supplier', filterValue: (c) => (c.has_supplier ? 'yes' : 'no'), filterLabel: 'Supplier',
+    filterOptionLabel: (v) => (v === 'yes' ? 'Has a Supplier' : 'No Supplier') },
+  { id: 'velocity', sortValue: (c) => c.velocity_per_day },
+  { id: 'cover', sortValue: (c) => c.days_of_cover },
+  { id: 'lead', sortValue: (c) => c.lead_time_days },
+  { id: 'priority', sortValue: (c) => c.priority },
+];
 
 export const ResupplySection: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { toast } = useToast();
@@ -23,7 +39,6 @@ export const ResupplySection: React.FC<{ workspaceId: string }> = ({ workspaceId
   const [aiRan, setAiRan] = useState(false);
   const [reordering, setReordering] = useState<string | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
-  const [page, setPage] = useState(1);
   /** Out of credits is an offer, not a wall — see CreditTopUpDialog. */
   const [topUpRequest, setTopUpRequest] = useState<CreditTopUpRequest | null>(null);
 
@@ -32,7 +47,7 @@ export const ResupplySection: React.FC<{ workspaceId: string }> = ({ workspaceId
 
   const load = async () => {
     setLoading(true);
-    try { setRows(await stockService.forecast(workspaceId)); setAiRan(false); setPage(1); setLoadError(null); }
+    try { setRows(await stockService.forecast(workspaceId)); setAiRan(false); setLoadError(null); }
     catch (err: any) {
       setRows([]); setLoadError(err?.message ?? 'unknown error');
       toast({ title: 'Failed to load forecast', description: err?.message, variant: 'destructive' });
@@ -52,8 +67,6 @@ export const ResupplySection: React.FC<{ workspaceId: string }> = ({ workspaceId
       // Prefer the AI-ranked list when present; else keep the deterministic order.
       setRows(res.recommendations.length ? res.recommendations : res.candidates);
       setAiRan(res.recommendations.length > 0);
-      // The AI list is re-ranked and usually shorter — start over at the top.
-      setPage(1);
       toast({ title: 'AI forecast ready', description: `${res.recommendations.length} prioritised recommendation(s).` });
     } catch (err: any) {
       toast({ title: 'AI forecast failed', description: err?.message, variant: 'destructive' });
@@ -114,108 +127,85 @@ export const ResupplySection: React.FC<{ workspaceId: string }> = ({ workspaceId
     } finally { bulkRunning.current = false; setBulkBusy(false); setReordering(null); }
   };
 
+  const columns: HubColumn<ForecastCandidate>[] = [
+    ...(aiRan ? [{ id: 'priority', header: 'Rank', cell: (c: ForecastCandidate) => c.priority ?? <HubCellEmpty /> }] : []),
+    { id: 'item', header: 'Item', cell: (c) => (
+      <span className="font-medium">
+        {c.name}
+        {c.stockout_before_reorder && (
+          <span className="ml-2 inline-flex items-center text-xs text-destructive"><AlertTriangle className="mr-1 h-3 w-3" />Runs out before a delivery</span>
+        )}
+      </span>
+    ) },
+    { id: 'sku', header: 'SKU', cell: (c) => (c.sku ? <span className="whitespace-nowrap font-mono text-xs">{c.sku}</span> : <HubCellEmpty />) },
+    { id: 'trend', header: 'Trend', cell: (c) => <TrendBadge t={c.trend} /> },
+    { id: 'velocity', header: 'Used Per Day', align: 'right', cell: (c) => `${c.velocity_per_day} ${c.unit}` },
+    { id: 'cover', header: 'Days Of Cover', align: 'right', cell: (c) => c.days_of_cover ?? <HubCellEmpty /> },
+    { id: 'lead', header: 'Delivery Days', align: 'right', cell: (c) => c.lead_time_days ?? <HubCellEmpty /> },
+    ...(aiRan ? [{ id: 'advice', header: 'Recommendation', cell: (c: ForecastCandidate) => (
+      <div className="max-w-[22rem] text-xs text-muted-foreground">
+        {c.recommended_order_qty != null && <span className="font-medium text-foreground">Order {c.recommended_order_qty} {c.unit}</span>}
+        {c.order_by_days != null && <span className="ml-1 inline-flex items-center"><Clock className="mr-0.5 h-3 w-3" />within {c.order_by_days} days</span>}
+        {c.reason && <div>{c.reason}</div>}
+      </div>
+    ) }] : []),
+    { id: 'actions', header: <span className="sr-only">Actions</span>, align: 'right', cell: (c) => (
+      <Button size="sm" variant="outline" disabled={!c.has_supplier || bulkBusy || reordering === c.warehouse_item_id} title={c.has_supplier ? 'Draft a purchase order' : 'No supplier configured for this product'} onClick={() => reorder(c)}>
+        {reordering === c.warehouse_item_id ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingCart className="h-4 w-4" />}Reorder
+      </Button>
+    ) },
+  ];
+
+  const known = !loading && !loadError;
+
   return (
-    <Card>
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <CardTitle className="flex items-center gap-2"><TrendingUp className="h-5 w-5 text-primary" /> Resupply forecast</CardTitle>
-          <p className="text-xs text-muted-foreground mt-0.5">Consumption velocity → days of cover vs supplier lead time. Items that will run out before a reorder lands are flagged.</p>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
+    <div className="space-y-6">
+      <HubLead
+        lead={{
+          label: 'Items That Will Run Short', icon: TrendingUp, value: figure(rows.filter(isFlagged).length, known),
+          note: 'How fast each item is used, against how long its supplier takes to deliver.',
+        }}
+        figures={[
+          { label: 'Items With History', value: figure(rows.length, known), note: 'Only these can be forecast' },
+          { label: 'Out Before A Delivery', value: figure(rows.filter((c) => c.stockout_before_reorder).length, known), tone: known && rows.some((c) => c.stockout_before_reorder) ? 'attention' : 'default' },
+          { label: 'Without A Supplier', value: figure(rows.filter((c) => !c.has_supplier).length, known), note: 'Cannot be reordered from here' },
+        ]}
+      />
+      {/* #439: weight binds long before volume on tile, so the flagged lines are weighed first. */}
+      {flagged.length > 0 && (
+        <ContainerFillNotice
+          workspaceId={workspaceId}
+          lines={flagged
+            .filter((c) => c.product_id)
+            .map((c) => ({
+              product_id: c.product_id as string,
+              quantity: c.recommended_order_qty ?? Math.max(c.reorder_point - c.available, 0),
+            }))}
+        />
+      )}
+      <StockList
+        key={aiRan ? 'ranked' : 'plain'}
+        rows={rows} rowId={(c) => c.warehouse_item_id} columns={columns} fields={FIELDS} noun="items" loading={loading}
+        failed={loadError ? `${loadError}. This is not a statement that nothing needs restocking.` : null}
+        onRetry={() => void load()}
+        searchPlaceholder="Item or SKU"
+        actions={rows.length > 0 && <>
           {flagged.length > 0 && (
             <Button size="sm" variant="outline" disabled={bulkBusy || loading} onClick={reorderAll}>
-              {bulkBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><ShoppingCart className="h-4 w-4" /> Reorder all flagged ({flagged.length})</>}
+              {bulkBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingCart className="h-4 w-4" />}Reorder all flagged ({flagged.length})
             </Button>
           )}
-          <Button size="sm" disabled={aiBusy || loading || rows.length === 0} onClick={runAi}>
-            {aiBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Sparkles className="h-4 w-4" /> AI forecast (5 cr)</>}
+          <Button size="sm" disabled={aiBusy || loading} onClick={runAi}>
+            {aiBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}AI forecast (5 credits)
           </Button>
-        </div>
-      </CardHeader>
-      <CardContent className="p-0">
-        {/* #439 -- what the flagged lines do to a container. Every published fill algorithm
-            is volume-first, which on tile builds a box that looks correct and cannot be
-            lifted: weight binds at about 14-15 m3 of a 33 m3 cube. */}
-        {flagged.length > 0 && (
-          <div className="px-4 pt-3">
-            <ContainerFillNotice
-              workspaceId={workspaceId}
-              lines={flagged
-                .filter((c) => c.product_id)
-                .map((c) => ({
-                  product_id: c.product_id as string,
-                  quantity: c.recommended_order_qty ?? Math.max(c.reorder_point - c.available, 0),
-                }))}
-            />
-          </div>
-        )}
-        {loading ? (
-          <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
-        ) : loadError ? (
-          <div className="px-4 py-8 text-center text-sm text-destructive">
-            The forecast could not be read ({loadError}) — this is not a statement that nothing needs restocking.{' '}
-            <Button size="sm" variant="outline" className="ml-2 h-7 text-xs" onClick={() => void load()}><RotateCw className="h-4 w-4" />Retry</Button>
-          </div>
-        ) : rows.length === 0 ? (
-          <div className="px-4 py-8 text-center text-sm text-muted-foreground">
-            Not enough movement history yet. Once items start selling/issuing, the forecast ranks what to restock first.
-          </div>
-        ) : (
-          <div className="table-scroll relative">
-          <table className="w-full text-sm">
-            <thead className="text-sm font-semibold text-muted-foreground">
-              <tr className="border-b border-hairline">
-                {aiRan && <th className="px-4 py-[0.8125rem] text-left">#</th>}
-                <th className="px-4 py-[0.8125rem] text-left">Item</th>
-                <th className="px-4 py-[0.8125rem] text-right">Vel/day</th>
-                <th className="px-4 py-[0.8125rem] text-right">Days Cover</th>
-                <th className="px-4 py-[0.8125rem] text-left">Trend</th>
-                <th className="px-4 py-[0.8125rem] text-right">Lead</th>
-                {aiRan && <th className="px-4 py-[0.8125rem] text-left">Recommendation</th>}
-                <th className="px-4 py-[0.8125rem]"><span className="sr-only">Actions</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {paginate(rows, page).map((c) => (
-                <tr key={c.warehouse_item_id} className="border-b border-hairline align-top">
-                  {aiRan && <td className="px-4 py-[0.8125rem] font-medium">{c.priority ?? '—'}</td>}
-                  <td className="px-4 py-[0.8125rem] font-medium">
-                    {c.name} <span className="text-xs text-muted-foreground">/ {c.unit}</span>
-                    {c.stockout_before_reorder && (
-                      <span className="ml-2 inline-flex items-center text-xs text-destructive"><AlertTriangle className="h-3 w-3 mr-1" />stockout risk</span>
-                    )}
-                    {c.sku && <div className="font-mono text-xs text-muted-foreground">{c.sku}</div>}
-                  </td>
-                  <td className="px-4 py-[0.8125rem] text-right">{c.velocity_per_day}</td>
-                  <td className="px-4 py-[0.8125rem] text-right">{c.days_of_cover == null ? '∞' : `${c.days_of_cover}d`}</td>
-                  <td className="px-4 py-[0.8125rem]"><TrendBadge t={c.trend} /></td>
-                  <td className="px-4 py-[0.8125rem] text-right text-muted-foreground">{c.lead_time_days == null ? '—' : `${c.lead_time_days}d`}</td>
-                  {aiRan && (
-                    <td className="px-4 py-[0.8125rem] text-xs text-muted-foreground max-w-[22rem]">
-                      {c.recommended_order_qty != null && <span className="text-foreground font-medium">Order {c.recommended_order_qty} {c.unit}</span>}
-                      {c.order_by_days != null && <span className="ml-1 inline-flex items-center"><Clock className="h-3 w-3 mr-0.5" />within {c.order_by_days}d.</span>}
-                      {c.reason && <div>{c.reason}</div>}
-                    </td>
-                  )}
-                  <td className="px-4 py-[0.8125rem] text-right">
-                    <Button size="sm" variant="outline" className="h-7 text-xs" disabled={!c.has_supplier || bulkBusy || reordering === c.warehouse_item_id} title={c.has_supplier ? 'Draft a purchase order' : 'No supplier configured for this product'} onClick={() => reorder(c)}>
-                      {reordering === c.warehouse_item_id ? <Loader2 className="h-4 w-4 animate-spin" /> : <><ShoppingCart className="h-4 w-4" /> Reorder</>}
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
-        )}
-        {!loading && <TablePagination page={page} total={rows.length} onPageChange={setPage} label="items" />}
-
-      <CreditTopUpDialog
-        open={!!topUpRequest}
-        request={topUpRequest ?? undefined}
-        onClose={() => setTopUpRequest(null)}
+        </>}
+        empty={{
+          icon: TrendingUp, title: 'Not enough movement history yet',
+          description: 'Once items are sold or issued, the forecast ranks what to restock first.',
+          action: <Button size="sm" variant="outline" asChild><Link to="/warehouse?tab=movements"><ArrowLeftRight className="h-4 w-4" />Open movements</Link></Button>,
+        }}
       />
-      </CardContent>
-    </Card>
+      <CreditTopUpDialog open={!!topUpRequest} request={topUpRequest ?? undefined} onClose={() => setTopUpRequest(null)} />
+    </div>
   );
 };

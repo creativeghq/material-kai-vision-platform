@@ -52,7 +52,7 @@ const DeliveryCard: React.FC<{ c: MailCard }> = ({ c }) => {
         <ol className="grid grid-cols-4 gap-1" aria-label="Delivery progress">
           {DELIVERY_STEPS.map((s, i) => (
             <li key={s.stage} className="min-w-0" aria-current={i === at ? 'step' : undefined}>
-              <div className={`h-1 rounded-xs ${i <= at ? 'bg-primary' : 'bg-border'}`} />
+              <div className={`h-1 rounded-xs ${i <= at ? 'bg-[hsl(var(--accent-text))]' : 'bg-border'}`} />
               <div className={`mt-1.5 flex items-center gap-1 text-[11px] ${i <= at ? 'text-foreground' : 'text-muted-foreground'}`}>
                 {i < at && <Check className="w-3 h-3 shrink-0" />}<span>{s.label}</span>
               </div>

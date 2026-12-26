@@ -12,7 +12,7 @@ import { costCodeLabel } from '@/services/costCodesService';
 import { InspectionsPanel } from '../InspectionsPanel';
 import {
   Loader2, Plus, Trash2, ClipboardList, ClipboardCheck, CalendarDays, ImagePlus, Eye, EyeOff, Mic,
-  Camera,
+  Camera, FilterX, X,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -275,7 +275,7 @@ const SnagsView: React.FC<{ projectId: string; isOwner: boolean }> = ({ projectI
               description="Clear the room, trade or closed filter to see the rest."
               action={(
                 <Button variant="outline" onClick={() => { setRoomFilter(''); setTradeFilter(''); setShowClosed(true); }}>
-                  Clear filters
+                  <FilterX />Clear filters
                 </Button>
               )}
             />
@@ -469,7 +469,7 @@ const AddSnagDialog: React.FC<{
             Show this to the client
           </label>
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
+            <Button variant="ghost" size="sm" onClick={onClose}><X />Cancel</Button>
             <Button size="sm" onClick={save} disabled={saving}>
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Raise snag'}
             </Button>
@@ -628,7 +628,7 @@ const AddSiteLogDialog: React.FC<{ projectId: string; onClose: () => void; onSav
             {photos.length > 0 && <p className="text-xs text-muted-foreground">{photos.length} selected</p>}
           </div>
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
+            <Button variant="ghost" size="sm" onClick={onClose}><X />Cancel</Button>
             <Button size="sm" onClick={save} disabled={saving}>
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Save entry'}
             </Button>

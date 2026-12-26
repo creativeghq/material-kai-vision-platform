@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/core/ui/button';
 import { Checkbox } from '@/components/core/ui/checkbox';
@@ -53,7 +53,7 @@ export const TemplateDialog: React.FC<{
           </label>
         </FormGrid>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="outline" onClick={onClose}><X />Cancel</Button>
           <Button onClick={() => { void save(); }} disabled={busy || !name.trim() || !body.trim()}>
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save'}
           </Button>

@@ -301,7 +301,7 @@ export const AddProductsSheet: React.FC<AddProductsSheetProps> = ({
           dimensions: product.dimensions || undefined,
         });
       }
-      toast({ title: 'Products Added', description: `Added ${selectedProducts.length} product(s) to the quote.` });
+      toast({ title: 'Products Added', description: `Added ${selectedProducts.length} ${selectedProducts.length === 1 ? 'product' : 'products'} to the quote.` });
       setSelectedProducts([]);
       setSearchQuery('');
       onProductsAdded();
@@ -624,7 +624,7 @@ export const AddProductsSheet: React.FC<AddProductsSheetProps> = ({
 
             {/* Footer */}
             <div className="border-t pt-4 flex gap-3">
-              <Button variant="outline" className="flex-1" onClick={() => handleOpenChange(false)}>Cancel</Button>
+              <Button variant="outline" className="flex-1" onClick={() => handleOpenChange(false)}><X />Cancel</Button>
               <Button className="flex-1" onClick={handleAddCatalogToQuote} disabled={selectedProducts.length === 0 || adding}>
                 {adding ? <><Loader2 className="h-4 w-4 animate-spin" />Adding…</> : <><Check className="h-4 w-4" />Add {selectedProducts.length} Product{selectedProducts.length !== 1 ? 's' : ''}</>}
               </Button>
@@ -777,7 +777,7 @@ export const AddProductsSheet: React.FC<AddProductsSheetProps> = ({
 
             {/* Footer */}
             <div className="border-t pt-4 flex gap-3">
-              <Button variant="outline" className="flex-1" onClick={() => handleOpenChange(false)}>Cancel</Button>
+              <Button variant="outline" className="flex-1" onClick={() => handleOpenChange(false)}><X />Cancel</Button>
               <Button className="flex-1" onClick={handleAddCustomToQuote} disabled={!customForm.name.trim() || adding}>
                 {adding ? <><Loader2 className="h-4 w-4 animate-spin" />Adding…</> : <><Check className="h-4 w-4" />Add Custom Product</>}
               </Button>

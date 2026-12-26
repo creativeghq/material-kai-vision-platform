@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Copy, Link2, Loader2, Megaphone, Plus, RefreshCw, ShieldCheck, Target } from 'lucide-react';
+import { AlertTriangle, Copy, Link2, Loader2, Megaphone, Plus, RefreshCw, ShieldCheck, Target, Check, X } from 'lucide-react';
 
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/core/ui/badge';
@@ -286,10 +286,10 @@ const ConversionActions: React.FC<{ workspaceId: string; connection: GoogleAdsCo
           )}
           <DialogFooter>
             {created ? (
-              <Button onClick={() => setOpen(false)}>Done</Button>
+              <Button onClick={() => setOpen(false)}><Check />Done</Button>
             ) : (
               <>
-                <Button variant="outline" disabled={busy} onClick={() => setOpen(false)}>Cancel</Button>
+                <Button variant="outline" disabled={busy} onClick={() => setOpen(false)}><X />Cancel</Button>
                 <Button disabled={busy || !name.trim()} onClick={() => { void create(); }}>
                   {busy && <Loader2 className="animate-spin" />} Create conversion action
                 </Button>

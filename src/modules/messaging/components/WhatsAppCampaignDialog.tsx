@@ -1,5 +1,5 @@
 import React, { useId, useEffect, useMemo, useState } from 'react';
-import { Loader2, Users } from 'lucide-react';
+import { Loader2, Users, RefreshCw, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -125,7 +125,7 @@ export const WhatsAppCampaignDialog: React.FC<{ workspaceId: string; onClose: ()
         {loadError ? (
           <div role="alert" className="flex flex-wrap items-center gap-2 rounded-sm border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
             <span className="flex-1">{loadError} The campaign cannot be set up until this loads.</span>
-            <Button size="sm" variant="outline" onClick={() => setReload((n) => n + 1)}>Retry</Button>
+            <Button size="sm" variant="outline" onClick={() => setReload((n) => n + 1)}><RefreshCw />Retry</Button>
           </div>
         ) : missingSetup ? (
           <div className="rounded-sm border border-hairline bg-surface-sunken p-3 text-sm space-y-2">
@@ -224,7 +224,7 @@ export const WhatsAppCampaignDialog: React.FC<{ workspaceId: string; onClose: ()
         )}
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="outline" onClick={onClose}><X />Cancel</Button>
           {!missingSetup && (
             <Button onClick={() => { void create(); }} disabled={!canCreate}>
               {busy && <Loader2 className="w-4 h-4 animate-spin" />}{sendAt ? 'Schedule campaign' : 'Create draft'}

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, Package } from 'lucide-react';
+import { Loader2, Package, FilterX } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
@@ -180,7 +180,7 @@ export const SupplierProductsTab: React.FC<SupplierProductsTabProps> = ({
           <HubEmptyState
             variant="filtered"
             title="No products match these filters"
-            action={<Button size="sm" variant="outline" onClick={t.reset}>Clear filters</Button>}
+            action={<Button size="sm" variant="outline" onClick={t.reset}><FilterX />Clear filters</Button>}
           />
         ) : filteredRows.length === 0 ? (
           <div className="p-12 text-center text-muted-foreground space-y-2">

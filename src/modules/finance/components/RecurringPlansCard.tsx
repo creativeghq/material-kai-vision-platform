@@ -2,7 +2,7 @@ import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, Pause, Play, Plus, Repeat, Trash2 } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/core/ui/dialog';
@@ -186,24 +186,14 @@ export const RecurringPlansCard: React.FC<{ workspaceId: string }> = ({ workspac
 
   return (
     <>
-      <Card>
-        <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
-          <div className="min-w-0">
-            <CardTitle className="flex items-center gap-2 text-sm">
-              <Repeat className="h-4 w-4 text-muted-foreground" /> Recurring
-            </CardTitle>
-            <p className="pt-1 text-xs text-muted-foreground">
-              Money that leaves on a schedule. Each one appears as a planned payment when it falls
-              due — nothing is booked and no money moves until you settle it.
-            </p>
-          </div>
-          {canOperateFinance && (
+      <FinanceSheet
+        note="Money that leaves on a schedule. Each one appears as a planned payment when it falls due — nothing is booked and no money moves until you settle it."
+        actions={canOperateFinance && (
             <Button size="sm" onClick={() => setOpen(true)}>
               <Plus className="mr-1 h-3.5 w-3.5" /> Add recurring
             </Button>
-          )}
-        </CardHeader>
-        <CardContent className="p-0">
+        )}
+      >
           {error && (
             <div className="flex items-center justify-between gap-3 border-b border-primary/40 bg-[hsl(var(--accent-soft))] px-4 py-2 text-xs text-primary">
               <span>Could not read them — <span className="opacity-80">{error}</span>.</span>
@@ -306,8 +296,7 @@ export const RecurringPlansCard: React.FC<{ workspaceId: string }> = ({ workspac
               </Table>
             </>
           )}
-        </CardContent>
-      </Card>
+      </FinanceSheet>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">

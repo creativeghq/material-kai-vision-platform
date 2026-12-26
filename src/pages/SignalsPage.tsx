@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  Bell, BellOff, ExternalLink, Loader2, Pause, Pencil, Play, Plus, Radar, Search, Trash2, X,
+  Bell, BellOff, ExternalLink, Loader2, Pause, Pencil, Play, Plus, Radar, Search, Trash2, X, RefreshCw,
 } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -16,7 +16,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/core/ui/alert-dialog';
 import {
-  HubDataTable, HubEmptyState, HubFilterSelect, HubStatGrid, HubStatTile, HubToolbar,
+  HubDataTable, HubEmptyState, HubFilterSelect, HubLead, HubToolbar,
   type HubColumn,
 } from '@/components/core/hub';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
@@ -281,15 +281,14 @@ export default function SignalsPage() {
     <>
       {header}
       <div className="space-y-8 p-4 sm:p-6">
-        <HubStatGrid>
-          <HubStatTile label="Companies Tracked" value={coverage ? coverage.companies.toLocaleString() : '—'} help={coverageHelp} />
-          <HubStatTile label="Websites Read" value={coverage ? coverage.companies_checked.toLocaleString() : '—'}
-            help="Homepages and careers pages read so far. The rest are queued." />
-          <HubStatTile label="With a Readable Job Board" value={coverage ? coverage.companies_with_board.toLocaleString() : '—'}
-            help="Greenhouse, Lever, Ashby, Workable or Teamtailor boards, read daily." />
-          <HubStatTile label="Open Postings" value={coverage ? coverage.open_postings.toLocaleString() : '—'}
-            help={`Job postings currently open on the tracked companies' job boards. ${coverage?.last_enumerated_at ? `Last board read ${timeAgo(coverage.last_enumerated_at)}.` : 'Boards are read daily; the first read is still queued.'}`} />
-        </HubStatGrid>
+        <HubLead
+          lead={{ label: 'Open Postings', value: coverage ? coverage.open_postings.toLocaleString() : '—', help: `Job postings currently open on the tracked companies' job boards. ${coverage?.last_enumerated_at ? `Last board read ${timeAgo(coverage.last_enumerated_at)}.` : 'Boards are read daily; the first read is still queued.'}` }}
+          figures={[
+            { label: 'Companies Tracked', value: coverage ? coverage.companies.toLocaleString() : '—', help: coverageHelp },
+            { label: 'Websites Read', value: coverage ? coverage.companies_checked.toLocaleString() : '—', help: 'Homepages and careers pages read so far. The rest are queued.' },
+            { label: 'With a Readable Job Board', value: coverage ? coverage.companies_with_board.toLocaleString() : '—', help: 'Greenhouse, Lever, Ashby, Workable or Teamtailor boards, read daily.' },
+          ]}
+        />
 
         <Tabs value={tab} onValueChange={setTab} className="space-y-4">
         <TabsList aria-label="Signals sections">
@@ -301,7 +300,7 @@ export default function SignalsPage() {
         {loadError ? (
           <Card><CardContent className="p-0">
             <HubEmptyState icon={Radar} title="Could not load signals" description={loadError}
-              action={<Button variant="outline" onClick={() => void load()}>Try again</Button>} />
+              action={<Button variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>} />
           </CardContent></Card>
         ) : null}
 

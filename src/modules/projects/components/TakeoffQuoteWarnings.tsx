@@ -1,7 +1,7 @@
 /** Quotes built from a takeoff: says when the drawings moved. A quantity changes only when a person says so. */
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, Loader2 } from 'lucide-react';
+import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { formatNumber } from '@/utils/decimal';
 import { unitSuffix } from '@/lib/units';
@@ -53,7 +53,7 @@ export const TakeoffQuoteWarnings: React.FC<{ projectId: string; onChanged?: () 
       <Banner
         title="Could not check whether the drawings behind these quotes have changed"
         detail={error}
-        action={<Button size="sm" variant="outline" onClick={() => void load()}>Retry</Button>}
+        action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Retry</Button>}
       />
     );
   }

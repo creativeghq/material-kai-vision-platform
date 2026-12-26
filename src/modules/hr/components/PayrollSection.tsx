@@ -1,7 +1,7 @@
 import { useId, useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Plus, Loader2, Wallet, ChevronLeft, CheckCircle2, Banknote, ArrowUpRight, Settings2, FileText, Check, X } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
-import { InfoHint } from '@/components/core/ui/info-hint';
+import { HubLead } from '@/components/core/hub/HubFigures';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { Input } from '@/components/core/ui/input';
@@ -228,7 +228,7 @@ function PayrollRunDetail({ workspaceId, runId, canManage, onBack }: { workspace
     setBusy(true);
     try {
       const { posted } = await hrService.postPayrollToFinance(workspaceId, runId);
-      toast({ title: 'Posted to Finance', description: `${posted.net_payment_ids.length} net payment(s), ${posted.income_tax_payment_ids.length} income tax and ${posted.efka_payment_ids.length} EFKA payment(s) scheduled.` });
+      toast({ title: 'Posted to Finance', description: `${posted.net_payment_ids.length} net ${posted.net_payment_ids.length === 1 ? 'payment' : 'payments'}, ${posted.income_tax_payment_ids.length} income tax and ${posted.efka_payment_ids.length} EFKA ${posted.efka_payment_ids.length === 1 ? 'payment' : 'payments'} scheduled.` });
       load();
     } catch (e) { toast({ title: 'Posting failed', description: (e as Error).message, variant: 'destructive' }); }
     finally { release(); setBusy(false); }
@@ -236,7 +236,7 @@ function PayrollRunDetail({ workspaceId, runId, canManage, onBack }: { workspace
   const makePayslips = async () => {
     if (!claim()) return;
     setBusy(true);
-    try { const r = await hrService.generatePayslips(workspaceId, runId); toast({ title: 'Payslips generated', description: `${r.payslips} payslip(s) filed — employees can see them in My HR → Documents.` }); }
+    try { const r = await hrService.generatePayslips(workspaceId, runId); toast({ title: 'Payslips generated', description: `${r.payslips} ${r.payslips === 1 ? 'payslip' : 'payslips'} filed — employees can see them in My HR → Documents.` }); }
     catch (e) { toast({ title: 'Payslip generation failed', description: (e as Error).message, variant: 'destructive' }); }
     finally { release(); setBusy(false); }
   };
@@ -269,14 +269,16 @@ function PayrollRunDetail({ workspaceId, runId, canManage, onBack }: { workspace
 
       {/* Summary — the distinct money streams */}
       {summary && (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-          <SummaryTile label="Total Gross" value={money(summary.total_gross, cur)} help="Gross pay of every employee in this payroll run, before any deduction." />
-          <SummaryTile label="Net → Employees" value={money(summary.total_net, cur)} strong help="What is paid into employees' accounts for this run: gross minus their EFKA contribution and income tax withheld." />
-          <SummaryTile label="Income Tax → AADE" value={money(summary.total_income_tax, cur)} help="Income tax withheld from employees' pay in this run, which you pay to AADE." />
-          <SummaryTile label="Employee EFKA (Withheld)" value={money(summary.total_employee_contributions, cur)} help="The employees' own social security share, taken out of their gross pay in this run and paid to EFKA." />
-          <SummaryTile label="Employer EFKA → EFKA" value={money(summary.total_employer_contributions, cur)} strong help="Social security the business pays on top of gross pay for this run. It is not deducted from employees." />
-          <SummaryTile label="Total Employer Cost" value={money(summary.total_employer_cost, cur)} help="What this run costs the business in all: gross pay plus employer EFKA." />
-        </div>
+        <HubLead
+          lead={{ label: 'Total Employer Cost', value: money(summary.total_employer_cost, cur), help: 'What this run costs the business in all: gross pay plus employer EFKA.' }}
+          figures={[
+            { label: 'Total Gross', value: money(summary.total_gross, cur), help: 'Gross pay of every employee in this payroll run, before any deduction.' },
+            { label: 'Net → Employees', value: money(summary.total_net, cur), help: "What is paid into employees' accounts for this run: gross minus their EFKA contribution and income tax withheld." },
+            { label: 'Income Tax → AADE', value: money(summary.total_income_tax, cur), help: "Income tax withheld from employees' pay in this run, which you pay to AADE." },
+            { label: 'Employee EFKA (Withheld)', value: money(summary.total_employee_contributions, cur), help: "The employees' own social security share, taken out of their gross pay in this run and paid to EFKA." },
+            { label: 'Employer EFKA → EFKA', value: money(summary.total_employer_contributions, cur), help: 'Social security the business pays on top of gross pay for this run. It is not deducted from employees.' },
+          ]}
+        />
       )}
       {obligations.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-sm border border-hairline bg-card px-3 py-2 text-xs">
@@ -333,14 +335,6 @@ function PayrollRunDetail({ workspaceId, runId, canManage, onBack }: { workspace
   );
 }
 
-function SummaryTile({ label, value, strong, help }: { label: string; value: string; strong?: boolean; help: string }) {
-  return (
-    <div className={`rounded-xs border border-hairline p-4 ${strong ? 'bg-[hsl(var(--accent-soft))]' : 'bg-card'}`}>
-      <div className="flex items-start justify-between gap-1.5 text-sm leading-tight text-muted-foreground">{label}<InfoHint text={help} label={label} /></div>
-      <div className="mt-2 text-xl font-medium tabular-nums tracking-tight">{value}</div>
-    </div>
-  );
-}
 
 function PayrollItemRow({ item, editable, currency, onSaveGross }: { item: PayrollItem; editable: boolean; currency: string; onSaveGross: (i: PayrollItem, gross: number) => void }) {
   const [gross, setGross] = useState(String(item.gross));
@@ -383,7 +377,7 @@ function NewRunDialog({ workspaceId, onDone, onOpenSettings }: { workspaceId: st
     savingRef.current = true;
     setSaving(true);
     setProblems([]);
-    try { const r = await hrService.createPayrollRun(workspaceId, { period }); toast({ title: 'Payroll run created', description: `${r.items} employee item(s), deductions computed.` }); setOpen(false); setPeriod(''); onDone(); }
+    try { const r = await hrService.createPayrollRun(workspaceId, { period }); toast({ title: 'Payroll run created', description: `${r.items} employee ${r.items === 1 ? 'item' : 'items'}, deductions computed.` }); setOpen(false); setPeriod(''); onDone(); }
     catch (e) {
       if (e instanceof PayrollRunRefusedError) setProblems(e.problems);
       else toast({ title: 'Could not create', description: (e as Error).message, variant: 'destructive' });

@@ -459,7 +459,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={processing}>Cancel</Button>
+          <Button variant="outline" onClick={onClose} disabled={processing}><X />Cancel</Button>
           <Button onClick={handleCreate} disabled={processing}>
             {processing
               ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Creating...</>

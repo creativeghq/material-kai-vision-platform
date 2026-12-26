@@ -6,7 +6,7 @@
  * the bottom of the list: it can never be overdue, which is not the same as being on time.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { PackageOpen, Plus, Check } from 'lucide-react';
+import { PackageOpen, Plus, Check, FilterX, X } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -183,7 +183,7 @@ export const SampleLoansCard: React.FC<{
             <Button size="sm" onClick={lend} disabled={busy || !draft.items.trim()}>
               <Plus className="mr-1 h-3.5 w-3.5" /> Book out
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setFormOpen(false)} disabled={busy}>Cancel</Button>
+            <Button size="sm" variant="ghost" onClick={() => setFormOpen(false)} disabled={busy}><X />Cancel</Button>
           </WorkPanelForm>
         )}
 
@@ -256,7 +256,7 @@ export const SampleLoansCard: React.FC<{
                       <HubEmptyState
                         variant="filtered"
                         title="No loans match"
-                        action={<Button size="sm" variant="outline" onClick={t.reset}>Clear filters</Button>}
+                        action={<Button size="sm" variant="outline" onClick={t.reset}><FilterX />Clear filters</Button>}
                       />
                     </TableCell>
                   </TableRow>

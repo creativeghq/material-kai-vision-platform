@@ -4,7 +4,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Pencil, Trash2, FileText, Loader2, Copy, Check, Mail } from 'lucide-react';
+import { Plus, Pencil, Trash2, FileText, Loader2, Copy, Check, Mail, X } from 'lucide-react';
 import { HubEmptyState } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/core/ui/dialog';
@@ -271,7 +271,7 @@ export const MarketingTemplatesTab: React.FC<{ workspaceId: string }> = ({ works
             <p className="text-xs text-muted-foreground">You'll be taken to the visual builder to design the email.</p>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowCreate(false)} disabled={creating}>Cancel</Button>
+            <Button variant="outline" onClick={() => setShowCreate(false)} disabled={creating}><X />Cancel</Button>
             <Button onClick={handleCreate} disabled={!name.trim() || creating}>
               {creating ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />} Create &amp; Design
             </Button>

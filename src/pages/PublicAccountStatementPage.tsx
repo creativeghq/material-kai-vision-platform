@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { Loader2, ShieldCheck, FileText, Download, CreditCard, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
-import { HubFigures } from '@/components/core/hub/HubFigures';
+import { HubLead } from '@/components/core/hub/HubFigures';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -140,10 +140,9 @@ const PublicAccountStatementPage: React.FC = () => {
               </div>
 
               <div className="flex flex-wrap items-end justify-between gap-4">
-                <HubFigures
-                  aria-label="Balance"
+                <HubLead
+                  lead={{ label: data.closing_label ?? 'Closing Balance', value: m(Math.abs(Number(data.closing ?? 0))), tone: data.owes ? 'attention' : 'default' }}
                   figures={[
-                    { label: data.closing_label ?? 'Closing Balance', value: m(Math.abs(Number(data.closing ?? 0))), tone: data.owes ? 'attention' : 'default' },
                     { label: 'Opening Balance', value: m(Number(data.opening ?? 0)) },
                   ]}
                 />

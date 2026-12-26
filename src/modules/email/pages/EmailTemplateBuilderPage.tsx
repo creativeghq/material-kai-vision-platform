@@ -13,7 +13,7 @@ import newsletterPlugin from 'grapesjs-preset-newsletter';
 // so it is bundled from the npm package instead, and `cssIcons` below is emptied.
 import 'font-awesome/css/font-awesome.min.css';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Save, Monitor, Tablet, Smartphone, Send, Info } from 'lucide-react';
+import { ArrowLeft, Save, Monitor, Tablet, Smartphone, Send, Info, X } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -907,7 +907,7 @@ export const EmailTemplateBuilder: React.FC<EmailTemplateBuilderProps> = ({ back
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" size="sm" onClick={() => { setShowTestDialog(false); setTestEmail(''); }}>Cancel</Button>
+              <Button variant="outline" size="sm" onClick={() => { setShowTestDialog(false); setTestEmail(''); }}><X />Cancel</Button>
               <Button size="sm" disabled={!testEmail.trim() || sendingTest} onClick={handleSendTest}>
                 <Send className="h-3.5 w-3.5 mr-1" />{sendingTest ? 'Sending…' : 'Send'}
               </Button>

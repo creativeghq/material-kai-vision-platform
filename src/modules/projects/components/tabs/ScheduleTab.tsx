@@ -8,7 +8,7 @@
  * history. They answer different questions and are deliberately not merged.
  */
 import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2, GanttChartSquare, Diamond, Link2, Trash2, Plus } from 'lucide-react';
+import { Loader2, GanttChartSquare, Diamond, Link2, Trash2, Plus, X } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { HubEmptyState } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
@@ -373,7 +373,7 @@ export const ScheduleTab: React.FC<{
                             style={{ left: left - 6, top: i * ROW_H + ROW_H / 2 - 6, width: 12, height: 12 }}
                             title={`${t.title} — ${t.start_date}`}
                           >
-                            <div className={`h-3 w-3 rotate-45 ${isCritical ? 'bg-primary' : 'bg-[hsl(var(--track-strong))]'}`} />
+                            <div className={`h-3 w-3 rotate-45 ${isCritical ? 'bg-[hsl(var(--accent-text))]' : 'bg-[hsl(var(--track-strong))]'}`} />
                           </div>
                         );
                       }
@@ -389,13 +389,13 @@ export const ScheduleTab: React.FC<{
                             if (isOwner && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setEditing(t); }
                           }}
                           className={`absolute overflow-hidden rounded-md ${isOwner ? 'cursor-grab' : ''} ${
-                            isCritical ? 'bg-primary/30 ring-1 ring-primary/60' : 'bg-white/10'
+                            isCritical ? 'bg-[hsl(var(--accent-text)/0.3)] ring-1 ring-primary/60' : 'bg-[hsl(var(--track))]'
                           }`}
                           style={{ left, width, top: i * ROW_H + 8, height: ROW_H - 16 }}
                           title={`${t.title} — ${t.start_date} → ${t.end_date} (${st.progress_pct}%)`}
                         >
                           <div
-                            className={isCritical ? 'h-full bg-primary/70' : 'h-full bg-white/25'}
+                            className={isCritical ? 'h-full bg-[hsl(var(--accent-text)/0.7)]' : 'h-full bg-[hsl(var(--track-strong))]'}
                             style={{ width: `${Math.min(100, Math.max(0, st.progress_pct))}%` }}
                           />
                         </div>
@@ -574,7 +574,7 @@ const ScheduleEditDialog: React.FC<{
           </div>
 
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
+            <Button variant="ghost" size="sm" onClick={onClose}><X />Cancel</Button>
             <Button size="sm" onClick={save} disabled={saving}>
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Save'}
             </Button>

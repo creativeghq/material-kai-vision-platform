@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  AlertTriangle, ArrowDown, ArrowUp, Loader2, MapPin, Minus, Pencil, Plus, RefreshCw, Target, Trash2,
+  AlertTriangle, ArrowDown, ArrowUp, Loader2, MapPin, Minus, Pencil, Plus, RefreshCw, Target, Trash2, FilterX, X,
 } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
@@ -10,7 +10,7 @@ import { Textarea } from '@/components/core/ui/textarea';
 import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components/core/ui/table';
 import { TablePagination, clampPage, paginate } from '@/components/core/ui/table-pagination';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
-import { HubFilterSelect, HubToolbar } from '@/components/core/hub';
+import { HubFigures, HubFilterSelect, HubLead, HubToolbar } from '@/components/core/hub';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/core/ui/dialog';
@@ -103,9 +103,9 @@ function FeatureBadges({ present, owned }: { present: string[]; owned: string[] 
 
 /** Ordered worst-last so the bar reads left-to-right as "best first". */
 const BANDS: { key: string; label: string; tone: string }[] = [
-  { key: 'top_3', label: 'Top 3', tone: 'bg-primary' },
-  { key: 'top_10', label: '4–10', tone: 'bg-primary/75' },
-  { key: 'top_30', label: '11–30', tone: 'bg-primary/50' },
+  { key: 'top_3', label: 'Top 3', tone: 'bg-[hsl(var(--accent-text))]' },
+  { key: 'top_10', label: '4–10', tone: 'bg-[hsl(var(--accent-text)/0.75)]' },
+  { key: 'top_30', label: '11–30', tone: 'bg-[hsl(var(--accent-text)/0.5)]' },
   { key: 'top_100', label: '31–100', tone: 'bg-[hsl(var(--track-strong))]' },
   { key: 'not_ranking', label: 'Not ranking', tone: 'bg-[hsl(var(--track))]' },
 ];
@@ -399,7 +399,7 @@ export const WebsiteRankTrackerPanel: React.FC<{ website: UserWebsite }> = ({ we
           Track these
         </Button>
         <Button size="sm" variant="ghost" onClick={() => { setShowAdd(false); setAdding(''); setAddTarget(DEFAULT_TARGET); }}>
-          Cancel
+          <X />Cancel
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
@@ -472,61 +472,29 @@ export const WebsiteRankTrackerPanel: React.FC<{ website: UserWebsite }> = ({ we
             />
           ) : s ? (
             <>
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground">Visibility</p>
-                  <p className="mt-0.5 text-2xl font-semibold tabular-nums text-foreground">
-                    {s.visibility != null ? `${s.visibility}%` : '—'}
-                  </p>
-                  <p className="text-xs text-muted-foreground">of tracked keywords in the top 10</p>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground">Avg. position</p>
-                  <p className="mt-0.5 text-2xl font-semibold tabular-nums text-foreground">
-                    {s.avg_position != null ? `#${s.avg_position}` : '—'}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    across the {s.ranking} that rank
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground">Ranking</p>
-                  <p className="mt-0.5 text-2xl font-semibold tabular-nums text-foreground">
-                    {s.ranking}<span className="text-base text-muted-foreground">/{s.answered}</span>
-                  </p>
-                  <p className="text-xs text-muted-foreground">{s.not_ranking} outside the top 100</p>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground">Could not check</p>
-                  <p className={`mt-0.5 text-2xl font-semibold tabular-nums ${s.failed > 0 ? 'text-primary' : 'text-foreground'}`}>
-                    {s.failed}
-                  </p>
-                  <p className="text-xs text-muted-foreground">unknown, not unranked</p>
-                </div>
-              </div>
+              <HubLead
+                lead={{ label: 'Visibility', value: s.visibility != null ? `${s.visibility}%` : '—', note: 'of tracked keywords in the top 10' }}
+                figures={[
+                  { label: 'Avg. Position', value: s.avg_position != null ? `#${s.avg_position}` : '—', note: `across the ${s.ranking} that rank` },
+                  { label: 'Ranking', value: <>{s.ranking}<span className="text-base text-muted-foreground">/{s.answered}</span></>, note: `${s.not_ranking} outside the top 100` },
+                  { label: 'Could Not Check', value: s.failed, note: 'unknown, not unranked', tone: s.failed > 0 ? 'attention' : undefined },
+                ]}
+              />
 
               {s.features && (
                 <div className="border-t border-hairline pt-3">
                   <p className="mb-2 text-xs text-muted-foreground">
                     Featured snippets and AI Overviews on your keywords' results pages — and how many of them name you
                   </p>
-                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                    {FEATURE_LABELS.slice(0, 4).map((f) => {
-                      const v = s.features?.[f.key];
-                      if (!v) return null;
-                      return (
-                        <div key={f.key}>
-                          <p className="text-xs font-semibold text-muted-foreground">{f.label}</p>
-                          <p className="mt-0.5 text-xl font-semibold tabular-nums text-foreground">
-                            {v.owned}<span className="text-sm text-muted-foreground">/{v.present}</span>
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {v.present === 0 ? 'on none of your pages' : v.owned === 0 ? `on ${v.present}, none cite you` : 'cite you / on the page'}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <HubFigures figures={FEATURE_LABELS.slice(0, 4).flatMap((f) => {
+                    const v = s.features?.[f.key];
+                    if (!v) return [];
+                    return [{
+                      label: f.label,
+                      value: <>{v.owned}<span className="text-base text-muted-foreground">/{v.present}</span></>,
+                      note: v.present === 0 ? 'on none of your pages' : v.owned === 0 ? `on ${v.present}, none cite you` : 'cite you / on the page',
+                    }];
+                  })} />
                 </div>
               )}
 
@@ -607,7 +575,7 @@ export const WebsiteRankTrackerPanel: React.FC<{ website: UserWebsite }> = ({ we
                   <span className="flex items-center gap-2 text-xs text-muted-foreground">
                     <span className="tabular-nums">{sortedRows.length} of {rows.length}</span>
                     <Button variant="link" size="sm" className="h-8 px-0 text-xs" onClick={clearFilters}>
-                      Clear filters
+                      <FilterX />Clear filters
                     </Button>
                   </span>
                 ) : null
@@ -781,7 +749,7 @@ export const WebsiteRankTrackerPanel: React.FC<{ website: UserWebsite }> = ({ we
                 variant="filtered"
                 title="No tracked keyword matches"
                 description="All of them are still being tracked — the search box or a column filter is hiding them."
-                action={<Button size="sm" variant="outline" onClick={clearFilters}>Clear filters</Button>}
+                action={<Button size="sm" variant="outline" onClick={clearFilters}><FilterX />Clear filters</Button>}
               />
             )}
             <TablePagination page={currentPage} total={sortedRows.length} onPageChange={setPage} label="keywords" />
@@ -810,7 +778,7 @@ export const WebsiteRankTrackerPanel: React.FC<{ website: UserWebsite }> = ({ we
             />
           )}
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
+            <Button variant="ghost" onClick={() => setEditing(null)}><X />Cancel</Button>
             <Button onClick={saveTarget} disabled={busy === 'edit'}>
               {busy === 'edit' && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
               Save

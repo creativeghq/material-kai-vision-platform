@@ -8,7 +8,7 @@
  * release schedule is a valid schedule, which is why nothing caught it.
  */
 import React, { useId, useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -113,7 +113,7 @@ export const RetentionTermsDialog: React.FC<{
               </div>
             </div>
             <div className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
+              <Button variant="ghost" size="sm" onClick={onClose}><X />Cancel</Button>
               <Button size="sm" onClick={() => void save()} disabled={saving}>
                 {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Save'}
               </Button>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, SearchX } from 'lucide-react';
+import { Plus, SearchX, FilterX } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -101,7 +101,7 @@ export const WebsiteToolkitRunsPanel: React.FC<{ website: UserWebsite }> = ({ we
                   icon={SearchX}
                   title="No runs match these filters"
                   description={`All ${runs.length} runs are still here; the search or a column filter is hiding them.`}
-                  action={<Button size="sm" variant="outline" onClick={t.clear}>Clear filters</Button>}
+                  action={<Button size="sm" variant="outline" onClick={t.clear}><FilterX />Clear filters</Button>}
                 />
               ) : (
                 <div className="table-scroll">

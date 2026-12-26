@@ -6,6 +6,7 @@
  * almost certainly the common shape, and it is the case a "we are mostly wholesale" reading misses.
  */
 import React, { useCallback, useEffect, useState } from 'react';
+import { countOf } from '@/modules/finance/components/FinanceSheet';
 import { Loader2, AlertTriangle, CheckCircle2, CreditCard } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
@@ -104,7 +105,7 @@ export const PosInterconnectionCard: React.FC<{ workspaceId: string }> = ({ work
                   {INTERCONNECTION_LABEL[position.status]}
                 </Badge>
                 <span className="tabular-nums">
-                  {position.terminals} terminal(s) · {position.retail_terminals} taking retail ·{' '}
+                  {countOf(position.terminals ?? 0, 'terminal')} · {position.retail_terminals} taking retail ·{' '}
                   {position.not_interconnected} not interconnected
                 </span>
               </div>

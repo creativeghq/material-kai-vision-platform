@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Camera, Download, Loader2, MessageSquareWarning, ShieldCheck, Wrench, X } from 'lucide-react';
+import { AlertTriangle, Camera, Download, Loader2, MessageSquareWarning, ShieldCheck, Wrench, X, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Card } from '@/components/core/ui/card';
@@ -106,7 +106,7 @@ export const CustomerWarrantiesSection: React.FC<Props> = ({ workspaceId, suppli
           <AlertTriangle className="h-6 w-6 text-destructive mx-auto" />
           <p className="text-sm font-medium">Your warranties could not be loaded</p>
           <p className="text-xs text-muted-foreground">{error} This does not mean you have none.</p>
-          <Button size="sm" variant="outline" onClick={() => { setLoading(true); void load(); }}>Retry</Button>
+          <Button size="sm" variant="outline" onClick={() => { setLoading(true); void load(); }}><RefreshCw />Retry</Button>
         </Card>
       ) : totals.units === 0 ? (
         <Card className="dashboard-card p-6 text-center space-y-1">

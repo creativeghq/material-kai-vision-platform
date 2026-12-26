@@ -77,6 +77,7 @@ export const CrmRecordPage: React.FC<CrmRecordPageProps> = ({
           </div>
           <div className="flex min-w-0 flex-col">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              {logoPath && <CrmNameTile name={title} logoPath={logoPath} />}
               <h1 className="min-w-0 break-words text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.03em]">{title}</h1>
               {badges}
             </div>

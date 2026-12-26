@@ -2,7 +2,7 @@
 import React, { useId, useCallback, useEffect, useState } from 'react';
 import { formatMoney } from '@/utils/decimal';
 import { useNavigate } from 'react-router-dom';
-import { FileText, Link2Off, Loader2, Paperclip, Plus, ArrowRight, Receipt, ShoppingCart } from 'lucide-react';
+import { FileText, Link2Off, Loader2, Paperclip, Plus, ArrowRight, Receipt, ShoppingCart, RefreshCw, X } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -17,7 +17,7 @@ import { OrdersPanel } from '@/modules/finance/components/OrdersPanel';
 import { projectsService, type ProjectFinanceSummary, type QuoteBillingProgress } from '../../services/projectsService';
 import { goToSectionLabel, projectSectionPath } from '../../projectSections';
 import { formatDate } from '@/utils/datetime';
-import { HubEmptyState, HubIconTile, HubStatGrid, HubStatTile, HubSubViews } from '@/components/core/hub';
+import { HubEmptyState, HubIconTile, HubLead, HubSubViews } from '@/components/core/hub';
 import { ApplicationsCard } from '../ApplicationsCard';
 import { AttachFinanceDialog } from '../AttachFinanceDialog';
 
@@ -123,7 +123,7 @@ export const InvoicingTab: React.FC<{
     return (
       <Card className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm text-primary">
         Invoices could not be loaded. What is billed and owed is unknown, not zero.
-        <Button size="sm" variant="outline" onClick={() => void load()}>Retry</Button>
+        <Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Retry</Button>
       </Card>
     );
   }
@@ -139,10 +139,10 @@ export const InvoicingTab: React.FC<{
   return (
     <div className="space-y-6">
       {summary && (
-        <HubStatGrid>
-          <HubStatTile label="Invoiced" value={mixed ? 'Mixed Currencies' : money(summary.totals.receivable_total, currency)} help="Issued invoices on this project." />
-          <HubStatTile label="Customers Owe" value={mixed ? 'Mixed Currencies' : money(summary.totals.receivable_due, currency)} help="What is still unpaid on those invoices." />
-        </HubStatGrid>
+        <HubLead
+          lead={{ label: 'Customers Owe', value: mixed ? 'Mixed Currencies' : money(summary.totals.receivable_due, currency), help: 'What is still unpaid on the issued invoices of this project.' }}
+          figures={[{ label: 'Invoiced', value: mixed ? 'Mixed Currencies' : money(summary.totals.receivable_total, currency), help: 'Issued invoices on this project.' }]}
+        />
       )}
 
       <HubSubViews
@@ -272,7 +272,7 @@ export const InvoicingTab: React.FC<{
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>Cancel</Button>
+            <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}><X />Cancel</Button>
             <Button onClick={create} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null} Create draft</Button>
           </DialogFooter>
         </DialogContent>

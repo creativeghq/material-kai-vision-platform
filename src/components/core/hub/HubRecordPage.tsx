@@ -10,6 +10,7 @@ interface HubRecordPageProps {
   title: string;
   subtitle?: string;
   breadcrumbs: PageHeaderCrumb[];
+  badges?: React.ReactNode;
   figures?: HubFigure[];
   actions?: React.ReactNode;
   left: React.ReactNode;
@@ -21,10 +22,10 @@ interface HubRecordPageProps {
 
 /** RECORD PAGE — PageHeader + HubRecordLayout, the whole §7 record archetype in one component. */
 export const HubRecordPage: React.FC<HubRecordPageProps> = ({
-  icon, title, subtitle, breadcrumbs, figures, actions, left, right, children, overlays,
+  icon, title, subtitle, breadcrumbs, badges, figures, actions, left, right, children, overlays,
 }) => (
   <div className="min-h-screen bg-background">
-    <PageHeader icon={icon} title={title} subtitle={subtitle} breadcrumbs={breadcrumbs} figures={figures} actions={actions} />
+    <PageHeader icon={icon} title={title} subtitle={subtitle} breadcrumbs={breadcrumbs} badges={badges} figures={figures} actions={actions} />
     <HubRecordLayout className="sm:p-6" left={left} right={right}>{children}</HubRecordLayout>
     {overlays}
   </div>

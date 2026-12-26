@@ -68,7 +68,7 @@ A `realestate_agent` also gets a **reduced nav**: only Dashboard and Real Estate
 |---|---|
 | `properties` | The listing. ~120 columns spanning residential, commercial and land; `PROPERTY_WRITABLE` is the client-writable allowlist. |
 | `property_photos` | Media + cover flag + display order; AI room/condition labels from `analyze-photos`. |
-| `property_inquiries` | Inbound leads (public page, portal, walk-in, phone). |
+| `property_inquiries` | Inbound leads (public page, portal, walk-in, phone). Shown in the CRM's own leads list (`LeadsPanel` with the source built in `PropertyLeads.tsx`), but still a separate store from `crm_leads`. |
 | `property_viewings` | Scheduled viewings + outcome/feedback. |
 | `property_offers` | Buyer offers and their status. |
 | `property_sales` | Completed sales, commission, linked Finance invoice. |

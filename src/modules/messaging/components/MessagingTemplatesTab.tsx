@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Plus, FileText, MessageCircle, Edit2, Trash2, Copy, Eye } from 'lucide-react';
+import { Plus, FileText, MessageCircle, Edit2, Trash2, Copy, Eye, X } from 'lucide-react';
 import { HubEmptyState } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
@@ -28,7 +28,7 @@ const WhatsAppIcon = <MessageCircle className="h-4 w-4 text-foreground" />;
 const categoryColors: Record<string, string> = {
   marketing: 'bg-muted-foreground',
   transactional: 'bg-foreground',
-  otp: 'bg-primary',
+  otp: 'bg-[hsl(var(--accent-text))]',
   notification: 'bg-muted-foreground',
 };
 
@@ -591,7 +591,7 @@ const TemplateModal: React.FC<TemplateModalProps> = ({ template, workspaceId, on
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              <X />Cancel
             </Button>
             <Button type="submit" disabled={saving}>
               {saving ? 'Saving...' : template ? 'Update' : 'Create'}
@@ -676,7 +676,7 @@ const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({ template, o
         </div>
 
         <DialogFooter>
-          <Button onClick={onClose}>Close</Button>
+          <Button onClick={onClose}><X />Close</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

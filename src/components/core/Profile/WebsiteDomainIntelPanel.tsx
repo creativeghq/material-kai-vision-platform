@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { ExternalLink, Link2, Loader2, RefreshCw, SearchX } from 'lucide-react';
+import { ExternalLink, Link2, Loader2, RefreshCw, SearchX, FilterX } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/core/ui/card';
 import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components/core/ui/table';
 import { TableColumnHeader } from '@/components/core/ui/table-column-header';
-import { HubEmptyState, HubResetFilters, HubToolbar } from '@/components/core/hub';
+import { HubEmptyState, HubLead, HubResetFilters, HubToolbar } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { userWebsitesService, type UserWebsite, type DomainIntel, type DomainBacklink } from '@/services/userWebsitesService';
 import { formatNumber } from '@/utils/decimal';
@@ -31,20 +31,10 @@ function dayLabel(date: string): string {
 }
 
 /** A missing figure says WHY it is missing (CLAUDE.md rule 3). */
-function Figure({ label, value, status }: { label: string; value: number | null | undefined; status: string | null }) {
-  const p = value == null ? (sourceStatusPresentation(status) ?? statusPresentation('unknown')) : null;
-  return (
-    <div className="border border-hairline rounded-sm p-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-2xl font-semibold tabular-nums">
-        {value != null ? fmt(value) : p ? (
-          <span className={`text-base font-medium ${p.tone === 'warning' ? 'text-primary' : 'text-muted-foreground'}`} title={p.explain}>
-            {p.placeholder}
-          </span>
-        ) : '—'}
-      </p>
-    </div>
-  );
+function figure(label: string, value: number | null | undefined, status: string | null) {
+  if (value != null) return { label, value: fmt(value) };
+  const p = sourceStatusPresentation(status) ?? statusPresentation('unknown');
+  return { label, value: p.placeholder || 'Unknown', note: p.explain, tone: p.tone === 'warning' ? 'attention' as const : 'muted' as const };
 }
 
 /** Websites → Backlinks: who links to the site, and the index's verdict on its authority. */
@@ -127,14 +117,16 @@ export const WebsiteDomainIntelPanel: React.FC<{ website: UserWebsite }> = ({ we
               {blStatus === 'failed' && s.source_errors?.backlinks && (
                 <div className="text-xs text-primary">The backlink source failed: {s.source_errors.backlinks}</div>
               )}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                <Figure label="Backlinks" value={s.backlinks} status={blStatus} />
-                <Figure label="Referring Domains" value={s.referring_domains} status={blStatus} />
-                <Figure label="Referring Main Domains" value={s.referring_main_domains} status={blStatus} />
-                <Figure label="Domain Rank" value={s.domain_rank} status={blStatus} />
-                <Figure label="Spam Score" value={s.spam_score} status={blStatus} />
-                <Figure label="Broken Backlinks" value={s.broken_backlinks} status={blStatus} />
-              </div>
+              <HubLead
+                lead={figure('Backlinks', s.backlinks, blStatus)}
+                figures={[
+                  figure('Referring Domains', s.referring_domains, blStatus),
+                  figure('Referring Main Domains', s.referring_main_domains, blStatus),
+                  figure('Domain Rank', s.domain_rank, blStatus),
+                  figure('Spam Score', s.spam_score, blStatus),
+                  figure('Broken Backlinks', s.broken_backlinks, blStatus),
+                ]}
+              />
             </>
           )}
         </CardContent>
@@ -159,7 +151,7 @@ export const WebsiteDomainIntelPanel: React.FC<{ website: UserWebsite }> = ({ we
                       ? `DataForSEO's index has no link to ${domain}. That is normal for a young site; links from suppliers, directories and press are the usual first ones.`
                       : 'The list is collected with the next snapshot.'
                 }
-                action={<Button size="sm" variant="outline" onClick={run} disabled={running}>Refresh</Button>}
+                action={<Button size="sm" variant="outline" onClick={run} disabled={running}><RefreshCw />Refresh</Button>}
               />
             ) : (
               <>
@@ -181,7 +173,7 @@ export const WebsiteDomainIntelPanel: React.FC<{ website: UserWebsite }> = ({ we
                     icon={SearchX}
                     title="No links match these filters"
                     description={`All ${links.length} are still here; the search or a column filter is hiding them.`}
-                    action={<Button size="sm" variant="outline" onClick={t.clear}>Clear filters</Button>}
+                    action={<Button size="sm" variant="outline" onClick={t.clear}><FilterX />Clear filters</Button>}
                   />
                 ) : (
                   <div className="table-scroll">

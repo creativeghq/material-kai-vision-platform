@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { CATEGORY_VOCAB } from '@/lib/categoryVocab.generated';
 import { useSearchParams } from 'react-router-dom';
 import { Tabs, TabsContent } from '@/components/core/ui/tabs';
+import { HubFigures, HubLead } from '@/components/core/hub/HubFigures';
 import { HubSectionTabs } from '@/components/core/hub/HubSectionTabs';
 import {
   BarChart,
@@ -26,7 +27,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { formatDate, todayLocalISO } from '@/utils/datetime';
 import { formatNumber } from '@/utils/decimal';
 import {
-  COLORS, KpiCard, SectionHeader, EmptyState, LifecycleBadge,
+  COLORS, SectionHeader, EmptyState, LifecycleBadge,
   prettifyKey, getLifecycle, formatProfType,
 } from '../shared/AnalyticsUIComponents';
 import {
@@ -400,10 +401,10 @@ export const MarketTrendsTab: React.FC = () => {
       const funnelTop = Math.max(viewCount, funnelSaves, 1);
       const pct = (n: number) => `${Math.round((n / funnelTop) * 100)}%`;
       const funnelArr = [
-        ...(viewCount > 0 ? [{ stage: 'Material Views', count: viewCount, rate: '100%', color: 'bg-primary' }] : []),
-        { stage: 'Moodboard Saves', count: funnelSaves, rate: viewCount > 0 ? pct(funnelSaves) : '—', color: 'bg-primary' },
-        { stage: 'Quoted Lines', count: funnelQuoted, rate: viewCount > 0 ? pct(funnelQuoted) : '—', color: 'bg-primary' },
-        { stage: 'Quotes Accepted', count: funnelAccepted, rate: viewCount > 0 ? pct(funnelAccepted) : '—', color: 'bg-primary' },
+        ...(viewCount > 0 ? [{ stage: 'Material Views', count: viewCount, rate: '100%', color: 'bg-[hsl(var(--accent-text))]' }] : []),
+        { stage: 'Moodboard Saves', count: funnelSaves, rate: viewCount > 0 ? pct(funnelSaves) : '—', color: 'bg-[hsl(var(--accent-text))]' },
+        { stage: 'Quoted Lines', count: funnelQuoted, rate: viewCount > 0 ? pct(funnelQuoted) : '—', color: 'bg-[hsl(var(--accent-text))]' },
+        { stage: 'Quotes Accepted', count: funnelAccepted, rate: viewCount > 0 ? pct(funnelAccepted) : '—', color: 'bg-[hsl(var(--accent-text))]' },
       ];
       setEngagementFunnel(funnelArr.filter(f => f.count > 0));
     } catch (e) { console.error('Engagement funnel load failed:', e); }
@@ -500,25 +501,25 @@ export const MarketTrendsTab: React.FC = () => {
       </div>
 
       {/* ── KPIs ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        <KpiCard
-          label="Most Saved Category"
-          help="The product category (from each product's material category) saved to moodboards most often in the selected time range, across all categories — the category filter does not apply. Reads at most the latest 1,000 saves."
-          value={kpis.topCategoryKey ? (platformCategories.find((c) => c.key === kpis.topCategoryKey)?.label ?? prettifyKey(kpis.topCategoryKey)) : '—'}
-          sub={kpis.topCategoryKey ? `${kpis.topCategorySaves} saves` : 'No moodboard saves in this period'}
-          icon={Star}
-          color="text-primary"
-        />
-        <KpiCard label="Total Category Saves" help="Products added to moodboards platform-wide in the selected time range, limited to the chosen category. Reads at most the latest 1,000 saves." value={kpis.totalCategorySaves} icon={Eye} color="text-foreground" />
-        <KpiCard
-          label="Top Buyer Type"
-          help="The professional type (from user profiles) whose members saved the most products to moodboards in the selected time range."
-          value={kpis.topBuyerType}
-          sub={kpis.topBuyerType === '—' ? 'No moodboard saves in this period' : undefined}
-          icon={Users}
-          color="text-[hsl(var(--delta-good))]"
-        />
-      </div>
+      <HubLead
+        lead={{ label: 'Total Category Saves', icon: Eye, value: String(kpis.totalCategorySaves), help: 'Products added to moodboards platform-wide in the selected time range, limited to the chosen category. Reads at most the latest 1,000 saves.' }}
+        figures={[
+          {
+            label: 'Most Saved Category',
+            icon: Star,
+            help: "The product category (from each product's material category) saved to moodboards most often in the selected time range, across all categories — the category filter does not apply. Reads at most the latest 1,000 saves.",
+            value: kpis.topCategoryKey ? (platformCategories.find((c) => c.key === kpis.topCategoryKey)?.label ?? prettifyKey(kpis.topCategoryKey)) : '—',
+            note: kpis.topCategoryKey ? `${kpis.topCategorySaves} ${kpis.topCategorySaves === 1 ? 'save' : 'saves'}` : 'No moodboard saves in this period',
+          },
+          {
+            label: 'Top Buyer Type',
+            icon: Users,
+            help: 'The professional type (from user profiles) whose members saved the most products to moodboards in the selected time range.',
+            value: kpis.topBuyerType,
+            note: kpis.topBuyerType === '—' ? 'No moodboard saves in this period' : undefined,
+          },
+        ]}
+      />
 
 
       {/* ── Sub-areas ──
@@ -579,7 +580,7 @@ export const MarketTrendsTab: React.FC = () => {
                         <div className="text-xs font-medium">{row.roomType}</div>
                         <div className="mt-1 h-1.5 rounded-full bg-muted/50 overflow-hidden">
                           <div
-                            className={`h-1.5 rounded-full transition-all ${row.growthPct >= 0 ? 'bg-primary/70' : 'bg-muted-foreground/40'}`}
+                            className={`h-1.5 rounded-full transition-all ${row.growthPct >= 0 ? 'bg-[hsl(var(--accent-text)/0.7)]' : 'bg-muted-foreground/40'}`}
                             style={{ width: `${Math.min(100, Math.abs(row.growthPct))}%` }}
                           />
                         </div>
@@ -665,7 +666,7 @@ export const MarketTrendsTab: React.FC = () => {
                   contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 8, fontSize: 11, fontFamily: 'monospace' }}
                   formatter={(v: any) => [v, 'frequency']}
                 />
-                <Bar dataKey="count" name="Count" fill={COLORS[6]} radius={[0, 4, 4, 0]}>
+                <Bar dataKey="count" name="Count" fill={COLORS[0]} radius={[0, 4, 4, 0]}>
                   {displayedAttributes.map((_, i) => (
                     <Cell key={i} fill={COLORS[i % COLORS.length]} />
                   ))}
@@ -739,7 +740,7 @@ export const MarketTrendsTab: React.FC = () => {
           <div className="dashboard-card p-6">
             <div className="flex items-center gap-4 mb-4">
               <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <span className="inline-block h-2.5 w-2.5 rounded-sm bg-primary/70" />
+                <span className="inline-block h-2.5 w-2.5 rounded-sm bg-[hsl(var(--accent-text)/0.75)]" />
                 {new Date().getFullYear()}
               </div>
               <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -757,7 +758,7 @@ export const MarketTrendsTab: React.FC = () => {
                   formatter={(v: number, name: string) => [v, name === 'thisYear' ? String(new Date().getFullYear()) : String(new Date().getFullYear() - 1)]}
                 />
                 <Bar dataKey="lastYear" fill="hsl(var(--muted-foreground) / 0.25)" radius={[3,3,0,0]} />
-                <Bar dataKey="thisYear"  fill="hsl(var(--primary) / 0.75)"          radius={[3,3,0,0]} />
+                <Bar dataKey="thisYear"  fill="hsl(var(--accent-text) / 0.75)"          radius={[3,3,0,0]} />
               </BarChart>
             </ResponsiveContainer>
             {(() => {
@@ -838,23 +839,14 @@ export const MarketTrendsTab: React.FC = () => {
             desc="Buyers searched for these materials and found nothing on the platform — each one is an uncontested market gap"
             icon={Search}
           />
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
-            <div className="rounded-xl border border-hairline bg-card px-4 py-3">
-              <p className="text-xs text-muted-foreground mb-1">Total Unmet Demands</p>
-              <p className="text-2xl font-bold text-primary">{zeroResultDemands.length}</p>
-              <p className="text-xs text-muted-foreground mt-1">active gaps with no current supply</p>
-            </div>
-            <div className="rounded-xl border border-border/50 bg-card px-4 py-3">
-              <p className="text-xs text-muted-foreground mb-1">Highest Demand Gap</p>
-              <p className="text-sm font-semibold truncate">{zeroResultDemands[0]?.term ?? '—'}</p>
-              <p className="text-xs text-muted-foreground mt-1">{zeroResultDemands[0]?.count ?? 0} searches, zero results</p>
-            </div>
-            <div className="rounded-xl border border-hairline bg-card px-4 py-3">
-              <p className="text-xs text-muted-foreground mb-1">Opportunity Signal</p>
-              <p className="text-sm font-semibold text-foreground">First-mover advantage</p>
-              <p className="text-xs text-muted-foreground mt-1">No supplier currently serves these searches</p>
-            </div>
-          </div>
+          <HubFigures
+            className="mb-6"
+            figures={[
+              { label: 'Total Unmet Demands', value: zeroResultDemands.length, note: 'Active gaps with no current supply' },
+              { label: 'Highest Demand Gap', value: zeroResultDemands[0]?.term ?? '—', note: `${zeroResultDemands[0]?.count ?? 0} ${zeroResultDemands[0]?.count === 1 ? 'search' : 'searches'}, zero results` },
+              { label: 'Opportunity Signal', value: 'First-Mover Advantage', note: 'No supplier currently serves these searches' },
+            ]}
+          />
           <div className="dashboard-card p-6">
             <div className="mb-4">
               <h3 className="text-sm font-semibold text-primary flex items-center gap-2"><Search className="h-4 w-4" /> What Buyers Want but Cannot Find</h3>
@@ -975,24 +967,10 @@ export const MarketTrendsTab: React.FC = () => {
         desc="How long buyers take to move from saving to quoting — critical for timing your follow-up strategy"
         icon={Activity}
       />
-      <div className="grid grid-cols-2 gap-3">
-        <KpiCard
-          label="Median Days: Save → Quote"
-          help="Median days between a user's first moodboard save of a product in the selected time range and the first time the same user's quote includes that product. Only saves that were later quoted are measured."
-          value={lifecycle && lifecycle !== 'error' && lifecycle.medianDays != null ? `${lifecycle.medianDays}d` : '—'}
-          sub={!lifecycle ? 'Loading…' : lifecycle === 'error' ? 'Could not load' : lifecycle.savedPairs === 0 ? 'No moodboard saves in this period' : lifecycle.quotedPairs === 0 ? 'No saved product has been quoted yet' : `Across ${lifecycle.quotedPairs} saved-then-quoted products`}
-          icon={TrendingUp}
-          color="text-foreground"
-        />
-        <KpiCard
-          label="Save-To-Quote Conversion"
-          help="Of the products each user saved to a moodboard in the selected time range, the share the same user later added to a quote. Respects the category filter."
-          value={lifecycle && lifecycle !== 'error' && lifecycle.conversionPct != null ? `${lifecycle.conversionPct}%` : '—'}
-          sub={!lifecycle ? 'Loading…' : lifecycle === 'error' ? 'Could not load' : lifecycle.savedPairs === 0 ? 'No moodboard saves in this period' : `${lifecycle.quotedPairs} of ${lifecycle.savedPairs} saved products quoted`}
-          icon={Award}
-          color="text-[hsl(var(--delta-good))]"
-        />
-      </div>
+      <HubFigures figures={[
+        { label: 'Median Days: Save → Quote', icon: TrendingUp, value: lifecycle && lifecycle !== 'error' && lifecycle.medianDays != null ? `${lifecycle.medianDays}d` : '—', help: "Median days between a user's first moodboard save of a product in the selected time range and the first time the same user's quote includes that product. Only saves that were later quoted are measured.", note: !lifecycle ? 'Loading…' : lifecycle === 'error' ? 'Could not load' : lifecycle.savedPairs === 0 ? 'No moodboard saves in this period' : lifecycle.quotedPairs === 0 ? 'No saved product has been quoted yet' : `Across ${lifecycle.quotedPairs} saved-then-quoted products` },
+        { label: 'Save-To-Quote Conversion', icon: Award, value: lifecycle && lifecycle !== 'error' && lifecycle.conversionPct != null ? `${lifecycle.conversionPct}%` : '—', help: 'Of the products each user saved to a moodboard in the selected time range, the share the same user later added to a quote. Respects the category filter.', note: !lifecycle ? 'Loading…' : lifecycle === 'error' ? 'Could not load' : lifecycle.savedPairs === 0 ? 'No moodboard saves in this period' : `${lifecycle.quotedPairs} of ${lifecycle.savedPairs} saved products quoted` },
+      ]} />
 
       {/* ── Engagement Funnel ── */}
       {engagementFunnel.length > 0 && (
@@ -1018,7 +996,7 @@ export const MarketTrendsTab: React.FC = () => {
                         <span className="font-medium">{stage.stage}</span>
                         <div className="flex items-center gap-3">
                           <span className="text-muted-foreground tabular-nums">{formatNumber(stage.count)}</span>
-                          <span className={`font-semibold px-1.5 py-0.5 rounded text-white text-xs ${stage.color}`}>{stage.rate}</span>
+                          <span className="font-semibold tabular-nums text-xs">{stage.rate}</span>
                         </div>
                       </div>
                       <div className="h-2 rounded-full bg-muted/40 overflow-hidden">
@@ -1174,10 +1152,10 @@ export const MarketTrendsTab: React.FC = () => {
             desc="Completed AI-generated 3D room scenes and the spaces buyers design most"
             icon={Layers}
           />
-          <div className="grid grid-cols-2 gap-3 mb-4">
-            <KpiCard label="Completed 3D Generations" help="Completed 3D generations created in the selected time range, platform-wide. Reads at most 500. The category filter does not apply — a generation does not record which products it used." value={vrKpis.totalGenerations} icon={Activity} color="text-foreground" />
-            <KpiCard label="Top Room Type" help="The room type that appears most often among completed 3D generations in the selected time range; generations with no room type are not counted." value={vrKpis.topRoomType} sub={vrKpis.topRoomType === '—' ? 'No generation recorded a room type' : undefined} icon={Globe} color="text-primary" />
-          </div>
+          <HubFigures className="mb-4" figures={[
+            { label: 'Completed 3D Generations', icon: Activity, value: vrKpis.totalGenerations, help: 'Completed 3D generations created in the selected time range, platform-wide. Reads at most 500. The category filter does not apply — a generation does not record which products it used.' },
+            { label: 'Top Room Type', icon: Globe, value: vrKpis.topRoomType, help: 'The room type that appears most often among completed 3D generations in the selected time range; generations with no room type are not counted.', note: vrKpis.topRoomType === '—' ? 'No generation recorded a room type' : undefined },
+          ]} />
         </>
       )}
 

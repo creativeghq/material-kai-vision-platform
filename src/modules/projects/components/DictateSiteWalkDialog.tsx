@@ -1,6 +1,6 @@
 /** Dictate a site walk. */
 import React, { useId, useEffect, useState } from 'react';
-import { Loader2, Mic, Square, Check, AlertTriangle, ClipboardList, CalendarDays } from 'lucide-react';
+import { Loader2, Mic, Square, Check, AlertTriangle, ClipboardList, CalendarDays, ArrowLeft, X } from 'lucide-react';
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
@@ -253,7 +253,7 @@ export const DictateSiteWalkDialog: React.FC<Props> = ({ projectId, onClose, onS
             </div>
 
             <div className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
+              <Button variant="ghost" size="sm" onClick={onClose}><X />Cancel</Button>
               <Button size="sm" onClick={() => void read()} disabled={reading || transcribing || recorder.isRecording || !typed.trim()}>
                 {reading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
                 Read it
@@ -336,7 +336,7 @@ export const DictateSiteWalkDialog: React.FC<Props> = ({ projectId, onClose, onS
 
             <div className="flex justify-end gap-2">
               <Button variant="ghost" size="sm" onClick={() => setProposal(null)} disabled={saving}>
-                Back
+                <ArrowLeft />Back
               </Button>
               <Button size="sm" onClick={() => void save()} disabled={saving}>
                 {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}

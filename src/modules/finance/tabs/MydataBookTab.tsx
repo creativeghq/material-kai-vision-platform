@@ -4,8 +4,8 @@ import { AlertTriangle, BookOpen, Download, Loader2, RefreshCw } from 'lucide-re
 import { Link, useSearchParams } from 'react-router-dom';
 
 import { Button } from '@/components/core/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
-import { HubEmptyState, HubTabNav } from '@/components/core/hub';
+import { FinanceSheet, countOf, wholeMoney } from '@/modules/finance/components/FinanceSheet';
+import { HubEmptyState, HubLead, HubTabNav } from '@/components/core/hub';
 import { IncomeExpenseBook } from '@/modules/finance/components/IncomeExpenseBook';
 import { Input } from '@/components/core/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
@@ -242,21 +242,20 @@ export const MydataBookTab: React.FC<Props> = ({ workspaceId }) => {
       {/* What this is, said plainly — the whole value of the surface is that it is NOT ours —
           and the controls that scope it, on the same line. Two stacked cards for one sentence
           and one dropdown pushed the book itself below the fold. */}
-      <Card>
-        <CardContent className="flex flex-col gap-3 p-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-start gap-2 text-sm text-muted-foreground">
-            <BookOpen className="mt-0.5 h-4 w-4 shrink-0" />
+      <FinanceSheet
+        note={(
+          <>
             {/* Two sentences, two lines: what the book IS, then what to do with it. Reflowed as
                 one paragraph they read as a single caveat and the instruction gets skimmed. */}
-            <div>
               <div>AADE's own aggregate book (Συνοπτικό Βιβλίο), exactly as myAADE reports it.</div>
               <div>
                 These figures are never mixed with the platform's — hold them up against{' '}
                 <span className="text-foreground">Reports → VAT</span> to see whether the two agree.
               </div>
-            </div>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
+          </>
+        )}
+        actions={(
+          <>
             <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
               <SelectTrigger className="h-9 w-[168px]" aria-label="Period"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -290,9 +289,9 @@ export const MydataBookTab: React.FC<Props> = ({ workspaceId }) => {
               {refreshing ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1 h-3.5 w-3.5" />}
               Refresh from AADE
             </Button>
-          </div>
-        </CardContent>
-      </Card>
+          </>
+        )}
+      />
 
       <HubTabNav
         aria-label="Book view"
@@ -312,15 +311,9 @@ export const MydataBookTab: React.FC<Props> = ({ workspaceId }) => {
       ) : view === 'compare' && workspaceId ? (
         <BookVsLedgerView workspaceId={workspaceId} from={range.from} to={range.to} />
       ) : view === 'elsewhere' && workspaceId ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Documents Issued Elsewhere</CardTitle>
-            <CardDescription>Filed with AADE under your ΑΦΜ from another program, and not yet in the platform.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <IssuedElsewherePanel workspaceId={workspaceId} />
-          </CardContent>
-        </Card>
+        <FinanceSheet note="Filed with AADE under your ΑΦΜ from another program, and not yet in the platform.">
+          <IssuedElsewherePanel workspaceId={workspaceId} />
+        </FinanceSheet>
       ) : view === 'documents' ? (
         <IncomeExpenseBook
           workspaceId={workspaceId}
@@ -338,8 +331,7 @@ export const MydataBookTab: React.FC<Props> = ({ workspaceId }) => {
           book's own subtitle; this band exists only when something actually went wrong, so a
           healthy mirror costs no vertical space at all. */}
       {sync && (sync.last_status === 'collector_failed' || hasUnknownSubtypes || bookDocErrors.length > 0) && (
-        <Card>
-          <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-1 p-5 text-xs">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             {sync.last_status === 'collector_failed' && (
               <span className="flex items-center gap-1 text-[hsl(var(--text-failed))]">
                 <AlertTriangle className="h-3.5 w-3.5" />
@@ -351,7 +343,7 @@ export const MydataBookTab: React.FC<Props> = ({ workspaceId }) => {
             {hasUnknownSubtypes && (
               <span className="flex items-center gap-1 text-primary">
                 <AlertTriangle className="h-3.5 w-3.5" />
-                Unrecognised AADE document type(s): {unknownSubtypes.join(', ')} — counted at face value
+                Unrecognised AADE document {unknownSubtypes.length === 1 ? 'type' : 'types'}: {unknownSubtypes.join(', ')} — counted at face value
               </span>
             )}
             {bookDocErrors.length > 0 && (
@@ -360,15 +352,31 @@ export const MydataBookTab: React.FC<Props> = ({ workspaceId }) => {
                 The income–expense book was not updated on the last refresh: {bookDocErrors.join('; ')}
               </span>
             )}
-          </CardContent>
-        </Card>
+          </div>
       )}
 
-      <Card>
-        <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
-          <div>
-            <CardTitle>Aggregate Book</CardTitle>
-            <CardDescription>
+      {!loading && rows.length > totals.unknown && (
+        <HubLead
+          lead={{
+            label: 'Balance',
+            icon: BookOpen,
+            help: 'Income net less expense net, for the period, in AADE’s own book.',
+            value: wholeMoney(totals.income.net_value - totals.expense.net_value),
+            note: totals.unknown > 0
+              ? `${totals.unknown} of ${countOf(rows.length, 'month-row')} carry no figures, so this covers only part of the period.`
+              : undefined,
+          }}
+          figures={[
+            { label: 'Total Income', value: money(totals.income.net_value), note: countOf(totals.incomeDocs, 'document') },
+            { label: 'Total Expenses — ΑΑΔΕ Book', value: money(totals.expense.net_value), note: countOf(totals.expenseDocs, 'document') },
+          ]}
+        />
+      )}
+
+      <FinanceSheet
+        title="Aggregate Book"
+        note={(
+            <>
               {formatDate(range.from)} — {formatDate(range.to)} · {totals.incomeDocs.toLocaleString()} income and{' '}
               {totals.expenseDocs.toLocaleString()} expense documents filed with AADE
               {/* Freshness sits with the figures it qualifies. Absent state says so rather than
@@ -381,13 +389,14 @@ export const MydataBookTab: React.FC<Props> = ({ workspaceId }) => {
               ) : (
                 ' · Never confirmed against AADE'
               )}
-            </CardDescription>
-          </div>
-          <Button size="sm" variant="outline" className="h-7 text-xs" disabled={rows.length === 0} onClick={exportCsv}>
+            </>
+        )}
+        actions={(
+          <Button size="sm" variant="outline" disabled={rows.length === 0} onClick={exportCsv}>
             <Download className="mr-1 h-3.5 w-3.5" /> Export CSV
           </Button>
-        </CardHeader>
-        <CardContent className="p-0">
+        )}
+      >
           {loading ? (
             <div className="flex items-center justify-center py-10 text-muted-foreground">
               <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Reading the book…
@@ -515,29 +524,28 @@ export const MydataBookTab: React.FC<Props> = ({ workspaceId }) => {
               </TableBody>
             </Table>
           )}
-        </CardContent>
         {entity === null && rows.length > 0 && (
-          <CardContent className="border-t border-hairline pt-3 text-xs text-primary">
+          <div className="pt-3 text-xs text-primary">
             <AlertTriangle className="mr-1 inline h-3.5 w-3.5" />
             Your own entries could not be read, so the expense total below is ΑΑΔΕ&apos;s alone —
             payroll and depreciation are not in it.
-          </CardContent>
+          </div>
         )}
         {entity !== null && entityTotals.docs > 0 && (
-          <CardContent className="border-t border-hairline pt-3 text-xs text-muted-foreground">
+          <div className="pt-3 text-xs text-muted-foreground">
             ΑΑΔΕ keeps «Εγγραφές Οντότητας» — payroll, depreciation and the year-end
             regularisations — out of the expense book, so their total is purchases only. The last
             line adds the {entityTotals.docs} you have filed, and is the one to close a year on.
-          </CardContent>
+          </div>
         )}
         {totals.unknown > 0 && rows.length > 0 && (
-          <CardContent className="border-t border-hairline pt-3 text-xs text-primary">
+          <div className="pt-3 text-xs text-primary">
             <AlertTriangle className="mr-1 inline h-3.5 w-3.5" />
             {totals.unknown} of {rows.length} month-rows in this range carry no figures, so the totals
             above cover only part of the period.
-          </CardContent>
+          </div>
         )}
-      </Card>
+      </FinanceSheet>
       </>
       )}
     </div>

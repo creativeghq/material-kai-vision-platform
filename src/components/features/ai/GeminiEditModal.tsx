@@ -395,7 +395,7 @@ export const GeminiEditModal: React.FC<GeminiEditModalProps> = ({
                   key={s}
                   className={cn(
                     'w-2 h-2 rounded-full transition-colors',
-                    s === step ? 'bg-primary' : s < step ? 'bg-primary/40' : 'bg-muted',
+                    s === step ? 'bg-[hsl(var(--accent-text))]' : s < step ? 'bg-[hsl(var(--accent-text)/0.4)]' : 'bg-muted',
                   )}
                   aria-hidden="true"
                 />

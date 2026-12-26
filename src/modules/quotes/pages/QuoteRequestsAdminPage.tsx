@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { FileText, FilterX, RotateCw, Loader2, Eye, Plus, Trash2, UserPlus, ListChecks, Gift, Settings, Inbox } from 'lucide-react';
+import { FileText, FilterX, RotateCw, Loader2, Eye, Plus, Trash2, UserPlus, ListChecks, Gift, Settings, Inbox, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@/components/core/ui/button';
@@ -37,7 +37,7 @@ import {
 } from '@/components/core/ui/select';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { FilterBar, scopedFilterValue, useFilters } from '@/components/core/filters';
-import { HubEmptyState, HubStatTile, HubSubViews } from '@/components/core/hub';
+import { HubEmptyState, HubLead, HubSubViews } from '@/components/core/hub';
 import { buildQuoteRequestFilters } from '../components/quoteFilters';
 import { useToast } from '@/hooks/use-toast';
 import { quotesService, QuoteWithItems, StatusTag, UnquotedRequest } from '../services/QuotesService';
@@ -313,12 +313,14 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
       )}
 
       <div className={embedded ? 'space-y-6' : 'p-3 sm:p-6 space-y-6'}>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-          <HubStatTile label="Total" value={quoteRequests.length} help="Every quote request in this workspace." />
-          {([['Pending', 'submitted'], ['Quoted', 'quoted'], ['Accepted', 'accepted'], ['Rejected', 'rejected'], ['Draft', 'draft']] as const).map(([label, status]) => (
-            <HubStatTile key={status} label={label} value={quoteRequests.filter((q) => q.status === status).length} help={`Requests whose status is ${label === 'Pending' ? 'submitted and not priced yet' : label.toLowerCase()}.`} />
-          ))}
-        </div>
+        <HubLead
+          lead={{ label: 'Pending', value: String(quoteRequests.filter((q) => q.status === 'submitted').length), help: 'Requests whose status is submitted and not priced yet.' }}
+          figures={[...([['Quoted', 'quoted'], ['Accepted', 'accepted'], ['Rejected', 'rejected'], ['Draft', 'draft']] as const).map(([label, status]) => ({
+            label,
+            value: quoteRequests.filter((q) => q.status === status).length,
+            help: `Requests whose status is ${label.toLowerCase()}.`,
+          })), { label: 'Total', value: quoteRequests.length, help: 'Every quote request in this workspace.' }]}
+        />
 
         {inboxError && (
           <div role="alert" className="rounded-lg bg-[hsl(var(--accent-soft))] px-4 py-3.5 text-sm">
@@ -631,7 +633,7 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
             </div>
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setShowCreateModal(false)}>
-                Cancel
+                <X />Cancel
               </Button>
               <Button
                 onClick={handleCreateQuote}

@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Plus, CheckCircle, XCircle, Clock, ExternalLink, Globe, RefreshCw, HelpCircle } from 'lucide-react';
+import { Plus, CheckCircle, XCircle, Clock, ExternalLink, Globe, RefreshCw, HelpCircle, X } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { Input } from '@/components/core/ui/input';
@@ -207,7 +207,7 @@ export const EmailDomainsTab: React.FC<EmailDomainsTabProps> = ({ onDomainVerifi
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setShowAddDialog(false)}>
-                  Cancel
+                  <X />Cancel
                 </Button>
                 <Button onClick={handleAddDomain} disabled={saving || !newDomain}>
                   {saving ? 'Adding...' : 'Add Domain'}

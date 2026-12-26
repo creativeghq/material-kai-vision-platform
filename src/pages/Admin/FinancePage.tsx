@@ -20,7 +20,6 @@ import {
   Send as SendIcon,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
-import { InfoHint } from '@/components/core/ui/info-hint';
 import { Tabs, TabsContent } from '@/components/core/ui/tabs';
 import { BankFeedTab } from '@/modules/finance/tabs/BankFeedTab';
 import { FINANCE_BASE, FINANCE_TAB, AR_FILTER_KEY, AP_FILTER_KEY, financeTabUrl } from '@/modules/finance/routes';
@@ -87,10 +86,11 @@ import { InvoiceActionsMenu } from '@/modules/finance/components/InvoiceActionsM
 import DocumentsView from '@/modules/finance/pages/DocumentsPage';
 import { OrdersPanel } from '@/modules/finance/components/OrdersPanel';
 import SupplierPortalPage from '@/pages/SupplierPortalPage';
-import { FileText, FileMinus, Banknote, PackageCheck, ShoppingCart, Pencil, Layers, CheckCircle2, Building2, Inbox, Sparkles, CreditCard } from 'lucide-react';
+import { FileMinus, Banknote, PackageCheck, ShoppingCart, Pencil, Layers, CheckCircle2, Building2, Inbox, Sparkles, CreditCard } from 'lucide-react';
 import { taxObligationsService, type TaxObligations } from '@/modules/finance/services/taxObligationsService';
 import { useUrlTab } from '@/hooks/useUrlTab';
-import { HubEmptyState, HubLowerBand, HubSectionTabs, HubStatTile } from '@/components/core/hub';
+import { HubEmptyState, HubFigures, HubLead, HubLowerBand, HubSectionTabs, type HubFigure } from '@/components/core/hub';
+import { FinanceSheet, countOf, wholeMoney } from '@/modules/finance/components/FinanceSheet';
 import { FinanceBooks } from '@/modules/finance/components/today/FinanceBooks';
 import { FinanceCash } from '@/modules/finance/components/today/FinanceCash';
 import { EditSupplierBillDialog } from '@/modules/finance/components/EditSupplierBillDialog';
@@ -563,13 +563,14 @@ const FinancePage: React.FC = () => {
   // What the bucket/KPI aggregates above are actually denominated in. Every total here sums
   // amount_due across rows, which only means something when the rows share a currency.
   const arMoney = useMemo(() => aggregateCurrency(ar), [ar]);
+  const agingUnknown = (rows: AgingRow[]) => ((loading || error) && rows.length === 0 ? '—' : null);
   const apMoney = useMemo(() => aggregateCurrency(ap), [ap]);
 
   const incomeCats = useMemo(() => categories.filter((c) => c.kind === 'income' || c.kind === 'both'), [categories]);
   const expenseCats = useMemo(() => categories.filter((c) => c.kind === 'expense' || c.kind === 'both'), [categories]);
 
   // AR/AP list filters — one declaration per side, both on the shared filter model. The age
-  // bucket lives in the same values bag the BucketCards row writes, so card and modal agree.
+  // bucket lives in the same values bag the age figures write, so figure and modal agree.
   const arGroups = useMemo(() => buildAgingFilters('ar', { rows: ar, categories: incomeCats }), [ar, incomeCats]);
   const apGroups = useMemo(() => buildAgingFilters('ap', { rows: ap, categories: expenseCats }), [ap, expenseCats]);
   const {
@@ -600,6 +601,7 @@ const FinancePage: React.FC = () => {
   const arBucket = (arValues[AGE_BUCKET_KEY] as string) ?? 'all';
   const apBucket = (apValues[AGE_BUCKET_KEY] as string) ?? 'all';
   const pickArBucket = (b: string) => setArValues({ ...arValues, [AGE_BUCKET_KEY]: b === 'all' ? undefined : b });
+  const arFigures = bucketFigures({ buckets: arBuckets, active: arBucket, onPick: pickArBucket, noun: 'receivable', money: arMoney, unknown: agingUnknown(ar) });
   const pickApBucket = (b: string) => setApValues({ ...apValues, [AGE_BUCKET_KEY]: b === 'all' ? undefined : b });
 
   // Client-side pagination — one page state per list (AR / AP / follow-ups / deposits).
@@ -711,47 +713,50 @@ const FinancePage: React.FC = () => {
               onPayBill={setPayExpenseId}
               onTab={onTabChange}
             />
-            <div className="grid gap-3 pt-5 sm:grid-cols-2 xl:grid-cols-3">
-              <KpiCard
-                label="Cash in Bank"
-                help="Every payment recorded as received minus every payment recorded as made, all time, per currency. It counts only payments entered here, so it is not your bank statement balance."
-                value={formatMoney(cashTotals[0]?.net ?? 0, cashTotals[0]?.currency)}
-                accent={(cashTotals[0]?.net ?? 0) < 0 ? 'destructive' : 'default'}
-                subtext={cashTotals.length > 1
-                  ? `+ ${cashTotals.slice(1).map((c) => formatMoney(c.net, c.currency)).join(' + ')} in other currencies`
-                  : deposits.total > 0 ? `incl. ${formatMoney(deposits.total, deposits.currency)} not yet invoiced` : 'Payments in − out'}
-              />
-              <KpiCard
-                label="AR outstanding"
-                help="Money customers still owe on issued invoices, sales orders not yet invoiced and opening balances. Each customer's payments and credit notes are applied to their oldest open items first; documents dated on or before a customer's opening balance are covered by that balance. Customer credit we hold is shown separately, never subtracted."
-                value={formatMoney(kpis.arOutstanding, arMoney.currency)}
-                accent={kpis.overdueTotal > 0 ? 'destructive' : 'default'}
-                // GROSS owed. Credit we hold is a separate positive fact, never netted into this
-                // figure — a negative headline here reads as "we owe" and was banned by the operator.
-                subtext={kpis.overdueTotal > 0
-                  ? `${formatMoney(kpis.overdueTotal, arMoney.currency)} overdue`
-                  : (kpis.creditHeld > 0 ? `holding ${formatMoney(kpis.creditHeld, arMoney.currency)} customer credit` : 'All on schedule')}
-              />
-              <KpiCard
-                label="AP outstanding"
-                help="Money we still owe suppliers on received bills, after payments and supplier credit notes allocated to them, plus purchase orders not yet billed, after payments. Supplier opening balances are not included, and an expense document received through myDATA counts only once it is entered as a supplier bill."
-                value={formatMoney(kpis.apOutstanding, apMoney.currency)}
-                subtext={`${ap.length} open bills and orders`}
-              />
-              <KpiCard
-                label="This month revenue (net)"
-                help="Net revenue (before VAT) of the current calendar month so far: invoices issued this month plus sales orders created this month and not yet invoiced. €0.00 means nothing has been sold yet this month. Void and fully credited invoices are excluded, and a partial credit note does not reduce it. Margin is revenue minus recorded line cost."
-                value={formatMoney(kpis.monthRevenue)}
-                subtext={kpis.monthMarginPct != null ? `${formatMoney(kpis.monthMargin)} margin · ${formatPct(kpis.monthMarginPct)}` : '—'}
-              />
-              <KpiCard
-                label="DSO"
-                help="Days sales outstanding: what is still owed on issued invoices, divided by net revenue from the first day of the month eleven months ago up to today, times the number of days in that window. Roughly how many days customers take to pay."
-                value={kpis.dso != null ? `${kpis.dso}d` : '—'}
-                subtext={kpis.dso != null ? `${followUps.length} quote(s) need follow-up` : 'No revenue yet'}
-              />
-              <NextTaxPaymentKpi data={tax} failed={taxFailed} onOpen={() => navigate(`${financeTabUrl(FINANCE_TAB.planning)}&pane=taxes`)} />
-            </div>
+            <HubFigures
+              className="pt-5"
+              aria-label="The books in numbers"
+              figures={[
+                {
+                  label: 'Cash in Bank',
+                  help: 'Every payment recorded as received minus every payment recorded as made, all time, per currency. It counts only payments entered here, so it is not your bank statement balance.',
+                  value: formatMoney(cashTotals[0]?.net ?? 0, cashTotals[0]?.currency),
+                  tone: (cashTotals[0]?.net ?? 0) < 0 ? 'attention' : undefined,
+                  note: cashTotals.length > 1
+                    ? `+ ${cashTotals.slice(1).map((c) => formatMoney(c.net, c.currency)).join(' + ')} in other currencies`
+                    : deposits.total > 0 ? `incl. ${formatMoney(deposits.total, deposits.currency)} not yet invoiced` : 'Payments in − out',
+                },
+                {
+                  label: 'AR Outstanding',
+                  help: "Money customers still owe on issued invoices, sales orders not yet invoiced and opening balances. Each customer's payments and credit notes are applied to their oldest open items first; documents dated on or before a customer's opening balance are covered by that balance. Customer credit we hold is shown separately, never subtracted.",
+                  // GROSS owed: the credit we hold is stated beside it, never netted into it.
+                  value: formatMoney(kpis.arOutstanding, arMoney.currency),
+                  tone: kpis.overdueTotal > 0 ? 'attention' : undefined,
+                  note: kpis.overdueTotal > 0
+                    ? `${formatMoney(kpis.overdueTotal, arMoney.currency)} overdue`
+                    : (kpis.creditHeld > 0 ? `holding ${formatMoney(kpis.creditHeld, arMoney.currency)} customer credit` : 'All on schedule'),
+                },
+                {
+                  label: 'AP Outstanding',
+                  help: AP_HELP,
+                  value: formatMoney(kpis.apOutstanding, apMoney.currency),
+                  note: `${countOf(ap.length, 'open bill or order', 'open bills and orders')}`,
+                },
+                {
+                  label: 'This Month Revenue (Net)',
+                  help: 'Net revenue (before VAT) of the current calendar month so far: invoices issued this month plus sales orders created this month and not yet invoiced. €0.00 means nothing has been sold yet this month. Void and fully credited invoices are excluded, and a partial credit note does not reduce it. Margin is revenue minus recorded line cost.',
+                  value: formatMoney(kpis.monthRevenue),
+                  note: kpis.monthMarginPct != null ? `${formatMoney(kpis.monthMargin)} margin · ${formatPct(kpis.monthMarginPct)}` : '—',
+                },
+                {
+                  label: 'DSO',
+                  help: 'Days sales outstanding: what is still owed on issued invoices, divided by net revenue from the first day of the month eleven months ago up to today, times the number of days in that window. Roughly how many days customers take to pay.',
+                  value: kpis.dso != null ? `${kpis.dso}d` : '—',
+                  note: kpis.dso != null ? `${countOf(followUps.length, 'quote needs', 'quotes need')} follow-up` : 'No revenue yet',
+                },
+                nextTaxFigure(tax, taxFailed, () => navigate(`${financeTabUrl(FINANCE_TAB.planning)}&pane=taxes`)),
+              ]}
+            />
 
             {/* One period control for the whole dashboard. It used to sit inside Sales insights
                 and govern only that, so two blocks could describe different windows. */}
@@ -1013,50 +1018,41 @@ const FinancePage: React.FC = () => {
 
           {/* ─────────── RECEIVABLES ─────────── */}
           <TabsContent value="ar" className="space-y-4">
-            <MoneySummaryCard
-              label="Still Owed to Us — Right Now"
-              help="Money customers still owe on issued invoices, un-invoiced orders and opening balances, after payments and credit notes. Credit we hold for a customer is shown separately, never subtracted."
-              value={formatMoney(kpis.arOutstanding, arMoney.currency)}
-              sub={kpis.creditHeld > 0
-                ? `we hold ${formatMoney(kpis.creditHeld, arMoney.currency)} of customer credit for their next orders`
-                : 'open invoices, un-invoiced orders and opening balances, net of credit notes and payments on account'}
-            />
+            <HubLead
+              className={arFigures.length > 5 ? 'items-start' : undefined}
+              lead={{
+                label: 'Still Owed to Us — Right Now',
+                icon: ArrowDownCircle,
+                help: 'Money customers still owe on issued invoices, un-invoiced orders and opening balances, after payments and credit notes. Credit we hold for a customer is shown separately, never subtracted.',
+                value: agingUnknown(ar) ?? wholeMoney(kpis.arOutstanding, arMoney.currency),
+                note: error && ar.length === 0 ? 'Receivables could not be loaded.' : kpis.creditHeld > 0
+                  ? `We hold ${formatMoney(kpis.creditHeld, arMoney.currency)} of customer credit for their next orders`
+                  : 'Open invoices, un-invoiced orders and opening balances, net of credit notes and payments on account',
+              }}
+            >
+              <HubFigures aria-label="Receivables by age" className={arFigures.length > 5 ? 'sm:!grid-cols-3' : undefined} figures={arFigures} />
+            </HubLead>
 
-            {arMoney.mixed && (
-              <div className="rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))] px-4 py-2 text-xs text-primary">
-                {arMoney.mixed && (
-                  <div>
-                    These rows span more than one currency. Totals are shown in {arMoney.currency} and
-                    are <strong>not converted</strong> — read the per-row amounts, not the sums.
-                  </div>
-                )}
-              </div>
-            )}
-            <BucketCards buckets={arBuckets} active={arBucket} onPick={pickArBucket} noun="receivable(s)" money={arMoney} />
+            {arMoney.mixed && <MixedCurrencyNote currency={arMoney.currency} />}
 
-            <Card>
-              <CardHeader className="flex-row items-center justify-between gap-3 flex-wrap space-y-0">
-                <CardTitle className="flex items-center gap-2">
-                  <FileText className="h-4 w-4" /> Receivables
-                </CardTitle>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <FilterBar
-                    groups={arGroups} values={arValues} onChange={setArValues}
-                    previewCount={arPreview}
-                    searchPlaceholder="Search customer / number…"
-                    title="Filter receivables"
-                  />
-                  {!isAccountant && (
-                    <>
-                      <Button variant="outline" size="sm" onClick={() => setInvoiceTemplatePickerOpen(true)}>
-                        <Layers className="h-4 w-4 mr-1" /> From template
-                      </Button>
-                      <Button size="sm" onClick={() => { setNewDocScope(agingScope('ar', ar, arValues, categories)); setNewInvoiceOpen(true); }}><Plus className="h-4 w-4 mr-1" /> New invoice</Button>
-                    </>
-                  )}
-                </div>
-              </CardHeader>
-              <CardContent className="p-0">
+            <FinanceSheet
+              filters={(
+                <FilterBar
+                  groups={arGroups} values={arValues} onChange={setArValues}
+                  previewCount={arPreview}
+                  searchPlaceholder="Search customer / number…"
+                  title="Filter receivables"
+                />
+              )}
+              actions={!isAccountant && (
+                <>
+                  <Button variant="outline" size="sm" onClick={() => setInvoiceTemplatePickerOpen(true)}>
+                    <Layers className="h-4 w-4" />From template
+                  </Button>
+                  <Button size="sm" onClick={() => { setNewDocScope(agingScope('ar', ar, arValues, categories)); setNewInvoiceOpen(true); }}><Plus className="h-4 w-4" />New invoice</Button>
+                </>
+              )}
+            >
                 <div className="table-scroll">
                 <table className="w-full text-sm">
                   <thead className="text-xs text-muted-foreground">
@@ -1180,8 +1176,7 @@ const FinancePage: React.FC = () => {
                 </table>
                 </div>
                 <TablePagination page={arPage} total={arFiltered.length} onPageChange={setArPage} label="receivables" />
-              </CardContent>
-            </Card>
+            </FinanceSheet>
           </TabsContent>
 
           {/* ─────────── PAYABLES ─────────── */}
@@ -1194,38 +1189,38 @@ const FinancePage: React.FC = () => {
           )}
 
           <TabsContent value="ap" className="space-y-4">
-            {(overlayFailed || apMoney.mixed) && (
-              <div className="rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))] px-4 py-2 text-xs text-primary">
-                {overlayFailed && (
-                  <div>
-                    Confirmed orders that are not yet invoiced could not be loaded, so the totals
-                    below are <strong>lower than the real position</strong>. Reload to try again.
-                  </div>
-                )}
-                {apMoney.mixed && (
-                  <div>
-                    These rows span more than one currency. Totals are shown in {apMoney.currency} and
-                    are <strong>not converted</strong> — read the per-row amounts, not the sums.
-                  </div>
-                )}
+            <HubLead
+              lead={{
+                label: 'Still to Pay',
+                icon: ArrowUpCircle,
+                help: AP_HELP,
+                value: overlayFailed ? '—' : agingUnknown(ap) ?? wholeMoney(kpis.apOutstanding, apMoney.currency),
+                note: overlayFailed
+                  ? 'Some supplier orders could not be loaded'
+                  : error && ap.length === 0 ? 'Payables could not be loaded.' : `${countOf(ap.length, 'open bill or order', 'open bills and orders')}`,
+              }}
+              figures={bucketFigures({ buckets: apBuckets, active: apBucket, onPick: pickApBucket, noun: 'bill', money: apMoney, unknown: agingUnknown(ap) })}
+            />
+
+            {overlayFailed && (
+              <div className="rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))] px-4 py-2 text-sm text-primary">
+                Confirmed orders that are not yet invoiced could not be loaded, so the totals
+                here are <strong>lower than the real position</strong>. Reload to try again.
               </div>
             )}
-            <BucketCards buckets={apBuckets} active={apBucket} onPick={pickApBucket} noun="bill(s)" money={apMoney} />
+            {apMoney.mixed && <MixedCurrencyNote currency={apMoney.currency} />}
 
-            <Card>
-              <CardHeader className="flex-row items-center justify-between gap-3 flex-wrap space-y-0">
-                <CardTitle className="flex items-center gap-2">
-                  <Banknote className="h-4 w-4" /> Payables
-                  <span className="text-xs font-normal text-muted-foreground">· money we owe</span>
-                </CardTitle>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <FilterBar
-                    groups={apGroups} values={apValues} onChange={setApValues}
-                    previewCount={apPreview}
-                    searchPlaceholder="Search supplier / bill #…"
-                    title="Filter payables"
-                  />
-                  {!isAccountant && (
+            <FinanceSheet
+              filters={(
+                <FilterBar
+                  groups={apGroups} values={apValues} onChange={setApValues}
+                  previewCount={apPreview}
+                  searchPlaceholder="Search supplier / bill #…"
+                  title="Filter payables"
+                />
+              )}
+              actions={!isAccountant && (
+                <>
                     <Button size="sm" variant="outline" disabled={draftAllBusy}
                       title="One Revolut draft covering every due bill whose supplier has a verified counterparty — a single in-app approval pays the run"
                       onClick={async () => {
@@ -1234,7 +1229,7 @@ const FinancePage: React.FC = () => {
                         const dueBills = apFiltered.filter((b) => b.entry_kind !== 'order' && Number(b.amount_due) > 0 && b.due_at && b.due_at <= todayLocalISO());
                         const dueTotal = dueBills.reduce((n, b) => n + Number(b.amount_due), 0);
                         if (dueBills.length === 0) { toast({ title: 'No due bills to draft' }); return; }
-                        if (!window.confirm(`Draft ONE Revolut payment run for ${dueBills.length} due bill(s), ~${dueTotal.toFixed(2)} total? Suppliers without a verified Revolut counterparty are skipped. You approve the run in the Revolut app before any money moves.`)) return;
+                        if (!window.confirm(`Draft ONE Revolut payment run for ${countOf(dueBills.length, 'due bill')}, ~${dueTotal.toFixed(2)} total? Suppliers without a verified Revolut counterparty are skipped. You approve the run in the Revolut app before any money moves.`)) return;
                         setDraftAllBusy(true);
                         try {
                           const acc = await callRevolutApi<{ accounts: Array<{ id: string; currency: string }> }>('accounts', workspaceId!)
@@ -1242,25 +1237,20 @@ const FinancePage: React.FC = () => {
                           const eur = acc.accounts.find((a) => a.currency === 'EUR') ?? acc.accounts[0];
                           if (!eur) { toast({ title: 'Connect Revolut first (Profile → Keys)', variant: 'destructive' }); return; }
                           const out = await callRevolutApi<{ drafted: number; skipped: Array<{ bill: string }>; note?: string }>('pay-due-bills', workspaceId!, { source_revolut_account_id: eur.id });
-                          toast({ title: out.drafted > 0 ? `${out.drafted} bill(s) drafted — approve in the Revolut app` : 'Nothing to draft', description: out.skipped.length ? `Skipped: ${out.skipped.map((x) => x.bill).join(', ')} (no verified counterparty).` : out.note });
+                          toast({ title: out.drafted > 0 ? `${countOf(out.drafted, 'bill')} drafted — approve in the Revolut app` : 'Nothing to draft', description: out.skipped.length ? `Skipped: ${out.skipped.map((x) => x.bill).join(', ')} (no verified counterparty).` : out.note });
                         } catch (e) { toast({ title: 'Bill run failed', description: (e as Error).message, variant: 'destructive' }); }
                         finally { setDraftAllBusy(false); }
                       }}>
                       {draftAllBusy ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <SendIcon className="h-4 w-4 mr-1" />} Draft all due
                     </Button>
-                  )}
-                  {!isAccountant && <Button size="sm" variant="outline" onClick={() => { setScnBillId(undefined); setNewDocScope(agingScope('ap', ap, apValues, categories)); setScnOpen(true); }}><FileMinus className="h-4 w-4 mr-1" /> Supplier credit note</Button>}
-                  {!isAccountant && (
-                    <>
-                      <Button variant="outline" size="sm" onClick={() => setExpenseTemplatePickerOpen(true)}>
-                        <Layers className="h-4 w-4 mr-1" /> From template
-                      </Button>
-                      <Button size="sm" onClick={() => { setNewDocScope(agingScope('ap', ap, apValues, categories)); setNewExpenseOpen(true); }}><ArrowUpCircle className="h-4 w-4 mr-1" /> Add expense</Button>
-                    </>
-                  )}
-                </div>
-              </CardHeader>
-              <CardContent className="p-0">
+                    <Button size="sm" variant="outline" onClick={() => { setScnBillId(undefined); setNewDocScope(agingScope('ap', ap, apValues, categories)); setScnOpen(true); }}><FileMinus className="h-4 w-4 mr-1" /> Supplier credit note</Button>
+                    <Button variant="outline" size="sm" onClick={() => setExpenseTemplatePickerOpen(true)}>
+                      <Layers className="h-4 w-4 mr-1" /> From template
+                    </Button>
+                    <Button size="sm" onClick={() => { setNewDocScope(agingScope('ap', ap, apValues, categories)); setNewExpenseOpen(true); }}><ArrowUpCircle className="h-4 w-4 mr-1" /> Add expense</Button>
+                </>
+              )}
+            >
                 <div className="table-scroll">
                 <table className="w-full text-sm">
                   <thead className="text-xs text-muted-foreground">
@@ -1363,7 +1353,7 @@ const FinancePage: React.FC = () => {
                                 <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setPayExpenseId(r.id)} title="Record a payment that already happened (bank transfer, cash) — settles the bill, moves no money">
                                   <Banknote className="h-3.5 w-3.5 mr-1" /> Record
                                 </Button>
-                                <Button size="sm" className="h-7 text-xs" onClick={() => setPayRevolutBillId(r.id)} title="Pay this bill FROM your Revolut account — drafted for approval in the Revolut app by default; the bank feed settles the bill when it executes">
+                                <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setPayRevolutBillId(r.id)} title="Pay this bill FROM your Revolut account — drafted for approval in the Revolut app by default; the bank feed settles the bill when it executes">
                                   <SendIcon className="h-3.5 w-3.5 mr-1" /> Pay via Revolut
                                 </Button>
                                 <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => { setScnBillId(r.id); setScnOpen(true); }} title="Record a supplier credit note against this bill">
@@ -1392,8 +1382,7 @@ const FinancePage: React.FC = () => {
                 </table>
                 </div>
                 <TablePagination page={apPage} total={apFiltered.length} onPageChange={setApPage} label="payables" />
-              </CardContent>
-            </Card>
+            </FinanceSheet>
           </TabsContent>
 
           {/* ─────────── SUPPLIER PORTAL (inbound POs to your claimed identity) ─────────── */}
@@ -1534,16 +1523,21 @@ const FinancePage: React.FC = () => {
 
           {/* ─────────── FOLLOW-UPS ─────────── */}
           <TabsContent value="followups" className="space-y-4">
-            <Card>
-              <CardHeader className="flex-row items-center justify-between gap-3 flex-wrap space-y-0">
-                <CardTitle>Quotes Needing a Nudge</CardTitle>
-                {followUps.length > 0 && (
-                  <FilterBar groups={followUpGroups} values={fuValues} onChange={setFuValues} previewCount={fuPreview} title="Filter follow-ups" />
-                )}
-              </CardHeader>
-              <CardContent className="p-0">
+            <HubLead
+              lead={{
+                label: 'Quotes Needing a Nudge',
+                icon: Bell,
+                value: (loading || error) && followUps.length === 0 ? '—' : String(followUps.length),
+                note: error && followUps.length === 0 ? 'Follow-ups could not be loaded.' : undefined,
+              }}
+            />
+            <FinanceSheet
+              filters={followUps.length > 0 && (
+                <FilterBar groups={followUpGroups} values={fuValues} onChange={setFuValues} previewCount={fuPreview} title="Filter follow-ups" />
+              )}
+            >
                 {followUps.length === 0 ? (
-                  <div className="p-8 text-center text-sm text-muted-foreground">No follow-ups outstanding.</div>
+                  !loading && !error && <HubEmptyState icon={CheckCircle2} title="No follow-ups outstanding" description="No quote is waiting for a nudge right now." />
                 ) : followUpsView.length === 0 ? (
                   <HubEmptyState
                     variant="filtered"
@@ -1584,8 +1578,7 @@ const FinancePage: React.FC = () => {
                   <TablePagination page={followUpsPage} total={followUpsView.length} onPageChange={setFollowUpsPage} label="quotes" />
                   </>
                 )}
-              </CardContent>
-            </Card>
+            </FinanceSheet>
           </TabsContent>
       </div>
       )}
@@ -1690,52 +1683,29 @@ const FinancePage: React.FC = () => {
 // Sub-components
 // ============================================================================
 
-/** Flat money figure for the Receivables header strip — same visual weight as a bucket card so
- *  the two rows read as one block. */
-const MoneySummaryCard: React.FC<{
-  label: string; value: string; sub: string; help: string; accent?: 'default' | 'destructive';
-}> = ({ label, value, sub, help, accent }) => (
-  <Card>
-    <CardContent className="p-5">
-      <div className="flex items-center gap-1.5 text-sm text-muted-foreground">{label}<InfoHint text={help} label={label} /></div>
-      <div className={`mt-1.5 text-[1.75rem] font-medium leading-none tracking-tight tabular-nums ${accent === 'destructive' ? 'text-destructive' : ''}`}>{value}</div>
-      <div className="mt-2 text-sm text-muted-foreground">{sub}</div>
-    </CardContent>
-  </Card>
+const AP_HELP = 'Money we still owe suppliers on received bills, after payments and supplier credit notes allocated to them, plus purchase orders not yet billed, after payments. Supplier opening balances are not included, and an expense document received through myDATA counts only once it is entered as a supplier bill.';
+
+const MixedCurrencyNote: React.FC<{ currency: string }> = ({ currency }) => (
+  <div className="rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))] px-4 py-2 text-sm text-primary">
+    These rows span more than one currency. Totals are shown in {currency} and
+    are <strong>not converted</strong> — read the per-row amounts, not the sums.
+  </div>
 );
 
-const NextTaxPaymentKpi: React.FC<{ data: TaxObligations | null; failed: boolean; onOpen: () => void }> = ({ data, failed, onOpen }) => {
+function nextTaxFigure(data: TaxObligations | null, failed: boolean, onOpen: () => void): HubFigure {
   const next = data?.summary.next ?? null;
-  return (
-    <KpiCard
-      label="Next Tax Payment"
-      help="The most urgent unpaid tax or contribution — VAT instalments, payroll tax and EFKA, income tax — overdue first, then the earliest due date. Opens Taxes & Contributions."
-      value={failed ? 'Unknown' : !data ? '…' : next ? formatMoney(next.amount, next.currency) : 'Nothing due'}
-      accent={data && data.summary.overdue_count > 0 ? 'destructive' : 'default'}
-      subtext={failed ? 'Could not read tax payments' : next
-        ? `${next.title} · ${next.status === 'overdue' ? 'overdue since' : 'by'} ${formatDate(next.due_on)}`
-        : data && data.summary.not_recorded_count > 0 ? `${data.summary.not_recorded_count} VAT return(s) not recorded` : 'All recorded payments settled'}
-      onClick={onOpen}
-    />
-  );
-};
-
-const KpiCard: React.FC<{
-  label: string;
-  value: string;
-  subtext: string;
-  help: string;
-  accent?: 'default' | 'destructive';
-  onClick?: () => void;
-}> = ({ label, value, subtext, help, accent, onClick }) => (
-  <HubStatTile
-    label={label}
-    help={help}
-    note={subtext}
-    onClick={onClick}
-    value={accent === 'destructive' ? <span className="text-primary">{value}</span> : value}
-  />
-);
+  const missing = data?.summary.not_recorded_count ?? 0;
+  return {
+    label: 'Next Tax Payment',
+    help: 'The most urgent unpaid tax or contribution — VAT instalments, payroll tax and EFKA, income tax — overdue first, then the earliest due date. Opens Taxes & Contributions.',
+    value: failed ? 'Unknown' : !data ? '…' : next ? formatMoney(next.amount, next.currency) : 'Nothing due',
+    tone: data && data.summary.overdue_count > 0 ? 'attention' : undefined,
+    note: failed ? 'Could not read tax payments' : next
+      ? `${next.title} · ${next.status === 'overdue' ? 'overdue since' : 'by'} ${formatDate(next.due_on)}`
+      : missing > 0 ? `${countOf(missing, 'VAT return')} not recorded` : 'All recorded payments settled',
+    onClick: onOpen,
+  };
+}
 
 function bucketize(rows: AgingRow[]): Record<AgeBucket, { count: number; total: number }> {
   const out = {
@@ -1757,36 +1727,25 @@ function bucketize(rows: AgingRow[]): Record<AgeBucket, { count: number; total: 
   return out;
 }
 
-/** Clickable age-bucket cards — clicking toggles the active bucket filter. */
-const BucketCards: React.FC<{
+/** The age buckets as figures. Pressing one filters the table to it; pressing it again clears that. */
+function bucketFigures({ buckets, active, onPick, noun, money, unknown }: {
   buckets: Record<AgeBucket, { count: number; total: number }>;
   active: string; onPick: (b: string) => void; noun: string;
-  /** Currency these totals are denominated in, and whether the underlying rows are mixed. */
   money: { currency: string; mixed: boolean };
-}> = ({ buckets, active, onPick, noun, money }) => {
-  // Include 'no_due_date' whenever it carries money/rows — otherwise a workspace whose
-  // receivables/payables are all uninvoiced orders or on-account credit (neither of which
-  // ages) would show five €0 cards while the table below is full. Only rendered when it has
-  // content so dated books keep the clean five-card row.
-  const cards: AgeBucket[] = buckets.no_due_date.count > 0 ? [...AGE_BUCKETS, 'no_due_date'] : AGE_BUCKETS;
-  return (
-    <div className={`grid grid-cols-2 gap-3 ${cards.length > 5 ? 'md:grid-cols-3 lg:grid-cols-6' : 'md:grid-cols-5'}`}>
-      {cards.map((b) => (
-        <button key={b} type="button" onClick={() => onPick(active === b ? 'all' : b)} className="text-left">
-          <Card className={`h-full transition ${active === b ? 'border-primary ring-1 ring-primary' : 'hover:bg-surface-hover'}`}>
-            <CardContent className="p-5">
-              <div className="text-sm text-muted-foreground">{b === 'no_due_date' ? 'No due date / expected' : ageBucketLabel(b)}</div>
-              <div className="mt-1.5 text-xl font-medium leading-none tabular-nums tracking-tight">{formatMoney(buckets[b].total, money.currency)}</div>
-              <div className="mt-2 text-xs text-muted-foreground">
-                {buckets[b].count} {noun}{money.mixed ? ' · mixed currencies' : ''}
-              </div>
-            </CardContent>
-          </Card>
-        </button>
-      ))}
-    </div>
-  );
-};
+  /** Printed instead of an amount while the rows are loading or could not be read. */
+  unknown: string | null;
+}): HubFigure[] {
+  // Rows with no due date never age, so the bucket shows whenever it holds any.
+  const shown: AgeBucket[] = buckets.no_due_date.count > 0 ? [...AGE_BUCKETS, 'no_due_date'] : AGE_BUCKETS;
+  return shown.map((b) => ({
+    label: b === 'no_due_date' ? 'No Due Date / Expected' : ageBucketLabel(b).replace(' days', ' Days'),
+    value: unknown ?? wholeMoney(buckets[b].total, money.currency),
+    tone: active === b ? 'attention' : buckets[b].count === 0 ? 'muted' : undefined,
+    note: unknown ? undefined : `${countOf(buckets[b].count, noun)}${money.mixed ? ' · mixed currencies' : ''}${active === b ? ' · shown below' : ''}`,
+    pressed: active === b,
+    onClick: () => onPick(active === b ? 'all' : b),
+  }));
+}
 
 const BucketSummary: React.FC<{
   title: string;
@@ -2063,7 +2022,7 @@ const RevenueTrendCard: React.FC<{ rows: PnlRow[] }> = ({ rows }) => {
               return (
                 <div key={m.period_month} className="group relative flex flex-1 flex-col items-center justify-end gap-1">
                   <div
-                    className={`w-full rounded-t ${isLast ? 'bg-primary' : 'bg-primary/35 group-hover:bg-primary/60'} transition-colors`}
+                    className={`w-full rounded-t ${isLast ? 'bg-[hsl(var(--accent-text))]' : 'bg-[hsl(var(--accent-text)/0.35)] group-hover:bg-[hsl(var(--accent-text)/0.6)]'} transition-colors`}
                     style={{ height: `${Math.max(2, (rev / stats.max) * 100)}%` }}
                     title={`${label}: ${formatMoney(rev)}`}
                   />
@@ -2115,7 +2074,7 @@ const TopCustomersCard: React.FC<{ rows: SalesPerCustomerRow[]; onViewAll?: () =
               </div>
             </div>
             <div className="mt-1.5 h-1 rounded-full bg-muted">
-              <div className="h-1 rounded-full bg-primary" style={{ width: `${max > 0 ? Math.max(4, (Number(r.revenue_net || 0) / max) * 100) : 0}%` }} />
+              <div className="h-1 rounded-full bg-[hsl(var(--accent-text))]" style={{ width: `${max > 0 ? Math.max(4, (Number(r.revenue_net || 0) / max) * 100) : 0}%` }} />
             </div>
           </li>
         ))}

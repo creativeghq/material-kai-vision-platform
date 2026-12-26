@@ -212,7 +212,7 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({
                   +{stats.priceChangePercent.toFixed(1)}%
                 </Badge>
               ) : stats.priceChangePercent < 0 ? (
-                <Badge variant="default" className="flex items-center gap-1 bg-primary">
+                <Badge variant="success" className="flex items-center gap-1">
                   <TrendingDown className="h-3 w-3" />
                   {stats.priceChangePercent.toFixed(1)}%
                 </Badge>
@@ -281,7 +281,7 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({
                 <Line
                   type="monotone"
                   dataKey="price"
-                  stroke="hsl(var(--primary))"
+                  stroke="hsl(var(--accent-text))"
                   strokeWidth={2}
                   dot={{ r: 4 }}
                   activeDot={{ r: 6 }}

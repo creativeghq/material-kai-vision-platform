@@ -401,7 +401,7 @@ export const RoomViewEditor: React.FC<Props> = ({
             {saving ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-1.5 h-3.5 w-3.5" />}
             {existing ? 'Save changes' : 'Save to moodboard'}
           </Button>
-          <Button size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>
+          <Button size="sm" variant="ghost" onClick={onCancel}><X />Cancel</Button>
         </div>
       </div>
 

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { BarChart3, Filter, Info, Loader2, Timer, TrendingUp, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BarChart3, Filter, Info, Loader2, Timer, TrendingUp, Users, RefreshCw } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -24,8 +24,7 @@ import {
   HubCellEmpty,
   HubDataTable,
   HubEmptyState,
-  HubStatGrid,
-  HubStatTile,
+  HubLead,
   useHubTable,
   type HubColumn,
   type HubTableField,
@@ -228,7 +227,7 @@ export default function PipelineAnalyticsPage() {
   }
 
   return (
-    <>
+    <div>
       <PageHeader
         icon={BarChart3}
         title="Pipeline Analytics"
@@ -245,7 +244,7 @@ export default function PipelineAnalyticsPage() {
               </Select>
             )}
             <Select value={String(months)} onValueChange={(v) => setMonths(Number(v))}>
-              <SelectTrigger className="h-9 w-[130px] text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-9 w-[160px] text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="3" className="text-xs">Last 3 Months</SelectItem>
                 <SelectItem value="6" className="text-xs">Last 6 Months</SelectItem>
@@ -262,7 +261,7 @@ export default function PipelineAnalyticsPage() {
               </Select>
             )}
             <Button size="sm" variant="outline" onClick={() => navigate('/crm?tab=pipeline')}>
-              Back to board
+              <ArrowLeft />Back to board
             </Button>
           </>
         }
@@ -277,7 +276,7 @@ export default function PipelineAnalyticsPage() {
           <Card>
             <CardContent className="py-4 text-sm text-primary">
               Some figures could not be loaded ({[...failed].join(', ')}). They show as — and are unknown, not zero.{' '}
-              <Button size="sm" variant="outline" className="ml-2" onClick={() => void load()}>Retry</Button>
+              <Button size="sm" variant="outline" className="ml-2" onClick={() => void load()}><RefreshCw />Retry</Button>
             </CardContent>
           </Card>
         )}
@@ -299,40 +298,41 @@ export default function PipelineAnalyticsPage() {
               icon={Filter}
               title="Nothing to analyse yet"
               description="Once this pipeline has deals in it, conversion, cycle time and win rate appear here."
-              action={<Button size="sm" onClick={() => navigate('/crm?tab=pipeline')}>Open the board</Button>}
+              action={<Button size="sm" onClick={() => navigate('/crm?tab=pipeline')}><ArrowRight />Open the board</Button>}
             />
           </Card>
         )}
 
         {!loading && (funnel.length > 0 || failed.has('funnel')) && (
           <>
-            {/* ── Headline numbers ─────────────────────────────────────────────────── */}
-            <HubStatGrid>
-              <HubStatTile
-                label="Weighted Pipeline"
-                value={fc ? formatMoney(Number(fc.weighted_value), activeCurrency, { decimals: 0 }) : '—'}
-                category={forecastFailed ? 'COULD NOT LOAD' : fc ? undefined : `NO OPEN DEALS IN ${activeCurrency}`}
-                help="Open value × each deal's probability, in the selected currency only. A deal with no probability set falls back to how far along its stage is. A dash means no open deal in this currency, or the figure could not be loaded."
-              />
-              <HubStatTile
-                label="Open pipeline"
-                value={fc ? formatMoney(Number(fc.open_value), activeCurrency, { decimals: 0 }) : '—'}
-                category={forecastFailed ? 'COULD NOT LOAD' : `${fc?.open_count ?? 0} OPEN DEALS`}
-                help="Total value of the deals in this pipeline that are still open, in the selected currency, before any probability weighting. Deals in other currencies are never added in."
-              />
-              <HubStatTile
-                label={`Won · last ${months} months`}
-                value={outcomesFailed ? '—' : formatMoney(monthly.reduce((t, m) => t + m.wonValue, 0), activeCurrency, { decimals: 0 })}
-                category={outcomesFailed ? 'COULD NOT LOAD' : `${totalWon} DEALS`}
-                help={`Value of the deals in this pipeline marked won over the last ${months} months, in the selected currency.`}
-              />
-              <HubStatTile
-                label={`Win Rate · last ${months} months`}
-                value={outcomesFailed || winRate == null ? '—' : `${winRate}%`}
-                help={`Won ÷ closed, for deals closed in the last ${months} months in the selected currency. Open deals are excluded — counting them as losses makes a healthy pipeline look like a failing one. The By Owner table below is all-time.`}
-                category={outcomesFailed ? 'COULD NOT LOAD' : winRate == null ? 'NOTHING CLOSED YET' : `${totalWon} WON / ${totalLost} LOST`}
-              />
-            </HubStatGrid>
+            <HubLead
+              lead={{
+                label: 'Open Pipeline',
+                value: fc ? formatMoney(Number(fc.open_value), activeCurrency, { decimals: 0, maxDecimals: 0 }) : '—',
+                note: forecastFailed ? 'Could not load' : `${fc?.open_count ?? 0} open ${fc?.open_count === 1 ? 'deal' : 'deals'}`,
+                help: 'Total value of the deals in this pipeline that are still open, in the selected currency, before any probability weighting. Deals in other currencies are never added in.',
+              }}
+              figures={[
+                {
+                  label: 'Weighted Pipeline',
+                  value: fc ? formatMoney(Number(fc.weighted_value), activeCurrency, { decimals: 0 }) : '—',
+                  note: forecastFailed ? 'Could not load' : fc ? undefined : `No open deals in ${activeCurrency}`,
+                  help: "Open value × each deal's probability, in the selected currency only. A deal with no probability set falls back to how far along its stage is. A dash means no open deal in this currency, or the figure could not be loaded.",
+                },
+                {
+                  label: `Won, Last ${months} Months`,
+                  value: outcomesFailed ? '—' : formatMoney(monthly.reduce((t, m) => t + m.wonValue, 0), activeCurrency, { decimals: 0 }),
+                  note: outcomesFailed ? 'Could not load' : `${totalWon} ${totalWon === 1 ? 'deal' : 'deals'}`,
+                  help: `Value of the deals in this pipeline marked won over the last ${months} months, in the selected currency.`,
+                },
+                {
+                  label: `Win Rate, Last ${months} Months`,
+                  value: outcomesFailed || winRate == null ? '—' : `${winRate}%`,
+                  note: outcomesFailed ? 'Could not load' : winRate == null ? 'Nothing closed yet' : `${totalWon} won, ${totalLost} lost`,
+                  help: `Won ÷ closed, for deals closed in the last ${months} months in the selected currency. Open deals are excluded — counting them as losses makes a healthy pipeline look like a failing one. The By Owner table below is all-time.`,
+                },
+              ]}
+            />
 
             <HubSubViews
               aria-label="Pipeline analytics views"
@@ -512,6 +512,6 @@ export default function PipelineAnalyticsPage() {
           </>
         )}
       </div>
-    </>
+    </div>
   );
 }

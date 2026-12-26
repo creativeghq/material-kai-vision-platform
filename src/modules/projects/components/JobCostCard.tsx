@@ -7,7 +7,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, TrendingUp, TrendingDown, AlertTriangle, Clock, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
-import { HubEmptyState, HubMosaicNumber, HubSplitBar } from '@/components/core/hub';
+import { HubEmptyState, HubLead, HubSplitBar } from '@/components/core/hub';
 import { LogTimeDialog } from './LogTimeDialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { fetchDisplayProfiles } from '@/services/displayProfilesService';
@@ -27,14 +27,6 @@ const WHY_UNCOSTED: Record<Exclude<ProjectLaborWorker['actual_status'], 'ok'>, s
   no_payroll: 'no payroll run yet',
   hours_unknown: 'payroll records no hours, so an hourly cost cannot be derived',
 };
-
-const Stat: React.FC<{ label: string; value: string; hint?: string; tone?: string }> = ({ label, value, hint, tone }) => (
-  <div className="min-w-0">
-    <p className="text-sm text-muted-foreground">{label}</p>
-    <p className={`truncate text-2xl font-medium tracking-tight tabular-nums ${tone ?? ''}`}>{value}</p>
-    {hint && <p className="truncate text-sm text-muted-foreground" title={hint}>{hint}</p>}
-  </div>
-);
 
 export const JobCostCard: React.FC<{
   projectId: string;
@@ -129,26 +121,25 @@ const Body: React.FC<{ pnl: ProjectPnl; userNames: Record<string, string>; logTi
         </p>
       )}
 
-      <div className="grid items-end gap-x-14 gap-y-7 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <div className="min-w-0">
-          <HubMosaicNumber value={formatMoney(pnl.margin_amount, currency, { decimals: 0, maxDecimals: 0 })} className="max-w-[380px]" />
-          <p className={`mt-3 text-base ${pnl.margin_amount < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
-            Margin, {pnl.margin_pct == null ? 'nothing sold yet' : `${pnl.margin_pct}% of revenue`}
-          </p>
-        </div>
-        <div className="grid grid-cols-2 gap-x-6 gap-y-4">
-          <Stat label="Contracted" value={m(pnl.contracted_revenue)} hint="Accepted quotes" />
-          <Stat
-            label="Revenue"
-            value={m(pnl.revenue)}
-            hint={pnl.order_revenue > 0.005
+      <HubLead
+        lead={{
+          label: 'Margin',
+          value: formatMoney(pnl.margin_amount, currency, { decimals: 0, maxDecimals: 0 }),
+          note: <span className={pnl.margin_amount < 0 ? 'text-destructive' : undefined}>{pnl.margin_pct == null ? 'Nothing sold yet' : `${pnl.margin_pct}% of revenue`}</span>,
+        }}
+        figures={[
+          { label: 'Contracted', value: m(pnl.contracted_revenue), note: 'Accepted quotes' },
+          {
+            label: 'Revenue',
+            value: m(pnl.revenue),
+            note: pnl.order_revenue > 0.005
               ? (pnl.billed_revenue > 0.005
                 ? `${m(pnl.billed_revenue)} invoiced + ${m(pnl.order_revenue)} on orders`
                 : 'On orders, not yet invoiced')
-              : 'Issued invoices'}
-          />
-        </div>
-      </div>
+              : 'Issued invoices',
+          },
+        ]}
+      />
 
       <div>
         <p className="mb-2.5 text-base">Spent {m(pnl.actual_cost)} <span className="text-muted-foreground">on bills, labour and expenses</span></p>

@@ -184,7 +184,7 @@ export const AiEngineCard: React.FC<{
         <span
           className={cn(
             'mt-1 h-2 w-2 shrink-0 rounded-full',
-            dead ? 'bg-[hsl(var(--error))]' : engine.browses ? 'bg-primary' : 'bg-muted-foreground/60',
+            dead ? 'bg-[hsl(var(--error))]' : engine.browses ? 'bg-[hsl(var(--accent-text))]' : 'bg-muted-foreground/60',
           )}
           title={dead ? 'Every call failed' : engine.browses ? 'Answers with sources' : 'Answers from memory — no sources'}
           aria-hidden="true"

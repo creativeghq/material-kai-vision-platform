@@ -5,21 +5,39 @@
  * as though it were banked is the opposite error to ignoring it — and both produce a confident
  * wrong margin that nothing downstream can catch.
  */
-import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, AlertTriangle, Percent, Check } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { Link } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { BadgePercent, Building2, Check } from 'lucide-react';
+import { HubCellEmpty, HubLead, type HubColumn, type HubTableField } from '@/components/core/hub';
+import { figure } from '../figure';
+import { StockList } from './StockList';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/core/ui/table';
-import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { useToast } from '@/hooks/use-toast';
-import { todayLocalISO } from '@/utils/datetime';
+import { formatDate, todayLocalISO } from '@/utils/datetime';
 import {
   rebateService, CLAIM_LABEL, crossingIsWorth, rebateNeedsAttention, rebateIsBanked,
   type RebateAgreement, type RebatePosition, type RebateClaim, type RebateBand,
 } from '@/modules/stock/services/rebateService';
+
+/** One agreement for one period. A claim from an earlier period is its own row. */
+interface RebateRow {
+  key: string;
+  agreement: RebateAgreement | null;
+  period_start: string;
+  period_end: string;
+  claim: RebateClaim | null;
+  current: boolean;
+}
+
+const FIELDS: HubTableField<RebateRow>[] = [
+  { id: 'agreement', sortValue: (r) => r.agreement?.name, searchText: (r) => `${r.agreement?.name ?? ''} ${r.agreement?.supplier?.name ?? ''}` },
+  { id: 'supplier', sortValue: (r) => r.agreement?.supplier?.name, filterValue: (r) => r.agreement?.supplier?.name, filterLabel: 'Supplier' },
+  { id: 'period', sortValue: (r) => r.period_start, filterValue: (r) => (r.current ? 'current' : 'past'), filterLabel: 'Period',
+    filterOptionLabel: (v) => (v === 'current' ? 'Agreement Period' : 'Earlier Claims') },
+  { id: 'claim', filterValue: (r) => r.claim?.status, filterLabel: 'Claim', filterOptionLabel: (v) => CLAIM_LABEL[v as keyof typeof CLAIM_LABEL] ?? v },
+  { id: 'settled', sortValue: (r) => r.claim?.settled_amount },
+];
 
 export const RebatesPanel: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { toast } = useToast();
@@ -83,115 +101,77 @@ export const RebatesPanel: React.FC<{ workspaceId: string }> = ({ workspaceId })
     } finally { setBusy(false); }
   };
 
+  // The claim for THIS period: an older period's claim must not stand in for the current one.
+  const rows = useMemo<RebateRow[]>(() => {
+    const used = new Set<string>();
+    const current = agreements.map((a) => {
+      const claim = claims.find((c) => c.agreement_id === a.id && c.period_start === a.period_start && c.period_end === a.period_end) ?? null;
+      if (claim) used.add(claim.id);
+      return { key: a.id, agreement: a, period_start: a.period_start, period_end: a.period_end, claim, current: true };
+    });
+    const past = claims.filter((c) => !used.has(c.id)).map((c) => ({
+      key: c.id, agreement: agreements.find((a) => a.id === c.agreement_id) ?? null,
+      period_start: c.period_start, period_end: c.period_end, claim: c, current: false,
+    }));
+    return [...current, ...past];
+  }, [agreements, claims]);
+
+  const columns: HubColumn<RebateRow>[] = [
+    { id: 'agreement', header: 'Agreement', cell: (r) => {
+      const p = r.current && r.agreement ? positions[r.agreement.id] : undefined;
+      const err = r.current && r.agreement ? positionErrors[r.agreement.id] : undefined;
+      const next = r.agreement ? (bands[r.agreement.id] ?? []).find((b) => b.threshold_from === p?.next_threshold) : undefined;
+      const worth = crossingIsWorth(p ?? null, next?.percent ?? null);
+      return (
+        <div className="min-w-[14rem]">
+          <span className="font-medium">{r.agreement?.name ?? '—'}</span>
+          {r.current && r.agreement?.is_retrospective && <Badge variant="info" className="ml-2">Retrospective</Badge>}
+          {err && <p className="text-xs text-destructive">The accrual could not be read ({err}). That is not a statement that nothing has accrued.</p>}
+          {p && <p className={rebateNeedsAttention(p) ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}>{p.reason}</p>}
+          {worth != null && worth > 0 && <p className="text-xs text-muted-foreground">Crossing the next band is worth {worth} on the whole period so far.</p>}
+        </div>
+      );
+    } },
+    { id: 'supplier', header: 'Supplier', cell: (r) => r.agreement?.supplier?.name ?? <HubCellEmpty /> },
+    { id: 'period', header: 'Period', cell: (r) => <span className="whitespace-nowrap">{formatDate(r.period_start)} to {formatDate(r.period_end)}</span> },
+    { id: 'claim', header: 'Claim', cell: (r) => (r.claim
+      ? <Badge variant={rebateIsBanked(r.claim.status) ? 'success' : 'warning'}>{CLAIM_LABEL[r.claim.status]}</Badge>
+      : <span className="text-muted-foreground">{claimsFailed ? 'Not known' : 'No claim yet'}</span>) },
+    { id: 'expected', header: 'Expected', align: 'right', cell: (r) => r.claim?.expected_amount ?? (r.current && r.agreement ? positions[r.agreement.id]?.accrual : null) ?? <HubCellEmpty /> },
+    { id: 'settled', header: 'Settled', align: 'right', cell: (r) => r.claim?.settled_amount ?? <HubCellEmpty /> },
+    { id: 'actions', header: <span className="sr-only">Actions</span>, align: 'right', cell: (r) => (
+      r.current && r.agreement && positions[r.agreement.id]?.status === 'accruing' && !r.claim ? (
+        <Button size="sm" variant="outline" onClick={() => r.agreement && raiseClaim(r.agreement)} disabled={busy}><Check className="h-4 w-4" />Raise the claim</Button>
+      ) : null) },
+  ];
+
+  const known = !loading && !failed;
+  const claimCount = (s: RebateClaim['status']) => figure(claims.filter((c) => c.status === s).length, known && !claimsFailed);
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Percent className="h-5 w-5 text-primary" /> Supplier rebates
-        </CardTitle>
-        <CardDescription>
-          True margin is not knowable until the claim settles. A band crossed in November re-rates
-          every line since January, which is the whole point of a rebate.
-        </CardDescription>
-      </CardHeader>
-
-      <CardContent className="space-y-3">
-        {loading && (
-          <p className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Working out the accruals…
-          </p>
-        )}
-
-        {!loading && failed && (
-          <p className="flex items-start gap-2 text-xs text-destructive">
-            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            The rebate agreements could not be read just now. That is not a statement that there are
-            none.
-          </p>
-        )}
-
-        {!loading && !failed && agreements.length === 0 && (
-          <HubEmptyState
-            title="No rebate agreements"
-            description="Until one exists, every purchased line reports its margin at list cost — which is wrong in a predictable direction."
-          />
-        )}
-
-        {agreements.map((a) => {
-          const p = positions[a.id];
-          const next = (bands[a.id] ?? []).find((b) => b.threshold_from === p?.next_threshold);
-          const worth = crossingIsWorth(p ?? null, next?.percent ?? null);
-          // The claim for THIS period: an older period's claim must not stand in for the current one.
-          const claim = claims.find((c) => c.agreement_id === a.id && c.period_start === a.period_start && c.period_end === a.period_end);
-          return (
-            <div key={a.id} className="space-y-1 rounded-sm border border-hairline p-4 text-xs">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{a.name}</span>
-                <span className="text-muted-foreground">{a.supplier?.name ?? '—'}</span>
-                <span className="text-muted-foreground tabular-nums">
-                  {a.period_start} → {a.period_end}
-                </span>
-                {a.is_retrospective && <Badge variant="info">Retrospective</Badge>}
-                {claim && (
-                  <Badge variant={rebateIsBanked(claim.status) ? 'success' : 'warning'}>
-                    {CLAIM_LABEL[claim.status]}
-                  </Badge>
-                )}
-              </div>
-              {positionErrors[a.id] && (
-                <p className="text-destructive">The accrual could not be read ({positionErrors[a.id]}) — not a statement that nothing has accrued.</p>
-              )}
-              {claimsFailed && (
-                <p className="text-xs text-primary">Claims could not be read, so whether this period is already claimed is unknown.</p>
-              )}
-              {p && (
-                <p className={rebateNeedsAttention(p) ? 'text-destructive' : 'text-muted-foreground'}>
-                  {p.reason}
-                </p>
-              )}
-              {worth != null && worth > 0 && (
-                <p className="text-muted-foreground tabular-nums">
-                  Crossing the next band is worth {worth} on the period to date, not just on what
-                  follows it.
-                </p>
-              )}
-              {p?.status === 'accruing' && !claim && (
-                <Button size="sm" variant="outline" onClick={() => raiseClaim(a)} disabled={busy}>
-                  <Check className="h-4 w-4" /> Raise the claim
-                </Button>
-              )}
-            </div>
-          );
-        })}
-
-        {claims.length > 0 && (
-          <div className="table-scroll relative">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Period</TableHead>
-                  <TableHead>State</TableHead>
-                  <TableHead className="text-right">Expected</TableHead>
-                  <TableHead className="text-right">Settled</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {claims.map((c) => (
-                  <TableRow key={c.id}>
-                    <TableCell className="tabular-nums">{c.period_start} → {c.period_end}</TableCell>
-                    <TableCell>{CLAIM_LABEL[c.status]}</TableCell>
-                    <TableCell className="text-right tabular-nums">{c.expected_amount ?? '—'}</TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {/* A dash, not 0: unsettled and settled-at-nothing are different facts. */}
-                      {c.settled_amount ?? '—'}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+    <div className="space-y-6">
+      <HubLead
+        lead={{
+          label: 'Rebate Agreements', icon: BadgePercent, value: figure(agreements.length, known),
+          note: 'What accrues is not money yet. The true margin is known when the claim is settled.',
+        }}
+        figures={[
+          { label: 'Accruing Now', value: figure(Object.values(positions).filter((p) => p.status === 'accruing').length, known && Object.keys(positionErrors).length === 0) },
+          { label: 'Waiting On The Supplier', value: claimCount('claimed') },
+          { label: 'Settled Claims', value: claimCount('settled') },
+        ]}
+      />
+      <StockList
+        rows={rows} rowId={(r) => r.key} columns={columns} fields={FIELDS} noun="agreements" loading={loading}
+        failed={failed ? 'The rebate agreements could not be read just now. That is not a statement that there are none.' : null}
+        onRetry={() => void load()}
+        searchPlaceholder="Agreement or supplier"
+        empty={{
+          icon: BadgePercent, title: 'No rebate agreements',
+          description: 'Until one exists, every purchased line reports its margin at list cost.',
+          action: <Button size="sm" variant="outline" asChild><Link to="/crm?tab=companies"><Building2 className="h-4 w-4" />Open suppliers</Link></Button>,
+        }}
+      />
+    </div>
   );
 };

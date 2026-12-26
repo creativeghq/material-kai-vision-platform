@@ -128,31 +128,15 @@ export const SalesPage: React.FC = () => {
             New order
           </Button>
         }
+        figures={[
+          { icon: ShoppingCart, label: 'Total Orders', value: orders.length },
+          { icon: Clock, label: 'Submitted', value: orders.filter((q) => q.status === 'submitted').length },
+          { icon: CheckCircle, label: 'Accepted', value: orders.filter((q) => q.status === 'accepted').length },
+          { icon: FileText, label: 'Drafts', value: orders.filter((q) => q.status === 'draft').length },
+        ]}
       />
 
       <div className="page-container pt-6 pb-6 space-y-6">
-        {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            { icon: ShoppingCart, label: 'Total Orders', value: orders.length },
-            { icon: Clock, label: 'Submitted', value: orders.filter((q) => q.status === 'submitted').length },
-            { icon: CheckCircle, label: 'Accepted', value: orders.filter((q) => q.status === 'accepted').length },
-            { icon: FileText, label: 'Drafts', value: orders.filter((q) => q.status === 'draft').length },
-          ].map((s) => (
-            <div key={s.label} className="dashboard-card rounded-[var(--radius-panel)] border-0 p-4">
-              <div className="flex items-center gap-3">
-                <div className="flex items-center justify-center flex-shrink-0 w-10 h-10 rounded-[var(--radius-panel)] bg-primary/10">
-                  <s.icon className="h-5 w-5 text-primary" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">{s.label}</p>
-                  <p className="text-lg font-semibold">{s.value}</p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
         {/* Orders table */}
         <div className="dashboard-card rounded-[var(--radius-panel)] border-0 p-3 sm:p-6">
           <h3 className="text-sm font-semibold text-primary flex items-center gap-2 mb-4">

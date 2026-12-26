@@ -16,7 +16,7 @@ import {
 } from '@/components/core/ui/dialog';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
-import { Check, Plus, Search, Loader2 } from 'lucide-react';
+import { Check, Plus, Search, Loader2, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -204,7 +204,7 @@ export const AddProductToMonitoring: React.FC<AddProductToMonitoringProps> = ({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => setIsOpen(false)} disabled={isLoading}>
-            Cancel
+            <X />Cancel
           </Button>
           <Button onClick={handleAddProduct} disabled={!selectedProductId || isLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

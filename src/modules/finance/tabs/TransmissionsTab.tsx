@@ -6,8 +6,8 @@ import { AlertTriangle, Loader2, RefreshCw, Send } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
-import { HubEmptyState } from '@/components/core/hub';
+import { FinanceSheet, countOf } from '@/modules/finance/components/FinanceSheet';
+import { HubEmptyState, HubLead } from '@/components/core/hub';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/utils/datetime';
@@ -83,6 +83,7 @@ export const TransmissionsTab: React.FC<Props> = ({ workspaceId }) => {
   const { toast } = useToast();
   const [rows, setRows] = useState<FiscalSubmission[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [status, setStatus] = useState<TransmissionStatusFilter>('all');
   const [busy, setBusy] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -101,8 +102,9 @@ export const TransmissionsTab: React.FC<Props> = ({ workspaceId }) => {
       setLoading(true);
       try {
         const next = await fiscalConnectorService.listTransmissions(workspaceId, { status });
-        if (!cancelled) setRows(next);
+        if (!cancelled) { setRows(next); setFailed(false); }
       } catch (err: any) {
+        if (!cancelled) { setRows([]); setFailed(true); }
         if (!cancelled) toast({ title: 'Could not load transmissions', description: err?.message, variant: 'destructive' });
       } finally {
         if (!cancelled) setLoading(false);
@@ -135,37 +137,44 @@ export const TransmissionsTab: React.FC<Props> = ({ workspaceId }) => {
   );
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-4">
-        <div>
-          <CardTitle>myDATA transmissions</CardTitle>
-          <CardDescription>
-            Every attempt to file a document with AADE, newest first — one row per attempt, so a
-            document that took three tries shows all three.
-            {unresolved > 0 && (
-              <span className="ml-1 text-primary">
-                {unresolved} {unresolved === 1 ? 'attempt has' : 'attempts have'} not landed.
-              </span>
-            )}
-          </CardDescription>
-        </div>
-        <div className="flex items-center gap-2">
+    <div className="space-y-6">
+      {rows.length > 0 && !loading && (
+        <HubLead
+          lead={{
+            label: 'Not Landed',
+            icon: Send,
+            value: unresolved.toLocaleString(),
+            note: `of ${countOf(rows.length, 'attempt')} listed below`,
+          }}
+        />
+      )}
+      <FinanceSheet
+        note="Every attempt to file a document with AADE, newest first — one row per attempt, so a document that took three tries shows all three."
+        actions={(
+          <>
           <Select value={status} onValueChange={(v) => setStatus(v as TransmissionStatusFilter)}>
             <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
             <SelectContent>
               {STATUS_FILTERS.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Button variant="outline" size="sm" onClick={() => load()} disabled={loading}>
+          <Button variant="outline" size="sm" onClick={() => load()} disabled={loading} aria-label="Refresh">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
           </Button>
-        </div>
-      </CardHeader>
-      <CardContent>
+          </>
+        )}
+      >
         {loading ? (
           <div className="flex items-center justify-center py-10 text-muted-foreground">
             <Loader2 className="h-5 w-5 animate-spin" />
           </div>
+        ) : failed ? (
+          <HubEmptyState
+            variant="error"
+            title="Could not load transmissions"
+            description="This is a loading problem. It does not mean there are none."
+            action={<Button variant="outline" onClick={() => load()}><RefreshCw className="h-4 w-4" />Try again</Button>}
+          />
         ) : rows.length === 0 ? (
           <HubEmptyState
             variant={status === 'all' ? 'empty' : 'filtered'}
@@ -264,7 +273,7 @@ export const TransmissionsTab: React.FC<Props> = ({ workspaceId }) => {
             </table>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </FinanceSheet>
+    </div>
   );
 };

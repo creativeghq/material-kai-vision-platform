@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Loader2, Play, Square } from 'lucide-react';
+import { Loader2, Play, Square, X } from 'lucide-react';
 
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/core/ui/button';
@@ -141,7 +141,7 @@ export const VideoTemplateDialog: React.FC<{
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button variant="outline" onClick={onClose} disabled={busy}><X />Cancel</Button>
           <Button onClick={() => void submit()} disabled={blocked}>
             {busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}{submitLabel}
           </Button>

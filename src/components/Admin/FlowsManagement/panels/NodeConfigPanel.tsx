@@ -19,7 +19,7 @@ const categoryLabels: Record<string, string> = {
 
 const categoryColors: Record<string, string> = {
   trigger: 'bg-foreground',
-  condition: 'bg-primary',
+  condition: 'bg-[hsl(var(--accent-text))]',
   action: 'bg-muted-foreground',
 };
 

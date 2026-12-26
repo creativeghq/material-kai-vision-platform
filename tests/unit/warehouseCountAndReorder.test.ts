@@ -113,3 +113,34 @@ describe('#355 WH-2 — the opening balance belongs to the ledger, not the clien
     }
   });
 });
+
+describe('a stock count opens filled from the platform', () => {
+  const counts = read(COUNTS);
+  const service = read('src/modules/stock/services/stockService.ts');
+
+  it('a new count goes through the snapshot RPC, and a failed scope cancels the draft', () => {
+    expect(counts).toContain('stockService.openCount(');
+    const fn = service.slice(service.indexOf('async openCount('), service.indexOf('async addFoundLine('));
+    expect(fn).toContain('stockService.createCount(');
+    expect(fn.slice(fn.indexOf('catch'))).toContain('cancelCount(');
+  });
+
+  it('a found item joins at zero and never as a stock quantity', () => {
+    const fn = service.slice(service.indexOf('async addFoundLine('), service.indexOf('updateCountLine:'));
+    expect(fn).toMatch(/qty_on_hand: 0,/);
+    expect(fn).not.toMatch(/counted_qty|record_stock_movement|adjust/);
+  });
+
+  it('expected quantities show unless hidden, and counted ones start empty', () => {
+    expect(counts).toMatch(/\[reveal, setReveal\] = useState\(true\)/);
+    expect(counts).toMatch(/counted_qty == null \? '' :/);
+  });
+
+  it('the year-end inventory is filled from stock once, and a failed fill leaves it empty', () => {
+    const greek = read('src/modules/finance/services/greekComplianceService.ts');
+    const fn = greek.slice(greek.indexOf('async fillApografiFromStock('), greek.indexOf('async rollForward('));
+    expect(fn.indexOf('already has lines')).toBeLessThan(fn.indexOf('.insert('));
+    expect(fn.slice(fn.indexOf('catch'))).toContain('.delete()');
+    expect(fn).not.toMatch(/from\('warehouse_items'\)/);
+  });
+});

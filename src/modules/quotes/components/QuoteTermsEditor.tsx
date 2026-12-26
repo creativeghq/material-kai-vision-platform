@@ -40,7 +40,7 @@ export const QuoteTermsEditor: React.FC<Props> = ({ quoteId, terms, readOnly, on
     <div className="dashboard-card space-y-3 p-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <ScrollText className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
+          <ScrollText className="h-4 w-4 text-primary" />
           <span className="text-sm font-medium">Terms &amp; Conditions</span>
         </div>
         {!readOnly && (

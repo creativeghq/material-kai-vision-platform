@@ -1,6 +1,6 @@
 /** Per-cost-code cost control, with the CVR's value and margin beside it when the job reports CVR. */
 import React, { useId, useCallback, useEffect, useState } from 'react';
-import { Loader2, Pencil, Target } from 'lucide-react';
+import { Loader2, Pencil, Target, RefreshCw, X } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -114,7 +114,7 @@ export const CostCodesCard: React.FC<{
         {failed ? (
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-sm text-primary">Cost codes could not be loaded. Their figures are unknown, not zero.</p>
-            <Button size="sm" variant="outline" onClick={() => void load()}>Retry</Button>
+            <Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Retry</Button>
           </div>
         ) : rows === null ? (
           <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
@@ -330,7 +330,7 @@ const BudgetDialog: React.FC<{
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button variant="outline" onClick={onClose} disabled={saving}><X />Cancel</Button>
           <Button onClick={() => void save()} disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button>
         </DialogFooter>
       </DialogContent>

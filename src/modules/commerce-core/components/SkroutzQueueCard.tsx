@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Store, RefreshCw, Check, X, PackageCheck, FileUp } from 'lucide-react';
+import { Store, RefreshCw, Check, X, PackageCheck, FileUp, FilterX } from 'lucide-react';
 
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/core/ui/card';
@@ -185,7 +185,7 @@ export const SkroutzQueueCard: React.FC<{ connection: StoreConnection }> = ({ co
                       <HubEmptyState
                         variant="filtered"
                         title="No orders match"
-                        action={<Button size="sm" variant="outline" onClick={t.reset}>Clear filters</Button>}
+                        action={<Button size="sm" variant="outline" onClick={t.reset}><FilterX />Clear filters</Button>}
                       />
                     </td>
                   </tr>

@@ -2,7 +2,7 @@
 // the product's default_price (resolved at activation), so two modules can never collide on a
 // shared price id. The plan tier that INCLUDES a module for free is set separately on Platform → Plans.
 import React, { useId, useEffect, useState } from 'react';
-import { Loader2, AlertTriangle } from 'lucide-react';
+import { Loader2, AlertTriangle, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
@@ -238,7 +238,7 @@ export const ModuleBillingDialog: React.FC<Props> = ({ slug, name, open, onOpenC
           </div>
         )}
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}><X />Cancel</Button>
           <Button onClick={save} disabled={saving || loading || (isAddon && (!productId || priceMissing))}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save'}
           </Button>

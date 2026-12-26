@@ -116,7 +116,7 @@ export const WebsiteLlmsTxtPanel: React.FC<{ website: UserWebsite }> = ({ websit
               {/* Both numbers, because the gap between them IS the interesting fact: pages
                   that 404 or have left the sitemap are excluded, and a customer looking at
                   a short file deserves to know why it is short. */}
-              {listed} of {pages?.length ?? 0} crawled page(s) listed. Pages that returned an
+              {listed} of {pages?.length ?? 0} crawled {(pages?.length ?? 0) === 1 ? 'page' : 'pages'} listed. Pages that returned an
               error or have left your sitemap are left out — a dead link is the one thing
               this file must not contain.
             </p>

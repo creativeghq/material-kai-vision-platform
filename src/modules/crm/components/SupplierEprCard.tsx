@@ -7,7 +7,7 @@
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  AlertTriangle, BadgeCheck, CheckCircle2, ExternalLink, HelpCircle, Plus, Save,
+  AlertTriangle, BadgeCheck, CheckCircle2, ExternalLink, HelpCircle, Plus, Save, X,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent } from '@/components/core/ui/card';
@@ -334,7 +334,7 @@ export const SupplierEprCard: React.FC<Props> = ({ workspaceId, companyId }) => 
                   disabled={busy || !draft.number.trim() || !draft.memberState.trim()}>
                   Record unverified
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => setFormOpen(false)} disabled={busy}>Cancel</Button>
+                <Button size="sm" variant="ghost" onClick={() => setFormOpen(false)} disabled={busy}><X />Cancel</Button>
               </WorkPanelForm>
             )}
 

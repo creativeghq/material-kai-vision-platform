@@ -46,7 +46,7 @@ export const HubMaterialWall: React.FC<{
   const shown = tiles.slice(0, 6);
   const spans = SPANS[shown.length] ?? [];
   return (
-    <div className="grid auto-rows-[170px] grid-cols-2 gap-[5px] lg:auto-rows-[236px] lg:grid-cols-12">
+    <div className="grid auto-rows-[140px] grid-cols-2 gap-[5px] lg:auto-rows-[162px] lg:grid-cols-12">
       {shown.map((t, i) => {
         const big = i === 0;
         const on = t.id === selectedId;

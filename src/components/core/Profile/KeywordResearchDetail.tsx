@@ -4,12 +4,12 @@ import { Check, ExternalLink, HelpCircle, Loader2, Minus, Sparkles, Target } fro
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/utils/datetime';
+import { HubFigures, HubLead, type HubFigure } from '@/components/core/hub/HubFigures';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/core/ui/tooltip';
-import { cn } from '@/lib/utils';
 import { userWebsitesService, type AiKeywordVolume } from '@/services/userWebsitesService';
 import { compact, statusPresentation } from './seo/seoMetrics';
 import {
@@ -81,11 +81,12 @@ interface ResearchRecord {
   paa_questions: any;
 }
 
-function AiVolumeFigure({ keyword, language }: { keyword: string; language: string }) {
+function useAiVolumeFigure(keyword: string | undefined, language: string): HubFigure {
   const [row, setRow] = React.useState<AiKeywordVolume | null | undefined>(undefined);
   const [busy, setBusy] = React.useState(false);
 
   React.useEffect(() => {
+    if (!keyword) return undefined;
     let cancelled = false;
     userWebsitesService.aiKeywordVolumes([keyword], language)
       .then((r) => { if (!cancelled) setRow(r?.volumes?.[0] ?? null); })
@@ -94,6 +95,7 @@ function AiVolumeFigure({ keyword, language }: { keyword: string; language: stri
   }, [keyword, language]);
 
   const fetchIt = async () => {
+    if (!keyword) return;
     setBusy(true);
     try {
       await userWebsitesService.fetchAiKeywordVolumes([keyword], language);
@@ -105,33 +107,18 @@ function AiVolumeFigure({ keyword, language }: { keyword: string; language: stri
   const present = row?.status === 'ok' && row.ai_volume != null;
   const presentation = statusPresentation(row?.status ?? 'not_collected');
 
-  return (
-    <div>
-      <p className="text-xs font-semibold text-muted-foreground">Asked of AI</p>
-      <p className={cn('mt-0.5 text-xl font-semibold tabular-nums',
-        present ? 'text-foreground' : 'text-muted-foreground')}>
-        {present ? compact(row!.ai_volume as number) : presentation.placeholder}
-      </p>
-      {present ? (
-        <p className="text-[11px] text-muted-foreground">monthly, in assistants</p>
-      ) : (
-        <button type="button" className="text-[11px] text-primary hover:underline disabled:opacity-50"
-          disabled={busy} onClick={() => void fetchIt()} title={row?.note ?? presentation.explain}>
-          {busy ? 'Reading…' : 'Check AI volume'}
-        </button>
-      )}
-    </div>
-  );
-}
-
-function Figure({ label, value, sub }: { label: string; value: React.ReactNode; sub?: string }) {
-  return (
-    <div>
-      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
-      <p className="mt-0.5 text-xl font-semibold tabular-nums text-foreground">{value}</p>
-      {sub && <p className="text-[11px] text-muted-foreground">{sub}</p>}
-    </div>
-  );
+  return {
+    label: 'Asked of AI',
+    value: present ? compact(row!.ai_volume as number) : presentation.placeholder,
+    tone: present ? undefined : 'muted',
+    note: present ? 'monthly, in assistants' : undefined,
+    action: present ? undefined : (
+      <button type="button" className="text-sm text-primary hover:underline disabled:opacity-50"
+        disabled={busy} onClick={() => void fetchIt()} title={row?.note ?? presentation.explain}>
+        {busy ? 'Reading…' : 'Check AI volume'}
+      </button>
+    ),
+  };
 }
 
 export const KeywordResearchDetail: React.FC<{
@@ -152,6 +139,7 @@ export const KeywordResearchDetail: React.FC<{
   const [error, setError] = useState<string | null>(null);
   const [tracking, setTracking] = useState<string | null>(null);
   const [planning, setPlanning] = useState(false);
+  const aiVolume = useAiVolumeFigure(row?.target_keyword, row?.language_code ?? 'en');
   const { toast } = useToast();
   const saveAsPlan = async () => {
     setPlanning(true);
@@ -268,38 +256,17 @@ export const KeywordResearchDetail: React.FC<{
           )}
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-7">
-            <Figure
-              label="Search volume"
-              value={primary.searchVolume != null ? compact(primary.searchVolume) : '—'}
-              sub="monthly, this market"
-            />
-            <AiVolumeFigure
-              keyword={row.target_keyword}
-              language={row.language_code ?? 'en'}
-            />
-            <Figure
-              label="Difficulty"
-              value={primary.keywordDifficulty != null ? primary.keywordDifficulty : 'Not scored'}
-              sub={primary.keywordDifficulty == null ? 'not returned for this keyword' : '0–100'}
-            />
-            <Figure label="CPC" value={primary.cpc != null ? `$${Number(primary.cpc).toFixed(2)}` : '—'} sub="paid cost per click" />
-            <Figure
-              label="Competition"
-              value={primary.competition != null ? `${Math.round(Number(primary.competition) * 100)}%` : '—'}
-              sub="advertiser density"
-            />
-            <Figure
-              label="Opportunity"
-              value={primary.opportunityScore != null ? primary.opportunityScore : '—'}
-              sub="volume vs difficulty"
-            />
-            <Figure
-              label="Addressable Volume"
-              value={row.total_addressable_volume != null ? compact(row.total_addressable_volume) : '—'}
-              sub={`across ${compact(row.total_keywords_found ?? 0)} keywords`}
-            />
-          </div>
+          <HubLead
+            lead={{ label: 'Search Volume', value: primary.searchVolume != null ? compact(primary.searchVolume) : '—', note: 'monthly, this market' }}
+            figures={[
+              aiVolume,
+              { label: 'Difficulty', value: primary.keywordDifficulty ?? 'Not scored', note: primary.keywordDifficulty == null ? 'not returned for this keyword' : '0–100' },
+              { label: 'CPC', value: primary.cpc != null ? `$${Number(primary.cpc).toFixed(2)}` : '—', note: 'paid cost per click' },
+              { label: 'Competition', value: primary.competition != null ? `${Math.round(Number(primary.competition) * 100)}%` : '—', note: 'advertiser density' },
+              { label: 'Opportunity', value: primary.opportunityScore ?? '—', note: 'volume vs difficulty' },
+              { label: 'Addressable Volume', value: row.total_addressable_volume != null ? compact(row.total_addressable_volume) : '—', note: `across ${compact(row.total_keywords_found ?? 0)} keywords` },
+            ]}
+          />
         </CardContent>
       </Card>
 
@@ -579,43 +546,20 @@ export const KeywordResearchDetail: React.FC<{
             <CardDescription>What the pages competing for this query look like.</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <Figure
-                label="Avg. Word Count"
-                value={
-                  blob.contentLandscape.avgWordCount
-                    ? compact(blob.contentLandscape.avgWordCount)
-                    : 'Not measured'
-                }
-                sub={blob.contentLandscape.avgWordCount ? 'words per page' : 'the source returned no length data'}
-              />
-              <Figure
-                label="Avg. Domain Rank"
-                value={blob.contentLandscape.avgDomainRank ? Math.round(blob.contentLandscape.avgDomainRank) : '—'}
-                sub="of the ranking set"
-              />
-              <Figure
-                label="Content Score"
-                value={
-                  blob.contentLandscape.avgContentScore
-                    ? Math.round(blob.contentLandscape.avgContentScore)
-                    : 'Not measured'
-                }
-              />
-              <Figure
-                label="Freshest Page"
-                value={
-                  blob.contentLandscape.dateRange?.latest
-                    ? new Date(blob.contentLandscape.dateRange.latest).getFullYear()
-                    : '—'
-                }
-                sub={
-                  blob.contentLandscape.dateRange?.earliest
-                    ? `oldest ${new Date(blob.contentLandscape.dateRange.earliest).getFullYear()}`
-                    : undefined
-                }
-              />
-            </div>
+            <HubFigures figures={[
+              {
+                label: 'Avg. Word Count',
+                value: blob.contentLandscape.avgWordCount ? compact(blob.contentLandscape.avgWordCount) : 'Not measured',
+                note: blob.contentLandscape.avgWordCount ? 'words per page' : 'the source returned no length data',
+              },
+              { label: 'Avg. Domain Rank', value: blob.contentLandscape.avgDomainRank ? Math.round(blob.contentLandscape.avgDomainRank) : '—', note: 'of the ranking set' },
+              { label: 'Content Score', value: blob.contentLandscape.avgContentScore ? Math.round(blob.contentLandscape.avgContentScore) : 'Not measured' },
+              {
+                label: 'Freshest Page',
+                value: blob.contentLandscape.dateRange?.latest ? new Date(blob.contentLandscape.dateRange.latest).getFullYear() : '—',
+                note: blob.contentLandscape.dateRange?.earliest ? `oldest ${new Date(blob.contentLandscape.dateRange.earliest).getFullYear()}` : undefined,
+              },
+            ]} />
           </CardContent>
         </Card>
       )}

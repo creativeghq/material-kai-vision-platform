@@ -1,5 +1,5 @@
 import React, { useId, useEffect, useRef, useState } from 'react';
-import { Loader2, Upload, Trash2, Ruler } from 'lucide-react';
+import { Loader2, Upload, Trash2, Ruler, X } from 'lucide-react';
 
 import {
   Dialog,
@@ -201,7 +201,7 @@ export const RoomGeometryModal: React.FC<RoomGeometryModalProps> = ({
         </div>
 
         <div className="flex items-center justify-end gap-2 pt-2">
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}><X />Cancel</Button>
           <Button onClick={handleSave} disabled={saving || readOnly}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
             Save

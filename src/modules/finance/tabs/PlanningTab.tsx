@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Plus, CheckCircle2, X, Bell, Loader2, CalendarDays, Coins, ArrowLeftRight, Pencil, Wallet, AlertTriangle, Repeat, Landmark } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -16,8 +15,8 @@ import {
   FilterBar, optionsFromRows, scopedFilterValue, useFilters,
   type DateRangeValue, type FilterGroupDef,
 } from '@/components/core/filters';
-import { SectionHeader } from '@/components/shared/SectionHeader';
-import { HubEmptyState, HubTabNav } from '@/components/core/hub';
+import { FinanceSheet, wholeMoney } from '@/modules/finance/components/FinanceSheet';
+import { HubEmptyState, HubLead, HubTabNav } from '@/components/core/hub';
 import { LineWorkQueueCard } from '@/modules/finance/components/LineWorkQueueCard';
 import { RecordPaymentDialog, type PaymentSaveResult } from '@/modules/finance/components/RecordPaymentDialog';
 import { settlePlanAfterPayment } from '@/modules/finance/plannedPaymentSettlement';
@@ -223,10 +222,27 @@ export const PlanningTab: React.FC<Props> = ({ workspaceId }) => {
         : pane === 'late' ? <LineWorkQueueCard workspaceId={workspaceId} />
         : pane === 'recurring' ? <RecurringPlansCard workspaceId={workspaceId} /> : (
       <>
-      <SectionHeader
-        title="Planning"
-        subtitle="Scheduled future payments and expected receipts. Marking Paid creates a real payment + allocation."
-        actions={<>
+      <HubLead
+        lead={{
+          label: 'Net Planned',
+          icon: CalendarDays,
+          value: loading ? '—' : wholeMoney(totals[0]?.net ?? 0, totals[0]?.currency),
+          note: totals.length > 1
+            ? `Also ${totals.slice(1).map((t) => formatMoney(t.net, t.currency)).join(' and ')} in other currencies`
+            : 'Expected receipts less planned payments.',
+        }}
+        figures={loading ? [] : (totals.length > 0 ? totals : [{ currency: 'EUR', inSum: 0, outSum: 0, net: 0 }]).flatMap((t) => {
+          const suffix = totals.length > 1 ? ` (${t.currency})` : '';
+          return [
+            { label: `Expected In${suffix}`, value: formatMoney(t.inSum, t.currency) },
+            { label: `Planned Out${suffix}`, value: formatMoney(t.outSum, t.currency) },
+          ];
+        })}
+      />
+
+      <FinanceSheet
+        note="Scheduled future payments and expected receipts. Marking Paid creates a real payment + allocation."
+        filters={(
           <FilterBar
             groups={filterGroups}
             values={filterValues}
@@ -235,41 +251,13 @@ export const PlanningTab: React.FC<Props> = ({ workspaceId }) => {
             searchPlaceholder="Title or note…"
             title="Filter planned payments"
           />
-          <Button onClick={() => setNewOpen(true)}><Plus className="h-4 w-4 mr-1" /> Add planned payment</Button>
-        </>}
-      />
-
-      {/* Totals strip */}
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Card><CardContent>
-          <div className="text-sm text-muted-foreground">Expected in</div>
-          <div className="mt-1.5 text-[1.75rem] font-medium leading-tight tracking-tight tabular-nums">
-            {totals.length === 0 ? formatMoney(0)
-              : totals.map((t) => <div key={t.currency}>{formatMoney(t.inSum, t.currency)}</div>)}
-          </div>
-        </CardContent></Card>
-        <Card><CardContent>
-          <div className="text-sm text-muted-foreground">Planned out</div>
-          <div className="mt-1.5 text-[1.75rem] font-medium leading-tight tracking-tight tabular-nums">
-            {totals.length === 0 ? formatMoney(0)
-              : totals.map((t) => <div key={t.currency}>{formatMoney(t.outSum, t.currency)}</div>)}
-          </div>
-        </CardContent></Card>
-        <Card><CardContent>
-          <div className="text-sm text-muted-foreground">Net planned</div>
-          <div className="mt-1.5 text-[1.75rem] font-medium leading-tight tracking-tight tabular-nums">
-            {totals.length === 0 ? formatMoney(0)
-              : totals.map((t) => (
-                <div key={t.currency} className={t.net < 0 ? 'text-primary' : ''}>{formatMoney(t.net, t.currency)}</div>
-              ))}
-          </div>
-        </CardContent></Card>
-      </div>
-
+        )}
+        actions={<Button onClick={() => setNewOpen(true)}><Plus className="h-4 w-4 mr-1" /> Add planned payment</Button>}
+      >
       {loading ? (
         <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
       ) : filtered.length === 0 ? (
-        <Card><CardContent className="p-0">
+        <>
           {rows.length === 0 ? (
             <HubEmptyState
               icon={CalendarDays}
@@ -289,19 +277,20 @@ export const PlanningTab: React.FC<Props> = ({ workspaceId }) => {
               action={<Button size="sm" variant="outline" onClick={resetFilters}>Clear filters</Button>}
             />
           )}
-        </CardContent></Card>
+        </>
       ) : groupedLayout ? (
-        <div className="space-y-4">
+        <div className="space-y-8">
           {grouped.overdue.length > 0 && <Section title="Overdue" rows={grouped.overdue} onMarkPaid={markPaid} onCancel={cancel} onEdit={setEditRow} onPay={setPayRow} markingId={markingId} accent="destructive" />}
           {grouped.today.length > 0 && <Section title="Due Today" rows={grouped.today} onMarkPaid={markPaid} onCancel={cancel} onEdit={setEditRow} onPay={setPayRow} markingId={markingId} />}
           {grouped.next7.length > 0 && <Section title="Next 7 Days" rows={grouped.next7} onMarkPaid={markPaid} onCancel={cancel} onEdit={setEditRow} onPay={setPayRow} markingId={markingId} />}
-          {grouped.next30.length > 0 && <Section title="Next 30 days" rows={grouped.next30} onMarkPaid={markPaid} onCancel={cancel} onEdit={setEditRow} onPay={setPayRow} markingId={markingId} />}
+          {grouped.next30.length > 0 && <Section title="Next 30 Days" rows={grouped.next30} onMarkPaid={markPaid} onCancel={cancel} onEdit={setEditRow} onPay={setPayRow} markingId={markingId} />}
           {grouped.later.length > 0 && <Section title="Later" rows={grouped.later} onMarkPaid={markPaid} onCancel={cancel} onEdit={setEditRow} onPay={setPayRow} markingId={markingId} />}
         </div>
       ) : (
         /* keyed on the filter state so changing it remounts the table at page 1 */
         <FlatTable key={filterKey} rows={filtered} onMarkPaid={markPaid} onCancel={cancel} onEdit={setEditRow} onPay={setPayRow} markingId={markingId} />
       )}
+      </FinanceSheet>
       </>
       )}
 
@@ -348,14 +337,10 @@ const Section: React.FC<{
   onEdit: (r: PlannedPayment) => void; onPay: (r: PlannedPayment) => void;
   markingId: string | null; accent?: 'destructive';
 }> = ({ title, rows, onMarkPaid, onCancel, onEdit, onPay, markingId, accent }) => (
-  <Card className={accent === 'destructive' ? 'border-destructive/40' : ''}>
-    <CardHeader>
-      <CardTitle className={`font-semibold ${accent === 'destructive' ? 'text-destructive' : ''}`}>{title} · {rows.length}</CardTitle>
-    </CardHeader>
-    <CardContent className="p-0">
+  <section className="space-y-2">
+    <h3 className={`text-base font-medium ${accent === 'destructive' ? 'text-destructive' : ''}`}>{title} · {rows.length}</h3>
       <FlatTable rows={rows} onMarkPaid={onMarkPaid} onCancel={onCancel} onEdit={onEdit} onPay={onPay} markingId={markingId} />
-    </CardContent>
-  </Card>
+  </section>
 );
 
 const FlatTable: React.FC<{

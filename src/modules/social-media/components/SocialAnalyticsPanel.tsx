@@ -6,6 +6,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
+import { HubFigures } from '@/components/core/hub/HubFigures';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { HubTabNav } from '@/components/core/hub/HubTabNav';
 import { useToast } from '@/hooks/use-toast';
@@ -772,14 +773,7 @@ export const SocialAnalyticsPanel: React.FC = () => {
                   />
                 ) : (
                   <>
-                    <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-4">
-                      {entries.map(([key, m]) => (
-                        <div key={key}>
-                          <dt className="text-xs text-muted-foreground">{metricLabel(key)}</dt>
-                          <dd className="mt-0.5 text-lg font-semibold tabular-nums">{formatMetric(key, m)}</dd>
-                        </div>
-                      ))}
-                    </dl>
+                    <HubFigures figures={entries.map(([key, m]) => ({ label: metricLabel(key), value: formatMetric(key, m) }))} />
 
                     {/* Named, never zeroed. The platform declined to serve these, which is a
                         different fact from "nobody engaged" — and the two look identical the

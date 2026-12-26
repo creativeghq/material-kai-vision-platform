@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
-import { HubFigures } from '@/components/core/hub';
+import { HubFigures, HubLead } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { Switch } from '@/components/core/ui/switch';
@@ -291,7 +291,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
         description: `${r.probe_count} probes, $${r.total_cost_usd.toFixed(4)}`
           // A run that silently dropped to fewer models is still billed as its tier.
           + (r.models_unavailable?.length ? ` · no key for ${r.models_unavailable.join(', ')}` : '')
-          + (r.failed_calls ? ` · ${r.failed_calls} call(s) failed` : ''),
+          + (r.failed_calls ? ` · ${r.failed_calls} ${r.failed_calls === 1 ? 'call' : 'calls'} failed` : ''),
       });
       const [v, tr, sv] = await Promise.all([
         getSubjectLlmVisibility(subject),
@@ -503,39 +503,41 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
 
       {enabled && tracked && (
         <>
-          <HubFigures figures={[
-            {
+          <HubLead
+            lead={{
               label: 'Published, Last 7 Days',
-              value: counts ? counts.mentions_7d : '—',
+              value: counts ? String(counts.mentions_7d) : '—',
               note: failed(countsRead) ? `Count unavailable, not zero${reasonOf(countsRead) ? `: ${reasonOf(countsRead)}` : ''}` : undefined,
               help: 'Mentions with a publish date in the last seven days.',
-            },
-            {
-              label: 'Published, Last 30 Days',
-              value: counts ? counts.mentions_30d : '—',
-              note: failed(countsRead)
-                ? `Count unavailable, not zero${reasonOf(countsRead) ? `: ${reasonOf(countsRead)}` : ''}`
-                : counts && counts.undated_30d > 0 ? `+${counts.undated_30d} found with no publish date` : undefined,
-              help: 'Mentions with a publish date in the last thirty days.',
-            },
-            {
-              label: 'Sentiment Average',
-              value: (
-                <span className="inline-flex items-center gap-1.5">
-                  {tracked.current_sentiment_avg?.toFixed(2) ?? '—'}
-                  {(tracked.current_sentiment_avg ?? 0) > 0.1 ? <TrendingUp className="h-4 w-4 text-[hsl(var(--delta-good))]" />
-                    : (tracked.current_sentiment_avg ?? 0) < -0.1 ? <TrendingDown className="h-4 w-4 text-[hsl(var(--text-failed))]" /> : null}
-                </span>
-              ),
-              help: 'Average sentiment of the current mentions, from -1 (negative) to 1 (positive).',
-            },
-            {
-              label: 'Top Outlet',
-              value: <span className="block truncate text-xl leading-normal">{tracked.current_top_outlets?.[0]?.domain || '—'}</span>,
-              note: tracked.current_top_outlets?.[0]?.count ? `${tracked.current_top_outlets[0].count} mentions` : undefined,
-              help: 'The site that mentioned this subject most often.',
-            },
-          ]} />
+            }}
+            figures={[
+              {
+                label: 'Published, Last 30 Days',
+                value: counts ? counts.mentions_30d : '—',
+                note: failed(countsRead)
+                  ? `Count unavailable, not zero${reasonOf(countsRead) ? `: ${reasonOf(countsRead)}` : ''}`
+                  : counts && counts.undated_30d > 0 ? `+${counts.undated_30d} found with no publish date` : undefined,
+                help: 'Mentions with a publish date in the last thirty days.',
+              },
+              {
+                label: 'Sentiment Average',
+                value: (
+                  <span className="inline-flex items-center gap-1.5">
+                    {tracked.current_sentiment_avg?.toFixed(2) ?? '—'}
+                    {(tracked.current_sentiment_avg ?? 0) > 0.1 ? <TrendingUp className="h-4 w-4 text-[hsl(var(--delta-good))]" />
+                      : (tracked.current_sentiment_avg ?? 0) < -0.1 ? <TrendingDown className="h-4 w-4 text-[hsl(var(--text-failed))]" /> : null}
+                  </span>
+                ),
+                help: 'Average sentiment of the current mentions, from -1 (negative) to 1 (positive).',
+              },
+              {
+                label: 'Top Outlet',
+                value: <span className="block truncate text-xl leading-normal">{tracked.current_top_outlets?.[0]?.domain || '—'}</span>,
+                note: tracked.current_top_outlets?.[0]?.count ? `${tracked.current_top_outlets[0].count} mentions` : undefined,
+                help: 'The site that mentioned this subject most often.',
+              },
+            ]}
+          />
 
           {/* Alert preferences */}
           <Card className="dashboard-card">
@@ -796,67 +798,38 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                     <div className="text-sm text-muted-foreground">No probes run yet.</div>
                   ) : (
                     <div className="space-y-3">
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                        <div>
-                          <div className="text-xs text-muted-foreground">Share of voice</div>
-                          <div className="text-2xl font-medium tabular-nums">
-                            {((llm.share_of_voice || 0) * 100).toFixed(0)}%
-                          </div>
-                          {sovDelta !== null && (
-                            <div className={`text-xs tabular-nums ${sovDelta >= 0 ? 'text-success' : 'text-destructive'}`}>
+                      <HubFigures figures={[
+                        {
+                          label: 'Share of Voice',
+                          value: `${((llm.share_of_voice || 0) * 100).toFixed(0)}%`,
+                          note: sovDelta !== null ? (
+                            <span className={`tabular-nums ${sovDelta >= 0 ? 'text-success' : 'text-destructive'}`}>
                               {sovDelta >= 0 ? '+' : ''}{(sovDelta * 100).toFixed(0)} pts vs {llmTrend?.days}d ago
-                            </div>
-                          )}
-                          {sovDelta === null && llmTrend?.model_set_changed && (
-                            // The backend withheld the delta because the probe tier moved
-                            // inside the window. Saying WHY beats a bare dash, which reads
-                            // as "no data" — a different fact.
-                            <div className="text-xs text-muted-foreground">
-                              not comparable — probe models changed
-                            </div>
-                          )}
-                        </div>
-                        <div>
-                          <div className="text-xs text-muted-foreground">Average rank</div>
-                          <div className="text-2xl font-medium tabular-nums">
-                            {llm.avg_position ? `#${llm.avg_position.toFixed(1)}` : '—'}
-                          </div>
-                          {rankDelta !== null && rankDelta !== 0 && (
-                            // A SMALLER rank number is better, so a negative delta is good news.
-                            <div className={`text-xs tabular-nums ${rankDelta < 0 ? 'text-success' : 'text-destructive'}`}>
+                            </span>
+                          ) : llmTrend?.model_set_changed ? 'not comparable — probe models changed' : undefined,
+                        },
+                        {
+                          label: 'Average Rank',
+                          value: llm.avg_position ? `#${llm.avg_position.toFixed(1)}` : '—',
+                          note: rankDelta !== null && rankDelta !== 0 ? (
+                            <span className={`tabular-nums ${rankDelta < 0 ? 'text-success' : 'text-destructive'}`}>
                               {rankDelta < 0 ? '▲' : '▼'} {Math.abs(rankDelta).toFixed(1)} ranks
-                            </div>
-                          )}
-                        </div>
-                        <div>
-                          <div className="text-xs text-muted-foreground">Sentiment</div>
-                          <div className="text-2xl font-medium tabular-nums">
-                            {llm.sentiment?.score == null
-                              ? '—'
-                              : `${llm.sentiment.score > 0 ? '+' : ''}${llm.sentiment.score.toFixed(2)}`}
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            {llm.sentiment?.score == null
-                              // Never mentioned is not the same fact as "the verdict was neutral".
-                              ? 'never mentioned'
-                              : `${llm.sentiment.positive}+ / ${llm.sentiment.neutral}· / ${llm.sentiment.negative}−`}
-                          </div>
-                        </div>
-                        <div>
-                          <div className="text-xs text-muted-foreground">Ghost citations</div>
-                          <div className="text-2xl font-medium tabular-nums">
-                            {llm.citations?.undecidable_no_homepage_domain
-                              && !llm.citations?.brand_cited
-                              ? '—'
-                              : (llm.citations?.ghost_citations ?? 0)}
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            {llm.citations?.undecidable_no_homepage_domain && !llm.citations?.brand_cited
-                              ? 'set a homepage domain'
-                              : 'cited, never named'}
-                          </div>
-                        </div>
-                      </div>
+                            </span>
+                          ) : undefined,
+                        },
+                        {
+                          label: 'Sentiment',
+                          value: llm.sentiment?.score == null ? '—' : `${llm.sentiment.score > 0 ? '+' : ''}${llm.sentiment.score.toFixed(2)}`,
+                          note: llm.sentiment?.score == null
+                            ? 'never mentioned'
+                            : `${llm.sentiment.positive}+ / ${llm.sentiment.neutral}· / ${llm.sentiment.negative}−`,
+                        },
+                        {
+                          label: 'Ghost Citations',
+                          value: llm.citations?.undecidable_no_homepage_domain && !llm.citations?.brand_cited ? '—' : (llm.citations?.ghost_citations ?? 0),
+                          note: llm.citations?.undecidable_no_homepage_domain && !llm.citations?.brand_cited ? 'set a homepage domain' : 'cited, never named',
+                        },
+                      ]} />
 
                       {llmTrend?.model_set_changed && (
                         <div className="text-xs text-warning flex items-start gap-1">
@@ -895,7 +868,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                                 />
                                 <Line
                                   yAxisId="sov" type="monotone" dataKey="shareOfVoice" name="Share of voice"
-                                  stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 2 }}
+                                  stroke="hsl(var(--accent-text))" strokeWidth={2} dot={{ r: 2 }}
                                 />
                                 <Line
                                   yAxisId="rank" type="monotone" dataKey="avgPosition" name="Average rank"
@@ -1022,7 +995,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                           {!!llm.citations.ghost_citations && (
                             <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
                               <Ghost className="h-3 w-3" />
-                              {llm.citations.ghost_citations} answer(s) used your page as a source without
+                              {llm.citations.ghost_citations} {llm.citations.ghost_citations === 1 ? 'answer' : 'answers'} used your page as a source without
                               naming you — the citation is earned, the mention is not.
                             </div>
                           )}
@@ -1055,7 +1028,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                                 </span>
                                 <span className="flex-1 h-1.5 rounded-sm bg-surface-sunken overflow-hidden">
                                   <span
-                                    className={`block h-full ${row.isSubject ? 'bg-primary' : 'bg-muted-foreground/40'}`}
+                                    className={`block h-full ${row.isSubject ? 'bg-[hsl(var(--accent-text))]' : 'bg-muted-foreground/40'}`}
                                     style={{ width: `${Math.round(row.share * 100)}%` }}
                                   />
                                 </span>

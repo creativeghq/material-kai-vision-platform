@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
-import { Users, Building2, Image as ImageIcon, Trash2, Tags, Plus, Kanban, UserPlus, Settings, Gift, Globe } from 'lucide-react';
+import { Users, Building2, Image as ImageIcon, Trash2, Tags, Plus, Kanban, UserPlus, Settings, Gift, Globe, FilterX, RefreshCw } from 'lucide-react';
 import { MerchandiseCard } from '@/modules/crm/components/MerchandiseCard';
 import { CustomFieldsManager } from '@/components/business/custom-fields/CustomFieldsManager';
 import { useCustomFieldColumns } from '@/components/business/custom-fields/CustomFieldColumns';
@@ -69,6 +69,9 @@ interface Contact {
   notes?: string;
   created_at: string;
 }
+
+const mainCompanyId = (c: Contact): string | undefined =>
+  (c.companies?.find((x) => x.is_primary) ?? c.companies?.[0])?.company_id;
 
 /** Toggle a value's presence in a Set (returns a new Set). */
 function toggle<T>(set: Set<T>, value: T): Set<T> {
@@ -263,6 +266,17 @@ export const CRMManagement: React.FC = () => {
       setContactsError(error?.message || 'The contacts could not be loaded.');
     } finally { setLoadingContacts(false); }
   }, [contactsPage, contactQuery, contactValues]);
+
+  const [contactLogos, setContactLogos] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const ids = [...new Set(contacts.map((c) => mainCompanyId(c)).filter((x): x is string => !!x))];
+    if (ids.length === 0) return;
+    let cancelled = false;
+    void supabase.from('crm_companies').select('id, logo_path').in('id', ids).not('logo_path', 'is', null).then(({ data }) => {
+      if (!cancelled && data) setContactLogos(Object.fromEntries(data.map((c) => [c.id, c.logo_path as string])));
+    });
+    return () => { cancelled = true; };
+  }, [contacts]);
 
   const loadCompanies = useCallback(async () => {
     try {
@@ -603,7 +617,7 @@ export const CRMManagement: React.FC = () => {
                 {filterError && (
                   <div role="alert" className="flex flex-wrap items-center gap-2 rounded-sm border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
                     <span className="flex-1">{filterError} The list below may not reflect your filters.</span>
-                    <Button size="sm" variant="outline" onClick={() => { setFilterError(null); setFilterReload((n) => n + 1); }}>Retry</Button>
+                    <Button size="sm" variant="outline" onClick={() => { setFilterError(null); setFilterReload((n) => n + 1); }}><RefreshCw />Retry</Button>
                   </div>
                 )}
                 <CustomFieldMatchNotice match={contactCfMatch} noun="contacts" />
@@ -654,7 +668,7 @@ export const CRMManagement: React.FC = () => {
                       ) : contactsError ? (
                         <TableRow className="hover:bg-transparent"><TableCell colSpan={7 + contactCf.columns.length} className="p-0">
                           <HubEmptyState variant="error" title="Contacts could not be loaded" description={contactsError}
-                            action={<Button size="sm" variant="outline" onClick={() => void loadContacts()}>Retry</Button>} />
+                            action={<Button size="sm" variant="outline" onClick={() => void loadContacts()}><RefreshCw />Retry</Button>} />
                         </TableCell></TableRow>
                       ) : contacts.length === 0 ? (
                         <TableRow className="hover:bg-transparent"><TableCell colSpan={7 + contactCf.columns.length} className="p-0">
@@ -666,7 +680,7 @@ export const CRMManagement: React.FC = () => {
                               ? 'Contacts are filtered on the server, so this is the whole matching set — widen the filter to see more.'
                               : 'A contact is a person you deal with. Add one directly, or let an inbound lead, quote request or imported list create them for you.'}
                             action={Object.keys(contactValues).length
-                              ? <Button size="sm" variant="outline" onClick={() => onContactFilters({})}>Clear filters</Button>
+                              ? <Button size="sm" variant="outline" onClick={() => onContactFilters({})}><FilterX />Clear filters</Button>
                               : <Button size="sm" onClick={() => setShowAddParty(true)}><Plus /> Add contact</Button>}
                           />
                         </TableCell></TableRow>
@@ -677,7 +691,7 @@ export const CRMManagement: React.FC = () => {
                           </TableCell>
                           <TableCell className="font-medium max-w-[24rem]">
                             <div className="flex items-center gap-3 min-w-0">
-                              <CrmNameTile name={contact.name} />
+                              <CrmNameTile name={contact.name} logoPath={contactLogos[mainCompanyId(contact) ?? '']} />
                               <HubCellLink to={`/crm/contacts/${contact.id}`} className="block min-w-0 max-w-full truncate">
                                 <span title={contact.name}>{contact.name}</span>
                               </HubCellLink>
@@ -723,7 +737,7 @@ export const CRMManagement: React.FC = () => {
                 {filterError && (
                   <div role="alert" className="flex flex-wrap items-center gap-2 rounded-sm border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
                     <span className="flex-1">{filterError} The list below may not reflect your filters.</span>
-                    <Button size="sm" variant="outline" onClick={() => { setFilterError(null); setFilterReload((n) => n + 1); }}>Retry</Button>
+                    <Button size="sm" variant="outline" onClick={() => { setFilterError(null); setFilterReload((n) => n + 1); }}><RefreshCw />Retry</Button>
                   </div>
                 )}
                 <CustomFieldMatchNotice match={companyCfMatch} noun="companies" />
@@ -777,7 +791,7 @@ export const CRMManagement: React.FC = () => {
                       ) : companiesError ? (
                         <TableRow className="hover:bg-transparent"><TableCell colSpan={7 + companyCf.columns.length} className="p-0">
                           <HubEmptyState variant="error" title="Companies could not be loaded" description={companiesError}
-                            action={<Button size="sm" variant="outline" onClick={() => void loadCompanies()}>Retry</Button>} />
+                            action={<Button size="sm" variant="outline" onClick={() => void loadCompanies()}><RefreshCw />Retry</Button>} />
                         </TableCell></TableRow>
                       ) : companies.length === 0 ? (
                         <TableRow className="hover:bg-transparent"><TableCell colSpan={7 + companyCf.columns.length} className="p-0">
@@ -789,7 +803,7 @@ export const CRMManagement: React.FC = () => {
                               ? 'Companies are filtered on the server, so this is the whole matching set — widen the filter to see more.'
                               : 'A company is the business behind your contacts — the party a quote, an order or an invoice is actually addressed to.'}
                             action={Object.keys(companyValues).length
-                              ? <Button size="sm" variant="outline" onClick={() => onCompanyFilters({})}>Clear filters</Button>
+                              ? <Button size="sm" variant="outline" onClick={() => onCompanyFilters({})}><FilterX />Clear filters</Button>
                               : <Button size="sm" onClick={() => setShowAddParty(true)}><Plus /> Add company</Button>}
                           />
                         </TableCell></TableRow>

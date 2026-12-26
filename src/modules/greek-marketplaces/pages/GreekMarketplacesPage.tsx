@@ -9,7 +9,7 @@ import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
-import { HubFigures, HubListRow, HubSection } from '@/components/core/hub';
+import { HubLead, HubListRow, HubSection } from '@/components/core/hub';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -174,9 +174,9 @@ const GreekMarketplacesPage: React.FC = () => {
             </Button>
           }
         >
-          <HubFigures
+          <HubLead
+            lead={{ label: 'Queries', value: String(status?.stats.queries_7d ?? '—') }}
             figures={[
-              { label: 'Queries', value: status?.stats.queries_7d ?? '—' },
               { label: 'Credits Used', value: status?.stats.credits_7d.toFixed(2) ?? '—' },
               ...Object.entries(status?.stats.per_source_7d ?? {}).map(([s, n]) => ({ label: s, value: n, note: 'By source' })),
             ]}

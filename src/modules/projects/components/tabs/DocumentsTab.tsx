@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { projectSectionPath } from '../../projectSections';
 import {
   Loader2, Plus, FileStack, Download, Trash2, Eye, EyeOff, Upload, History, FileText, ScanLine,
-  PenLine, Pencil,
+  PenLine, Pencil, X,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -95,7 +95,7 @@ export const DocumentsTab: React.FC<{ projectId: string; isOwner: boolean }> = (
   };
 
   const remove = async (doc: ProjectDocumentWithRevisions) => {
-    if (!confirm(`Delete "${doc.title}" and all ${doc.revisions.length} revision(s)?`)) return;
+    if (!confirm(`Delete "${doc.title}" and all ${doc.revisions.length} ${doc.revisions.length === 1 ? 'revision' : 'revisions'}?`)) return;
     try { await projectDocumentsService.deleteDocument(doc.id); await load(); }
     catch (err: any) { toast({ title: 'Failed to delete', description: err?.message, variant: 'destructive' }); }
   };
@@ -167,7 +167,7 @@ export const DocumentsTab: React.FC<{ projectId: string; isOwner: boolean }> = (
                         onClick={() => toggleExpand(d.id)}
                       >
                         <History className="h-3 w-3" />
-                        {expanded.has(d.id) ? 'Hide' : 'Show'} {d.revisions.length - 1} earlier revision(s)
+                        {expanded.has(d.id) ? 'Hide' : 'Show'} {d.revisions.length - 1} earlier {(d.revisions.length - 1) === 1 ? 'revision' : 'revisions'}
                       </button>
                     )}
                     {expanded.has(d.id) && (
@@ -485,7 +485,7 @@ const NewDocumentDialog: React.FC<{ projectId: string; onClose: () => void; onSa
             Show the current revision to the client
           </label>
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
+            <Button variant="ghost" size="sm" onClick={onClose}><X />Cancel</Button>
             <Button size="sm" onClick={save} disabled={saving}>
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Create'}
             </Button>
@@ -576,7 +576,7 @@ export const UploadRevisionDialog: React.FC<{
             This becomes the current revision. The previous one is kept and stays viewable.
           </p>
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
+            <Button variant="ghost" size="sm" onClick={onClose}><X />Cancel</Button>
             <Button size="sm" onClick={save} disabled={saving}>
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Upload'}
             </Button>
@@ -672,7 +672,7 @@ const EditDocumentDialog: React.FC<{
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
+            <Button variant="ghost" size="sm" onClick={onClose}><X />Cancel</Button>
             <Button size="sm" onClick={save} disabled={saving}>
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Save'}
             </Button>

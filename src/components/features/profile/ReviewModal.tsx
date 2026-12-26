@@ -1,5 +1,5 @@
 import React, { useId, useState, useEffect } from 'react';
-import { Star } from 'lucide-react';
+import { Star, X } from 'lucide-react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from '@/components/core/ui/dialog';
@@ -187,7 +187,7 @@ export const ReviewModal: React.FC<{
               {saving ? 'Saving…' : existingReview ? 'Update Review' : 'Submit Review'}
             </Button>
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              <X />Cancel
             </Button>
           </div>
         </div>

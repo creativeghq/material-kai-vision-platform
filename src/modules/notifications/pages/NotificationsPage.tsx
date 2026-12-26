@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, Bell, CheckCheck } from 'lucide-react';
+import { AlertTriangle, Bell, CheckCheck, RefreshCw } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { HubEmptyState, HubSegmented, HubToolbar } from '@/components/core/hub';
@@ -135,7 +135,7 @@ export default function NotificationsPage() {
               icon={AlertTriangle}
               title="Could not load your notifications"
               description="This is a loading problem. It does not mean you have none."
-              action={<Button variant="outline" onClick={reload}>Try again</Button>}
+              action={<Button variant="outline" onClick={reload}><RefreshCw />Try again</Button>}
             />
           ) : loading ? (
             <div className="py-12 text-center text-xs text-muted-foreground">Loading…</div>
@@ -188,7 +188,7 @@ export default function NotificationsPage() {
                         <p className="mt-0.5 text-xs leading-snug text-muted-foreground whitespace-pre-line break-words">{row.body}</p>
                       )}
                     </div>
-                    {!row.is_read && <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />}
+                    {!row.is_read && <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[hsl(var(--accent-text))]" />}
                   </div>
                 );
               })}

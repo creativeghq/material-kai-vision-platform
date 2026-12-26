@@ -68,7 +68,7 @@ const categoryTextColors: Record<string, string> = {
 
 const categoryAccentDot: Record<string, string> = {
   trigger: 'bg-foreground',
-  condition: 'bg-primary',
+  condition: 'bg-[hsl(var(--accent-text))]',
   action: 'bg-muted-foreground',
 };
 

@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { edgeErrorMessage } from '@/utils/edgeError';
-import { HubEmptyState, HubFigures } from '@/components/core/hub';
+import { HubEmptyState, HubLead } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
@@ -118,10 +118,10 @@ export const SeoInterlinkingPanel: React.FC = () => {
       </p>
 
       <div className="space-y-6">
-        <HubFigures
+        <HubLead
+          lead={{ label: 'Indexed Pages', value: formatNumber(counters.total_pages) }}
           figures={[
             { label: 'Total Sites', value: counters.total_sites },
-            { label: 'Indexed Pages', value: formatNumber(counters.total_pages) },
             { label: 'Errored', value: counters.errored, tone: counters.errored > 0 ? 'bad' : 'default' },
             { label: 'Never Crawled', value: counters.never_crawled, tone: 'muted' },
           ]}

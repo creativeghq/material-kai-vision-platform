@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Loader2, Scale } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { HubLead } from '@/components/core/hub';
+import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { formatMoney } from '@/utils/decimal';
 import { mydataBookService, type BookVsLedgerRow } from '@/modules/finance/services/mydataBookService';
@@ -40,16 +41,21 @@ export const BookVsLedgerView: React.FC<{ workspaceId: string; from: string; to:
   const differs = (rows ?? []).filter((r) => r.verdict === 'differs').length;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>AADE&apos;s Book Against Our Ledger</CardTitle>
-        <CardDescription>
-          Each month as AADE books it, beside what the platform holds under a MARK. A month matches when the two
-          net figures are within €1. {differs > 0 ? `${differs} month(s) differ. ` : ''}Open a month to see the
-          documents behind it.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="p-0">
+    <div className="space-y-6">
+      {rows && rows.length > 0 && (
+        <HubLead
+          lead={{
+            label: 'Months That Differ',
+            icon: Scale,
+            value: differs.toLocaleString(),
+            note: 'Each side of a month counts once. A month matches when the two net figures are within €1.',
+          }}
+        />
+      )}
+      <FinanceSheet
+        title="AADE’s Book Against Our Ledger"
+        note="Each month as AADE books it, beside what the platform holds under a MARK. Open a month to see the documents behind it."
+      >
         {failed ? (
           <p className="px-4 py-3 text-sm text-primary">The comparison could not be loaded. It is unknown, not matching.</p>
         ) : rows === null ? (
@@ -102,7 +108,7 @@ export const BookVsLedgerView: React.FC<{ workspaceId: string; from: string; to:
             </TableBody>
           </Table>
         )}
-      </CardContent>
-    </Card>
+      </FinanceSheet>
+    </div>
   );
 };

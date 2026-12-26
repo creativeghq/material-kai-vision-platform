@@ -23,7 +23,7 @@ const registryLabel = (s?: string) => (s === 'gemi' ? 'ΓΕΜΗ' : 'ΑΑΔΕ');
 /** Which registry lists this code. `alsoIn` is set when BOTH do — one row, both credited. */
 const SourceBadge: React.FC<{ source?: string; alsoIn?: string }> = ({ source, alsoIn }) =>
   source ? (
-    <Badge variant="outline" className="text-[9px] py-0 uppercase shrink-0">
+    <Badge variant="outline" className="text-xs py-0 shrink-0">
       {alsoIn ? `${registryLabel(source)} + ${registryLabel(alsoIn)}` : registryLabel(source)}
     </Badge>
   ) : null;

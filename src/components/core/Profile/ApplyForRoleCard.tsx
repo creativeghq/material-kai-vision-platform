@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Briefcase, Factory, Send, Loader2, Lock, Clock, XCircle } from 'lucide-react';
+import { Briefcase, Factory, Send, Loader2, Lock, Clock, XCircle, X } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
@@ -185,7 +185,7 @@ export const ApplyForRoleCard: React.FC = () => {
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogRole(null)} disabled={submitting}>Cancel</Button>
+            <Button variant="outline" onClick={() => setDialogRole(null)} disabled={submitting}><X />Cancel</Button>
             <Button onClick={submit} disabled={submitting}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               Submit application

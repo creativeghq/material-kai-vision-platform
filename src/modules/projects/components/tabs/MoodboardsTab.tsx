@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Palette, Loader2, ArrowRight, Plus } from 'lucide-react';
+import { Palette, Loader2, ArrowRight, Plus, X } from 'lucide-react';
 
 import { Card, CardContent } from '@/components/core/ui/card';
 import {
@@ -85,7 +85,7 @@ export const MoodboardsTab: React.FC<MoodboardsTabProps> = ({ projectId, canCrea
           />
         </FormField>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setNaming(false)} disabled={creating}>Cancel</Button>
+          <Button variant="outline" onClick={() => setNaming(false)} disabled={creating}><X />Cancel</Button>
           <Button onClick={() => void handleCreate()} disabled={creating || !title.trim()}>
             {creating && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}Create and open
           </Button>

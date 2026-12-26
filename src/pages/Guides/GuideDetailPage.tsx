@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { BookOpen, ChevronLeft, ChevronRight, Loader2, Play, RotateCcw, Trash2, TriangleAlert } from 'lucide-react';
+import { BookOpen, ChevronLeft, ChevronRight, Loader2, Play, RotateCcw, Trash2, TriangleAlert, Save } from 'lucide-react';
 
 import { HubRecordPage } from '@/components/core/hub';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
@@ -365,7 +365,7 @@ export default function GuideDetailPage() {
       breadcrumbs={[{ label: 'Installation Guides', to: '/guides' }, { label: g?.title || row.title }]}
       actions={g ? (
         <div className="flex gap-2">
-          <Button variant="outline" disabled={!dirty || saving} onClick={() => save()}>Save changes</Button>
+          <Button variant="outline" disabled={!dirty || saving} onClick={() => save()}><Save />Save changes</Button>
           {row.status !== 'published' ? (
             <Button disabled={saving} onClick={() => save('published')}>Publish</Button>
           ) : (

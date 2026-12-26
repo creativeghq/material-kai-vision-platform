@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Building2, Inbox, ArrowRightCircle, FileText, Link2, Loader2, Mail, MessagesSquare, Pencil, Phone, Plus, Trash2, Unlink, UserPlus, Package, ListChecks } from 'lucide-react';
+import { Building2, Inbox, ArrowRightCircle, FileText, Link2, Loader2, Mail, MessagesSquare, Pencil, Phone, Plus, Trash2, Unlink, UserPlus, Package, ListChecks, RefreshCw, X } from 'lucide-react';
 import { CustomFieldsPanel } from '@/components/business/custom-fields/CustomFieldsPanel';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -102,7 +102,7 @@ export const LeadDetailPage: React.FC = () => {
         variant="error"
         title="Could not load this lead"
         description={loadError}
-        action={<Button size="sm" variant="outline" onClick={() => void load()}>Retry</Button>}
+        action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Retry</Button>}
       />
     );
   }
@@ -228,7 +228,7 @@ export const LeadDetailPage: React.FC = () => {
               </DialogHeader>
               {editForm && <LeadFormFields form={editForm} onChange={setEditForm} />}
               <DialogFooter>
-                <Button variant="outline" onClick={() => setEditForm(null)} disabled={saving}>Cancel</Button>
+                <Button variant="outline" onClick={() => setEditForm(null)} disabled={saving}><X />Cancel</Button>
                 <Button onClick={() => void saveEdit()} disabled={saving || !editForm?.name.trim()}>{saving ? 'Saving…' : 'Save'}</Button>
               </DialogFooter>
             </DialogContent>

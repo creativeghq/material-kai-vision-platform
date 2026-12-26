@@ -1,9 +1,9 @@
+import { Badge } from '@/components/core/ui/badge';
 import React from 'react';
 import { formatLabel } from '@/lib/labelUtils';
-import { InfoHint } from '@/components/core/ui/info-hint';
 
 // ── Color palette ──────────────────────────────────────────────
-export const COLORS = ['#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#6366f1', '#ec4899', '#84cc16'];
+export const COLORS = [1, 2, 3, 4, 5].map((n) => `hsl(var(--chart-${n}))`);
 
 // ── Helper functions ───────────────────────────────────────────
 export function formatProfType(type: string): string {
@@ -93,25 +93,6 @@ export function AnalyticsTable<T>({
   );
 }
 
-// ── KPI Card ──────────────────────────────────────────────────
-export function KpiCard({ label, help, value, sub, icon: Icon, color = 'text-primary' }: {
-  label: string; help: string; value: React.ReactNode; sub?: string;
-  icon: React.ComponentType<{ className?: string }>; color?: string;
-}) {
-  return (
-    <div className="relative rounded-xl border border-border/50 bg-card px-4 py-3 hover:border-primary/30 transition-all overflow-hidden group">
-      <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-primary/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-      <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
-        <Icon className="h-3.5 w-3.5 shrink-0" />
-        {label}
-        <InfoHint text={help} label={label} />
-      </p>
-      <p className={`text-2xl font-bold tracking-tight leading-none ${color}`}>{value}</p>
-      {sub && <p className="text-xs text-muted-foreground mt-1.5">{sub}</p>}
-    </div>
-  );
-}
-
 // ── Section Header ────────────────────────────────────────────
 export function SectionHeader({ title, desc, icon: Icon }: { title: string; desc?: string; icon: React.ComponentType<{ className?: string }> }) {
   return (
@@ -133,12 +114,12 @@ export function EmptyState({ message = 'No data yet for this period' }: { messag
 
 // ── Lifecycle Badge ───────────────────────────────────────────
 export function LifecycleBadge({ stage }: { stage: string }) {
-  const map: Record<string, { label: string; cls: string }> = {
-    emerging:    { label: '✦ Emerging',    cls: 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-400 border-emerald-500/20' },
-    growing:     { label: '▲ Growing',     cls: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20' },
-    established: { label: '● Established', cls: 'bg-muted text-muted-foreground border-border/40' },
-    declining:   { label: '▼ Declining',   cls: 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20' },
+  const map: Record<string, { label: string; variant: 'success' | 'info' | 'neutral' | 'error' }> = {
+    emerging:    { label: 'Emerging',    variant: 'success' },
+    growing:     { label: 'Growing',     variant: 'info' },
+    established: { label: 'Established', variant: 'neutral' },
+    declining:   { label: 'Declining',   variant: 'error' },
   };
-  const { label, cls } = map[stage] ?? map.established;
-  return <span className={`inline-block text-xs font-medium px-1.5 py-0.5 rounded border ${cls}`}>{label}</span>;
+  const { label, variant } = map[stage] ?? map.established;
+  return <Badge variant={variant}>{label}</Badge>;
 }

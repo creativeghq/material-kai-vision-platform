@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Ban, Search } from 'lucide-react';
+import { Ban, Search, X } from 'lucide-react';
 
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/core/ui/button';
@@ -77,7 +77,7 @@ export const SearchTermsTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) 
         variant: 'destructive',
       });
     } else {
-      toast({ title: 'Negative keywords added', description: `${added} added across ${byCampaign.size} campaign(s).` });
+      toast({ title: 'Negative keywords added', description: `${added} added across ${byCampaign.size} ${byCampaign.size === 1 ? 'campaign' : 'campaigns'}.` });
       setSelected(new Set());
     }
     report.reload();
@@ -163,7 +163,7 @@ export const SearchTermsTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) 
           <DialogHeader>
             <DialogTitle>Add as negative keywords</DialogTitle>
             <DialogDescription>
-              {chosen.length} search term(s) will be blocked in {byCampaign.size} campaign(s). Ads in those campaigns stop
+              {chosen.length} search {chosen.length === 1 ? 'term' : 'terms'} will be blocked in {byCampaign.size} {byCampaign.size === 1 ? 'campaign' : 'campaigns'}. Ads in those campaigns stop
               showing for matching searches as soon as Google applies the change.
             </DialogDescription>
           </DialogHeader>
@@ -183,7 +183,7 @@ export const SearchTermsTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) 
             ))}
           </ul>
           <DialogFooter>
-            <Button variant="outline" disabled={busy} onClick={() => setDialogOpen(false)}>Cancel</Button>
+            <Button variant="outline" disabled={busy} onClick={() => setDialogOpen(false)}><X />Cancel</Button>
             <Button disabled={busy || chosen.length === 0} onClick={() => { void addNegatives(); }}>Add negative keywords</Button>
           </DialogFooter>
         </DialogContent>

@@ -41,6 +41,8 @@ interface PageHeaderProps {
    * one, and the back button is the only way out.
    */
   breadcrumbs?: PageHeaderCrumb[];
+  /** The record's status, beside its title. */
+  badges?: React.ReactNode;
   figures?: HubFigure[];
   /** Custom action buttons rendered on the right of the title row (e.g. "New MoodBoard") */
   actions?: React.ReactNode;
@@ -84,6 +86,7 @@ export function PageHeader({
   title,
   subtitle,
   breadcrumbs,
+  badges,
   figures,
   actions,
   children,
@@ -94,7 +97,7 @@ export function PageHeader({
     <section className="page-head px-4 pt-5 sm:px-6 sm:pt-7">
       {/* The title wraps rather than truncating; actions drop under it when there is no room beside it. */}
       <div className={cn('flex flex-wrap items-end justify-between gap-x-7 gap-y-4', children ? 'pb-7' : 'pb-2')}>
-        <div className="flex min-w-0 flex-[1_1_14rem] items-start gap-4">
+        <div className="flex min-w-0 flex-[1_1_min(26rem,100%)] items-start gap-4">
           {thumbnailUrl && (
             <img src={thumbnailUrl} alt="" className="h-14 w-14 shrink-0 rounded-xs bg-tile object-cover sm:h-[4.5rem] sm:w-[4.5rem]" />
           )}
@@ -103,9 +106,12 @@ export function PageHeader({
               <Icon className="h-[18px] w-[18px] shrink-0 text-primary" aria-hidden="true" />
               {hasTrail ? <PageBreadcrumbs crumbs={trail} /> : subtitle && <div className="min-w-0">{subtitle}</div>}
             </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <h1 className="max-w-[22em] text-balance break-words text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em] text-foreground">
               {title}
             </h1>
+            {badges && <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">{badges}</div>}
+            </div>
             {hasTrail && subtitle && <div className="mt-3 max-w-[34em] text-base leading-[1.4] sm:text-[1.1875rem]">{subtitle}</div>}
           </div>
         </div>

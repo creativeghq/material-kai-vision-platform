@@ -3,7 +3,7 @@ import { useParams, useNavigate, useLocation, useSearchParams } from 'react-rout
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { ModuleTabGate } from '@/components/core/ModuleTabGate';
 import { CompanySignalsPanel } from '@/components/signals/CompanySignalsPanel';
-import { Mail, ArrowLeft, Building2, MapPin, Globe, Save, Users, Trash2, Plus, Receipt, Percent, Package, Tag, Tags, Send, ShieldCheck, Loader2, Wallet, MessageSquare, Phone, ChevronDown, Clock, TrendingUp, RefreshCw, FolderKanban, Layers , Wrench, Kanban, PackageOpen, Radar, ListPlus, Merge, Gift, Landmark } from 'lucide-react';
+import { Mail, ArrowLeft, Building2, MapPin, Globe, Save, Users, Trash2, Plus, Receipt, Percent, Package, Tag, Tags, Send, ShieldCheck, Loader2, Wallet, MessageSquare, Phone, ChevronDown, Clock, TrendingUp, RefreshCw, FolderKanban, Layers , Wrench, Kanban, PackageOpen, Radar, ListPlus, Merge, Gift, Landmark, FilterX, Pencil, X } from 'lucide-react';
 import { MergeRecordsDialog } from '@/components/business/crm/MergeRecordsDialog';
 import { crmMergeService } from '@/services/crmMergeService';
 import { CUSTOM_FIELDS_TAB, CustomFieldTabContents, CustomFieldsPanel, useCreateFormCustomFields, useCustomFieldTabs } from '@/components/business/custom-fields/CustomFieldsPanel';
@@ -856,7 +856,7 @@ export const CompanyDetailPage: React.FC = () => {
       breadcrumbs={[{ label: 'CRM', to: '/crm' }, { label: 'Companies', to: '/crm?tab=companies' }, { label: isNew ? 'New Company' : company.name || 'Company' }]}
       actions={isNew ? (
             <>
-              <Button variant="outline" onClick={() => navigate('/crm')}>Cancel</Button>
+              <Button variant="outline" onClick={() => navigate('/crm')}><X />Cancel</Button>
               {nameDuplicate && (
                 <Button variant="outline" onClick={() => void handleSave(true)} disabled={saving}
                   title={`A business named "${nameDuplicate.name}" already exists`}>
@@ -1011,7 +1011,7 @@ export const CompanyDetailPage: React.FC = () => {
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={resetContactDialog}>
-              Cancel
+              <X />Cancel
             </Button>
             <Button
               onClick={handleAttachContact}
@@ -1084,7 +1084,7 @@ export const CompanyDetailPage: React.FC = () => {
                         <span className="min-w-0 truncate text-sm">{company.industry || '—'}</span>
                         <Button type="button" size="sm" variant="ghost" className="shrink-0"
                           onClick={() => { setMainTab('details'); setDetailsTab('categories'); }}>
-                          Edit
+                          <Pencil />Edit
                         </Button>
                       </div>
                     )}
@@ -1486,7 +1486,7 @@ export const CompanyDetailPage: React.FC = () => {
                             <HubEmptyState
                               variant="filtered"
                               title="No contacts match"
-                              action={<Button size="sm" variant="outline" onClick={contactTable.reset}>Clear filters</Button>}
+                              action={<Button size="sm" variant="outline" onClick={contactTable.reset}><FilterX />Clear filters</Button>}
                             />
                           </TableCell>
                         </TableRow>

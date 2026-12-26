@@ -11,7 +11,7 @@ import { expenseKindCopy, originLabel } from '@/modules/finance/expenseSegments'
 const Bar: React.FC<{ share: number; muted?: boolean }> = ({ share, muted }) => (
   <div className="mt-1 h-1.5 w-full rounded-sm bg-surface-sunken">
     <div
-      className={`h-1.5 rounded-sm ${muted ? 'bg-muted-foreground/40' : 'bg-primary'}`}
+      className={`h-1.5 rounded-sm ${muted ? 'bg-muted-foreground/40' : 'bg-[hsl(var(--accent-text))]'}`}
       style={{ width: `${Math.min(Math.max(share, 1), 100)}%` }}
     />
   </div>

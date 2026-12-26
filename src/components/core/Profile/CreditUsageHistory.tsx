@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { formatDate as formatDateValue } from '@/utils/datetime';
 import { Download, Loader2, Users } from 'lucide-react';
+import { HubFigures } from '@/components/core/hub/HubFigures';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -276,22 +277,11 @@ export const CreditUsageHistory: React.FC = () => {
           <CardDescription>{monthLabel(month)}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            <div>
-              <div className="text-3xl font-medium tracking-tight tabular-nums">{fmt(totals.spent)}</div>
-              <div className="text-xs text-muted-foreground">Credits spent</div>
-            </div>
-            <div>
-              <div className="text-3xl font-medium tracking-tight tabular-nums">{fmt(totals.added)}</div>
-              <div className="text-xs text-muted-foreground">Added / refunded</div>
-            </div>
-            <div>
-              <div className="text-3xl font-medium tracking-tight tabular-nums">
-                {formatNumber((statement?.usage ?? []).reduce((s, u) => s + Number(u.txn_count), 0))}
-              </div>
-              <div className="text-xs text-muted-foreground">Charged operations</div>
-            </div>
-          </div>
+          <HubFigures figures={[
+            { label: 'Credits Spent', value: fmt(totals.spent) },
+            { label: 'Added or Refunded', value: fmt(totals.added) },
+            { label: 'Charged Operations', value: formatNumber((statement?.usage ?? []).reduce((s, u) => s + Number(u.txn_count), 0)) },
+          ]} />
           <div className="flex h-40 items-end gap-0.5 border-b border-hairline" role="img" aria-label="Credits spent per day">
             {chart.bars.map((b) => (
               <div
@@ -300,7 +290,7 @@ export const CreditUsageHistory: React.FC = () => {
                 title={`${monthLabel(month).split(' ')[0]} ${b.day}: ${fmt(b.spent)} credits`}
               >
                 <div
-                  className="w-full rounded-t-sm bg-primary"
+                  className="w-full rounded-t-sm bg-[hsl(var(--accent-text))]"
                   style={{ height: b.spent > 0 ? `${Math.max((b.spent / chart.max) * 100, 2)}%` : 0 }}
                 />
               </div>

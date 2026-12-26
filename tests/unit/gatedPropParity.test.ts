@@ -14,6 +14,9 @@ const SRC = join(ROOT, 'src');
  * capability is given a home, never on to quieten a new one.
  */
 const EXEMPT: Record<string, string> = {
+  'StockList.onRetry':
+    'VerticalGapsPanel reads its lists in one go and, when that fails, replaces the whole panel with one '
+    + 'error and one Try again, so the tables below it never render in a failed state.',
   'HubStatTile.onClick':
     'A stat tile is a drill-down only where there is a place to drill to; without onClick it renders '
     + 'a static figure, and the gate exists so its help hint is not nested inside a button.',

@@ -167,7 +167,7 @@ export const InvitePartyDialog: React.FC<Props> = ({
         }));
         toast({
           title: `Invitation sent to ${addr}`,
-          description: `They get access to ${Object.keys(picked).length} record(s), and nothing else.`,
+          description: `They get access to ${Object.keys(picked).length} ${(Object.keys(picked).length) === 1 ? 'record' : 'records'}, and nothing else.`,
         });
       } else if (dest === 'my_workspace') {
         ({ url } = await workspaceManagementService.inviteByEmail({

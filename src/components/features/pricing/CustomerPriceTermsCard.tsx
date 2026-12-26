@@ -1,6 +1,6 @@
 /** One customer's own discounts, per factory and per category. Each comes off our retail price. */
 import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
-import { Check, ChevronsUpDown, Loader2, Percent, Trash2 } from 'lucide-react';
+import { Check, ChevronsUpDown, Loader2, Percent, Trash2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/core/ui/command';
@@ -115,7 +115,7 @@ export const CustomerPriceTermsCard: React.FC<{ subject: TermsSubject; subjectId
   if (failed) {
     return (
       <HubEmptyState variant="error" title="The discounts could not be read"
-        action={<Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>} />
+        action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>} />
     );
   }
   const most = room?.max_pct == null ? null : Math.max(0, Number(room.max_pct));

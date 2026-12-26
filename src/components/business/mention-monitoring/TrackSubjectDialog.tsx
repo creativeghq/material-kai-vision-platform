@@ -11,7 +11,7 @@ import { Switch } from '@/components/core/ui/switch';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/core/ui/select';
-import { Loader2 } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   TrackedMention, MentionSubjectType, createTrackedMention,
@@ -159,7 +159,7 @@ export const TrackSubjectDialog: React.FC<Props> = ({ open, onClose, onCreated, 
 
         <DialogFooter>
           <Button variant="outline" onClick={() => { reset(); onClose(); }} disabled={saving}>
-            Cancel
+            <X />Cancel
           </Button>
           <Button onClick={() => void submit()} disabled={saving || !label.trim()}>
             {saving && <Loader2 className="h-3 w-3 mr-1 animate-spin" />}

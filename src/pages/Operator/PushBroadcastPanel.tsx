@@ -77,7 +77,7 @@ export const PushBroadcastPanel: React.FC = () => {
       if (error) throw await edgeError(error);
       toast({
         title: 'Notification Sent',
-        description: `Delivered to ${data?.delivered ?? 0} device(s) of ${data?.recipients ?? 0} user(s)${data?.failed ? `, ${data.failed} failed` : ''}.`,
+        description: `Delivered to ${data?.delivered ?? 0} ${(data?.delivered ?? 0) === 1 ? 'device' : 'devices'} of ${data?.recipients ?? 0} ${(data?.recipients ?? 0) === 1 ? 'user' : 'users'}${data?.failed ? `, ${data.failed} failed` : ''}.`,
       });
       setTitle(''); setMessage(''); setLink(''); setPicked(new Set());
       void load();

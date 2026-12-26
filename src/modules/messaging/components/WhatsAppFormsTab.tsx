@@ -1,7 +1,7 @@
 /** WhatsApp forms: build a one-screen form, publish it, send it from a conversation, read what came back. */
 import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ClipboardList, Eye, Loader2, Plus, Send, Trash2, X } from 'lucide-react';
+import { ClipboardList, Eye, Loader2, Plus, Send, Trash2, X, Pencil } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -208,7 +208,7 @@ export const WhatsAppFormsTab: React.FC = () => {
                           <Eye className="h-4 w-4" />
                         </Button>
                       )}
-                      {f.status === 'draft' && <Button size="sm" variant="outline" onClick={() => edit(f, false)}>Edit</Button>}
+                      {f.status === 'draft' && <Button size="sm" variant="outline" onClick={() => edit(f, false)}><Pencil />Edit</Button>}
                       {f.status === 'draft' && (
                         <Button size="sm" variant="secondary" className="ml-1" onClick={() => void publish(f)}
                           disabled={busy === `publish:${f.id}` || f.validation_errors?.length > 0}>
@@ -359,7 +359,7 @@ export const WhatsAppFormsTab: React.FC = () => {
               <ul className="text-xs text-destructive list-disc pl-4">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
             )}
             <DialogFooter>
-              <Button variant="outline" onClick={() => setDraft(null)}>Cancel</Button>
+              <Button variant="outline" onClick={() => setDraft(null)}><X />Cancel</Button>
               <Button onClick={() => void save()} disabled={busy === 'save' || problems.length > 0}>
                 {busy === 'save' && <Loader2 className="h-4 w-4 mr-1 animate-spin" />} Save draft
               </Button>

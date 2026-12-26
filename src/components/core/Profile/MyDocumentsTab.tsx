@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, AlertTriangle, Download, FileText, FileCheck, Receipt, Package, Wallet, ChevronDown, ChevronRight, Repeat, FileSignature, Undo2, Truck, ExternalLink, CreditCard, Store } from 'lucide-react';
+import { Loader2, AlertTriangle, Download, FileText, FileCheck, Receipt, Package, Wallet, ChevronDown, ChevronRight, Repeat, FileSignature, Undo2, Truck, ExternalLink, CreditCard, Store, RefreshCw, X } from 'lucide-react';
 import { Card } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { TablePagination, TABLE_PAGE_SIZE } from '@/components/core/ui/table-pagination';
@@ -24,7 +24,7 @@ import {
 
 import { formatMoney as money } from '@/utils/decimal';
 import { formatDate as fmtDate } from '@/utils/datetime';
-import { InfoHint } from '@/components/core/ui/info-hint';
+import { HubLead } from '@/components/core/hub/HubFigures';
 import { quoteProgressStage, deliveryLabel, PAYMENT_STATUS_LABEL } from '@/modules/quotes/utils/quoteProgress';
 
 const ORDER_STATUS_LABEL: Record<CustomerOrder['status'], string> = {
@@ -139,7 +139,7 @@ export const MyDocumentsTab: React.FC<{ initialWorkspaceId?: string | null }> = 
         <AlertTriangle className="h-10 w-10 text-destructive mx-auto" />
         <p className="text-sm font-medium">Your account could not be loaded</p>
         <p className="text-xs text-muted-foreground">{loadError} — this is not a statement that you have no documents.</p>
-        <Button size="sm" variant="outline" onClick={() => { setLoading(true); setReloadKey((k) => k + 1); }}>Retry</Button>
+        <Button size="sm" variant="outline" onClick={() => { setLoading(true); setReloadKey((k) => k + 1); }}><RefreshCw />Retry</Button>
       </Card>
     );
   }
@@ -187,12 +187,14 @@ export const MyDocumentsTab: React.FC<{ initialWorkspaceId?: string | null }> = 
       {summary.map((s) => (
         <div key={`${s.workspace_id ?? ''}-${s.currency}`} className="space-y-1.5">
         {showSupplier && <div className="text-xs font-medium text-muted-foreground">{supplierName(s.workspace_id)}</div>}
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <SummaryCard label="Total Spent" help="What you have paid against the issued invoices and receipts this business has addressed to you, all time, in this currency. Credit notes reduce what you owe; they are not counted as spent." value={money(s.paid, s.currency)} icon={Wallet} />
-          <SummaryCard label="Outstanding" help="What is still owed on the issued invoices and receipts this business has addressed to you, in this currency." value={money(s.outstanding, s.currency)} icon={Wallet} danger={s.outstanding > 0} />
-          <SummaryCard label="Orders" help="Sales orders this business has recorded for you, all time, in this currency." value={String(s.order_count)} icon={Package} />
-          <SummaryCard label="Documents" help="Issued invoices and retail receipts addressed to you, all time, in this currency. Drafts and voided documents are not counted." value={String(s.doc_count)} icon={FileText} />
-        </div>
+        <HubLead
+          lead={{ label: 'Outstanding', icon: Wallet, value: money(s.outstanding, s.currency), help: 'What is still owed on the issued invoices and receipts this business has addressed to you, in this currency.' }}
+          figures={[
+            { label: 'Total Spent', icon: Wallet, value: money(s.paid, s.currency), help: 'What you have paid against the issued invoices and receipts this business has addressed to you, all time, in this currency. Credit notes reduce what you owe; they are not counted as spent.' },
+            { label: 'Orders', icon: Package, value: s.order_count, help: 'Sales orders this business has recorded for you, all time, in this currency.' },
+            { label: 'Documents', icon: FileText, value: s.doc_count, help: 'Issued invoices and retail receipts addressed to you, all time, in this currency. Drafts and voided documents are not counted.' },
+          ]}
+        />
         </div>
       ))}
 
@@ -376,13 +378,6 @@ const DocActions: React.FC<{ viewUrl: string | null; pdfUrl: string | null; onPd
   </>
 );
 
-const SummaryCard: React.FC<{ label: string; help: string; value: string; icon: React.ComponentType<{ className?: string }>; danger?: boolean }> = ({ label, help, value, icon: Icon, danger }) => (
-  <Card className={`dashboard-card p-3 ${danger ? 'ring-1 ring-destructive/40' : ''}`}>
-    <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className="h-3.5 w-3.5" /> {label}<InfoHint text={help} label={label} /></div>
-    <div className={`mt-1 text-xl font-semibold ${danger ? 'text-destructive' : ''}`}>{value}</div>
-  </Card>
-);
-
 /** A single order row that expands to show its line items on demand. */
 const OrderRow: React.FC<{ order: CustomerOrder }> = ({ order }) => {
   const { toast } = useToast();
@@ -500,7 +495,7 @@ const OrderRow: React.FC<{ order: CustomerOrder }> = ({ order }) => {
               <div className="flex items-center justify-between gap-2 pt-1.5">
                 <span className="text-muted-foreground">New total {money(preview.total, order.currency)}</span>
                 <span className="flex items-center gap-2">
-                  <Button size="sm" variant="ghost" className="h-7" disabled={reordering} onClick={() => setPreview(null)}>Cancel</Button>
+                  <Button size="sm" variant="ghost" className="h-7" disabled={reordering} onClick={() => setPreview(null)}><X />Cancel</Button>
                   <Button size="sm" className="h-7" disabled={reordering} onClick={submitReorder}>
                     {reordering ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}Confirm reorder
                   </Button>

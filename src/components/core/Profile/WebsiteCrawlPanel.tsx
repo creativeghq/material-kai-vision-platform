@@ -5,6 +5,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
+import { HubLead } from '@/components/core/hub/HubFigures';
 import { useToast } from '@/hooks/use-toast';
 import { timeAgo } from '@/utils/datetime';
 import { userWebsitesService, type CrawlIssueDetail, type CrawlReport, type UserWebsite } from '@/services/userWebsitesService';
@@ -257,38 +258,22 @@ export const WebsiteCrawlPanel: React.FC<{ website: UserWebsite }> = ({ website 
           />
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground">Pages read</p>
-                <p className="mt-0.5 text-xl font-semibold tabular-nums text-foreground">
-                  {report?.pages_crawled != null ? compact(report.pages_crawled) : '—'}
-                </p>
-                <p className="text-xs text-muted-foreground">of {report?.requested_pages ?? '—'} requested</p>
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground">On-page score</p>
-                <p className="mt-0.5 text-xl font-semibold tabular-nums text-foreground">
-                  {report?.onpage_score != null ? Math.round(report.onpage_score) : '—'}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground">Issues</p>
-                <p className="mt-0.5 text-xl font-semibold tabular-nums text-foreground">
-                  {report?.total_issues != null ? compact(report.total_issues) : '—'}
-                </p>
-                {delta != null && delta !== 0 && (
-                  <p className={`text-xs tabular-nums ${delta < 0 ? 'text-[hsl(var(--success))]' : 'text-[hsl(var(--error))]'}`}>
+            <HubLead
+              lead={{
+                label: 'Issues',
+                value: report?.total_issues != null ? compact(report.total_issues) : '—',
+                note: delta != null && delta !== 0 ? (
+                  <span className={`tabular-nums ${delta < 0 ? 'text-[hsl(var(--success))]' : 'text-[hsl(var(--error))]'}`}>
                     {delta < 0 ? '−' : '+'}{Math.abs(delta)} vs last crawl
-                  </p>
-                )}
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground">Pages affected</p>
-                <p className="mt-0.5 text-xl font-semibold tabular-nums text-foreground">
-                  {report?.pages_with_issues != null ? compact(report.pages_with_issues) : '—'}
-                </p>
-              </div>
-            </div>
+                  </span>
+                ) : undefined,
+              }}
+              figures={[
+                { label: 'Pages Affected', value: report?.pages_with_issues != null ? compact(report.pages_with_issues) : '—' },
+                { label: 'Pages Read', value: report?.pages_crawled != null ? compact(report.pages_crawled) : '—', note: `of ${report?.requested_pages ?? '—'} requested` },
+                { label: 'On-Page Score', value: report?.onpage_score != null ? Math.round(report.onpage_score) : '—' },
+              ]}
+            />
 
             {(report?.issue_groups?.length ?? 0) === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">

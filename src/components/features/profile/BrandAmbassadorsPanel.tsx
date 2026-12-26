@@ -10,7 +10,7 @@ import { AlertTriangle, BadgeCheck, Eye, Loader2, MapPin, Users } from 'lucide-r
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/core/ui/avatar';
-import { HubEmptyState, HubStatGrid, HubStatTile } from '@/components/core/hub';
+import { HubEmptyState, HubLead } from '@/components/core/hub';
 import { UPLOAD_CATEGORIES, categoryDisplayName } from '@/lib/categoryFieldRegistry';
 import { initials, PROFESSIONAL_TYPE_LABELS } from '@/lib/materialCategories';
 import { relationshipDef } from '@/lib/ambassadorships';
@@ -110,17 +110,13 @@ export const BrandAmbassadorsPanel: React.FC<Props> = ({ workspaceId, mode, comp
           />
         ) : (
           <>
-            <HubStatGrid>
-              <HubStatTile label="Ambassadors" value={rows.length} help="Professional profiles that picked this company off the supplier list and list it as a brand they promote." />
-              <HubStatTile
-                label="Categories" value={byCategory.length}
-                help="Distinct material categories across every profile listing you."
-              />
-              <HubStatTile
-                label="Profile Views" value={reach}
-                help="Total views of the public profiles that list this brand. Their audience, not the brand's."
-              />
-            </HubStatGrid>
+            <HubLead
+              lead={{ label: 'Ambassadors', value: String(rows.length), help: 'Professional profiles that picked this company off the supplier list and list it as a brand they promote.' }}
+              figures={[
+                { label: 'Categories', value: byCategory.length, help: 'Distinct material categories across every profile listing you.' },
+                { label: 'Profile Views', value: reach, help: "Total views of the public profiles that list this brand. Their audience, not the brand's." },
+              ]}
+            />
 
             {byCategory.length > 0 && (
               <div className="flex flex-wrap gap-1.5">

@@ -6,18 +6,21 @@
  * — and an issue with no cost makes that sale's margin UNKNOWN, never zero.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, AlertTriangle, CheckCircle2, Coins, Save } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { CalendarClock, Coins, Loader2, RotateCw, Save } from 'lucide-react';
+import { HubDataTable, HubLead, HubSection, HubCellEmpty, HubEmptyState, type HubFigure } from '@/components/core/hub';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
+import { FormField, FormGrid } from '@/components/core/ui/form-layout';
+import { formatMoney } from '@/modules/finance/services/financeService';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
-import { Label } from '@/components/core/ui/label';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/core/ui/select';
+import { figure } from '../figure';
 import { useToast } from '@/hooks/use-toast';
-import { todayLocalISO, localISODateOffset } from '@/utils/datetime';
+import { formatDate, todayLocalISO, localISODateOffset } from '@/utils/datetime';
 import {
-  stockValuationService, valuationIsPartial, formatValuation, METHOD_LABEL,
+  stockValuationService, valuationIsPartial, METHOD_LABEL,
   type InventoryValue, type CogsResult, type ValuationMethod,
 } from '@/modules/stock/services/stockValuationService';
 
@@ -35,6 +38,7 @@ export const StockValuationSection: React.FC<{ workspaceId: string }> = ({ works
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [methodOpen, setMethodOpen] = useState(false);
 
   const load = useCallback(async () => {
     if (!workspaceId) return;
@@ -65,6 +69,7 @@ export const StockValuationSection: React.FC<{ workspaceId: string }> = ({ works
     setSaving(true);
     try {
       await stockValuationService.setMethod(workspaceId, nextMethod, effectiveFrom);
+      setMethodOpen(false);
       await load();
       toast({ title: 'Costing method recorded' });
     } catch (err: unknown) {
@@ -76,141 +81,111 @@ export const StockValuationSection: React.FC<{ workspaceId: string }> = ({ works
     } finally { setSaving(false); }
   };
 
+  const known = !loading && !failed;
+  const valueKnown = known && value && value.status !== 'no_stock';
+  const cogsKnown = known && cogs && cogs.status !== 'no_movements';
+  const recordButton = <Button size="sm" onClick={() => setMethodOpen(true)}><CalendarClock className="h-4 w-4" />Change costing method</Button>;
+
+  const figures: HubFigure[] = [
+    {
+      label: 'Cost Of Goods Sold',
+      value: cogsKnown ? formatMoney(cogs.cogs) : '—',
+      tone: cogsKnown && valuationIsPartial(cogs) ? 'attention' : 'default',
+      note: cogsKnown || (known && cogs) ? <CostNote reason={cogs.reason} method={cogs.method} valuedWith={cogs.valued_with} /> : undefined,
+    },
+    {
+      label: 'Items With A Cost', value: figure(value?.valued_items, known),
+      note: 'Items on hand that carry a purchase cost',
+    },
+    {
+      label: 'Items Without A Cost', value: figure(value?.unvalued_items, known),
+      tone: known && (value?.unvalued_items ?? 0) > 0 ? 'attention' : 'default',
+      note: 'Left out of the value until a cost is known',
+    },
+  ];
+
+  if (failed && !loading) {
+    return (
+      <HubEmptyState
+        variant="error" title="The valuation could not be worked out"
+        description="Something went wrong just now. That is not a statement that the stock is worth nothing."
+        action={<Button size="sm" variant="outline" onClick={() => void load()}><RotateCw className="h-4 w-4" />Try again</Button>}
+      />
+    );
+  }
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Coins className="h-5 w-5 text-primary" /> Stock value and cost of sales
-        </CardTitle>
-        <CardDescription>
-          Derived from the cost that travelled with each movement, so a cost that changes today does
-          not rewrite the margin on a sale from March.
-        </CardDescription>
-      </CardHeader>
+    <div className="space-y-8">
+      <HubLead
+        lead={{
+          label: 'Inventory Value', icon: Coins,
+          value: valueKnown ? formatMoney(value.value) : '—',
+          help: 'Taken from the cost that travelled with each movement, so a cost that changes today does not rewrite the margin on an older sale.',
+          note: known && value ? (
+            <>
+              {valuationIsPartial(value) && <span className="font-medium text-[hsl(var(--accent-text))]">This is part of the warehouse. </span>}
+              <CostNote reason={value.reason} method={value.method} valuedWith={value.valued_with} />
+            </>
+          ) : undefined,
+        }}
+        figures={figures}
+      />
 
-      <CardContent className="space-y-4">
-        {loading && (
-          <p className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Valuing the warehouse…
-          </p>
-        )}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-muted-foreground">Cost of goods sold between</span>
+        <Input type="date" className="h-8 w-36 text-xs" aria-label="From date" value={from} onChange={(e) => setFrom(e.target.value)} />
+        <span className="text-sm text-muted-foreground">and</span>
+        <Input type="date" className="h-8 w-36 text-xs" aria-label="To date" value={to} onChange={(e) => setTo(e.target.value)} />
+      </div>
 
-        {!loading && failed && (
-          <p className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">
-            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            The valuation could not be derived just now. That is not a statement that the stock is
-            worth nothing.
-          </p>
-        )}
+      <HubSection icon={CalendarClock} title="Costing Method" note="Kept with a date, because it decides what every past issue cost" actions={history.length > 0 ? recordButton : undefined}>
+        <HubDataTable
+          rows={history} rowId={(h) => `${h.effective_from}:${h.method}`} loading={loading && history.length === 0}
+          columns={[
+            { id: 'method', header: 'Method', cell: (h) => <span className="font-medium">{METHOD_LABEL[h.method]}</span> },
+            { id: 'from', header: 'In Force From', cell: (h) => formatDate(h.effective_from) },
+            { id: 'note', header: 'Note', cell: (h) => h.note || <HubCellEmpty /> },
+          ]}
+          empty={<HubEmptyState icon={CalendarClock} title="No costing method recorded" description="Until one is recorded, stock is valued at the weighted average." action={recordButton} />}
+        />
+      </HubSection>
 
-        {!loading && !failed && value && (
-          <Figure
-            title="Inventory value"
-            amount={value.status === 'no_stock' ? null : value.value}
-            partial={valuationIsPartial(value)}
-            reason={value.reason}
-            method={value.method}
-            valuedWith={value.valued_with}
-          />
-        )}
-
-        <div className="flex flex-wrap items-end gap-2">
-          <div>
-            <Label htmlFor="cogs-from" className="text-xs">From</Label>
-            <Input
-              id="cogs-from" type="date" className="mt-1 h-9 w-40 text-sm" value={from}
-              onChange={(e) => setFrom(e.target.value)}
-            />
-          </div>
-          <div>
-            <Label htmlFor="cogs-to" className="text-xs">To</Label>
-            <Input
-              id="cogs-to" type="date" className="mt-1 h-9 w-40 text-sm" value={to}
-              onChange={(e) => setTo(e.target.value)}
-            />
-          </div>
-        </div>
-
-        {!loading && !failed && cogs && (
-          <Figure
-            title="Cost of goods sold"
-            amount={cogs.status === 'no_movements' ? null : cogs.cogs}
-            partial={valuationIsPartial(cogs)}
-            reason={cogs.reason}
-            method={cogs.method}
-            valuedWith={cogs.valued_with}
-          />
-        )}
-
-        <div className="space-y-2 rounded-md border border-hairline p-3">
-          <p className="text-sm font-medium">Costing method</p>
-          <p className="text-xs text-muted-foreground">
-            Recorded with a date rather than set as a flag: the method decides what every past issue
-            cost, so changing it re-values sales that are already invoiced.
-          </p>
-          <div className="flex flex-wrap items-end gap-2">
-            <div>
-              <Label htmlFor="method" className="text-xs">Method</Label>
+      <Dialog open={methodOpen} onOpenChange={setMethodOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Change Costing Method</DialogTitle>
+            <DialogDescription>
+              Every issue on or after the date is valued again, including sales already invoiced, so margins for that period change.
+            </DialogDescription>
+          </DialogHeader>
+          <FormGrid>
+            <FormField label="Method">
               <Select value={nextMethod} onValueChange={(v) => setNextMethod(v as ValuationMethod)}>
-                <SelectTrigger id="method" className="mt-1 h-9 w-64 text-sm"><SelectValue /></SelectTrigger>
+                <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {METHODS.map((m) => <SelectItem key={m} value={m}>{METHOD_LABEL[m]}</SelectItem>)}
                 </SelectContent>
               </Select>
-            </div>
-            <div>
-              <Label htmlFor="method-from" className="text-xs">In Force From</Label>
-              <Input
-                id="method-from" type="date" className="mt-1 h-9 w-40 text-sm" value={effectiveFrom}
-                onChange={(e) => setEffectiveFrom(e.target.value)}
-              />
-            </div>
+            </FormField>
+            <FormField label="In Force From">
+              <Input type="date" value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} />
+            </FormField>
+          </FormGrid>
+          <DialogFooter>
             <Button onClick={saveMethod} disabled={saving}>
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              Record
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Record method
             </Button>
-          </div>
-          {history.length > 0 && (
-            <ul className="space-y-0.5 text-xs text-muted-foreground">
-              {history.map((h) => (
-                <li key={`${h.effective_from}:${h.method}`} className="tabular-nums">
-                  {h.effective_from} — {METHOD_LABEL[h.method]}{h.note ? ` · ${h.note}` : ''}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </CardContent>
-    </Card>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 };
 
-const Figure: React.FC<{
-  title: string;
-  amount: number | null;
-  partial: boolean;
-  reason: string;
-  method?: ValuationMethod;
-  valuedWith?: ValuationMethod;
-}> = ({ title, amount, partial, reason, method, valuedWith }) => (
-  <div
-    className={`rounded-md border p-2 text-xs ${
-      partial
-        ? 'border-hairline bg-surface-sunken text-primary'
-        : 'border-hairline bg-surface-sunken text-muted-foreground'
-    }`}
-  >
-    <div className="flex flex-wrap items-center gap-2 font-medium">
-      {partial ? <AlertTriangle className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
-      {title}: <span className="tabular-nums">{formatValuation(amount)}</span>
-      {partial && <span>(part of the warehouse)</span>}
-    </div>
-    <p className="mt-1">{reason}</p>
-    {valuedWith && <p className="mt-0.5">Valued at {METHOD_LABEL[valuedWith]}</p>}
-    {method && valuedWith && method !== valuedWith && (
-      <p className="mt-0.5 text-primary">
-        Your recorded method is {METHOD_LABEL[method]}, which is not applied yet — this figure uses {METHOD_LABEL[valuedWith]}.
-      </p>
-    )}
-  </div>
+const CostNote: React.FC<{ reason: string; method?: ValuationMethod; valuedWith?: ValuationMethod }> = ({ reason, method, valuedWith }) => (
+  <>
+    {reason}
+    {valuedWith && ` Valued at ${METHOD_LABEL[valuedWith]}.`}
+    {method && valuedWith && method !== valuedWith && ` Your recorded method is ${METHOD_LABEL[method]}, which is not applied yet.`}
+  </>
 );

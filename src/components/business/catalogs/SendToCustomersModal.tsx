@@ -1,5 +1,5 @@
 import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2, Send, Mail, Users, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Loader2, Send, Mail, Users, AlertCircle, CheckCircle2, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/core/ui/dialog';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Button } from '@/components/core/ui/button';
@@ -155,7 +155,7 @@ export const SendToCustomersModal: React.FC<Props> = ({ open, onClose, catalog, 
               </div>
             </div>
             <DialogFooter>
-              <Button onClick={onClose}>Close</Button>
+              <Button onClick={onClose}><X />Close</Button>
             </DialogFooter>
           </div>
         ) : (
@@ -259,7 +259,7 @@ export const SendToCustomersModal: React.FC<Props> = ({ open, onClose, catalog, 
             </div>
 
             <DialogFooter>
-              <Button variant="ghost" onClick={onClose} disabled={sending}>Cancel</Button>
+              <Button variant="ghost" onClick={onClose} disabled={sending}><X />Cancel</Button>
               <Button onClick={handleSend} disabled={sending || !canSend}>
                 {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
                 Send to {recipients.length} recipient{recipients.length === 1 ? '' : 's'}

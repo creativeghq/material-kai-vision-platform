@@ -81,9 +81,11 @@ wins and the other is corrected in the same change. The names and figures in the
 ## 1. Colour
 
 Two themes, `html.dark` (the default) and `html.light`, owned by `ThemeContext` and saved per user. Every
-surface must work in both. There is one accent, a dark copper brown taken from the public website, and no choice of accent.
+surface must work in both. The colours are the public website's: its button beige (`#cbb490`), its brown (`#604734`) and
+its warm page (`#fcfaf4`). There is no choice of accent.
 
-**One accent, and it means something.** It marks what to press, where you are, and what needs you.
+**Beige is what you press, brown is where you are and what needs you.** Beige is only ever a fill with dark text on it:
+as text, an icon, a line or a bar on a light page it cannot be seen, and there the brown is used.
 Everything else is neutral. A second bright colour on a screen is a mistake, with one exception: red for
 an error, a failure or a delete.
 
@@ -91,19 +93,19 @@ an error, a failure or a delete.
 
 | Token | Dark | Light | Meaning |
 |---|---|---|---|
-| `--background` | `0 0% 8%` | `36 33% 97%` | The page. One flat colour. |
+| `--background` | `0 0% 8%` | `45 57% 97%` | The page. One flat colour. |
 | `--card` | `60 1% 12%` | `0 0% 100%` | A panel. |
-| `--surface-sunken` | `60 1% 10%` | `37 35% 95%` | Toolbars and footers inside a panel. |
-| `--surface-hover` | `60 1% 15%` | `37 35% 94%` | Hover on a row or a pressable panel. |
-| `--tile` | `60 2% 17%` | `37 33% 90%` | Icon tiles, plain tags, the track of a joined switch. |
-| `--table-head` | `60 3% 18%` | `36 33% 82%` | The header band of every table. |
-| `--hairline` | `60 2% 21%` | `37 27% 83%` | **Every** rule and border. |
-| `--primary` | `20 52% 44%` | `20 55% 33%` | The accent as a **fill**, with white text on it. |
-| `--accent-text` | `24 60% 67%` | `20 58% 29%` | The accent as **text or an icon**. `text-primary` resolves to it, so write `text-primary`. |
-| `--accent-soft` | `22 37% 15%` | `26 48% 89%` | A soft accent ground. |
+| `--surface-sunken` | `60 1% 10%` | `36 43% 95%` | Toolbars and footers inside a panel. |
+| `--surface-hover` | `60 1% 15%` | `36 43% 94%` | Hover on a row or a pressable panel. |
+| `--tile` | `60 2% 17%` | `36 38% 90%` | Icon tiles, plain tags, the track of a joined switch. |
+| `--table-head` | `60 3% 18%` | `37 36% 84%` | The header band of every table. |
+| `--hairline` | `60 2% 21%` | `35 22% 83%` | **Every** rule and border. |
+| `--primary` | `37 36% 68%` | `37 36% 68%` | The website's button beige, as a **fill** with `text-primary-foreground` (dark) on it. |
+| `--accent-text` | `37 38% 72%` | `26 30% 29%` | The accent as **text, an icon, a line, a bar, a tick**. `text-primary`, `border-primary`, `fill-primary` and `stroke-primary` resolve to it. |
+| `--accent-soft` | `28 18% 19%` | `37 38% 88%` | A soft accent ground. |
 | `--track` | see CSS | see CSS | Border of an outline button, empty part of a bar, rule under a table header. |
-| `--foreground` | `45 12% 93%` | `29 37% 12%` | Text. |
-| `--muted-foreground` | `48 4% 62%` | `31 16% 36%` | Captions, secondary text. |
+| `--foreground` | `45 12% 93%` | `23 45% 10%` | Text. |
+| `--muted-foreground` | `48 4% 62%` | `26 15% 36%` | Captions, secondary text. |
 
 ### Part tokens
 
@@ -137,7 +139,8 @@ sunken    bg-surface-sunken   inside a panel: toolbar, footer
 **One frame.** A table is its own frame and never sits inside a second bordered box; a card never sits inside a card.
 `index.css` removes the inner border when it happens, but the fix is to drop the outer box.
 
-**Numbers are not boxes.** A row of figures is `HubFigures`: open columns with a rule above each. The totals a page
+**Numbers are not boxes, and one of them leads.** A page or tab with a number that matters opens with `HubLead`: that
+number large on the left, the others as ruled columns on the right. `HubFigures` is the columns alone. The totals a page
 opens with sit on the title's own row (`PageHeader figures`, or `HubFiguresInHeader` from inside a tab).
 
 **A panel is separated by a hairline, not a shadow, and does not move on hover.** Shadow
@@ -265,7 +268,11 @@ Neutral outline when unchecked, accent fill when checked, and a **dash, not a ti
 
 ### Tabs
 
-**Underline, platform-wide**, from `index.css` on `[role="tab"]` and `.section-tab`: icon, label, 28px apart, no side
+**A page's sections are the floating card** (`HubSectionTabs`, `.section-menu`): one white card, the open section a
+solid brown tab, and a group's own sections attached beneath it in the same brown with the open one in beige. It
+stays at the top while the page scrolls.
+
+**Every tab strip inside a page is an underline**, from `index.css` on `[role="tab"]`: icon, label, 28px apart, no side
 padding, 44px tall, and a 3px accent line exactly as wide as the label. Every tab has **one light weight and one
 size**, active or not; the active one takes the normal text colour. Never a filled pill, which is what a button
 looks like. A row too long for the screen scrolls sideways with a fade at the edge.
@@ -363,6 +370,7 @@ that a record page has three columns with three different jobs. Those rules live
 | `HubPanel` | A rail panel, optionally collapsible. 12px semibold header — a record page carries 8–12 of these. |
 | `HubProperty` / `HubPropertyList` | Stored fields. Stacked by default: a side-by-side pair in a 300px rail truncates every email address. |
 | `HubFigures` | A row of numbers on the page itself. The default for totals. |
+| `HubLead` | The page's one number, large, with the other figures in columns beside it. |
 | `HubHeaderFigures` / `HubFiguresInHeader` | The page's two to four totals, on the title's row. |
 | `HubStatTile` / `HubStatGrid` | Only for a number with a change or a chart in it. KPI tile with a meaning-coloured delta; auto-fitting grid (no orphan tile on the last row). |
 | `HubSectionTabs` | A page's sections: icon tabs, with a grouped tab's own sections beneath. See §5. |
@@ -606,7 +614,7 @@ the attention-first Overview, fed by `admin_hq_attention()` (one SQL read, share
 - ❌ a pill button, tab or tag; a tag with a border; a stretched button
 
 **Tabs and menu**
-- ✅ underline for tabs, same weight in every state; a page's sections as `HubSectionTabs`
+- ✅ a page's sections as `HubSectionTabs`, the floating card with an open group's list attached; underline for tabs inside a page
 - ❌ a left sidebar inside a page
 - ❌ a filled tab; an active item that is bolder than its neighbours
 

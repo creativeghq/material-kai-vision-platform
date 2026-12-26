@@ -191,7 +191,7 @@ export const RunCanvas: React.FC<RunCanvasProps> = ({
             <div
               className={cn(
                 'h-full rounded-sm transition-all duration-500',
-                run.status === 'failed' ? 'bg-destructive' : 'bg-primary',
+                run.status === 'failed' ? 'bg-destructive' : 'bg-[hsl(var(--accent-text))]',
               )}
               style={{ width: `${progress.total === 0 ? (run.status === 'running' ? 4 : 0) : progress.pct}%` }}
             />

@@ -68,7 +68,7 @@ const MIN_COMPARE = 2;
 function ScoreBar({ value, label, note }: { value: number | null; label: string; note?: string }) {
   if (value === null) return <span className="text-muted-foreground text-sm">—</span>;
   const pct = Math.round(value * 100);
-  const color = pct >= 50 ? 'bg-foreground' : 'bg-primary';
+  const color = pct >= 50 ? 'bg-foreground' : 'bg-[hsl(var(--accent-text))]';
   return (
     <div className="space-y-1">
       <div className="flex justify-between text-xs">

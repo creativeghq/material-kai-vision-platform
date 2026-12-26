@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Tags, Plus, Edit2, Trash2, Tag, Loader2 } from 'lucide-react';
+import { Tags, Plus, Edit2, Trash2, Tag, Loader2, X } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
@@ -269,7 +269,7 @@ export const StatusTagsManagement: React.FC = () => {
             </div>
             <div className="flex justify-end gap-2 pt-4">
               <Button variant="outline" onClick={handleCloseModal}>
-                Cancel
+                <X />Cancel
               </Button>
               <Button
                 onClick={handleCreateTag}

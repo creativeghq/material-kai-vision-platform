@@ -1,7 +1,7 @@
 /** Kitchen cost calculator (/tools/kitchen-cost) — anonymous lead-gen configurator. */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, CookingPot, Loader2, Ruler, Send, Sparkles } from 'lucide-react';
+import { Check, CookingPot, Loader2, Ruler, Send, Sparkles, X } from 'lucide-react';
 
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -613,7 +613,7 @@ function SendEstimateDialog({
             </p>
             <Badge variant="outline">Reference {reference}</Badge>
             <div>
-              <Button variant="ghost" className="mt-2" onClick={() => setOpen(false)}>Close</Button>
+              <Button variant="ghost" className="mt-2" onClick={() => setOpen(false)}><X />Close</Button>
             </div>
           </div>
         ) : (

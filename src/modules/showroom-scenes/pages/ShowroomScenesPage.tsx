@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Images, Loader2, Plus } from 'lucide-react';
+import { Images, Loader2, Plus, X } from 'lucide-react';
 
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useToast } from '@/hooks/use-toast';
@@ -118,7 +118,7 @@ export const ShowroomScenesPage: React.FC = () => {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>
+            <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}><X />Cancel</Button>
             <Button onClick={create} disabled={saving || !file || !name.trim()}>
               {saving && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}Create scene
             </Button>

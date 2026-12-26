@@ -4,7 +4,7 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, Image as ImageIcon, Loader2, Palette, Sparkles, Upload } from 'lucide-react';
+import { Check, Image as ImageIcon, Loader2, Palette, Sparkles, Upload, X } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import {
@@ -316,7 +316,7 @@ export const ProjectCoverDialog: React.FC<ProjectCoverDialogProps> = ({
         </Tabs>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}><X />Cancel</Button>
           <Button onClick={save} disabled={!pick || busy}>
             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
             Use this cover

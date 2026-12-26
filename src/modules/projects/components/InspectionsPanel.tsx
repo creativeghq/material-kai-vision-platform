@@ -396,7 +396,7 @@ const NewInspectionDialog: React.FC<{
             <span className="mr-auto text-xs text-muted-foreground">
               {filled.length} item{filled.length === 1 ? '' : 's'}
             </span>
-            <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
+            <Button variant="ghost" size="sm" onClick={onClose}><X />Cancel</Button>
             <Button size="sm" onClick={save} disabled={saving}>
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Start inspection'}
             </Button>

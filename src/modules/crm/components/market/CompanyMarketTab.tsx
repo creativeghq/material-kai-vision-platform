@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
-import { HubSegmented } from '@/components/core/hub';
+import { HubFigures, HubSegmented } from '@/components/core/hub';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -471,11 +471,11 @@ const FinancialSnapshotCard: React.FC<CompanyMarketTabProps> = ({ workspaceId, c
               <p className="text-sm text-destructive">Could not load the booked amounts: {accountError}</p>
             ) : hasBooked ? (
               <>
-                <div className="grid grid-cols-3 gap-3">
-                  <StatCell label="Billed to Us" value={billMoney(account!.billedTotal)} />
-                  <StatCell label="Paid to them" value={billMoney(account!.paidTotal)} />
-                  <StatCell label="We Owe" value={billMoney(account!.outstandingTotal)} accent={account!.outstandingTotal > 0} />
-                </div>
+                <HubFigures figures={[
+                  { label: 'Billed to Us', value: billMoney(account!.billedTotal) },
+                  { label: 'Paid to Them', value: billMoney(account!.paidTotal) },
+                  { label: 'We Owe', value: billMoney(account!.outstandingTotal), tone: account!.outstandingTotal > 0 ? 'attention' : 'default' },
+                ]} />
                 {!billCurrency && (
                   <p className="text-xs text-muted-foreground">
                     Bills are in {billCurrencies.join(', ')}, so no single total is true — the ledger shows each currency.
@@ -644,12 +644,12 @@ const MarketPositionCard: React.FC<{ stats: MarketStatsResult }> = ({ stats }) =
             : <p className="text-sm text-muted-foreground italic">No user engagement recorded for this company's products in the last {WINDOW_DAYS} days.</p>
         ) : (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <StatCell label="Products" value={String(data!.product_count)} />
-              <StatCell label="Views" value={formatNumber(views)} />
-              <StatCell label="Saves" value={formatNumber(saves)} />
-              <StatCell label="Quote Adds" value={formatNumber(quotes)} />
-            </div>
+            <HubFigures figures={[
+              { label: 'Products', value: String(data!.product_count) },
+              { label: 'Views', value: formatNumber(views) },
+              { label: 'Saves', value: formatNumber(saves) },
+              { label: 'Quote Adds', value: formatNumber(quotes) },
+                ]} />
 
             {(ours || embedViews > 0) && (
               <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-muted-foreground">
@@ -1047,13 +1047,6 @@ const Row: React.FC<{ left: string; right: string }> = ({ left, right }) => (
   <div className="flex items-center justify-between gap-3 px-3 py-1.5 text-sm">
     <span className="truncate">{left}</span>
     <span className="text-muted-foreground shrink-0">{right}</span>
-  </div>
-);
-
-const StatCell: React.FC<{ label: string; value: string; accent?: boolean }> = ({ label, value, accent }) => (
-  <div className="rounded-lg border border-border p-3">
-    <p className="text-xs text-muted-foreground mb-1">{label}</p>
-    <p className={`text-lg font-semibold ${accent ? 'text-primary' : ''}`}>{value}</p>
   </div>
 );
 

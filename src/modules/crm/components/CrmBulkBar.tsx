@@ -98,7 +98,7 @@ export const CrmBulkBar: React.FC<Props> = ({ count, actions, onApply, onDelete,
           <Button size="sm" disabled={!value || busy} onClick={apply}>
             <Check className="h-4 w-4 mr-1" /> Apply to {count}
           </Button>
-          <Button size="sm" variant="ghost" disabled={busy} onClick={() => setActive(null)}>Cancel</Button>
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => setActive(null)}><X />Cancel</Button>
         </div>
       )}
     </div>

@@ -1,9 +1,9 @@
 import React, { useId, useEffect, useMemo, useState } from 'react';
-import { Loader2, Download, AlertTriangle, BarChart3 } from 'lucide-react';
-import { HubTabNav } from '@/components/core/hub';
+import { Loader2, Download, AlertTriangle, BarChart3, RefreshCw } from 'lucide-react';
+import { HubEmptyState, HubLead, HubTabNav } from '@/components/core/hub';
 import { useUrlTab } from '@/hooks/useUrlTab';
 import { Link } from 'react-router-dom';
-import { Card, CardContent } from '@/components/core/ui/card';
+import { FinanceSheet, countOf } from '@/modules/finance/components/FinanceSheet';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -127,6 +127,7 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [loading, setLoading] = useState(false);
   const [rows, setRows] = useState<any[]>([]);
+  const [failed, setFailed] = useState(false);
   const [intrastatWarning, setIntrastatWarning] = useState<string | null>(null);
 
   const range = period === 'custom' ? { from: customFrom, to: customTo } : rangeForPeriod(period);
@@ -217,7 +218,7 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
           // no weight is one the declaration would silently omit.
           setIntrastatWarning(
             res.unclassified > 0 || res.unweighed > 0
-              ? `${res.unclassified} line(s) in scope have no commodity code`
+              ? `${countOf(res.unclassified, 'line')} in scope ${res.unclassified === 1 ? 'has' : 'have'} no commodity code`
                 + (res.unclassifiedValue > 0 ? ` (${formatMoney(res.unclassifiedValue)})` : '')
                 + ` and ${res.unweighed} have no weight — they are NOT in this return.`
               : null,
@@ -226,9 +227,11 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
         }
       }
       setRows(data);
+      setFailed(false);
       if (!report.startsWith('intrastat')) setIntrastatWarning(null);
     } catch (err: any) {
       toast({ title: 'Report failed', description: err?.message, variant: 'destructive' });
+      setFailed(true);
       setRows([]);
     } finally {
       setLoading(false);
@@ -245,7 +248,7 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
     return [...rows].sort(cmp);
   }, [rows, report, sortDir]);
 
-  const totals = useMemo(() => computeTotals(report, rows), [report, rows]);
+  const totals = useMemo(() => computeTotals(report, rows) ?? [], [report, rows]);
 
   /**
    * "Profit taken" lists what was CLAIMED, which on its own reads as money that has left the
@@ -264,13 +267,14 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
       { label: 'Drawn from the Bank', value: formatMoney(drawdown.drawn, drawdown.currency) },
       drawdown.over_drawn > 0.005
         ? { label: 'Drawn Ahead of Claims', value: formatMoney(drawdown.over_drawn, drawdown.currency) }
-        : { label: 'Claimed, still in the bank', value: formatMoney(drawdown.undrawn, drawdown.currency) },
+        : { label: 'Claimed, Still in the Bank', value: formatMoney(drawdown.undrawn, drawdown.currency) },
     ];
   }, [report, totals, drawdown]);
 
   // Only the two DOCUMENT-level reports page (myDATA reconciliation lists one row per document,
   // open tasks one row per task). The rest are aggregate summaries — one row per day/customer/
   // product — and are meant to be read whole, so they stay unpaginated.
+  const headline = totalsShown.find((t) => HEADLINE.test(t.label)) ?? totalsShown[0];
   const [page, setPage] = useState(1);
   useEffect(() => { setPage(1); }, [report, period, customFrom, customTo, sortDir]);
   useEffect(() => { setPage((p) => clampPage(p, sorted.length)); }, [sorted.length]);
@@ -289,8 +293,7 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
       {view === 'export' ? <AccountingExportCard workspaceId={workspaceId} /> : (<>
 
       {/* Filter bar */}
-      <Card>
-        <CardContent className="grid grid-cols-1 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
           <div className="space-y-1">
             <Label htmlFor={`${uid}-report`} className="text-xs">Report</Label>
             <Select value={report} onValueChange={(v) => setReport(v as ReportKind)}>
@@ -353,11 +356,22 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
           )}
           {period !== 'custom' && (
             <div className="flex items-end">
-              <Button size="sm" variant="outline" onClick={runReport}>Refresh</Button>
+              <Button size="sm" variant="outline" onClick={runReport}><RefreshCw className="h-3.5 w-3.5" />Refresh</Button>
             </div>
           )}
-        </CardContent>
-      </Card>
+      </div>
+
+      {headline && !loading && sorted.length > 0 && (
+        <HubLead
+          lead={{
+            label: headline.label,
+            icon: BarChart3,
+            value: headline.value,
+            note: isSnapshot ? 'Snapshot — current state, no period.' : `${formatDate(range.from)} — ${formatDate(range.to)}`,
+          }}
+          figures={totalsShown.filter((t) => t !== headline)}
+        />
+      )}
 
       {/* #451 -- above the lines, because it changes what they mean: the same empty table reads as
           "nothing to declare" or as "nobody ever checked", and those are different facts. */}
@@ -370,14 +384,15 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
       )}
 
       {/* Result */}
-      <Card>
-        <div className="flex items-center justify-between border-b border-hairline px-4 py-2">
-          <span className="text-sm font-medium">{REPORTS.find((r) => r.value === report)?.label}</span>
-          <Button size="sm" variant="outline" className="h-7 text-xs" disabled={sorted.length === 0}
+      <FinanceSheet
+        title={REPORTS.find((r) => r.value === report)?.label}
+        actions={(
+          <Button size="sm" variant="outline" disabled={sorted.length === 0}
             onClick={() => downloadReportCsv(report, sorted)}>
             <Download className="h-3.5 w-3.5 mr-1" /> Export CSV
           </Button>
-        </div>
+        )}
+      >
         {/* What the return would silently omit. Shown above the table, not in a toast: this is a
             property of the result, and it has to still be on screen when the CSV is exported. */}
         {intrastatWarning && !loading && (
@@ -386,16 +401,17 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
             {intrastatWarning}
           </p>
         )}
-        <CardContent className="p-0">
           {loading ? (
             <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+          ) : failed ? (
+            <HubEmptyState variant="error" title="The report could not be read" description="This is a loading problem. It does not mean there is nothing in the period."
+              action={<Button size="sm" variant="outline" onClick={runReport}><RefreshCw className="h-3.5 w-3.5" />Try again</Button>} />
           ) : sorted.length === 0 ? (
             <div className="p-12 text-center text-sm text-muted-foreground">No data for this report and period.</div>
           ) : (
-            renderReport(report, sorted, totalsShown, page, setPage)
+            renderReport(report, sorted, page, setPage)
           )}
-        </CardContent>
-      </Card>
+      </FinanceSheet>
 
       {/* Period label */}
       <p className="text-xs text-muted-foreground">
@@ -405,6 +421,8 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
     </div>
   );
 };
+
+const HEADLINE = /^(Net|Money Out|Paid to Owners|Profit Taken|Revenue Net|Total Cost|Outstanding|Total Sent|Total Received|Total AR|Total AP|VAT Payable|VAT Credit|Needs Attention|Lost Value)/;
 
 // Generic CSV export of the raw report rows (keys = columns). Works for every report.
 function downloadReportCsv(report: ReportKind, rows: any[]): void {
@@ -496,9 +514,9 @@ function computeTotals(report: ReportKind, rows: any[]): { label: string; value:
       const g = groupMoney(rows, ['receipts', 'payments']);
       const many = g.length > 1;
       return g.flatMap(([ccy, v]) => [
-        { label: many ? `Receipts in (${ccy})` : 'Receipts (in)', value: formatMoney(v.receipts, ccy) },
-        { label: many ? `Payments out (${ccy})` : 'Payments (out)', value: formatMoney(v.payments, ccy) },
-        { label: many ? `Net (${ccy})` : 'Net movement', value: formatMoney(v.receipts - v.payments, ccy) },
+        { label: many ? `Receipts In (${ccy})` : 'Receipts (In)', value: formatMoney(v.receipts, ccy) },
+        { label: many ? `Payments Out (${ccy})` : 'Payments (Out)', value: formatMoney(v.payments, ccy) },
+        { label: many ? `Net (${ccy})` : 'Net Movement', value: formatMoney(v.receipts - v.payments, ccy) },
       ]);
     }
     case 'cash_out_per_category': {
@@ -545,7 +563,7 @@ function computeTotals(report: ReportKind, rows: any[]): { label: string; value:
       // Margin % is a RATIO over one currency's revenue, so it is emitted per group too - a single
       // percentage over mixed money would be arithmetic on nothing.
       return g.flatMap(([ccy, v]) => [
-        { label: many ? `Revenue net (${ccy})` : 'Revenue net', value: formatMoney(v.revenue_net, ccy) },
+        { label: many ? `Revenue Net (${ccy})` : 'Revenue Net', value: formatMoney(v.revenue_net, ccy) },
         { label: many ? `Margin (${ccy})` : 'Margin', value: formatMoney(v.gross_margin, ccy) },
         { label: many ? `Margin % (${ccy})` : 'Margin %', value: formatPct(v.revenue_net > 0 ? (v.gross_margin / v.revenue_net) * 100 : null) },
       ]);
@@ -556,7 +574,7 @@ function computeTotals(report: ReportKind, rows: any[]): { label: string; value:
       for (const r of rows) qty += Number(r.total_quantity || 0);
       return [
         { label: 'Total Quantity', value: qty.toFixed(2) },
-        ...moneyTotals(rows, 'total_cost', 'Total cost'),
+        ...moneyTotals(rows, 'total_cost', 'Total Cost'),
       ];
     }
     case 'spend_per_supplier': {
@@ -571,25 +589,25 @@ function computeTotals(report: ReportKind, rows: any[]): { label: string; value:
     case 'payments_out_per_counterparty': {
       return [
         { label: 'Suppliers Paid', value: String(rows.length) },
-        ...moneyTotals(rows, 'total_paid', 'Total sent'),
+        ...moneyTotals(rows, 'total_paid', 'Total Sent'),
       ];
     }
     case 'payments_in_per_counterparty': {
       return [
         { label: 'Customers Paying', value: String(rows.length) },
-        ...moneyTotals(rows, 'total_received', 'Total received'),
+        ...moneyTotals(rows, 'total_received', 'Total Received'),
       ];
     }
     case 'top_customer_outstanding': {
       return [
         { label: 'Customers with Open Balance', value: String(rows.length) },
-        ...moneyTotals(rows, 'outstanding', 'Total AR outstanding'),
+        ...moneyTotals(rows, 'outstanding', 'Total AR Outstanding'),
       ];
     }
     case 'top_supplier_outstanding': {
       return [
         { label: 'Suppliers with Open Balance', value: String(rows.length) },
-        ...moneyTotals(rows, 'outstanding', 'Total AP outstanding'),
+        ...moneyTotals(rows, 'outstanding', 'Total AP Outstanding'),
       ];
     }
     case 'vat_return': {
@@ -608,9 +626,9 @@ function computeTotals(report: ReportKind, rows: any[]): { label: string; value:
         ...(reverseCharge > 0
           // Stated in its own right, not merely folded into the two above: it is the one figure
           // on this report that is declared and reclaimed in the same breath.
-          ? [{ label: 'of which reverse charge (nets to zero)', value: formatMoney(reverseCharge) }]
+          ? [{ label: 'Of Which Reverse Charge (Nets to Zero)', value: formatMoney(reverseCharge) }]
           : []),
-        { label: payable >= 0 ? 'VAT payable' : 'VAT credit', value: formatMoney(Math.abs(payable)) },
+        { label: payable >= 0 ? 'VAT Payable' : 'VAT Credit', value: formatMoney(Math.abs(payable)) },
       ];
     }
     case 'vat_by_code': {
@@ -627,7 +645,7 @@ function computeTotals(report: ReportKind, rows: any[]): { label: string; value:
       const attention = rows.filter((r) => r.bucket !== 'accepted').length;
       return [
         { label: 'Accepted', value: String(count('accepted')) },
-        { label: 'Not transmitted', value: String(count('not_transmitted')) },
+        { label: 'Not Transmitted', value: String(count('not_transmitted')) },
         { label: 'Needs Attention', value: String(attention) },
       ];
     }
@@ -640,13 +658,13 @@ function computeTotals(report: ReportKind, rows: any[]): { label: string; value:
       ];
     }
     case 'open_tasks':
-      return [{ label: 'Open tasks', value: String(rows.length) }];
+      return [{ label: 'Open Tasks', value: String(rows.length) }];
     case 'lost_revenue':
-      return [{ label: 'Lost', value: String(rows.length) }, ...moneyTotals(rows, 'value', 'Lost value')];
+      return [{ label: 'Lost', value: String(rows.length) }, ...moneyTotals(rows, 'value', 'Lost Value')];
     case 'lost_revenue_by_reason':
       return [
         { label: 'Lost', value: String(rows.reduce((s, r) => s + Number(r.lost_count || 0), 0)) },
-        ...moneyTotals(rows, 'value', 'Lost value'),
+        ...moneyTotals(rows, 'value', 'Lost Value'),
       ];
   }
 }
@@ -654,20 +672,19 @@ function computeTotals(report: ReportKind, rows: any[]): { label: string; value:
 function renderReport(
   report: ReportKind,
   rows: any[],
-  totals: { label: string; value: string }[],
   page: number,
   onPageChange: (p: number) => void,
 ): React.ReactNode {
   if (report === 'cashflow_per_day') {
     return (
-      <Table headers={['Date', 'Receipts', 'Payments', 'Difference']} totals={totals} rows={rows.map((r: any) => [
+      <Table headers={['Date', 'Receipts', 'Payments', 'Difference']} rows={rows.map((r: any) => [
         r.period, formatMoney(Number(r.receipts || 0), r.currency || 'EUR'), formatMoney(Number(r.payments || 0), r.currency || 'EUR'), formatMoney(Number(r.difference || 0), r.currency || 'EUR'),
       ])} />
     );
   }
   if (report === 'cash_out_per_category') {
     return (
-      <Table headers={['Category', 'Payments', 'Money Out']} totals={totals} rows={rows.map((r: any) => [
+      <Table headers={['Category', 'Payments', 'Money Out']} rows={rows.map((r: any) => [
         r.is_owner_payment
           ? <span key="n">{r.category_name} <span className="text-xs text-muted-foreground">· paid to owners</span></span>
           : r.category_name,
@@ -678,7 +695,7 @@ function renderReport(
   }
   if (report === 'owner_payments') {
     return (
-      <Table headers={['Partner', 'Category', 'Payments', 'Paid']} totals={totals} rows={rows.map((r: any) => [
+      <Table headers={['Partner', 'Category', 'Payments', 'Paid']} rows={rows.map((r: any) => [
         r.display_name,
         r.category_name,
         String(r.payment_count ?? 0),
@@ -688,7 +705,7 @@ function renderReport(
   }
   if (report === 'profit_taken') {
     return (
-      <Table headers={['Category', 'Orders', 'Profit Taken']} totals={totals} rows={rows.map((r: any) => [
+      <Table headers={['Category', 'Orders', 'Profit Taken']} rows={rows.map((r: any) => [
         r.category_name,
         String(r.order_count ?? 0),
         formatMoney(Number(r.amount || 0), r.currency || 'EUR'),
@@ -697,7 +714,7 @@ function renderReport(
   }
   if (report === 'pnl_per_category') {
     return (
-      <Table headers={['Category', 'Income', 'Cust. credits', 'Expenses', 'Suppl. credits', 'Net', 'VAT in', 'VAT out']} totals={totals} rows={rows.map((r: any) => [
+      <Table headers={['Category', 'Income', 'Cust. credits', 'Expenses', 'Suppl. credits', 'Net', 'VAT in', 'VAT out']} rows={rows.map((r: any) => [
         r.category_name,
         formatMoney(Number(r.income || 0), r.currency || 'EUR'),
         formatMoney(Number(r.customer_credits || 0), r.currency || 'EUR'),
@@ -711,35 +728,35 @@ function renderReport(
   }
   if (report === 'sales_per_day') {
     return (
-      <Table headers={['Date', 'Invoices', 'Revenue', 'Margin']} totals={totals} rows={rows.map((r: any) => [
+      <Table headers={['Date', 'Invoices', 'Revenue', 'Margin']} rows={rows.map((r: any) => [
         r.period, String(r.invoice_count ?? 0), formatMoney(Number(r.revenue_net || 0), r.currency || 'EUR'), formatMoney(Number(r.gross_margin || 0), r.currency || 'EUR'),
       ])} />
     );
   }
   if (report === 'sales_per_customer') {
     return (
-      <Table headers={['Customer', 'Type', 'Invoices', 'Revenue', 'Margin']} totals={totals} rows={rows.map((r: any) => [
+      <Table headers={['Customer', 'Type', 'Invoices', 'Revenue', 'Margin']} rows={rows.map((r: any) => [
         r.display_name, r.party_type, String(r.invoice_count ?? 0), formatMoney(Number(r.revenue_net || 0), r.currency || 'EUR'), formatMoney(Number(r.gross_margin || 0), r.currency || 'EUR'),
       ])} />
     );
   }
   if (report === 'sales_per_product') {
     return (
-      <Table headers={['Product', 'SKU', 'Quantity', 'Revenue', 'Margin']} totals={totals} rows={rows.map((r: any) => [
+      <Table headers={['Product', 'SKU', 'Quantity', 'Revenue', 'Margin']} rows={rows.map((r: any) => [
         r.product_name, r.sku ?? '—', String(Number(r.total_quantity ?? 0)), formatMoney(Number(r.revenue_net || 0), r.currency || 'EUR'), formatMoney(Number(r.gross_margin || 0), r.currency || 'EUR'),
       ])} />
     );
   }
   if (report === 'sales_per_category') {
     return (
-      <Table headers={['Category', 'Lines', 'Quantity', 'Revenue', 'Margin']} totals={totals} rows={rows.map((r: any) => [
+      <Table headers={['Category', 'Lines', 'Quantity', 'Revenue', 'Margin']} rows={rows.map((r: any) => [
         r.category_name, String(r.line_count ?? 0), String(Number(r.total_quantity ?? 0)), formatMoney(Number(r.revenue_net || 0), r.currency || 'EUR'), formatMoney(Number(r.gross_margin || 0), r.currency || 'EUR'),
       ])} />
     );
   }
   if (report === 'purchases_per_product' || report === 'receipts_per_product') {
     return (
-      <Table headers={['Product', 'SKU', 'Quantity', 'Cost']} totals={totals} rows={rows.map((r: any) => [
+      <Table headers={['Product', 'SKU', 'Quantity', 'Cost']} rows={rows.map((r: any) => [
         r.product_name, r.sku ?? '—', String(Number(r.total_quantity ?? 0)), formatMoney(Number(r.total_cost || 0), r.currency || 'EUR'),
       ])} />
     );
@@ -749,12 +766,12 @@ function renderReport(
       vatReturnLineLabel(r.section, r.vat_rate),
       r.net == null ? '—' : formatMoney(Number(r.net)), r.vat == null ? '—' : formatMoney(Number(r.vat)), String(r.doc_count ?? 0),
     ]);
-    return <Table headers={['Line', 'Net', 'VAT', 'Docs']} totals={totals} rows={body} />;
+    return <Table headers={['Line', 'Net', 'VAT', 'Docs']} rows={body} />;
   }
   if (report === 'vat_by_code') {
     const fmtRate = (rate: any) => rate == null ? '—' : `${Number(rate)}%`;
     return (
-      <Table headers={['Side', 'VAT cat', 'Rate', 'Classification type', 'Classification category', 'Net', 'VAT', 'Lines']} totals={totals} rows={rows.map((r: any) => [
+      <Table headers={['Side', 'VAT cat', 'Rate', 'Classification type', 'Classification category', 'Net', 'VAT', 'Lines']} rows={rows.map((r: any) => [
         r.side === 'expense' ? 'Expense' : 'Income',
         r.vat_category == null ? '—' : String(r.vat_category), fmtRate(r.vat_rate),
         r.classification_type ?? '—', r.classification_category ?? '—',
@@ -763,11 +780,11 @@ function renderReport(
     );
   }
   if (report === 'mydata_reconciliation') {
-    return <MyDataReconTable rows={rows} totals={totals} page={page} onPageChange={onPageChange} />;
+    return <MyDataReconTable rows={rows} page={page} onPageChange={onPageChange} />;
   }
   if (report === 'myf') {
     return (
-      <Table headers={['Flow', 'Counterparty', 'VAT no.', 'Docs', 'Net', 'VAT', 'Gross']} totals={totals} rows={rows.map((r: any) => [
+      <Table headers={['Flow', 'Counterparty', 'VAT no.', 'Docs', 'Net', 'VAT', 'Gross']} rows={rows.map((r: any) => [
         r.direction === 'sales' ? 'Sales' : 'Purchases', r.counterparty_name, r.vat_number ?? '—',
         String(r.doc_count ?? 0), formatMoney(Number(r.net || 0), r.currency || 'EUR'), formatMoney(Number(r.vat || 0), r.currency || 'EUR'), formatMoney(Number(r.gross || 0), r.currency || 'EUR'),
       ])} />
@@ -777,7 +794,6 @@ function renderReport(
     return (
       <Table
         headers={['Quote', 'Kind', 'Scheduled For', 'In', 'Note']}
-        totals={totals}
         rows={paginate(rows, page).map((r: any) => [
           r.quote_label, r.kind, r.scheduled_for ? formatDate(r.scheduled_for, { withTime: true }) : '—', `${r.days_until}d`, r.body ?? '—',
         ])}
@@ -789,7 +805,6 @@ function renderReport(
     return (
       <Table
         headers={['Quote / Deal', 'Customer', 'Reason', 'Owner', 'Lost On', 'Value']}
-        totals={totals}
         rows={paginate(rows, page).map((r: any) => [
           <Link key="l" className="hover:underline" to={r.source === 'quote' ? `/quotes/manage/${r.record_id}` : `/crm/deals/${r.record_id}`}>
             {r.label} <span className="text-xs text-muted-foreground">· {r.source === 'quote' ? 'Quote' : 'Deal'}</span>
@@ -803,56 +818,56 @@ function renderReport(
   }
   if (report === 'lost_revenue_by_reason') {
     return (
-      <Table headers={['Reason', 'Lost', 'Value']} totals={totals} rows={rows.map((r: any) => [
+      <Table headers={['Reason', 'Lost', 'Value']} rows={rows.map((r: any) => [
         r.reason, String(r.lost_count ?? 0), formatMoney(Number(r.value || 0), r.currency || 'EUR'),
       ])} />
     );
   }
   if (report === 'sales_per_factory') {
     return (
-      <Table headers={['Brand', 'Lines', 'Quantity', 'Revenue', 'Margin']} totals={totals} rows={rows.map((r: any) => [
+      <Table headers={['Brand', 'Lines', 'Quantity', 'Revenue', 'Margin']} rows={rows.map((r: any) => [
         r.factory_name, String(r.line_count ?? 0), String(Number(r.total_quantity ?? 0)), formatMoney(Number(r.revenue_net || 0), r.currency || 'EUR'), formatMoney(Number(r.gross_margin || 0), r.currency || 'EUR'),
       ])} />
     );
   }
   if (report === 'sales_per_designer') {
     return (
-      <Table headers={['Designer', 'Invoices', 'Accepted quotes', 'Revenue', 'Margin']} totals={totals} rows={rows.map((r: any) => [
+      <Table headers={['Designer', 'Invoices', 'Accepted quotes', 'Revenue', 'Margin']} rows={rows.map((r: any) => [
         r.display_name, String(r.invoice_count ?? 0), String(r.accepted_quote_count ?? 0), formatMoney(Number(r.revenue_net || 0), r.currency || 'EUR'), formatMoney(Number(r.gross_margin || 0), r.currency || 'EUR'),
       ])} />
     );
   }
   if (report === 'spend_per_supplier') {
     return (
-      <Table headers={['Supplier', 'Bills', 'Billed', 'Paid', 'Outstanding']} totals={totals} rows={rows.map((r: any) => [
+      <Table headers={['Supplier', 'Bills', 'Billed', 'Paid', 'Outstanding']} rows={rows.map((r: any) => [
         r.display_name, String(r.bill_count ?? 0), formatMoney(Number(r.billed_total || 0), r.currency || 'EUR'), formatMoney(Number(r.paid_total || 0), r.currency || 'EUR'), formatMoney(Number(r.outstanding || 0), r.currency || 'EUR'),
       ])} />
     );
   }
   if (report === 'payments_out_per_counterparty') {
     return (
-      <Table headers={['Supplier', 'Payments', 'Total sent']} totals={totals} rows={rows.map((r: any) => [
+      <Table headers={['Supplier', 'Payments', 'Total sent']} rows={rows.map((r: any) => [
         r.display_name, String(r.payment_count ?? 0), formatMoney(Number(r.total_paid || 0), r.currency || 'EUR'),
       ])} />
     );
   }
   if (report === 'payments_in_per_counterparty') {
     return (
-      <Table headers={['Customer', 'Payments', 'Total received']} totals={totals} rows={rows.map((r: any) => [
+      <Table headers={['Customer', 'Payments', 'Total received']} rows={rows.map((r: any) => [
         r.display_name, String(r.payment_count ?? 0), formatMoney(Number(r.total_received || 0), r.currency || 'EUR'),
       ])} />
     );
   }
   if (report === 'top_customer_outstanding') {
     return (
-      <Table headers={['Customer', 'Open invoices', 'Outstanding', 'Oldest due', 'Max overdue']} totals={totals} rows={rows.map((r: any) => [
+      <Table headers={['Customer', 'Open invoices', 'Outstanding', 'Oldest due', 'Max overdue']} rows={rows.map((r: any) => [
         r.display_name, String(r.open_invoice_count ?? 0), formatMoney(Number(r.outstanding || 0), r.currency || 'EUR'), r.oldest_due_at ?? '—', r.max_days_overdue > 0 ? `${r.max_days_overdue}d` : '—',
       ])} />
     );
   }
   if (report === 'top_supplier_outstanding') {
     return (
-      <Table headers={['Supplier', 'Open bills', 'Outstanding', 'Oldest due', 'Max overdue']} totals={totals} rows={rows.map((r: any) => [
+      <Table headers={['Supplier', 'Open bills', 'Outstanding', 'Oldest due', 'Max overdue']} rows={rows.map((r: any) => [
         r.display_name, String(r.open_bill_count ?? 0), formatMoney(Number(r.outstanding || 0), r.currency || 'EUR'), r.oldest_due_at ?? '—', r.max_days_overdue > 0 ? `${r.max_days_overdue}d` : '—',
       ])} />
     );
@@ -870,8 +885,8 @@ const BUCKET_META: Record<string, { label: string; cls: string; rank: number }> 
 const DOC_KIND_LABEL: Record<string, string> = { invoice: 'Invoice', credit_note: 'Credit Note', delivery_note: 'Delivery Note' };
 
 const MyDataReconTable: React.FC<{
-  rows: any[]; totals: { label: string; value: string }[]; page: number; onPageChange: (p: number) => void;
-}> = ({ rows, totals, page, onPageChange }) => {
+  rows: any[]; page: number; onPageChange: (p: number) => void;
+}> = ({ rows, page, onPageChange }) => {
   const ordered = [...rows].sort((a, b) => {
     const ra = BUCKET_META[a.bucket]?.rank ?? 5, rb = BUCKET_META[b.bucket]?.rank ?? 5;
     if (ra !== rb) return ra - rb;
@@ -879,9 +894,6 @@ const MyDataReconTable: React.FC<{
   });
   return (
     <div>
-      <div className="grid gap-2 border-b border-hairline bg-muted/20 px-4 py-2 text-xs" style={{ gridTemplateColumns: `repeat(${totals.length}, minmax(0, 1fr))` }}>
-        {totals.map((t) => (<div key={t.label}><span className="text-muted-foreground">{t.label}: </span><span className="font-semibold">{t.value}</span></div>))}
-      </div>
       <div className="table-scroll">
       <table className="w-full text-sm">
         <thead className="text-xs text-muted-foreground">
@@ -911,7 +923,6 @@ const MyDataReconTable: React.FC<{
         </tbody>
       </table>
       </div>
-      {/* The totals strip above counts every document, not just this page. */}
       <TablePagination page={page} total={ordered.length} onPageChange={onPageChange} label="documents" />
     </div>
   );
@@ -925,16 +936,11 @@ const Table: React.FC<{
    * about its type to do it. The CSV export reads the RAW report rows, not these, so it is
    * unaffected by anything rendered here.
    */
-  headers: string[]; rows: React.ReactNode[][]; totals: { label: string; value: string }[];
+  headers: string[]; rows: React.ReactNode[][];
   /** Pagination footer — only the document-level reports pass one. */
   footer?: React.ReactNode;
-}> = ({ headers, rows, totals, footer }) => (
+}> = ({ headers, rows, footer }) => (
   <div>
-    <div className="grid gap-2 border-b border-hairline bg-muted/20 px-4 py-2 text-xs" style={{ gridTemplateColumns: `repeat(${totals.length}, minmax(0, 1fr))` }}>
-      {totals.map((t) => (
-        <div key={t.label}><span className="text-muted-foreground">{t.label}: </span><span className="font-semibold">{t.value}</span></div>
-      ))}
-    </div>
     <div className="table-scroll">
     <table className="w-full text-sm">
       <thead className="text-xs text-muted-foreground">

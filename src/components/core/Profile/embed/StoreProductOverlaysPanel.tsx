@@ -1,5 +1,5 @@
 import React, { useId, useCallback, useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -108,7 +108,7 @@ export const StoreProductOverlaysPanel: React.FC<{ workspaceId: string }> = ({ w
         <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
       ) : loadError ? (
         <p className="text-xs text-primary">
-          {loadError} <Button variant="ghost" size="sm" onClick={load}>Retry</Button>
+          {loadError} <Button variant="ghost" size="sm" onClick={load}><RefreshCw />Retry</Button>
         </p>
       ) : products.length === 0 ? (
         <p className="text-xs text-muted-foreground">{origin} lists no products.</p>

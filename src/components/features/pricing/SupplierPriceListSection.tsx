@@ -1,6 +1,6 @@
 /** The supplier price-list rows that apply to this product. Picking one fills the price card above. */
 import React, { useCallback, useEffect, useState } from 'react';
-import { FileText, Loader2, Sparkles } from 'lucide-react';
+import { FileText, Loader2, Sparkles, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
@@ -77,7 +77,7 @@ export const SupplierPriceListSection: React.FC<Props> = ({ productId, onUse, on
 
       {failed ? (
         <HubEmptyState variant="error" title="The price lists could not be read"
-          action={<Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>} />
+          action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>} />
       ) : !data ? (
         <div className="flex justify-center py-6"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>
       ) : data.status !== 'ok' ? (

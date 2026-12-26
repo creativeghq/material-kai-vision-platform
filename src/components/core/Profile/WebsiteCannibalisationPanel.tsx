@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Check, Copy, GitMerge, Loader2, SearchX } from 'lucide-react';
+import { Check, Copy, GitMerge, Loader2, SearchX, FilterX } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -304,7 +304,7 @@ export const WebsiteCannibalisationPanel: React.FC<{ website: UserWebsite }> = (
             icon={SearchX}
             title="No competing queries match these filters"
             description={`All ${items.length} queries are still here; the search or a filter is hiding them.`}
-            action={<Button size="sm" variant="outline" onClick={t.clear}>Clear filters</Button>}
+            action={<Button size="sm" variant="outline" onClick={t.clear}><FilterX />Clear filters</Button>}
           />
         )}
         {t.visible.map((it) => (

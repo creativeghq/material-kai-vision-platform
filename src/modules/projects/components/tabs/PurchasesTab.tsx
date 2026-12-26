@@ -1,6 +1,6 @@
 /** Commercial → Purchases: everything going out on this job, from what still needs ordering to what is owed. */
 import React, { useCallback, useEffect, useState } from 'react';
-import { FileText, Gavel, Link2Off, Loader2, Package, Plus, ReceiptText, ShoppingCart, Wallet } from 'lucide-react';
+import { FileText, Gavel, Link2Off, Loader2, Package, Plus, ReceiptText, ShoppingCart, Wallet, RefreshCw } from 'lucide-react';
 import { formatMoney } from '@/utils/decimal';
 import { formatDate } from '@/utils/datetime';
 import { humanizeLabel } from '@/utils/humanize';
@@ -8,7 +8,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { moneyStatusVariant } from '../../utils/moneyStatus';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
-import { HubEmptyState, HubIconTile, HubStatGrid, HubStatTile, HubSubViews } from '@/components/core/hub';
+import { HubEmptyState, HubIconTile, HubLead, HubSubViews } from '@/components/core/hub';
 import { ModuleTabGate } from '@/components/core/ModuleTabGate';
 import { useToast } from '@/hooks/use-toast';
 import { OrdersPanel } from '@/modules/finance/components/OrdersPanel';
@@ -31,16 +31,18 @@ const PurchaseTiles: React.FC<{ summary: ProjectPurchaseSummary | null; failed: 
   if (!summary) return <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
   const mixed = summary.currencies.length > 1;
   return (
-    <HubStatGrid>
-      <HubStatTile label="To Order" value={summary.to_order_count} help="Made-to-order items with no purchase order yet." />
-      <HubStatTile label="On Order" value={summary.on_order} help="Purchase orders confirmed and not fully delivered." />
-      <HubStatTile label="Delivered, not billed" value={summary.awaiting_bill} help="Goods have arrived and the supplier's bill does not cover them yet." />
-      <HubStatTile
-        label="To Pay"
-        value={mixed ? 'Mixed Currencies' : formatMoney(summary.to_pay, summary.currencies[0] ?? 'EUR')}
-        help={mixed ? `Bills in ${summary.currencies.join(', ')} cannot be added together.` : 'What is still unpaid on this project\'s supplier bills.'}
-      />
-    </HubStatGrid>
+    <HubLead
+      lead={{
+        label: 'To Pay',
+        value: mixed ? 'Mixed Currencies' : formatMoney(summary.to_pay, summary.currencies[0] ?? 'EUR'),
+        help: mixed ? `Bills in ${summary.currencies.join(', ')} cannot be added together.` : 'What is still unpaid on this project\'s supplier bills.',
+      }}
+      figures={[
+        { label: 'To Order', value: summary.to_order_count, help: 'Made-to-order items with no purchase order yet.' },
+        { label: 'On Order', value: summary.on_order, help: 'Purchase orders confirmed and not fully delivered.' },
+        { label: 'Delivered, Not Billed', value: summary.awaiting_bill, help: "Goods have arrived and the supplier's bill does not cover them yet." },
+      ]}
+    />
   );
 };
 
@@ -82,7 +84,7 @@ const SupplierBillsCard: React.FC<{ projectId: string; onChanged: () => void }> 
         {failed ? (
           <div className="p-4 text-sm text-primary">
             <p>Supplier bills could not be loaded. Whether this project has any is unknown, not none.</p>
-            <Button size="sm" variant="outline" className="mt-3" onClick={() => void load()}>Try again</Button>
+            <Button size="sm" variant="outline" className="mt-3" onClick={() => void load()}><RefreshCw />Try again</Button>
           </div>
         ) : !summary ? (
           <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>

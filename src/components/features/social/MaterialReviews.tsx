@@ -205,7 +205,7 @@ export const MaterialReviews: React.FC<MaterialReviewsProps> = ({ productId, cur
                 className="text-sm resize-none"
               />
               <div className="flex gap-2 justify-end">
-                <Button type="button" size="sm" variant="outline" onClick={() => setEditing(false)}>Cancel</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => setEditing(false)}><X />Cancel</Button>
                 <Button type="submit" size="sm" disabled={!form.rating || submitting}>
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Submit'}
                 </Button>

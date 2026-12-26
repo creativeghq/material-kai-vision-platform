@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Calendar, Clock } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Calendar, Clock, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -94,7 +94,7 @@ export const BookingWidget: React.FC<{
     return (
       <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
         <span>Free times could not be loaded.</span>
-        <Button size="sm" variant="outline" onClick={() => void load()}>Retry</Button>
+        <Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Retry</Button>
       </div>
     );
   }
@@ -173,7 +173,7 @@ export const BookingWidget: React.FC<{
                       >
                         {date.getDate()}
                         {available && !selected && (
-                          <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-primary" />
+                          <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[hsl(var(--accent-text))]" />
                         )}
                       </button>
                     );

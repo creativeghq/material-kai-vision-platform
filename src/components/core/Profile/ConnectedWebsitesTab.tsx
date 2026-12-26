@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { timeAgo } from '@/utils/datetime';
 import {
   Globe, Plus, Trash2, RefreshCw, Loader2, ExternalLink, Star,
-  AlertTriangle, CheckCircle2, Pencil, MoreHorizontal,
+  AlertTriangle, CheckCircle2, Pencil, MoreHorizontal, X,
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -28,6 +28,7 @@ import {
 } from '@/components/core/ui/dropdown-menu';
 import {
   HubCellEmpty, HubCellLink, HubDataTable, HubEmptyState, type HubColumn,
+  HubFigures,
 } from '@/components/core/hub';
 
 
@@ -448,7 +449,7 @@ export const ConnectedWebsitesTab: React.FC<{ onOpen?: (w: UserWebsite) => void 
 
           <DialogFooter>
             <Button variant="ghost" onClick={() => { setAdding(false); setEditing(null); }} disabled={saving}>
-              Cancel
+              <X />Cancel
             </Button>
             <Button onClick={handleSave} disabled={saving}>
               {saving ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : null}
@@ -474,22 +475,11 @@ export const ConnectedWebsitesTab: React.FC<{ onOpen?: (w: UserWebsite) => void 
           {previewResult && (
             <div className="space-y-4 py-2">
               {/* Stats bar */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="border rounded-lg p-3">
-                  <p className="text-xs text-muted-foreground">Total URLs</p>
-                  <p className="text-xl font-semibold">{formatNumber(previewResult.result.pages_discovered)}</p>
-                </div>
-                <div className="border rounded-lg p-3">
-                  <p className="text-xs text-muted-foreground">Will crawl up to</p>
-                  <p className="text-xl font-semibold">{Math.min(previewResult.website.max_pages, previewResult.result.pages_discovered)}</p>
-                </div>
-                <div className="border rounded-lg p-3">
-                  <p className="text-xs text-muted-foreground">Sample success</p>
-                  <p className="text-xl font-semibold">
-                    {previewResult.result.sample.filter((s) => s.ok).length}/{previewResult.result.sample.length}
-                  </p>
-                </div>
-              </div>
+              <HubFigures figures={[
+                { label: 'Total URLs', value: formatNumber(previewResult.result.pages_discovered) },
+                { label: 'Will Crawl Up To', value: Math.min(previewResult.website.max_pages, previewResult.result.pages_discovered) },
+                { label: 'Sample Success', value: `${previewResult.result.sample.filter((s) => s.ok).length}/${previewResult.result.sample.length}` },
+              ]} />
 
               {previewResult.result.sitemap_url && (
                 <p className="text-xs text-muted-foreground">
@@ -546,7 +536,7 @@ export const ConnectedWebsitesTab: React.FC<{ onOpen?: (w: UserWebsite) => void 
 
           <DialogFooter>
             <Button variant="ghost" onClick={() => setPreviewResult(null)}>
-              Cancel
+              <X />Cancel
             </Button>
             <Button
               onClick={handleProceedFullCrawl}

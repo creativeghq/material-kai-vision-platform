@@ -64,7 +64,7 @@ export function AccountingSection({ workspaceId, canManage }: { workspaceId: str
   };
   const prepare = async () => {
     if (!workspaceId) return; setBusy('prepare');
-    try { const r = await hrService.prepareAccountingPeriod(workspaceId, period); setRecon(r.reconciliation); toast({ title: 'Reconciled', description: `${r.stamped_finance_lines} Finance line(s) stamped · ${r.credits_used} credits.` }); }
+    try { const r = await hrService.prepareAccountingPeriod(workspaceId, period); setRecon(r.reconciliation); toast({ title: 'Reconciled', description: `${r.stamped_finance_lines} Finance ${r.stamped_finance_lines === 1 ? 'line' : 'lines'} stamped · ${r.credits_used} credits.` }); }
     catch (e) { toast({ title: 'Reconciliation failed', description: (e as Error).message, variant: 'destructive' }); }
     finally { setBusy(null); }
   };

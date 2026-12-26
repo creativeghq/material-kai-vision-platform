@@ -5,7 +5,7 @@ import {
  RefreshCw,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
-import { HubFigures } from '@/components/core/hub/HubFigures';
+import { HubLead } from '@/components/core/hub/HubFigures';
 import { Button } from '@/components/core/ui/button';
 import {
   financeService, formatMoney, type PublicFiscalRecord, type PublicPaymentProof, type PublicPayOtherTotals,
@@ -310,10 +310,9 @@ const PayInvoicePage: React.FC = () => {
             <h1 className="text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">{docLabel} {info.internal_number}</h1>
           </div>
         </header>
-        <HubFigures
-          aria-label={`${docLabel} summary`}
+        <HubLead
+          lead={{ label: partPaid ? 'Outstanding' : 'To Pay', value: formatMoney(info.amount_due, info.currency), note: partPaid ? `of ${formatMoney(info.total, info.currency)}` : undefined }}
           figures={[
-            { label: partPaid ? 'Outstanding' : 'To Pay', value: formatMoney(info.amount_due, info.currency), note: partPaid ? `of ${formatMoney(info.total, info.currency)}` : undefined },
             { label: 'Customer', value: info.customer_display || '—' },
             { label: 'Date', value: info.created_at ? formatDate(info.created_at) : '—' },
           ]}

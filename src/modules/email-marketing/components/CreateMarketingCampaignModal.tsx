@@ -5,7 +5,7 @@
  * Sending is BYOK-only, so "Send now" is disabled until the workspace Resend is configured.
  */
 import React, { useEffect, useMemo, useState } from 'react';
-import { Users, Calendar, Loader2, Send } from 'lucide-react';
+import { Users, Calendar, Loader2, Send, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/core/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Button } from '@/components/core/ui/button';
@@ -267,7 +267,7 @@ export const CreateMarketingCampaignModal: React.FC<Props> = ({ workspaceId, byo
         </Tabs>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button variant="outline" onClick={onClose} disabled={saving}><X />Cancel</Button>
           <Button onClick={submit} disabled={saving}>
             {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}
             {form.schedule === 'now' ? 'Create & Send' : form.schedule === 'later' ? 'Schedule Campaign' : 'Save Draft'}

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Eye, Printer, Download, Loader2, Link2, Copy, ExternalLink, Users, Globe, Building2 } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent } from '@/components/core/ui/card';
-import { InfoHint } from '@/components/core/ui/info-hint';
+import { HubLead } from '@/components/core/hub';
 import { Badge } from '@/components/core/ui/badge';
 import { Switch } from '@/components/core/ui/switch';
 import { useToast } from '@/hooks/use-toast';
@@ -125,7 +125,7 @@ export const QuoteAnalyticsPanel: React.FC<Props> = ({
           <div className="flex items-start justify-between gap-4">
             <div>
               <h3 className="flex items-center gap-2 text-lg font-medium tracking-tight [&>svg]:text-primary">
-                <Link2 className="h-4 w-4" /> Public share link
+                <Link2 className="h-4 w-4" /> Public Share Link
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5 max-w-md">
                 Generate a tokenized link anyone can open without logging in. Every public
@@ -140,7 +140,7 @@ export const QuoteAnalyticsPanel: React.FC<Props> = ({
 
           {publicShareEnabled && shareUrl && (
             <div className="mt-4 flex items-center gap-2 flex-wrap">
-              <code className="text-xs bg-white/5 border border-white/10 rounded-lg px-3 py-2 flex-1 min-w-0 truncate">
+              <code className="text-xs bg-surface-sunken border border-hairline rounded-lg px-3 py-2 flex-1 min-w-0 truncate">
                 {shareUrl}
               </code>
               <Button variant="outline" size="sm" className="gap-1" onClick={copyLink}>
@@ -155,21 +155,23 @@ export const QuoteAnalyticsPanel: React.FC<Props> = ({
       </Card>
 
       {/* Stat cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        <StatCard icon={Eye} label="Customer Views" value={stats?.views_customer} help="Times the customer opened this quote from their own link or account, over every tracked event." />
-        <StatCard icon={Globe} label="Public Views" value={stats?.views_public} help="Times anyone opened this quote through the public share link, over every tracked event." />
-        <StatCard icon={Printer} label="Previews" value={stats?.previews} help="Times the print preview of this quote was opened, by anyone, over every tracked event." />
-        <StatCard icon={Download} label="Downloads" value={stats?.downloads} help="Times the quote PDF was downloaded, by anyone, over every tracked event." />
-        <StatCard icon={Users} label="Unique Visitors" value={stats?.unique_sessions} help="Distinct browser sessions behind the views, previews and downloads, over every tracked event. One person on two devices counts twice." />
-        <StatCard icon={Building2} label="Admin Views" value={stats?.views_admin} help="Times your own team opened this quote inside the app, over every tracked event." />
-      </div>
+      <HubLead
+        lead={{ label: 'Customer Views', icon: Eye, value: stats?.views_customer != null ? String(stats.views_customer) : '—', help: 'Times the customer opened this quote from their own link or account, over every tracked event.' }}
+        figures={[
+          { label: 'Public Views', icon: Globe, value: stats?.views_public ?? '—', help: 'Times anyone opened this quote through the public share link, over every tracked event.' },
+          { label: 'Previews', icon: Printer, value: stats?.previews ?? '—', help: 'Times the print preview of this quote was opened, by anyone, over every tracked event.' },
+          { label: 'Downloads', icon: Download, value: stats?.downloads ?? '—', help: 'Times the quote PDF was downloaded, by anyone, over every tracked event.' },
+          { label: 'Unique Visitors', icon: Users, value: stats?.unique_sessions ?? '—', help: 'Distinct browser sessions behind the views, previews and downloads, over every tracked event. One person on two devices counts twice.' },
+          { label: 'Admin Views', icon: Building2, value: stats?.views_admin ?? '—', help: 'Times your own team opened this quote inside the app, over every tracked event.' },
+        ]}
+      />
 
       {/* Activity timeline */}
       <Card className="dashboard-card">
         <CardContent className="p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="flex items-center gap-2 text-lg font-medium tracking-tight [&>svg]:text-primary">
-              <Eye className="h-4 w-4" /> Recent activity
+              <Eye className="h-4 w-4" /> Recent Activity
             </h3>
             <Badge variant="secondary">{stats ? `${stats.events} event${stats.events === 1 ? '' : 's'}` : '— events'}</Badge>
           </div>
@@ -187,7 +189,7 @@ export const QuoteAnalyticsPanel: React.FC<Props> = ({
               No views or downloads recorded yet.
             </p>
           ) : (
-            <div className="divide-y divide-white/5">
+            <div className="divide-y divide-hairline">
               {events.slice(0, 60).map((e) => (
                 <div key={e.id} className="flex items-center justify-between py-2.5 text-sm">
                   <div className="flex items-center gap-3 min-w-0">
@@ -221,28 +223,6 @@ interface QuoteAnalyticsSummary {
   events: number; views_customer: number; views_public: number; views_admin: number;
   previews: number; downloads: number; unique_sessions: number; last_activity: string | null;
 }
-
-const StatCard: React.FC<{ icon: React.ComponentType<{ className?: string }>; label: string; value: number | undefined; help: string }> = ({
-  icon: Icon,
-  label,
-  value,
-  help,
-}) => (
-  <div className="dashboard-card p-4" style={{ border: '1px solid hsl(var(--muted-foreground) / 0.2)' }}>
-    <div className="flex items-center gap-3">
-      <div
-        className="flex items-center justify-center flex-shrink-0"
-        style={{ width: '2rem', height: '2rem', borderRadius: 'var(--radius-lg)', backgroundColor: 'hsl(var(--primary) / 0.1)' }}
-      >
-        <Icon className="h-4 w-4" />
-      </div>
-      <div className="min-w-0">
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">{label}<InfoHint text={help} label={label} /></p>
-        <p className="text-lg font-semibold">{value ?? '—'}</p>
-      </div>
-    </div>
-  </div>
-);
 
 const EventIcon: React.FC<{ type: string }> = ({ type }) => {
   if (type === 'downloaded') return <Download className="h-4 w-4 text-muted-foreground" />;

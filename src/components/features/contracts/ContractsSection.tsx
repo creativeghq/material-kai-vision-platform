@@ -9,7 +9,7 @@ import { CompanySearchDropdown } from '@/components/business/crm/CompanySearchDr
 import { humanizeLabel } from '@/utils/humanize';
 import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import { Link } from 'react-router-dom';
-import { Loader2, FileSignature, Plus, Link2, Ban, CheckCircle2, Send, Download, Layers } from 'lucide-react';
+import { Loader2, FileSignature, Plus, Link2, Ban, CheckCircle2, Send, Download, Layers, FilterX, X } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { FormField, FormGrid, FormSection } from '@/components/core/ui/form-layout';
@@ -309,7 +309,7 @@ export const ContractsSection: React.FC<{
             description="Widen the search or clear a filter to see the rest."
             action={
               <Button size="sm" variant="outline" onClick={resetFilters}>
-                Clear filters
+                <FilterX />Clear filters
               </Button>
             }
           />
@@ -476,7 +476,7 @@ export const ContractsSection: React.FC<{
             </FormSection>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => { setOpen(false); resetForm(); }} disabled={busy}>Cancel</Button>
+            <Button variant="outline" onClick={() => { setOpen(false); resetForm(); }} disabled={busy}><X />Cancel</Button>
             <Button onClick={create} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Create'}</Button>
           </DialogFooter>
         </DialogContent>

@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { formatMoney } from '@/utils/decimal';
 import { Home, Loader2, Wrench, CheckCircle2 } from 'lucide-react';
-import { HubFigures } from '@/components/core/hub/HubFigures';
+import { HubLead } from '@/components/core/hub/HubFigures';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Textarea } from '@/components/core/ui/textarea';
@@ -60,15 +60,14 @@ export default function TenantPortalPage() {
         <h1 className="text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">{data.property?.title || 'Your tenancy'}</h1>
         {where && <p className="mt-0.5 text-sm text-muted-foreground">{where}</p>}
 
-        <HubFigures
+        <HubLead
           className="mt-7"
-          aria-label="Your tenancy"
-          figures={[
-            { label: 'Rent', value: money(data.tenancy.rent_amount, ccy), note: <span className="capitalize">{data.tenancy.rent_frequency}</span> },
-            {
+          lead={{
               label: 'Outstanding', value: money(data.outstanding, ccy), tone: data.outstanding > 0 ? 'attention' : 'default',
               note: (data.outstanding_by_currency ?? []).filter((o) => o.currency !== ccy && o.amount !== 0).map((o) => `+ ${money(o.amount, o.currency)}`).join(', ') || undefined,
-            },
+            }}
+          figures={[
+            { label: 'Rent', value: money(data.tenancy.rent_amount, ccy), note: <span className="capitalize">{data.tenancy.rent_frequency}</span> },
             { label: 'Deposit', value: money(data.tenancy.deposit, ccy) },
             { label: 'Term Ends', value: data.tenancy.end_date ? formatDate(data.tenancy.end_date) : '—' },
           ]}

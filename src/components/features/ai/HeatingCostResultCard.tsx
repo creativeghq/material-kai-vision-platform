@@ -42,7 +42,7 @@ export function HeatingCostResultCard({ result }: { result: HeatingCostResult })
                   <span className="tabular-nums font-medium">{eur(m.annualCostEur)}</span>
                 </div>
                 <div className="mt-1 h-1.5 rounded-full bg-muted overflow-hidden">
-                  <div className={`h-full rounded-full ${m.rank === 1 ? 'bg-primary' : 'bg-muted-foreground/30'}`} style={{ width: `${barPct}%` }} />
+                  <div className={`h-full rounded-full ${m.rank === 1 ? 'bg-[hsl(var(--accent-text))]' : 'bg-muted-foreground/30'}`} style={{ width: `${barPct}%` }} />
                 </div>
               </div>
             );

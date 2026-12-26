@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Star, MessageSquare, ChevronDown, ChevronUp, Sparkles,
-  AlertTriangle, ExternalLink, Copy, Check, EyeOff,
+  AlertTriangle, ExternalLink, Copy, Check, EyeOff, RefreshCw, X,
 } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
@@ -213,7 +213,7 @@ export const ReviewsSection: React.FC<{
           icon={AlertTriangle}
           title="Reviews could not be loaded"
           description={loadError}
-          action={<Button variant="outline" onClick={load}>Try again</Button>}
+          action={<Button variant="outline" onClick={load}><RefreshCw />Try again</Button>}
         />
       </section>
     );
@@ -513,7 +513,7 @@ function ReviewCard({
               className="h-7 text-xs"
               onClick={() => { setReplyOpen(false); setReplyText(review.reply ?? ''); }}
             >
-              Cancel
+              <X />Cancel
             </Button>
           </div>
         </div>

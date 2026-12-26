@@ -57,7 +57,7 @@ const Entry: React.FC<{
   );
 };
 
-/** SECTION TABS: a page's sections as one icon tab row, with a grouped tab's own sections beneath it. */
+/** SECTION TABS: a page's sections as one floating card, an open group's own list attached beneath it. */
 export const HubSectionTabs: React.FC<HubSectionTabsProps> = ({ groups, activeId, onSelect, trailing, className, 'aria-label': ariaLabel }) => {
   const rowRef = React.useRef<HTMLDivElement | null>(null);
   const subRef = React.useRef<HTMLDivElement | null>(null);
@@ -74,11 +74,12 @@ export const HubSectionTabs: React.FC<HubSectionTabsProps> = ({ groups, activeId
     .sort((a, b) => (b.to?.length ?? 0) - (a.to?.length ?? 0))[0];
   const current = activeId ?? routed?.id;
   const open = tabs.find((t) => t.items.some((i) => i.id === current));
+  const nested = !!open && open.items.length > 1;
 
   return (
-    <nav aria-label={ariaLabel} className={cn('w-full min-w-0 space-y-3.5', className)}>
-      <div className="flex items-end border-b border-hairline">
-        <div ref={rowRef} data-overflow={rowOverflow} className={cn('flex min-w-0 flex-1 gap-7', STRIP)}>
+    <nav aria-label={ariaLabel} data-nested={nested || undefined} className={cn('section-menu w-full min-w-0', className)}>
+      <div className="section-menu-row section-menu-main">
+        <div ref={rowRef} data-overflow={rowOverflow} className={cn('flex min-w-0 flex-1 gap-1', STRIP)}>
           {tabs.map((t) => (
             <Entry
               key={t.item.id}
@@ -90,12 +91,12 @@ export const HubSectionTabs: React.FC<HubSectionTabsProps> = ({ groups, activeId
             />
           ))}
         </div>
-        {trailing && <div className="flex shrink-0 items-center gap-2 pb-1.5 pl-4">{trailing}</div>}
+        {trailing && <div className="flex shrink-0 items-center gap-2 self-center pl-2">{trailing}</div>}
       </div>
-      {open && open.items.length > 1 && (
-        <div ref={subRef} data-overflow={subOverflow} className={cn('segment-strip max-w-full', STRIP)}>
+      {nested && (
+        <div ref={subRef} data-overflow={subOverflow} className={cn('section-menu-row section-menu-sub', STRIP)}>
           {open.items.map((item) => (
-            <Entry key={item.id} item={item} target={item} active={item.id === current} onSelect={onSelect} className="segment" />
+            <Entry key={item.id} item={item} target={item} active={item.id === current} onSelect={onSelect} className="section-tab" />
           ))}
         </div>
       )}

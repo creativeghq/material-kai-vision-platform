@@ -95,7 +95,7 @@ export const QuotePaymentDefaultsCard: React.FC<{ workspaceId: string }> = ({ wo
   return (
     <div className="dashboard-card space-y-4">
       <div className="flex items-center gap-2">
-        <Wallet className="h-5 w-5" style={{ color: 'hsl(var(--primary))' }} />
+        <Wallet className="h-5 w-5 text-primary" />
         <h2 className="text-xl font-semibold">Payment After Acceptance</h2>
       </div>
       <p className="text-sm text-muted-foreground">
@@ -197,7 +197,7 @@ export const QuotePaymentOptionsEditor: React.FC<{
     <div className="dashboard-card space-y-3 p-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Wallet className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
+          <Wallet className="h-4 w-4 text-primary" />
           <span className="text-sm font-medium">Payment After Acceptance</span>
         </div>
         <Button size="sm" variant="outline" onClick={save} disabled={!dirty || saving}>

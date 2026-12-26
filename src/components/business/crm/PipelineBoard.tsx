@@ -81,9 +81,18 @@ interface Props {
   canManageTypes?: boolean;
   /** Route to the analytics view for this pipeline. Omitted where there is nowhere to go. */
   analyticsHref?: string;
+  /** The figures the page opens with. Passed the board's own totals; replaces its text line of counts. */
+  lead?: (totals: PipelineTotals) => React.ReactNode;
 }
 
-export const PipelineBoard: React.FC<Props> = ({ ws, canManage, lockedTypeKey, canManageTypes, analyticsHref }) => {
+export interface PipelineTotals {
+  forecast: DealForecastRow[];
+  /** `null` when the source could not be read: unknown, never 0. */
+  openCount: number | null;
+  forecastFailed: boolean;
+}
+
+export const PipelineBoard: React.FC<Props> = ({ ws, canManage, lockedTypeKey, canManageTypes, analyticsHref, lead }) => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [types, setTypes] = useState<DealType[] | null>(null);
@@ -255,6 +264,7 @@ export const PipelineBoard: React.FC<Props> = ({ ws, canManage, lockedTypeKey, c
           <Button size="sm" variant="outline" onClick={() => void load()}>Retry</Button>
         </div>
       )}
+      {lead?.({ forecast, openCount: loadFailed.includes('deals') ? null : openCount, forecastFailed: loadFailed.includes('forecast') })}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           {/* The segmentation the pipeline is organised by. Hidden when the caller pins a type. */}
@@ -267,12 +277,12 @@ export const PipelineBoard: React.FC<Props> = ({ ws, canManage, lockedTypeKey, c
             </Select>
           )}
           <div className="text-xs text-muted-foreground">
-            {loadFailed.includes('deals') ? '—' : openCount} open deal{openCount === 1 ? '' : 's'}
-            {lost.length > 0 && <> · <button className="hover:underline" onClick={() => setShowLost((v) => !v)}>{lost.length} lost</button></>}
+            {!lead && <>{loadFailed.includes('deals') ? '—' : openCount} open deal{openCount === 1 ? '' : 's'}</>}
+            {lost.length > 0 && <>{!lead && ' · '}<button className="hover:underline" onClick={() => setShowLost((v) => !v)}>{lost.length} lost</button></>}
           </div>
           {/* Weighted pipeline, DERIVED in SQL by get_deal_forecast and only formatted here.
               One row per currency: adding EUR to GBP would be a made-up number. */}
-          {forecast.map((f) => (
+          {!lead && forecast.map((f) => (
             <div key={f.currency} className="text-xs text-muted-foreground">
               <span className="font-semibold text-foreground">{money(f.weighted_value, f.currency)}</span> weighted
               <span className="opacity-70"> of {money(f.open_value, f.currency)} · avg {f.avg_probability}%</span>

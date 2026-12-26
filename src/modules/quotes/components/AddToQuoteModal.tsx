@@ -1,5 +1,5 @@
 import React, { useId, useState, useEffect } from 'react';
-import { Plus, ShoppingCart, Loader2, FileText, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plus, ShoppingCart, Loader2, FileText, ChevronDown, ChevronUp, X } from 'lucide-react';
 
 import {
   Dialog,
@@ -285,7 +285,7 @@ export const AddToQuoteModal: React.FC<AddToQuoteModalProps> = ({
           <FormSection title="Quote">
             {loading ? (
               <div className="flex justify-center py-8">
-                <Loader2 className="h-8 w-8 animate-spin" style={{ color: 'hsl(var(--primary))' }} />
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
               </div>
             ) : (
               <div className="space-y-3">
@@ -305,7 +305,7 @@ export const AddToQuoteModal: React.FC<AddToQuoteModalProps> = ({
                           }`}
                         >
                           <div className="flex items-center gap-2">
-                            <FileText className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
+                            <FileText className="h-4 w-4 text-primary" />
                             <div className="flex-1">
                               <p className="font-medium">{quote.name || `Quote #${quote.id.substring(0, 8)}`}</p>
                               <p className="text-muted-foreground text-sm">{quote.total_items || 0} items</p>
@@ -317,7 +317,6 @@ export const AddToQuoteModal: React.FC<AddToQuoteModalProps> = ({
                     <div className="flex justify-end">
                       <Button
                         onClick={handleAddToExisting}
-                        style={{ backgroundColor: 'hsl(var(--primary))', color: 'white' }}
                         disabled={!selectedQuoteId || processing}
                       >
                         {processing ? <><Loader2 className="h-4 w-4 animate-spin" />Adding...</> : <><ShoppingCart className="h-4 w-4" />Add to Selected Quote</>}
@@ -354,12 +353,11 @@ export const AddToQuoteModal: React.FC<AddToQuoteModalProps> = ({
                         onClick={handleCreateAndAdd}
                         disabled={!newQuoteName.trim() || creating}
                         className="flex-1"
-                        style={{ backgroundColor: 'hsl(var(--primary))', color: 'white' }}
                       >
                         {creating ? <><Loader2 className="h-4 w-4 animate-spin" />Creating...</> : <><Plus className="h-4 w-4" />Create & Add</>}
                       </Button>
                       {quotes.length > 0 && (
-                        <Button variant="ghost" size="sm" onClick={() => setShowCreate(false)}>Cancel</Button>
+                        <Button variant="ghost" size="sm" onClick={() => setShowCreate(false)}><X />Cancel</Button>
                       )}
                     </div>
                   </div>

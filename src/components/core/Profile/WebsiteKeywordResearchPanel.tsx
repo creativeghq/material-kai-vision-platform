@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Loader2, Plus, Search, SearchX, Trash2 } from 'lucide-react';
+import { Loader2, Plus, Search, SearchX, Trash2, FilterX } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -241,7 +241,7 @@ export const WebsiteKeywordResearchPanel: React.FC<{ website: UserWebsite }> = (
                 icon={SearchX}
                 title="No research matches these filters"
                 description={`All ${research.length} runs are still here; the search or a column filter is hiding them.`}
-                action={<Button size="sm" variant="outline" onClick={t.clear}>Clear filters</Button>}
+                action={<Button size="sm" variant="outline" onClick={t.clear}><FilterX />Clear filters</Button>}
               />
             ) : (
             <div className="table-scroll">

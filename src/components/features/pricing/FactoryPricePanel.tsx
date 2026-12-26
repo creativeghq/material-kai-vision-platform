@@ -1,6 +1,6 @@
 /** A factory's ingested price lists: the agreed discount, how our retail is set, and the prices themselves. */
 import React, { useCallback, useEffect, useId, useState } from 'react';
-import { FileText, Loader2 } from 'lucide-react';
+import { FileText, Loader2, FilterX, RefreshCw, X } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -59,7 +59,7 @@ export const FactoryPricePanel: React.FC<Props> = ({ workspaceId, companyId, sup
   if (failed) {
     return (
       <HubEmptyState variant="error" title="The price lists could not be read"
-        action={<Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>} />
+        action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>} />
     );
   }
   if (!data) return <div className="flex justify-center py-8"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>;
@@ -292,7 +292,7 @@ const SellingCard: React.FC<{
                 {count('none')} not in the list.
               </p>
               <div className="flex gap-2">
-                <Button size="sm" variant="ghost" onClick={() => setPreview(null)}>Close</Button>
+                <Button size="sm" variant="ghost" onClick={() => setPreview(null)}><X />Close</Button>
                 <Button size="sm" variant="secondary" disabled={!ready || !!progress} onClick={() => void go(false)}>
                   Save {ready} {ready === 1 ? 'price' : 'prices'}
                 </Button>
@@ -406,12 +406,12 @@ const PricesCard: React.FC<{ workspaceId: string; data: FactoryPricing }> = ({ w
       <CardContent className="p-0">
         {failed ? (
           <HubEmptyState variant="error" title="The prices could not be read"
-            action={<Button size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}>Try again</Button>} />
+            action={<Button size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}><RefreshCw />Try again</Button>} />
         ) : !result ? (
           <div className="flex justify-center py-8"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>
         ) : result.rows.length === 0 ? (
           <HubEmptyState variant="filtered" title="No price matches"
-            action={<Button size="sm" variant="outline" onClick={() => { setSearch(''); setDoc(ANY); }}>Clear filters</Button>} />
+            action={<Button size="sm" variant="outline" onClick={() => { setSearch(''); setDoc(ANY); }}><FilterX />Clear filters</Button>} />
         ) : (
           <>
             <Table>

@@ -1423,7 +1423,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
         return (
           <Html key={l.key} position={at} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
             <div className="flex items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-card/95 px-2 py-1 text-xs shadow-overlay">
-              <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[hsl(var(--accent-text))]" />
               <span className="font-medium">{l.title}</span>
               {l.detail && <span className="text-muted-foreground">{l.detail}</span>}
             </div>

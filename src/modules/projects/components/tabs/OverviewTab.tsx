@@ -509,7 +509,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = tru
                     </div>
                     <div className="flex gap-1" aria-hidden="true">
                       {milestones.map(m => (
-                        <span key={m.id} title={m.title} className={`h-3 flex-1 rounded-[2px] ${m.status === 'done' ? 'bg-primary' : 'bg-[hsl(var(--track))]'}`} />
+                        <span key={m.id} title={m.title} className={`h-3 flex-1 rounded-[2px] ${m.status === 'done' ? 'bg-[hsl(var(--accent-text))]' : 'bg-[hsl(var(--track))]'}`} />
                       ))}
                     </div>
                     {milestones.find(m => m.status !== 'done') && (

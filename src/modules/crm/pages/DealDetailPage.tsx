@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
-import { Mail, Clock, Kanban, Loader2, RotateCcw, Trophy, XCircle, Building2, User, Home, FolderKanban, Percent, CalendarClock, FileText, Bell, Users, ListChecks, StickyNote } from 'lucide-react';
+import { Mail, Clock, Kanban, Loader2, RotateCcw, Trophy, XCircle, Building2, User, Home, FolderKanban, Percent, CalendarClock, FileText, Bell, Users, ListChecks, StickyNote, RefreshCw } from 'lucide-react';
 import { HubPanel, HubPropertyList, HubStageBar } from '@/components/core/hub';
 import { CustomFieldsPanel } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { formatMoney } from '@/utils/decimal';
@@ -77,7 +77,7 @@ export const DealDetailPage: React.FC = () => {
       <div className="mx-auto max-w-md py-24 text-center">
         <h1 className="font-display text-lg">Could not load this deal</h1>
         <p className="mt-1 text-sm text-muted-foreground">{loadError}</p>
-        <Button variant="outline" className="mt-4" onClick={() => void load()}>Try again</Button>
+        <Button variant="outline" className="mt-4" onClick={() => void load()}><RefreshCw />Try again</Button>
       </div>
     );
   }
@@ -142,6 +142,7 @@ export const DealDetailPage: React.FC = () => {
       icon={Kanban}
       title={label}
       subtitle={subtitle || undefined}
+      logoPath={deal.company?.logo_path}
       badges={<Badge variant={deal.status === 'lost' ? 'error' : 'neutral'}>{deal.status === 'won' ? 'Won' : deal.status === 'lost' ? 'Lost' : stageLabel}</Badge>}
       actions={actions}
       overlays={losing && (

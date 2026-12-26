@@ -1,19 +1,20 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { AlarmClock, ArrowDownCircle, ArrowUpCircle, CalendarClock, CalendarDays, Landmark, LineChart, Scale, Wallet, type LucideIcon } from 'lucide-react';
+import { ArrowDownCircle, ArrowUpCircle, CalendarDays, Landmark, LineChart, Scale, Wallet } from 'lucide-react';
 
-import { HubIconTile, HubMosaicNumber } from '@/components/core/hub';
+import { HubFigures, HubMosaicNumber, type HubFigure } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { FINANCE_TAB } from '@/modules/finance/routes';
 import { summarizeAging } from '@/modules/finance/services/agingLedger';
 import type { AgingRow, BankAccountBalance } from '@/modules/finance/services/financeService';
 import type { TaxObligations } from '@/modules/finance/services/taxObligationsService';
 import { cn } from '@/lib/utils';
-import { openRows, whole, whoOf } from './openRows';
-import { HOLD_DAYS, addDays, buildWeeks, dayLabel, isIn, sumOf, tileStep, weekEnds, type TileKind, type Week } from './weeks';
+import { formatDate } from '@/utils/datetime';
+import { openRows, whole } from './openRows';
+import { buildWeeks, isIn, sumOf, tileStep, weekEnds, type TileKind, type Week } from './weeks';
 
 const TILE: Record<TileKind, string> = {
-  in: 'bg-primary',
+  in: 'bg-[hsl(var(--accent-text))]',
   order: 'border-2 border-primary',
   out: 'bg-[hsl(var(--track-strong))]',
   tax: 'bg-[repeating-linear-gradient(135deg,hsl(var(--track-strong))_0_2px,transparent_2px_5px)]',
@@ -38,16 +39,6 @@ function headline(ar: AgingRow[], ap: AgingRow[], apIncomplete: boolean, below: 
   return out.openCount > 0 ? 'Nothing is late.' : 'Finance';
 }
 
-const WhatIfSwitch: React.FC<{ icon: LucideIcon; title: string; detail: string; on: boolean; onToggle: () => void }> = ({ icon, title, detail, on, onToggle }) => (
-  <button type="button" role="switch" aria-checked={on} onClick={onToggle} className="flex w-full items-center gap-4 rounded-[1.125rem] bg-card px-[1.125rem] py-3.5 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-    <span aria-hidden="true" className={cn('relative block h-[26px] w-[46px] shrink-0 rounded-xs transition-colors', on ? 'bg-primary' : 'bg-[hsl(var(--track))]')}>
-      <span className={cn('absolute top-[3px] h-5 w-5 rounded-[2px] bg-background transition-[left]', on ? 'left-[23px]' : 'left-[3px]')} />
-    </span>
-    <HubIconTile icon={icon} />
-    <span className="min-w-0"><span className="block text-base font-medium">{title}</span><span className="block text-sm text-muted-foreground">{detail}</span></span>
-  </button>
-);
-
 const Stack: React.FC<{ week: Week; kinds: [TileKind, TileKind]; step: number; up?: boolean }> = ({ week, kinds, step, up }) => (
   <span className={cn('flex gap-0.5', up ? 'h-[106px] flex-col-reverse' : 'h-28 flex-col')}>
     {kinds.flatMap((kind) => {
@@ -70,12 +61,17 @@ const BalanceLine: React.FC<{ bank: number; ends: number[] }> = ({ bank, ends })
         <path d={line} fill="none" className="stroke-foreground" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
         {bottom < 0 && <path d={`M0 ${y(0)}H1300`} className="stroke-primary" strokeWidth="1.5" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />}
       </svg>
-      <span className="absolute bottom-2 left-2 text-xs">In the bank if everything is paid on its due date</span>
     </div>
   );
 };
 
-/** The top of Finance: what the bank holds, what would change it, and the next thirteen weeks. */
+function nextTax(tax: TaxObligations | null, failed: boolean, currency: string): Pick<HubFigure, 'value' | 'note'> {
+  if (failed || !tax) return { value: '—', note: failed ? 'Could not be loaded' : undefined };
+  const row = tax.rows.filter((t) => t.status === 'planned' && t.currency === currency).sort((a, b) => a.due_on.localeCompare(b.due_on))[0];
+  return row ? { value: whole(Number(row.amount), currency), note: `${row.title}, ${formatDate(row.due_on.slice(0, 10))}` } : { value: '—', note: 'Nothing planned' };
+}
+
+/** The top of Finance: what the bank holds, what is coming and going, and the next thirteen weeks. */
 export const FinanceCash: React.FC<{
   ar: AgingRow[];
   ap: AgingRow[];
@@ -87,8 +83,6 @@ export const FinanceCash: React.FC<{
   loading: boolean;
   onTab: (tab: string) => void;
 }> = ({ ar, ap, apIncomplete, balances, balancesFailed, tax, taxFailed, loading, onTab }) => {
-  const [customersLate, setCustomersLate] = React.useState(false);
-  const [held, setHeld] = React.useState(false);
   const [picked, setPicked] = React.useState<string | null>(null);
   const rows = React.useMemo(() => openRows(ar, ap), [ar, ap]);
 
@@ -99,12 +93,7 @@ export const FinanceCash: React.FC<{
   const currency = totals[0]?.[0] ?? (inn.openCount > 0 ? inn.currency : summarizeAging(ap).currency);
   const bank = balancesFailed || totals.length === 0 ? null : totals[0][1];
 
-  const holdable = React.useMemo(
-    () => rows.filter((o) => o.side === 'out' && !o.late && o.due && (o.r.currency || 'EUR') === currency).sort((a, b) => b.r.amount_due - a.r.amount_due)[0],
-    [rows, currency],
-  );
-  const heldBillId = held && holdable ? holdable.r.id : null;
-  const weeks = React.useMemo(() => buildWeeks(rows, tax?.rows ?? [], currency, { customersLate, heldBillId }), [rows, tax, currency, customersLate, heldBillId]);
+  const weeks = React.useMemo(() => buildWeeks(rows, tax?.rows ?? [], currency), [rows, tax, currency]);
   const ends = bank === null ? null : weekEnds(weeks, bank);
   const below = ends ? weeks[ends.findIndex((v) => v < 0)] ?? null : null;
   const week = weeks.find((w) => w.start === picked) ?? weeks.find((w) => w.items.length > 0) ?? weeks[0];
@@ -120,6 +109,14 @@ export const FinanceCash: React.FC<{
     'costs with no document yet, such as payroll and rent',
   ].filter(Boolean);
   const shown = week.items.slice(0, SHOWN);
+  const out = summarizeAging(ap);
+  const sumOrDash = (n: number, s: { mixed: boolean; currency: string }) => (s.mixed ? '—' : whole(n, s.currency));
+  const figures: HubFigure[] = [
+    { label: 'Still to Come In', icon: ArrowDownCircle, value: sumOrDash(inn.outstanding, inn), note: `${inn.openCount} open${inn.overdueCount ? `, ${inn.overdueCount} late` : ''}`, onClick: () => onTab(FINANCE_TAB.receivables) },
+    { label: 'Still to Pay', icon: ArrowUpCircle, value: apIncomplete ? '—' : sumOrDash(out.outstanding, out), note: apIncomplete ? 'Some supplier orders could not be loaded' : `${out.openCount} open${out.overdueCount ? `, ${out.overdueCount} late` : ''}`, onClick: () => onTab(FINANCE_TAB.payables) },
+    { label: 'Next Tax', icon: Scale, ...nextTax(tax, taxFailed, currency), onClick: () => onTab(FINANCE_TAB.planning) },
+    ...(ends ? [{ label: 'In Thirteen Weeks', icon: LineChart, value: whole(ends[ends.length - 1], currency), note: 'If everything is paid on its due date', tone: ends[ends.length - 1] < 0 ? 'attention' as const : undefined }] : []),
+  ];
 
   return (
     <div className={cn('page-head space-y-7', loading && 'animate-pulse')} aria-busy={loading}>
@@ -146,20 +143,9 @@ export const FinanceCash: React.FC<{
             </>
           )}
         </div>
-        <div className="flex min-w-0 flex-[1_1_min(21rem,100%)] flex-col gap-2">
-          <h2 className="text-lg font-medium">What if…</h2>
-          <p className="mb-1.5 text-sm text-muted-foreground">Switch one on and the weeks below show how your bank balance would change. Nothing is saved.</p>
-          <WhatIfSwitch icon={AlarmClock} title="Customers pay two weeks late" detail="Moves every payment that is not late yet" on={customersLate} onToggle={() => setCustomersLate((v) => !v)} />
-          {holdable?.due && (
-            <WhatIfSwitch
-              icon={CalendarClock}
-              title={`${whoOf(holdable)} waits six more weeks`}
-              detail={`${whole(holdable.r.amount_due, currency)} moves from ${dayLabel(holdable.due)} to ${dayLabel(addDays(holdable.due, HOLD_DAYS))}`}
-              on={held}
-              onToggle={() => setHeld((v) => !v)}
-            />
-          )}
-        </div>
+        {!loading && figures.length > 0 && (
+          <div className="min-w-0 flex-[1.6_1_min(26rem,100%)]"><HubFigures figures={figures} /></div>
+        )}
       </div>
 
       <div className="flex flex-wrap items-stretch gap-5">
@@ -174,7 +160,12 @@ export const FinanceCash: React.FC<{
           </div>
           <div className="overflow-x-auto">
             <div className="min-w-[680px]">
-              {ends && bank !== null && <BalanceLine bank={bank} ends={ends} />}
+              {ends && bank !== null && (
+                <>
+                  <p className="mb-1 text-xs text-muted-foreground">In the bank if everything is paid on its due date</p>
+                  <BalanceLine bank={bank} ends={ends} />
+                </>
+              )}
               <div className="grid grid-cols-[repeat(13,minmax(0,1fr))]">
                 {weeks.map((w, i) => (
                   <button

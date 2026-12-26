@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   AlertTriangle, Check, CheckCheck, ExternalLink, FileSearch, Filter, Globe, Info,
   LineChart, Loader2, MoreHorizontal, Pause, Play, Plus, RefreshCw, Trash2,
-  Settings,
+  Settings, FilterX, X,
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -643,7 +643,7 @@ export default function PageWatchesPage() {
                 />
                 {filtersActive && (
                   <Button variant="link" size="sm" className="h-8 text-xs" onClick={clearFilters}>
-                    Clear filters
+                    <FilterX />Clear filters
                   </Button>
                 )}
               </>
@@ -672,7 +672,7 @@ export default function PageWatchesPage() {
                   icon={AlertTriangle}
                   title="The watched pages could not be loaded"
                   description={loadError}
-                  action={<Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>}
+                  action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>}
                 />
               ) : filtersActive ? (
                 <HubEmptyState
@@ -680,7 +680,7 @@ export default function PageWatchesPage() {
                   icon={Filter}
                   title="No watched page matches"
                   description="Widen the search or clear a filter."
-                  action={<Button size="sm" variant="outline" onClick={clearFilters}>Clear filters</Button>}
+                  action={<Button size="sm" variant="outline" onClick={clearFilters}><FilterX />Clear filters</Button>}
                 />
               ) : (
                 <HubEmptyState
@@ -800,7 +800,7 @@ export default function PageWatchesPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setAdding(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setAdding(false)}><X />Cancel</Button>
             <Button
               disabled={saving || !form.name.trim() || !form.url.trim()}
               onClick={() => void submit()}

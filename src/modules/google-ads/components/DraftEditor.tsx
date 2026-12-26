@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Loader2, Plus, Search, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Loader2, Plus, Search, Trash2, X, RefreshCw } from 'lucide-react';
 
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/core/ui/badge';
@@ -469,7 +469,7 @@ export const DraftEditor: React.FC<DraftEditorProps> = ({ ctx, draft, onClose, o
                   {languagesError ? (
                     <div className="flex flex-wrap items-center gap-2 text-xs text-[hsl(var(--error))]">
                       Could not list languages: {languagesError}
-                      <Button type="button" variant="outline" size="sm" onClick={() => { void loadLanguages(); }}>Retry</Button>
+                      <Button type="button" variant="outline" size="sm" onClick={() => { void loadLanguages(); }}><RefreshCw />Retry</Button>
                     </div>
                   ) : (
                     <Select

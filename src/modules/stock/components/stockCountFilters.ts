@@ -18,11 +18,6 @@ export function buildStockCountFilters(rows: StockCount[]): FilterGroupDef[] {
       key: 'general', label: 'General', icon: ClipboardList,
       fields: [
         {
-          key: 'q', type: 'text', label: 'Search',
-          placeholder: 'Search note / warehouse…',
-          accessor: (c: StockCount) => [c.note, c.warehouse?.name],
-        },
-        {
           key: 'status', type: 'multi', label: 'Status',
           options: STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s], count: counts.get(s) ?? 0 })),
           accessor: (c: StockCount) => c.status,

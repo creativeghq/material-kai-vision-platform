@@ -1,13 +1,13 @@
 import React from 'react';
 
-import { HubStatGrid, HubStatTile } from '@/components/core/hub/HubStatTile';
+import { HubLead } from '@/components/core/hub/HubFigures';
 import { formatMoney } from '@/utils/decimal';
 import { EMPTY_BUCKET, type QuotePipelineSummary } from '../utils/quoteEconomics';
 
 const MIN_DECIDED = 5;
 
 const Note: React.FC<{ children: React.ReactNode; tone?: 'muted' | 'warning' }> = ({ children, tone = 'muted' }) => (
-  <p className={tone === 'warning' ? 'text-sm text-primary' : 'text-sm text-muted-foreground'}>{children}</p>
+  <span className={tone === 'warning' ? 'text-sm text-primary' : 'text-sm text-muted-foreground'}>{children}</span>
 );
 
 /** Money the quotes represent: open pipeline, expected wins, profit and win rate — all derived by `get_quote_pipeline_summary`. */
@@ -39,42 +39,47 @@ export const QuotePipelineSummaryPanel: React.FC<{ summary: QuotePipelineSummary
 
   return (
     <div className="space-y-2">
-      <HubStatGrid>
-        <HubStatTile
-          label="Open Pipeline"
-          value={formatMoney(open.value, cur)}
-          category={`${open.count} open quote${open.count === 1 ? '' : 's'}`}
-          help={`Net value (after discount, before VAT) of quotes sent or submitted and not yet expired. ${scopeNote}`}
-          chart={draft.count > 0 ? <Note>{formatMoney(draft.value, cur)} more in {draft.count} draft{draft.count === 1 ? '' : 's'}</Note> : undefined}
-        />
-        <HubStatTile
-          label="Expected To Win"
-          value={enoughHistory ? formatMoney(summary.expected_value, cur) : 'No verdict'}
-          category={enoughHistory ? `at ${summary.win_rate_value_pct}% win rate` : undefined}
-          help={`Open pipeline × your win rate by value over the ${windowLabel}. Needs at least ${MIN_DECIDED} accepted or lost quotes.`}
-          chart={!enoughHistory ? <Note>Needs {MIN_DECIDED} decided quotes — {summary.decided_count ?? 0} so far</Note> : undefined}
-        />
-        <HubStatTile
-          label="Profit On Open Quotes"
-          value={formatMoney(open.profit, cur)}
-          help="Sell price minus buy price, over the lines that have a buy price. Lines without one are left out and named, never counted at zero cost."
-          chart={marginNote(open)}
-        />
-        <HubStatTile
-          label="Won"
-          value={formatMoney(won.value, cur)}
-          category={`${won.count} accepted · ${windowLabel}`}
-          help={`Net value of accepted quotes over the ${windowLabel}. Profit uses the buy price frozen when the quote was accepted.`}
-          chart={won.count > 0 ? (won.profit != null ? <Note>{formatMoney(won.profit, cur)} profit{won.margin_pct != null ? ` · ${won.margin_pct}%` : ''}</Note> : marginNote(won)) : undefined}
-        />
-        <HubStatTile
-          label="Win Rate"
-          value={enoughHistory && summary.win_rate_value_pct != null ? `${summary.win_rate_value_pct}%` : 'No verdict'}
-          category={enoughHistory && summary.win_rate_count_pct != null ? `by value · ${summary.win_rate_count_pct}% by count` : undefined}
-          help={`Accepted ÷ (accepted + rejected + expired) over the ${windowLabel}.`}
-          chart={!enoughHistory ? <Note>{summary.decided_count ?? 0} of {MIN_DECIDED} decided quotes needed</Note> : undefined}
-        />
-      </HubStatGrid>
+      <HubLead
+        lead={{
+          label: 'Open Pipeline',
+          value: formatMoney(open.value, cur, { decimals: 0, maxDecimals: 0 }),
+          note: `${open.count} open quote${open.count === 1 ? '' : 's'}${draft.count > 0 ? `, and ${formatMoney(draft.value, cur)} more in ${draft.count} draft${draft.count === 1 ? '' : 's'}` : ''}`,
+          help: `Net value (after discount, before VAT) of quotes sent or submitted and not yet expired. ${scopeNote}`,
+        }}
+        figures={[
+          {
+            label: 'Expected To Win',
+            value: enoughHistory ? formatMoney(summary.expected_value, cur) : 'No verdict',
+            tone: enoughHistory ? undefined : 'muted',
+            note: enoughHistory ? `At ${summary.win_rate_value_pct}% win rate` : `Needs ${MIN_DECIDED} decided quotes, ${summary.decided_count ?? 0} so far`,
+            help: `Open pipeline × your win rate by value over the ${windowLabel}. Needs at least ${MIN_DECIDED} accepted or lost quotes.`,
+          },
+          {
+            label: 'Profit On Open Quotes',
+            value: formatMoney(open.profit, cur),
+            note: marginNote(open),
+            help: 'Sell price minus buy price, over the lines that have a buy price. Lines without one are left out and named, never counted at zero cost.',
+          },
+          {
+            label: 'Won',
+            value: formatMoney(won.value, cur),
+            note: (
+              <>
+                {won.count} accepted, {windowLabel}
+                {won.count > 0 && <span className="block">{won.profit != null ? `${formatMoney(won.profit, cur)} profit${won.margin_pct != null ? `, ${won.margin_pct}%` : ''}` : marginNote(won)}</span>}
+              </>
+            ),
+            help: `Net value of accepted quotes over the ${windowLabel}. Profit uses the buy price frozen when the quote was accepted.`,
+          },
+          {
+            label: 'Win Rate',
+            value: enoughHistory && summary.win_rate_value_pct != null ? `${summary.win_rate_value_pct}%` : 'No verdict',
+            tone: enoughHistory ? undefined : 'muted',
+            note: !enoughHistory ? `${summary.decided_count ?? 0} of ${MIN_DECIDED} decided quotes needed` : summary.win_rate_count_pct != null ? `By value, ${summary.win_rate_count_pct}% by count` : undefined,
+            help: `Accepted ÷ (accepted + rejected + expired) over the ${windowLabel}.`,
+          },
+        ]}
+      />
       {(summary.other_currency_count ?? 0) > 0 && (
         <Note>{summary.other_currency_count} quote{summary.other_currency_count === 1 ? '' : 's'} in another currency than {cur} are not included in these totals.</Note>
       )}

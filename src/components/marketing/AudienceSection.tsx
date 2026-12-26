@@ -83,7 +83,7 @@ export const AudienceSection: React.FC = () => (
               <ul className="space-y-2 text-sm flex-1">
                 {a.does.map((d) => (
                   <li key={d} className="flex items-start gap-2">
-                    <span aria-hidden="true" className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-primary" />
+                    <span aria-hidden="true" className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[hsl(var(--accent-text))]" />
                     <span className="text-muted-foreground">{d}</span>
                   </li>
                 ))}

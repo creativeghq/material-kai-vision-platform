@@ -1281,7 +1281,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
                 }
                 const verdict = record ? presentValidity(record.validity) : null;
                 const dot = verdict?.tone === 'success' ? 'bg-foreground'
-                  : verdict?.tone === 'warning' ? 'bg-primary'
+                  : verdict?.tone === 'warning' ? 'bg-[hsl(var(--accent-text))]'
                   : verdict?.tone === 'error' ? 'bg-destructive' : 'bg-muted-foreground';
                 const title = record
                   ? [

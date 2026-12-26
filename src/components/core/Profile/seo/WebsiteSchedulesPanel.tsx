@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CalendarClock, Loader2 } from 'lucide-react';
+import { CalendarClock, Loader2, X } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -184,7 +184,7 @@ export const WebsiteSchedulesPanel: React.FC<{ website: UserWebsite }> = ({ webs
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setPending(null)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setPending(null)}><X />Cancel</Button>
             <Button disabled={busy} onClick={() => pending && void apply(pending.collector, pending.cadence)}>
               {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />} Turn on
             </Button>

@@ -6,7 +6,7 @@ import { useToast } from '@/hooks/use-toast';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/core/ui/tabs';
 import { Badge } from '@/components/core/ui/badge';
-import { HubListRow, HubSection, HubStatGrid } from '@/components/core/hub';
+import { HubLead, HubListRow, HubSection } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -18,7 +18,7 @@ import {
   hrService, type SelfProfile, type SelfTask, type SelfAbsence, type SelfDocument, type SelfPunch, type AbsenceType,
   ABSENCE_TYPE_LABELS, EMPLOYMENT_TYPE_LABELS, DOC_TYPE_LABELS,
 } from '../services/hrService';
-import { HrStat, EmptyState } from '../components/_shared';
+import { EmptyState } from '../components/_shared';
 import { statusBadgeVariant } from '@/utils/recordDisplay';
 import { formatDate } from '@/utils/datetime';
 
@@ -150,12 +150,14 @@ export default function EmployeeSelfServicePage() {
         <TabsContent value="profile" className="mt-0 space-y-7">
           {!profile ? <EmptyState icon={UserCircle} title="No profile found" /> : (
             <>
-              <HubStatGrid>
-                <HrStat label="Leave Allowance" value={profile.summary?.annual_leave_allowance_days ?? profile.annual_leave_allowance_days} hint="days / year" help="The paid leave days you are entitled to each year, as set on your employee record." />
-                <HrStat label="Leave Remaining" value={profile.summary?.remaining_leave_days ?? '—'} hint="days this year" help="Your yearly allowance minus the approved vacation working days (Monday to Friday) you have taken in the current calendar year. It resets on 1 January and unused days do not carry over. Other absence types, and pending requests, do not reduce it." />
-                <HrStat label="Absence Taken" value={profile.summary?.total_absence_days ?? 0} hint="days this year" help="Working days (Monday to Friday) of approved absence of every type on your record in the current calendar year. An absence that crosses 1 January counts only its days inside this year." />
-                <HrStat label="Status" value={<span className="capitalize">{profile.status.replace('_', ' ')}</span>} help="Your employment status as recorded by HR." />
-              </HubStatGrid>
+              <HubLead
+                lead={{ label: 'Leave Remaining', value: String(profile.summary?.remaining_leave_days ?? '—'), note: 'days this year', help: 'Your yearly allowance minus the approved vacation working days (Monday to Friday) you have taken in the current calendar year. It resets on 1 January and unused days do not carry over. Other absence types, and pending requests, do not reduce it.' }}
+                figures={[
+                  { label: 'Leave Allowance', value: profile.summary?.annual_leave_allowance_days ?? profile.annual_leave_allowance_days, note: 'days / year', help: 'The paid leave days you are entitled to each year, as set on your employee record.' },
+                  { label: 'Absence Taken', value: profile.summary?.total_absence_days ?? 0, note: 'days this year', help: 'Working days (Monday to Friday) of approved absence of every type on your record in the current calendar year. An absence that crosses 1 January counts only its days inside this year.' },
+                  { label: 'Status', value: <span className="capitalize">{profile.status.replace('_', ' ')}</span>, help: 'Your employment status as recorded by HR.' },
+                ]}
+              />
               <HubSection icon={UserCircle} title={name}>
                 <dl className="grid gap-x-14 sm:grid-cols-2">
                   <Field label="Position" value={profile.contact?.position} />

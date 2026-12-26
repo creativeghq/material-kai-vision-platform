@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Loader2, Box, Sun, Check, MessageSquare, FileText, Grid3x3, Pencil, Send } from 'lucide-react';
+import { Loader2, Box, Sun, Check, MessageSquare, FileText, Grid3x3, Pencil, Send, RefreshCw } from 'lucide-react';
 import { RoomViewHotspots, type HotspotLayer, type HotspotPin } from '@/components/features/visualizer/RoomViewHotspots';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
@@ -159,7 +159,7 @@ export default function PublicClientViewPage() {
           <p className="text-sm text-muted-foreground">
             {failed ? 'Something went wrong on our side or with your connection. The link itself may be fine.' : 'This link may have been disabled or has expired. Please ask your designer for an updated link.'}
           </p>
-          {failed && <Button className="mt-4" variant="outline" onClick={() => window.location.reload()}>Try again</Button>}
+          {failed && <Button className="mt-4" variant="outline" onClick={() => window.location.reload()}><RefreshCw />Try again</Button>}
         </Card>
       </div>
     );

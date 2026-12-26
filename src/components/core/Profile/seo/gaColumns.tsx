@@ -30,7 +30,7 @@ export const sessionsColumn: GaColumn = {
       <div className="flex items-center justify-end gap-2">
         {pct != null && (
           <span className="hidden h-1.5 w-16 overflow-hidden rounded-sm bg-surface-sunken sm:block" aria-hidden="true">
-            <span className="block h-full bg-primary" style={{ width: `${Math.max(2, Math.min(100, pct))}%` }} />
+            <span className="block h-full bg-[hsl(var(--accent-text))]" style={{ width: `${Math.max(2, Math.min(100, pct))}%` }} />
           </span>
         )}
         <span className="tabular-nums">{row.sessions?.toLocaleString() ?? '—'}</span>

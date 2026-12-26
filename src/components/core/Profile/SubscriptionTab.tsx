@@ -401,7 +401,7 @@ export const SubscriptionTab: React.FC = () => {
                         : <Copy className="h-3.5 w-3.5" />}
                     </Button>
                     <Button size="sm" variant="ghost" onClick={() => setNewlyCreatedKey(null)}>
-                      Done
+                      <Check />Done
                     </Button>
                   </div>
                   <p className="text-xs text-muted-foreground">

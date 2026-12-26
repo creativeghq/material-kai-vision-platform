@@ -4,8 +4,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import { useSearchParams } from 'react-router-dom';
-import { Loader2, Plus, Trash2, Pencil, UserCheck, Undo2, Car, Smartphone, Laptop, CreditCard, Wrench, Box, Package, List, Scale } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { Loader2, Plus, Trash2, Pencil, UserCheck, Undo2, Car, Smartphone, Laptop, CreditCard, Wrench, Box, Package, List, Scale, FilterX, X } from 'lucide-react';
+import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { FormField, FormGrid, FormSection } from '@/components/core/ui/form-layout';
@@ -353,19 +353,17 @@ export const CompanyAssetsPanel: React.FC<Props> = ({ workspaceId, canManage = t
       />
     )}
     {pane === 'tax' ? <TaxDepreciationCard workspaceId={workspaceId} canManage={canManage} /> : (
-    <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3 flex-row items-center justify-between gap-3 flex-wrap space-y-0">
-        <div>
-          <CardTitle>Company Assets</CardTitle>
-          <p className="text-xs text-muted-foreground mt-0.5">
+    <>
+      <FinanceSheet
+        note={(
+          <>
             {context === 'hr'
               ? 'Equipment, phones, cards and vehicles issued to staff — who holds what.'
               : 'Vehicles, phones, cards & equipment the company owns or leases — cost and holder.'}
-          </p>
-        </div>
-        {canManage && <Button size="sm" className="h-8" onClick={openAdd}><Plus className="h-4 w-4 mr-1" /> Add asset</Button>}
-      </CardHeader>
-      <CardContent className="p-0">
+          </>
+        )}
+        actions={canManage && <Button size="sm" className="h-8" onClick={openAdd}><Plus className="h-4 w-4 mr-1" /> Add asset</Button>}
+      >
         {assets.length > 0 && (
           <HubToolbar
             search={t.search}
@@ -391,7 +389,7 @@ export const CompanyAssetsPanel: React.FC<Props> = ({ workspaceId, canManage = t
           <HubEmptyState
             variant="filtered"
             title="No assets match these filters"
-            action={<Button size="sm" variant="outline" onClick={t.reset}>Clear filters</Button>}
+            action={<Button size="sm" variant="outline" onClick={t.reset}><FilterX />Clear filters</Button>}
           />
         ) : filtered.length === 0 ? (
           <HubEmptyState
@@ -413,7 +411,7 @@ export const CompanyAssetsPanel: React.FC<Props> = ({ workspaceId, canManage = t
             <TablePagination page={page} total={filtered.length} pageSize={15} onPageChange={setPage} />
           </>
         )}
-      </CardContent>
+      </FinanceSheet>
 
       {/* Add / Edit dialog */}
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
@@ -558,7 +556,7 @@ export const CompanyAssetsPanel: React.FC<Props> = ({ workspaceId, canManage = t
             </FormField>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setFormOpen(false)} disabled={busy}>Cancel</Button>
+            <Button variant="outline" onClick={() => setFormOpen(false)} disabled={busy}><X />Cancel</Button>
             <Button onClick={submitForm} disabled={busy}>{busy && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}{editing ? 'Save' : 'Add'}</Button>
           </DialogFooter>
         </DialogContent>
@@ -592,12 +590,12 @@ export const CompanyAssetsPanel: React.FC<Props> = ({ workspaceId, canManage = t
             </FormField>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setAssignOpen(false)} disabled={busy}>Cancel</Button>
+            <Button variant="outline" onClick={() => setAssignOpen(false)} disabled={busy}><X />Cancel</Button>
             <Button onClick={submitAssign} disabled={busy}>{busy && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}Assign</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </>
     )}
     </div>
   );

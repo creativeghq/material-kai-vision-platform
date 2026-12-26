@@ -1,6 +1,6 @@
 /** Emails a client view's link through the client_view_sent flow (#604 phase 8). The person confirms the recipient; nothing sends by itself. */
 import React, { useEffect, useState } from 'react';
-import { Loader2, Mail } from 'lucide-react';
+import { Loader2, Mail, X } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
@@ -94,7 +94,7 @@ export const SendClientViewDialog: React.FC<{
           </FormField>
         </FormGrid>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="outline" onClick={onClose}><X />Cancel</Button>
           <Button className="gap-1.5" disabled={busy || !EMAIL_RE.test(email.trim()) || !view?.public_share_token} onClick={() => void send()}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}Send
           </Button>

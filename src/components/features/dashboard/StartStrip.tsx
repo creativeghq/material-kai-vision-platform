@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, Database, FileText, Inbox, Palette, Target } from 'lucide-react';
 
-import { Button } from '@/components/core/ui/button';
+import { HubIconTile } from '@/components/core/hub';
 import { INBOX_LINK } from './officeLinks';
 
 const STARTS = [
@@ -16,11 +16,12 @@ const STARTS = [
 
 /** The jobs people come here to start, one press each. */
 export const StartStrip: React.FC = () => (
-  <nav aria-label="Start something" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+  <nav aria-label="Start something" className="grid grid-cols-[repeat(auto-fill,minmax(min(11rem,100%),1fr))] gap-2">
     {STARTS.map((s) => (
-      <Button key={s.to} asChild variant="outline" className="shrink-0">
-        <Link to={s.to}><s.icon className="h-4 w-4" />{s.label}</Link>
-      </Button>
+      <Link key={s.to} to={s.to} className="flex min-h-[3.25rem] items-center gap-3 rounded-2xl bg-card py-2 pl-2.5 pr-3 text-sm transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <HubIconTile icon={s.icon} />
+        <span className="min-w-0 leading-snug">{s.label}</span>
+      </Link>
     ))}
   </nav>
 );

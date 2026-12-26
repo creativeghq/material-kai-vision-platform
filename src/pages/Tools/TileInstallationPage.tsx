@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Grid3x3, TriangleAlert } from 'lucide-react';
+import { Grid3x3, TriangleAlert, Trash2 } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Input } from '@/components/core/ui/input';
@@ -215,7 +215,7 @@ export default function TileInstallationPage() {
                   {tileImage && (
                     <>
                       <img src={tileImage} alt="" className="h-8 w-8 rounded-sm border border-hairline object-cover" />
-                      <Button type="button" variant="ghost" size="sm" onClick={() => setTileImage(null)}>Remove</Button>
+                      <Button type="button" variant="ghost" size="sm" onClick={() => setTileImage(null)}><Trash2 />Remove</Button>
                     </>
                   )}
                 </div>
@@ -281,7 +281,7 @@ export default function TileInstallationPage() {
                   <Button type="button" variant="ghost" size="sm" onClick={() => setEditCorners(true)}>Adjust the corners</Button>
                 )}
                 {room && (
-                  <Button type="button" variant="ghost" size="sm" onClick={() => { setRoom(null); setCorners([]); }}>Remove</Button>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => { setRoom(null); setCorners([]); }}><Trash2 />Remove</Button>
                 )}
               </div>
             </FormSection>

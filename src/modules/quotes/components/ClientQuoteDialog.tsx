@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import {
@@ -67,7 +67,7 @@ export const ClientQuoteDialog: React.FC<{
           <div className="flex justify-between font-semibold"><dt>Customer price (net)</dt><dd className="tabular-nums">{theirs != null ? formatMoney(theirs, cur) : '—'}</dd></div>
         </dl>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}><X />Cancel</Button>
           <Button onClick={() => void create()} disabled={busy || !valid}>
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
             Create customer quote

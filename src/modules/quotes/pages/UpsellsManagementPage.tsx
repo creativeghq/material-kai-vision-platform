@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { PackagePlus, Plus, Edit2, Trash2, Loader2, Package, ArrowUp, ArrowDown, Users } from 'lucide-react';
+import { PackagePlus, Plus, Edit2, Trash2, Loader2, Package, ArrowUp, ArrowDown, Users, X } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
@@ -385,7 +385,7 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
                 <Switch id="upsell-create-active" checked={isActive} onCheckedChange={setIsActive} />
               </div>
               <div className="flex justify-end gap-2 pt-4">
-                <Button variant="outline" onClick={handleCloseModal}>Cancel</Button>
+                <Button variant="outline" onClick={handleCloseModal}><X />Cancel</Button>
                 <Button onClick={handleCreateUpsell} disabled={saving || !upsellName.trim() || !upsellPrice}>
                   {saving ? <><Loader2 className="h-4 w-4 animate-spin" />Saving...</> : editingUpsell ? 'Save Changes' : 'Create Upsell'}
                 </Button>
@@ -511,7 +511,7 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
                               </div>
                             </TooltipTrigger>
                             <TooltipContent>
-                              <p>Used in {usageCounts[upsell.id] || 0} quote(s)</p>
+                              <p>Used in {usageCounts[upsell.id] || 0} {(usageCounts[upsell.id] || 0) === 1 ? 'quote' : 'quotes'}</p>
                             </TooltipContent>
                           </Tooltip>
                         </TableCell>
@@ -605,7 +605,7 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
             </div>
             <div className="flex justify-end gap-2 pt-4">
               <Button variant="outline" onClick={handleCloseModal}>
-                Cancel
+                <X />Cancel
               </Button>
               <Button
                 onClick={handleCreateUpsell}
@@ -637,7 +637,7 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
               Are you sure you want to delete "{deletingUpsell?.name}"?
               {(usageCounts[deletingUpsell?.id || ''] || 0) > 0 && (
                 <span className="block mt-2 text-primary">
-                  Warning: This upsell is currently used in {usageCounts[deletingUpsell?.id || '']} quote(s).
+                  Warning: This upsell is currently used in {usageCounts[deletingUpsell?.id || '']} {(usageCounts[deletingUpsell?.id || '']) === 1 ? 'quote' : 'quotes'}.
                 </span>
               )}
             </AlertDialogDescription>

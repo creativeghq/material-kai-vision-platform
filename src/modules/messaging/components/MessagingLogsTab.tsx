@@ -100,7 +100,7 @@ export const MessagingLogsTab: React.FC = () => {
         ) : loadError ? (
           <div role="alert" className="flex flex-col items-center gap-2 py-8 text-center text-sm text-destructive">
             <span>Message logs could not be loaded: {loadError}</span>
-            <Button size="sm" variant="outline" onClick={loadLogs}>Retry</Button>
+            <Button size="sm" variant="outline" onClick={loadLogs}><RefreshCw />Retry</Button>
           </div>
         ) : filteredLogs.length === 0 ? (
           <div className="py-8 text-center text-muted-foreground">

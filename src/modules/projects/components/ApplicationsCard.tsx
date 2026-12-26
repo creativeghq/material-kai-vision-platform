@@ -1,6 +1,6 @@
 /** Applications for payment. */
 import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
-import { Loader2, Plus, Receipt, Trash2, Check, FileText, Pencil, Percent } from 'lucide-react';
+import { Loader2, Plus, Receipt, Trash2, Check, FileText, Pencil, Percent, X } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -408,7 +408,7 @@ const NewApplicationDialog: React.FC<{
             <Input id={`${uid}-due-on`} type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} />
           </div>
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
+            <Button variant="ghost" size="sm" onClick={onClose}><X />Cancel</Button>
             <Button size="sm" onClick={() => void save()} disabled={saving}>
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Raise'}
             </Button>
@@ -476,7 +476,7 @@ const CertifyDialog: React.FC<{
             </p>
           </div>
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
+            <Button variant="ghost" size="sm" onClick={onClose}><X />Cancel</Button>
             <Button size="sm" onClick={() => void save()} disabled={saving}>
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Record'}
             </Button>
@@ -533,7 +533,7 @@ const AmendValuationDialog: React.FC<{
               cannot be changed. Raise the correction on the next valuation — it is cumulative,
               so the next claim carries it.
             </p>
-            <div className="flex justify-end"><Button size="sm" variant="ghost" onClick={onClose}>Close</Button></div>
+            <div className="flex justify-end"><Button size="sm" variant="ghost" onClick={onClose}><X />Close</Button></div>
           </div>
         ) : (
           <div className="space-y-3">
@@ -546,7 +546,7 @@ const AmendValuationDialog: React.FC<{
               </p>
             </div>
             <div className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
+              <Button variant="ghost" size="sm" onClick={onClose}><X />Cancel</Button>
               <Button size="sm" onClick={() => void save()} disabled={saving}>
                 {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Save'}
               </Button>

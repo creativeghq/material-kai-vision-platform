@@ -1,6 +1,6 @@
 /** SheetWizardModal — the single guided "New Sheet" flow. */
 import React, { useEffect, useMemo, useState } from 'react';
-import { Loader2, ImagePlus, ChevronLeft, Check } from 'lucide-react';
+import { Loader2, ImagePlus, ChevronLeft, Check, ArrowRight, X } from 'lucide-react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/core/ui/dialog';
@@ -511,9 +511,9 @@ export function SheetWizardModal({ open, onClose, presetMoodboardId, presetMoodb
         )}
 
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button variant="ghost" onClick={onClose}><X />Cancel</Button>
           {step !== 'details' ? (
-            <Button onClick={() => setStepIdx((i) => i + 1)} disabled={!canNext}>Next</Button>
+            <Button onClick={() => setStepIdx((i) => i + 1)} disabled={!canNext}><ArrowRight />Next</Button>
           ) : (
             <Button onClick={submit} disabled={submitting || (!moodboardId && !presetProjectId) || !type}>
               {submitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}

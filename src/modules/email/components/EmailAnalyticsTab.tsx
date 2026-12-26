@@ -8,7 +8,7 @@ import { TrendingUp, Mail, AlertTriangle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { HubFigures } from '@/components/core/hub';
+import { HubLead } from '@/components/core/hub';
 import { formatNumber } from '@/utils/decimal';
 
 export const EmailAnalyticsTab: React.FC = () => {
@@ -108,8 +108,12 @@ export const EmailAnalyticsTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <HubFigures
+      <HubLead
+        lead={{ label: 'Total Sent', value: formatNumber(analytics.totalSent), note: 'Last 30 days' }}
         figures={[
+          { label: 'Delivery Rate', value: `${analytics.deliveryRate.toFixed(1)}%`, note: `${formatNumber(analytics.totalDelivered)} delivered` },
+          { label: 'Open Rate', value: `${analytics.openRate.toFixed(1)}%`, note: `${formatNumber(analytics.totalOpened)} opens` },
+          { label: 'Bounce Rate', value: `${analytics.bounceRate.toFixed(1)}%`, note: `${formatNumber(analytics.totalBounced)} bounced`, tone: analytics.bounceRate > 5 ? 'bad' : 'default' },
           { label: 'Complaint Rate', value: `${analytics.complaintRate.toFixed(2)}%`, note: `${formatNumber(analytics.totalComplained)} complaints${analytics.complaintRate > 0.1 ? ', high' : ''}`, tone: analytics.complaintRate > 0.1 ? 'bad' : 'default' },
           { label: 'Click Rate', value: `${analytics.clickRate.toFixed(2)}%`, note: `${formatNumber(analytics.totalClicked)} of ${formatNumber(analytics.totalDelivered)} delivered` },
         ]}
@@ -134,7 +138,7 @@ export const EmailAnalyticsTab: React.FC = () => {
                   borderRadius: 'var(--radius)',
                 }}
               />
-              <Bar dataKey="value" fill="hsl(var(--primary))" />
+              <Bar dataKey="value" fill="hsl(var(--accent-text))" />
             </BarChart>
           </ResponsiveContainer>
         </div>

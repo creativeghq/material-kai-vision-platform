@@ -1,5 +1,5 @@
 import React, { useId, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -70,7 +70,7 @@ export const CreateCatalogModal: React.FC<Props> = ({ open, onClose, onCreated }
           </div>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose} disabled={submitting}>Cancel</Button>
+          <Button variant="ghost" onClick={onClose} disabled={submitting}><X />Cancel</Button>
           <Button onClick={handleSubmit} disabled={submitting || !title.trim()}>
             {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Create
           </Button>

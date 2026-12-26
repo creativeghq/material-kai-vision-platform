@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CalendarClock, Check, Loader2, Plus, SearchX, Trash2 } from 'lucide-react';
+import { CalendarClock, Check, Loader2, Plus, SearchX, Trash2, FilterX } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -243,7 +243,7 @@ export const WebsiteArticlesPanel: React.FC<{ website: UserWebsite }> = ({ websi
                 icon={SearchX}
                 title="No articles match these filters"
                 description={`All ${articles.length} articles are still here; the search or a column filter is hiding them.`}
-                action={<Button size="sm" variant="outline" onClick={t.clear}>Clear filters</Button>}
+                action={<Button size="sm" variant="outline" onClick={t.clear}><FilterX />Clear filters</Button>}
               />
             ) : (
             <div className="table-scroll">

@@ -100,7 +100,7 @@ export const OpeningBalanceCard: React.FC<Props> = ({
           <Button size="sm" variant="outline" aria-expanded={showOpening} onClick={() => setShowOpening((v) => !v)}>
             <Flag className="mr-1.5 h-3.5 w-3.5" />
             Opening balance · {side === 'customer' ? 'as customer' : 'as supplier'}
-            {!loading && opening && <span className="ml-1.5 h-1.5 w-1.5 rounded-full bg-primary" aria-label="Set" />}
+            {!loading && opening && <span className="ml-1.5 h-1.5 w-1.5 rounded-full bg-[hsl(var(--accent-text))]" aria-label="Set" />}
             <ChevronDown className={`ml-1.5 h-3.5 w-3.5 transition-transform ${showOpening ? 'rotate-180' : ''}`} />
           </Button>
           {showOpening && (

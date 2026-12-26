@@ -1,6 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2, Plus, PackagePlus, PackageMinus, Trash2, AlertTriangle, Search, Package, X, ArrowLeftRight, Store, Coins, Tag, Boxes, Upload, Warehouse as WarehouseIcon } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Loader2, Plus, PackagePlus, PackageMinus, Trash2, AlertTriangle, Search, Package, X, ArrowLeftRight, Store, Coins, Tag, Boxes, Upload, ReceiptText, Warehouse as WarehouseIcon } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { FormField, FormGrid, FormSection } from '@/components/core/ui/form-layout';
@@ -17,19 +16,51 @@ import {
 } from '@/services/marketplaceService';
 import { AddDealerProductDialog } from '@/components/business/marketplace/AddDealerProductDialog';
 import { parseDecimal, parseDecimalOr } from '@/utils/decimal';
-import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { FilterBar, useFilters, optionsFromRows, type FilterGroupDef } from '@/components/core/filters';
 import { TaricCombobox } from '@/components/core/TaricCombobox';
 
 import { SupplierIntakeLauncher } from '@/modules/finance/components/PendingProductsCard';
-import { IntakeAdditionsPanel } from '@/modules/stock/components/IntakeAdditionsPanel';
+import { IntakeLinesDialog, RunEnrichmentButton } from '@/modules/stock/components/IntakeAdditionsPanel';
+import { StockList } from '@/modules/stock/components/StockList';
+import { figure } from '@/modules/stock/figure';
+import type { IntakeAddition } from '@/modules/stock/intakeApprovalRules';
 import { useStockPictures } from '@/modules/stock/hooks/useStockPictures';
 import { localISODateOffset } from '@/utils/datetime';
-import { HubEmptyState, HubMaterialImage } from '@/components/core/hub';
+import {
+  HubCellEmpty, HubLead, HubMaterialImage, type HubColumn, type HubTableField,
+} from '@/components/core/hub';
 
 /** Product codes the item dialogs edit. They live on the PRODUCT, which invoices and the POS read. */
 const FISCAL_EDIT_KEYS = ['barcode', 'cpv_code', 'taric_code', 'mydata_income_classification_type', 'mydata_income_classification_category'] as const;
 type FiscalKey = typeof FISCAL_EDIT_KEYS[number];
+
+/** How many approvals the additions read returns at most. At the limit, an unmatched item is unknown. */
+const ADDITIONS_LIMIT = 500;
+
+/** One line of Inventory. `item` is null when an approved supplier line no longer has a stock row. */
+interface InventoryRow {
+  id: string;
+  name: string;
+  item: WarehouseItem | null;
+  additions: IntakeAddition[];
+  addedFrom: 'Supplier Invoice' | 'Other' | null;
+}
+
+const ALL_WAREHOUSES = 'all';
+
+const isLow = (i: WarehouseItem) => i.reorder_point > 0 && i.qty_on_hand <= i.reorder_point;
+const stockLevel = (i: WarehouseItem) => (i.qty_on_hand <= 0 ? 'Out of Stock' : isLow(i) ? 'Low Stock' : 'In Stock');
+
+const INVENTORY_FIELDS: HubTableField<InventoryRow>[] = [
+  { id: 'name', sortValue: (r) => r.name, searchText: (r) => [r.name, r.item?.sku, r.item?.supplier_product_code].filter(Boolean).join(' ') },
+  { id: 'sku', sortValue: (r) => r.item?.sku ?? null },
+  { id: 'location', sortValue: (r) => r.item?.location ?? null },
+  { id: 'from', sortValue: (r) => r.addedFrom, filterValue: (r) => r.addedFrom ?? 'Not Known', filterLabel: 'Added From' },
+  { id: 'level', filterValue: (r) => (r.item ? stockLevel(r.item) : null), filterLabel: 'Stock Level' },
+  { id: 'onhand', sortValue: (r) => r.item?.qty_on_hand ?? null },
+  { id: 'reserved', sortValue: (r) => r.item?.qty_reserved ?? null },
+  { id: 'reorder', sortValue: (r) => r.item?.reorder_point ?? null },
+];
 
 export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { toast } = useToast();
@@ -42,11 +73,15 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
   const [importOpen, setImportOpen] = useState(false);
   // Active marketplace listings keyed by warehouse_item_id — drives the "Listed" row badge.
   const [listings, setListings] = useState<Record<string, ActiveListingSummary>>({});
+  const [listingsKnown, setListingsKnown] = useState(false);
   const [listItem, setListItem] = useState<WarehouseItem | null>(null);
   // Editing the catalog-depth fields (codes / myDATA classification) of an item.
   const [editItem, setEditItem] = useState<WarehouseItem | null>(null);
 
-  const [page, setPage] = useState(1);
+  const [loadFailed, setLoadFailed] = useState<string | null>(null);
+  /** What intake approved. null = could not be read, so where an item came from is unknown. */
+  const [additions, setAdditions] = useState<IntakeAddition[] | null>(null);
+  const [linesFor, setLinesFor] = useState<InventoryRow | null>(null);
 
   // Stock filters, on the shared filter model. `listings` is keyed by item id, so the
   // marketplace dimension is an accessor over the loaded map rather than a column on the row.
@@ -57,17 +92,13 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
         key: 'item', label: 'Item', icon: Package,
         fields: [
           {
-            key: 'q', type: 'text', label: 'Search', placeholder: 'Name or SKU…',
-            accessor: (i: WarehouseItem) => [i.name, i.sku],
-          },
-          {
             key: 'unit', type: 'multi', label: 'Unit',
             options: optionsFromRows(items, (i: WarehouseItem) => i.unit),
-            accessor: (i: WarehouseItem) => i.unit,
+            accessor: (r: InventoryRow) => r.item?.unit,
           },
           {
             key: 'location', type: 'text', label: 'Location', placeholder: 'e.g. Aisle 3',
-            accessor: (i: WarehouseItem) => i.location,
+            accessor: (r: InventoryRow) => r.item?.location,
           },
         ],
       },
@@ -77,13 +108,7 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
           {
             key: 'qty', type: 'range', label: 'On Hand',
             min: 0, max: Math.max(Math.ceil(maxQty / 10) * 10, 10),
-            accessor: (i: WarehouseItem) => i.qty_on_hand,
-          },
-          {
-            key: 'low', type: 'bool', label: 'Low Stock',
-            description: 'On hand at or below the reorder point.',
-            trueLabel: 'Low Stock', falseLabel: 'Above reorder point',
-            accessor: (i: WarehouseItem) => i.reorder_point > 0 && i.qty_on_hand <= i.reorder_point,
+            accessor: (r: InventoryRow) => r.item?.qty_on_hand,
           },
         ],
       },
@@ -93,20 +118,32 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
           {
             key: 'listed', type: 'bool', label: 'Listing',
             trueLabel: 'Listed', falseLabel: 'Not listed',
-            accessor: (i: WarehouseItem) => !!listings[i.id],
+            accessor: (r: InventoryRow) => !!r.item && !!listings[r.item.id],
           },
         ],
       },
     ];
   }, [items, listings]);
 
-  const { values: filterValues, setValues: setFilterValues, filtered: visibleItems, previewCount } =
-    useFilters<WarehouseItem>(items, filterGroups);
+  const rows = useMemo<InventoryRow[]>(() => {
+    const byItem = new Map<string, IntakeAddition[]>();
+    const gone: IntakeAddition[] = [];
+    for (const a of additions ?? []) {
+      if (a.warehouse_item_id && a.qty_on_hand != null) byItem.set(a.warehouse_item_id, [...(byItem.get(a.warehouse_item_id) ?? []), a]);
+      else gone.push(a);
+    }
+    const complete = additions != null && additions.length < ADDITIONS_LIMIT;
+    return [
+      ...items.map((item): InventoryRow => {
+        const own = byItem.get(item.id) ?? [];
+        return { id: item.id, name: item.name, item, additions: own, addedFrom: own.length > 0 ? 'Supplier Invoice' : complete ? 'Other' : null };
+      }),
+      ...gone.map((a): InventoryRow => ({ id: a.pending_item_id, name: a.product_name ?? a.name, item: null, additions: [a], addedFrom: 'Supplier Invoice' })),
+    ];
+  }, [items, additions]);
 
-  // Any filter change (or switching warehouse) is a new result set; deleting/transferring an
-  // item shrinks the current one. Both must leave the table on a page that still has rows.
-  useEffect(() => { setPage(1); }, [selectedWh, filterValues]);
-  useEffect(() => { setPage((p) => clampPage(p, visibleItems.length)); }, [visibleItems.length]);
+  const { values: filterValues, setValues: setFilterValues, reset: resetFilters, filtered: visibleRows, previewCount, activeCount } =
+    useFilters<InventoryRow>(rows, filterGroups);
 
   /** `quiet` = refresh after an action: rows stay on screen, no spinner, no default-warehouse write. */
   const load = async (whId?: string, quiet = false) => {
@@ -116,13 +153,18 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
       if (!quiet) await warehouseService.ensureDefaultWarehouse(workspaceId);
       const whs = await warehouseService.listWarehouses(workspaceId);
       setWarehouses(whs);
-      const active = whId || selectedWh || whs.find((w) => w.is_default)?.id || whs[0]?.id || '';
+      const active = whId || selectedWh || (whs.length > 1 ? ALL_WAREHOUSES : whs[0]?.id ?? '');
       setSelectedWh(active);
-      setItems(active ? await warehouseService.listItems(workspaceId, active) : []);
+      setItems(active ? await warehouseService.listItems(workspaceId, active === ALL_WAREHOUSES ? undefined : active) : []);
+      setLoadFailed(null);
+      try { setAdditions((await warehouseService.intakeRecentAdditions(workspaceId, ADDITIONS_LIMIT)).rows); }
+      catch { setAdditions(null); }
       // Best-effort: a listings read failure must never block the warehouse view.
-      try { setListings(await marketplaceService.activeListingsByItem(workspaceId)); }
-      catch { setListings({}); }
+      try { setListings(await marketplaceService.activeListingsByItem(workspaceId)); setListingsKnown(true); }
+      catch { setListings({}); setListingsKnown(false); }
     } catch (err: any) {
+      setItems([]);
+      setLoadFailed(err?.message ?? 'The read failed');
       toast({ title: 'Failed to load stock', description: err?.message, variant: 'destructive' });
     } finally { setLoading(false); }
   };
@@ -132,7 +174,7 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
   const [moving, setMoving] = useState<{ item: WarehouseItem; mode: StockMoveMode } | null>(null);
   const move = (item: WarehouseItem, direction: 'in' | 'out') => setMoving({ item, mode: direction });
   const transfer = (item: WarehouseItem) => {
-    if (!warehouses.some((w) => w.id !== selectedWh)) { toast({ title: 'No other warehouse', description: 'Create a second warehouse first.' }); return; }
+    if (!warehouses.some((w) => w.id !== item.warehouse_id)) { toast({ title: 'No other warehouse', description: 'Create a second warehouse first.' }); return; }
     setMoving({ item, mode: 'transfer' });
   };
 
@@ -165,167 +207,177 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
     catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); }
   };
 
-  const pictures = useStockPictures(paginate(visibleItems, page));
+  const [pageItems, setPageItems] = useState<WarehouseItem[]>([]);
+  const onShown = useCallback((shown: InventoryRow[]) => setPageItems(shown.flatMap((r) => (r.item ? [r.item] : []))), []);
+  const pictures = useStockPictures(pageItems);
+
+  const showAll = selectedWh === ALL_WAREHOUSES;
+  /** Where new stock goes. With every warehouse on screen it is the default one, and the dialogs name it. */
+  const target = warehouses.find((w) => w.id === selectedWh) ?? warehouses.find((w) => w.is_default) ?? warehouses[0];
+
+  const columns: HubColumn<InventoryRow>[] = [
+    { id: 'name', header: 'Item', cell: (r) => {
+      const listed = r.item ? listings[r.item.id] : undefined;
+      return (
+        <div className="flex items-center gap-3">
+          <HubMaterialImage src={r.item ? pictures[r.item.id] : undefined} className="h-9 w-9 shrink-0 rounded-xs" iconClassName="h-4 w-4" />
+          <span className="font-medium">
+            {r.name} {r.item && <span className="text-xs font-normal text-muted-foreground">/ {r.item.unit}</span>}
+            {listed && (
+              <span className="ml-2 inline-flex items-center text-xs font-normal text-foreground"><Store className="mr-1 h-3 w-3" />listed €{listed.price}</span>
+            )}
+            {!r.item && <span className="block text-xs font-normal text-muted-foreground">Approved, but it has no stock row now</span>}
+          </span>
+        </div>
+      );
+    } },
+    { id: 'sku', header: 'SKU', cell: ({ item }) => (
+      <span className="font-mono text-xs">
+        {item?.sku ?? <HubCellEmpty />}
+        {item && (item.serial_number || item.supplier_product_code) && (
+          <span className="block font-sans text-muted-foreground">
+            {[item.serial_number && `s/n:${item.serial_number}`, item.supplier_product_code && `sup:${item.supplier_product_code}`].filter(Boolean).join(' · ')}
+          </span>
+        )}
+      </span>
+    ) },
+    ...(showAll ? [{ id: 'warehouse', header: 'Warehouse', cell: (r: InventoryRow) => warehouses.find((w) => w.id === r.item?.warehouse_id)?.name ?? <HubCellEmpty /> }] : []),
+    { id: 'location', header: 'Location', cell: (r) => r.item?.location ?? <HubCellEmpty /> },
+    { id: 'from', header: 'Added From', cell: (r) => (r.additions.length > 0 ? (
+      <button type="button" className="text-left text-primary hover:underline" onClick={() => setLinesFor(r)}>
+        Supplier Invoice{r.additions.length > 1 ? ` × ${r.additions.length}` : ''}
+      </button>
+    ) : r.addedFrom ?? <span className="text-muted-foreground" title="Where this came from could not be read">Not Known</span>) },
+    { id: 'onhand', header: 'On Hand', align: 'right', cell: ({ item }) => (item ? (
+      <span className="font-medium tabular-nums">
+        {item.qty_on_hand}
+        {isLow(item) && <span className="ml-2 inline-flex items-center text-xs text-primary"><AlertTriangle className="mr-1 h-3 w-3" />low</span>}
+      </span>
+    ) : <HubCellEmpty />) },
+    { id: 'reserved', header: 'Reserved', align: 'right', cell: ({ item }) => item?.qty_reserved ?? <HubCellEmpty /> },
+    { id: 'reorder', header: 'Reorder', align: 'right', cell: ({ item }) => item?.reorder_point ?? <HubCellEmpty /> },
+    { id: 'actions', header: <span className="sr-only">Actions</span>, align: 'right', cell: (r) => {
+      const it = r.item;
+      const listed = it ? listings[it.id] : undefined;
+      const available = it ? it.qty_on_hand - it.qty_reserved : 0;
+      return (
+        <div className="flex items-center justify-end">
+          {r.additions.length > 0 && (
+            <Button size="sm" variant="ghost" title="Invoice lines and undo" aria-label="Invoice lines and undo" onClick={() => setLinesFor(r)}><ReceiptText className="h-4 w-4" /></Button>
+          )}
+          {it && (
+            <>
+              <Button size="sm" variant="ghost" title="Receive stock" aria-label="Receive stock" onClick={() => move(it, 'in')}><PackagePlus className="h-4 w-4" /></Button>
+              <Button size="sm" variant="ghost" title="Issue stock" aria-label="Issue stock" onClick={() => move(it, 'out')}><PackageMinus className="h-4 w-4" /></Button>
+              <Button size="sm" variant="ghost" title="Transfer to another warehouse" aria-label="Transfer to another warehouse" onClick={() => transfer(it)}><ArrowLeftRight className="h-4 w-4" /></Button>
+              <Button size="sm" variant="ghost" title="Edit codes & myDATA classification" aria-label="Edit codes and myDATA classification" onClick={() => setEditItem(it)}><Tag className="h-4 w-4" /></Button>
+              {listed ? (
+                <>
+                  <Button size="sm" variant="ghost" title="Record a marketplace sale (decrements stock)" aria-label="Record a marketplace sale" onClick={() => sellListing(it)}><Coins className="h-4 w-4" /></Button>
+                  <Button size="sm" variant="ghost" title={`Listed €${listed.price} · ${listed.qty_remaining} ${it.unit} — withdraw`} aria-label="Withdraw from the marketplace" onClick={() => unlist(it)}><Store className="h-4 w-4" /></Button>
+                </>
+              ) : (
+                <Button size="sm" variant="ghost" title={available > 0 ? 'List to Marketplace' : 'No available stock to list'} aria-label="List to Marketplace" disabled={available <= 0} onClick={() => setListItem(it)}><Store className="h-4 w-4" /></Button>
+              )}
+              <Button size="sm" variant="ghost" title="Delete" aria-label="Delete" onClick={() => remove(it)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+            </>
+          )}
+        </div>
+      );
+    } },
+  ];
+
+  const known = !loading && !loadFailed;
+  const lowCount = items.filter(isLow).length;
 
   return (
     <div className="space-y-6">
-      <SupplierIntakeLauncher workspaceId={workspaceId} warehouses={warehouses} onChanged={() => load(selectedWh, true)} />
-      <Card>
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <CardTitle className="flex shrink-0 items-center gap-2"><Boxes className="h-5 w-5 text-primary" /> Warehouse Stock</CardTitle>
+      <SupplierIntakeLauncher workspaceId={workspaceId} warehouses={warehouses} onChanged={() => load(selectedWh, true)}>
+        {({ summary, loadError, openQueue }) => (
+          <HubLead
+            lead={{ label: 'Stock Items', icon: Boxes, value: figure(items.length, known), note: showAll ? `In ${warehouses.length} warehouses.` : target ? `In ${target.name}.` : undefined }}
+            figures={[
+              { label: 'Low Stock', value: figure(lowCount, known), tone: known && lowCount > 0 ? 'attention' : 'default', help: 'On hand at or below the reorder point.' },
+              { label: 'Listed on Marketplace', value: figure(items.filter((i) => listings[i.id]).length, known && listingsKnown) },
+              {
+                label: 'From Supplier Invoices',
+                value: figure(summary?.lines, !loadError),
+                tone: summary && summary.lines > 0 ? 'attention' : 'default',
+                note: loadError ? 'The queue could not be read'
+                  : !summary ? undefined
+                    : summary.lines === 0 ? 'Nothing waiting to review'
+                      : `Lines waiting from ${summary.suppliers} supplier${summary.suppliers === 1 ? '' : 's'}${summary.cost ? `, ${summary.cost}` : ''}${summary.otherCurrencies ? ' and other currencies' : ''}`,
+                action: (
+                  <Button size="sm" variant="outline" onClick={openQueue}>
+                    <PackagePlus className="h-4 w-4" />{summary && summary.lines > 0 ? 'Review queue' : 'Open queue'}
+                  </Button>
+                ),
+              },
+            ]}
+          />
+        )}
+      </SupplierIntakeLauncher>
+
+      <StockList
+        rows={visibleRows} rowId={(r) => r.id} columns={columns} fields={INVENTORY_FIELDS} noun="items" loading={loading}
+        failed={loadFailed ? `${loadFailed}. This is not a statement that the warehouse is empty.` : null}
+        onRetry={() => void load(selectedWh)}
+        onShown={onShown}
+        outerFilter={activeCount > 0 ? { total: rows.length, onReset: resetFilters } : undefined}
+        searchPlaceholder="Name, SKU or supplier code"
+        leading={<>
           {warehouses.length > 0 && (
             <Select value={selectedWh} onValueChange={(v) => load(v)}>
-              <SelectTrigger className="h-8 w-44 text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-44" aria-label="Warehouse"><SelectValue /></SelectTrigger>
               <SelectContent>
+                {warehouses.length > 1 && <SelectItem value={ALL_WAREHOUSES}>All Warehouses</SelectItem>}
                 {warehouses.map((w) => <SelectItem key={w.id} value={w.id}>{w.name}{w.is_default ? ' (default)' : ''}</SelectItem>)}
               </SelectContent>
             </Select>
           )}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="outline" onClick={() => setAddWhOpen(true)}><Plus className="h-4 w-4" /> Warehouse</Button>
-          <Button size="sm" variant="outline" onClick={() => setImportOpen(true)} disabled={!selectedWh}><Upload className="h-4 w-4" /> Import</Button>
-          <Button size="sm" onClick={() => setAddOpen(true)} disabled={!selectedWh}><Plus /> Add item</Button>
-        </div>
-      </CardHeader>
-      {/* Stock filters */}
-      {!loading && items.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 px-[var(--panel-pad)] pb-5 pt-3">
-          <FilterBar
-            groups={filterGroups}
-            values={filterValues}
-            onChange={setFilterValues}
-            previewCount={previewCount}
-            searchPlaceholder="Name or SKU…"
-            title="Filter stock"
-          />
-          {visibleItems.length !== items.length && (
-            <span className="text-xs text-muted-foreground">{visibleItems.length}/{items.length}</span>
+          {items.length > 0 && (
+            <FilterBar groups={filterGroups} values={filterValues} onChange={setFilterValues} previewCount={previewCount} title="Filter stock" />
           )}
-        </div>
-      )}
-      <CardContent className="p-0">
-        {loading ? (
-          <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
-        ) : (
-          <div className="table-scroll relative">
-          <table className="w-full text-sm">
-            <thead className="text-sm font-semibold text-muted-foreground">
-              <tr className="border-b border-hairline">
-                <th className="px-4 py-[0.8125rem] text-left">Item</th>
-                <th className="px-4 py-[0.8125rem] text-left">SKU</th>
-                <th className="px-4 py-[0.8125rem] text-left">Location</th>
-                <th className="px-4 py-[0.8125rem] text-right">On Hand</th>
-                <th className="px-4 py-[0.8125rem] text-right">Reserved</th>
-                <th className="px-4 py-[0.8125rem] text-right">Reorder</th>
-                <th className="px-4 py-[0.8125rem]"><span className="sr-only">Actions</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.length === 0 && (
-                <tr className="hover:bg-transparent"><td colSpan={7} className="p-0">
-                  <HubEmptyState
-                    icon={WarehouseIcon}
-                    title="No stock items yet"
-                    description="A stock item is a product this warehouse physically holds, with a quantity on hand and a reorder point that warns you before you run out."
-                    action={<Button size="sm" onClick={() => setAddOpen(true)} disabled={!selectedWh}><Plus /> Add item</Button>}
-                  />
-                </td></tr>
-              )}
-              {items.length > 0 && visibleItems.length === 0 && (
-                <tr className="hover:bg-transparent"><td colSpan={7} className="p-0">
-                  <HubEmptyState
-                    variant="filtered"
-                    icon={WarehouseIcon}
-                    title="No items match the filters"
-                    description={`This warehouse holds ${items.length} item${items.length === 1 ? '' : 's'} — widen the filter to see them.`}
-                  />
-                </td></tr>
-              )}
-              {paginate(visibleItems, page).map((it) => {
-                const low = it.qty_on_hand <= it.reorder_point && it.reorder_point > 0;
-                const listed = listings[it.id];
-                const available = it.qty_on_hand - it.qty_reserved;
-                return (
-                  <tr key={it.id} className="border-b border-hairline">
-                    <td className="px-4 py-[0.8125rem] font-medium">
-                      <div className="flex items-center gap-3">
-                      <HubMaterialImage src={pictures[it.id]} className="h-9 w-9 shrink-0 rounded-xs" iconClassName="h-4 w-4" />
-                      <span>
-                      {it.name} <span className="text-xs text-muted-foreground">/ {it.unit}</span>
-                      {listed && (
-                        <span className="ml-2 inline-flex items-center text-xs text-foreground">
-                          <Store className="mr-1 h-3 w-3" />listed €{listed.price}
-                        </span>
-                      )}
-                      </span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-[0.8125rem] font-mono text-xs">
-                      {it.sku ?? '—'}
-                      {(it.serial_number || it.supplier_product_code) && (
-                        <div className="text-xs text-muted-foreground font-sans">
-                          {[it.serial_number && `s/n:${it.serial_number}`, it.supplier_product_code && `sup:${it.supplier_product_code}`].filter(Boolean).join(' · ')}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-4 py-[0.8125rem] text-muted-foreground">{it.location ?? '—'}</td>
-                    <td className="px-4 py-[0.8125rem] text-right font-medium tabular-nums">
-                      {it.qty_on_hand}
-                      {low && <span className="ml-2 inline-flex items-center text-xs text-primary"><AlertTriangle className="h-3 w-3 mr-1" />low</span>}
-                    </td>
-                    <td className="px-4 py-[0.8125rem] text-right tabular-nums text-muted-foreground">{it.qty_reserved}</td>
-                    <td className="px-4 py-[0.8125rem] text-right tabular-nums text-muted-foreground">{it.reorder_point}</td>
-                    <td className="px-4 py-[0.8125rem] text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <Button size="sm" variant="ghost" title="Receive stock" onClick={() => move(it, 'in')}><PackagePlus className="h-4 w-4" /></Button>
-                        <Button size="sm" variant="ghost" title="Issue stock" onClick={() => move(it, 'out')}><PackageMinus className="h-4 w-4" /></Button>
-                        <Button size="sm" variant="ghost" title="Transfer to another warehouse" onClick={() => transfer(it)}><ArrowLeftRight className="h-4 w-4" /></Button>
-                        <Button size="sm" variant="ghost" title="Edit codes & myDATA classification" onClick={() => setEditItem(it)}><Tag className="h-4 w-4" /></Button>
-                        {listed ? (
-                          <>
-                            <Button size="sm" variant="ghost" title={'Record a marketplace sale (decrements stock)'} onClick={() => sellListing(it)}><Coins className="h-4 w-4 text-foreground" /></Button>
-                            <Button size="sm" variant="ghost" title={`Listed €${listed.price} · ${listed.qty_remaining} ${it.unit} — withdraw`} onClick={() => unlist(it)}><Store className="h-4 w-4 text-foreground" /></Button>
-                          </>
-                        ) : (
-                          <Button size="sm" variant="ghost" title={available > 0 ? 'List to Marketplace' : 'No available stock to list'} disabled={available <= 0} onClick={() => setListItem(it)}><Store className="h-4 w-4" /></Button>
-                        )}
-                        <Button size="sm" variant="ghost" title="Delete" onClick={() => remove(it)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          </div>
-        )}
-        {!loading && <TablePagination page={page} total={visibleItems.length} onPageChange={setPage} label="items" />}
-      </CardContent>
+        </>}
+        actions={<>
+          <RunEnrichmentButton workspaceId={workspaceId} onDone={() => load(selectedWh, true)} />
+          <Button size="sm" variant="outline" onClick={() => setAddWhOpen(true)}><WarehouseIcon className="h-4 w-4" /> Add warehouse</Button>
+          <Button size="sm" variant="outline" onClick={() => setImportOpen(true)} disabled={!target}><Upload className="h-4 w-4" /> Import</Button>
+          <Button size="sm" onClick={() => setAddOpen(true)} disabled={!target}><Plus /> Add item</Button>
+        </>}
+        empty={{
+          icon: WarehouseIcon, title: 'No stock items yet',
+          description: 'Stock arrives when you approve lines from supplier invoices, receive a purchase order, import opening stock, or add an item here.',
+          action: <Button size="sm" onClick={() => setAddOpen(true)} disabled={!target}><Plus /> Add item</Button>,
+        }}
+      />
+
+      <IntakeLinesDialog
+        name={linesFor?.name ?? ''} rows={linesFor?.additions ?? null}
+        onClose={() => setLinesFor(null)}
+        onUndone={async () => { setLinesFor(null); await load(selectedWh, true); }}
+      />
 
       {moving && (
         <StockMoveDialog
           item={moving.item} mode={moving.mode}
-          targets={warehouses.filter((w) => w.id !== selectedWh)}
+          targets={warehouses.filter((w) => w.id !== moving.item.warehouse_id)}
           onClose={() => setMoving(null)}
           onDone={async () => { setMoving(null); await load(selectedWh, true); }}
         />
       )}
-      <AddItemDialog open={addOpen} onOpenChange={setAddOpen} workspaceId={workspaceId} warehouseId={selectedWh} onAdded={async () => { setAddOpen(false); await load(selectedWh, true); }} />
+      <AddItemDialog open={addOpen} onOpenChange={setAddOpen} workspaceId={workspaceId} warehouseId={target?.id ?? ''} warehouseName={target?.name ?? ''} onAdded={async () => { setAddOpen(false); await load(selectedWh, true); }} />
       <EditItemCatalogDialog item={editItem} onOpenChange={(v) => { if (!v) setEditItem(null); }} onSaved={async () => { setEditItem(null); await load(selectedWh, true); }} />
       <AddWarehouseDialog open={addWhOpen} onOpenChange={setAddWhOpen} workspaceId={workspaceId} onAdded={async (id) => { setAddWhOpen(false); await load(id); }} />
-      <ImportOpeningStockDialog open={importOpen} onOpenChange={setImportOpen} workspaceId={workspaceId} warehouseId={selectedWh}
-        warehouseName={warehouses.find((w) => w.id === selectedWh)?.name ?? ''} onImported={async () => { setImportOpen(false); await load(selectedWh, true); }} />
+      <ImportOpeningStockDialog open={importOpen} onOpenChange={setImportOpen} workspaceId={workspaceId} warehouseId={target?.id ?? ''}
+        warehouseName={target?.name ?? ''} onImported={async () => { setImportOpen(false); await load(selectedWh, true); }} />
       <ListToMarketplaceDialog
         item={listItem}
         workspaceId={workspaceId}
-        warehouseLocation={warehouses.find((w) => w.id === selectedWh)?.location ?? null}
+        warehouseLocation={warehouses.find((w) => w.id === listItem?.warehouse_id)?.location ?? null}
         onOpenChange={(v) => { if (!v) setListItem(null); }}
         onListed={async () => { setListItem(null); await load(selectedWh, true); }}
       />
-      </Card>
-      <IntakeAdditionsPanel workspaceId={workspaceId} />
     </div>
   );
 };
@@ -423,7 +475,7 @@ interface CatalogProduct { id: string; name: string; sku: string | null; unit: s
 const productUnit = (row: any): string =>
   (row?.metadata?.unit || row?.properties?.unit || 'pcs') as string;
 
-const AddItemDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) => void; workspaceId: string; warehouseId: string; onAdded: () => void }> = ({ open, onOpenChange, workspaceId, warehouseId, onAdded }) => {
+const AddItemDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) => void; workspaceId: string; warehouseId: string; warehouseName: string; onAdded: () => void }> = ({ open, onOpenChange, workspaceId, warehouseId, warehouseName, onAdded }) => {
   const { toast } = useToast();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<CatalogProduct[]>([]);
@@ -536,7 +588,7 @@ const AddItemDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) => voi
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>Add Stock Item</DialogTitle><DialogDescription className="sr-only">Warehouse stock item form.</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>Add Stock Item</DialogTitle><DialogDescription>Goes into {warehouseName}.</DialogDescription></DialogHeader>
 
           {!selected ? (
             <div className="space-y-3">

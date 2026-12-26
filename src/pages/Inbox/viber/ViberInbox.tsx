@@ -223,7 +223,7 @@ export const ViberInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
       </div>
 
       <MobileFullScreen active={isMobile && !!openId}
-        className={`md:dashboard-card md:col-span-5 lg:col-span-7 flex-1 min-h-0 flex-col overflow-hidden p-0 max-md:pt-[env(safe-area-inset-top)] ${openId ? 'flex' : 'hidden md:flex'}`}>
+        className={`md:dashboard-card md:col-span-5 lg:col-span-7 flex-1 min-h-0 flex-col overflow-hidden p-0 md:p-0 max-md:pt-[env(safe-area-inset-top)] ${openId ? 'flex' : 'hidden md:flex'}`}>
         {!active ? (
           <div className="flex-1 flex items-center justify-center text-sm text-muted-foreground">Pick a chat to read it.</div>
         ) : (

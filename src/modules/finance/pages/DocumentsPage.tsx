@@ -10,7 +10,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { Loader2, Plus, FileText, Receipt, Wallet, Tags, Repeat, Pause, Play, Trash2, Truck, ChevronDown, ChevronRight, Send, Building2, CreditCard, Code2, Eye } from 'lucide-react';
 import { CardTerminalPaymentDialog } from '@/modules/finance/components/CardTerminalPaymentDialog';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { Card, CardContent } from '@/components/core/ui/card';
+import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/core/ui/dropdown-menu';
@@ -536,8 +537,8 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
 
   // Type-conditional header actions — shared by the dispatch (board) and table layouts so the
   // title/actions look identical whether the content is a Card table or the kanban board.
-  const docActions = (
-    <div className="flex items-center gap-2 flex-wrap">
+  const docFilters = (
+    <>
       {/* Credit notes exist on BOTH sides of the trade. Only the customer side had a surface, so
           supplier credit notes were unreachable once recorded.
 
@@ -575,6 +576,10 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
           title={`Filter ${DOC_LABEL[type].toLowerCase()}`}
         >{isInvoiceList ? invoiceCf.picker : null}</FilterBar>
       )}
+    </>
+  );
+  const docActions = (
+    <>
       {type === 'receipts' && !isAccountant && (
         <Button asChild size="sm" variant="outline"><Link to="/pos"><Receipt className="h-3.5 w-3.5 mr-1" /> Open POS</Link></Button>
       )}
@@ -653,7 +658,7 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
           {scnWaiting > 0 ? `Fetch ${scnWaiting} from myDATA` : 'Fetch from myDATA'}
         </Button>
       )}
-    </div>
+    </>
   );
 
   return (
@@ -677,18 +682,13 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
             {type === 'dispatch' ? (
               <>
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <h2 className="text-sm font-semibold capitalize flex items-center gap-2"><Truck className="h-4 w-4" /> {DOC_LABEL[type]}</h2>
-                  {docActions}
+                  <h2 className="flex items-center gap-2 text-sm font-semibold capitalize"><Truck className="h-4 w-4" /> {DOC_LABEL[type]}</h2>
+                  <div className="flex flex-wrap items-center gap-2">{docFilters}{docActions}</div>
                 </div>
                 {activeWorkspaceId ? <DispatchBoard key={dispatchRefresh} workspaceId={activeWorkspaceId} readOnly={isAccountant} /> : null}
               </>
             ) : (
-            <Card>
-              <CardHeader className="flex-row items-center justify-between gap-3 flex-wrap space-y-0">
-                <CardTitle className="flex items-center gap-2 capitalize"><FileText className="h-4 w-4" /> {DOC_LABEL[type]}</CardTitle>
-                {docActions}
-              </CardHeader>
-              <CardContent className="p-0">
+            <FinanceSheet filters={docFilters} actions={docActions}>
                 {/* A source that FAILED must not render as a source that is empty. */}
                 {loadErrors[type] && (
                   <div className="flex items-center justify-between gap-3 border-b border-primary/40 bg-[hsl(var(--accent-soft))] px-4 py-2 text-xs text-primary">
@@ -742,9 +742,7 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
                   <DeliveryNotesTable rows={paginate(activeRows as DeliveryNote[], page)} readOnly={isAccountant} onChanged={load} {...emptyState} onNew={() => setNewDeliveryOpen(true)} />
                 ) : showChequePortfolio ? (
                   activeWorkspaceId && (
-                    <div className="p-4">
-                      <ChequePortfolioCard workspaceId={activeWorkspaceId} />
-                    </div>
+                    <ChequePortfolioCard workspaceId={activeWorkspaceId} />
                   )
                 ) : type === 'cheques' ? (
                   <ChequesTable rows={paginate(activeRows as Cheque[], page)} readOnly={isAccountant} onChanged={load} {...emptyState} onNew={() => setNewChequeOpen(true)} />
@@ -813,8 +811,7 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
                 {!loading && !wsLoading && !showChequePortfolio && (
                   <TablePagination page={page} total={activeRows.length} onPageChange={setPage} label={DOC_LABEL[type].toLowerCase()} />
                 )}
-              </CardContent>
-            </Card>
+            </FinanceSheet>
             )}
 
             {type === 'expenses' && !loading && recurring.length > 0 && (

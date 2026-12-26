@@ -4,6 +4,7 @@ import { AlertTriangle, ChevronDown, ChevronRight, LayoutList, Loader2, MapPin, 
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
+import { HubLead } from '@/components/core/hub/HubFigures';
 import { cn } from '@/lib/utils';
 import { timeAgo } from '@/utils/datetime';
 import { useToast } from '@/hooks/use-toast';
@@ -21,8 +22,8 @@ import { KeywordActions } from './seo/KeywordActions';
 
 /** Literal classes: Tailwind's scanner reads source text. */
 const SEGMENT = {
-  owned: { fill: 'bg-primary', label: 'Shows you' },
-  close: { fill: 'bg-primary/40', label: 'Not you — but you rank' },
+  owned: { fill: 'bg-[hsl(var(--accent-text))]', label: 'Shows you' },
+  close: { fill: 'bg-[hsl(var(--accent-text)/0.4)]', label: 'Not you — but you rank' },
   far: { fill: 'bg-muted-foreground/45', label: 'Not you — you don’t rank' },
   none: { fill: 'bg-muted', label: 'Block not on the page' },
 } as const;
@@ -96,7 +97,7 @@ function CaptureStrip({ series }: { series: SerpFeatureRow['series'] }) {
             >
               {s.owned ? (
                 <span
-                  className="absolute bottom-0 left-0 w-full rounded-[1px] bg-primary"
+                  className="absolute bottom-0 left-0 w-full rounded-[1px] bg-[hsl(var(--accent-text))]"
                   style={{ height: `${(s.owned / (s.present || 1)) * 100}%` }}
                 />
               ) : null}
@@ -177,20 +178,7 @@ function FeatureDetail({ f, websiteId }: { f: SerpFeatureRow; websiteId: string 
   );
 }
 
-function Stat({ label, value, of, hint, tone }: {
-  label: string; value: number | null | undefined; of?: number; hint: string; tone?: 'warning';
-}) {
-  return (
-    <div>
-      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
-      <p className={cn('mt-0.5 text-2xl font-semibold tabular-nums', tone === 'warning' && 'text-primary')}>
-        {value ?? '—'}
-        {of != null && <span className="text-base text-muted-foreground">/{of}</span>}
-      </p>
-      <p className="text-xs text-muted-foreground">{hint}</p>
-    </div>
-  );
-}
+const outOf = (of: number | null | undefined) => (of != null ? <span className="text-base text-muted-foreground">/{of}</span> : null);
 
 export const WebsiteSerpFeaturesPanel: React.FC<{ website: UserWebsite; onOpenRanks?: () => void }> = ({
   website, onOpenRanks,
@@ -289,7 +277,7 @@ export const WebsiteSerpFeaturesPanel: React.FC<{ website: UserWebsite; onOpenRa
               variant="empty"
               title="Could not load SERP features"
               description={error}
-              action={<Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>}
+              action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>}
             />
           </div>
         ) : !data || data.status === 'not_collected' ? (
@@ -316,12 +304,15 @@ export const WebsiteSerpFeaturesPanel: React.FC<{ website: UserWebsite; onOpenRa
             )}
 
             {!unknownAll && (
-              <div className="grid grid-cols-2 gap-4 px-4 sm:px-6 lg:grid-cols-4">
-                <Stat label="Pages Read" value={data.answered} of={data.tracked} hint="tracked keywords whose latest check answered" />
-                <Stat label="You Rank" value={data.ranking} of={data.answered} hint="keywords where you are in Google’s top 100" />
-                <Stat label="Blocks showing you" value={showsYou} hint="across all checked pages" />
-                <Stat label="Blocks without you" value={withoutYou} hint="on the page, showing someone else" tone={withoutYou > 0 ? 'warning' : undefined} />
-              </div>
+              <HubLead
+                className="px-4 sm:px-6"
+                lead={{ label: 'Blocks Showing You', value: showsYou == null ? '—' : String(showsYou), note: 'across all checked pages' }}
+                figures={[
+                  { label: 'Blocks Without You', value: withoutYou ?? '—', note: 'on the page, showing someone else', tone: withoutYou > 0 ? 'attention' : undefined },
+                  { label: 'You Rank', value: <>{data.ranking ?? '—'}{outOf(data.answered)}</>, note: 'keywords where you are in Google’s top 100' },
+                  { label: 'Pages Read', value: <>{data.answered ?? '—'}{outOf(data.tracked)}</>, note: 'tracked keywords whose latest check answered' },
+                ]}
+              />
             )}
 
             {!unknownAll && seen.length > 0 && (

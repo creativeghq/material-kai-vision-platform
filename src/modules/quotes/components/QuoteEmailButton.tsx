@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Mail, Loader2, Send } from 'lucide-react';
+import { Mail, Loader2, Send, X } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Textarea } from '@/components/core/ui/textarea';
@@ -111,7 +111,7 @@ export const QuoteEmailButton: React.FC<Props> = ({ quoteId, defaultEmail, onSen
 
           <DialogFooter>
             <Button variant="ghost" onClick={() => setOpen(false)} disabled={sending}>
-              Cancel
+              <X />Cancel
             </Button>
             <Button onClick={send} disabled={sending} className="gap-2">
               {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}

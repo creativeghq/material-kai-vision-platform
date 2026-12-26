@@ -4,7 +4,7 @@
 import React, { useId, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Loader2, FileSignature, CheckCircle2, AlertTriangle } from 'lucide-react';
-import { HubFigures } from '@/components/core/hub/HubFigures';
+import { HubFigures, HubLead } from '@/components/core/hub/HubFigures';
 import { Button } from '@/components/core/ui/button';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Input } from '@/components/core/ui/input';
@@ -91,18 +91,18 @@ export default function PublicContractSignPage() {
     return <Shell><div className="text-center py-12 space-y-2"><CheckCircle2 className="h-9 w-9 mx-auto text-success" /><h1 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Signed</h1><p className="text-sm text-muted-foreground">{title ? `"${title}" has been signed.` : 'This contract has been signed. Thank you.'}</p></div></Shell>;
   }
 
+  const hasValue = state.value !== null && Number.isFinite(state.value);
+  const dates = [
+    ...(state.effective ? [{ label: 'Effective', value: formatDate(state.effective) }] : []),
+    ...(state.expiry ? [{ label: 'Expires', value: formatDate(state.expiry) }] : []),
+  ];
+
   return (
     <Shell>
       <h1 className="mb-6 text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">{state.title}</h1>
-      <HubFigures
-        className="mb-7"
-        aria-label="Contract summary"
-        figures={[
-          ...(state.value !== null && Number.isFinite(state.value) ? [{ label: 'Contract Value', value: formatMoney(state.value, state.currency || 'EUR') }] : []),
-          ...(state.effective ? [{ label: 'Effective', value: formatDate(state.effective) }] : []),
-          ...(state.expiry ? [{ label: 'Expires', value: formatDate(state.expiry) }] : []),
-        ]}
-      />
+      {hasValue
+        ? <HubLead className="mb-7" lead={{ label: 'Contract Value', value: formatMoney(state.value, state.currency || 'EUR') }} figures={dates} />
+        : <HubFigures className="mb-7" aria-label="Contract summary" figures={dates} />}
 
       {state.body && (
         <div className="max-h-[45vh] overflow-y-auto rounded-md border border-hairline bg-card p-5 text-base whitespace-pre-wrap leading-relaxed mb-7">

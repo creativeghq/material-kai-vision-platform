@@ -1,6 +1,6 @@
 /** Moodboard → Room Views (#560): the moodboard's products laid on rooms, saved as `room_view` sheets. */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Eye, FileText, Grid3x3, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, Eye, FileText, Grid3x3, Loader2, Pencil, Plus, Trash2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { HubEmptyState } from '@/components/core/hub';
@@ -130,7 +130,7 @@ export const MoodboardRoomViewsTab: React.FC<Props> = ({
         ) : failure ? (
           <div className="flex flex-wrap items-center gap-3 text-sm text-destructive">
             <span>The room views could not be loaded: {failure}</span>
-            <Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>
+            <Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>
           </div>
         ) : views.length === 0 ? (
           <HubEmptyState

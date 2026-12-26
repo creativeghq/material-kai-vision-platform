@@ -894,14 +894,11 @@ export const QuoteDetailPage: React.FC = () => {
 
       <HubPanel title="Details">
         <HubPropertyList>
-          <HubProperty label="Status">
-            <QuoteStatusBadge status={quote.status} />
-            {quote.status === 'rejected' && (
-              <span className="mt-1 block text-xs text-muted-foreground">
-                Declined{quote.rejected_at ? ` ${formatDate(quote.rejected_at)}` : ''}: {quote.rejection_reason || 'no reason recorded'}
-              </span>
-            )}
-          </HubProperty>
+          {quote.status === 'rejected' && (
+            <HubProperty label="Declined">
+              {quote.rejected_at ? `${formatDate(quote.rejected_at)}: ` : ''}{quote.rejection_reason || 'no reason recorded'}
+            </HubProperty>
+          )}
           {baseQuoteId && (
             <HubProperty label="Amends">
               <Link to={quoteUrl(baseQuoteId)} className="text-primary hover:underline">
@@ -1017,6 +1014,7 @@ export const QuoteDetailPage: React.FC = () => {
       title={title}
       subtitle={subtitle}
       breadcrumbs={[{ label: 'Quotes', to: QUOTES_BASE }, { label: title }]}
+      badges={<QuoteStatusBadge status={quote.status} />}
       actions={actions}
       left={left}
       overlays={id && (

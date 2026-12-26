@@ -1,7 +1,7 @@
 /** What stock is held for this job (#378 N3). */
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Loader2, Boxes } from 'lucide-react';
+import { Loader2, Boxes, RefreshCw } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -80,7 +80,7 @@ export const ProjectStockCard: React.FC<{ projectId: string; onOpenSection?: (ta
         {failed ? (
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-sm text-primary">Stock holds could not be loaded. They are unknown, not none.</p>
-            <Button size="sm" variant="outline" onClick={() => void load()}>Retry</Button>
+            <Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Retry</Button>
           </div>
         ) : rows.length === 0 ? (
           <HubEmptyState

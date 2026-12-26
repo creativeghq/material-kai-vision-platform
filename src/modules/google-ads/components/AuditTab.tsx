@@ -5,7 +5,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
-import { HubEmptyState, HubFigures } from '@/components/core/hub';
+import { HubEmptyState, HubLead } from '@/components/core/hub';
 import { formatDate } from '@/utils/datetime';
 import { formatNumber } from '@/utils/decimal';
 
@@ -124,42 +124,44 @@ export const AuditTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) => {
         {runControls}
       </div>
 
-      <HubFigures figures={[
-        {
+      <HubLead
+        lead={{
           label: 'Health',
           value: audit.health == null ? 'Not Graded' : `${formatNumber(audit.health, { maxDecimals: 1 })}%`,
           note: audit.health == null
             ? 'Not enough evidence to grade.'
             : audit.status === 'provisional' ? 'Provisional: some controls could not be read.' : undefined,
           help: 'The weighted share of controls that pass, counting only controls with a verdict.',
-        },
-        {
-          label: 'Coverage',
-          value: `${formatNumber(audit.coverage, { maxDecimals: 1 })}%`,
-          help: 'How much of the audit reached a verdict. An unknown control lowers coverage, never health.',
-        },
-        {
-          label: 'Pass',
-          value: tally(controls, 'pass'),
-          help: 'Audit controls the account met in this run.',
-        },
-        {
-          label: 'Fail',
-          value: tally(controls, 'fail'),
-          help: 'Audit controls the account did not meet in this run. Each is listed below with its finding.',
-        },
-        {
-          label: 'Unknown',
-          value: tally(controls, 'unknown'),
-          note: 'Could not be read; neither a pass nor a fail.',
-          help: 'Audit controls whose data could not be read from Google Ads in this run. They lower coverage, not health.',
-        },
-        {
-          label: 'Not Applicable',
-          value: tally(controls, 'not_applicable'),
-          help: 'Audit controls that do not apply to this account, for example a Search check on an account with no enabled Search campaign, or no spend in the window.',
-        },
-      ]} />
+        }}
+        figures={[
+          {
+            label: 'Coverage',
+            value: `${formatNumber(audit.coverage, { maxDecimals: 1 })}%`,
+            help: 'How much of the audit reached a verdict. An unknown control lowers coverage, never health.',
+          },
+          {
+            label: 'Pass',
+            value: tally(controls, 'pass'),
+            help: 'Audit controls the account met in this run.',
+          },
+          {
+            label: 'Fail',
+            value: tally(controls, 'fail'),
+            help: 'Audit controls the account did not meet in this run. Each is listed below with its finding.',
+          },
+          {
+            label: 'Unknown',
+            value: tally(controls, 'unknown'),
+            note: 'Could not be read; neither a pass nor a fail.',
+            help: 'Audit controls whose data could not be read from Google Ads in this run. They lower coverage, not health.',
+          },
+          {
+            label: 'Not Applicable',
+            value: tally(controls, 'not_applicable'),
+            help: 'Audit controls that do not apply to this account, for example a Search check on an account with no enabled Search campaign, or no spend in the window.',
+          },
+        ]}
+      />
 
       {groups.map((group) => (
         <Card key={group.category}>

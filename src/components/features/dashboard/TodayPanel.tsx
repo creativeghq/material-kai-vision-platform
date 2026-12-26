@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import { formatDate } from '@/utils/datetime';
 import { formatMoney } from '@/utils/decimal';
 import { quotesLink, ordersLink } from './officeLinks';
+import { StartStrip } from './StartStrip';
 import { useOrderDecisions, type useOrderBoard, type OrderBoardRow, type OrderDecision } from './useDashboardDay';
 
 const STAGES = ['Accepted', 'Ordered', 'Received', 'Shipped', 'Delivered', 'Paid'] as const;
@@ -95,7 +96,7 @@ const orderTitle = (o: OrderBoardRow) => o.party_name || (o.order_number ? `Orde
 const Fact: React.FC<{ label: string; value: React.ReactNode; strong?: boolean }> = ({ label, value, strong }) => (
   <div className="min-w-0">
     <dt className="text-sm text-muted-foreground">{label}</dt>
-    <dd className={cn('mt-0.5 text-lg font-medium tabular-nums', strong && 'text-primary')}>{value}</dd>
+    <dd className={cn('mt-0.5 text-base font-medium tabular-nums', strong && 'text-primary')}>{value}</dd>
   </div>
 );
 
@@ -103,7 +104,7 @@ const SelectedOrder: React.FC<{ o: OrderBoardRow; profit: OrderProfitPosition | 
   const known = profit !== null && profit.cogs > 0;
   const paid = o.total != null && o.outstanding != null ? Math.max(o.total - o.outstanding, 0) : null;
   return (
-    <div aria-live="polite" className="rounded-[1.25rem] border border-hairline bg-card p-5">
+    <div aria-live="polite" className="rounded-[1.25rem] border border-hairline bg-card p-4">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="flex min-w-0 flex-[1_1_18rem] items-start gap-3.5">
           <HubIconTile icon={o.stage >= 4 ? Truck : ShoppingCart} />
@@ -118,7 +119,7 @@ const SelectedOrder: React.FC<{ o: OrderBoardRow; profit: OrderProfitPosition | 
         </div>
         <Button asChild variant="outline"><Link to={orderUrl(o.order_id)}><ArrowRight className="h-4 w-4" />Open order</Link></Button>
       </div>
-      <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-hairline pt-4 sm:grid-cols-3 2xl:grid-cols-6">
+      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-hairline pt-3.5 sm:grid-cols-3 lg:grid-cols-6">
         <Fact label="Order Total" value={whole(o.total, o.currency)} />
         <Fact label="Paid" value={paid == null ? '—' : whole(paid, o.currency)} />
         <Fact label="Still to Pay" value={o.outstanding == null ? '—' : whole(o.outstanding, o.currency)} strong={(o.outstanding ?? 0) > 0} />
@@ -127,7 +128,7 @@ const SelectedOrder: React.FC<{ o: OrderBoardRow; profit: OrderProfitPosition | 
         <Fact label="Next Delivery" value={o.next_on ? formatDate(o.next_on) : '—'} />
       </dl>
       {profit !== null && !known && <p className="mt-3 text-sm text-muted-foreground">Earnings show once the cost of this order is recorded.</p>}
-      <HubStageBar stages={STAGES} done={o.stage} className="mt-5 w-full" />
+      <HubStageBar stages={STAGES} done={o.stage} className="mt-4 w-full" />
     </div>
   );
 };
@@ -163,6 +164,7 @@ export const TodayPanel: React.FC<{ person: string; board: ReturnType<typeof use
           </h1>
         </div>
         <Decisions list={decisions.data ?? []} loading={decisions.loading} />
+        <StartStrip />
       </div>
 
       <section aria-label="Material on the move" className="stage min-w-0 flex-[2.1_1_36rem] p-5 sm:p-[1.625rem]">
@@ -177,10 +179,10 @@ export const TodayPanel: React.FC<{ person: string; board: ReturnType<typeof use
               </p>
             )}
           </div>
-          {head && !head.mixed_currency && <HubMosaicNumber value={whole(head.open_total, head.currency)} />}
+          {head && !head.mixed_currency && <HubMosaicNumber value={whole(head.open_total, head.currency)} className="max-h-11 w-auto" />}
         </div>
         {board.loading ? (
-          <div className="h-[477px] animate-pulse rounded-xs bg-card" />
+          <div className="h-[330px] animate-pulse rounded-xs bg-card" />
         ) : board.data === null ? (
           <HubEmptyState variant="error" title="Orders could not be loaded" description="Open the order list to try again." action={<Button variant="outline" onClick={() => navigate(ordersLink())}><ShoppingCart className="h-4 w-4" />Open orders</Button>} />
         ) : orders.length === 0 ? (

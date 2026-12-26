@@ -4,6 +4,7 @@ import { AlertTriangle, Globe2, Loader2, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { HubLead } from '@/components/core/hub/HubFigures';
 import { timeAgo } from '@/utils/datetime';
 import { Sparkline } from './Sparkline';
 import { compact, statusPresentation } from './seoMetrics';
@@ -86,18 +87,11 @@ const DomainBlock: React.FC<{ t: LlmMentionTarget }> = ({ t }) => {
       <Note text={t.status === 'ok' ? t.note : (t.note || statusPresentation(t.status).explain)} warn={t.status !== 'ok' || !!t.note} />
       {t.status === 'ok' && (
         <>
-          <div className="flex flex-wrap items-end gap-6">
-            <div>
-              <p className="text-xs text-muted-foreground">Mentions in AI answers</p>
-              <p className="text-2xl font-semibold tabular-nums text-foreground">{m.mentions ?? '—'}</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">AI search volume</p>
-              <p className="text-lg font-semibold tabular-nums text-foreground">
-                {m.ai_search_volume != null ? compact(m.ai_search_volume) : '—'}
-              </p>
-            </div>
-            <div className="min-w-[160px] flex-1">
+          <HubLead
+            lead={{ label: 'Mentions in AI Answers', value: m.mentions != null ? String(m.mentions) : '—' }}
+            figures={[{ label: 'AI Search Volume', value: m.ai_search_volume != null ? compact(m.ai_search_volume) : '—' }]}
+          >
+            <div className="mt-5">
               <p className="mb-1 text-xs text-muted-foreground">
                 Month by month{series.length > 0 ? ` · ${series[0].date} → ${series[series.length - 1].date}` : ''}
               </p>
@@ -109,7 +103,7 @@ const DomainBlock: React.FC<{ t: LlmMentionTarget }> = ({ t }) => {
                 </p>
               )}
             </div>
-          </div>
+          </HubLead>
           <div className="grid gap-4 sm:grid-cols-3">
             <Leaderboard title="Sources cited alongside you" rows={m.sources_domain ?? []}
               empty="No source domains were returned for your mentions." />

@@ -1,7 +1,7 @@
 /** Profile → Agent Lessons (#640). What this workspace's agents have learned, the evidence, and retiring one. */
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { GraduationCap, Loader2, Plus } from 'lucide-react';
+import { GraduationCap, Loader2, Plus, X } from 'lucide-react';
 
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -315,7 +315,7 @@ export const AgentLessonsTab: React.FC = () => {
             />
           </FormField>
           <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="outline" disabled={busy} onClick={() => setAdding(false)}>Cancel</Button>
+            <Button variant="outline" disabled={busy} onClick={() => setAdding(false)}><X />Cancel</Button>
             <Button disabled={busy || newContent.trim().length < 12} onClick={() => void addLesson()}>
               {busy ? 'Saving…' : 'Save lesson'}
             </Button>

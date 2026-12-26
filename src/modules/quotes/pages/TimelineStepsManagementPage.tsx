@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, Loader2, GitBranch, ArrowUp, ArrowDown, Save, ListOrdered } from 'lucide-react';
+import { Plus, Edit2, Trash2, Loader2, GitBranch, ArrowUp, ArrowDown, Save, ListOrdered, X } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
@@ -263,7 +263,7 @@ export const TimelineStepsManagement: React.FC<TimelineStepsManagementProps> = (
             <Switch id="timeline-step-active" checked={isActive} onCheckedChange={setIsActive} />
           </div>
           <div className="flex justify-end gap-2 pt-4">
-            <Button variant="outline" onClick={handleCloseModal}>Cancel</Button>
+            <Button variant="outline" onClick={handleCloseModal}><X />Cancel</Button>
             <Button onClick={handleCreateStep} disabled={saving || !stepName.trim()}>
               {saving ? <><Loader2 className="h-4 w-4 animate-spin" />Saving...</> : <><Plus className="h-4 w-4" />Create Step</>}
             </Button>
@@ -294,7 +294,7 @@ export const TimelineStepsManagement: React.FC<TimelineStepsManagementProps> = (
             <Switch id="timeline-step-edit-active" checked={isActive} onCheckedChange={setIsActive} />
           </div>
           <div className="flex justify-end gap-2 pt-4">
-            <Button variant="outline" onClick={handleCloseModal}>Cancel</Button>
+            <Button variant="outline" onClick={handleCloseModal}><X />Cancel</Button>
             <Button onClick={handleUpdateStep} disabled={saving || !stepName.trim()}>
               {saving ? <><Loader2 className="h-4 w-4 animate-spin" />Saving...</> : <><Save className="h-4 w-4" />Save Changes</>}
             </Button>

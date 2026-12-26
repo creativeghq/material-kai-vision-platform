@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BookOpen, FileUp, Loader2, Plus } from 'lucide-react';
+import { BookOpen, FileUp, Loader2, Plus, RefreshCw, X } from 'lucide-react';
 
 import { PageHeader } from '@/components/shared/PageHeader';
 import { HubDataTable, type HubColumn } from '@/components/core/hub';
@@ -99,7 +99,7 @@ export function NewGuideDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           </button>
         )}
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}><X />Cancel</Button>
           <Button onClick={start} disabled={!file || busy}>Read the manual</Button>
         </DialogFooter>
       </DialogContent>
@@ -157,7 +157,7 @@ export default function GuidesPage() {
             onRowClick={(r) => navigate(`/guides/${r.id}`)}
             loading={loading}
             empty={failed ? (
-              <HubEmptyState icon={BookOpen} title="Guides could not be loaded" description="Something went wrong reading this workspace's guides." action={<Button variant="outline" onClick={() => void load()}>Try again</Button>} />
+              <HubEmptyState icon={BookOpen} title="Guides could not be loaded" description="Something went wrong reading this workspace's guides." action={<Button variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>} />
             ) : (
               <HubEmptyState
                 icon={BookOpen}

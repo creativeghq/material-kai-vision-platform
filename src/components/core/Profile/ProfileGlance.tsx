@@ -89,7 +89,7 @@ const BookableHours: React.FC<{ week: Week | null | undefined }> = ({ week }) =>
                   {hours.map((h) => {
                     const on = coversHour(week.days.get(k) ?? [], h);
                     return (
-                      <td key={h} className={`h-11 rounded-[3px] ${on ? 'bg-primary' : 'bg-tile'}`}>
+                      <td key={h} className={`h-11 rounded-[3px] ${on ? 'bg-[hsl(var(--accent-text))]' : 'bg-tile'}`}>
                         <span className="sr-only">{on ? 'Open' : 'Closed'}</span>
                       </td>
                     );

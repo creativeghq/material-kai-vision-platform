@@ -223,10 +223,14 @@ export const CreditNoteDetailPage: React.FC = () => {
       title={cn.credit_note_number}
       subtitle={`Credit note ${cn.document_type ?? ''} · against ${invoiceLabel(cn.invoice)}`}
       breadcrumbs={crumbs(cn.credit_note_number)}
-      actions={
+      badges={
         <>
           <Badge variant="info">Issued</Badge>
           {transmitted ? <Badge variant="success">myDATA ✓</Badge> : <Badge variant="warning">Not sent to myDATA</Badge>}
+        </>
+      }
+      actions={
+        <>
           <Button variant="outline" size="sm" disabled={!!busy} onClick={() => void run('pdf', async () => {
             const { pdf_url } = await financeService.generateCreditNotePdf(cn.id, true);
             if (pdf_url) window.open(pdf_url, '_blank', 'noopener');

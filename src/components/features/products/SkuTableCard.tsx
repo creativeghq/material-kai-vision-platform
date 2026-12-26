@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ListChecks, Search } from 'lucide-react';
+import { ListChecks, Search, FilterX } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -120,7 +120,7 @@ export function SkuTableCard({ table, hexByName }: { table: SkuTable; hexByName:
             variant="filtered"
             icon={Search}
             title="No items match these filters"
-            action={<Button variant="outline" size="sm" onClick={() => setFilter(NO_FILTER)}>Clear filters</Button>}
+            action={<Button variant="outline" size="sm" onClick={() => setFilter(NO_FILTER)}><FilterX />Clear filters</Button>}
           />
         ) : (
           <>

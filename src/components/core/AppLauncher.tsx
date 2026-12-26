@@ -109,7 +109,7 @@ export const AppLauncher: React.FC = () => {
       className="w-full flex items-center gap-2.5 rounded-xl border border-border bg-card px-2.5 py-2 text-left hover:border-primary/50 hover:bg-accent/40 transition-colors"
     >
       <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent/60 text-[hsl(var(--accent-text))] shrink-0"><s.icon className="h-4 w-4" /></span>
-      <span className="flex-1 min-w-0 truncate text-[13px] font-medium">{s.label}</span>
+      <span className="flex-1 min-w-0 truncate text-sm">{s.label}</span>
       <ChevronRight className="h-4 w-4 text-muted-foreground/60 shrink-0" />
     </button>
   );
@@ -126,7 +126,7 @@ export const AppLauncher: React.FC = () => {
         {/* Headline: [icon] Name ───────────── [open] */}
         <div className="flex items-center gap-2">
           <app.icon className={['h-4 w-4 shrink-0', app.active ? 'text-primary' : 'text-muted-foreground'].join(' ')} />
-          <span className="text-base font-semibold shrink-0">{app.label}</span>
+          <span className="text-base shrink-0">{app.label}</span>
           {!app.active && <Lock className="h-3 w-3 text-muted-foreground/60 shrink-0" />}
           <span className="h-px flex-1 bg-muted" />
           {app.active ? (
@@ -167,7 +167,7 @@ export const AppLauncher: React.FC = () => {
             {groupSections(sections).map((g) => (
               <React.Fragment key={g.label ?? '—'}>
                 {g.label && (
-                  <span className="mt-1 basis-full text-xs font-semibold text-muted-foreground/70">
+                  <span className="mt-1 basis-full text-xs text-muted-foreground/70">
                     {g.label}
                   </span>
                 )}
@@ -209,7 +209,7 @@ export const AppLauncher: React.FC = () => {
           type="button"
           aria-label="Apps"
           title="Apps"
-          className="flex h-[38px] items-center justify-center gap-[7px] px-1.5 rounded-sm text-[14px] font-medium leading-none whitespace-nowrap shrink-0 text-[hsl(var(--nav-foreground))] hover:bg-surface-hover data-[state=open]:bg-[var(--nav-active)] data-[state=open]:text-[hsl(var(--nav-active-foreground))] transition-colors cursor-pointer"
+          className="flex h-[38px] items-center justify-center gap-[7px] px-1.5 rounded-sm text-[14px] font-medium leading-none whitespace-nowrap shrink-0 text-[hsl(var(--nav-foreground))] hover:bg-surface-hover data-[state=open]:bg-[hsl(var(--nav-active))] data-[state=open]:text-[hsl(var(--nav-active-foreground))] transition-colors cursor-pointer"
         >
           <LayoutGrid className="w-4 h-4 flex-shrink-0" />
           <span>Apps</span>
@@ -233,7 +233,7 @@ export const AppLauncher: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-[224px_minmax(0,1fr)_244px]">
               {/* ── Left rail: the Hubs — click one to fill the middle ── */}
               <aside className="border-b md:border-b-0 md:border-r border-border/60 bg-muted/20 p-2.5 md:min-h-[460px] md:max-h-[70vh] md:overflow-y-auto">
-                <div className="px-2 pb-1.5 pt-1 text-[10.5px] font-semibold text-muted-foreground">Hubs</div>
+                <div className="px-2 pb-1.5 pt-1 text-xs text-muted-foreground">Hubs</div>
                 {hubGroups.length ? (
                   <div className="space-y-0.5">
                     {hubGroups.map(({ hub, apps }) => {
@@ -256,8 +256,8 @@ export const AppLauncher: React.FC = () => {
                           ].join(' ')}>
                             <HubIcon className="h-4 w-4" />
                           </span>
-                          <span className="flex-1 min-w-0 truncate font-medium">{hub?.label ?? 'More'}</span>
-                          <span className="text-[11px] text-muted-foreground/70 shrink-0">{apps.length}</span>
+                          <span className="flex-1 min-w-0 truncate">{hub?.label ?? 'More'}</span>
+                          <span className="text-xs text-muted-foreground/70 shrink-0">{apps.length}</span>
                         </button>
                       );
                     })}
@@ -271,7 +271,7 @@ export const AppLauncher: React.FC = () => {
                 <button type="button" onClick={() => go('/profile')} className="w-full flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm text-muted-foreground hover:text-foreground hover:bg-accent/50 transition-colors">
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted text-muted-foreground shrink-0"><Settings className="h-4 w-4" /></span> Settings
                 </button>
-                <button type="button" onClick={() => go('/profile?tab=modules')} className="mt-1.5 w-full flex items-center justify-center gap-2 rounded-xl bg-accent/60 px-3 py-2 text-sm font-medium text-foreground hover:bg-accent transition-colors">
+                <button type="button" onClick={() => go('/profile?tab=modules')} className="mt-1.5 w-full flex items-center justify-center gap-2 rounded-xl bg-accent/60 px-3 py-2 text-sm text-foreground hover:bg-accent transition-colors">
                   <LayoutGrid className="h-4 w-4" /> Browse all modules
                 </button>
               </aside>
@@ -287,7 +287,7 @@ export const AppLauncher: React.FC = () => {
                         {activeHubGroup.hub ? <activeHubGroup.hub.icon className="h-5 w-5" /> : <LayoutGrid className="h-5 w-5" />}
                       </span>
                       <div className="min-w-0">
-                        <h3 className="font-display text-lg font-semibold leading-tight tracking-tight">{activeHubGroup.hub?.label ?? 'More'}</h3>
+                        <h3 className="text-lg font-medium leading-tight tracking-tight">{activeHubGroup.hub?.label ?? 'More'}</h3>
                         {activeHubGroup.hub?.description && <p className="text-xs text-muted-foreground leading-snug">{activeHubGroup.hub.description}</p>}
                       </div>
                     </div>
@@ -311,7 +311,7 @@ export const AppLauncher: React.FC = () => {
                 {/* Keyed on the hub so React remounts the block and it fades in — the rail changing
                     under you is the point, and a silent swap reads as "nothing happened". */}
                 <div key={activeHubKey ?? 'none'} className="animate-in fade-in-0 slide-in-from-right-1 duration-200">
-                  <div className="mb-2.5 flex items-baseline gap-1.5 text-[10.5px] font-semibold text-muted-foreground">
+                  <div className="mb-2.5 flex items-baseline gap-1.5 text-xs text-muted-foreground">
                     <span>Jump to</span>
                     <span className="truncate text-muted-foreground">
                       · {activeHubGroup?.hub?.label.replace(/ Hub$/, '') ?? 'More'}
@@ -327,7 +327,7 @@ export const AppLauncher: React.FC = () => {
                           className="w-full flex items-center gap-2.5 rounded-xl border border-hairline bg-surface-sunken px-2.5 py-2 text-left text-foreground hover:bg-surface-hover hover:border-muted-foreground transition-colors"
                         >
                           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))] shrink-0"><app.icon className="h-4 w-4" /></span>
-                          <span className="flex-1 min-w-0 truncate text-[13px] font-semibold">{app.label}</span>
+                          <span className="flex-1 min-w-0 truncate text-sm">{app.label}</span>
                           <ArrowUpRight className="h-4 w-4 shrink-0 opacity-70" />
                         </button>
                       ))}
@@ -339,12 +339,12 @@ export const AppLauncher: React.FC = () => {
 
                 {recentApps.length > 0 && (
                   <>
-                    <div className="mt-5 mb-2 text-[10.5px] font-semibold text-muted-foreground">Recent</div>
+                    <div className="mt-5 mb-2 text-xs text-muted-foreground">Recent</div>
                     <div className="space-y-0.5">
                       {recentApps.map((id) => {
                         const app = byId.get(id)!;
                         return (
-                          <button key={id} type="button" onClick={() => go(app.path, app.id)} className="w-full flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left text-[13px] text-muted-foreground hover:text-foreground hover:bg-accent/40 transition-colors">
+                          <button key={id} type="button" onClick={() => go(app.path, app.id)} className="w-full flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left text-sm text-muted-foreground hover:text-foreground hover:bg-accent/40 transition-colors">
                             <span className="flex h-6 w-6 items-center justify-center rounded-md bg-muted text-muted-foreground shrink-0"><app.icon className="h-3.5 w-3.5" /></span>
                             {app.label}
                           </button>
@@ -360,19 +360,19 @@ export const AppLauncher: React.FC = () => {
             <div className="grid grid-cols-2 md:grid-cols-4 border-t border-border/60 bg-muted/30">
               <button type="button" onClick={() => go('/tools')} className="flex items-center gap-3 border-r border-border/60 px-4 py-3.5 text-left hover:bg-accent/40 transition-colors">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent/60 text-[hsl(var(--accent-text))] shrink-0"><Wrench className="h-5 w-5" /></span>
-                <span className="min-w-0"><span className="block text-[13px] font-medium truncate">Tools</span><span className="block text-[11px] text-muted-foreground truncate">Scanners, calculators &amp; agent tools</span></span>
+                <span className="min-w-0"><span className="block text-sm truncate">Tools</span><span className="block text-xs text-muted-foreground truncate">Scanners, calculators &amp; agent tools</span></span>
               </button>
               <button type="button" onClick={() => go('/knowledge-base')} className="flex items-center gap-3 border-r border-border/60 px-4 py-3.5 text-left hover:bg-accent/40 transition-colors">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent/60 text-[hsl(var(--accent-text))] shrink-0"><LifeBuoy className="h-5 w-5" /></span>
-                <span className="min-w-0"><span className="block text-[13px] font-medium truncate">Help &amp; Support</span><span className="block text-[11px] text-muted-foreground truncate">Guides &amp; answers</span></span>
+                <span className="min-w-0"><span className="block text-sm truncate">Help &amp; Support</span><span className="block text-xs text-muted-foreground truncate">Guides &amp; answers</span></span>
               </button>
               <button type="button" onClick={() => go('/profile')} className="flex items-center gap-3 border-r border-border/60 px-4 py-3.5 text-left hover:bg-accent/40 transition-colors">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent/60 text-[hsl(var(--accent-text))] shrink-0"><Settings className="h-5 w-5" /></span>
-                <span className="min-w-0"><span className="block text-[13px] font-medium truncate">Preferences</span><span className="block text-[11px] text-muted-foreground truncate">Your account &amp; workspace</span></span>
+                <span className="min-w-0"><span className="block text-sm truncate">Preferences</span><span className="block text-xs text-muted-foreground truncate">Your account &amp; workspace</span></span>
               </button>
               <button type="button" onClick={() => go('/profile?tab=modules')} className="flex items-center gap-3 px-4 py-3.5 text-left hover:bg-accent/40 transition-colors">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent/60 text-[hsl(var(--accent-text))] shrink-0"><Check className="h-5 w-5" /></span>
-                <span className="min-w-0"><span className="block text-[13px] font-medium truncate">Manage modules</span><span className="block text-[11px] text-muted-foreground truncate">Enable, price &amp; cancel</span></span>
+                <span className="min-w-0"><span className="block text-sm truncate">Manage modules</span><span className="block text-xs text-muted-foreground truncate">Enable, price &amp; cancel</span></span>
               </button>
             </div>
           </>

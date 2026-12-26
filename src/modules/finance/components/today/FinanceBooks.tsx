@@ -127,7 +127,7 @@ const TaxAndMydata: React.FC<{ workspaceId: string; tax: TaxObligations | null; 
         <span className="mt-1.5 block text-base">
           {taxFailed ? 'The tax payments could not be read.'
             : next ? `${next.status === 'overdue' ? 'Late since' : 'To pay by'} ${formatDate(next.due_on)}.`
-              : tax && tax.summary.not_recorded_count > 0 ? `${tax.summary.not_recorded_count} VAT return(s) not recorded.` : 'Every recorded payment is settled.'}
+              : tax && tax.summary.not_recorded_count > 0 ? `${tax.summary.not_recorded_count} VAT ${tax.summary.not_recorded_count === 1 ? 'return' : 'returns'} not recorded.` : 'Every recorded payment is settled.'}
         </span>
       </Link>
       <HubListRow

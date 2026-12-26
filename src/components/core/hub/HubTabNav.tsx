@@ -39,7 +39,7 @@ const TAB_CLASS =
 const TabBody: React.FC<{ item: HubTabItem }> = ({ item }) => (
   <>
     {item.pinned && (
-      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-label="Saved view" />
+      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[hsl(var(--accent-text))]" aria-label="Saved view" />
     )}
     {item.icon && <item.icon className="h-4 w-4 shrink-0" aria-hidden="true" />}
     {item.label}

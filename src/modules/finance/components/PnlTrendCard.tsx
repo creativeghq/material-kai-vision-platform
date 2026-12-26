@@ -203,7 +203,7 @@ export const PnlTrendCard: React.FC<Props> = ({ rows, days, currency, loading })
                       >
                         {c.income != null && (
                           <div
-                            className="w-1/2 max-w-6 rounded-t-sm bg-primary transition-opacity group-hover:opacity-80"
+                            className="w-1/2 max-w-6 rounded-t-sm bg-[hsl(var(--accent-text))] transition-opacity group-hover:opacity-80"
                             style={{ height: c.income ? `${Math.max(1, (c.income / max) * 100)}%` : 0 }}
                           />
                         )}
@@ -222,7 +222,7 @@ export const PnlTrendCard: React.FC<Props> = ({ rows, days, currency, loading })
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-2 text-xs text-muted-foreground">
                 {source === 'books' && (
                   <span className="inline-flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-sm bg-primary" /> Income
+                    <span className="h-2 w-2 rounded-sm bg-[hsl(var(--accent-text))]" /> Income
                   </span>
                 )}
                 <span className="inline-flex items-center gap-1">

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { FormField, FormGrid, FormSection } from '@/components/core/ui/form-layout';
@@ -138,8 +138,8 @@ export const MerchandiseDialog: React.FC<{
             <Textarea rows={2} value={notes} maxLength={2000} onChange={(e) => setNotes(e.target.value)} />
           </FormField>
           <DialogFooter>
-            {item && <Button type="button" variant="ghost" className="text-destructive sm:mr-auto" disabled={busy} onClick={remove}>Delete</Button>}
-            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
+            {item && <Button type="button" variant="ghost" className="text-destructive sm:mr-auto" disabled={busy} onClick={remove}><Trash2 />Delete</Button>}
+            <Button type="button" variant="outline" disabled={busy} onClick={onClose}><X />Cancel</Button>
             <Button type="submit" disabled={busy || !valid}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save'}</Button>
           </DialogFooter>
         </form>

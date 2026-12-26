@@ -73,7 +73,7 @@ function ConditionNodeComponent({ data, selected }: NodeProps) {
         type="target"
         position={Position.Top}
         id="input"
-        className="!w-3 !h-3 !bg-primary !border-2 !border-background"
+        className="!w-3 !h-3 !bg-[hsl(var(--accent-text))] !border-2 !border-background"
       />
 
       {/* Header */}
@@ -122,7 +122,7 @@ function ConditionNodeComponent({ data, selected }: NodeProps) {
                 type="source"
                 position={Position.Bottom}
                 id={`case_${i}`}
-                className="!w-3 !h-3 !bg-primary !border-2 !border-background"
+                className="!w-3 !h-3 !bg-[hsl(var(--accent-text))] !border-2 !border-background"
                 style={{ left: '50%' }}
               />
             </div>
@@ -166,7 +166,7 @@ function ConditionNodeComponent({ data, selected }: NodeProps) {
           type="source"
           position={Position.Bottom}
           id="output"
-          className="!w-3 !h-3 !bg-primary !border-2 !border-background"
+          className="!w-3 !h-3 !bg-[hsl(var(--accent-text))] !border-2 !border-background"
         />
       )}
     </div>

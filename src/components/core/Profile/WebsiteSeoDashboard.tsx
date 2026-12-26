@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { timeAgo } from '@/utils/datetime';
-import { Globe, ExternalLink, RefreshCw, Loader2, AlertTriangle, MousePointerClick, Users } from 'lucide-react';
+import { AlertTriangle, BookOpen, ExternalLink, FileText, Globe, Loader2, MousePointerClick, RefreshCw, Search, ShieldCheck, Users } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { WebsiteGscPanel } from '@/components/core/Profile/WebsiteGscPanel';
 import { WebsiteLlmsTxtPanel } from '@/components/core/Profile/WebsiteLlmsTxtPanel';
@@ -38,9 +38,10 @@ import { WebsiteToolkitRunsPanel } from '@/components/core/Profile/WebsiteToolki
 import { WebsiteDomainAuditsPanel } from '@/components/core/Profile/WebsiteDomainAuditsPanel';
 import { WebsiteCannibalisationPanel } from '@/components/core/Profile/WebsiteCannibalisationPanel';
 import { WebsiteBrandProfilePanel } from '@/components/core/Profile/WebsiteBrandProfilePanel';
-import { HubSectionTabs, HubStatGrid, HubStatTile, HubTabNav } from '@/components/core/hub';
-import { LeadFigure, websiteHeadline, type LeadRead } from '@/components/core/Profile/seo/WebsiteOverviewLead';
-import type { SeoMetric } from '@/components/core/Profile/seo/seoMetrics';
+import { HubSectionTabs, HubTabNav, type HubFigure } from '@/components/core/hub';
+import { SeoMetricLead, seoMetricFigure, type SeoFigureSource } from '@/components/core/Profile/seo/SeoMetricLead';
+import { websiteHeadline, type LeadRead } from '@/components/core/Profile/seo/WebsiteOverviewLead';
+import { metricDescriptor, type SeoMetric } from '@/components/core/Profile/seo/seoMetrics';
 import { resolveSeoTarget, activeSeoTabId, seoSectionTabs, seoSectionViews, type AiCitationsView, type SeoSectionId } from '@/components/core/Profile/seo/sections';
 import { Button } from '@/components/core/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -57,6 +58,14 @@ const SEO_TABS = seoSectionTabs();
 
 /** One window for the headline, its two figures and the Search Console section. */
 const LEAD_DAYS = 28;
+
+const leadSource = (key: 'sessions' | 'clicks', label: string, icon: SeoFigureSource['icon'], metric: SeoMetric | undefined, error: string | null): SeoFigureSource => ({
+  descriptor: { ...metricDescriptor(key), label },
+  icon,
+  metric: error
+    ? { value: null, previous: null, delta: null, delta_pct: null, status: 'collector_failed', note: `Could not load: ${error}`, series: [] }
+    : metric,
+});
 
 const settled = <T,>(r: PromiseSettledResult<T | null>): LeadRead<T> => (r.status === 'fulfilled'
   ? { data: r.value, error: null, loading: false }
@@ -149,6 +158,13 @@ export const WebsiteSeoDashboard: React.FC<{ website: UserWebsite }> = ({ websit
 
   const domainLabel = website.display_name || website.url.replace(/^https?:\/\//, '');
   const headline = tab === 'overview' ? websiteHeadline(ga.data, gsc.data) : null;
+  const visits = leadSource('sessions', `Visits, ${LEAD_DAYS} Days`, Users, ga.data?.metrics?.sessions as SeoMetric | undefined, ga.error);
+  const clicks = leadSource('clicks', `Google Clicks, ${LEAD_DAYS} Days`, MousePointerClick, gsc.data?.metrics?.clicks as SeoMetric | undefined, gsc.error);
+  const headerFigure = (s: SeoFigureSource, busy: boolean): HubFigure => {
+    const { label, help, icon, value, tone } = seoMetricFigure(s);
+    return { label, help, icon, value: busy ? '…' : value, tone: busy ? undefined : tone };
+  };
+  const count = (n: number | undefined) => (loading || n == null ? '—' : n);
 
   return (
     <div className="min-h-screen">
@@ -161,12 +177,9 @@ export const WebsiteSeoDashboard: React.FC<{ website: UserWebsite }> = ({ websit
           { label: 'Websites', to: '/profile?tab=websites' },
           { label: domainLabel },
         ]}
+        figures={tab === 'overview' ? undefined : [headerFigure(visits, ga.loading), headerFigure(clicks, gsc.loading)]}
         actions={(
           <>
-            <div className="mr-4 flex flex-wrap gap-x-9 gap-y-3">
-              <LeadFigure icon={Users} metricKey="sessions" label={`Visits, ${LEAD_DAYS} Days`} metric={ga.data?.metrics?.sessions as SeoMetric | undefined} error={ga.error} loading={ga.loading} />
-              <LeadFigure icon={MousePointerClick} metricKey="clicks" label={`Google Clicks, ${LEAD_DAYS} Days`} metric={gsc.data?.metrics?.clicks as SeoMetric | undefined} error={gsc.error} loading={gsc.loading} />
-            </div>
             <Button variant="outline" size="sm" asChild>
               <a href={website.url} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="w-4 h-4" /> Visit
@@ -195,14 +208,21 @@ export const WebsiteSeoDashboard: React.FC<{ website: UserWebsite }> = ({ websit
 
         {/* `get_website_seo_overview` decides the number AND whether it can be trusted, so a tile
             says "the backlink source failed" rather than quietly not rendering. See seoMetrics.ts. */}
-        {tab === 'overview' && (<div>
+        {tab === 'overview' && (<div className="space-y-10">
+          {ga.loading || gsc.loading ? <div className="h-28 animate-pulse rounded-[var(--radius-panel)] bg-card" /> : (
+            <SeoMetricLead
+              leadKey="sessions"
+              metrics={[visits, clicks]}
+              deltaCaption="vs previous period"
+              extra={[
+                { label: 'Articles', icon: FileText, help: 'SEO articles created for this website, in any status from draft to published.', value: count(overview?.articles.total), onClick: () => setTab('articles') },
+                { label: 'Keyword Research', icon: Search, help: 'Keyword research runs saved for this website, all time.', value: count(overview?.keyword_research.total), onClick: () => setTab('keywords/research') },
+                { label: 'Toolkit Runs', icon: BookOpen, help: 'SEO toolkit research runs saved for this website, starred or not, all time.', value: count(overview?.toolkit_runs.total), onClick: () => setTab('reports/runs') },
+                { label: 'Domain Audits', icon: ShieldCheck, help: 'Domains tracked for authority audits on this website, active or paused.', value: count(overview?.tracked_domains.total), onClick: () => setTab('authority/history') },
+              ]}
+            />
+          )}
           <WebsiteSeoOverviewPanel website={website} gscRead={gsc} onOpenTab={setTab} />
-          <HubStatGrid className="mt-10">
-            <HubStatTile label="Articles" help="SEO articles created for this website, in any status from draft to published." value={loading || !overview ? '—' : overview.articles.total} onClick={() => setTab('articles')} />
-            <HubStatTile label="Keyword Research" help="Keyword research runs saved for this website, all time." value={loading || !overview ? '—' : overview.keyword_research.total} onClick={() => setTab('keywords/research')} />
-            <HubStatTile label="Toolkit Runs" help="SEO toolkit research runs saved for this website, starred or not, all time." value={loading || !overview ? '—' : overview.toolkit_runs.total} onClick={() => setTab('reports/runs')} />
-            <HubStatTile label="Domain Audits" help="Domains tracked for authority audits on this website, active or paused." value={loading || !overview ? '—' : overview.tracked_domains.total} onClick={() => setTab('authority/history')} />
-          </HubStatGrid>
         </div>)}
 
         {tab === 'ai' && (<div className="space-y-6">

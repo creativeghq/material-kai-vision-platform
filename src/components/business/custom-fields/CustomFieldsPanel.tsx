@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Lock } from 'lucide-react';
+import { ChevronDown, Lock, RefreshCw } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -233,7 +233,7 @@ export const CustomFieldsPanel: React.FC<CustomFieldsPanelProps> = ({
   const body = !loaded ? (
     <div role="alert" className={cn('flex flex-wrap items-center justify-between gap-2 rounded-md border border-hairline bg-card px-4 py-3 text-sm', !asCard && className)}>
       <span>The custom fields of this record could not be read just now.</span>
-      <Button size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}>Try again</Button>
+      <Button size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}><RefreshCw />Try again</Button>
     </div>
   ) : (
     <div className={cn('space-y-4', !asCard && className)}>

@@ -357,7 +357,7 @@ export const FilterModal: React.FC<FilterModalProps> = ({
             <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Clear all
           </Button>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}><X />Cancel</Button>
             <Button size="sm" onClick={() => { onApply(draft); onOpenChange(false); }}>
               <Check className="mr-1.5 h-3.5 w-3.5" />
               {preview != null ? `Show ${preview} result${preview === 1 ? '' : 's'}` : 'Apply filters'}

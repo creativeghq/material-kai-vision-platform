@@ -54,7 +54,7 @@ const GmailThreadPane: React.FC<{ g: GmailMailboxState }> = ({ g }) => {
   return (
     <MobileFullScreen
       active={isMobile && !!g.openId}
-      className={`md:dashboard-card md:col-span-5 lg:col-span-7 flex-1 min-h-0 flex flex-col overflow-hidden p-0 max-md:pt-[env(safe-area-inset-top)] ${g.openId ? 'flex' : 'hidden md:flex'}`}
+      className={`md:dashboard-card md:col-span-5 lg:col-span-7 flex-1 min-h-0 flex flex-col overflow-hidden p-0 md:p-0 max-md:pt-[env(safe-area-inset-top)] ${g.openId ? 'flex' : 'hidden md:flex'}`}
     >
       <GmailThreadView g={g} />
     </MobileFullScreen>
@@ -377,7 +377,7 @@ export const GmailInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
                     </div>
                     <div className="flex items-center gap-2">
                       <span className={`flex-1 truncate text-sm ${t.unread ? 'font-semibold text-foreground' : 'font-medium text-foreground/90'}`}>{t.subject}</span>
-                      {t.unread && <span className="w-2 h-2 rounded-full bg-primary shrink-0" title="Unread" />}
+                      {t.unread && <span className="w-2 h-2 rounded-full bg-[hsl(var(--accent-text))] shrink-0" title="Unread" />}
                       {t.starred && <Star className="w-3.5 h-3.5 shrink-0 fill-current text-amber-700 dark:text-amber-300" />}
                     </div>
                     <div className="text-xs text-muted-foreground truncate">{t.snippet}</div>

@@ -209,7 +209,7 @@ export const AssessmentPanel: React.FC<Props> = ({ subject, subjectId, canRun, s
       } else {
         toast({
           title: 'Assessment complete',
-          description: `${ASSESSMENT_VERDICT_LABELS[(out.verdict ?? 'not_enough_data') as AssessmentVerdict]} · ${out.actions_stored ?? 0} action(s)${out.credits_used ? ` · ${out.credits_used} credits` : ''}`,
+          description: `${ASSESSMENT_VERDICT_LABELS[(out.verdict ?? 'not_enough_data') as AssessmentVerdict]} · ${out.actions_stored ?? 0} ${(out.actions_stored ?? 0) === 1 ? 'action' : 'actions'}${out.credits_used ? ` · ${out.credits_used} credits` : ''}`,
         });
       }
       await load();

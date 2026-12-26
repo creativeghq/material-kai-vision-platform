@@ -48,8 +48,8 @@ export const MarketIntelCard: React.FC<{ productId: string; className?: string }
 
   return (
     <div className={`rounded-md border border-border/60 bg-background/40 px-3 py-2 ${className ?? ''}`}>
-      <div className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider mb-1 flex items-center gap-1">
-        <LineChart className="h-3 w-3" /> Market intel
+      <div className="text-xs font-medium text-muted-foreground mb-1 flex items-center gap-1">
+        <LineChart className="h-3 w-3" /> Market Intel
       </div>
       <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs">
         {hasPrice && (

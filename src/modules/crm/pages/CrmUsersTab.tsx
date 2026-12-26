@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CreditCard, Key, Plus, Trash2, Users } from 'lucide-react';
+import { CreditCard, Key, Plus, Trash2, Users, FilterX, X } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { CrmNameTile } from '../components/CrmRecordPage';
@@ -17,9 +17,7 @@ import {
 } from '@/components/core/ui/table';
 import { TablePagination, clampPage, paginate } from '@/components/core/ui/table-pagination';
 import { FilterBar, useFilters } from '@/components/core/filters';
-import {
-  HubCellEmpty, HubCellLink, HubEmptyState, HubFigures, HubSortButton, useHubTable, type HubTableField,
-} from '@/components/core/hub';
+import { HubCellEmpty, HubCellLink, HubEmptyState, HubLead, HubSortButton, useHubTable, type HubTableField } from '@/components/core/hub';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -222,11 +220,13 @@ export const PlatformAccountsPanel: React.FC = () => {
     <div>
       <div className="space-y-4">
         {!unreadable && (
-          <HubFigures aria-label="Platform accounts" figures={[
-            { label: 'Total Users', value: loading || !stats ? '—' : stats.total, help: 'Every sign-in account on the platform, counted on the server. The list below loads the first 50.' },
-            { label: 'Active', value: loading || !stats ? '—' : stats.active, help: 'Every account whose status is active, counted on the server. An account with no profile row counts as active.' },
-            { label: 'Inactive', value: loading || !stats ? '—' : stats.inactive, help: 'Every account whose status is set to inactive, counted on the server. Suspended or other statuses are not counted here.' },
-          ]} />
+          <HubLead
+            lead={{ label: 'Total Users', value: loading || !stats ? '—' : String(stats.total), help: 'Every sign-in account on the platform, counted on the server. The list below loads the first 50.' }}
+            figures={[
+              { label: 'Active', value: loading || !stats ? '—' : stats.active, help: 'Every account whose status is active, counted on the server. An account with no profile row counts as active.' },
+              { label: 'Inactive', value: loading || !stats ? '—' : stats.inactive, help: 'Every account whose status is set to inactive, counted on the server. Suspended or other statuses are not counted here.' },
+            ]}
+          />
         )}
 
         <div className="space-y-3">
@@ -279,7 +279,7 @@ export const PlatformAccountsPanel: React.FC = () => {
                           ? 'Widen the filter to see the rest of the account list.'
                           : 'Platform accounts appear here once somebody signs up or is invited.'}
                         action={filterActive
-                          ? <Button size="sm" variant="outline" onClick={() => setValues({})}>Clear filters</Button>
+                          ? <Button size="sm" variant="outline" onClick={() => setValues({})}><FilterX />Clear filters</Button>
                           : <Button size="sm" onClick={openAdd}><Plus /> Add user</Button>}
                       />
                     </TableCell></TableRow>
@@ -342,7 +342,7 @@ export const PlatformAccountsPanel: React.FC = () => {
             </div>
             <p className="text-sm text-muted-foreground">After creating the user, you can edit their role, subscription, and other details from their profile page.</p>
             <div className="flex flex-wrap justify-end gap-2 pt-4">
-              <Button variant="outline" onClick={() => setShowAdd(false)} disabled={creating}>Cancel</Button>
+              <Button variant="outline" onClick={() => setShowAdd(false)} disabled={creating}><X />Cancel</Button>
               <Button onClick={handleCreate} disabled={creating}>{creating ? 'Creating...' : 'Create User'}</Button>
             </div>
           </div>

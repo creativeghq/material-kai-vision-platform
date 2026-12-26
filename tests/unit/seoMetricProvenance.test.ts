@@ -50,9 +50,9 @@ describe('#395 — the collector verdict reaches the reader', () => {
     expect(panel).toContain('source_status?.backlinks');
     // Every backlink figure goes through the verdict rather than printing a bare em dash.
     for (const label of ['Backlinks', 'Referring Domains', 'Domain Rank', 'Spam Score', 'Broken Backlinks']) {
-      expect(panel, label).toContain(`<Figure label="${label}" value={s.`);
+      expect(panel, label).toContain(`figure('${label}', s.`);
     }
-    expect(panel.match(/status=\{blStatus\} \/>/g) ?? []).toHaveLength(6);
+    expect(panel.match(/figure\('[^']+', s\.\w+, blStatus\)/g) ?? []).toHaveLength(6);
   });
 
   it('the "no links" empty state is not shown when the list FAILED', () => {
@@ -85,14 +85,14 @@ describe('#395 — Search Console figures are a value or a stated reason', () =>
     // first place.
     expect(gscPanel).toMatch(/sourceStatusPresentation/);
     for (const label of ['Clicks', 'Impressions', 'Avg CTR', 'Avg Position']) {
-      expect(gscPanel, label).toContain(`<GscMetric label="${label}"`);
+      expect(gscPanel, label).toContain(`gscFigure('${label}'`);
     }
     expect(gscPanel, 'a raw zero-defaulted metric is back')
       .not.toMatch(/<Metric label="Avg Position" value=\{\(t\?\.position \?\? 0\)/);
   });
 
   it('every one of the four is given the verdict, not just some', () => {
-    const uses = gscPanel.match(/status=\{summary\?\.status\}/g) ?? [];
+    const uses = gscPanel.match(/gscFigure\('[^\n]*, summary\?\.status\)/g) ?? [];
     expect(uses).toHaveLength(4);
   });
 

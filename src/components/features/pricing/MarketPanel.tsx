@@ -12,7 +12,7 @@ import { BadgeCheck, ChevronDown, ChevronRight, ExternalLink, Globe2, Star } fro
 
 import { Badge } from '@/components/core/ui/badge';
 import type { MarketCheckResponse, RetailerRow } from '@/services/priceMonitoringApi';
-import { HubFigures } from '@/components/core/hub';
+import { HubLead } from '@/components/core/hub';
 
 interface MarketPanelProps {
   market: MarketCheckResponse;
@@ -108,10 +108,10 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({ market, kbPrice }) => 
         );
       })()}
 
-      <HubFigures
+      <HubLead
+        lead={{ label: 'Median', value: fmt(stats.median, stats.currency) }}
         figures={[
           { label: 'Min', value: fmt(stats.min, stats.currency) },
-          { label: 'Median', value: fmt(stats.median, stats.currency) },
           { label: 'Max', value: fmt(stats.max, stats.currency) },
         ]}
       />

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlarmClock, X } from 'lucide-react';
+import { AlarmClock, X, Save } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -93,7 +93,7 @@ export const LeadFollowUpControl: React.FC<{
           {on ? (
             <Button size="sm" variant="ghost" disabled={busy} onClick={() => void save(null, null)}><X className="mr-1 h-3.5 w-3.5" />Clear</Button>
           ) : <span />}
-          <Button size="sm" disabled={busy || !date} onClick={() => void save(date, text.trim() || null)}>Save</Button>
+          <Button size="sm" disabled={busy || !date} onClick={() => void save(date, text.trim() || null)}><Save />Save</Button>
         </div>
       </PopoverContent>
     </Popover>

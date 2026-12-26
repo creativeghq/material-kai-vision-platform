@@ -34,7 +34,7 @@ export const HubStageBar: React.FC<HubStageBarProps> = ({ stages, done, compact,
           key={s}
           className={cn('flex min-w-0 flex-col gap-1.5 text-[13px]', i === done - 1 ? 'font-semibold text-foreground' : 'text-muted-foreground')}
         >
-          <span className={cn('h-3 rounded-[2px]', i < done ? 'bg-primary' : 'bg-[hsl(var(--track))]')} />
+          <span className={cn('h-3 rounded-[2px]', i < done ? 'bg-[hsl(var(--accent-text))]' : 'bg-[hsl(var(--track))]')} />
           <span className="truncate">{s}</span>
         </div>
       ))}

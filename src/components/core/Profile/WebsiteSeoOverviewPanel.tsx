@@ -5,7 +5,7 @@ import { Button } from '@/components/core/ui/button';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { HubMaterialWall } from '@/components/core/hub/HubMaterial';
 import { HubSection } from '@/components/core/hub/HubSection';
-import { HubStatGrid } from '@/components/core/hub/HubStatTile';
+import { HubFigures } from '@/components/core/hub/HubFigures';
 import { FamiliesOverviewCard } from './seo/WebsiteFamiliesPanel';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -20,7 +20,7 @@ import {
 import { timeAgo } from '@/utils/datetime';
 import { AiNamedNotice, SearchesThatFindYou, type LeadRead } from './seo/WebsiteOverviewLead';
 import { WebsiteMarketControl } from './seo/WebsiteMarketControl';
-import { SeoMetricTile } from './seo/SeoMetricTile';
+import { SeoMetricFigures } from './seo/SeoMetricLead';
 import { DomainRankingKeywordsCard } from './seo/DomainRankingKeywordsCard';
 import { WebsiteOpportunitiesCard } from './seo/WebsiteOpportunitiesCard';
 import { WebsiteSetupChecklist } from './seo/WebsiteSetupChecklist';
@@ -73,10 +73,10 @@ function PositionDistribution({ positions }: { positions: SeoOverview['positions
   }
 
   const tones = [
-    'bg-primary',
-    'bg-primary/80',
-    'bg-primary/60',
-    'bg-primary/40',
+    'bg-[hsl(var(--accent-text))]',
+    'bg-[hsl(var(--accent-text)/0.8)]',
+    'bg-[hsl(var(--accent-text)/0.6)]',
+    'bg-[hsl(var(--accent-text)/0.4)]',
     'bg-[hsl(var(--track-strong))]',
     'bg-[hsl(var(--track))]',
   ];
@@ -238,16 +238,10 @@ export const WebsiteSeoOverviewPanel: React.FC<{
             </SectionNote>
           )}
 
-          <HubStatGrid>
-            {DOMAIN_METRICS.map((d) => (
-              <SeoMetricTile
-                key={d.key}
-                descriptor={d}
-                metric={metric(d.key)}
-                deltaCaption="vs last capture"
-              />
-            ))}
-          </HubStatGrid>
+          <SeoMetricFigures
+            metrics={DOMAIN_METRICS.map((d) => ({ descriptor: d, metric: metric(d.key) }))}
+            deltaCaption="vs last capture"
+          />
         </div>
       </HubSection>
 
@@ -262,21 +256,12 @@ export const WebsiteSeoOverviewPanel: React.FC<{
             <PositionDistribution positions={overview.positions} />
 
             {overview.positions.status === 'ok' && (
-              <div className="grid grid-cols-2 gap-3 border-t border-hairline pt-3 sm:grid-cols-4">
-                {(
-                  [
-                    ['Improved', overview.positions.movement.up, 'text-foreground'],
-                    ['Declined', overview.positions.movement.down, 'text-[hsl(var(--text-failed))]'],
-                    ['New', overview.positions.movement.new, 'text-foreground'],
-                    ['Lost', overview.positions.movement.lost, 'text-muted-foreground'],
-                  ] as const
-                ).map(([label, value, tone]) => (
-                  <div key={label}>
-                    <p className="text-xs text-muted-foreground">{label}</p>
-                    <p className={`text-2xl font-medium tabular-nums ${tone}`}>{value ?? '—'}</p>
-                  </div>
-                ))}
-              </div>
+              <HubFigures aria-label="Movement week over week" figures={[
+                { label: 'Improved', value: overview.positions.movement.up ?? '—' },
+                { label: 'Declined', value: overview.positions.movement.down ?? '—', tone: 'bad' },
+                { label: 'New', value: overview.positions.movement.new ?? '—' },
+                { label: 'Lost', value: overview.positions.movement.lost ?? '—', tone: 'muted' },
+              ]} />
             )}
           </div>
         </HubSection>
@@ -301,16 +286,10 @@ export const WebsiteSeoOverviewPanel: React.FC<{
               {gsc.note || statusPresentation(gsc.status).explain}
             </SectionNote>
           )}
-          <HubStatGrid>
-            {GSC_METRICS.map((d) => (
-              <SeoMetricTile
-                key={d.key}
-                descriptor={d}
-                metric={(gsc?.metrics?.[d.key] as SeoMetric | undefined) ?? failedMetric(gscRead.error ?? undefined)}
-                deltaCaption="vs previous period"
-              />
-            ))}
-          </HubStatGrid>
+          <SeoMetricFigures
+            metrics={GSC_METRICS.map((d) => ({ descriptor: d, metric: (gsc?.metrics?.[d.key] as SeoMetric | undefined) ?? failedMetric(gscRead.error ?? undefined) }))}
+            deltaCaption="vs previous period"
+          />
         </div>
       </HubSection>
 
@@ -343,16 +322,16 @@ export const WebsiteSeoOverviewPanel: React.FC<{
             </SectionNote>
           )}
           {ai && (
-            <HubStatGrid>
-              <SeoMetricTile
-                descriptor={{
+            <SeoMetricFigures metrics={[
+              {
+                descriptor: {
                   key: 'sov',
-                  label: 'Share of voice',
+                  label: 'Share of Voice',
                   format: 'percent',
                   upIsGood: true,
                   help: 'Share of AI answers that named you, counted against probes that ANSWERED — never against probes that failed, which would report a broken model as zero visibility.',
-                }}
-                metric={{
+                },
+                metric: {
                   value: ai.totals.share_of_voice,
                   previous: null,
                   delta: null,
@@ -360,17 +339,17 @@ export const WebsiteSeoOverviewPanel: React.FC<{
                   status: ai.totals.answered > 0 ? 'ok' : ai.status,
                   note: ai.note,
                   series: ai.trend.filter((t) => t.v != null).map((t) => ({ date: t.date, v: t.v as number })),
-                }}
-              />
-              <SeoMetricTile
-                descriptor={{
+                },
+              },
+              {
+                descriptor: {
                   key: 'answered',
                   label: 'Answered Probes',
                   format: 'count',
                   upIsGood: true,
                   help: 'Probes that returned a usable answer. The gap between this and probes sent is failed calls, not absent visibility.',
-                }}
-                metric={{
+                },
+                metric: {
                   value: ai.totals.answered,
                   previous: null,
                   delta: null,
@@ -378,17 +357,17 @@ export const WebsiteSeoOverviewPanel: React.FC<{
                   status: ai.totals.probes > 0 ? 'ok' : 'not_collected',
                   note: null,
                   series: [],
-                }}
-              />
-              <SeoMetricTile
-                descriptor={{
+                },
+              },
+              {
+                descriptor: {
                   key: 'avg_position',
                   label: 'Avg. Mention Rank',
                   format: 'position',
                   upIsGood: false,
                   help: 'Where you appear in the assistant\'s list when it does name you. Lower is better.',
-                }}
-                metric={{
+                },
+                metric: {
                   value: ai.totals.avg_position,
                   previous: null,
                   delta: null,
@@ -396,17 +375,17 @@ export const WebsiteSeoOverviewPanel: React.FC<{
                   status: ai.totals.avg_position != null ? 'ok' : ai.status,
                   note: null,
                   series: [],
-                }}
-              />
-              <SeoMetricTile
-                descriptor={{
+                },
+              },
+              {
+                descriptor: {
                   key: 'subjects',
                   label: 'Subjects Tracked',
                   format: 'count',
                   upIsGood: true,
                   help: 'Brands and products being probed for this workspace.',
-                }}
-                metric={{
+                },
+                metric: {
                   value: ai.subjects_tracked,
                   previous: null,
                   delta: null,
@@ -414,9 +393,9 @@ export const WebsiteSeoOverviewPanel: React.FC<{
                   status: ai.subjects_tracked > 0 ? 'ok' : 'not_collected',
                   note: null,
                   series: [],
-                }}
-              />
-            </HubStatGrid>
+                },
+              },
+            ]} />
           )}
         </div>
       </HubSection>
@@ -439,16 +418,10 @@ export const WebsiteSeoOverviewPanel: React.FC<{
               {health.note || statusPresentation(health.status).explain}
             </SectionNote>
           )}
-          <HubStatGrid>
-            {HEALTH_METRICS.map((d) => (
-              <SeoMetricTile
-                key={d.key}
-                descriptor={d}
-                metric={(health?.scores?.[d.key] as SeoMetric | undefined) ?? failedMetric(loadErrors.health)}
-                deltaCaption="vs last audit"
-              />
-            ))}
-          </HubStatGrid>
+          <SeoMetricFigures
+            metrics={HEALTH_METRICS.map((d) => ({ descriptor: d, metric: (health?.scores?.[d.key] as SeoMetric | undefined) ?? failedMetric(loadErrors.health) }))}
+            deltaCaption="vs last audit"
+          />
         </div>
       </HubSection>
     </div>

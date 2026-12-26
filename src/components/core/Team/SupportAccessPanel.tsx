@@ -1,5 +1,5 @@
 import React, { useId, useCallback, useEffect, useState } from 'react';
-import { Copy, KeyRound, Loader2 } from 'lucide-react';
+import { Copy, KeyRound, Loader2, Check, X } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
@@ -189,10 +189,10 @@ export const SupportAccessPanel: React.FC<Props> = ({ workspaceId, members, onCh
           )}
           <DialogFooter>
             {issued ? (
-              <Button onClick={closeDialog}>Done</Button>
+              <Button onClick={closeDialog}><Check />Done</Button>
             ) : (
               <>
-                <Button variant="outline" onClick={closeDialog}>Cancel</Button>
+                <Button variant="outline" onClick={closeDialog}><X />Cancel</Button>
                 <Button onClick={issuePin} disabled={busy === 'approve'}>
                   {busy === 'approve' && <Loader2 className="h-4 w-4 animate-spin" />}
                   Create PIN

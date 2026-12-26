@@ -3,10 +3,11 @@
  * 50vh hid the four that say what reached the books, and fitted no phone at all.
  */
 import React from 'react';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Inbox, Layers, Percent, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { HubFigures, HubLead, HubSection } from '@/components/core/hub';
+import { FinanceSheet, countOf } from '@/modules/finance/components/FinanceSheet';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { formatMoney } from '@/utils/decimal';
 import { todayLocalISO } from '@/utils/datetime';
@@ -43,144 +44,96 @@ export const ExpenseKindsTab: React.FC<{ workspaceId: string }> = ({ workspaceId
   const origins = rows ? byOrigin(rows) : [];
   const treatments = rows ? byVatTreatment(rows) : [];
 
+  const documents = (n: number) => countOf(n, 'document');
+
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <CardTitle className="text-sm">Every expense, by kind — {year}</CardTitle>
-              <p className="pt-1 text-xs text-muted-foreground">
-                Until a document is booked it is in no report, no P&amp;L and no VAT return. Your own
-                entries are the exception — they count from the document, because they can never
-                become a bill.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
-                <SelectTrigger aria-label="Year" className="h-8 w-24 text-xs"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {Array.from({ length: YEARS }, (_, i) => thisYear - i).map((y) => (
-                    <SelectItem key={y} value={String(y)}>{y}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Button size="sm" variant="outline" className="h-8" onClick={() => void load()}>
-                <RefreshCw className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          </div>
-        </CardHeader>
-
-        {error && (
-          <CardContent className="pt-4">
-            <p className="flex items-start gap-2 text-xs text-primary">
-              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              The breakdown could not be read — {error}. That is not a statement that nothing arrived.
-            </p>
-          </CardContent>
-        )}
-
-        {!error && rows && rows.length === 0 && (
-          <CardContent className="pt-4">
-            <p className="py-6 text-sm text-muted-foreground">
-              No document was filed against your ΑΦΜ in {year}.
-            </p>
-          </CardContent>
-        )}
-
-        {!error && totals && segments.length > 0 && (
-          <CardContent className="grid gap-4 pt-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <p className="text-xs text-muted-foreground">Received</p>
-              <p className="mt-1.5 text-[1.75rem] font-medium leading-none tracking-tight tabular-nums">{formatMoney(totals.net, 'EUR')}</p>
-              <p className="text-xs text-muted-foreground">{totals.docs.toLocaleString()} documents</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">In the P&amp;L</p>
-              <p className="mt-1.5 text-[1.75rem] font-medium leading-none tracking-tight tabular-nums">{formatMoney(totals.inPnlNet, 'EUR')}</p>
-              <p className="text-xs text-muted-foreground">booked, plus your own entries</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Waiting on You</p>
-              <p className={`mt-1.5 text-[1.75rem] font-medium leading-none tracking-tight tabular-nums ${totals.waitingNet > 0 ? 'text-primary' : ''}`}>
-                {formatMoney(totals.waitingNet, 'EUR')}
-              </p>
-              <p className="text-xs text-muted-foreground">
+    <div className="space-y-7">
+      <HubLead
+        lead={{
+          label: `Received in ${year}`,
+          icon: Inbox,
+          value: totals && !error ? formatMoney(totals.net, 'EUR', { decimals: 0, maxDecimals: 0 }) : '—',
+          note: totals && !error ? documents(totals.docs) : undefined,
+        }}
+        figures={totals && !error ? [
+          { label: 'In the P&L', value: formatMoney(totals.inPnlNet, 'EUR'), note: 'Booked, plus your own entries' },
+          {
+            label: 'Waiting on You',
+            value: formatMoney(totals.waitingNet, 'EUR'),
+            tone: totals.waitingNet > 0 ? 'attention' : undefined,
+            note: (
+              <>
                 {totals.waitingDocs.toLocaleString()} to book
                 {totals.waitingDocs > 0 && <Badge variant="warning" className="ml-2">action</Badge>}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Not an Expense</p>
-              <p className="mt-1.5 text-[1.75rem] font-medium leading-none tracking-tight tabular-nums">{formatMoney(totals.notExpenseNet, 'EUR')}</p>
-              <p className="text-xs text-muted-foreground">credit notes, delivery notes, receipts</p>
-            </div>
-          </CardContent>
+              </>
+            ),
+          },
+          { label: 'Not an Expense', value: formatMoney(totals.notExpenseNet, 'EUR'), note: 'Credit notes, delivery notes, receipts' },
+        ] : []}
+      />
+
+      <FinanceSheet
+        note={(
+          <>
+            Until a document is booked it is in no report, no P&amp;L and no VAT return. Your own
+            entries are the exception — they count from the document, because they can never
+            become a bill.
+          </>
         )}
-      </Card>
+        actions={(
+          <>
+            <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
+              <SelectTrigger aria-label="Year" className="h-9 w-28"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {Array.from({ length: YEARS }, (_, i) => thisYear - i).map((y) => (
+                  <SelectItem key={y} value={String(y)}>{y}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button size="sm" variant="outline" aria-label="Reload" onClick={() => void load()}>
+              <RefreshCw className="h-3.5 w-3.5" />
+            </Button>
+          </>
+        )}
+      >
+        {error ? (
+          <p className="flex items-start gap-2 text-sm text-primary">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            The breakdown could not be read — {error}. That is not a statement that nothing arrived.
+          </p>
+        ) : rows && rows.length === 0 ? (
+          <p className="py-6 text-sm text-muted-foreground">
+            No document was filed against your ΑΦΜ in {year}.
+          </p>
+        ) : null}
+      </FinanceSheet>
 
       {!error && segments.length > 0 && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">By where it came from</CardTitle>
-            </CardHeader>
-            <CardContent className="pt-4">
-              <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
-                {origins.map((o) => (
-                  <div key={o.origin}>
-                    <p className="text-xs text-muted-foreground">{o.label}</p>
-                    <p className="text-base font-semibold tabular-nums">{formatMoney(o.net, 'EUR')}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {o.docs.toLocaleString()} document{o.docs === 1 ? '' : 's'}
-                    </p>
-                  </div>
-                ))}
-                <div className="border-l border-hairline pl-8">
-                  <p className="text-xs font-medium">All expenses</p>
-                  <p className="text-base font-semibold tabular-nums">
-                    {formatMoney(origins.reduce((s, o) => s + o.net, 0), 'EUR')}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {origins.reduce((s, o) => s + o.docs, 0).toLocaleString()} documents
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">By VAT Treatment</CardTitle>
-            </CardHeader>
-            <CardContent className="pt-4">
-              <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
-                {treatments.map((t) => (
-                  <div key={t.treatment}>
-                    <p className="text-xs text-muted-foreground">{t.label}</p>
-                    <p className="text-base font-semibold tabular-nums">{formatMoney(t.net, 'EUR')}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {t.docs.toLocaleString()} document{t.docs === 1 ? '' : 's'}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+        <div className="grid grid-cols-1 gap-x-14 gap-y-7 lg:grid-cols-2">
+          <HubSection icon={Inbox} title="By Where It Came From">
+            <HubFigures
+              figures={[
+                ...origins.map((o) => ({ label: o.label, value: formatMoney(o.net, 'EUR'), note: documents(o.docs) })),
+                {
+                  label: 'All Expenses',
+                  value: formatMoney(origins.reduce((s, o) => s + o.net, 0), 'EUR'),
+                  note: documents(origins.reduce((s, o) => s + o.docs, 0)),
+                },
+              ]}
+            />
+          </HubSection>
+          <HubSection icon={Percent} title="By VAT Treatment">
+            <HubFigures figures={treatments.map((t) => ({ label: t.label, value: formatMoney(t.net, 'EUR'), note: documents(t.docs) }))} />
+          </HubSection>
         </div>
       )}
 
       {!error && segments.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">Every Segment</CardTitle>
-            <p className="pt-1 text-xs text-muted-foreground">
-              One row per kind, VAT treatment and origin. <strong>In books</strong> is what reached
-              the P&amp;L; <strong>waiting</strong> is what has not.
-            </p>
-          </CardHeader>
-          <CardContent className="pt-4">
+        <HubSection icon={Layers} title="Every Segment">
+          <p className="mb-3 text-sm text-muted-foreground">
+            One row per kind, VAT treatment and origin. <strong>In books</strong> is what reached
+            the P&amp;L; <strong>waiting</strong> is what has not.
+          </p>
             <div className="table-scroll">
               <table className="w-full text-sm">
                 <thead className="bg-surface-sunken">
@@ -224,8 +177,7 @@ export const ExpenseKindsTab: React.FC<{ workspaceId: string }> = ({ workspaceId
                 </tbody>
               </table>
             </div>
-          </CardContent>
-        </Card>
+        </HubSection>
       )}
     </div>
   );

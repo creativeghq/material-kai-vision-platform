@@ -551,7 +551,7 @@ export const TakeoffReviewer: React.FC<Props> = ({ revisionId, projectId, label,
             </FormField>
           </FormGrid>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setCalibrating(null)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setCalibrating(null)}><X />Cancel</Button>
             <Button onClick={applyCalibration} disabled={busy || !known.trim()}>Set scale</Button>
           </DialogFooter>
         </DialogContent>
@@ -649,7 +649,7 @@ const AddToQuoteDialog: React.FC<{
           </FormGrid>
         )}
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="outline" onClick={onClose}><X />Cancel</Button>
           <Button disabled={busy || quotes === null || units.length !== 1 || (target === 'new' && !description.trim())} onClick={() => void send()}>
             {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Add to quote
           </Button>
