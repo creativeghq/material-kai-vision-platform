@@ -35,10 +35,11 @@ const ShowPricesToggle: React.FC = () => {
       onClick={() => toggle()}
       title={showPrices ? 'Prices shown — click to hide (demo / research mode)' : 'Prices hidden — click to show'}
       aria-pressed={!showPrices}
-      className="flex items-center gap-1.5 px-2 py-1.5 rounded-sm text-xs text-muted-foreground hover:bg-surface-hover hover:text-foreground transition-colors"
+      aria-label={showPrices ? 'Hide prices' : 'Show prices'}
+      className="flex h-[38px] items-center gap-1.5 rounded-sm px-2.5 text-xs text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
     >
       {showPrices ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-      <span className="hidden lg:inline">{showPrices ? 'Prices' : 'Prices hidden'}</span>
+      <span className="hidden 2xl:inline">{showPrices ? 'Prices' : 'Prices hidden'}</span>
     </button>
   );
 };
@@ -79,16 +80,12 @@ export const Sidebar: React.FC = () => {
         <button
           type="button"
           aria-label="Profile"
-          // min-h-9/min-w-9 on mobile: the label is `hidden md:inline`, so this
-          // was a 28x32 icon-only hit area for the primary account entry point.
-          className={`flex min-h-9 min-w-9 items-center justify-center gap-2 px-2 py-1.5 rounded-sm text-sm transition-colors duration-100 md:min-h-0 md:min-w-0 md:px-2.5 ${
-            isActive('/profile')
-              ? NAV_ACTIVE
-              : NAV_IDLE
+          title={fullName || 'Profile'}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-semibold ${
+            isActive('/profile') ? 'bg-foreground text-background' : 'bg-primary text-primary-foreground'
           }`}
         >
-          {accountAvatar('h-5 w-5')}
-          <span className="hidden md:inline">{fullName || 'Profile'}</span>
+          {accountAvatar('h-10 w-10')}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56 rounded-xl" align="end" forceMount>
@@ -172,25 +169,21 @@ export const Sidebar: React.FC = () => {
     );
   }
 
-  // Desktop: horizontal top nav. Glassy so the app atmosphere reads through it.
+  // The menu sits in its own group, centred while there is room beside it.
   return (
-    <header className="sticky top-0 z-40 h-12 flex items-center px-4 bg-sidebar border-b border-hairline">
-      <Link to="/" className="flex items-center mr-6 flex-shrink-0">
-        {/* Logo swaps with theme: dark wordmark on light nav, white wordmark on dark nav */}
+    <header className="page-gutter sticky top-0 z-40 grid h-[4.5rem] shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-5 bg-background">
+      <Link to="/" className="flex items-center" aria-label="Home">
         <img src="/mh-logo.png" alt="materialshub" className="h-7 w-auto block dark:hidden" />
         <img src="/mh-logo-white.png" alt="" aria-hidden="true" className="h-7 w-auto hidden dark:block" />
       </Link>
 
-      {/* Scrolls horizontally when there are more nav items than fit (e.g. the
-          operator's full set on a 1280 laptop) so the right-side controls below
-          are never pushed off-screen and clipped by Layout's overflow-hidden. */}
-      <nav className="flex items-center gap-1 flex-1 min-w-0 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+      <nav aria-label="Main" className="mx-auto flex min-w-0 max-w-full items-center gap-1 overflow-x-auto rounded-[13px] border border-hairline bg-card p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {topNav.map((item) => (
           <Link
             key={item.id}
             to={item.path}
             aria-current={isActive(item.path) ? 'page' : undefined}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm text-sm whitespace-nowrap shrink-0 transition-colors duration-100 ${
+            className={`flex h-[38px] shrink-0 items-center justify-center gap-[7px] whitespace-nowrap rounded-sm px-3.5 text-sm transition-colors duration-100 ${
               isActive(item.path)
                 ? NAV_ACTIVE
                 : NAV_IDLE
@@ -200,13 +193,10 @@ export const Sidebar: React.FC = () => {
             <span>{item.label}</span>
           </Link>
         ))}
-        {/* App Launcher sits at the end of the nav row (after Discover), not in the
-            right-side controls, so optional workspace apps read as part of navigation. */}
         <AppLauncher />
       </nav>
 
-      <div className="flex items-center gap-2 shrink-0 pl-2">
-        {/* Mac-style Spotlight search — sits right after the App Launcher (end of nav). */}
+      <div className="flex shrink-0 items-center justify-end gap-1.5">
         <GlobalSearch variant="bar" />
         <ShowPricesToggle />
         <WorkspaceSwitcher />

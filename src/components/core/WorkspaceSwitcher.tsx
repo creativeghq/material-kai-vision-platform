@@ -41,15 +41,15 @@ export const WorkspaceSwitcher: React.FC = () => {
           <Button
             variant="ghost"
             size="sm"
-            className="gap-2 md:max-w-[220px] px-2 md:px-3"
+            className="h-[38px] px-2 md:max-w-[190px] md:px-2.5"
             title={activeWorkspace?.name ?? 'Workspace'}
             aria-label={`Workspace: ${activeWorkspace?.name ?? 'Workspace'}`}
           >
             <Building2 className="h-4 w-4 shrink-0" />
-            <span className="truncate font-light hidden md:inline">{activeWorkspace?.name ?? 'Workspace'}</span>
-            {rank && <Badge variant="outline" className="text-[10px] uppercase hidden md:inline-flex">{rank}</Badge>}
-            <Badge variant="secondary" className="text-[10px] hidden md:inline-flex">{planName}</Badge>
-            <ChevronsUpDown className="h-3.5 w-3.5 opacity-60 shrink-0 hidden md:inline" />
+            <span className="hidden truncate font-light xl:inline">{activeWorkspace?.name ?? 'Workspace'}</span>
+            {rank && <Badge variant="outline" className="text-[10px] uppercase hidden 2xl:inline-flex">{rank}</Badge>}
+            <Badge variant="secondary" className="text-[10px] hidden 2xl:inline-flex">{planName}</Badge>
+            <ChevronsUpDown className="h-3.5 w-3.5 opacity-60 shrink-0 hidden xl:inline" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64">
