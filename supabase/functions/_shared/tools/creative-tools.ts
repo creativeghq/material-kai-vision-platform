@@ -35,7 +35,6 @@ const MODULE_SLUG = 'creative-studio';
 const CAPABILITY = 'marketing.seo';
 const IMAGE_PRICING_KEY = 'gemini-nano-banana-3';
 const CAPTION_PRICING_KEY = 'social-caption';
-/** Headroom under agent-chat's wall clock; the next `run` picks up the rest. */
 const RUN_BUDGET_MS = 100_000;
 /** A claimed asset still `running` after this long was interrupted, not slow. */
 const STALE_RUNNING_MS = 10 * 60_000;
@@ -176,7 +175,6 @@ async function estimateAsset(svc: any, a: AssetInput): Promise<{ credits: number
 type TemplateRow = { slug: string; scene: VideoScene; required: string[]; photos_min: number; photos_max: number; default_style: string; default_music: string | null; saved?: Record<string, unknown> };
 const TEMPLATE_COLUMNS = 'slug, scene, required, photos_min, photos_max, default_style, default_music';
 
-/** A starter by slug, or this workspace's saved copy by id. */
 async function findTemplate(svc: any, ws: string, ref: string): Promise<TemplateRow | null> {
   let slug = ref;
   let saved: Record<string, unknown> | undefined;
@@ -190,7 +188,6 @@ async function findTemplate(svc: any, ws: string, ref: string): Promise<Template
   return data ? { ...data, saved } : null;
 }
 
-/** The words, style and length a template video is stored with, or what is missing. */
 function templateLayout(a: AssetInput, t: TemplateRow, kitCta: string | null, photos: number, tracks: Set<string>): { problems: string[]; layout: Record<string, unknown>; seconds: number } {
   const settings = cleanVideoSettings({
     style: a.video_style ?? t.saved?.style, tempo: a.video_tempo ?? t.saved?.tempo, sound: a.video_sound ?? t.saved?.sound, music: a.video_music ?? t.saved?.music,
@@ -206,7 +203,6 @@ function templateLayout(a: AssetInput, t: TemplateRow, kitCta: string | null, ph
   return { problems, layout: { template: t.slug, ...settings, ...copy, ...footage }, seconds: Math.round(videoDuration(t.scene, VIDEO_TEMPO_RATES[settings.tempo])) };
 }
 
-/** Orders assets so a group's caption runs before its image, and its image before its video. */
 function orderAssets(assets: AssetInput[]): AssetInput[] {
   const firstSeen = new Map<string, number>();
   assets.forEach((a, i) => { if (!firstSeen.has(a.group)) firstSeen.set(a.group, i); });

@@ -108,7 +108,6 @@ export interface VideoSceneHandle {
 
 export type VideoCopy = VideoSceneSpec['copy'];
 
-/** Which words a template prints; a form asks for these and nothing else. */
 export function videoFields(scene: VideoScene): { copy: VideoCopyField[]; details: boolean } {
   const used = new Set<VideoCopyField>();
   let details = false;
@@ -154,7 +153,6 @@ export function cleanVideoSettings(raw: unknown, defaultStyle: string, defaultMu
   };
 }
 
-/** What a template cannot be made without, named the way the form names it. */
 export function missingVideoCopy(required: readonly string[], copy: VideoCopy): string[] {
   return required.filter((f) => (f === 'details' ? !copy.details?.length : !copy[f as VideoCopyField]));
 }
