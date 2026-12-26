@@ -1896,6 +1896,8 @@ main:has(.page-lower-first) .jarvis-bar { padding-top: 0.5rem; }
 main:not(:has(.page-head)) .jarvis-bar { display: none; }
 /* `min-h-screen` roots would push the bar a full screen down; the bar holds the bottom edge instead. */
 main:has(.page-head):has(.jarvis-bar) .min-h-screen { min-height: 0; }
+/* Without this a long page is squeezed to the screen height and runs under the bar. */
+main:has(.jarvis-bar) > * { flex-shrink: 0; }
 
 /* Page bodies are written with a 1.5rem gutter; this tops it up to the page gutter. */
 @media (min-width: 1024px) {
