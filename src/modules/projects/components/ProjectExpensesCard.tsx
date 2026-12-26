@@ -1,6 +1,6 @@
 /** Expenses booked against this project (#285). */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Loader2, Plus, Link2, Link2Off, Receipt } from 'lucide-react';
+import { Loader2, Plus, Link2, Link2Off, Receipt, X } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { HubEmptyState } from '@/components/core/hub';
@@ -285,7 +285,7 @@ const LinkExpenseDialog: React.FC<{
           <div className="max-h-80 overflow-auto rounded-md border border-hairline divide-y divide-hairline">
             {shown.length === 0 && (
               <HubEmptyState variant="filtered" className="py-6" title="No expenses match your search"
-                action={<Button size="sm" variant="outline" onClick={() => setSearch('')}>Clear search</Button>} />
+                action={<Button size="sm" variant="outline" onClick={() => setSearch('')}><X className="h-4 w-4" />Clear search</Button>} />
             )}
             {shown.map((c) => (
               <div key={c.id} className="flex items-center gap-2 p-3">
