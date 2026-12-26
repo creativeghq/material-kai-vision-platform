@@ -44,7 +44,7 @@ import { DeliveryTrailCell } from '@/components/features/finance/DeliveryTrailCe
 import { fetchDeliveryTrails, type DeliveryTrail } from '@/services/documentDeliveryService';
 import { formatMoney } from '@/utils/decimal';
 import { QuotePipelineSummaryPanel } from '../components/QuotePipelineSummaryPanel';
-import { OpenQuotes, isWaiting, openQuotes, wholeMoney } from '../components/OpenQuotes';
+import { expiresSoon, wholeMoney } from '../utils/waitingQuotes';
 import { costStatusNote, type QuoteEconomics, type QuotePipelineSummary } from '../utils/quoteEconomics';
 
 type QuotesTab = typeof QUOTES_TAB[keyof typeof QUOTES_TAB];
@@ -163,19 +163,16 @@ export const QuotesPage: React.FC = () => {
     () => paginate(filteredQuotes, page).map((q) => q.id),
     [filteredQuotes, page],
   );
-  const open = useMemo(() => openQuotes(quotes), [quotes]);
-  const waitingCount = useMemo(() => quotes.filter(isWaiting).length, [quotes]);
-  const shownIds = useMemo(() => [...new Set([...open.map((q) => q.id), ...visibleQuoteIds])], [open, visibleQuoteIds]);
   const [covers, setCovers] = useState<Record<string, string | null>>({});
   useEffect(() => {
-    if (shownIds.length === 0) { setCovers({}); return; }
+    if (visibleQuoteIds.length === 0) { setCovers({}); return; }
     let cancelled = false;
-    void (supabase as any).rpc('get_quote_covers', { p_quote_ids: shownIds }).then(({ data, error }: any) => {
+    void (supabase as any).rpc('get_quote_covers', { p_quote_ids: visibleQuoteIds }).then(({ data, error }: any) => {
       if (error) console.error('[QuotesPage] get_quote_covers failed:', error.message);
       if (!cancelled) setCovers(Object.fromEntries((data ?? []).map((r: any) => [r.quote_id, r.image_url])));
     });
     return () => { cancelled = true; };
-  }, [shownIds.join(',')]);
+  }, [visibleQuoteIds.join(',')]);
   /** `undefined` while loading, `null` when the read failed. */
   const [summary, setSummary] = useState<QuotePipelineSummary | null | undefined>(undefined);
   useEffect(() => {
@@ -186,19 +183,19 @@ export const QuotesPage: React.FC = () => {
   }, [activeWorkspaceId, quotes]);
   const [trails, setTrails] = useState<Record<string, DeliveryTrail>>({});
   useEffect(() => {
-    if (shownIds.length === 0) { setTrails({}); return; }
+    if (visibleQuoteIds.length === 0) { setTrails({}); return; }
     let cancelled = false;
-    void fetchDeliveryTrails('quote', shownIds).then((t) => { if (!cancelled) setTrails(t); });
+    void fetchDeliveryTrails('quote', visibleQuoteIds).then((t) => { if (!cancelled) setTrails(t); });
     return () => { cancelled = true; };
     // Keyed on the ids themselves: a re-render yielding the same set must not re-fetch.
-  }, [shownIds.join(',')]);
+  }, [visibleQuoteIds.join(',')]);
   const [economics, setEconomics] = useState<Map<string, QuoteEconomics>>(new Map());
   useEffect(() => {
-    if (shownIds.length === 0) { setEconomics(new Map()); return; }
+    if (visibleQuoteIds.length === 0) { setEconomics(new Map()); return; }
     let cancelled = false;
-    void quotesService.getQuoteEconomics(shownIds).then((m) => { if (!cancelled) setEconomics(m); });
+    void quotesService.getQuoteEconomics(visibleQuoteIds).then((m) => { if (!cancelled) setEconomics(m); });
     return () => { cancelled = true; };
-  }, [shownIds.join(','), quotes]);
+  }, [visibleQuoteIds.join(','), quotes]);
   const showMoney = economics.size > 0;
   const waiting = summary?.status === 'ok' ? summary.buckets?.open : undefined;
   const headline = activeTab === 'quotes' && waiting && waiting.count > 0
@@ -240,6 +237,7 @@ export const QuotesPage: React.FC = () => {
       <PageHeader
         icon={ShoppingCart}
         title={headline}
+        subtitle={headline === 'My Quotes' ? undefined : 'My Quotes'}
         actions={
           activeTab === 'quotes' ? (
             <Button onClick={() => setShowCreateModal(true)}>
@@ -283,14 +281,6 @@ export const QuotesPage: React.FC = () => {
               </div>
             ) : (
               <>
-                <OpenQuotes
-                  quotes={open}
-                  waitingCount={waitingCount}
-                  covers={covers}
-                  economics={economics}
-                  trails={trails}
-                  onOpen={handleViewQuote}
-                />
         <section aria-label="Quotes">
           <div className="mb-3.5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <HubSectionTabs
@@ -375,7 +365,10 @@ export const QuotesPage: React.FC = () => {
                       </td>
                       <td className="px-3 py-3 tabular-nums">{quote.total_items || quote.items?.length || 0}</td>
                       <td className="px-3 py-3"><QuoteStatusBadge status={quote.status} /></td>
-                      <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">{formatDate(quote.expires_at)}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">
+                        {formatDate(quote.expires_at)}
+                        {expiresSoon(quote) && <span className="block font-medium text-[hsl(var(--accent-text))]">{expiresSoon(quote)}</span>}
+                      </td>
                       {showMoney && <QuoteMoneyCells e={economics.get(quote.id)} />}
                       <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">{formatDate(quote.created_at)}</td>
                       <td className="px-3 py-3 text-center"><DeliveryTrailCell trail={trails[quote.id]} /></td>

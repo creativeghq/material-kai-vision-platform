@@ -38,7 +38,7 @@ export const WorkspaceQuotaBadge: React.FC<Props> = ({ table, quotaKey, label, n
     if (!activeWorkspaceId) return;
     let cancelled = false;
     void (async () => {
-      let countQuery = supabase.from(table).select('*', { count: 'exact', head: true }).eq('workspace_id', activeWorkspaceId);
+      let countQuery = supabase.from(table).select('id', { count: 'exact', head: true }).eq('workspace_id', activeWorkspaceId);
       if (notEq) countQuery = countQuery.neq(notEq.column, notEq.value);
       if (eq) countQuery = countQuery.eq(eq.column, eq.value);
       const [countRes, quotaRes] = await Promise.all([
@@ -46,7 +46,7 @@ export const WorkspaceQuotaBadge: React.FC<Props> = ({ table, quotaKey, label, n
         supabase.rpc('workspace_quota', { p_workspace_id: activeWorkspaceId, p_key: quotaKey }),
       ]);
       if (cancelled) return;
-      setUsed(countRes.count ?? 0);
+      setUsed(countRes.error ? null : countRes.count ?? null);
       setLimit(typeof quotaRes.data === 'number' ? quotaRes.data : -1);
     })();
     return () => { cancelled = true; };

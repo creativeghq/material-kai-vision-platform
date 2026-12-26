@@ -22,8 +22,6 @@ import { CustomerFieldsForm, type CustomerFormField } from '@/components/busines
 import { parseEdgeError } from '@/utils/edgeError';
 import { useToast } from '@/hooks/use-toast';
 import { HubIconTile, HubLead, HubMaterialImage } from '@/components/core/hub';
-import { QuoteSlab } from '@/modules/quotes/components/QuoteSlab';
-import type { QuoteItem } from '@/modules/quotes/services/QuotesService';
 import { PublicBillingDetailsCard, type BillingParty } from '@/modules/quotes/components/PublicBillingDetailsCard';
 import { QuoteOrderProgressCard, QuoteTimelineCard, type CustomerQuoteProgress, type CustomerTimelineStep } from '@/modules/quotes/components/QuoteOrderProgressCard';
 
@@ -588,14 +586,6 @@ export default function PublicQuotePage() {
 
         <div className="grid gap-x-10 gap-y-5 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="min-w-0 space-y-5">
-            <QuoteSlab
-              currency={currency}
-              items={quote.items.map((it) => ({
-                id: it.id, custom_product_name: it.name, line_image_url: it.image_url,
-                unit_price: it.unit_price, discounted_price: it.discounted_price, quantity: it.quantity,
-              })) as unknown as QuoteItem[]}
-            />
-
             {/* Items: a table from sm up; stacked cards on a phone, where four columns crush the description. */}
             <Card className="overflow-hidden">
               <CardHeader>
@@ -732,12 +722,12 @@ export default function PublicQuotePage() {
               </CardHeader>
               <dl className="text-sm">
                 {rows.map((row, i) => row.kind === 'final' ? (
-                  <div key={i} className="flex items-baseline justify-between gap-3 border-t border-hairline bg-surface-sunken px-4 py-3">
+                  <div key={i} className="flex items-baseline justify-between gap-3 border-t border-hairline bg-surface-sunken px-[var(--panel-pad)] py-3">
                     <dt className="font-semibold">{row.label}</dt>
                     <dd className="text-lg font-semibold tabular-nums">{money(row.value, currency)}</dd>
                   </div>
                 ) : (
-                  <div key={i} className={`flex justify-between gap-3 px-4 py-2 ${row.kind === 'discount' ? 'text-primary' : 'text-muted-foreground'}`}>
+                  <div key={i} className={`flex justify-between gap-3 px-[var(--panel-pad)] py-2 ${row.kind === 'discount' ? 'text-primary' : 'text-muted-foreground'}`}>
                     <dt>{row.label}</dt>
                     <dd className="tabular-nums">{row.negative ? '− ' : ''}{money(row.value, currency)}</dd>
                   </div>

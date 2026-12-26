@@ -3,8 +3,7 @@ import { AlertTriangle, ArrowRight, FileText, Gauge, Globe, Link2, ListChecks, L
 
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent } from '@/components/core/ui/card';
-import { HubMaterialWall } from '@/components/core/hub/HubMaterial';
-import { HubSection } from '@/components/core/hub/HubSection';
+import { HubListRow, HubSection } from '@/components/core/hub/HubSection';
 import { HubFigures } from '@/components/core/hub/HubFigures';
 import { FamiliesOverviewCard } from './seo/WebsiteFamiliesPanel';
 import { useToast } from '@/hooks/use-toast';
@@ -197,11 +196,11 @@ export const WebsiteSeoOverviewPanel: React.FC<{
     <div className="space-y-10">
       <div className={topPages.length ? 'grid gap-8 xl:grid-cols-[minmax(0,2.2fr)_minmax(320px,1fr)]' : ''}>
         {topPages.length > 0 && (
-          <HubSection icon={FileText} title="The Pages That Brought Them In" note={`Google clicks, ${searches.data?.days ?? 28} days. The first is the largest`}>
-            <HubMaterialWall
-              tiles={topPages.map((r) => ({ id: r.page!, title: pagePath(r.page!), value: r.clicks.toLocaleString('en-US') }))}
-              onSelect={() => onOpenTab?.('gsc')}
-            />
+          <HubSection icon={FileText} title="The Pages That Brought Them In" note={`Google clicks, ${searches.data?.days ?? 28} days`}>
+            {topPages.map((r) => (
+              <HubListRow key={r.page} icon={FileText} end={<span className="text-base font-medium tabular-nums text-foreground">{r.clicks.toLocaleString('en-US')}</span>}
+                title={<button type="button" onClick={() => onOpenTab?.('gsc')} className="hover:underline">{pagePath(r.page!)}</button>} />
+            ))}
           </HubSection>
         )}
         <AiNamedNotice ai={ai} error={loadErrors.ai} onOpen={onOpenTab && (() => onOpenTab('ai'))} />

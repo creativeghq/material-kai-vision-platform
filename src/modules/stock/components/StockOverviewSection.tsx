@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowLeftRight, ArrowRight, Boxes, ClipboardList, Coins, Inbox, Loader2, MapPin, PackageCheck, PackageX, RotateCw, Ship, ShoppingCart, Truck, Warehouse as WarehouseIcon } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { AlertTriangle, ArrowLeftRight, ArrowRight, ClipboardList, Coins, Inbox, Loader2, PackageCheck, PackageX, RotateCw, Ship, ShoppingCart, Truck, Warehouse as WarehouseIcon } from 'lucide-react';
 
-import { HubEmptyState, HubListRow, HubLowerBand, HubMaterialWall, HubMosaicNumber, HubSection, HubSplitBar } from '@/components/core/hub';
+import { HubEmptyState, HubListRow, HubLowerBand, HubMosaicNumber, HubSection, HubSplitBar } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { TablePagination, clampPage, paginate } from '@/components/core/ui/table-pagination';
 import { useToast } from '@/hooks/use-toast';
@@ -9,7 +9,6 @@ import { deliveryNotesService } from '@/modules/finance/services/deliveryNotesSe
 import { warehouseService, type Warehouse, type WarehouseItem } from '@/services/warehouseService';
 import { formatDate } from '@/utils/datetime';
 import { formatNumber } from '@/utils/decimal';
-import { useStockPictures } from '../hooks/useStockPictures';
 import { stockService, type InboundShipment, type LowStockItem, type StockOverview, type StockValuation } from '../services/stockService';
 
 const fmtMoney = (n: number, ccy?: string) => {
@@ -44,7 +43,6 @@ export const StockOverviewSection: React.FC<{ workspaceId: string; onNavigate?: 
   const [loading, setLoading] = useState(true);
   const [lowPage, setLowPage] = useState(1);
   const [data, setData] = useState<OverviewData>({ items: null, warehouses: [], shipments: null, dispatch: null });
-  const [picked, setPicked] = useState<string | null>(null);
   /** Which reads failed. Each block reports its own failure; one failing read no longer blanks the tab. */
   const [failed, setFailed] = useState<{ overview?: string; valuation?: string; low?: string }>({});
   const [reloadKey, setReloadKey] = useState(0);
@@ -109,11 +107,6 @@ export const StockOverviewSection: React.FC<{ workspaceId: string; onNavigate?: 
     }
   };
 
-  const stock = useMemo(() => [...(data.items ?? [])].sort((a, b) => b.qty_on_hand - a.qty_on_hand), [data.items]);
-  const wall = useMemo(() => stock.filter((i) => i.qty_on_hand > 0).slice(0, 6), [stock]);
-  const pictures = useStockPictures(wall);
-  const warehouseName = (id: string | null) => data.warehouses.find((w) => w.id === id)?.name ?? null;
-
   if (loading) return <div className="page-gutter flex justify-center py-24"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
   if (!ov) {
     return (
@@ -138,7 +131,6 @@ export const StockOverviewSection: React.FC<{ workspaceId: string; onNavigate?: 
     missingCost > 0 && `${missingCost} missing cost`,
     mixedCurrencies && 'mixed currencies, not converted',
   ].filter(Boolean).join(' · ');
-  const current = wall.find((i) => i.id === picked) ?? wall[0];
   const onHand = Number(ov.total_on_hand);
   const reserved = Number(ov.total_reserved);
 
@@ -179,49 +171,7 @@ export const StockOverviewSection: React.FC<{ workspaceId: string; onNavigate?: 
           </div>}
         </div>
 
-        {current ? (
-          <div className="flex flex-wrap items-stretch gap-5">
-            <section aria-label="Largest stock" className="min-w-0 flex-[3_1_min(38rem,100%)]">
-              <div className="mb-3.5 flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
-                <h2 className="flex items-center gap-2.5 text-[length:var(--text-section-title)] font-medium tracking-tight">
-                  <Boxes aria-hidden="true" className="h-5 w-5 text-primary" />On the Shelves
-                </h2>
-                <span className="text-sm text-muted-foreground">Largest quantity first</span>
-              </div>
-              <HubMaterialWall
-                tiles={wall.map((i) => ({ id: i.id, imageUrl: pictures[i.id], title: i.name, value: qty(i.qty_on_hand, i.unit) }))}
-                selectedId={current.id}
-                onSelect={setPicked}
-              />
-            </section>
-
-            <section aria-live="polite" className="on-photo flex min-w-0 flex-[1_1_min(17rem,100%)] flex-col gap-3 rounded-[1.5rem] bg-[hsl(var(--notice))] p-6 text-white">
-              <h2 className="text-xl font-medium leading-tight">{current.name}</h2>
-              <p className="flex items-center gap-2 text-sm text-white/80">
-                <MapPin aria-hidden="true" className="h-4 w-4 shrink-0" />
-                {[warehouseName(current.warehouse_id), current.location].filter(Boolean).join(' · ') || 'No location recorded'}
-              </p>
-              <div className="rounded-xs bg-[hsl(var(--on-photo-track))] px-[1.125rem] py-4">
-                <p className="text-sm text-white">On Hand</p>
-                <p className="text-[1.875rem] font-medium leading-tight tracking-tight tabular-nums text-white">{qty(current.qty_on_hand, current.unit)}</p>
-              </div>
-              <dl>
-                {([
-                  ['Reserved', qty(current.qty_reserved, current.unit)],
-                  ['Free', qty(current.qty_on_hand - current.qty_reserved, current.unit)],
-                  ['Reorder', current.reorder_point > 0 ? qty(current.reorder_point, current.unit) : '—'],
-                  ['SKU', current.sku ?? '—'],
-                ] as const).map(([k, v]) => (
-                  <div key={k} className="flex items-baseline justify-between gap-3 border-b border-[hsl(var(--on-photo-track))] py-2.5">
-                    <dt className="text-sm text-white/80">{k}</dt>
-                    <dd className="truncate text-base font-medium tabular-nums text-white">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-              <div className="mt-auto pt-2"><Button onClick={go('inventory')}><ArrowRight className="h-4 w-4" />Open inventory</Button></div>
-            </section>
-          </div>
-        ) : data.items === null ? (
+        {onHand > 0 ? null : data.items === null ? (
           <p className="text-base text-muted-foreground">The stock list could not be read. This is not a statement that the shelves are empty.</p>
         ) : (
           <HubEmptyState

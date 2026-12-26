@@ -48,7 +48,7 @@ import { validateVatViaVies } from '@/services/viesService';
 import { researchCompany, summarizeResearch, missingSoftIdentity } from '@/modules/crm/services/companyResearch';
 import { CompanyRegistryDetails, type KadEntry } from '@/modules/crm/components/CompanyRegistryDetails';
 import { CustomerHealthStrip } from '../components/CustomerHealthStrip';
-import { CompanyOrderSlab, PaidOnTimeCard } from '../components/CompanyTradePanels';
+import { CompanyOpenOrderCard, PaidOnTimeCard } from '../components/CompanyTradePanels';
 import { tradeSentence, useCompanyTrade } from '../hooks/useCompanyTrade';
 import { CreateQuoteModal } from '@/modules/quotes/components/CreateQuoteModal';
 import { quoteUrl } from '@/modules/quotes/routes';
@@ -1054,7 +1054,7 @@ export const CompanyDetailPage: React.FC = () => {
       {!isNew && company.id && showCommercial && (
         <CustomerHealthStrip key={company.id} companyId={company.id} onOpenAccount={() => setMainTab('account')} />
       )}
-      {showCommercial && trade?.biggest && <CompanyOrderSlab order={trade.biggest} />}
+      {showCommercial && trade?.biggest && <CompanyOpenOrderCard order={trade.biggest} />}
             <Tabs value={mainTab} onValueChange={setMainTab} className="space-y-6">
               <HubSectionTabs aria-label="Company sections" groups={sections} onSelect={openSection}
                 activeId={mainTab === 'details' ? `details:${detailsTab}` : mainTab} />

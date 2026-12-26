@@ -497,7 +497,7 @@ JARVIS bar      one line, on every page except Agent Hub and Inbox
 | Icon in front of a row | `HubIconTile` | 36px, 10px corners, 18px icon. `attention` tone only when the row needs somebody |
 | Stages | `HubStageBar` | 12px tall, 4px apart. Done stages in the accent, the rest in the track colour |
 | Two sides of a balance | `HubSplitBar` | 22px tall, 3px corners |
-| Material pictures | `HubMaterialWall`, `HubMaterialSlabs`, `HubMaterialImage` | 4px corners. The size follows the money; a missing picture gets the empty tile, never a stock photo. Label: dark, 3px corners, on the picture |
+| Material pictures | `HubMaterialImage`, `HubMaterialWall` | 4px corners. A picture identifies one record: a thumbnail in its row, or the wall that picks an order on the Dashboard. Never a strip above the list it repeats. A missing picture gets the empty tile, never a stock photo. Label: dark, 3px corners, on the picture |
 | Something JARVIS noticed | `HubNotice` | Dark in both themes, 24px corners. One per screen |
 | Columns side by side | `columns-ruled` | 56px apart with a hairline down the middle, so each column reads as its own block |
 | Secondary half of a page | `HubLowerBand` | Its sections use `columns-ruled`; the choice to hide it is remembered |
@@ -517,15 +517,15 @@ came in, bank, latest records.
 chart beside the selected week · lower band with Waiting for You, Who Owes Whom, Tax and myDATA · Open Documents as
 a table with a joined switch above it and a total row under it.
 
-**Lists copy Quotes.** Headline with the one main button · the records in play as slabs, 430px tall, taller when
-worth more, soonest to expire first · beside them the selected one as a card with its history and one button · tabs
-· the table, first column a picture and a two-line name.
+**Lists copy Quotes.** Headline with the one main button · section tabs with the filter bar · the table straight
+under them, first column a small picture and a two-line name. What needs attention is said in the row itself ("in 2
+days" under the expiry date), never by repeating the records in a strip above the table.
 
 **Records copy the CRM company.** Picture or logo on a material, name, one-sentence
-summary, contact facts, buttons, a row of figures · the running order cut into its payments · tabs · activity on the left (icon, date, what happened) · on the right what JARVIS noticed and how
+summary, contact facts, buttons, a row of figures · the running order as a split bar, paid and still to be paid · tabs · activity on the left (icon, date, what happened) · on the right what JARVIS noticed and how
 reliably they pay.
 
-**Analytics copy the Website page.** Headline and two 34px figures · tabs · pages as a wall sized by visits, beside
+**Analytics copy the Website page.** Headline and two 34px figures · tabs · pages as rows with their visits, beside
 the dark AI panel · things to fix beside the searches table.
 
 **Settings and account copy Profile.** Cover picture, name, one line, facts, buttons · services as tiles · tabs ·

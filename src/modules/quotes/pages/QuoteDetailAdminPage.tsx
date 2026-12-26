@@ -13,7 +13,6 @@ import { useToast } from '@/hooks/use-toast';
 import { parseDecimal, parseDecimalOr, round2 } from '@/utils/decimal';
 import { supabase } from '@/integrations/supabase/client';
 import { quotesService, quoteLinesLocked, quoteCanBeAmended, QuoteWithItems, Upsell, QuoteUpsell, TimelineStep, QuoteTimeline, QuoteItemWithProduct } from '../services/QuotesService';
-import { QuoteSlab } from '../components/QuoteSlab';
 import { QuoteAmendmentsCard } from '../components/QuoteAmendmentsCard';
 import { AddressUnitSelect } from '@/modules/crm/components/AddressUnitSelect';
 import { ProjectLinkField } from '@/modules/finance/components/ProjectLinkField';
@@ -774,7 +773,6 @@ export const QuoteDetailPage: React.FC = () => {
   };
   const title = quote.name || 'Untitled Quote';
   const subtitle = [
-    quote.quote_number,
     `Created ${formatDate(quote.created_at)}`,
     quote.expires_at ? `Expires ${formatDate(quote.expires_at)}` : null,
   ].filter(Boolean).join(' · ');
@@ -880,18 +878,6 @@ export const QuoteDetailPage: React.FC = () => {
 
   const left = (
     <>
-      <HubPanel title="Totals">
-        <HubPropertyList>
-          <HubProperty label="Lines" layout="inline">{itemCount}</HubProperty>
-          <HubProperty label="Extras" layout="inline">
-            {quoteUpsells.length > 0 ? `${quoteUpsells.length} · ${formatMoney(extrasTotal, quote.currency)}` : null}
-          </HubProperty>
-          <HubProperty label="Grand Total" layout="inline">
-            <span className="font-semibold tabular-nums">{formatMoney(pricingGrandTotal, quote.currency)}</span>
-          </HubProperty>
-        </HubPropertyList>
-      </HubPanel>
-
       <HubPanel title="Details">
         <HubPropertyList>
           {quote.status === 'rejected' && (
@@ -945,8 +931,6 @@ export const QuoteDetailPage: React.FC = () => {
             <QuoteDealLink quote={quote as any} editable={quote.status !== 'superseded'} onChanged={loadQuoteDetails} />
           </HubProperty>
           <HubProperty label="Created By"><QuoteCreatorName userId={quote.user_id} /></HubProperty>
-          <HubProperty label="Created">{formatDate(quote.created_at)}</HubProperty>
-          <HubProperty label="Expires">{quote.expires_at ? formatDate(quote.expires_at) : null}</HubProperty>
           <HubProperty label="P&L">
             <PnlExclusionToggle kind="quote" id={quote.id} compact checked={(quote as any).exclude_from_pnl === true}
               onChanged={(next) => setQuote({ ...quote, exclude_from_pnl: next } as typeof quote)} />
@@ -1013,8 +997,12 @@ export const QuoteDetailPage: React.FC = () => {
       icon={FileText}
       title={title}
       subtitle={subtitle}
-      breadcrumbs={[{ label: 'Quotes', to: QUOTES_BASE }, { label: title }]}
+      breadcrumbs={[{ label: 'Quotes', to: QUOTES_BASE }, { label: quote.quote_number || title }]}
       badges={<QuoteStatusBadge status={quote.status} />}
+      figures={[
+        { label: 'Grand Total', value: formatMoney(pricingGrandTotal, quote.currency) },
+        ...(quoteUpsells.length > 0 ? [{ label: 'Extras', value: formatMoney(extrasTotal, quote.currency) }] : []),
+      ]}
       actions={actions}
       left={left}
       overlays={id && (
@@ -1038,7 +1026,6 @@ export const QuoteDetailPage: React.FC = () => {
         </>
       )}
     >
-        <QuoteSlab items={quote.items || []} currency={quote.currency} />
         <CustomFieldsGateNotice recordType="quote" recordId={quote.id} watch={quote.status} className="mb-4" />
         <RelatedPartyFields companyId={quote.customer_company_id} contactId={quote.customer_contact_id} className="mb-4" />
         <Tabs defaultValue="items" className="w-full mt-2">
@@ -1085,18 +1072,15 @@ export const QuoteDetailPage: React.FC = () => {
           {/* Items Tab */}
           <TabsContent value="items" className="mt-5 space-y-5">
             {linesLocked && (
-              <div role="status" className="flex flex-wrap items-start gap-2 rounded-md border border-hairline bg-surface-sunken px-3 py-2 text-sm">
-                <Lock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                <div className="min-w-[14rem] flex-1 space-y-0.5">
-                  <p className="font-medium">Lines and extras are locked</p>
-                  <p className="text-xs text-muted-foreground">
-                    {quote.status === 'superseded'
-                      ? 'This quote was replaced by a revision. Its lines are kept as they were quoted.'
-                      : canAmend
-                        ? 'This quote has been submitted. To add items or extras, create an amendment: it is quoted and accepted on its own, and this quote stays as it is.'
-                        : 'This quote has been submitted. To change it, issue a revision.'}
-                  </p>
-                </div>
+              <div role="status" className="flex flex-wrap items-center gap-2 rounded-md border border-hairline bg-surface-sunken px-3 py-2 text-sm">
+                <Lock className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <p className="min-w-[14rem] flex-1 text-muted-foreground">
+                  {quote.status === 'superseded'
+                    ? 'A revision replaced this quote. Its lines stay as they were quoted.'
+                    : canAmend
+                      ? 'This quote is locked. New items go in an amendment.'
+                      : 'This quote is locked. To change it, issue a revision.'}
+                </p>
                 {canAmend && (
                   <Button size="sm" variant="secondary" onClick={() => void startAmendment()} disabled={addingAmendment}>
                     {addingAmendment ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}

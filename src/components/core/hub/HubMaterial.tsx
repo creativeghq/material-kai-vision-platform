@@ -37,7 +37,7 @@ const SPANS: Record<number, string[]> = {
   6: ['lg:col-span-5 lg:row-span-2', 'lg:col-span-4', 'lg:col-span-3', 'lg:col-span-3', 'lg:col-span-2', 'lg:col-span-2'],
 };
 
-/** MATERIAL WALL: up to six records as slabs of their own material, largest first. */
+/** MATERIAL WALL: picks one of up to six records. Only where no list of the same records is on the page. */
 export const HubMaterialWall: React.FC<{
   tiles: HubWallTile[];
   selectedId?: string | null;
@@ -81,67 +81,6 @@ export const HubMaterialWall: React.FC<{
           </button>
         );
       })}
-    </div>
-  );
-};
-
-export interface HubSlab {
-  id: string;
-  imageUrl?: string | null;
-  /** Sizes the slab. */
-  amount: number;
-  value: string;
-  title: string;
-  note?: string;
-  attention?: boolean;
-}
-
-/** MATERIAL SLABS: open records standing side by side, taller when worth more. */
-export const HubMaterialSlabs: React.FC<{
-  slabs: HubSlab[];
-  selectedId?: string | null;
-  onSelect: (id: string) => void;
-  caption?: string;
-}> = ({ slabs, selectedId, onSelect, caption }) => {
-  const max = Math.max(...slabs.map((s) => s.amount), 1);
-  return (
-    <div className="min-w-0">
-      <div className="-m-1.5 overflow-x-auto p-1.5">
-        <div
-          className="grid h-[430px] items-end gap-2"
-          style={{ gridTemplateColumns: `repeat(${slabs.length}, minmax(116px, 1fr))`, minWidth: slabs.length * 126 }}
-        >
-          {slabs.map((s) => {
-            const on = s.id === selectedId;
-            return (
-              <button
-                key={s.id}
-                type="button"
-                aria-pressed={on}
-                aria-label={[s.title, s.value, s.note].filter(Boolean).join(', ')}
-                onClick={() => onSelect(s.id)}
-                className="flex flex-col gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <span
-                  className="on-photo relative block w-full overflow-hidden rounded-xs"
-                  style={{ height: Math.round(80 + (Math.max(s.amount, 0) / max) * 285) }}
-                >
-                  <HubMaterialImage src={s.imageUrl} className="block h-full w-full" />
-                  <span className="absolute bottom-2 left-2 rounded-[3px] bg-[hsl(var(--photo-label))] px-2.5 py-1.5 text-lg font-medium leading-tight tabular-nums text-white">
-                    {s.value}
-                  </span>
-                  {on && <span aria-hidden="true" className="absolute inset-0 rounded-xs border-4 border-primary" />}
-                </span>
-                <span className="h-11 w-full min-w-0">
-                  <span className="block truncate text-sm font-medium text-foreground">{s.title}</span>
-                  <span className={cn('block truncate text-sm', s.attention ? 'text-[hsl(var(--accent-text))]' : 'text-muted-foreground')}>{s.note}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <div className="mt-2 rounded-[2px] border-t-[6px] border-[hsl(var(--track))] pt-2.5 text-sm text-muted-foreground">{caption}</div>
     </div>
   );
 };

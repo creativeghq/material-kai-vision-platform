@@ -240,3 +240,12 @@ describe('design system — one type face that can draw every name', () => {
     expect(existsSync(join(process.cwd(), 'public/fonts/geologica-greek.woff2'))).toBe(true);
   });
 });
+
+describe('design system — no picture strip above the list it repeats', () => {
+  it('only the Dashboard, which has no order list of its own, uses HubMaterialWall', () => {
+    const users = walk(SRC).filter((p) => /<HubMaterialWall\b/.test(stripComments(readFileSync(p, 'utf8')))).map(rel);
+    expect(users, 'show the records once, in their list, with a small picture in the row').toEqual([
+      'src/components/features/dashboard/TodayPanel.tsx',
+    ]);
+  });
+});

@@ -12,9 +12,8 @@ import { useToast } from '@/hooks/use-toast';
 import { quotesService, QuoteWithItems, QuoteUpsell, QuoteTimeline, QuoteTotals } from '../services/QuotesService';
 import { AddProductsSheet } from '../components/AddProductsSheet';
 import { QuoteItemsList } from '../components/QuoteItemsList';
-import { QuoteSlab } from '../components/QuoteSlab';
 import { QuoteApprovalsCard } from '../components/QuoteApprovalsCard';
-import { HubEmptyState, HubPanel, HubProperty, HubPropertyList, HubRecordPage } from '@/components/core/hub';
+import { HubEmptyState, HubPanel, HubRecordPage } from '@/components/core/hub';
 import { cn } from '@/lib/utils';
 import { QuoteStatusBadge } from '@/lib/quoteStatus';
 import { QuoteDownloadButtons } from '../components/QuoteDownloadButtons';
@@ -258,13 +257,17 @@ export const QuoteDetailCustomerPage: React.FC = () => {
         icon={ShoppingCart}
         title={title}
         subtitle={`Created ${formatDate(quote.created_at)} · Expires ${formatDate(quote.expires_at)}`}
-        breadcrumbs={[{ label: 'Quotes', to: '/quotes' }, { label: title }]}
+        breadcrumbs={[{ label: 'Quotes', to: '/quotes' }, { label: quote.quote_number || title }]}
         badges={<QuoteStatusBadge status={quote.status} />}
+        figures={[
+          { label: 'Grand Total', value: showsPrices && totals?.grand_total != null ? formatMoney(totals.grand_total, quote.currency) : 'Not priced yet' },
+          ...(hasUpsells ? [{
+            label: 'Extras', value: formatMoney(extrasTotal, quote.currency),
+            note: pendingUpsells.length > 0 ? `${pendingUpsells.length} to decide` : undefined,
+          }] : []),
+        ]}
         actions={
           <>
-            <Button variant="outline" size="sm" onClick={() => setSaveTemplateOpen(true)}>
-              <Layers className="h-4 w-4" /> Save as template
-            </Button>
             {quote.status === 'draft' && (
               <Button
                 onClick={handleSubmitQuote}
@@ -335,34 +338,16 @@ export const QuoteDetailCustomerPage: React.FC = () => {
                 />
               </>
             )}
+            <Button variant="outline" size="sm" onClick={() => setSaveTemplateOpen(true)}>
+              <Layers className="h-4 w-4" /> Save as template
+            </Button>
           </>
         }
-        left={
-          <>
-            <HubPanel title="Details">
-              <HubPropertyList>
-                <HubProperty label="Grand Total" layout="inline">
-                  <span className="font-semibold tabular-nums">
-                    {showsPrices && totals?.grand_total != null ? formatMoney(totals.grand_total, quote.currency) : 'Not priced yet'}
-                  </span>
-                </HubProperty>
-                <HubProperty label="Items" layout="inline">{itemCount}</HubProperty>
-                <HubProperty label="Extras" layout="inline">
-                  {quoteUpsells.length}
-                  {pendingUpsells.length > 0 && <span className="ml-1 text-primary">({pendingUpsells.length} pending)</span>}
-                </HubProperty>
-                <HubProperty label="Extras Total" layout="inline">
-                  <span className="font-medium tabular-nums">{formatMoney(extrasTotal, quote.currency)}</span>
-                </HubProperty>
-              </HubPropertyList>
-            </HubPanel>
-            {quote.custom_request_text && (
-              <HubPanel title="Custom Request">
-                <p className="whitespace-pre-wrap text-sm text-muted-foreground">{quote.custom_request_text}</p>
-              </HubPanel>
-            )}
-          </>
-        }
+        left={quote.custom_request_text ? (
+          <HubPanel title="Custom Request">
+            <p className="whitespace-pre-wrap text-sm text-muted-foreground">{quote.custom_request_text}</p>
+          </HubPanel>
+        ) : null}
         overlays={
           <>
             <AddProductsSheet
@@ -385,7 +370,6 @@ export const QuoteDetailCustomerPage: React.FC = () => {
           </>
         }
     >
-        {(quote.status === 'quoted' || quote.status === 'accepted') && <QuoteSlab items={quote.items || []} currency={quote.currency} />}
         {quote.status === 'quoted' && hasUpsells && !allUpsellsDecided && (
           <div role="alert" className="flex gap-2.5 rounded-lg bg-[hsl(var(--accent-soft))] px-4 py-3.5 text-sm leading-relaxed">
             <AlertCircle className="mt-0.5 h-[18px] w-[18px] shrink-0 text-primary" />

@@ -37,7 +37,7 @@ import { projectSectionPath } from '../projectSections';
 import { ProjectCategoryManager } from '../components/ProjectCategoryManager';
 import { useCustomFieldFilters } from '@/components/business/custom-fields/customFieldFilters';
 import { ProjectCard, projectCoverSrc } from '../components/ProjectCard';
-import { RunningProjects, projectsHeadline, runningProjects } from '../components/RunningProjects';
+import { projectsHeadline, runningProjects } from '../utils/runningProjects';
 import { PROJECT_STATUS_BADGE, PROJECT_STATUS_LABELS, PROJECT_STATUS_ORDER } from '../projectStatus';
 import {
   projectsService,
@@ -366,8 +366,6 @@ export const ProjectsListPage: React.FC = () => {
       />
 
       <main className="space-y-8 px-4 pb-8 pt-1 sm:px-6">
-        {!loading && running.length > 0 && <RunningProjects projects={running} coverFor={coverFor} />}
-
         <section aria-label="All projects">
           <div className="mb-3.5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <HubSectionTabs

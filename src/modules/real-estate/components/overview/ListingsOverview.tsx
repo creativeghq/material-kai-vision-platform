@@ -1,20 +1,18 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight, Building2, CalendarClock, Clock, ExternalLink, FileText, Handshake, Images, Inbox, MapPin, Percent, Plus, RefreshCw, Tag, UserRound,
+  ArrowRight, Building2, CalendarClock, Clock, FileText, Handshake, Inbox, Percent, Plus, RefreshCw, UserRound,
 } from 'lucide-react';
 
 import {
-  HubEmptyState, HubFigures, HubListRow, HubLowerBand, HubMaterialWall, HubMosaicNumber, HubSection, HubSegmented,
+  HubEmptyState, HubFigures, HubListRow, HubLowerBand, HubMosaicNumber, HubSection, HubSegmented,
 } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { formatDate } from '@/utils/datetime';
-import { displayValue } from '@/utils/labelCase';
-import { propertyName } from '@/utils/propertyLabel';
 import { realEstateService, type PropertyListItem, type RealEstateDashboard } from '../../services/realEstateService';
 import { askingTotals, count, isRental, whole } from '../askingTotals';
 import { StateBadge } from '../StateBadge';
-import { ListingsTable, placeOf } from './ListingsTable';
+import { ListingsTable } from './ListingsTable';
 import { useListingCovers } from './useListingCovers';
 
 type Kind = 'all' | 'sale' | 'rent';
@@ -30,51 +28,7 @@ const Go: React.FC<{ onClick: () => void; text: string }> = ({ onClick, text }) 
   <Button variant="outline" size="sm" onClick={onClick}><ArrowRight className="h-4 w-4" />{text}</Button>
 );
 
-const Picked: React.FC<{ row: PropertyListItem; d: RealEstateDashboard }> = ({ row, d }) => {
-  const viewing = d.upcoming_viewings.find((v) => v.property_id === row.id);
-  const lead = d.recent_leads.find((q) => q.property_id === row.id);
-  const facts = [
-    { icon: MapPin, title: placeOf(row) || 'No place set', detail: 'Place' },
-    { icon: Tag, title: `${displayValue(row.property_type)}, ${displayValue(row.transaction_type).toLowerCase()}`, detail: row.reference_code ? `Reference ${row.reference_code}` : 'No reference' },
-    ...(viewing ? [{ icon: CalendarClock, title: formatDate(viewing.scheduled_at, { withTime: true }), detail: 'Next viewing' }] : []),
-    ...(lead ? [{ icon: UserRound, title: lead.name || 'Anonymous', detail: 'Latest enquiry' }] : []),
-  ];
-  return (
-    <section aria-live="polite" className="on-photo flex min-w-0 flex-[1_1_min(17rem,100%)] flex-col gap-3.5 rounded-[1.5rem] bg-[hsl(var(--notice))] p-6 text-white">
-      <h2 className="flex items-start gap-2.5 text-xl font-medium leading-tight">
-        <Building2 aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-[hsl(var(--on-photo-accent))]" />{propertyName(row)}
-      </h2>
-      <ul>
-        {facts.map((f) => (
-          <li key={f.detail} className="flex items-center gap-3 border-b border-[hsl(var(--on-photo-track))] py-3">
-            <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[hsl(var(--on-photo-track))]"><f.icon className="h-[18px] w-[18px]" /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-base text-white">{f.title}</span>
-              <span className="block truncate text-sm text-white/80">{f.detail}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-      <div className="mt-auto rounded-xs bg-[hsl(var(--on-photo-track))] px-[1.125rem] py-4">
-        <p className="text-sm text-white">Asking price</p>
-        <p className="text-[1.875rem] font-medium leading-tight tracking-tight tabular-nums text-white">{row.price == null ? 'Not set' : whole(row.price, row.currency)}</p>
-      </div>
-      <dl className="space-y-1">
-        {[['Status', displayValue(row.listing_status)], ['On your public page', row.is_public ? 'Yes' : 'No'], ['Views', String(row.view_count ?? 0)], ['Added', formatDate(row.created_at)]].map(([k, v]) => (
-          <div key={k} className="flex items-baseline justify-between gap-3">
-            <dt className="text-sm text-white/80">{k}</dt>
-            <dd className="text-base font-medium tabular-nums text-white">{v}</dd>
-          </div>
-        ))}
-      </dl>
-      <Link to={`/properties/${row.id}`} className="inline-flex min-h-[2.375rem] items-center gap-2 self-start rounded-sm border border-white/20 px-4 text-sm font-medium text-white hover:bg-[hsl(var(--on-photo-track))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
-        <ExternalLink aria-hidden="true" className="h-4 w-4" />Open listing
-      </Link>
-    </section>
-  );
-};
-
-/** Real Estate's front page: what is on the market as pictures sized by price, then what needs an answer. */
+/** Real Estate's front page: what is on the market, then what needs an answer. */
 export const ListingsOverview: React.FC<{
   ws: string | null;
   actions?: React.ReactNode;
@@ -84,7 +38,6 @@ export const ListingsOverview: React.FC<{
   const [rows, setRows] = useState<PropertyListItem[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [picked, setPicked] = useState<string | null>(null);
   const [kind, setKind] = useState<Kind>('all');
   const covers = useListingCovers(ws);
 
@@ -94,18 +47,12 @@ export const ListingsOverview: React.FC<{
     setFailed(null);
     setD(null);
     setRows(null);
-    setPicked(null);
     Promise.all([realEstateService.dashboard(ws), realEstateService.listProperties(ws)])
       .then(([dash, list]) => { if (live) { setD(dash); setRows(list); } })
       .catch((e) => { if (live) setFailed((e as Error).message); });
     return () => { live = false; };
   }, [ws, attempt]);
 
-  const wall = useMemo(
-    () => (rows ?? []).filter((r) => !['sold', 'rented', 'withdrawn', 'archived'].includes(r.listing_status))
-      .sort((a, b) => Number(isRental(a)) - Number(isRental(b)) || (b.price ?? 0) - (a.price ?? 0)).slice(0, 6),
-    [rows],
-  );
   const shown = useMemo(
     () => (rows ?? []).filter((r) => kind === 'all' || (kind === 'rent') === isRental(r)),
     [rows, kind],
@@ -123,7 +70,6 @@ export const ListingsOverview: React.FC<{
 
   const loading = !d || !rows;
   const [main, ...others] = askingTotals(rows ?? []);
-  const row = wall.find((r) => r.id === picked) ?? wall[0];
   const sold = (d?.commission ?? []).filter((c) => c.sold_count > 0);
   const unbilled = sold.reduce((n, c) => n + c.sold_count - c.invoiced_count, 0);
   const waiting = d ? [
@@ -169,21 +115,6 @@ export const ListingsOverview: React.FC<{
           </div>
         </div>
 
-        {d && row && (
-          <div className="flex flex-wrap items-stretch gap-5">
-            <section aria-label="Listings by price" className="min-w-0 flex-[3_1_min(38rem,100%)]">
-              <h2 className="mb-3.5 flex items-center gap-2.5 text-[length:var(--text-section-title)] font-medium tracking-tight">
-                <Images aria-hidden="true" className="h-5 w-5 text-[hsl(var(--accent-text))]" />Your listings, the most expensive first
-              </h2>
-              <HubMaterialWall
-                tiles={wall.map((r) => ({ id: r.id, imageUrl: covers[r.id], title: propertyName(r), value: r.price == null ? 'No price' : whole(r.price, r.currency) }))}
-                selectedId={row.id}
-                onSelect={setPicked}
-              />
-            </section>
-            <Picked row={row} d={d} />
-          </div>
-        )}
       </div>
 
       {d && rows && (
