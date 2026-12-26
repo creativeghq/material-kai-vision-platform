@@ -2737,3 +2737,16 @@ Extraction by document age tells the whole story: 0–7 days **0 of 19**, 8–14
 - **Fixed by** widening the window to 45 days — past the observed maximum of 42 — and excluding the youngest 2 days. The hint now states the lag, so the next reader does not re-derive it.
 - **Proven to fire:** 2026-09-26 — quiet against the live tree, and 1 finding inside an aborting block that severed every `inbound_document_id` in the 45-day cohort.
 - **Recipe:** a silent-zero probe measures a cohort. If the cohort is younger than the process's own latency, the probe reports the latency as a failure, permanently — and the alert is worth nothing because it is always on. Measure the lag before choosing the window.
+
+### A read of a shape the data no longer has — 2026-12-26
+
+`products.metadata` went flat and `document_images.vision_analysis` went to schema v3 (all 6,343
+rows), and ~25 readers kept asking the old shapes: `vision_analysis.colors.primary`,
+`metadata.material_properties.thickness_mm`, `attributes.material_type`, `metadata.commercial.sku_codes`.
+Every one returned `undefined`/`None` and rendered as a blank row, an ignored search filter or a
+zero — `product_edges` pattern matches never counted colour (0 of 10,230), the tagger re-tagged
+every product on every run, price matching lost its SKU anchors.
+
+- **Guarded by** [tests/unit/legacyShapeReads.test.ts](../tests/unit/legacyShapeReads.test.ts) (src + edge, retired keys read from `src/config/retiredFieldNames.ts`) and MIVAA's `tests/unit/test_legacy_shape_reads.py` (its own subset — MIVAA CI cannot see this repo). A retired key passes only when the canonical key is read within 4 lines (a fallback chain); allowlists are shrink-only with a reason per entry.
+- **Proven to fire:** 2026-12-26 — quiet against the live tree; a planted file with one read of each shape (v1 vision object, retired key by dot and by bracket, section path) failed all three checks in each runtime.
+- **Not covered:** SQL. A plpgsql function reading a retired key is found by grepping `pg_proc.prosrc` (how `rebuild_product_edges_unchecked` and `ontology_confirm_binding` were found), not by a test. Nor are section objects aliased to a local (`const designData = allData.design`) — the read through the alias is invisible to a line regex.
