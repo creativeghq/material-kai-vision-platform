@@ -494,7 +494,7 @@ export const QuoteDetailPage: React.FC = () => {
   };
 
   const getItemLineTotal = (itemId: string, quantity: number): number => {
-    return inclVat ? round2(getItemEffectivePrice(itemId) * quantity) : getItemEffectivePrice(itemId) * quantity;
+    return round2(getItemEffectivePrice(itemId) * quantity);
   };
   const getItemNetLineTotal = (itemId: string, quantity: number): number => {
     return inclVat ? round2(getItemLineTotal(itemId, quantity) / inclFactor) : getItemLineTotal(itemId, quantity);

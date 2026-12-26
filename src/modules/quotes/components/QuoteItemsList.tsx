@@ -403,6 +403,7 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
   };
 
   const [view, setView] = useState<'room' | 'item'>('room');
+  const hasRowActions = editable || editPricing || items.some((i) => i.product_id || i.notes || i.installation_requirements || i.delivery_date);
   const byItem = new Map<string, { key: string; name: string; line: ReturnType<typeof describeLine>; image: string | null; sku: string | null; rooms: string[]; quantity: number; total: number | null; netUnit: number | null }>();
   for (const item of items) {
     const line = describeLine(item);
@@ -527,7 +528,6 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
               <thead className="sticky top-0 bg-muted/50 border-b border-border/50">
                 <tr>
                   <th className="text-left text-sm font-semibold px-5 py-3 min-w-[220px]">Product</th>
-                  <th className="text-left text-sm font-semibold px-4 py-3 w-28">Room</th>
                   <th className="text-left text-sm font-semibold px-4 py-3 w-20">Unit</th>
                   {showPricing && (
                     <th className="text-right text-sm font-semibold px-4 py-3 w-36">
@@ -539,7 +539,7 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
                   {showPricing && (
                     <th className="text-right text-sm font-semibold px-4 py-3 w-28">Total</th>
                   )}
-                  <th className="text-right text-sm font-semibold px-5 py-3 w-20">Actions</th>
+                  {hasRowActions && <th className="text-right text-sm font-semibold px-5 py-3 w-20">Actions</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/30">
@@ -607,6 +607,20 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
                                   SKU: {isCustom ? item.custom_sku : item.product?.sku}
                                 </p>
                               )}
+                              {editable && onUpdateItem ? (
+                                <div data-line-variant>
+                                  <FFETextCell
+                                    value={item.room || ''}
+                                    placeholder="Room"
+                                    onSave={v => handleFFESave(item.id, 'room', v)}
+                                    icon={<Home className="h-3 w-3 text-muted-foreground" />}
+                                  />
+                                </div>
+                              ) : item.room && (
+                                <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                                  <Home className="h-3 w-3 shrink-0" aria-hidden="true" />{item.room}
+                                </p>
+                              )}
                               {editPricing && (item.room_view_sheet_id || item.visualizer_state) && (
                                 <QuoteLineRenderLink roomViewSheetId={item.room_view_sheet_id} visualizerState={item.visualizer_state} />
                               )}
@@ -670,25 +684,6 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
                               </div>
                             </div>
                           </div>
-                        </td>
-
-                        {/* Room — editable by customer on draft quotes */}
-                        <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
-                          {editable && onUpdateItem ? (
-                            <FFETextCell
-                              value={item.room || ''}
-                              placeholder="Room"
-                              onSave={v => handleFFESave(item.id, 'room', v)}
-                              icon={<Home className="h-3 w-3 text-muted-foreground" />}
-                            />
-                          ) : item.room ? (
-                            <span className="text-xs text-foreground flex items-center gap-1">
-                              <Home className="h-3 w-3 text-muted-foreground" />
-                              {item.room}
-                            </span>
-                          ) : (
-                            <span className="text-xs text-muted-foreground">—</span>
-                          )}
                         </td>
 
                         {/* Unit */}
@@ -836,7 +831,7 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
                         )}
 
                         {/* Actions */}
-                        <td className="px-5 py-3" onClick={e => e.stopPropagation()}>
+                        {hasRowActions && <td className="px-5 py-3" onClick={e => e.stopPropagation()}>
                           <div className="flex items-center justify-end gap-1">
                             {(hasDetails || editable) && (
                               <Button
@@ -877,7 +872,7 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
                               </Button>
                             )}
                           </div>
-                        </td>
+                        </td>}
                       </tr>
 
                       {/* Expandable Details Row — Notes, Installation, Delivery */}
@@ -958,13 +953,13 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
               {showPricing && totals && (
                 <tfoot className="border-t border-hairline bg-surface-sunken">
                   <tr>
-                    <td colSpan={5} className="px-5 py-3 text-right text-sm font-semibold">
+                    <td colSpan={4} className="px-5 py-3 text-right text-sm font-semibold">
                       Total{totals.vatRate != null ? ` (${grossMode ? 'Incl. ' : ''}VAT ${Number(totals.vatRate)}%)` : ''}
                     </td>
                     <td className="px-4 py-3 text-right text-sm font-bold tabular-nums">
                       {fmtPrice(totals.grandTotal, currency)}
                     </td>
-                    <td />
+                    {hasRowActions && <td />}
                   </tr>
                 </tfoot>
               )}
