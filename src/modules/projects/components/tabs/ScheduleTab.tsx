@@ -205,7 +205,7 @@ export const ScheduleTab: React.FC<{
 
   return (
     <div className="space-y-4">
-      <Card className="dashboard-card">
+      <Card>
         <CardHeader className="border-b border-hairline px-5 py-3 flex-row items-center justify-between space-y-0 gap-3 flex-wrap">
           <div>
             <CardTitle className="flex items-center gap-2 text-sm font-medium">
@@ -217,7 +217,7 @@ export const ScheduleTab: React.FC<{
             </p>
           </div>
           <div className="text-right">
-            <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Completion</p>
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">Completion</p>
             <p className="text-xl font-medium">{completion}%</p>
           </div>
         </CardHeader>
@@ -244,7 +244,7 @@ export const ScheduleTab: React.FC<{
                 <span className="text-muted-foreground">
                   Against the baseline:{' '}
                   {slippage.late === 0 ? (
-                    <span className="font-medium text-emerald-700 dark:text-emerald-400">nothing late</span>
+                    <span className="font-medium text-foreground">nothing late</span>
                   ) : (
                     <span className="font-medium text-destructive">
                       {slippage.late} task{slippage.late === 1 ? '' : 's'} late, worst {slippage.worst} day
@@ -292,7 +292,7 @@ export const ScheduleTab: React.FC<{
                     style={{ height: ROW_H }}
                     disabled={!isOwner}
                   >
-                    {t.is_milestone && <Diamond className="h-3 w-3 shrink-0 text-amber-800 dark:text-amber-400" />}
+                    {t.is_milestone && <Diamond className="h-3 w-3 shrink-0 text-primary" />}
                     <span className={`truncate ${t.parent_task_id ? 'pl-3 text-muted-foreground' : ''}`}>{t.title}</span>
                     {/* Slack, from the same pass that decides what is critical — so a highlighted
                         bar and the float printed beside it can never disagree. Critical tasks show
@@ -301,7 +301,7 @@ export const ScheduleTab: React.FC<{
                       const n = network?.get(t.id);
                       if (!n || n.isCritical || n.totalFloat <= 0) return null;
                       return (
-                        <span className="ml-auto shrink-0 text-[10px] tabular-nums text-muted-foreground">
+                        <span className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">
                           +{n.totalFloat}d
                         </span>
                       );
@@ -316,7 +316,7 @@ export const ScheduleTab: React.FC<{
                   {/* month header */}
                   <div className="relative h-8 border-b border-hairline">
                     {monthTicks.map((m) => (
-                      <div key={m.label + m.left} className="absolute top-0 h-full border-l border-hairline pl-1 text-[10px] leading-8 text-muted-foreground" style={{ left: m.left }}>
+                      <div key={m.label + m.left} className="absolute top-0 h-full border-l border-hairline pl-1 text-xs leading-8 text-muted-foreground" style={{ left: m.left }}>
                         {m.label}
                       </div>
                     ))}
@@ -373,7 +373,7 @@ export const ScheduleTab: React.FC<{
                             style={{ left: left - 6, top: i * ROW_H + ROW_H / 2 - 6, width: 12, height: 12 }}
                             title={`${t.title} — ${t.start_date}`}
                           >
-                            <div className={`h-3 w-3 rotate-45 ${isCritical ? 'bg-primary' : 'bg-amber-400'}`} />
+                            <div className={`h-3 w-3 rotate-45 ${isCritical ? 'bg-primary' : 'bg-[hsl(var(--track-strong))]'}`} />
                           </div>
                         );
                       }

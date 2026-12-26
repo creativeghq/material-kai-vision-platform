@@ -212,7 +212,7 @@ export const SelectionsTab: React.FC<Props> = ({ projectId, workspaceId, currenc
                   <TableRow key={l.id}>
                     <TableCell className="min-w-[180px]">
                       <span className="font-medium">{l.product_name ?? l.description}</span>
-                      <span className="block text-[11px] text-muted-foreground">
+                      <span className="block text-xs text-muted-foreground">
                         {[l.product_sku, l.product_name && l.description !== l.product_name ? l.description : null,
                           canFinance ? l.allowance_label : null].filter(Boolean).join(' · ') || '—'}
                       </span>
@@ -242,7 +242,7 @@ export const SelectionsTab: React.FC<Props> = ({ projectId, workspaceId, currenc
                         className="ml-auto h-8 w-20 text-right tabular-nums"
                         onBlur={(e) => saveQuantity(l, e.target.value)}
                       />
-                      {l.unit && <span className="text-[11px] text-muted-foreground">{l.unit}</span>}
+                      {l.unit && <span className="text-xs text-muted-foreground">{l.unit}</span>}
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1">
@@ -287,7 +287,7 @@ export const SelectionsTab: React.FC<Props> = ({ projectId, workspaceId, currenc
                     <TableCell>
                       <div className="flex items-center gap-1">
                         <Badge variant={FULFILMENT_TONE[l.fulfilment]}>{FULFILMENT_LABEL[l.fulfilment]}</Badge>
-                        {l.order_number && <span className="text-[11px] text-muted-foreground">{l.order_number}</span>}
+                        {l.order_number && <span className="text-xs text-muted-foreground">{l.order_number}</span>}
                         <Button
                           size="icon" variant="ghost" className="h-7 w-7"
                           title={l.order_item_id ? 'Change the linked order line' : 'Link an order line'}
@@ -302,7 +302,7 @@ export const SelectionsTab: React.FC<Props> = ({ projectId, workspaceId, currenc
                         {canFinance && (l.variation_id || overAllowance.has(l.allowance_id ?? '')) && (l.variation_id
                           ? <Badge variant="success">Change Order Raised</Badge>
                           : (
-                            <Button size="sm" variant="ghost" className="h-7 px-2 text-[11px]" disabled={busy === l.id} onClick={() => void bill(l)}>
+                            <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" disabled={busy === l.id} onClick={() => void bill(l)}>
                               <Receipt className="mr-1 h-3 w-3" /> Bill overage
                             </Button>
                           ))}
@@ -334,7 +334,7 @@ export const SelectionsTab: React.FC<Props> = ({ projectId, workspaceId, currenc
                 position.status === 'overage_unbilled'
                   ? 'border-destructive/40 bg-destructive/10 text-destructive'
                   : positionNeedsAttention(position)
-                    ? 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+                    ? 'border-primary/40 bg-[hsl(var(--accent-soft))] text-primary'
                     : 'border-hairline bg-surface-sunken text-muted-foreground'
               }`}
             >
@@ -367,7 +367,7 @@ export const SelectionsTab: React.FC<Props> = ({ projectId, workspaceId, currenc
                     <TableRow key={a.allowance_id}>
                       <TableCell>
                         <span className="font-medium">{a.label}</span>
-                        <span className="block text-[11px] text-muted-foreground">
+                        <span className="block text-xs text-muted-foreground">
                           {a.room_name ?? a.category_key ?? 'Whole Project'} · {a.selections} selection(s)
                           {a.unpriced > 0 ? `, ${a.unpriced} unpriced` : ''}
                         </span>
@@ -375,7 +375,7 @@ export const SelectionsTab: React.FC<Props> = ({ projectId, workspaceId, currenc
                       <TableCell className="text-right tabular-nums">{formatMoney(a.amount, a.currency)}</TableCell>
                       <TableCell className="text-right tabular-nums">{formatMoney(a.selected, a.currency)}</TableCell>
                       <TableCell className="text-right tabular-nums">
-                        <span className={isOverage(a) ? 'text-destructive' : isUnderage(a) ? 'text-emerald-700 dark:text-emerald-400' : ''}>
+                        <span className={isOverage(a) ? 'text-destructive' : isUnderage(a) ? 'text-foreground' : ''}>
                           {formatMoney(a.variance, a.currency)}
                         </span>
                       </TableCell>
@@ -384,7 +384,7 @@ export const SelectionsTab: React.FC<Props> = ({ projectId, workspaceId, currenc
                           ? <Badge variant="neutral"><Lock className="mr-1 h-3 w-3" />Frozen</Badge>
                           : (
                             <Button
-                              size="sm" variant="outline" className="h-7 px-2 text-[11px]" disabled={busy !== null}
+                              size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={busy !== null}
                               onClick={() => void guard('allowance', () => selectionsService.freezeAllowance(a.allowance_id), 'Could not freeze the allowance')}
                             >
                               Freeze
@@ -693,7 +693,7 @@ const LinkOrderDialog: React.FC<{
         {loading ? (
           <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>
         ) : readFailed ? (
-          <p className="py-6 text-center text-sm text-amber-800 dark:text-amber-300">
+          <p className="py-6 text-center text-sm text-primary">
             The project's orders could not be read, so nothing can be linked right now.
           </p>
         ) : candidates.length === 0 ? (

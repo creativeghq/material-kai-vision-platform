@@ -1,6 +1,6 @@
 import { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
-import { Plus, Loader2, Sparkles, Briefcase, ChevronLeft, UserPlus, GraduationCap, ExternalLink, FileUp, FileText, Wand2, Zap, Trash2, Lock, LockOpen, Pencil, Link as LinkIcon } from 'lucide-react';
+import { Plus, Loader2, Sparkles, Briefcase, ChevronLeft, UserPlus, GraduationCap, ExternalLink, FileUp, FileText, Wand2, Zap, Trash2, Lock, LockOpen, Pencil, Link as LinkIcon, Check, X, UserCircle } from 'lucide-react';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Checkbox } from '@/components/core/ui/checkbox';
@@ -11,7 +11,7 @@ import { Label } from '@/components/core/ui/label';
 import { FormField, FormGrid, FormSection } from '@/components/core/ui/form-layout';
 import { Textarea } from '@/components/core/ui/textarea';
 import { Skeleton } from '@/components/core/ui/skeleton';
-import { Tabs, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
+import { HubIconTile, HubSegmented } from '@/components/core/hub';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/core/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
@@ -24,7 +24,7 @@ import { parseDecimal } from '@/utils/decimal';
 import { FilterBar, scopedFilterValue, useFilters } from '@/components/core/filters';
 import { buildPostingFilters } from './hrFilters';
 
-const statusVariant: Record<string, 'default' | 'secondary' | 'outline'> = { open: 'default', draft: 'secondary', closed: 'outline' };
+const statusVariant: Record<PostingStatus, 'success' | 'warning' | 'neutral'> = { open: 'success', draft: 'warning', closed: 'neutral' };
 
 export function RecruitmentSection({ workspaceId, canManage }: { workspaceId: string | null; canManage: boolean }) {
   const { toast } = useToast();
@@ -80,14 +80,14 @@ export function RecruitmentSection({ workspaceId, canManage }: { workspaceId: st
 
   return (
     <div className="space-y-4">
-      <SectionHeader
+      <SectionHeader icon={Briefcase}
         title="Positions"
         subtitle={`${counts.open} open · ${counts.closed} closed`}
         actions={
           <div className="flex items-center gap-2">
             {careersUrl && (
               <Button variant="outline" size="sm" onClick={() => window.open(careersUrl, '_blank')} title={careersUrl}>
-                <ExternalLink className="h-4 w-4 mr-1" />Careers page
+                <ExternalLink className="h-4 w-4" />Careers page
               </Button>
             )}
             {canManage && <JobDialog workspaceId={workspaceId} departments={departments} onDone={load} scope={newJobScope} />}
@@ -95,14 +95,17 @@ export function RecruitmentSection({ workspaceId, canManage }: { workspaceId: st
         }
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Tabs value={posFilter} onValueChange={(v) => setPosFilter(v as PostingStatus | 'all')}>
-          <TabsList>
-            <TabsTrigger value="open">Open ({counts.open})</TabsTrigger>
-            <TabsTrigger value="draft">Drafts ({counts.draft})</TabsTrigger>
-            <TabsTrigger value="closed">Closed ({counts.closed})</TabsTrigger>
-            <TabsTrigger value="all">All</TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <HubSegmented<PostingStatus | 'all'>
+          aria-label="Which positions"
+          value={posFilter}
+          onChange={setPosFilter}
+          options={[
+            { value: 'open', label: `Open (${counts.open})` },
+            { value: 'draft', label: `Drafts (${counts.draft})` },
+            { value: 'closed', label: `Closed (${counts.closed})` },
+            { value: 'all', label: 'All' },
+          ]}
+        />
         {postings.length > 0 && (
           <FilterBar
             groups={filterGroups}
@@ -137,7 +140,7 @@ export function RecruitmentSection({ workspaceId, canManage }: { workspaceId: st
                     <Button size="sm" variant="outline" onClick={() => setPosFilter('all')}>Show all positions</Button>
                   )}
                   {activeCount > 0 && (
-                    <Button size="sm" variant="outline" onClick={resetFilters}>Clear filters</Button>
+                    <Button size="sm" variant="outline" onClick={resetFilters}><X className="h-4 w-4" />Clear filters</Button>
                   )}
                 </div>
               }
@@ -148,10 +151,10 @@ export function RecruitmentSection({ workspaceId, canManage }: { workspaceId: st
         <>
         <div className="grid gap-3 sm:grid-cols-2">
           {paginate(shown, clampPage(page, shown.length)).map((p) => (
-            <button key={p.id} onClick={() => setSelectedId(p.id)} className="text-left rounded-2xl border border-border/60 bg-card p-4 hover:border-primary/40 hover:shadow-sm transition-all cursor-pointer">
+            <button key={p.id} onClick={() => setSelectedId(p.id)} className="panel-interactive rounded-[1.5rem] border border-hairline bg-card p-[1.375rem] text-left">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="font-medium truncate">{p.title}</div>
+                  <div className="truncate text-lg font-medium">{p.title}</div>
                   <div className="text-xs text-muted-foreground mt-0.5">{p.department?.name || 'No department'}{p.location ? ` · ${p.location}` : ''}{p.remote ? ' · Remote' : ''}</div>
                 </div>
                 <Badge variant={statusVariant[p.status]}>{POSTING_STATUS_LABELS[p.status]}</Badge>
@@ -207,9 +210,9 @@ function ApplicationsPipeline({ workspaceId, posting, departments, canManage, ca
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={onBack}><ChevronLeft className="h-4 w-4 mr-1" />Positions</Button>
+          <Button variant="ghost" size="sm" onClick={onBack}><ChevronLeft className="h-4 w-4" />Positions</Button>
           <div>
-            <h2 className="text-base font-sans font-semibold">{posting.title}</h2>
+            <h2 className="text-[length:var(--text-section-title)] font-medium tracking-tight">{posting.title}</h2>
             <p className="text-xs text-muted-foreground">{apps.length} applicant{apps.length === 1 ? '' : 's'} · <Badge variant={statusVariant[posting.status]} className="align-middle">{POSTING_STATUS_LABELS[posting.status]}</Badge></p>
           </div>
         </div>
@@ -221,12 +224,12 @@ function ApplicationsPipeline({ workspaceId, posting, departments, canManage, ca
                 onClick={() => window.open(`${window.location.origin}/careers/${careersSlug}/${posting.slug || posting.id}`, '_blank')}
                 title="Open the public posting"
               >
-                <ExternalLink className="h-4 w-4 mr-1" />View public page
+                <ExternalLink className="h-4 w-4" />View public page
               </Button>
             )}
             <JobDialog workspaceId={workspaceId} departments={departments} posting={posting} onDone={onRefresh} />
             <Button variant="outline" size="sm" disabled={busyPosting} onClick={toggleStatus}>
-              {posting.status === 'closed' ? <><LockOpen className="h-4 w-4 mr-1" />Reopen</> : <><Lock className="h-4 w-4 mr-1" />Close</>}
+              {posting.status === 'closed' ? <><LockOpen className="h-4 w-4" />Reopen</> : <><Lock className="h-4 w-4" />Close</>}
             </Button>
             <Button variant="outline" size="sm" className="text-destructive hover:text-destructive" disabled={busyPosting} onClick={removePosting}>
               <Trash2 className="h-4 w-4" />
@@ -258,10 +261,10 @@ function ApplicationsPipeline({ workspaceId, posting, departments, canManage, ca
   );
 }
 
-function scoreVariant(score: number): 'default' | 'secondary' | 'destructive' {
-  if (score >= 70) return 'default';
-  if (score >= 40) return 'secondary';
-  return 'destructive';
+function scoreVariant(score: number): 'success' | 'warning' | 'error' {
+  if (score >= 70) return 'success';
+  if (score >= 40) return 'warning';
+  return 'error';
 }
 
 function ApplicantRow({ app, workspaceId, canManage, onChanged }: { app: Application; workspaceId: string; canManage: boolean; onChanged: () => void }) {
@@ -303,8 +306,9 @@ function ApplicantRow({ app, workspaceId, canManage, onChanged }: { app: Applica
   };
 
   return (
-    <div className="rounded-xl border border-border/60 bg-card p-3">
-      <div className="flex items-center gap-3 flex-wrap">
+    <div className="border-b border-hairline py-3">
+      <div className="flex flex-wrap items-center gap-3.5">
+        <HubIconTile icon={UserCircle} />
         <div className="min-w-0 flex-1">
           <div className="font-medium truncate flex items-center gap-2">
             {app.candidate?.name || 'Candidate'}
@@ -327,7 +331,7 @@ function ApplicantRow({ app, workspaceId, canManage, onChanged }: { app: Applica
             {hasCv
               ? <Button variant="ghost" size="sm" className="h-8" disabled={busy === 'cv'} onClick={viewCv} title="View CV">{busy === 'cv' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}</Button>
               : <Button variant="ghost" size="sm" className="h-8" disabled={busy === 'cv'} onClick={() => fileRef.current?.click()} title="Upload CV (PDF)">{busy === 'cv' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />}</Button>}
-            {hasCv && <Button variant="outline" size="sm" className="h-8" disabled={busy === 'ai'} onClick={screen} title="AI-screen this CV against the job">{busy === 'ai' ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Wand2 className="h-4 w-4 mr-1" />AI screen</>}</Button>}
+            {hasCv && <Button variant="outline" size="sm" className="h-8" disabled={busy === 'ai'} onClick={screen} title="AI-screen this CV against the job">{busy === 'ai' ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Wand2 className="h-4 w-4" />AI screen</>}</Button>}
           </>
         )}
 
@@ -336,14 +340,14 @@ function ApplicantRow({ app, workspaceId, canManage, onChanged }: { app: Applica
             <SelectTrigger className="w-32 h-8"><SelectValue /></SelectTrigger>
             <SelectContent>{APP_STAGES.map((s) => <SelectItem key={s} value={s}>{APP_STAGE_LABELS[s]}</SelectItem>)}</SelectContent>
           </Select>
-        ) : <Badge variant="secondary">{APP_STAGE_LABELS[app.stage]}</Badge>}
+        ) : <Badge variant="neutral">{APP_STAGE_LABELS[app.stage]}</Badge>}
 
         {canManage && app.stage !== 'hired' && app.stage !== 'rejected' && (
-          <Button size="sm" className="h-8" disabled={!!busy} onClick={hire}>{busy === 'hire' ? <Loader2 className="h-4 w-4 animate-spin" /> : <><GraduationCap className="h-4 w-4 mr-1" />Hire</>}</Button>
+          <Button size="sm" variant="outline" disabled={!!busy} onClick={hire}>{busy === 'hire' ? <Loader2 className="h-4 w-4 animate-spin" /> : <><GraduationCap className="h-4 w-4" />Hire</>}</Button>
         )}
-        {app.stage === 'hired' && <Badge variant="default">Hired</Badge>}
+        {app.stage === 'hired' && <Badge variant="success">Hired</Badge>}
       </div>
-      {app.ai_summary && <p className="mt-2 text-xs text-muted-foreground border-t border-border/40 pt-2">{app.ai_summary}</p>}
+      {app.ai_summary && <p className="mt-2 text-xs text-muted-foreground border-t border-hairline pt-2">{app.ai_summary}</p>}
     </div>
   );
 }
@@ -366,7 +370,7 @@ function AddApplicantDialog({ workspaceId, postingId, onDone }: { workspaceId: s
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button size="sm"><UserPlus className="h-4 w-4 mr-2" />Add applicant</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm"><UserPlus className="h-4 w-4" />Add applicant</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Add Applicant</DialogTitle></DialogHeader>
         <div className="space-y-3">
@@ -379,8 +383,8 @@ function AddApplicantDialog({ workspaceId, postingId, onDone }: { workspaceId: s
           <div className="space-y-1"><Label htmlFor={`${uid}-source`}>Source</Label><Input id={`${uid}-source`} value={f.source} onChange={(e) => upd('source', e.target.value)} placeholder="LinkedIn / Referral / Website" /></div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>
-          <Button onClick={submit} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Add</Button>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
+          <Button onClick={submit} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Add</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -488,8 +492,8 @@ function JobDialog({ workspaceId, departments, posting, onDone, scope }: { works
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); reset(); }}>
       <DialogTrigger asChild>
         {isEdit
-          ? <Button variant="outline" size="sm"><Pencil className="h-4 w-4 mr-1" />Edit</Button>
-          : <Button size="sm"><Plus className="h-4 w-4 mr-2" />New job</Button>}
+          ? <Button variant="outline" size="sm"><Pencil className="h-4 w-4" />Edit</Button>
+          : <Button size="sm"><Plus className="h-4 w-4" />New job</Button>}
       </DialogTrigger>
       <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader><DialogTitle>{isEdit ? 'Edit job posting' : 'New job posting'}</DialogTitle></DialogHeader>
@@ -552,15 +556,15 @@ function JobDialog({ workspaceId, departments, posting, onDone, scope }: { works
               <FormField label="Currency"><Input value={f.currency} onChange={(e) => upd('currency', e.target.value.toUpperCase())} placeholder="EUR" /></FormField>
             </FormGrid>
 
-            <div className="rounded-xl border border-border/60 p-3 space-y-2">
+            <div className="rounded-xl border border-hairline p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold leading-none text-foreground">Compensation by region <span className="text-muted-foreground font-normal">(optional)</span></span>
-                <Button size="sm" variant="outline" className="h-8" onClick={addComp}><Plus className="h-3.5 w-3.5 mr-1" />Add region</Button>
+                <Button size="sm" variant="outline" className="h-8" onClick={addComp}><Plus className="h-3.5 w-3.5" />Add region</Button>
               </div>
               {comp.length === 0 ? (
                 <p className="text-xs text-muted-foreground">Leave empty to show the single salary range above.</p>
               ) : comp.map((r, i) => (
-                <div key={i} className="rounded-lg border border-border/40 p-2 space-y-2">
+                <div key={i} className="rounded-lg border border-hairline p-2 space-y-2">
                   <div className="grid grid-cols-[1fr_auto] gap-2">
                     <Input value={r.region} onChange={(e) => updComp(i, { region: e.target.value })} placeholder="United Kingdom" className="h-8" />
                     <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-destructive" onClick={() => setComp((rows) => rows.filter((_, idx) => idx !== i))}><Trash2 className="h-4 w-4" /></Button>
@@ -599,12 +603,12 @@ function JobDialog({ workspaceId, departments, posting, onDone, scope }: { works
         <DialogFooter>
           {isEdit ? (
             <Button onClick={() => submit(posting!.status)} disabled={saving}>
-              {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Save changes
+              {saving && <Loader2 className="h-4 w-4 animate-spin" />}Save changes
             </Button>
           ) : (
             <>
               <Button variant="outline" onClick={() => submit('draft')} disabled={saving}>Save draft</Button>
-              <Button onClick={() => submit('open')} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Publish</Button>
+              <Button onClick={() => submit('open')} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Publish</Button>
             </>
           )}
         </DialogFooter>

@@ -117,7 +117,7 @@ export const WarrantyProgramsCard: React.FC<Props> = ({ workspaceId, company }) 
                 <TableRow key={p.id}>
                   <TableCell className="font-medium">
                     {p.name}
-                    {p.problem && <div className="text-xs font-normal text-amber-800 dark:text-amber-300">{p.problem}</div>}
+                    {p.problem && <div className="text-xs font-normal text-primary">{p.problem}</div>}
                   </TableCell>
                   <TableCell>
                     {p.brand}

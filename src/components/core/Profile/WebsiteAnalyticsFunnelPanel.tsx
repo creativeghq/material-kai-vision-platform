@@ -54,7 +54,7 @@ export const WebsiteAnalyticsFunnelPanel: React.FC<{ website: UserWebsite }> = (
         {(error || f?.status !== 'ok') && (
           <div className={`flex items-start gap-2 rounded-sm border px-3 py-2 text-xs leading-snug ${
             failed
-              ? 'border-[hsl(var(--warning)/0.25)] bg-[hsl(var(--warning-bg))] text-amber-800 dark:text-amber-300'
+              ? 'border-[hsl(var(--warning)/0.25)] bg-[hsl(var(--warning-bg))] text-primary'
               : 'border-hairline bg-surface-sunken text-muted-foreground'
           }`}>
             {failed && <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
@@ -75,7 +75,7 @@ export const WebsiteAnalyticsFunnelPanel: React.FC<{ website: UserWebsite }> = (
                   <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs">
                     <span className="font-medium">
                       {s.step_index + 1}. {s.step_label}
-                      <span className="ml-2 font-mono text-[11px] text-muted-foreground">{s.event_name}</span>
+                      <span className="ml-2 font-mono text-xs text-muted-foreground">{s.event_name}</span>
                     </span>
                     <span className="tabular-nums text-muted-foreground">
                       {s.active_users?.toLocaleString() ?? '—'} users
@@ -86,7 +86,7 @@ export const WebsiteAnalyticsFunnelPanel: React.FC<{ website: UserWebsite }> = (
                     <div className="h-full bg-primary/70" style={{ width: `${width}%` }} />
                   </div>
                   {s.step_index > 0 && s.dropped != null && s.dropped > 0 && (
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    <p className="mt-0.5 text-xs text-muted-foreground">
                       {s.dropped.toLocaleString()} left here
                       {s.of_previous != null && <> · {(100 - s.of_previous).toFixed(1)}% of the previous step</>}
                     </p>

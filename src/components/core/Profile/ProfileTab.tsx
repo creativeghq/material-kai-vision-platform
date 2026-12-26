@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { User, Pencil, Save, Loader2, X, Globe, MapPin, Building2, Briefcase, Eye, Plus, Trash2, Check, Star, Tag, ChevronsUpDown, DollarSign, Link as LinkIcon, ChevronDown, ChevronUp, ExternalLink, BarChart2, Calendar, Grid3x3, Mail, MessageCircle, FileText, Layers, Wrench, BadgeCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -23,7 +24,9 @@ import { AppearanceSection } from '@/components/core/Profile/AppearanceSection';
 import { PushNotificationsCard } from '@/components/core/Profile/PushNotificationsCard';
 import { MarketplaceParticipationCard } from '@/components/core/Profile/MarketplaceParticipationCard';
 import { SupplierIdentityClaimCard } from '@/components/core/Profile/SupplierIdentityClaimCard';
-import { ProfileHero, type ProfileHeroStat, type ProfileStrengthItem } from '@/components/core/Profile/ProfileHero';
+import { ProfileHero, ProfileStrength, type ProfileHeroStat, type ProfileStrengthItem } from '@/components/core/Profile/ProfileHero';
+import { profileCoverUrl } from '@/components/core/Profile/profileCoverUrl';
+import { ProfileGlance } from '@/components/core/Profile/ProfileGlance';
 import { EmailSignatureCard } from '@/components/core/Profile/EmailSignatureCard';
 import { useComposerSettings } from '@/pages/Inbox/useComposerSettings';
 import type { SignatureCard } from '@/utils/emailSignature';
@@ -393,7 +396,7 @@ function ServiceForm({
               <SelectContent>{['EUR', 'USD', 'GBP'].map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             A priced service can be hired and paid from your profile. Without a price it is shown as on request and a hire is an enquiry.
           </p>
         </div>
@@ -437,12 +440,16 @@ function ServiceForm({
       <div className="flex gap-2 justify-end pt-1">
         <Button size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>
         <Button size="sm" onClick={() => onSave(form)} disabled={!form.name.trim() || busy}>
-          {busy ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Save className="h-3.5 w-3.5 mr-1.5" />} Save service
+          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />} Save service
         </Button>
       </div>
     </div>
   );
 }
+
+const servicePrice = (s: ServiceItem) => (s.list_price != null
+  ? `${formatMoney(s.list_price, s.currency)}${s.unit ? ` / ${s.unit}` : ''} + VAT`
+  : 'On request');
 
 // ─── Service card (display) ───────────────────────────────────────────────────
 function ServiceCard({
@@ -465,9 +472,7 @@ function ServiceCard({
             <p className="font-semibold text-sm">{service.name}</p>
             <Badge variant="secondary" className="mt-1 text-xs gap-1 tabular-nums">
               <DollarSign className="h-2.5 w-2.5" />
-              {service.list_price != null
-                ? `${formatMoney(service.list_price, service.currency)}${service.unit ? ` / ${service.unit}` : ''} + VAT`
-                : 'On request'}
+              {servicePrice(service)}
             </Badge>
           </div>
           <div className="flex gap-1 shrink-0">
@@ -527,7 +532,8 @@ function ServiceCard({
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
-export const ProfileTab: React.FC = () => {
+/** `heroSlot` is the page's heading area: the hero spans the page, above the section rail. */
+export const ProfileTab: React.FC<{ heroSlot: HTMLElement | null }> = ({ heroSlot }) => {
   const { user } = useAuth();
   const { toast } = useToast();
   // A service belongs to the business that invoices it, so the profile lists services of the
@@ -552,6 +558,7 @@ export const ProfileTab: React.FC = () => {
   const [workspaceServices, setWorkspaceServices] = useState<WorkspaceService[]>([]);
   const [servicesBusy, setServicesBusy] = useState(false);
   const [skillTags, setSkillTags] = useState<string[]>([]);
+  const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const [featuredMoodboardId, setFeaturedMoodboardId] = useState<string | null>(null);
   const [profileViews, setProfileViews] = useState(0);
 
@@ -657,6 +664,10 @@ export const ProfileTab: React.FC = () => {
     setProfileViews(data.profile_views ?? 0);
     setFactoryVerified(data.factory_verified ?? false);
     setFactoryClaimedName(data.factory_claimed_name ?? null);
+
+    const { data: stats } = await supabase.rpc('get_public_profile_stats' as never, { p_user_id: user.id } as never);
+    const boards = (stats as unknown as { boards?: { id: string; preview_url: string | null }[] } | null)?.boards;
+    setCoverUrl(profileCoverUrl(boards ?? [], data.featured_moodboard_id ?? null));
   };
 
   const loadMoodboards = async () => {
@@ -1024,16 +1035,22 @@ export const ProfileTab: React.FC = () => {
   return (
     <div className="space-y-6">
       <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
-      <ProfileHero
-        userId={user?.id} name={personal.full_name} email={user?.email ?? ''} initials={initials}
-        avatarUrl={personal.avatar_url}
-        roleLabel={personal.professional_type ? PROFESSIONAL_TYPE_LABELS[personal.professional_type] : null}
-        company={personal.company} location={personal.location} website={personal.website_url} bio={personal.bio}
-        uploading={uploading} onPickAvatar={() => fileInputRef.current?.click()}
-        isPublic={isPublic} onTogglePublic={(v) => { void handleVisibilityToggle(v); }}
-        copied={copied} onCopyLink={copyLink}
-        strength={strength} onFix={fixStrength} stats={heroStats}
-      />
+      {heroSlot && createPortal(
+        <ProfileHero
+          userId={user?.id} name={personal.full_name} email={user?.email ?? ''} initials={initials}
+          avatarUrl={personal.avatar_url} coverUrl={coverUrl}
+          roleLabel={personal.professional_type ? PROFESSIONAL_TYPE_LABELS[personal.professional_type] : null}
+          company={personal.company} location={personal.location} website={personal.website_url} bio={personal.bio}
+          rating={analytics.reviewsCount && analytics.reviewsAvg != null ? { average: analytics.reviewsAvg, count: analytics.reviewsCount } : null}
+          services={services.map((svc) => ({ id: svc.id, name: svc.name, price: servicePrice(svc) }))}
+          uploading={uploading} onPickAvatar={() => fileInputRef.current?.click()} onEdit={() => fixStrength('name')}
+          isPublic={isPublic} onTogglePublic={(v) => { void handleVisibilityToggle(v); }}
+          copied={copied} onCopyLink={copyLink}
+        />,
+        heroSlot,
+      )}
+      <ProfileGlance userId={user?.id} />
+      <ProfileStrength strength={strength} onFix={fixStrength} stats={heroStats} />
 
       {/* Records on the left; the short settings panels stack beside them from `xl:`. */}
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -1045,14 +1062,14 @@ export const ProfileTab: React.FC = () => {
               <User className="h-4 w-4 text-primary" />About you
             </CardTitle>
             {!editingPersonal ? (
-              <Button size="sm" onClick={() => { setPersonalForm({ ...personal }); setEditingPersonal(true); }}>
-                <Pencil className="h-3.5 w-3.5 mr-1.5" />Edit
+              <Button size="sm" variant="outline" onClick={() => { setPersonalForm({ ...personal }); setEditingPersonal(true); }}>
+                <Pencil className="h-3.5 w-3.5" />Edit
               </Button>
             ) : (
               <div className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => setEditingPersonal(false)}><X className="h-3.5 w-3.5 mr-1.5" />Cancel</Button>
+                <Button size="sm" variant="outline" onClick={() => setEditingPersonal(false)}><X className="h-3.5 w-3.5" />Cancel</Button>
                 <Button size="sm" onClick={savePersonal} disabled={savingPersonal}>
-                  {savingPersonal ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Save className="h-3.5 w-3.5 mr-1.5" />}Save
+                  {savingPersonal ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}Save
                 </Button>
               </div>
             )}
@@ -1125,7 +1142,7 @@ export const ProfileTab: React.FC = () => {
               <Briefcase className="h-4 w-4 text-primary" />Services
             </CardTitle>
             <Button size="sm" variant="outline" onClick={() => { setAddingService(true); setEditingServiceId(null); }}>
-              <Plus className="h-3.5 w-3.5 mr-1.5" />Add service
+              <Plus className="h-3.5 w-3.5" />Add service
             </Button>
           </div>
         </CardHeader>
@@ -1186,7 +1203,7 @@ export const ProfileTab: React.FC = () => {
                       </span>
                     </div>
                     <Button size="sm" variant="outline" className="h-7 text-xs shrink-0" disabled={servicesBusy} onClick={() => setListing(s.id, true)}>
-                      <Plus className="h-3 w-3 mr-1" />List on profile
+                      <Plus className="h-3 w-3" />List on profile
                     </Button>
                   </div>
                 ))}
@@ -1216,17 +1233,17 @@ export const ProfileTab: React.FC = () => {
             <div className="flex items-center justify-between">
               <CardTitle className="flex items-center gap-2"><Tag className="h-4 w-4 text-primary" />Skills & Expertise</CardTitle>
               <Button size="sm" variant="outline" onClick={() => setAddingSkill((v) => !v)}>
-                <Plus className="h-3.5 w-3.5 mr-1.5" />Add skill
+                <Plus className="h-3.5 w-3.5" />Add skill
               </Button>
             </div>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex flex-wrap gap-2">
               {skillTags.map((t) => (
-                <Badge key={t} className="text-sm px-3 py-1 gap-2 bg-primary/10 text-primary border-primary/20">
+                <span key={t} className="inline-flex items-center gap-2 rounded-xs bg-tile px-3 py-1.5 text-sm">
                   {t}
-                  <button type="button" onClick={() => removeSkill(t)} className="opacity-60 hover:opacity-100"><X className="h-3 w-3" /></button>
-                </Badge>
+                  <button type="button" onClick={() => removeSkill(t)} aria-label={`Remove ${t}`} className="opacity-60 hover:opacity-100"><X className="h-3 w-3" /></button>
+                </span>
               ))}
               {skillTags.length === 0 && !addingSkill && <p className="text-sm text-muted-foreground">No skills added yet.</p>}
             </div>
@@ -1242,7 +1259,7 @@ export const ProfileTab: React.FC = () => {
           </CardContent>
         </Card>
 
-        <Link to="/profile?tab=ambassador" className="panel-interactive flex items-center gap-3 rounded-md border border-hairline bg-card p-4">
+        <Link to="/profile?tab=ambassador" className="panel-interactive flex items-center gap-3 rounded-[var(--radius-panel)] border border-hairline bg-card p-5">
           <BadgeCheck className="h-5 w-5 shrink-0 text-primary" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold">Brands you represent</p>
@@ -1252,10 +1269,7 @@ export const ProfileTab: React.FC = () => {
         </Link>
 
 
-        {/* Supplier Verification — gated on professional_type='supplier'. The
-            underlying column is factory_verified for historical reasons; the
-            user-facing label is "Supplier" since the merge of
-            brand/manufacturer/supplier → supplier. */}
+        {/* `factory_verified` is the column's historical name; the person sees "Supplier". */}
         {personal.professional_type === 'supplier' && (
           <Card>
             <CardHeader>
@@ -1265,31 +1279,23 @@ export const ProfileTab: React.FC = () => {
             </CardHeader>
             <CardContent className="space-y-3">
               {factoryVerified ? (
-                <div className="flex items-center gap-3 p-3 rounded-sm bg-green-500/10 border border-green-500/30">
-                  <div className="h-8 w-8 rounded-full bg-green-500/20 flex items-center justify-center shrink-0">
-                    <Check className="h-4 w-4 text-green-600" />
-                  </div>
+                <div className="flex items-center gap-3 p-3 rounded-sm bg-surface-sunken border border-hairline">
+                  <BadgeCheck className="h-5 w-5 shrink-0 text-primary" />
                   <div>
-                    <p className="text-sm font-semibold text-green-700 dark:text-green-400">Verified Supplier</p>
+                    <p className="text-sm font-semibold">Verified Supplier</p>
                     {factoryClaimedName && (
                       <p className="text-xs text-muted-foreground">{factoryClaimedName}</p>
                     )}
                   </div>
-                  <Badge className="ml-auto bg-green-500/20 text-green-700 dark:text-green-400 border-green-500/30">
+                  <Badge variant="success" className="ml-auto">
                     Verified
                   </Badge>
                 </div>
               ) : regRequest ? (
-                <div className={`p-3 rounded-sm border ${
-                  regRequest.status === 'pending'
-                    ? 'bg-amber-500/10 border-amber-500/30'
-                    : regRequest.status === 'approved'
-                    ? 'bg-green-500/10 border-green-500/30'
-                    : 'bg-destructive/10 border-destructive/30'
-                }`}>
+                <div className="rounded-sm border border-hairline bg-surface-sunken p-3">
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-medium capitalize">{regRequest.status}</p>
-                    <Badge variant={regRequest.status === 'pending' ? 'secondary' : regRequest.status === 'approved' ? 'default' : 'destructive'} className="text-xs">
+                    <Badge variant={regRequest.status === 'pending' ? 'warning' : regRequest.status === 'approved' ? 'success' : 'error'}>
                       {regRequest.status}
                     </Badge>
                   </div>
@@ -1343,7 +1349,7 @@ export const ProfileTab: React.FC = () => {
                   <div className="flex gap-2 justify-end pt-1">
                     <Button size="sm" type="button" variant="ghost" onClick={() => setShowRegForm(false)}>Cancel</Button>
                     <Button size="sm" type="submit" disabled={regSubmitting || !regForm.company_name.trim() || !regForm.factory_claimed_name.trim()}>
-                      {regSubmitting ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Save className="h-3.5 w-3.5 mr-1.5" />}
+                      {regSubmitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                       Submit Request
                     </Button>
                   </div>
@@ -1360,7 +1366,7 @@ export const ProfileTab: React.FC = () => {
                       setShowRegForm(true);
                     }}
                   >
-                    <Building2 className="h-3.5 w-3.5 mr-1.5" />Register as verified supplier
+                    <Building2 className="h-3.5 w-3.5" />Register as verified supplier
                   </Button>
                 </div>
               )}
@@ -1374,7 +1380,7 @@ export const ProfileTab: React.FC = () => {
             <div className="flex items-center justify-between">
               <CardTitle className="flex items-center gap-2"><Star className="h-4 w-4 text-primary" />Featured Moodboard</CardTitle>
               <Button size="sm" variant="outline" onClick={() => setEditingFeatured((v) => !v)}>
-                <Pencil className="h-3.5 w-3.5 mr-1.5" />{featuredMoodboardId ? 'Change' : 'Set'}
+                <Pencil className="h-3.5 w-3.5" />{featuredMoodboardId ? 'Change' : 'Set'}
               </Button>
             </div>
           </CardHeader>
@@ -1414,58 +1420,25 @@ export const ProfileTab: React.FC = () => {
                 <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
               </div>
             ) : (
-              <div className="space-y-2">
-                <p className="text-[11px] font-semibold text-muted-foreground">Visibility</p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-2 gap-2">
-                  {[
-                    { icon: Grid3x3, label: 'Board Visits',   value: analytics.totalMoodboardViews },
-                  ].map(({ icon: Icon, label, value }) => (
-                    <div key={label} className="rounded-sm border border-hairline bg-surface-sunken p-2">
-                      <div className="flex items-center gap-1.5 leading-none">
-                        <Icon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                        <span className="text-base font-semibold tabular-nums">{value == null ? '—' : formatNumber(value)}</span>
-                      </div>
-                      <p className="text-[11px] text-muted-foreground mt-1 truncate">{label}</p>
-                    </div>
-                  ))}
-                </div>
-
-                <p className="text-[11px] font-semibold text-muted-foreground">Inbound</p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-2 gap-2">
-                  {[
-                    { icon: Calendar, label: 'Appts',      value: analytics.appointmentsTotal,      badge: (analytics.appointmentsPending ?? 0) > 0 ? analytics.appointmentsPending : null, badgeClass: 'bg-amber-100 text-amber-700' },
-                    { icon: FileText, label: 'Quote Reqs', value: analytics.moodboardQuoteRequests, badge: null, badgeClass: '' },
-                  ].map(({ icon: Icon, label, value, badge, badgeClass }) => (
-                    <div key={label} className="rounded-sm border border-hairline bg-surface-sunken p-2">
-                      <div className="flex items-center gap-1.5 leading-none">
-                        <Icon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                        <span className="text-base font-semibold tabular-nums">{value == null ? '—' : formatNumber(value)}</span>
-                        {badge !== null && (
-                          <span className={`text-[8px] font-medium rounded-full px-1 leading-[14px] ${badgeClass}`}>{badge}</span>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-muted-foreground mt-1 truncate">{label}</p>
-                    </div>
-                  ))}
-                </div>
-
-                <p className="text-[11px] font-semibold text-muted-foreground">Content</p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-2 gap-2">
-                  {[
-                    { icon: FileText,      label: 'Quotes',    value: analytics.quotesCreated },
-                    { icon: Layers,        label: 'Projects',  value: analytics.projectsCreated },
-                    { icon: MessageCircle, label: 'Comments',  value: analytics.moodboardComments },
-                  ].map(({ icon: Icon, label, value }) => (
-                    <div key={label} className="rounded-sm border border-hairline bg-surface-sunken p-2">
-                      <div className="flex items-center gap-1.5 leading-none">
-                        <Icon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                        <span className="text-base font-semibold tabular-nums">{value == null ? '—' : formatNumber(value)}</span>
-                      </div>
-                      <p className="text-[11px] text-muted-foreground mt-1 truncate">{label}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <dl>
+                {[
+                  { icon: Grid3x3, label: 'Board Visits', value: analytics.totalMoodboardViews },
+                  { icon: Calendar, label: 'Appointments', value: analytics.appointmentsTotal, waiting: analytics.appointmentsPending },
+                  { icon: FileText, label: 'Quote Requests', value: analytics.moodboardQuoteRequests },
+                  { icon: FileText, label: 'Quotes', value: analytics.quotesCreated },
+                  { icon: Layers, label: 'Projects', value: analytics.projectsCreated },
+                  { icon: MessageCircle, label: 'Comments', value: analytics.moodboardComments },
+                ].map(({ icon: Icon, label, value, waiting }) => (
+                  <div key={label} className="flex min-h-11 items-center gap-3 border-t border-hairline first:border-t-0">
+                    <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <dt className="min-w-0 flex-1 truncate text-sm">{label}</dt>
+                    <dd className="flex items-center gap-3 text-base font-medium tabular-nums">
+                      {!!waiting && <Badge variant="warning">{waiting} pending</Badge>}
+                      {value == null ? '—' : formatNumber(value)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             )}
           </CardContent>
         </Card>

@@ -5,7 +5,7 @@
 import {
   PieChart, ArrowDownCircle, ArrowUpCircle, Landmark, Truck, ShoppingCart, FileText, Receipt,
   FileMinus, Banknote, FileSignature, Building2, CalendarClock, Plane, Boxes, Clock, Gauge,
-  BarChart3, BookOpen, Send, Users, Bell, PackageSearch, Settings, Scale, Layers, CreditCard, Wallet, Store,
+  BarChart3, BookOpen, Send, Users, Bell, PackageSearch, Settings, Scale, Layers, CreditCard, Wallet, Store, Files, Wrench,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { FINANCE_TAB } from './routes';
@@ -95,29 +95,13 @@ export const FINANCE_DOC_SECTIONS = FINANCE_SECTIONS.filter(
   (s): s is FinanceSection & { docType: FinanceDocType } => s.docType !== undefined,
 );
 
-export type FinanceRailRow =
-  | { kind: 'heading'; label: string }
-  | { kind: 'section'; section: FinanceSection };
+export interface FinanceSectionGroup { label?: string; icon?: LucideIcon; items: FinanceSection[] }
 
-/**
- * The rail exactly as it is rendered: the visible sections for this persona, with a group heading
- * before the FIRST VISIBLE row of each group.
- *
- * Separated from the JSX because the interleave has a case worth pinning: a heading must follow
- * what survives the persona gate, not the declaration order. Every Tools row an accountant may see
- * still needs its "Tools" heading, and a group whose rows are ALL hidden must not leave a heading
- * standing over the next group's rows.
- */
-export function financeRailRows(opts: { isAccountant: boolean }): FinanceRailRow[] {
-  const rows: FinanceRailRow[] = [];
-  let openGroup: FinanceSection['group'];
-  for (const section of FINANCE_SECTIONS) {
-    if (section.hideForAccountant && opts.isAccountant) continue;
-    if (section.group && section.group !== openGroup) {
-      rows.push({ kind: 'heading', label: FINANCE_SECTION_GROUPS[section.group] });
-    }
-    openGroup = section.group;
-    rows.push({ kind: 'section', section });
-  }
-  return rows;
+/** The section tabs as rendered for a persona: ungrouped sections stand alone, and an empty group is dropped. */
+export function financeSectionGroups(opts: { isAccountant: boolean }): FinanceSectionGroup[] {
+  const visible = FINANCE_SECTIONS.filter((s) => !(s.hideForAccountant && opts.isAccountant));
+  const grouped = (group: keyof typeof FINANCE_SECTION_GROUPS, icon: LucideIcon): FinanceSectionGroup => ({
+    label: FINANCE_SECTION_GROUPS[group], icon, items: visible.filter((s) => s.group === group),
+  });
+  return [{ items: visible.filter((s) => !s.group) }, grouped('documents', Files), grouped('tools', Wrench)].filter((g) => g.items.length > 0);
 }

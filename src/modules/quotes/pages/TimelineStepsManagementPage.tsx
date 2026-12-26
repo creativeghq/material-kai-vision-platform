@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, Loader2, GitBranch, ArrowUp, ArrowDown, Save, ListOrdered } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
-import { statusTone } from '@/utils/statusTone';
+import { Badge } from '@/components/core/ui/badge';
 import {
   Table,
   TableBody,
@@ -265,7 +265,7 @@ export const TimelineStepsManagement: React.FC<TimelineStepsManagementProps> = (
           <div className="flex justify-end gap-2 pt-4">
             <Button variant="outline" onClick={handleCloseModal}>Cancel</Button>
             <Button onClick={handleCreateStep} disabled={saving || !stepName.trim()}>
-              {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Saving...</> : <><Plus className="h-4 w-4 mr-2" />Create Step</>}
+              {saving ? <><Loader2 className="h-4 w-4 animate-spin" />Saving...</> : <><Plus className="h-4 w-4" />Create Step</>}
             </Button>
           </div>
         </div>
@@ -296,7 +296,7 @@ export const TimelineStepsManagement: React.FC<TimelineStepsManagementProps> = (
           <div className="flex justify-end gap-2 pt-4">
             <Button variant="outline" onClick={handleCloseModal}>Cancel</Button>
             <Button onClick={handleUpdateStep} disabled={saving || !stepName.trim()}>
-              {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Saving...</> : <><Save className="h-4 w-4 mr-2" />Save Changes</>}
+              {saving ? <><Loader2 className="h-4 w-4 animate-spin" />Saving...</> : <><Save className="h-4 w-4" />Save Changes</>}
             </Button>
           </div>
         </div>
@@ -315,7 +315,7 @@ export const TimelineStepsManagement: React.FC<TimelineStepsManagementProps> = (
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={handleDeleteStep} className="bg-red-600 hover:bg-red-700 text-white">
+          <AlertDialogAction onClick={handleDeleteStep} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
             {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Deleting...</> : 'Delete'}
           </AlertDialogAction>
         </AlertDialogFooter>
@@ -350,7 +350,7 @@ export const TimelineStepsManagement: React.FC<TimelineStepsManagementProps> = (
             {timelineSteps.length} timeline step{timelineSteps.length !== 1 ? 's' : ''} defined
           </p>
           <Button onClick={handleOpenCreate} size="sm">
-            <Plus className="h-4 w-4 mr-2" />
+            <Plus className="h-4 w-4" />
             Add step
           </Button>
         </div>
@@ -407,9 +407,7 @@ export const TimelineStepsManagement: React.FC<TimelineStepsManagementProps> = (
                         </div>
                       </TableCell>
                       <TableCell>
-                        <span className={`text-xs capitalize ${statusTone(step.is_active ? 'active' : 'inactive')}`}>
-                          {step.is_active ? 'Active' : 'Inactive'}
-                        </span>
+                        <Badge variant={step.is_active ? 'success' : 'neutral'}>{step.is_active ? 'Active' : 'Inactive'}</Badge>
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
@@ -417,7 +415,7 @@ export const TimelineStepsManagement: React.FC<TimelineStepsManagementProps> = (
                             <Edit2 className="h-4 w-4" />
                           </Button>
                           <Button variant="ghost" size="sm" onClick={() => setDeletingStep(step)}>
-                            <Trash2 className="h-4 w-4 text-red-600" />
+                            <Trash2 className="h-4 w-4 text-destructive" />
                           </Button>
                         </div>
                       </TableCell>
@@ -441,7 +439,6 @@ export const TimelineStepsManagement: React.FC<TimelineStepsManagementProps> = (
       <GlobalAdminHeader icon={ListOrdered}
         title="Timeline Steps Management"
         description="Manage project timeline steps for quote tracking"
-        badge="Admin"
       />
 
       <div className="p-3 sm:p-6 space-y-6">
@@ -451,9 +448,8 @@ export const TimelineStepsManagement: React.FC<TimelineStepsManagementProps> = (
           actions={
             <Button
               onClick={handleOpenCreate}
-              className="bg-blue-600 hover:bg-blue-700 text-white"
             >
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="h-4 w-4" />
               Create step
             </Button>
           }
@@ -474,8 +470,13 @@ export const TimelineStepsManagement: React.FC<TimelineStepsManagementProps> = (
             <TableBody>
               {timelineSteps.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center py-8 text-gray-600">
-                    No timeline steps found. Create your first step to get started.
+                  <TableCell colSpan={5} className="p-0">
+                    <HubEmptyState
+                      icon={GitBranch}
+                      title="No timeline steps found"
+                      description="Create your first step to get started."
+                      action={<Button size="sm" onClick={handleOpenCreate}><Plus className="h-4 w-4" />Create your first step</Button>}
+                    />
                   </TableCell>
                 </TableRow>
               ) : (
@@ -505,20 +506,18 @@ export const TimelineStepsManagement: React.FC<TimelineStepsManagementProps> = (
                               <ArrowDown className="h-3 w-3" />
                             </Button>
                           </div>
-                          <GitBranch className="h-4 w-4 text-gray-400" />
+                          <GitBranch className="h-4 w-4 text-muted-foreground" />
                           {step.name}
                         </div>
                       </TableCell>
-                      <TableCell className="text-gray-700 max-w-md truncate">
-                        {step.description || <span className="text-gray-400 italic">No description</span>}
+                      <TableCell className="text-foreground max-w-md truncate">
+                        {step.description || <span className="text-muted-foreground">No description</span>}
                       </TableCell>
                       <TableCell>
-                        <span className={`text-xs capitalize ${statusTone(step.is_active ? 'active' : 'inactive')}`}>
-                          {step.is_active ? 'Active' : 'Inactive'}
-                        </span>
+                        <Badge variant={step.is_active ? 'success' : 'neutral'}>{step.is_active ? 'Active' : 'Inactive'}</Badge>
                       </TableCell>
                       <TableCell>
-                        <span className="text-gray-600">{step.display_order}</span>
+                        <span className="text-muted-foreground">{step.display_order}</span>
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-2">
@@ -533,7 +532,7 @@ export const TimelineStepsManagement: React.FC<TimelineStepsManagementProps> = (
                             variant="ghost"
                             size="sm"
                             onClick={() => setDeletingStep(step)}
-                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>

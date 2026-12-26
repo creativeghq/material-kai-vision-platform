@@ -89,25 +89,25 @@ export const EInvoicingCard: React.FC<Props> = ({ workspaceId, onGoToIdentity })
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3">
+      <CardHeader>
         <CardTitle className="flex items-center gap-2"><FileSignature className="h-4 w-4" /> e-Invoicing (Novus → myDATA)</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-5 p-5">
+      <CardContent className="space-y-5">
         {/* 1. Master connection status */}
-        <div className="rounded-md border border-border/60 p-3 space-y-2">
+        <div className="rounded-md border border-hairline p-3 space-y-2">
           <div className="flex items-center justify-between">
             <div className="text-sm font-medium flex items-center gap-2"><KeyRound className="h-4 w-4" /> Provider connection</div>
             {status?.master_key_configured ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800 dark:text-emerald-400">
+              <span className="inline-flex items-center gap-1 rounded-full bg-tile px-2.5 py-0.5 text-xs font-medium text-foreground">
                 <CheckCircle2 className="h-3.5 w-3.5" /> Connected{status.is_sandbox ? ' · Sandbox' : ' · Live'}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-400">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[hsl(var(--accent-soft))] px-2.5 py-0.5 text-xs font-medium text-primary">
                 <AlertTriangle className="h-3.5 w-3.5" /> Master key not configured
               </span>
             )}
           </div>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Invoices transmit through the platform's single Novus provider key — there is no per-business key to enter here.
             {status?.master_key_configured
               ? ' The operator has configured it.'
@@ -116,7 +116,7 @@ export const EInvoicingCard: React.FC<Props> = ({ workspaceId, onGoToIdentity })
         </div>
 
         {/* 2. Enable toggle */}
-        <div className="flex items-center justify-between rounded-md border border-border/60 p-3">
+        <div className="flex items-center justify-between rounded-md border border-hairline p-3">
           <div>
             <div className="text-sm font-medium">Transmit invoices to myDATA</div>
             <p className="text-xs text-muted-foreground">When on, issuing an invoice can transmit it to AADE via Novus. On by default.</p>
@@ -127,7 +127,7 @@ export const EInvoicingCard: React.FC<Props> = ({ workspaceId, onGoToIdentity })
           </div>
         </div>
 
-        <div className="flex items-center justify-between rounded-md border border-border/60 p-3">
+        <div className="flex items-center justify-between rounded-md border border-hairline p-3">
           <div>
             <div className="text-sm font-medium">Send to AADE automatically when an invoice is created</div>
             <p className="text-xs text-muted-foreground">Applies to every invoice that is issued, from any screen. Drafts are never sent. On by default.</p>
@@ -139,34 +139,34 @@ export const EInvoicingCard: React.FC<Props> = ({ workspaceId, onGoToIdentity })
         </div>
 
         {/* 3. Issuer completeness */}
-        <div className="rounded-md border border-border/60 p-3 space-y-2">
+        <div className="rounded-md border border-hairline p-3 space-y-2">
           <div className="text-sm font-medium">Issuer identity</div>
           {missing.length === 0 ? (
-            <p className="text-xs text-emerald-800 dark:text-emerald-400 flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5" /> All mandatory issuer fields are filled.</p>
+            <p className="text-xs text-foreground flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5" /> All mandatory issuer fields are filled.</p>
           ) : (
             <>
               {onGoToIdentity ? (
                 <button
                   type="button"
                   onClick={onGoToIdentity}
-                  className="group flex items-center gap-1.5 text-left text-xs text-amber-800 dark:text-amber-400 hover:underline"
+                  className="group flex items-center gap-1.5 text-left text-xs text-primary hover:underline"
                 >
                   <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {missing.length} mandatory field{missing.length > 1 ? 's' : ''} missing — myDATA will reject transmission until filled.
                   <ArrowRight className="h-3 w-3 shrink-0 opacity-70 transition-transform group-hover:translate-x-0.5" />
                 </button>
               ) : (
-                <p className="text-xs text-amber-800 dark:text-amber-400 flex items-center gap-1.5">
+                <p className="text-xs text-primary flex items-center gap-1.5">
                   <AlertTriangle className="h-3.5 w-3.5" /> {missing.length} mandatory field{missing.length > 1 ? 's' : ''} missing — myDATA will reject transmission until filled.
                 </p>
               )}
               <div className="flex flex-wrap gap-1.5">
                 {missing.map((f) => (
-                  <span key={f.key} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+                  <span key={f.key} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                     <XCircle className="h-3 w-3" /> {f.label}
                   </span>
                 ))}
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {onGoToIdentity ? (
                   <button type="button" onClick={onGoToIdentity} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
                     Go to Business Identity <ArrowRight className="h-3 w-3" />
@@ -182,9 +182,9 @@ export const EInvoicingCard: React.FC<Props> = ({ workspaceId, onGoToIdentity })
             four-step dropdown this replaced was written and read by this card alone: nothing in
             the transmit path consulted it, so it could read "Approved" for a VAT Novus had never
             heard of. */}
-        <div className="rounded-md border border-border/60 p-3 space-y-2">
+        <div className="rounded-md border border-hairline p-3 space-y-2">
           <div className="text-sm font-medium">Provider registration</div>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Whether this VAT may transmit is Novus&rsquo;s answer, not ours. It is tracked step by step
             under <strong>Register for e-invoicing</strong> above — including the signature and the ΑΑΔΕ
             declaration, which are done by people rather than by us.

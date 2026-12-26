@@ -69,7 +69,7 @@ export const ClientQuoteDialog: React.FC<{
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
           <Button onClick={() => void create()} disabled={busy || !valid}>
-            {busy && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />}
             Create customer quote
           </Button>
         </DialogFooter>

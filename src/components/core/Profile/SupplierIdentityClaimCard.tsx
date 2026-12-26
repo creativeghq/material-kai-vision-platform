@@ -52,7 +52,7 @@ export const SupplierIdentityClaimCard: React.FC = () => {
 
   if (loading) {
     return (
-      <Card className="rounded-2xl">
+      <Card>
         <CardContent className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" /> Checking your supplier identity…
         </CardContent>
@@ -64,7 +64,7 @@ export const SupplierIdentityClaimCard: React.FC = () => {
   const canSubmit = !!status.own_vat && !!status.own_country;
 
   return (
-    <Card className="rounded-2xl">
+    <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Factory className="h-4 w-4 text-primary" /> Manufacturer identity
@@ -78,9 +78,9 @@ export const SupplierIdentityClaimCard: React.FC = () => {
         {status.state === 'claimed' ? (
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-sm">
-              <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <ShieldCheck className="h-4 w-4 text-[hsl(var(--delta-good))]" />
               <span className="font-medium">{status.legal_name || status.vat_number}</span>
-              <span className="text-xs text-emerald-600 dark:text-emerald-400">confirmed</span>
+              <span className="text-xs text-[hsl(var(--delta-good))]">confirmed</span>
             </div>
             <p className="text-xs text-muted-foreground">
               {status.is_confirmed_contact
@@ -92,14 +92,14 @@ export const SupplierIdentityClaimCard: React.FC = () => {
             {status.is_confirmed_contact && (
               <Button size="sm" variant="outline" className="h-8" asChild>
                 <Link to="/catalog-master">
-                  <Boxes className="h-3.5 w-3.5 mr-1" /> Manage your catalog
+                  <Boxes className="h-3.5 w-3.5" /> Manage your catalog
                 </Link>
               </Button>
             )}
           </div>
         ) : status.state === 'pending' ? (
           <div className="flex items-start gap-2 text-sm">
-            <Clock className="h-4 w-4 mt-0.5 text-amber-600 dark:text-amber-400 shrink-0" />
+            <Clock className="h-4 w-4 mt-0.5 text-primary shrink-0" />
             <div>
               <p>Waiting for the operator to confirm <span className="font-medium">{status.vat_number}</span>.</p>
               <p className="text-xs text-muted-foreground">Submitted {status.created_at ? formatDate(status.created_at) : ''}.</p>
@@ -123,7 +123,7 @@ export const SupplierIdentityClaimCard: React.FC = () => {
                   <span className="text-muted-foreground"> · {status.own_country}</span>
                 </span>
                 <Button size="sm" className="h-8" onClick={submit} disabled={busy}>
-                  {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Send className="h-3.5 w-3.5 mr-1" /> Request confirmation</>}
+                  {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Send className="h-3.5 w-3.5" /> Request confirmation</>}
                 </Button>
               </div>
             ) : (

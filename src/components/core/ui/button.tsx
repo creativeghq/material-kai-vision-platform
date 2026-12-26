@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 
 /** BUTTON — rectangular, 4px radius, flat fill, no lift. */
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-sm text-[length:var(--text-control)] leading-5 font-semibold ring-offset-background transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-[7px] whitespace-nowrap rounded-sm text-[length:var(--text-control)] leading-5 font-semibold ring-offset-background transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 [&>svg]:!mx-0',
   {
     variants: {
       variant: {
@@ -14,27 +14,20 @@ const buttonVariants = cva(
           'bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80',
         destructive:
           'bg-destructive text-destructive-foreground hover:bg-destructive/90 active:bg-destructive/80',
-        // Highlight outline — the canonical "second action" next to a primary.
         secondary:
-          'bg-transparent text-highlight border border-highlight hover:bg-highlight/[0.08] active:bg-highlight/[0.14]',
-        // Neutral outline — tertiary actions, toolbars, filter triggers.
+          'bg-transparent text-foreground border border-[hsl(var(--track))] hover:bg-surface-hover hover:border-muted-foreground',
         outline:
-          'bg-card text-foreground border border-hairline hover:bg-surface-hover hover:border-muted-foreground/50',
+          'bg-transparent text-foreground border border-[hsl(var(--track))] hover:bg-surface-hover hover:border-muted-foreground',
         ghost:
           'bg-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground',
         link: 'text-primary underline-offset-2 hover:underline p-0 h-auto',
       },
       size: {
-        // 36px default. The old default was 44px, which is a touch target
-        // standing in for a desktop control: it set the height of every table
-        // row that carried an action and every toolbar it appeared in. 36px is
-        // dense enough for a data UI and still comfortably tappable; `sm` (32px)
-        // is for inside a table row, `lg` (40px) for a page's single hero CTA.
-        default: 'h-9 px-3.5',
-        sm: 'h-8 px-2.5 text-xs',
-        lg: 'h-10 px-5',
-        icon: 'h-9 w-9 p-0',
-        'icon-sm': 'h-8 w-8 p-0',
+        default: 'h-[38px] px-3.5',
+        sm: 'h-[34px] px-3',
+        lg: 'h-11 px-5',
+        icon: 'h-[38px] w-[38px] p-0',
+        'icon-sm': 'h-[34px] w-[34px] p-0',
       },
     },
     defaultVariants: {

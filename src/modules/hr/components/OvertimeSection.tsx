@@ -1,5 +1,5 @@
 import { useId, useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, Loader2, Timer, Send, Trash2, Pencil, CheckCircle2, Undo2 } from 'lucide-react';
+import { Plus, Loader2, Timer, Send, Trash2, Pencil, CheckCircle2, Undo2, Check, X } from 'lucide-react';
 import { EditOvertimeDialog } from './EditOvertimeDialog';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -14,15 +14,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogT
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { hrService, OVERTIME_KINDS, OVERTIME_KIND_LABELS, type Employee, type Overtime, type OvertimeKind } from '../services/hrService';
-import { SectionHeader, EmptyState, FILING_STATUS_LABELS } from './_shared';
+import { SectionHeader, EmptyState, FILING_STATUS_LABELS, filingVariant } from './_shared';
 import { Badge } from '@/components/core/ui/badge';
-import { statusBadgeVariant } from '@/utils/recordDisplay';
 import { HUB_FILTER_ALL, HubCellEmpty, HubCellLink, HubFilterSelect, HubResetFilters, HubSortButton, HubToolbar, useHubTable, type HubTableField } from '@/components/core/hub';
 import { ErganiFilingDialog } from './ErganiFilingDialog';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
+import { formatDate } from '@/utils/datetime';
 
 const empName = (e: Employee) => e.contact?.name || 'Unnamed';
-const filingVariant = (s: string) => (s === 'submitted' ? 'success' : statusBadgeVariant(s));
 
 export function OvertimeSection({ workspaceId, canManage }: { workspaceId: string | null; canManage: boolean }) {
   const { toast } = useToast();
@@ -113,14 +112,14 @@ export function OvertimeSection({ workspaceId, canManage }: { workspaceId: strin
 
   return (
     <div className="space-y-4">
-      <SectionHeader
+      <SectionHeader icon={Timer}
         title="Overtime"
         subtitle={pendingHours > 0 ? `${pendingHours.toFixed(2)} h not yet filed` : 'Filed to Ergani as Ε8 (αναγγελία υπερωρίας)'}
         actions={canManage && workspaceId && employees.length > 0 ? (
           <div className="flex gap-2">
             {erganiOn && selectedIds.length > 0 && (
               <ErganiFilingDialog
-                trigger={<Button size="sm" variant="outline"><Send className="h-4 w-4 mr-2" />File {selectedIds.length} to Ergani</Button>}
+                trigger={<Button size="sm" variant="outline"><Send className="h-4 w-4" />File {selectedIds.length} to Ergani</Button>}
                 title="File Overtime"
                 description="One Ε8 carrying every selected entry, built from Ergani’s live template. Review the values, complete anything left blank, then file."
                 loadPreview={() => hrService.submitOvertime(workspaceId, { overtime_ids: selectedIds, preview: true })}
@@ -149,7 +148,7 @@ export function OvertimeSection({ workspaceId, canManage }: { workspaceId: strin
             />
           )}
           {entries.length > 0 && t.rows.length === 0 ? (
-            <EmptyState icon={Timer} variant="filtered" title="No overtime matches your filters" action={<Button size="sm" variant="outline" onClick={t.reset}>Clear filters</Button>} />
+            <EmptyState icon={Timer} variant="filtered" title="No overtime matches your filters" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-4 w-4" />Clear filters</Button>} />
           ) : entries.length === 0 ? (
             <EmptyState
               icon={Timer}
@@ -196,7 +195,7 @@ export function OvertimeSection({ workspaceId, canManage }: { workspaceId: strin
                         ? <HubCellLink to={`/crm/contacts/${o.employee.contact.id}`} className="block max-w-[14rem] truncate">{o.employee.contact.name}</HubCellLink>
                         : nameById.get(o.employee_id) ? <span className="block max-w-[14rem] truncate">{nameById.get(o.employee_id)}</span> : <HubCellEmpty />}
                     </TableCell>
-                    <TableCell className="whitespace-nowrap tabular-nums">{o.work_date}</TableCell>
+                    <TableCell className="whitespace-nowrap tabular-nums">{formatDate(o.work_date)}</TableCell>
                     <TableCell className="hidden md:table-cell tabular-nums">{o.start_time?.slice(0, 5)}</TableCell>
                     <TableCell className="hidden md:table-cell tabular-nums">{o.end_time?.slice(0, 5)}</TableCell>
                     <TableCell className="text-right tabular-nums">{Number(o.hours ?? 0).toFixed(2)}</TableCell>
@@ -289,7 +288,7 @@ function OvertimeDialog({ workspaceId, employees, onDone }: { workspaceId: strin
 
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
-      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4 mr-2" />Log overtime</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />Log overtime</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Log Overtime</DialogTitle></DialogHeader>
         <div className="space-y-5">
@@ -328,8 +327,8 @@ function OvertimeDialog({ workspaceId, employees, onDone }: { workspaceId: strin
           </FormSection>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>
-          <Button onClick={save} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Record overtime</Button>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
+          <Button onClick={save} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Record overtime</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

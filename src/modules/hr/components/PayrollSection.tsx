@@ -1,5 +1,5 @@
 import { useId, useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
-import { Plus, Loader2, Wallet, ChevronLeft, CheckCircle2, Banknote, ArrowUpRight, Settings2, FileText } from 'lucide-react';
+import { Plus, Loader2, Wallet, ChevronLeft, CheckCircle2, Banknote, ArrowUpRight, Settings2, FileText, Check, X } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { InfoHint } from '@/components/core/ui/info-hint';
 import { Button } from '@/components/core/ui/button';
@@ -25,7 +25,6 @@ import { parseDecimal, parseDecimalOr } from '@/utils/decimal';
 import { statusBadgeVariant } from '@/utils/recordDisplay';
 import { HUB_FILTER_ALL, HubCellEmpty, HubCellLink, HubFilterSelect, HubResetFilters, HubSortButton, HubToolbar, useHubTable, type HubTableField } from '@/components/core/hub';
 
-const statusVariant: Record<PayrollStatus, 'secondary' | 'default' | 'outline'> = { draft: 'secondary', approved: 'default', paid: 'outline' };
 const money = (n: number | null | undefined, c: string) => hrMoney(n, c, { minDecimals: 0 });
 const PAYROLL_STATUS_LABELS: Record<string, string> = { draft: 'Draft', approved: 'Approved', paid: 'Paid' };
 
@@ -103,7 +102,7 @@ export function PayrollSection({ workspaceId, canManage }: { workspaceId: string
 
   return (
     <div className="space-y-4">
-      <SectionHeader
+      <SectionHeader icon={Wallet}
         title="Payroll"
         subtitle="Runs compute EFKA + income tax; posting fans out to Finance (net → employees, tax → AADE, EFKA → EFKA)"
         actions={canManage ? (
@@ -128,7 +127,7 @@ export function PayrollSection({ workspaceId, canManage }: { workspaceId: string
             />
           )}
           {runs.length > 0 && t.rows.length === 0 ? (
-            <EmptyState icon={Wallet} variant="filtered" title="No payroll runs match your filters" action={<Button size="sm" variant="outline" onClick={t.reset}>Clear filters</Button>} />
+            <EmptyState icon={Wallet} variant="filtered" title="No payroll runs match your filters" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-4 w-4" />Clear filters</Button>} />
           ) : runs.length === 0 ? (
             <EmptyState
               icon={Wallet}
@@ -250,27 +249,27 @@ function PayrollRunDetail({ workspaceId, runId, canManage, onBack }: { workspace
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={onBack}><ChevronLeft className="h-4 w-4 mr-1" />Payroll</Button>
+          <Button variant="ghost" size="sm" onClick={onBack}><ChevronLeft className="h-4 w-4" />Payroll</Button>
           <div>
-            <h2 className="text-base font-display font-semibold">Payroll {run.period}</h2>
+            <h2 className="text-[length:var(--text-section-title)] font-medium tracking-tight">Payroll {run.period}</h2>
             <p className="text-xs text-muted-foreground">Gross {money(run.total_gross, cur)} · Net {money(run.total_net, cur)}{items[0]?.days_worked != null ? ` · ${items[0].days_worked} working days` : ''}</p>
           </div>
-          <Badge variant={statusVariant[run.status]}>{run.status}</Badge>
+          <Badge variant={statusBadgeVariant(run.status)}>{PAYROLL_STATUS_LABELS[run.status] ?? run.status}</Badge>
         </div>
         {canManage && (
           <div className="flex items-center gap-2">
-            {run.status === 'draft' && <Button size="sm" disabled={busy} onClick={() => setStatus('approved')}><CheckCircle2 className="h-4 w-4 mr-1" />Approve</Button>}
-            {run.status === 'approved' && <Button size="sm" disabled={busy} onClick={() => setStatus('paid')}><Banknote className="h-4 w-4 mr-1" />Mark paid</Button>}
-            {run.status !== 'draft' && !run.posted_finance_ref && <Button size="sm" variant="outline" disabled={busy} onClick={postFinance}><ArrowUpRight className="h-4 w-4 mr-1" />Post to finance</Button>}
+            {run.status === 'draft' && <Button size="sm" disabled={busy} onClick={() => setStatus('approved')}><CheckCircle2 className="h-4 w-4" />Approve</Button>}
+            {run.status === 'approved' && <Button size="sm" disabled={busy} onClick={() => setStatus('paid')}><Banknote className="h-4 w-4" />Mark paid</Button>}
+            {run.status !== 'draft' && !run.posted_finance_ref && <Button size="sm" variant="outline" disabled={busy} onClick={postFinance}><ArrowUpRight className="h-4 w-4" />Post to finance</Button>}
             {run.posted_finance_ref && <Badge variant="outline" className="gap-1"><ArrowUpRight className="h-3 w-3" />In Finance</Badge>}
-            {run.status !== 'draft' && <Button size="sm" variant="outline" disabled={busy} onClick={makePayslips}><FileText className="h-4 w-4 mr-1" />Payslips</Button>}
+            {run.status !== 'draft' && <Button size="sm" variant="outline" disabled={busy} onClick={makePayslips}><FileText className="h-4 w-4" />Payslips</Button>}
           </div>
         )}
       </div>
 
       {/* Summary — the distinct money streams */}
       {summary && (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
           <SummaryTile label="Total Gross" value={money(summary.total_gross, cur)} help="Gross pay of every employee in this payroll run, before any deduction." />
           <SummaryTile label="Net → Employees" value={money(summary.total_net, cur)} strong help="What is paid into employees' accounts for this run: gross minus their EFKA contribution and income tax withheld." />
           <SummaryTile label="Income Tax → AADE" value={money(summary.total_income_tax, cur)} help="Income tax withheld from employees' pay in this run, which you pay to AADE." />
@@ -307,7 +306,7 @@ function PayrollRunDetail({ workspaceId, runId, canManage, onBack }: { workspace
         <CardContent className="p-0">
           {items.length > 8 && <HubToolbar search={it.search} onSearchChange={it.setSearch} searchPlaceholder="Search employees" />}
           {items.length === 0 ? <EmptyState title="No active employees to pay" /> : it.rows.length === 0 ? (
-            <EmptyState variant="filtered" title="No employees match your search" action={<Button size="sm" variant="outline" onClick={it.reset}>Clear filters</Button>} />
+            <EmptyState variant="filtered" title="No employees match your search" action={<Button size="sm" variant="outline" onClick={it.reset}><X className="h-4 w-4" />Clear filters</Button>} />
           ) : (
             <Table>
               <TableHeader><TableRow>
@@ -336,9 +335,9 @@ function PayrollRunDetail({ workspaceId, runId, canManage, onBack }: { workspace
 
 function SummaryTile({ label, value, strong, help }: { label: string; value: string; strong?: boolean; help: string }) {
   return (
-    <div className="dashboard-card rounded-2xl border-0 shadow-sm p-4">
-      <div className="flex items-start justify-between gap-1.5 text-[11px] text-muted-foreground leading-tight">{label}<InfoHint text={help} label={label} /></div>
-      <div className={`mt-1 text-sm tabular-nums ${strong ? 'font-semibold' : ''}`}>{value}</div>
+    <div className={`rounded-xs border border-hairline p-4 ${strong ? 'bg-[hsl(var(--accent-soft))]' : 'bg-card'}`}>
+      <div className="flex items-start justify-between gap-1.5 text-sm leading-tight text-muted-foreground">{label}<InfoHint text={help} label={label} /></div>
+      <div className="mt-2 text-xl font-medium tabular-nums tracking-tight">{value}</div>
     </div>
   );
 }
@@ -394,7 +393,7 @@ function NewRunDialog({ workspaceId, onDone, onOpenSettings }: { workspaceId: st
 
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) setProblems([]); }}>
-      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4 mr-2" />New run</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />New run</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>New Payroll Run</DialogTitle></DialogHeader>
         <div className="space-y-3">
@@ -403,8 +402,8 @@ function NewRunDialog({ workspaceId, onDone, onOpenSettings }: { workspaceId: st
           {problems.length > 0 && <OvertimeProblems problems={problems} onOpenSettings={() => { setOpen(false); setProblems([]); onOpenSettings(); }} />}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>
-          <Button onClick={submit} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Create</Button>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
+          <Button onClick={submit} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Create</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -425,7 +424,7 @@ function OvertimeProblems({ problems, onOpenSettings }: { problems: OvertimePayP
           </li>
         ))}
       </ul>
-      {needsSettings && <Button size="sm" variant="outline" onClick={onOpenSettings}><Settings2 className="h-4 w-4 mr-2" />Open payroll settings</Button>}
+      {needsSettings && <Button size="sm" variant="outline" onClick={onOpenSettings}><Settings2 className="h-4 w-4" />Open payroll settings</Button>}
     </div>
   );
 }
@@ -480,7 +479,7 @@ function PayrollSettingsDialog({ workspaceId, open, onOpenChange: setOpen }: { w
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button size="sm" variant="outline"><Settings2 className="h-4 w-4 mr-2" />Settings</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm" variant="outline"><Settings2 className="h-4 w-4" />Settings</Button></DialogTrigger>
       <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
         <DialogHeader><DialogTitle>Payroll Settings</DialogTitle></DialogHeader>
         {loading || !s ? <Skeleton className="h-40 w-full" /> : (
@@ -527,7 +526,7 @@ function PayrollSettingsDialog({ workspaceId, open, onOpenChange: setOpen }: { w
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <Label htmlFor={`${uid}-reliefs-on`} className="text-sm">Young-worker &amp; family tax reliefs</Label>
-                      <p className="text-[11px] text-muted-foreground">GR 2026 reform: under-25 → 0% up to €20k · 26–30 → 9% on the 10–20k band · reduced band by children. Age is read from each employee’s date of birth.</p>
+                      <p className="text-xs text-muted-foreground">GR 2026 reform: under-25 → 0% up to €20k · 26–30 → 9% on the 10–20k band · reduced band by children. Age is read from each employee’s date of birth.</p>
                     </div>
                     <Switch id={`${uid}-reliefs-on`}
                       checked={reliefsOn}
@@ -536,7 +535,7 @@ function PayrollSettingsDialog({ workspaceId, open, onOpenChange: setOpen }: { w
                     />
                   </div>
                   {reliefsOn && (
-                    <p className="text-[11px] text-amber-600 dark:text-amber-500">⚠ Verify these rates against the enacted 2026 law before running production payroll — edit the JSON below to adjust.</p>
+                    <p className="text-xs text-primary">Verify these rates against the enacted 2026 law before running production payroll — edit the JSON below to adjust.</p>
                   )}
                   {reliefsOn && (
                     <textarea
@@ -567,8 +566,8 @@ function PayrollSettingsDialog({ workspaceId, open, onOpenChange: setOpen }: { w
           </div>
         )}
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>
-          <Button onClick={save} disabled={saving || !s}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Save settings</Button>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
+          <Button onClick={save} disabled={saving || !s}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Save settings</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

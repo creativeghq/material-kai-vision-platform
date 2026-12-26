@@ -281,8 +281,8 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
         </div>
         <Button size="sm" onClick={openNew} disabled={!workspaceId}><Plus className="h-4 w-4 mr-1" />New lead</Button>
       </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <CardContent className="space-y-3 pb-0">
+        <div className="flex flex-wrap items-center gap-2 -mx-[var(--panel-pad)] border-y border-hairline bg-surface-sunken px-[var(--panel-pad)] py-2.5">
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search leads…" className="max-w-xs" />
           {view === 'list' && (
             <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as StatusFilter)}>
@@ -352,6 +352,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
               onApply={applyBulk} onDelete={deleteBulk} onClear={() => setSelected(new Set())}
             />
           )}
+          <div className="!mt-0 -mx-[var(--panel-pad)] overflow-hidden rounded-b-[var(--radius-panel)]">
           <Table>
             <TableHeader>
               <TableRow>
@@ -429,6 +430,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
             </TableBody>
           </Table>
           <TablePagination page={curPage} total={shown.length} onPageChange={setPage} label="leads" />
+          </div>
           </>
         )}
       </CardContent>

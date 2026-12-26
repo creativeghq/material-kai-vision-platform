@@ -84,10 +84,10 @@ export const BrandMarkupCard: React.FC<{ workspaceId: string }> = ({ workspaceId
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3">
+      <CardHeader>
         <CardTitle className="flex items-center gap-2"><Factory className="h-4 w-4" /> Brand Markup Rules</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3 p-5">
+      <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">
           Markup turns your <strong>cost</strong> into the <strong>retail price</strong>.
           Precedence: <strong>per-product → per-brand → per-supplier → per-category → default</strong>. Customer discounts then apply off retail.
@@ -102,7 +102,7 @@ export const BrandMarkupCard: React.FC<{ workspaceId: string }> = ({ workspaceId
         ) : (
           <div className="space-y-2">
             {rules.map((r) => (
-              <div key={r.id} className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2 text-sm">
+              <div key={r.id} className="flex items-center justify-between rounded-md border border-hairline px-3 py-2 text-sm">
                 <span>{nameForTarget(r.target_id)}</span>
                 <div className="flex items-center gap-3">
                   <span className="font-medium">+{r.markup_pct}%</span>
@@ -138,7 +138,7 @@ export const BrandMarkupCard: React.FC<{ workspaceId: string }> = ({ workspaceId
           </Button>
         </div>
         {makers.length === 0 && (
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Brands are read from your catalog products that are linked to a brand company. Link a supplier/brand and it’ll appear here.
           </p>
         )}

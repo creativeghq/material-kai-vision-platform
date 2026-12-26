@@ -19,7 +19,7 @@ export const AppearanceSection: React.FC = () => {
   const { theme, setTheme } = useTheme();
 
   return (
-    <Card className="rounded-2xl">
+    <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Palette className="h-4 w-4 text-primary" />
@@ -46,7 +46,7 @@ export const AppearanceSection: React.FC = () => {
                 aria-checked={active}
                 onClick={() => setTheme(opt.value)}
                 className={cn(
-                  'flex items-start gap-3 rounded-xl border-2 p-4 text-left transition-colors',
+                  'flex items-start gap-3 rounded-md border-2 p-4 text-left transition-colors',
                   active
                     ? 'border-primary bg-primary/5'
                     : 'border-border hover:border-primary/40 hover:bg-muted/50',
@@ -64,7 +64,7 @@ export const AppearanceSection: React.FC = () => {
                   <span className="flex items-center gap-2">
                     <span className="text-sm font-medium">{opt.label}</span>
                     {active && (
-                      <span className="text-[10px] uppercase tracking-wide text-primary">Active</span>
+                      <span className="text-xs text-primary">Active</span>
                     )}
                   </span>
                   <span className="block text-xs text-muted-foreground mt-0.5">{opt.description}</span>

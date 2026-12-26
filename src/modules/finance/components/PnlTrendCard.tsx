@@ -139,12 +139,12 @@ export const PnlTrendCard: React.FC<Props> = ({ rows, days, currency, loading })
 
   return (
     <Card>
-      <CardHeader className="border-b border-hairline px-5 py-3 flex-row items-start justify-between gap-3 space-y-0">
+      <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
         <div className="min-w-0">
           <CardTitle className="flex items-center gap-2 text-sm">
             <BarChart3 className="h-4 w-4 text-muted-foreground" /> Monthly P&amp;L
           </CardTitle>
-          <p className="pt-1 text-[11px] text-muted-foreground">
+          <p className="pt-1 text-xs text-muted-foreground">
             {source === 'books'
               ? `Income and expenses ${span === 1 ? 'day by day' : `every ${span} days`}, from your books.`
               : `Expenses ${span === 1 ? 'day by day' : `every ${span} days`}, from documents received at ΑΑΔΕ.`}
@@ -187,7 +187,7 @@ export const PnlTrendCard: React.FC<Props> = ({ rows, days, currency, loading })
                   <div key={c.key} className="group flex min-w-0 flex-1 flex-col items-center gap-1">
                     {c.missing ? (
                       <div
-                        className="flex w-full flex-1 items-end justify-center border-b border-dashed border-border pb-1 text-[9px] text-muted-foreground"
+                        className="flex w-full flex-1 items-end justify-center border-b border-dashed border-border pb-1 text-xs text-muted-foreground"
                         title={`${c.range}: ${c.missing}`}
                       >
                         ?
@@ -203,30 +203,30 @@ export const PnlTrendCard: React.FC<Props> = ({ rows, days, currency, loading })
                       >
                         {c.income != null && (
                           <div
-                            className="w-1/2 max-w-6 rounded-t-sm bg-emerald-600/70 transition-colors group-hover:bg-emerald-600 dark:bg-emerald-500/60 dark:group-hover:bg-emerald-500"
+                            className="w-1/2 max-w-6 rounded-t-sm bg-primary transition-opacity group-hover:opacity-80"
                             style={{ height: c.income ? `${Math.max(1, (c.income / max) * 100)}%` : 0 }}
                           />
                         )}
                         <div
-                          className={`${c.income != null ? 'w-1/2' : 'w-3/4'} max-w-6 rounded-t-sm bg-red-600/60 transition-colors group-hover:bg-red-600 dark:bg-red-500/55 dark:group-hover:bg-red-500`}
+                          className={`${c.income != null ? 'w-1/2' : 'w-3/4'} max-w-6 rounded-t-sm bg-[hsl(var(--track-strong))] transition-opacity group-hover:opacity-80`}
                           style={{ height: c.expenses ? `${Math.max(1, (c.expenses / max) * 100)}%` : 0 }}
                         />
                       </div>
                     )}
-                    <span className="h-3 w-full truncate text-center text-[9px] leading-3 text-muted-foreground">
+                    <span className="h-3 w-full truncate text-center text-xs leading-3 text-muted-foreground">
                       {i % tickEvery === 0 ? c.tick : ''}
                     </span>
                   </div>
                 ))}
               </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-2 text-[10px] text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-2 text-xs text-muted-foreground">
                 {source === 'books' && (
                   <span className="inline-flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-sm bg-emerald-600/70 dark:bg-emerald-500/60" /> Income
+                    <span className="h-2 w-2 rounded-sm bg-primary" /> Income
                   </span>
                 )}
                 <span className="inline-flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-sm bg-red-600/60 dark:bg-red-500/55" /> Expenses
+                  <span className="h-2 w-2 rounded-sm bg-[hsl(var(--track-strong))]" /> Expenses
                 </span>
                 <span className="inline-flex items-center gap-1">? = not read, not zero</span>
                 {source === 'aade' && (
@@ -256,7 +256,7 @@ export const PnlTrendCard: React.FC<Props> = ({ rows, days, currency, loading })
                         <>
                           <TableCell className="text-right tabular-nums">{formatMoney(c.income, c.currency)}</TableCell>
                           <TableCell className="text-right tabular-nums">{formatMoney(c.expenses, c.currency)}</TableCell>
-                          <TableCell className={`text-right font-medium tabular-nums ${(c.net ?? 0) < 0 ? 'text-red-700 dark:text-red-400' : ''}`}>
+                          <TableCell className={`text-right font-medium tabular-nums ${(c.net ?? 0) < 0 ? 'text-primary' : ''}`}>
                             {formatMoney(c.net, c.currency)}
                           </TableCell>
                         </>
@@ -273,7 +273,7 @@ export const PnlTrendCard: React.FC<Props> = ({ rows, days, currency, loading })
             </div>
 
             {totalUnbooked > 0 && (
-              <p className="border-t border-hairline px-5 py-2 text-[11px] text-muted-foreground">
+              <p className="border-t border-hairline px-5 py-2 text-xs text-muted-foreground">
                 <strong>To book</strong> is received documents that have not become an expense yet — they are in
                 neither the Income nor the Expenses column above.
               </p>

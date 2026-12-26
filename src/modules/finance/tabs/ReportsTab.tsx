@@ -290,7 +290,7 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
 
       {/* Filter bar */}
       <Card>
-        <CardContent className="grid grid-cols-1 gap-3 p-4 md:grid-cols-4">
+        <CardContent className="grid grid-cols-1 gap-3 md:grid-cols-4">
           <div className="space-y-1">
             <Label htmlFor={`${uid}-report`} className="text-xs">Report</Label>
             <Select value={report} onValueChange={(v) => setReport(v as ReportKind)}>
@@ -301,7 +301,7 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
                   if (inGroup.length === 0) return null;
                   return (
                     <React.Fragment key={g}>
-                      <div className="px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground">{GROUP_LABELS[g]}</div>
+                      <div className="px-2 py-1 text-xs uppercase tracking-wide text-muted-foreground">{GROUP_LABELS[g]}</div>
                       {inGroup.map((r) => (
                         <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
                       ))}
@@ -371,7 +371,7 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
 
       {/* Result */}
       <Card>
-        <div className="flex items-center justify-between border-b border-border/60 px-4 py-2">
+        <div className="flex items-center justify-between border-b border-hairline px-4 py-2">
           <span className="text-sm font-medium">{REPORTS.find((r) => r.value === report)?.label}</span>
           <Button size="sm" variant="outline" className="h-7 text-xs" disabled={sorted.length === 0}
             onClick={() => downloadReportCsv(report, sorted)}>
@@ -381,7 +381,7 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
         {/* What the return would silently omit. Shown above the table, not in a toast: this is a
             property of the result, and it has to still be on screen when the CSV is exported. */}
         {intrastatWarning && !loading && (
-          <p className="flex items-start gap-2 border-b border-border/60 px-4 py-2 text-xs text-amber-500">
+          <p className="flex items-start gap-2 border-b border-hairline px-4 py-2 text-xs text-primary">
             <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
             {intrastatWarning}
           </p>
@@ -669,7 +669,7 @@ function renderReport(
     return (
       <Table headers={['Category', 'Payments', 'Money Out']} totals={totals} rows={rows.map((r: any) => [
         r.is_owner_payment
-          ? <span key="n">{r.category_name} <span className="text-[10px] text-muted-foreground">· paid to owners</span></span>
+          ? <span key="n">{r.category_name} <span className="text-xs text-muted-foreground">· paid to owners</span></span>
           : r.category_name,
         String(r.payment_count ?? 0),
         formatMoney(Number(r.total_paid || 0), r.currency || 'EUR'),
@@ -792,7 +792,7 @@ function renderReport(
         totals={totals}
         rows={paginate(rows, page).map((r: any) => [
           <Link key="l" className="hover:underline" to={r.source === 'quote' ? `/quotes/manage/${r.record_id}` : `/crm/deals/${r.record_id}`}>
-            {r.label} <span className="text-[10px] text-muted-foreground">· {r.source === 'quote' ? 'Quote' : 'Deal'}</span>
+            {r.label} <span className="text-xs text-muted-foreground">· {r.source === 'quote' ? 'Quote' : 'Deal'}</span>
           </Link>,
           r.customer_name ?? '—', r.reason ?? 'No reason recorded', r.owner_name ?? '—',
           r.lost_on ? formatDate(r.lost_on) : '—', formatMoney(Number(r.value || 0), r.currency || 'EUR'),
@@ -864,8 +864,8 @@ const BUCKET_META: Record<string, { label: string; cls: string; rank: number }> 
   not_transmitted: { label: 'Not transmitted', cls: 'bg-destructive/15 text-destructive border-destructive/30', rank: 0 },
   rejected: { label: 'Rejected', cls: 'bg-destructive/15 text-destructive border-destructive/30', rank: 1 },
   failed: { label: 'Failed', cls: 'bg-destructive/15 text-destructive border-destructive/30', rank: 2 },
-  offline_pending: { label: 'Offline — Pending MARK', cls: 'bg-amber-500/15 text-amber-500 border-amber-500/30', rank: 3 },
-  accepted: { label: 'Accepted', cls: 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30', rank: 9 },
+  offline_pending: { label: 'Offline — Pending MARK', cls: 'bg-[hsl(var(--accent-soft))] text-primary border-primary/40', rank: 3 },
+  accepted: { label: 'Accepted', cls: 'bg-tile text-foreground border-hairline', rank: 9 },
 };
 const DOC_KIND_LABEL: Record<string, string> = { invoice: 'Invoice', credit_note: 'Credit Note', delivery_note: 'Delivery Note' };
 
@@ -879,32 +879,32 @@ const MyDataReconTable: React.FC<{
   });
   return (
     <div>
-      <div className="grid gap-2 border-b border-border/60 bg-muted/20 px-4 py-2 text-xs" style={{ gridTemplateColumns: `repeat(${totals.length}, minmax(0, 1fr))` }}>
+      <div className="grid gap-2 border-b border-hairline bg-muted/20 px-4 py-2 text-xs" style={{ gridTemplateColumns: `repeat(${totals.length}, minmax(0, 1fr))` }}>
         {totals.map((t) => (<div key={t.label}><span className="text-muted-foreground">{t.label}: </span><span className="font-semibold">{t.value}</span></div>))}
       </div>
       <div className="table-scroll">
       <table className="w-full text-sm">
         <thead className="text-xs text-muted-foreground">
-          <tr className="border-b border-border/60">
-            <th className="px-4 py-2 text-left">Document</th>
-            <th className="px-4 py-2 text-left">Type</th>
-            <th className="px-4 py-2 text-left">Date</th>
-            <th className="px-4 py-2 text-right">Total</th>
-            <th className="px-4 py-2 text-left">MARK</th>
-            <th className="px-4 py-2 text-left">myDATA status</th>
+          <tr className="border-b border-hairline">
+            <th className="px-4 py-3 text-left">Document</th>
+            <th className="px-4 py-3 text-left">Type</th>
+            <th className="px-4 py-3 text-left">Date</th>
+            <th className="px-4 py-3 text-right">Total</th>
+            <th className="px-4 py-3 text-left">MARK</th>
+            <th className="px-4 py-3 text-left">myDATA status</th>
           </tr>
         </thead>
         <tbody>
           {paginate(ordered, page).map((r) => {
             const meta = BUCKET_META[r.bucket] ?? { label: r.bucket, cls: 'bg-muted text-muted-foreground border-border', rank: 5 };
             return (
-              <tr key={`${r.doc_kind}-${r.doc_id}`} className="border-b border-border/30">
-                <td className="px-4 py-2 font-mono text-xs">{r.doc_number ?? r.doc_id?.slice(0, 8)}</td>
-                <td className="px-4 py-2">{DOC_KIND_LABEL[r.doc_kind] ?? r.doc_kind}</td>
-                <td className="px-4 py-2">{r.issued_at ? formatDate(r.issued_at) : '—'}</td>
-                <td className="px-4 py-2 text-right tabular-nums">{r.total != null ? formatMoney(Number(r.total), r.currency ?? undefined) : '—'}</td>
-                <td className="px-4 py-2 font-mono text-[11px] break-all">{r.fiscal_mark ?? '—'}</td>
-                <td className="px-4 py-2"><span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] ${meta.cls}`}>{meta.label}</span></td>
+              <tr key={`${r.doc_kind}-${r.doc_id}`} className="border-b border-hairline">
+                <td className="px-4 py-3 font-mono text-xs">{r.doc_number ?? r.doc_id?.slice(0, 8)}</td>
+                <td className="px-4 py-3">{DOC_KIND_LABEL[r.doc_kind] ?? r.doc_kind}</td>
+                <td className="px-4 py-3">{r.issued_at ? formatDate(r.issued_at) : '—'}</td>
+                <td className="px-4 py-3 text-right tabular-nums">{r.total != null ? formatMoney(Number(r.total), r.currency ?? undefined) : '—'}</td>
+                <td className="px-4 py-3 font-mono text-xs break-all">{r.fiscal_mark ?? '—'}</td>
+                <td className="px-4 py-3"><span className={`inline-block rounded-full border px-2 py-0.5 text-xs ${meta.cls}`}>{meta.label}</span></td>
               </tr>
             );
           })}
@@ -930,7 +930,7 @@ const Table: React.FC<{
   footer?: React.ReactNode;
 }> = ({ headers, rows, totals, footer }) => (
   <div>
-    <div className="grid gap-2 border-b border-border/60 bg-muted/20 px-4 py-2 text-xs" style={{ gridTemplateColumns: `repeat(${totals.length}, minmax(0, 1fr))` }}>
+    <div className="grid gap-2 border-b border-hairline bg-muted/20 px-4 py-2 text-xs" style={{ gridTemplateColumns: `repeat(${totals.length}, minmax(0, 1fr))` }}>
       {totals.map((t) => (
         <div key={t.label}><span className="text-muted-foreground">{t.label}: </span><span className="font-semibold">{t.value}</span></div>
       ))}
@@ -938,13 +938,13 @@ const Table: React.FC<{
     <div className="table-scroll">
     <table className="w-full text-sm">
       <thead className="text-xs text-muted-foreground">
-        <tr className="border-b border-border/60">
+        <tr className="border-b border-hairline">
           {headers.map((h, i) => (<th key={h} className={`px-4 py-2 ${i === 0 ? 'text-left' : 'text-right'}`}>{h}</th>))}
         </tr>
       </thead>
       <tbody>
         {rows.map((r, idx) => (
-          <tr key={idx} className="border-b border-border/30">
+          <tr key={idx} className="border-b border-hairline">
             {r.map((cell, i) => (<td key={i} className={`px-4 py-2 ${i === 0 ? '' : 'text-right tabular-nums'}`}>{cell}</td>))}
           </tr>
         ))}

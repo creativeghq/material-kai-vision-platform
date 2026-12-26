@@ -174,7 +174,7 @@ export const DictateSiteWalkDialog: React.FC<Props> = ({ projectId, onClose, onS
           <div className="space-y-3">
             {!voice.isSupported && !recorder.isSupported && (
               <div className="flex items-start gap-2 rounded-sm border border-hairline bg-surface-sunken p-3 text-sm">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-800 dark:text-amber-400" aria-hidden />
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
                 <p className="text-muted-foreground">
                   This browser cannot listen. Type the note below instead — everything after that
                   works the same.
@@ -246,7 +246,7 @@ export const DictateSiteWalkDialog: React.FC<Props> = ({ projectId, onClose, onS
                 onChange={(e) => setTyped(e.target.value)}
                 placeholder="Press Start talking, or type the note here."
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Correct anything it misheard before reading it — a wrong word here becomes a wrong
                 record.
               </p>
@@ -311,7 +311,7 @@ export const DictateSiteWalkDialog: React.FC<Props> = ({ projectId, onClose, onS
                           <p className="mt-0.5 text-xs text-muted-foreground">{s.description}</p>
                         )}
                         {s.room_unmatched && (
-                          <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-300">
+                          <p className="mt-0.5 text-xs text-primary">
                             You said “{s.room_unmatched}” — no room on this project matched, so it is
                             filed without one.
                           </p>

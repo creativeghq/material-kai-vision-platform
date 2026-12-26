@@ -128,7 +128,7 @@ export const OrderCbamCard: React.FC<{
             cbamNeedsAttention(position)
               ? 'border-destructive/40 bg-destructive/10 text-destructive'
               : cbamIsWatched(position)
-                ? 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+                ? 'border-primary/40 bg-[hsl(var(--accent-soft))] text-primary'
                 : 'border-hairline bg-card text-muted-foreground'
           }`}
         >
@@ -171,7 +171,7 @@ export const OrderCbamCard: React.FC<{
                   <TableCell>
                     {l.description ?? '—'}
                     {l.already_recorded && (
-                      <span className="ml-2 text-[11px] text-muted-foreground">already recorded</span>
+                      <span className="ml-2 text-xs text-muted-foreground">already recorded</span>
                     )}
                   </TableCell>
                   <TableCell className="tabular-nums">{l.cn || '—'}</TableCell>
@@ -192,13 +192,13 @@ export const OrderCbamCard: React.FC<{
       )}
 
       {checkedOut > 0 && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {checkedOut} further lines were checked against Annex I and are out of scope.
         </p>
       )}
 
       {(preview.exempt_origin_lines ?? 0) > 0 && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {preview.exempt_origin_lines} lines are in Annex I but originate in an Annex III
           country, so they count for nothing. Origin here is the non-preferential one — an
           A.TR is a movement certificate, not a statement of origin.

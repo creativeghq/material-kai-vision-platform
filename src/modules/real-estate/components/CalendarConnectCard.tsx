@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CalendarCheck, Loader2, AlertTriangle } from 'lucide-react';
+import { CalendarCheck, Loader2, AlertTriangle, Link2, Unlink } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
-import { Card, CardContent } from '@/components/core/ui/card';
+import { HubIconTile } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { realEstateService } from '../services/realEstateService';
 
@@ -53,26 +53,26 @@ export const CalendarConnectCard: React.FC<{ ws: string | null }> = ({ ws }) => 
   if (!state?.configured) return null;
 
   return (
-    <Card><CardContent className="flex flex-wrap items-center gap-3 p-4">
-      <CalendarCheck className={`h-4 w-4 ${state.connected ? 'text-emerald-700 dark:text-emerald-500' : 'text-muted-foreground'}`} />
+    <div className="flex flex-wrap items-center gap-3.5 rounded-[var(--radius-panel)] border border-hairline bg-card px-5 py-4">
+      <HubIconTile icon={CalendarCheck} />
       <div className="min-w-0">
-        <div className="text-sm font-medium">Google Calendar</div>
-        <div className="text-xs text-muted-foreground">
+        <div className="text-base">Google Calendar</div>
+        <div className="text-sm text-muted-foreground">
           {state.connected
             ? <>Viewings sync to {state.google_email || 'your calendar'}.</>
             : <>Connect so viewings appear on your phone.</>}
         </div>
         {state.last_sync_error && (
-          <div className="mt-1 flex items-center gap-1.5 text-xs text-amber-800 dark:text-amber-400">
+          <div className="mt-1 flex items-center gap-1.5 text-sm text-[hsl(var(--text-failed))]">
             <AlertTriangle className="h-3 w-3" /> Last sync failed: {state.last_sync_error}
           </div>
         )}
       </div>
       <div className="ml-auto">
         {state.connected
-          ? <Button size="sm" variant="ghost" disabled={busy} onClick={disconnect}>Disconnect</Button>
-          : <Button size="sm" variant="outline" disabled={busy} onClick={connect}>{busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null} Connect</Button>}
+          ? <Button size="sm" variant="ghost" disabled={busy} onClick={disconnect}><Unlink className="h-4 w-4" />Disconnect</Button>
+          : <Button size="sm" variant="outline" disabled={busy} onClick={connect}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}Connect</Button>}
       </div>
-    </CardContent></Card>
+    </div>
   );
 };

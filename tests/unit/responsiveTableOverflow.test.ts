@@ -173,110 +173,34 @@ describe('wide tables are reachable on a phone', () => {
   });
 });
 
-describe('a section rail is a strip on a phone, not a wall', () => {
-  const files = walk(SRC);
-
-  it('every vertical rail opts into .section-rail', () => {
+describe('a page has no left sidebar of its own', () => {
+  it('no tab list stacks into a column and no old rail class comes back', () => {
     const offenders: string[] = [];
-    for (const f of files) {
+    for (const f of walk(SRC)) {
       const src = readFileSync(f, 'utf8');
-      for (const m of src.matchAll(/<TabsList\b[\s\S]{0,400}?className=(?:"([^"]*)"|\{cn\(([\s\S]*?)\)\})/g)) {
-        const cls = m[1] ?? m[2] ?? '';
-        // A rail is a TabsList that becomes a COLUMN at some breakpoint. A plain horizontal tab
-        // strip is already fine — the base TabsList rules handle it.
-        if (!/\b(sm|md|lg|xl):flex-col\b/.test(cls)) continue;
-        if (!cls.includes('section-rail')) {
+      if (src.includes('section-rail') || /<HubSideNav\b/.test(src)) offenders.push(`${rel(f)}: old section rail`);
+      for (const m of src.matchAll(/<TabsList\b[^>]*?className=(?:"([^"]*)"|\{cn\(([\s\S]*?)\)\})/g)) {
+        if (/(^|[\s'":])flex-col\b/.test(m[1] ?? m[2] ?? '')) {
           offenders.push(`${rel(f)}:${src.slice(0, m.index!).split('\n').length}`);
         }
       }
     }
     expect(
       offenders,
-      'This TabsList is a vertical rail on desktop and has no `.section-rail`. Below `lg` it will ' +
-      'therefore stack (or wrap) every section full-width above the page, pushing the content the ' +
-      'reader asked for below the fold — the shape that made Finance, HR, Stock, Blueprints, ' +
-      'Templates and the CRM detail pages read as "it just lists the tabs and drops everything ' +
-      'below". Add `section-rail` to the className.\n' + offenders.join('\n'),
+      'A page\'s sections are one row of icon tabs over full-width content: use `HubSectionTabs` '
+      + '(docs/design-system.md §5). A column of sections takes the width from the content on a desktop '
+      + 'and pushes it below the fold on a phone.\n' + offenders.join('\n'),
     ).toEqual([]);
   });
 
-  it('a rail collapses at the SAME breakpoint the CSS uses', () => {
-    // `.section-rail` is a `max-width: 1023px` media query — i.e. it hands back control at `lg`.
-    // A rail whose Tailwind classes go vertical at `sm` or `md` spends 640–1023px with the CSS
-    // forcing a row and the utilities asking for a column: whichever wins is an accident.
-    const offenders: string[] = [];
-    for (const f of files) {
-      const src = readFileSync(f, 'utf8');
-      for (const m of src.matchAll(/className="([^"]*section-rail[^"]*)"/g)) {
-        if (/\b(sm|md|xl):flex-col\b/.test(m[1])) {
-          offenders.push(`${rel(f)}:${src.slice(0, m.index!).split('\n').length}`);
-        }
-      }
-    }
-    expect(
-      offenders,
-      'A `.section-rail` goes vertical at a breakpoint other than `lg`, but the CSS strips it ' +
-      'below 1024px. Use `lg:flex-col`, or change the media query — not one of the two.\n' +
-      offenders.join('\n'),
-    ).toEqual([]);
-  });
-
-  it('HubSideNav — the archetype — carries the class', () => {
-    const nav = readFileSync(join(SRC, 'components/core/hub/HubSideNav.tsx'), 'utf8');
-    expect(nav).toContain("'section-rail scroll-y-clean");
-    // The strip flattens `group > ul > li > a` with `display: contents`, and hides group
-    // captions. Both hang off these hooks; drop them and the rail silently stacks again.
-    expect(nav, 'group wrappers need data-rail-group for the strip to flatten them').toContain('data-rail-group');
-    expect(nav, 'group captions need data-rail-heading to be hidden in the strip').toContain('data-rail-heading');
-  });
-
-  /**
-   * The reason the Finance rail looked broken AFTER it had a fix. Radix keeps
-   * `data-orientation="vertical"` / `aria-orientation="vertical"` on the list at every width,
-   * so the vertical treatment kept applying inside the strip — and it applies from selectors
-   * that are attribute-qualified, i.e. strictly more specific than the `.section-rail` class
-   * and emitted after it in the compiled sheet. The strip came out with the column's stretch,
-   * no gaps, no bottom rule and the active marker painted down the LEFT EDGE of the chip.
-   */
-  it('the vertical-orientation treatment is scoped to lg, in both places that carry it', () => {
-    const tabs = readFileSync(join(SRC, 'components/core/ui/tabs.tsx'), 'utf8');
-    const unscoped = [...tabs.matchAll(/(^|[\s'"`])(data-\[orientation=vertical\]:)/g)];
-    expect(
-      unscoped.map((m) => m[2]),
-      'An unscoped `data-[orientation=vertical]:` utility on TabsList says "stack me" on a phone ' +
-      'too, and outranks `.section-rail`. Prefix it with `lg:`.',
-    ).toEqual([]);
-    expect(tabs).toContain('lg:data-[orientation=vertical]:flex-col');
-
-    // Newlines normalised: one assertion below finds the end of a media block by probing for
-    // `\n}\n\n`, which never matches on a Windows checkout (`core.autocrlf=true` writes CRLF).
-    // It failed there and passed in CI — the worst direction, because the person who can act
-    // on it is the one seeing the false red.
-    const css = readFileSync(join(SRC, 'index.css'), 'utf8').replace(/\r\n/g, '\n');
-    const marker = css.indexOf('[role="tablist"][aria-orientation="vertical"] > [role="tab"][data-state="active"]::after');
-    expect(marker, 'the vertical active-marker rule has moved — re-check this guard').toBeGreaterThan(0);
-    const before = css.slice(0, marker);
-    const openMedia = before.lastIndexOf('@media');
-    expect(
-      before.slice(openMedia, openMedia + 40),
-      'The leading-edge active marker must live inside `@media (min-width: 1024px)`. Below `lg` ' +
-      'the rail is a horizontal strip, and this rule paints a 3px bar down the left edge of the ' +
-      'selected chip — four attribute selectors deep, so nothing the strip says can override it.',
-    ).toContain('min-width: 1024px');
-  });
-
-  it('.section-rail is defined once, and only below lg', () => {
-    // Newlines normalised: one assertion below finds the end of a media block by probing for
-    // `\n}\n\n`, which never matches on a Windows checkout (`core.autocrlf=true` writes CRLF).
-    // It failed there and passed in CI — the worst direction, because the person who can act
-    // on it is the one seeing the false red.
-    const css = readFileSync(join(SRC, 'index.css'), 'utf8').replace(/\r\n/g, '\n');
-    // Doubled class on purpose — Tailwind's utilities are emitted after this file, so a single
-    // class ties and loses on order. See the comment on the rule.
-    expect(css).toContain('.section-rail.section-rail {');
-    expect(css).not.toContain('.finance-tabs-list');
-    const block = css.slice(css.indexOf('@media (max-width: 1023px)'));
-    expect(block.slice(0, block.indexOf('\n}\n\n') + 1)).toContain('.section-rail');
+  it('section tabs scroll sideways and mark the active item for the strip', () => {
+    const tabs = readFileSync(join(SRC, 'components/core/hub/HubSectionTabs.tsx'), 'utf8');
+    expect(tabs).toContain('overflow-x-auto');
+    expect(tabs).toContain("useStripAffordance(rowRef, '[data-active]')");
+    expect(tabs, 'a section must stay reachable by keyboard and screen reader').toContain("'aria-current'");
+    expect(readFileSync(join(SRC, 'hooks/useStripAffordance.ts'), 'utf8')).toContain("'data-active'");
+    const css = readFileSync(join(SRC, 'index.css'), 'utf8');
+    for (const cls of ['.section-tab', '.segment-strip', '.segment[data-active]']) expect(css).toContain(cls);
   });
 });
 
@@ -330,7 +254,7 @@ describe('page content clears the mobile tab bar', () => {
   });
 });
 
-describe('a rail never contains another rail', () => {
+describe('section tabs never contain another row of section tabs', () => {
   function walkTs(dir: string, out: string[] = []): string[] {
     let entries: string[];
     try { entries = readdirSync(dir); } catch { return out; }
@@ -348,7 +272,7 @@ describe('a rail never contains another rail', () => {
   /** A `<nav>` that stacks at any breakpoint is a hand-built rail — Profile → Keys had one. */
   const HAND_ROLLED_RAIL = /<nav\b[^>]*className=[^>]*\bflex-col\b/;
   const isRail = (src: string) =>
-    src.includes('section-rail') || rendersTag(src, 'HubSideNav') || HAND_ROLLED_RAIL.test(src);
+    rendersTag(src, 'HubSectionTabs') || HAND_ROLLED_RAIL.test(src);
 
   function resolveImport(spec: string, from: string): string | null {
     let base: string;
@@ -423,7 +347,7 @@ describe('a rail never contains another rail', () => {
 
   it('finds the rails to check', () => {
     const rails = [...sources].filter(([, s]) => isRail(s));
-    expect(rails.length, 'no rails found — this check is scanning nothing').toBeGreaterThan(8);
+    expect(rails.length, 'no rails found — this check is scanning nothing').toBeGreaterThan(5);
   });
 
   it('no rail renders a component that is, or contains, another rail', () => {
@@ -431,7 +355,7 @@ describe('a rail never contains another rail', () => {
     for (const [outer, src] of sources) {
       if (!isRail(src)) continue;
       for (const [name, target] of rendered(outer)) {
-        if (target === outer || rel(target) === 'src/components/core/hub/HubSideNav.tsx') continue;
+        if (target === outer || rel(target) === 'src/components/core/hub/HubSectionTabs.tsx') continue;
         if (NOT_TWO_SIDEBARS.has(`${rel(outer)} -> <${name}>`)) continue;
         const chain = railBelow(target, [outer]);
         if (chain) offenders.push(`${rel(outer)} -> <${name}> -> ${chain.map(rel).join(' -> ')}`);
@@ -439,10 +363,10 @@ describe('a rail never contains another rail', () => {
     }
     expect(
       offenders,
-      'A section rail is rendered inside another section rail — two sidebars on one screen, and '
+      'Section tabs are rendered inside other section tabs: two rows that both say where you are, and '
       + 'the page header only describes the outer one. Either give the inner surface its own page '
       + '(a record drill-down: `/websites/:id`) or switch it to `HubTabNav`, the horizontal '
-      + 'underline strip.\n' + offenders.join('\n'),
+      + 'underline strip, or a joined switch.\n' + offenders.join('\n'),
     ).toEqual([]);
   });
 
@@ -470,7 +394,7 @@ describe('a rail never contains another rail', () => {
     expect(checked.length, 'no AdminLayout routes found — this check is scanning nothing').toBeGreaterThan(10);
     expect(
       offenders,
-      'An admin page renders a section rail inside the HQ shell, which already has one. Use top tabs '
+      'An admin page renders section tabs inside the HQ shell, which already has one. Use top tabs '
       + '(`HqTabbedPage` / `HubTabNav`) for the page\'s own sections.\n' + offenders.join('\n'),
     ).toEqual([]);
   });

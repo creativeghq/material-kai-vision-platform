@@ -39,7 +39,7 @@ export const Sparkline: React.FC<{
     good === null
       ? 'hsl(var(--muted-foreground))'
       : good
-        ? 'hsl(var(--success))'
+        ? 'hsl(var(--primary))'
         : 'hsl(var(--error))';
 
   return (

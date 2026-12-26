@@ -884,8 +884,8 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
     const free = vk ? a.exact : a.productTotal;
     const extra = vk && a.unassigned > 0 ? ` (+${a.unassigned} unassigned)` : '';
     const scope = vk ? 'this variant' : 'all variants';
-    if (free <= 0 && !extra) return { text: `No free stock for ${scope}`, tone: 'text-warning' };
-    return { text: `${free} free · ${scope}${extra}`, tone: free > 0 ? 'text-success' : 'text-warning' };
+    if (free <= 0 && !extra) return { text: `No free stock for ${scope}`, tone: 'text-primary' };
+    return { text: `${free} free · ${scope}${extra}`, tone: free > 0 ? 'text-foreground' : 'text-primary' };
   };
   const addLine = () => setLines((prev) => [...prev, emptyLine({ measurement_unit_code: gUnit, vat_category: gVat, income_classification_type: gIncType, income_classification_category: gIncCat })]);
   const removeLine = (idx: number) => setLines((prev) => prev.filter((_, i) => i !== idx));
@@ -1745,7 +1745,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
     <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[98vw] max-w-[1500px] h-[96vh] max-h-[96vh] overflow-hidden p-0 gap-0 flex flex-col" onOpenAutoFocus={(e) => { const search = document.getElementById('ni-customer-search'); if (search) { e.preventDefault(); search.focus(); } }}>
-        <DialogHeader className="border-b border-border/60 px-5 py-3 shrink-0">
+        <DialogHeader className="border-b border-hairline px-5 py-3 shrink-0">
           <DialogTitle>{editing ? `Edit Invoice ${editing.number}` : 'New Invoice'}</DialogTitle><DialogDescription className="sr-only">{editing ? 'Change this invoice before it is filed with myDATA.' : 'Create a sales invoice or receipt and add its line items.'}</DialogDescription>
         </DialogHeader>
 
@@ -1770,23 +1770,23 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
               )}
             >
               {selfPricing ? (
-                <div className="rounded-md border border-border/60 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                <div className="rounded-md border border-hairline bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
                   This is a self-billed document, so the counterpart is your own business — there is no
                   customer to pick. The supplier issuing it is chosen on the Taxes tab.
                 </div>
               ) : customer ? (
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2">
+                  <div className="flex items-center justify-between rounded-md border border-hairline px-3 py-2">
                     <span className="text-sm">{customer.label}</span>
                     <Button size="sm" variant="ghost" onClick={() => setCustomer(null)}>Change</Button>
                   </div>
                   {customer.type === 'company' && customerAddr?.vat_number && (
-                    <div className="flex items-center justify-between rounded-md border border-border/60 px-3 py-1.5 text-xs">
+                    <div className="flex items-center justify-between rounded-md border border-hairline px-3 py-1.5 text-xs">
                       <span className="flex items-center gap-1.5">
                         <span className="text-muted-foreground">VAT {customerAddr.vat_number}</span>
                         {customerAddr.vat_validated
-                          ? <Badge variant="outline" className="border-emerald-500/50 text-emerald-500">VIES validated</Badge>
-                          : <Badge variant="outline" className="border-amber-500/50 text-amber-500">Not validated</Badge>}
+                          ? <Badge variant="outline" className="border-hairline text-foreground">VIES validated</Badge>
+                          : <Badge variant="outline" className="border-primary/40 text-primary">Not validated</Badge>}
                       </span>
                       <Button size="sm" variant="ghost" className="h-6 text-xs" disabled={validatingVat} onClick={validateCounterpartVat}>
                         {validatingVat ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Validate via VIES'}
@@ -1797,12 +1797,12 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                   {/* What this customer already owes, before this invoice. Same figure the PDF
                       prints as "Previous balance" — shown here so you know it at issue time. */}
                   {customer && Math.abs(buyerOutstanding) >= 0.01 && (
-                    <div className="rounded-md border border-border/60 bg-muted/40 px-3 py-2 text-xs flex items-center justify-between gap-3">
+                    <div className="rounded-md border border-hairline bg-muted/40 px-3 py-2 text-xs flex items-center justify-between gap-3">
                       <span className="text-muted-foreground">
                         {buyerOutstanding > 0 ? 'Already owes you' : 'Has credit with you'}
                       </span>
                       <span className="flex items-center gap-3">
-                        <span className={`tabular-nums font-medium ${buyerOutstanding > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                        <span className={`tabular-nums font-medium ${buyerOutstanding > 0 ? 'text-primary' : 'text-foreground'}`}>
                           {formatMoney(Math.abs(buyerOutstanding), currency)}
                         </span>
                         <span className="text-muted-foreground">
@@ -1816,7 +1816,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                   )}
 
                   {(partyOpenDocs.drafts.length > 0 || partyOpenDocs.orders.length > 0) && (
-                    <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300 space-y-1">
+                    <div className="rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))] px-3 py-2 text-xs text-primary space-y-1">
                       <div className="font-medium">This customer already has an open document — bill from it instead of starting a new one?</div>
                       {partyOpenDocs.drafts.map((d) => (
                         <div key={d.id} className="flex items-center justify-between gap-3">
@@ -1841,7 +1841,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                     </div>
                   )}
                   {!buyerRisk.hardBlocked && buyerRisk.warns.length > 0 && (
-                    <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-600 dark:text-amber-400">
+                    <div className="rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))] px-3 py-2 text-xs text-primary">
                       {buyerRisk.warns.map((w, i) => <div key={i}>⚠ {w}</div>)}
                     </div>
                   )}
@@ -1886,14 +1886,14 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                   <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input id="ni-customer-search" className="pl-8" placeholder={documentRequiresBusinessBuyer(documentType) ? 'Search businesses (VAT-registered)…' : 'Search contacts or companies…'} value={customerSearch} onChange={(e) => setCustomerSearch(e.target.value)} />
                   {customerOptions.length > 0 && (
-                    <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-md border border-border/60 bg-popover shadow-md max-h-72 overflow-y-auto">
+                    <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-md border border-hairline bg-popover shadow-md max-h-72 overflow-y-auto">
                       {customerOptions.map((o) => (
                         <button key={`${o.type}-${o.id}`} type="button" className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-muted" onClick={() => pickCustomer(o)}>
                           <span className="min-w-0">
                             <span className="block truncate text-sm">{o.label}</span>
-                            {o.sub && <span className="block truncate text-[11px] text-muted-foreground">{o.sub}</span>}
+                            {o.sub && <span className="block truncate text-xs text-muted-foreground">{o.sub}</span>}
                           </span>
-                          <Badge variant="outline" className={`shrink-0 text-[10px] ${o.source === 'business' ? 'border-primary/50 text-primary' : 'border-border text-muted-foreground'}`}>
+                          <Badge variant="outline" className={`shrink-0 text-xs ${o.source === 'business' ? 'border-primary/50 text-primary' : 'border-border text-muted-foreground'}`}>
                             {o.source === 'business' ? 'Business' : 'Person'}
                           </Badge>
                         </button>
@@ -1912,7 +1912,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                     </button>
                   )}
                   {documentRequiresBusinessBuyer(documentType) && (
-                    <p className="mt-1 text-[11px] text-muted-foreground">An invoice lists only businesses with a VAT number. For a private individual, choose Receipt.</p>
+                    <p className="mt-1 text-xs text-muted-foreground">An invoice lists only businesses with a VAT number. For a private individual, choose Receipt.</p>
                   )}
                 </div>
               )}
@@ -1965,7 +1965,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                         <SelectContent>
                           {groups.map((g) => (
                             <React.Fragment key={g.family}>
-                              <div className="px-2 py-1 text-[10px] font-semibold uppercase text-muted-foreground">{g.label}</div>
+                              <div className="px-2 py-1 text-xs font-semibold uppercase text-muted-foreground">{g.label}</div>
                               {g.items.map((t) => <SelectItem key={t.code} value={t.code}>{t.code} — {t.description}</SelectItem>)}
                             </React.Fragment>
                           ))}
@@ -1979,12 +1979,12 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                 </div>
                 )}
                 {docTypes.length === 0 && (
-                  <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                  <p className="text-xs text-primary">
                     No document types are available. Enable a type in <Link to="/finance?tab=settings&section=documents" className="underline underline-offset-2">Settings → Documents → Document Types &amp; Series</Link>, and switch its numbering series back on if it was turned off.
                   </p>
                 )}
                 {buyerIsConsumer && (
-                  <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                  <p className="text-xs text-primary">
                     Private individual (no VAT) — issued as a retail receipt. Invoices require a business VAT number.
                   </p>
                 )}
@@ -1994,7 +1994,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                     the operator picks something outside the four codes it owns, this is no longer
                     an explanation of what is selected. */}
                 {documentType === proposedDocType && (
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {mydataSalesDocumentReason(
                       buyerIsConsumer ? { isCompany: false } : { isCompany: true },
                       supplyKind,
@@ -2002,7 +2002,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                   </p>
                 )}
                 {saleRegime !== 'domestic' && (
-                  <p className="text-[11px] text-amber-800 dark:text-amber-300">
+                  <p className="text-xs text-primary">
                     {saleRegime === 'intra_community'
                       ? `The buyer is in ${customerAddr?.country_code}: an intra-community sale is ${supplyKind === 'services' ? '2.2' : '1.2'} at 0% VAT, with its exemption cause (art. 33 for goods), and needs the buyer's VAT validated in VIES. Goods collected in Greece are a domestic sale — pick 1.1.`
                       : `The buyer is outside the EU (${customerAddr?.country_code}): an export is ${supplyKind === 'services' ? '2.3' : '1.3'} at 0% VAT, with its exemption cause (art. 29 for goods).`}
@@ -2113,7 +2113,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                     label="Loading Place"
                     htmlFor="ni-ship-from-street"
                     className="sm:col-span-2"
-                    hint={<button type="button" className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline" onClick={useHqAddress}><MapPin className="h-3 w-3" /> Use HQ details</button>}
+                    hint={<button type="button" className="inline-flex items-center gap-1 text-xs text-primary hover:underline" onClick={useHqAddress}><MapPin className="h-3 w-3" /> Use HQ details</button>}
                   >
                     <ShipAddressFields idPrefix="ni-ship-from" value={fromAddr} onChange={setFromAddr} />
                   </FormField>
@@ -2121,7 +2121,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                     label="Delivery Place"
                     htmlFor="ni-ship-to-street"
                     className="sm:col-span-2"
-                    hint={<button type="button" className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline disabled:opacity-40" disabled={!customerAddr} onClick={useCustomerDelivery}><MapPin className="h-3 w-3" /> Customer delivery address</button>}
+                    hint={<button type="button" className="inline-flex items-center gap-1 text-xs text-primary hover:underline disabled:opacity-40" disabled={!customerAddr} onClick={useCustomerDelivery}><MapPin className="h-3 w-3" /> Customer delivery address</button>}
                   >
                     <ShipAddressFields idPrefix="ni-ship-to" value={toAddr} onChange={setToAddr} />
                   </FormField>
@@ -2145,7 +2145,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
             <FormSection title="Items / Services">
               <div className="flex items-center justify-end">
                 <div className="flex flex-wrap items-center gap-3">
-                  <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer">
+                  <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
                     <Checkbox className="h-3.5 w-3.5 rounded" checked={pricesIncludeVat} onCheckedChange={(v) => setPricesIncludeVat(v === true)} />
                     Prices include VAT
                   </label>
@@ -2156,7 +2156,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent align="end" className="w-72 space-y-2">
-                      <p className="text-[11px] text-muted-foreground">Applied to every row.</p>
+                      <p className="text-xs text-muted-foreground">Applied to every row.</p>
                       <Select value={gUnit || 'none'} onValueChange={(v) => { const val = v === 'none' ? '' : v; setGUnit(val); setLines((prev) => prev.map((l) => ({ ...l, measurement_unit_code: val, unit: '' }))); }}>
                         <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Measurement unit" /></SelectTrigger>
                         <SelectContent><SelectItem value="none">Unit…</SelectItem>{units.map((u) => <SelectItem key={u.code} value={u.code}>{u.description}</SelectItem>)}</SelectContent>
@@ -2179,7 +2179,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                 </div>
               </div>
               <div className="space-y-2">
-                <div className="flex items-center gap-2 px-2 text-[11px] text-muted-foreground">
+                <div className="flex items-center gap-2 px-2 text-xs text-muted-foreground">
                   <span className="w-4" /><span className="flex-1">Description</span>
                   <span className="w-14 text-right">Qty</span><span className="w-16">Unit</span><span className="w-20 text-right">Price</span>
                   <span className="w-16 text-right">Discount €</span><span className="w-16 text-right">VAT</span>
@@ -2190,7 +2190,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                   const lineNet = lineNetOf(l);
                   const linePct = vatPctForCat(l.vat_category || undefined, parseDecimalOr(vatRate, 0));
                   return (
-                    <div key={idx} className="rounded-md border border-border/60">
+                    <div key={idx} className="rounded-md border border-hairline">
                       <div className="flex items-start gap-2 p-2">
                         <button type="button" tabIndex={-1} className="mt-2 text-muted-foreground" onClick={() => update(idx, { expanded: !l.expanded })}>
                           {l.expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
@@ -2257,7 +2257,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                           {l.product_id ? (() => {
                             const stock = stockLabel(l);
                             return (
-                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                                 <span className="inline-flex items-center gap-1 text-primary"><Package className="h-3 w-3" /> Linked product</span>
                                 <LineIdentityPicker
                                   productId={l.product_id}
@@ -2268,7 +2268,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                               </div>
                             );
                           })() : (l.color || l.size) ? (
-                            <div className="text-[11px] text-muted-foreground">{[l.color, l.size].filter(Boolean).join(' / ')}</div>
+                            <div className="text-xs text-muted-foreground">{[l.color, l.size].filter(Boolean).join(' / ')}</div>
                           ) : null}
                         </div>
                         <div className="w-14"><Input className="h-8 text-right text-sm" type="text" inputMode="decimal" value={l.quantity} onChange={(e) => update(idx, { quantity: e.target.value })} placeholder="Qty" /></div>
@@ -2298,7 +2298,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                         {lines.length > 1 && <button type="button" tabIndex={-1} className="mt-2 text-muted-foreground hover:text-destructive" onClick={() => removeLine(idx)}><Trash2 className="h-3.5 w-3.5" /></button>}
                       </div>
                       {l.expanded && (
-                        <div className="grid grid-cols-2 gap-2 border-t border-border/40 bg-muted/20 p-3 sm:grid-cols-3">
+                        <div className="grid grid-cols-2 gap-2 border-t border-hairline bg-muted/20 p-3 sm:grid-cols-3">
                           <div className="space-y-1"><Label htmlFor={`${uid}-sku-${idx}`} className="text-xs text-muted-foreground">SKU</Label><Input id={`${uid}-sku-${idx}`} className="h-7 text-xs" value={l.sku} onChange={(e) => update(idx, { sku: e.target.value })} /></div>
                           {/* A catalog line picks its variant on the row itself; only a hand-typed line keeps free text. */}
                           {l.product_id ? null : (
@@ -2369,7 +2369,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                             <Input id={`${uid}-line-comments-${idx}`} className="h-7 text-xs" value={l.line_comments} onChange={(e) => update(idx, { line_comments: e.target.value })} placeholder="Shown on this line of the invoice" />
                           </div>
                           <div className="sm:col-span-3">
-                            <button type="button" className="text-[11px] text-primary hover:underline" onClick={() => update(idx, { advancedOpen: !l.advancedOpen })}>
+                            <button type="button" className="text-xs text-primary hover:underline" onClick={() => update(idx, { advancedOpen: !l.advancedOpen })}>
                               {l.advancedOpen ? '− Hide' : '+ Advanced taxes'} (fees · stamp duty · other taxes · deductions)
                             </button>
                             {l.advancedOpen && (
@@ -2404,7 +2404,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                                   );
                                 })}
                                 <div className="grid grid-cols-[1fr_7rem] gap-2">
-                                  <div className="space-y-1"><span className="font-semibold text-xs text-muted-foreground">Deductions</span><p className="pt-1.5 text-[10px] text-muted-foreground">Retained amount (no myDATA category).</p></div>
+                                  <div className="space-y-1"><span className="font-semibold text-xs text-muted-foreground">Deductions</span><p className="pt-1.5 text-xs text-muted-foreground">Retained amount (no myDATA category).</p></div>
                                   <div className="space-y-1"><Label className="text-xs text-muted-foreground">Amount ({currency})</Label><Input className="h-7 text-xs text-right" type="text" inputMode="decimal" value={l.deductions} onChange={(e) => update(idx, { deductions: e.target.value })} placeholder="0.00" /></div>
                                 </div>
                                 {/* AADE recType 3. A levy billed on to the customer as its own
@@ -2416,7 +2416,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                                     checked={l.is_other_taxes_line}
                                     onChange={(e) => update(idx, { is_other_taxes_line: e.target.checked })}
                                   />
-                                  <span className="text-[10px] text-muted-foreground">
+                                  <span className="text-xs text-muted-foreground">
                                     This line is a levy that carries VAT (myDATA recType 3) — e.g. a recycling
                                     or eco-fee billed to the customer, not a product.
                                   </span>
@@ -2482,7 +2482,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
               )}
             >
               {docTaxes.length === 0 ? (
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Use these for a levy the document charges as a whole &mdash; a recycling fee per
                   &Alpha;&Eta;&Eta;&Epsilon; class, &Epsilon;&Phi;&Kappa;, a stamp duty. Adding one here replaces the per-line
                   &ldquo;Advanced taxes&rdquo; boxes: myDATA takes one declaration or the other, never both.
@@ -2490,7 +2490,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
               ) : (
                 <>
                   {lineTaxesUsed && (
-                    <p className="rounded-sm border border-hairline bg-surface-sunken p-2 text-[11px] text-destructive">
+                    <p className="rounded-sm border border-hairline bg-surface-sunken p-2 text-xs text-destructive">
                       Some lines also carry per-line taxes. myDATA accepts ONE declaration per
                       document &mdash; clear the per-line &ldquo;Advanced taxes&rdquo; boxes, or remove these rows.
                     </p>
@@ -2527,7 +2527,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                           <div className="space-y-1">
                             <Label htmlFor={`${uid}-tax-category-${i}`} className="text-xs text-muted-foreground">AADE category</Label>
                             {MYDATA_TAX_TYPE_REF_CATEGORY[parseInt(r.tax_type, 10)] === null ? (
-                              <p className="pt-1.5 text-[10px] text-muted-foreground">AADE publishes no table for deductions.</p>
+                              <p className="pt-1.5 text-xs text-muted-foreground">AADE publishes no table for deductions.</p>
                             ) : (
                               <Select value={r.tax_category || 'none'} onValueChange={(v) => patch({ tax_category: v === 'none' ? '' : v, units: '', amount: '' })}>
                                 <SelectTrigger id={`${uid}-tax-category-${i}`} className="h-7 text-xs"><SelectValue placeholder="None" /></SelectTrigger>
@@ -2570,11 +2570,11 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                               />
                             )}
                             {perUnit && (
-                              <p className="text-right text-[10px] text-muted-foreground">= {amount.toFixed(2)} {currency}</p>
+                              <p className="text-right text-xs text-muted-foreground">= {amount.toFixed(2)} {currency}</p>
                             )}
                           </div>
                           <div className="flex items-end gap-2 pb-1">
-                            <label className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                            <label className="flex items-center gap-1 text-xs text-muted-foreground">
                               <input type="checkbox" checked={r.reduces_payable} onChange={(e) => patch({ reduces_payable: e.target.checked })} />
                               reduces payable
                             </label>
@@ -2587,7 +2587,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                       );
                     })}
                   </div>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     &ldquo;Reduces payable&rdquo; is AADE&rsquo;s own flag: on a withholding or deduction it means the
                     amount is subtracted; on a fee, other tax or stamp duty it means the amount is
                     declared but NOT added. The default is what the bucket does by nature.
@@ -2765,7 +2765,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
           </div>
         </div>
 
-        <DialogFooter className="border-t border-border/60 px-5 py-3 shrink-0 sm:justify-start">
+        <DialogFooter className="border-t border-hairline px-5 py-3 shrink-0 sm:justify-start">
           <Button variant="outline" className="mr-auto" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
           <Button variant="outline" onClick={() => setShowPreview(true)} disabled={busy}><Eye className="h-4 w-4 mr-1.5" /> Preview</Button>
           <Button variant="outline" onClick={() => handleSave(true)} disabled={busy || docTypes.length === 0 || (!!editInvoiceId && !editing)} title={identityLocked ? 'Save the changes without sending to AADE' : 'Save without a legal number — open it later to edit and issue'}>{identityLocked ? 'Save changes' : 'Save draft'}</Button>
@@ -2788,7 +2788,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
         {/* Full styled-template preview overlay (Oxygen-style "Προεπισκόπηση") */}
         {showPreview && (
           <div className="absolute inset-0 z-50 flex flex-col bg-surface-sunken">
-            <div className="flex items-center justify-between border-b border-border/60 bg-background px-4 h-14 shrink-0">
+            <div className="flex items-center justify-between border-b border-hairline bg-background px-4 h-14 shrink-0">
               <span className="text-sm font-medium">Invoice preview</span>
               <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => setShowPreview(false)}><ChevronLeft className="h-4 w-4" /> Back to edit</Button>
             </div>

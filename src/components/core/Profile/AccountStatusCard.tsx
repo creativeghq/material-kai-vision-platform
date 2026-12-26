@@ -76,7 +76,7 @@ export const AccountStatusCard: React.FC = () => {
     return (
       <Card>
         <CardHeader className="border-b border-border/60 px-5 py-3">
-          <CardTitle className="flex items-center gap-2 text-amber-800 dark:text-amber-400">
+          <CardTitle className="flex items-center gap-2 text-primary">
             <PowerOff className="h-4 w-4" /> This account is disabled
           </CardTitle>
         </CardHeader>
@@ -85,7 +85,7 @@ export const AccountStatusCard: React.FC = () => {
             Disabled{disabledAt ? ` on ${formatDate(disabledAt)}` : ''}. Your customers were
             moved to the operator. No new invoices, quotes or orders can be created.
           </p>
-          <p className="flex items-start gap-1.5 text-xs text-emerald-800 dark:text-emerald-400">
+          <p className="flex items-start gap-1.5 text-xs text-[hsl(var(--delta-good))]">
             <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             Your invoices, credit notes and delivery notes are still here and still readable — nothing was deleted.
           </p>
@@ -112,7 +112,7 @@ export const AccountStatusCard: React.FC = () => {
           <li>Only the operator can re-enable the account afterwards.</li>
         </ul>
         <Button variant="outline" className="text-destructive" onClick={() => setOpen(true)}>
-          <PowerOff className="mr-1 h-4 w-4" /> Disable account
+          <PowerOff className="h-4 w-4" /> Disable account
         </Button>
       </CardContent>
 
@@ -145,7 +145,7 @@ export const AccountStatusCard: React.FC = () => {
               disabled={busy || confirmName.trim() !== workspaceName.trim()}
               onClick={disable}
             >
-              {busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />} Disable account
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />} Disable account
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -1,14 +1,9 @@
 import * as React from 'react';
 
-/**
- * A rail that has collapsed into a horizontal strip needs two things the
- * vertical form never did, and it needs them wherever that collapse happens —
- * a Radix `TabsList` (Finance, HR, Stock) and a `HubSideNav` (Profile, Social,
- * Party work) both become the same object below `lg`, so they share this.
- */
+/** Keeps the active item of a sideways-scrolling strip in view and reports which edge still has more. */
 export function useStripAffordance(
   elRef: React.RefObject<HTMLElement | null>,
-  /** How to find the selected item. Radix stamps `data-state`; a nav rail does not. */
+  /** How to find the selected item. Radix stamps `data-state`; section tabs `data-active`. */
   activeSelector = '[role="tab"][data-state="active"]',
 ) {
   const [overflow, setOverflow] = React.useState<'none' | 'left' | 'right' | 'both'>('none');
@@ -56,7 +51,7 @@ export function useStripAffordance(
       measure();
     });
     ro.observe(el);
-    // `class` = the nav rail, `data-state` = Radix. `childList` because a strip gated on
+    // `data-active` = section tabs, `data-state` = Radix. `childList` because a strip gated on
     // permissions grows 2 → 11 after mount, and its own box never changes, so RO misses it.
     const mo = new MutationObserver(() => {
       centerActive();
@@ -66,7 +61,7 @@ export function useStripAffordance(
       attributes: true,
       subtree: true,
       childList: true,
-      attributeFilter: ['data-state', 'class'],
+      attributeFilter: ['data-state', 'data-active'],
     });
 
     return () => {

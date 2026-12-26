@@ -11,7 +11,7 @@ import type { RevenuePipeline } from '@/modules/finance/services/financeService'
 const MIN_DECIDED = 5;
 
 const Note: React.FC<{ children: React.ReactNode; tone?: 'muted' | 'warning' }> = ({ children, tone = 'muted' }) => (
-  <p className={tone === 'warning' ? 'text-xs text-amber-800 dark:text-amber-300' : 'text-xs text-muted-foreground'}>{children}</p>
+  <p className={tone === 'warning' ? 'text-xs text-primary' : 'text-xs text-muted-foreground'}>{children}</p>
 );
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -28,12 +28,12 @@ interface Props {
 /** Revenue not yet booked: open quotes and deals, what they should bring, and what was won or lost in the period. Derived by `get_revenue_pipeline`. */
 export const RevenuePipelineCard: React.FC<Props> = ({ pipeline, periodLabel, loading, error, onRetry }) => {
   const header = (
-    <CardHeader className="border-b border-hairline px-5 py-3 flex-row items-start justify-between gap-3 space-y-0">
+    <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
       <div className="min-w-0">
         <CardTitle className="flex items-center gap-2 text-sm">
           <TrendingUp className="h-4 w-4 text-muted-foreground" /> Pipeline
         </CardTitle>
-        <p className="pt-1 text-[11px] text-muted-foreground">
+        <p className="pt-1 text-xs text-muted-foreground">
           Revenue not yet in the P&amp;L — open quotes and deals, net of VAT. A deal with a quote counts once, through the quote.
         </p>
       </div>
@@ -47,7 +47,7 @@ export const RevenuePipelineCard: React.FC<Props> = ({ pipeline, periodLabel, lo
     return (
       <Card>
         {header}
-        <CardContent className="flex items-center justify-between gap-3 p-5 text-sm">
+        <CardContent className="flex items-center justify-between gap-3 text-sm">
           <span className="text-muted-foreground">
             The pipeline could not be read — these figures are missing, not zero. <span className="opacity-80">{error}</span>
           </span>
@@ -78,7 +78,7 @@ export const RevenuePipelineCard: React.FC<Props> = ({ pipeline, periodLabel, lo
   return (
     <Card>
       {header}
-      <CardContent className="space-y-2 p-4">
+      <CardContent className="space-y-2">
         <HubStatGrid>
           <HubStatTile
             label="Open Pipeline"

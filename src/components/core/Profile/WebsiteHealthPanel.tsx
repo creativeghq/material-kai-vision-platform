@@ -13,13 +13,13 @@ import { RunPrice } from './seo/RunPrice';
 
 const scoreColor = (s: number | null) =>
   s == null ? 'text-muted-foreground'
-    : s >= 90 ? 'text-emerald-600 dark:text-emerald-400'
-    : s >= 50 ? 'text-amber-600 dark:text-amber-400'
+    : s >= 90 ? 'text-[hsl(var(--delta-good))]'
+    : s >= 50 ? 'text-primary'
     : 'text-[hsl(var(--error))]';
 
 function Gauge100({ label, score }: { label: string; score: number | null }) {
   const s = score ?? 0;
-  const ring = score == null ? 'stroke-muted' : s >= 90 ? 'stroke-emerald-500' : s >= 50 ? 'stroke-amber-500' : 'stroke-red-500';
+  const ring = score == null ? 'stroke-muted' : s >= 90 ? 'stroke-[hsl(var(--delta-good))]' : s >= 50 ? 'stroke-primary' : 'stroke-[hsl(var(--error))]';
   const c = 2 * Math.PI * 26;
   return (
     <div className="flex flex-col items-center gap-1">

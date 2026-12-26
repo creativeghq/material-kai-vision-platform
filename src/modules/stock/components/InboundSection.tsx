@@ -2,6 +2,7 @@ import React, { useId, useEffect, useState } from 'react';
 import { Loader2, Plus, Ship, RefreshCw, PackageCheck, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
 import { HubEmptyState } from '@/components/core/hub';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -25,10 +26,9 @@ const progressPct = (status: string) => {
   return i < 0 ? 0 : Math.round((i / (STAGES.length - 1)) * 100);
 };
 const statusTone = (status: string) =>
-  status === 'delivered' ? 'text-emerald-600 dark:text-emerald-400'
-    : status === 'arrived' || status === 'discharged' || status === 'gate_out' ? 'text-primary'
-    : status === 'unknown' || status === 'pending' ? 'text-muted-foreground'
-    : 'text-amber-600 dark:text-amber-400';
+  status === 'delivered' ? 'success' as const
+    : status === 'arrived' || status === 'discharged' || status === 'gate_out' ? 'warning' as const
+    : 'neutral' as const;
 
 export const InboundSection: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { toast } = useToast();
@@ -94,12 +94,12 @@ export const InboundSection: React.FC<{ workspaceId: string }> = ({ workspaceId 
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3 flex flex-row items-center justify-between gap-2">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <CardTitle className="flex items-center gap-2"><Ship className="h-4 w-4" /> Inbound Shipments</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Ship className="h-5 w-5 text-primary" /> Inbound Shipments</CardTitle>
           <p className="text-xs text-muted-foreground mt-0.5">Track containers/BLs in transit and receive them into stock on arrival.</p>
         </div>
-        <Button size="sm" className="shrink-0" onClick={() => setAddOpen(true)}><Plus className="h-4 w-4 mr-1" /> Track shipment</Button>
+        <Button size="sm" className="shrink-0" onClick={() => setAddOpen(true)}><Plus className="h-4 w-4" /> Track shipment</Button>
       </CardHeader>
       <CardContent className="p-0">
         {loading ? (
@@ -109,19 +109,19 @@ export const InboundSection: React.FC<{ workspaceId: string }> = ({ workspaceId 
             icon={Ship}
             title="No shipments tracked yet"
             description="Add a container or BL number and the shipment is followed from the port to your door, with milestones as it moves."
-            action={<Button size="sm" onClick={() => setAddOpen(true)}><Plus className="h-4 w-4 mr-1" /> Track shipment</Button>}
+            action={<Button size="sm" onClick={() => setAddOpen(true)}><Plus className="h-4 w-4" /> Track shipment</Button>}
           />
         ) : (
-          <div className="table-scroll">
+          <div className="table-scroll relative">
           <table className="w-full text-sm">
-            <thead className="text-xs text-muted-foreground">
-              <tr className="border-b border-border/60">
-                <th className="px-4 py-2 text-left">Reference</th>
-                <th className="px-4 py-2 text-left">Route</th>
-                <th className="px-4 py-2 text-left">Status</th>
-                <th className="px-4 py-2 text-left">ETA</th>
-                <th className="px-4 py-2 text-left">PO</th>
-                <th className="px-4 py-2"><span className="sr-only">Actions</span></th>
+            <thead className="text-sm font-semibold text-muted-foreground">
+              <tr className="border-b border-hairline">
+                <th className="px-4 py-[0.8125rem] text-left">Reference</th>
+                <th className="px-4 py-[0.8125rem] text-left">Route</th>
+                <th className="px-4 py-[0.8125rem] text-left">Status</th>
+                <th className="px-4 py-[0.8125rem] text-left">ETA</th>
+                <th className="px-4 py-[0.8125rem] text-left">PO</th>
+                <th className="px-4 py-[0.8125rem]"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -130,33 +130,33 @@ export const InboundSection: React.FC<{ workspaceId: string }> = ({ workspaceId 
                 const open = expanded === s.id;
                 return (
                   <React.Fragment key={s.id}>
-                    <tr className="border-b border-border/30 align-top">
-                      <td className="px-4 py-2 font-medium">
+                    <tr className="border-b border-hairline align-top">
+                      <td className="px-4 py-[0.8125rem] font-medium">
                         <button className="flex items-center gap-1" onClick={() => setExpanded(open ? null : s.id)}>
                           {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
                           <span className="font-mono">{s.reference}</span>
                         </button>
-                        <div className="text-[11px] text-muted-foreground ml-4">{s.tracking_type.toUpperCase()}{s.carrier ? ` · ${s.carrier}` : ''}</div>
+                        <div className="text-xs text-muted-foreground ml-4">{s.tracking_type.toUpperCase()}{s.carrier ? ` · ${s.carrier}` : ''}</div>
                       </td>
-                      <td className="px-4 py-2 text-xs text-muted-foreground">{[s.origin, s.destination].filter(Boolean).join(' → ') || '—'}</td>
-                      <td className="px-4 py-2">
-                        <span className={`text-xs ${statusTone(s.status)}`}>{STAGE_LABEL[s.status] ?? s.status}</span>
-                        <div className="mt-1 h-1 w-28 rounded-full bg-muted overflow-hidden"><div className="h-full bg-primary" style={{ width: `${progressPct(s.status)}%` }} /></div>
+                      <td className="px-4 py-[0.8125rem] text-xs text-muted-foreground">{[s.origin, s.destination].filter(Boolean).join(' → ') || '—'}</td>
+                      <td className="px-4 py-[0.8125rem]">
+                        <Badge variant={statusTone(s.status)}>{STAGE_LABEL[s.status] ?? s.status}</Badge>
+                        <div className="mt-1 h-1.5 w-28 overflow-hidden bg-[hsl(var(--track))]"><div className="h-full bg-primary" style={{ width: `${progressPct(s.status)}%` }} /></div>
                       </td>
-                      <td className="px-4 py-2 text-xs">{s.eta ?? '—'}</td>
-                      <td className="px-4 py-2 text-xs">{s.order?.order_number ?? (s.order_id ? 'linked' : '—')}</td>
-                      <td className="px-4 py-2 text-right">
+                      <td className="px-4 py-[0.8125rem] text-xs">{s.eta ?? '—'}</td>
+                      <td className="px-4 py-[0.8125rem] text-xs">{s.order?.order_number ?? (s.order_id ? 'linked' : '—')}</td>
+                      <td className="px-4 py-[0.8125rem] text-right">
                         <div className="flex items-center justify-end gap-1">
                           <Button size="sm" variant="ghost" title="Refresh" disabled={busy === s.id} onClick={() => refresh(s)}>{busy === s.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}</Button>
                           {arrived && s.order_id && s.is_active && (
-                            <Button size="sm" variant="ghost" title="Receive what arrived into the warehouse" disabled={busy === s.id} onClick={() => receive(s)}><PackageCheck className="h-4 w-4 text-emerald-500" /></Button>
+                            <Button size="sm" variant="ghost" title="Receive what arrived into the warehouse" disabled={busy === s.id} onClick={() => receive(s)}><PackageCheck className="h-4 w-4 text-foreground" /></Button>
                           )}
                           <Button size="sm" variant="ghost" title="Stop tracking" disabled={busy === s.id} onClick={() => remove(s)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                         </div>
                       </td>
                     </tr>
                     {open && (
-                      <tr className="border-b border-border/30 bg-muted/10">
+                      <tr className="border-b border-hairline bg-muted/10">
                         <td colSpan={6} className="px-8 py-2">
                           {s.last_event && <div className="text-xs mb-1">Latest: {s.last_event}</div>}
                           {s.milestones.length === 0 ? (
@@ -264,9 +264,9 @@ const AddShipmentDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) =>
                 {pos.map((p) => <SelectItem key={p.id} value={p.id}>{p.order_number ?? p.id.slice(0, 8)}</SelectItem>)}
               </SelectContent>
             </Select>
-            <p className="text-[11px] text-muted-foreground">Linking lets you receive what arrived on this shipment straight into stock.</p>
+            <p className="text-xs text-muted-foreground">Linking lets you receive what arrived on this shipment straight into stock.</p>
           </div>
-          <p className="text-[11px] text-muted-foreground">Tracking runs on your own ShipsGo account (set it up in Profile → Keys). The platform doesn't charge credits for it.</p>
+          <p className="text-xs text-muted-foreground">Tracking runs on your own ShipsGo account (set it up in Profile → Keys). The platform doesn't charge credits for it.</p>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>

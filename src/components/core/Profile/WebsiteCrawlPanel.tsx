@@ -79,14 +79,14 @@ function IssueDetailLine({ type, detail }: { type: string; detail: CrawlIssueDet
   switch (type) {
     case 'non_indexable':
       return detail.reason
-        ? <p className="text-[11px] text-muted-foreground">Reason: {NON_INDEXABLE_REASON[detail.reason] ?? detail.reason.replace(/_/g, ' ')}</p>
+        ? <p className="text-xs text-muted-foreground">Reason: {NON_INDEXABLE_REASON[detail.reason] ?? detail.reason.replace(/_/g, ' ')}</p>
         : null;
     case 'redirect_chain': {
       const hops = detail.hops ?? [];
       if (hops.length === 0) return null;
       const path = [hops[0]?.from, ...hops.map((h) => h.to)].filter(Boolean) as string[];
       return (
-        <p className="break-all text-[11px] text-muted-foreground">
+        <p className="break-all text-xs text-muted-foreground">
           {detail.is_redirect_loop ? <Badge variant="error">loop</Badge> : null}
           {detail.is_redirect_loop ? ' ' : ''}
           {path.length} URLs: {path.join(' → ')}
@@ -95,7 +95,7 @@ function IssueDetailLine({ type, detail }: { type: string; detail: CrawlIssueDet
     }
     case 'duplicate_tags':
       return (
-        <div className="text-[11px] text-muted-foreground">
+        <div className="text-xs text-muted-foreground">
           {detail.accumulator ? <p className="truncate">Shared text: “{detail.accumulator}”</p> : null}
           {(detail.pages?.length ?? 0) > 0 && (
             <p className="truncate">
@@ -107,7 +107,7 @@ function IssueDetailLine({ type, detail }: { type: string; detail: CrawlIssueDet
     case 'duplicate_content':
       return (detail.pages?.length ?? 0) > 0
         ? (
-          <p className="truncate text-[11px] text-muted-foreground">
+          <p className="truncate text-xs text-muted-foreground">
             Near-identical to {detail.pages!.map((p) => {
               const u = pageUrl(p);
               const sim = typeof p === 'object' && p?.similarity != null ? ` (${p.similarity}/10)` : '';
@@ -118,12 +118,12 @@ function IssueDetailLine({ type, detail }: { type: string; detail: CrawlIssueDet
         : null;
     case 'broken_link':
       return (
-        <p className="break-all text-[11px] text-muted-foreground">
+        <p className="break-all text-xs text-muted-foreground">
           Links to {detail.link_to ?? '—'}{detail.status_code ? ` (HTTP ${detail.status_code})` : ''}
         </p>
       );
     case 'error_page':
-      return detail.status_code ? <p className="text-[11px] text-muted-foreground">HTTP {detail.status_code}</p> : null;
+      return detail.status_code ? <p className="text-xs text-muted-foreground">HTTP {detail.status_code}</p> : null;
     default:
       return null;
   }
@@ -238,7 +238,7 @@ export const WebsiteCrawlPanel: React.FC<{ website: UserWebsite }> = ({ website 
 
         {/* A failed section is stated. Silence here would read as "nothing found". */}
         {failedSections.length > 0 && (
-          <div className="flex items-start gap-2 rounded-sm border border-[hsl(var(--warning)/0.25)] bg-[hsl(var(--warning-bg))] px-3 py-2 text-xs leading-snug text-amber-800 dark:text-amber-300">
+          <div className="flex items-start gap-2 rounded-sm border border-[hsl(var(--warning)/0.25)] bg-[hsl(var(--warning-bg))] px-3 py-2 text-xs leading-snug text-primary">
             <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>
               {failedSections.length} check{failedSections.length === 1 ? '' : 's'} could not be fetched
@@ -263,7 +263,7 @@ export const WebsiteCrawlPanel: React.FC<{ website: UserWebsite }> = ({ website 
                 <p className="mt-0.5 text-xl font-semibold tabular-nums text-foreground">
                   {report?.pages_crawled != null ? compact(report.pages_crawled) : '—'}
                 </p>
-                <p className="text-[11px] text-muted-foreground">of {report?.requested_pages ?? '—'} requested</p>
+                <p className="text-xs text-muted-foreground">of {report?.requested_pages ?? '—'} requested</p>
               </div>
               <div>
                 <p className="text-xs font-semibold text-muted-foreground">On-page score</p>
@@ -277,7 +277,7 @@ export const WebsiteCrawlPanel: React.FC<{ website: UserWebsite }> = ({ website 
                   {report?.total_issues != null ? compact(report.total_issues) : '—'}
                 </p>
                 {delta != null && delta !== 0 && (
-                  <p className={`text-[11px] tabular-nums ${delta < 0 ? 'text-[hsl(var(--success))]' : 'text-[hsl(var(--error))]'}`}>
+                  <p className={`text-xs tabular-nums ${delta < 0 ? 'text-[hsl(var(--success))]' : 'text-[hsl(var(--error))]'}`}>
                     {delta < 0 ? '−' : '+'}{Math.abs(delta)} vs last crawl
                   </p>
                 )}
@@ -313,9 +313,9 @@ export const WebsiteCrawlPanel: React.FC<{ website: UserWebsite }> = ({ website 
                         </div>
                         <span className="text-sm font-semibold tabular-nums text-foreground">{compact(g.count)}</span>
                       </div>
-                      {copy?.why && <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{copy.why}</p>}
+                      {copy?.why && <p className="mt-1 text-xs leading-snug text-muted-foreground">{copy.why}</p>}
                       {copy?.fix && (
-                        <p className="mt-1 text-[11px] leading-snug text-foreground">
+                        <p className="mt-1 text-xs leading-snug text-foreground">
                           <span className="font-semibold">Fix: </span>{copy.fix}
                         </p>
                       )}
@@ -331,7 +331,7 @@ export const WebsiteCrawlPanel: React.FC<{ website: UserWebsite }> = ({ website 
                           <>
                             <ul className="mt-2 space-y-1.5">
                               {shown.map((sm, i) => (
-                                <li key={i} className="min-w-0 text-[11px]">
+                                <li key={i} className="min-w-0 text-xs">
                                   {sm.url ? (
                                     <a href={safeHref(sm.url)} target="_blank" rel="noopener noreferrer" className="block truncate text-foreground hover:text-primary hover:underline">
                                       {sm.url}
@@ -352,14 +352,14 @@ export const WebsiteCrawlPanel: React.FC<{ website: UserWebsite }> = ({ website 
                             {rows.length > 4 && (
                               <button
                                 type="button"
-                                className="mt-1.5 text-[11px] text-primary hover:underline"
+                                className="mt-1.5 text-xs text-primary hover:underline"
                                 onClick={() => setExpanded((e) => ({ ...e, [g.issue_type]: !open }))}
                               >
                                 {open ? 'Show fewer' : `Show all ${rows.length}${g.count > rows.length ? ` of ${g.count}` : ''}`}
                               </button>
                             )}
                             {open && g.count > rows.length && (
-                              <p className="mt-1 text-[11px] text-muted-foreground">
+                              <p className="mt-1 text-xs text-muted-foreground">
                                 The first {rows.length} of {g.count} are listed; the rest are in the crawl record.
                               </p>
                             )}

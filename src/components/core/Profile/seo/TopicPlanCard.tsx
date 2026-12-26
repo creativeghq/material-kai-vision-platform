@@ -76,7 +76,7 @@ export const TopicPlanCard: React.FC<{ websiteId: string; onOpenResearch?: () =>
       <div className="min-w-0 flex-1">
         <div className={`truncate text-sm ${pillar ? 'font-semibold' : 'font-medium'}`}>{r.primary_keyword}</div>
         {r.secondary_keywords?.length > 0 && (
-          <div className="truncate text-[11px] text-muted-foreground">{r.secondary_keywords.slice(0, 5).join(', ')}</div>
+          <div className="truncate text-xs text-muted-foreground">{r.secondary_keywords.slice(0, 5).join(', ')}</div>
         )}
       </div>
       <span className="text-xs tabular-nums text-muted-foreground">{r.volume ? `${compact(r.volume)}/mo` : '—'}</span>

@@ -54,7 +54,7 @@ function GscMetric({ label, help, value, status }: { label: string; help: string
       help={help}
       value={
         <span
-          className={`text-base font-medium ${p.tone === 'warning' ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'}`}
+          className={`text-base font-medium ${p.tone === 'warning' ? 'text-primary' : 'text-muted-foreground'}`}
           title={p.explain}
         >
           {p.placeholder}
@@ -591,7 +591,7 @@ function GscDrillDialog({
           </DialogDescription>
         </DialogHeader>
         {!byPage && competing > 1 && (
-          <p className="text-xs text-amber-800 dark:text-amber-300 flex items-start gap-1">
+          <p className="text-xs text-primary flex items-start gap-1">
             <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" />
             {competing} pages split the impressions for this query — a cannibalisation signal. Consider consolidating or differentiating them.
           </p>

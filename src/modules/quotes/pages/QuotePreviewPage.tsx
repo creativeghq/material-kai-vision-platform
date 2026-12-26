@@ -57,14 +57,14 @@ export function QuotePreviewPage() {
         <div className="flex min-w-0 items-center gap-3">
           <Button variant="ghost" size="sm" asChild>
             <Link to={id ? `/quotes/${id}` : '/quotes'}>
-              <ArrowLeft className="h-4 w-4 mr-1" />
+              <ArrowLeft className="h-4 w-4" />
               Back
             </Link>
           </Button>
           <span className="truncate text-sm font-semibold">{quoteNumber || 'Quote preview'}</span>
         </div>
         <Button size="sm" onClick={handleDownload} disabled={!pdfUrl || saving}>
-          {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Download className="h-4 w-4 mr-2" />}
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
           Download PDF
         </Button>
       </div>

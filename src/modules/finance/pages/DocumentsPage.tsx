@@ -123,7 +123,7 @@ const fiscalRejected = (s: any) => s === 'rejected' || s === 'error' || s === 'f
  * compliance failure sitting in the list disguised as backlog.
  */
 const FiscalCell: React.FC<{ status: any; error?: string | null }> = ({ status, error }) => {
-  if (transmitted(status)) return <span className="text-emerald-500" title="Transmitted to myDATA">✓</span>;
+  if (transmitted(status)) return <span className="text-foreground" title="Transmitted to myDATA">✓</span>;
   if (fiscalRejected(status)) {
     return (
       <span className="text-destructive font-semibold" title={error || `myDATA ${String(status)} — not accepted. Retransmit from this row.`}>
@@ -684,14 +684,14 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
               </>
             ) : (
             <Card>
-              <CardHeader className="border-b border-border/60 px-5 py-3 flex-row items-center justify-between gap-3 flex-wrap space-y-0">
+              <CardHeader className="flex-row items-center justify-between gap-3 flex-wrap space-y-0">
                 <CardTitle className="flex items-center gap-2 capitalize"><FileText className="h-4 w-4" /> {DOC_LABEL[type]}</CardTitle>
                 {docActions}
               </CardHeader>
               <CardContent className="p-0">
                 {/* A source that FAILED must not render as a source that is empty. */}
                 {loadErrors[type] && (
-                  <div className="flex items-center justify-between gap-3 border-b border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs text-amber-700 dark:text-amber-400">
+                  <div className="flex items-center justify-between gap-3 border-b border-primary/40 bg-[hsl(var(--accent-soft))] px-4 py-2 text-xs text-primary">
                     <span>
                       Could not load {DOC_LABEL[type]} — <span className="opacity-80">{loadErrors[type]}</span>.
                       This list is <strong>not</strong> a statement that there are none.
@@ -704,7 +704,7 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
                     not check whether a delivery note answers it. Keyed by its own name, so it is
                     not swallowed by the tab-keyed banner above. */}
                 {type === 'expenses' && loadErrors.document_links && (
-                  <div className="flex items-center justify-between gap-3 border-b border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs text-amber-700 dark:text-amber-400">
+                  <div className="flex items-center justify-between gap-3 border-b border-primary/40 bg-[hsl(var(--accent-soft))] px-4 py-2 text-xs text-primary">
                     <span>
                       Could not load document correlations — <span className="opacity-80">{loadErrors.document_links}</span>.
                       Delivery notes are <strong>not</strong> being matched to the invoices that bill them.
@@ -729,7 +729,7 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
                       </div>
                     )}
                     {inboundTotal > inbound.length && (
-                      <p className="border-b border-hairline bg-surface-sunken px-4 py-2 text-[11px] text-amber-800 dark:text-amber-300">
+                      <p className="border-b border-hairline bg-surface-sunken px-4 py-2 text-xs text-primary">
                         Showing the {inbound.length.toLocaleString()} most recent of {inboundTotal.toLocaleString()} documents.
                         Older ones are not loaded — narrow the issue-date filter to reach them.
                       </p>
@@ -751,19 +751,19 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
                 ) : (
                   <div className="table-scroll">
                   <table className="w-full text-sm">
-                    <thead className="border-b border-border/60 text-xs text-muted-foreground">
+                    <thead className="border-b border-hairline text-xs text-muted-foreground">
                       <tr>
-                        <th className="px-4 py-2 text-left">Number</th>
-                        <th className="px-4 py-2 text-left">Customer</th>
-                        <th className="px-4 py-2 text-left">Date</th>
-                        <th className="px-4 py-2 text-left">Category</th>
-                        <th className="px-4 py-2 text-right">Total</th>
-                        <th className="px-4 py-2 text-right">Due</th>
-                        <th className="px-4 py-2 text-center">Status</th>
-                        <th className="px-4 py-2 text-center">mD</th>
-                        <th className="px-4 py-2 text-center">Sent</th>
+                        <th className="px-4 py-3 text-left">Number</th>
+                        <th className="px-4 py-3 text-left">Customer</th>
+                        <th className="px-4 py-3 text-left">Date</th>
+                        <th className="px-4 py-3 text-left">Category</th>
+                        <th className="px-4 py-3 text-right">Total</th>
+                        <th className="px-4 py-3 text-right">Due</th>
+                        <th className="px-4 py-3 text-center">Status</th>
+                        <th className="px-4 py-3 text-center">mD</th>
+                        <th className="px-4 py-3 text-center">Sent</th>
                         {invoiceCols.map((d) => <th key={d.id} className={`px-4 py-2 ${invoiceCf.isNumeric(d) ? 'text-right' : 'text-left'}`}>{d.label}</th>)}
-                        <th className="px-4 py-2 w-10"><span className="sr-only">Actions</span></th>
+                        <th className="px-4 py-3 w-10"><span className="sr-only">Actions</span></th>
                       </tr>
                     </thead>
                     <tbody>
@@ -773,33 +773,33 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
                       {paginate(rows, page).map((i) => (
                         <tr
                           key={i.id}
-                          className="border-b border-border/30 hover:bg-muted/30 cursor-pointer"
+                          className="border-b border-hairline hover:bg-muted/30 cursor-pointer"
                           // Row onClick is a MOUSE CONVENIENCE only — the keyboard/AT path is the button on the
                           // primary cell. A <tr> cannot be made focusable correctly: tabIndex + role="button" on a
                           // row is invalid ARIA and yields a focus stop with no name.
                           onClick={() => navigate(`${financeBase}/invoices/${i.id}`)}
                         >
-                          <td className="px-4 py-2 font-mono text-xs">
+                          <td className="px-4 py-3 font-mono text-xs">
                             <button type="button" onClick={(e) => { e.stopPropagation(); navigate(`${financeBase}/invoices/${i.id}`); }} className="text-left hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">{i.internal_number}</button>
                           </td>
-                          <td className="px-4 py-2 max-w-[260px] truncate" title={partyNames[(i as any).customer_company_id ?? (i as any).customer_contact_id] ?? undefined}>
+                          <td className="px-4 py-3 max-w-[260px] truncate" title={partyNames[(i as any).customer_company_id ?? (i as any).customer_contact_id] ?? undefined}>
                             {partyNames[(i as any).customer_company_id ?? (i as any).customer_contact_id] ?? <span className="text-muted-foreground">—</span>}
                           </td>
-                          <td className="px-4 py-2">{i.issued_at ? formatDate(i.issued_at) : <span className="text-muted-foreground">Draft</span>}</td>
-                          <td className="px-4 py-2" onClick={(e) => e.stopPropagation()}>
+                          <td className="px-4 py-3">{i.issued_at ? formatDate(i.issued_at) : <span className="text-muted-foreground">Draft</span>}</td>
+                          <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                             {isAccountant ? (
                               <span className="text-xs text-muted-foreground">{categoryName((i as any).category_id)}</span>
                             ) : (
                               <CategoryCell value={(i as any).category_id ?? null} options={sideCategories} onChange={(v) => setInvoiceCategory(i.id, v)} />
                             )}
                           </td>
-                          <td className="px-4 py-2 text-right">{formatMoney(i.total, i.currency)}</td>
-                          <td className="px-4 py-2 text-right font-medium">{formatMoney(i.amount_due, i.currency)}</td>
-                          <td className="px-4 py-2 text-center"><span className={`text-[10px] ${statusTone(i.status)}`}>{humanizeLabel(i.status)}</span>{(i as any).exclude_from_pnl && <span className="mt-0.5 block text-[10px] text-muted-foreground" title="Left out of P&L and profit totals">Not in P&amp;L</span>}</td>
-                          <td className="px-4 py-2 text-center"><FiscalCell status={(i as any).fiscal_status} error={(i as any).fiscal_error} /></td>
-                          <td className="px-4 py-2 text-center"><DeliveryTrailCell trail={trails[i.id]} /></td>
+                          <td className="px-4 py-3 text-right">{formatMoney(i.total, i.currency)}</td>
+                          <td className="px-4 py-3 text-right font-medium">{formatMoney(i.amount_due, i.currency)}</td>
+                          <td className="px-4 py-3 text-center"><span className={`text-xs ${statusTone(i.status)}`}>{humanizeLabel(i.status)}</span>{(i as any).exclude_from_pnl && <span className="mt-0.5 block text-xs text-muted-foreground" title="Left out of P&L and profit totals">Not in P&amp;L</span>}</td>
+                          <td className="px-4 py-3 text-center"><FiscalCell status={(i as any).fiscal_status} error={(i as any).fiscal_error} /></td>
+                          <td className="px-4 py-3 text-center"><DeliveryTrailCell trail={trails[i.id]} /></td>
                           {invoiceCols.map((d) => <td key={d.id} className={`px-4 py-2 ${invoiceCf.isNumeric(d) ? 'text-right tabular-nums' : 'max-w-[16rem]'}`}>{invoiceCf.cell(i, d)}</td>)}
-                          <td className="px-4 py-2 text-right">
+                          <td className="px-4 py-3 text-right">
                             <InvoiceActionsMenu invoiceId={i.id} financeBase={financeBase} status={i.status} fiscalStatus={(i as any).fiscal_status ?? null} fiscalMark={(i as any).fiscal_mark ?? null} onChanged={load} />
                           </td>
                         </tr>
@@ -938,37 +938,37 @@ const RecurringExpensesCard: React.FC<{ rows: RecurringExpense[]; categoryName: 
   };
   return (
     <Card>
-      <div className="border-b border-border/60 px-4 py-2.5 flex items-center gap-2">
+      <div className="border-b border-hairline px-4 py-2.5 flex items-center gap-2">
         <Repeat className="h-4 w-4 text-muted-foreground" />
         <div className="text-sm font-semibold">Recurring expenses</div>
       </div>
       <CardContent className="p-0">
         <div className="table-scroll">
         <table className="w-full text-sm">
-          <thead className="border-b border-border/60 text-xs text-muted-foreground">
+          <thead className="border-b border-hairline text-xs text-muted-foreground">
             <tr>
-              <th className="px-4 py-2 text-left">Description</th>
-              <th className="px-4 py-2 text-left">Category</th>
-              <th className="px-4 py-2 text-left">Every</th>
-              <th className="px-4 py-2 text-right">Amount</th>
-              <th className="px-4 py-2 text-left">Next</th>
-              <th className="px-4 py-2 text-center">Auto-pay</th>
-              <th className="px-4 py-2 text-center">Status</th>
-              {!readOnly && <th className="px-4 py-2 w-20"><span className="sr-only">Actions</span></th>}
+              <th className="px-4 py-3 text-left">Description</th>
+              <th className="px-4 py-3 text-left">Category</th>
+              <th className="px-4 py-3 text-left">Every</th>
+              <th className="px-4 py-3 text-right">Amount</th>
+              <th className="px-4 py-3 text-left">Next</th>
+              <th className="px-4 py-3 text-center">Auto-pay</th>
+              <th className="px-4 py-3 text-center">Status</th>
+              {!readOnly && <th className="px-4 py-3 w-20"><span className="sr-only">Actions</span></th>}
             </tr>
           </thead>
           <tbody>
             {paginate(rows, page).map((r) => (
-              <tr key={r.id} className="border-b border-border/30 hover:bg-muted/30">
-                <td className="px-4 py-2">{r.description || <span className="text-muted-foreground">—</span>}</td>
-                <td className="px-4 py-2 text-xs text-muted-foreground">{categoryName(r.category_id)}</td>
-                <td className="px-4 py-2 text-xs">{r.interval_count > 1 ? `${r.interval_count}× ` : ''}{CADENCE_LABEL[r.cadence]}</td>
-                <td className="px-4 py-2 text-right">{formatMoney(Number(r.subtotal_net) + Number(r.vat_amount), r.currency)}</td>
-                <td className="px-4 py-2">{r.is_active ? formatDate(r.next_run_at) : '—'}</td>
-                <td className="px-4 py-2 text-center">{r.auto_pay ? <span className="text-emerald-500">✓</span> : <span className="text-muted-foreground">—</span>}</td>
-                <td className="px-4 py-2 text-center"><span className={`text-[10px] ${statusTone(r.is_active ? 'active' : 'paused')}`}>{r.is_active ? 'Active' : 'Paused'}</span></td>
+              <tr key={r.id} className="border-b border-hairline hover:bg-muted/30">
+                <td className="px-4 py-3">{r.description || <span className="text-muted-foreground">—</span>}</td>
+                <td className="px-4 py-3 text-xs text-muted-foreground">{categoryName(r.category_id)}</td>
+                <td className="px-4 py-3 text-xs">{r.interval_count > 1 ? `${r.interval_count}× ` : ''}{CADENCE_LABEL[r.cadence]}</td>
+                <td className="px-4 py-3 text-right">{formatMoney(Number(r.subtotal_net) + Number(r.vat_amount), r.currency)}</td>
+                <td className="px-4 py-3">{r.is_active ? formatDate(r.next_run_at) : '—'}</td>
+                <td className="px-4 py-3 text-center">{r.auto_pay ? <span className="text-foreground">✓</span> : <span className="text-muted-foreground">—</span>}</td>
+                <td className="px-4 py-3 text-center"><span className={`text-xs ${statusTone(r.is_active ? 'active' : 'paused')}`}>{r.is_active ? 'Active' : 'Paused'}</span></td>
                 {!readOnly && (
-                  <td className="px-4 py-2">
+                  <td className="px-4 py-3">
                     <div className="flex justify-end gap-1">
                       <Button size="sm" variant="ghost" className="h-7 w-7 p-0" disabled={busyId === r.id} onClick={() => toggle(r)} title={r.is_active ? 'Pause' : 'Resume'}>
                         {busyId === r.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : r.is_active ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
@@ -1055,15 +1055,15 @@ const ChequesTable: React.FC<{ rows: Cheque[]; readOnly: boolean; onChanged: () 
   return (
     <div className="table-scroll">
     <table className="w-full text-sm">
-      <thead className="border-b border-border/60 text-xs text-muted-foreground">
+      <thead className="border-b border-hairline text-xs text-muted-foreground">
         <tr>
-          <th className="px-4 py-2 text-left">Direction</th>
-          <th className="px-4 py-2 text-left">Cheque no.</th>
-          <th className="px-4 py-2 text-left">Bank</th>
-          <th className="px-4 py-2 text-left">Due</th>
-          <th className="px-4 py-2 text-right">Amount</th>
-          <th className="px-4 py-2 text-left">Job</th>
-          <th className="px-4 py-2 text-left">Status</th>
+          <th className="px-4 py-3 text-left">Direction</th>
+          <th className="px-4 py-3 text-left">Cheque no.</th>
+          <th className="px-4 py-3 text-left">Bank</th>
+          <th className="px-4 py-3 text-left">Due</th>
+          <th className="px-4 py-3 text-right">Amount</th>
+          <th className="px-4 py-3 text-left">Job</th>
+          <th className="px-4 py-3 text-left">Status</th>
         </tr>
       </thead>
       <tbody>
@@ -1077,16 +1077,16 @@ const ChequesTable: React.FC<{ rows: Cheque[]; readOnly: boolean; onChanged: () 
           />
         )}
         {rows.map((c) => (
-          <tr key={c.id} className="border-b border-border/30">
-            <td className="px-4 py-2"><span className={c.direction === 'in' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500 dark:text-red-400'}>{c.direction === 'in' ? 'Received' : 'Issued'}</span></td>
-            <td className="px-4 py-2 font-mono text-xs">{c.cheque_number ?? '—'}</td>
-            <td className="px-4 py-2">{c.bank ?? '—'}</td>
+          <tr key={c.id} className="border-b border-hairline">
+            <td className="px-4 py-3"><span className={c.direction === 'in' ? 'text-foreground' : 'text-[hsl(var(--text-failed))]'}>{c.direction === 'in' ? 'Received' : 'Issued'}</span></td>
+            <td className="px-4 py-3 font-mono text-xs">{c.cheque_number ?? '—'}</td>
+            <td className="px-4 py-3">{c.bank ?? '—'}</td>
             <td className={`px-4 py-2 ${overdue(c) ? 'text-destructive font-medium' : ''}`}>{c.due_date ?? '—'}</td>
-            <td className="px-4 py-2 text-right font-medium">{formatMoney(c.amount, c.currency)}</td>
-            <td className="px-4 py-2"><JobCell job={chequeJob(c)} /></td>
-            <td className="px-4 py-2">
+            <td className="px-4 py-3 text-right font-medium">{formatMoney(c.amount, c.currency)}</td>
+            <td className="px-4 py-3"><JobCell job={chequeJob(c)} /></td>
+            <td className="px-4 py-3">
               {readOnly ? (
-                <span className={`text-[10px] ${statusTone(c.status)}`}>{humanizeLabel(c.status)}</span>
+                <span className={`text-xs ${statusTone(c.status)}`}>{humanizeLabel(c.status)}</span>
               ) : (
                 <Select value={c.status} onValueChange={(v: any) => setStatus(c.id, v)}>
                   <SelectTrigger className="h-7 w-28 text-xs"><SelectValue /></SelectTrigger>
@@ -1215,17 +1215,17 @@ const DeliveryNotesTable: React.FC<{ rows: DeliveryNote[]; readOnly: boolean; on
     <GroupQrDialog qr={groupQr} onClose={() => { setGroupQr(null); setSelected(new Set()); }} />
     <div className="table-scroll">
     <table className="w-full text-sm">
-      <thead className="border-b border-border/60 text-xs text-muted-foreground">
+      <thead className="border-b border-hairline text-xs text-muted-foreground">
         <tr>
           <th className="w-8 px-2 py-2"><span className="sr-only">Select</span></th>
-          <th className="px-4 py-2 text-left">Number</th>
-          <th className="px-4 py-2 text-left">Type</th>
-          <th className="px-4 py-2 text-left">Party</th>
-          <th className="px-4 py-2 text-left">For</th>
-          <th className="px-4 py-2 text-left">Date</th>
-          <th className="px-4 py-2 text-left">Job</th>
-          <th className="px-4 py-2 text-center">Status</th>
-          <th className="px-4 py-2 text-right"><span className="sr-only">Actions</span></th>
+          <th className="px-4 py-3 text-left">Number</th>
+          <th className="px-4 py-3 text-left">Type</th>
+          <th className="px-4 py-3 text-left">Party</th>
+          <th className="px-4 py-3 text-left">For</th>
+          <th className="px-4 py-3 text-left">Date</th>
+          <th className="px-4 py-3 text-left">Job</th>
+          <th className="px-4 py-3 text-center">Status</th>
+          <th className="px-4 py-3 text-right"><span className="sr-only">Actions</span></th>
         </tr>
       </thead>
       <tbody>
@@ -1241,7 +1241,7 @@ const DeliveryNotesTable: React.FC<{ rows: DeliveryNote[]; readOnly: boolean; on
         {rows.map((d) => (
           <tr
             key={d.id}
-            className="cursor-pointer border-b border-border/30 hover:bg-muted/30"
+            className="cursor-pointer border-b border-hairline hover:bg-muted/30"
             onClick={(e) => { if (!isInteractiveClick(e)) navigate(deliveryNoteUrl(d.id)); }}
           >
             <td className="w-8 px-2 py-2" onClick={(e) => e.stopPropagation()}>
@@ -1253,7 +1253,7 @@ const DeliveryNotesTable: React.FC<{ rows: DeliveryNote[]; readOnly: boolean; on
                 />
               )}
             </td>
-            <td className="px-4 py-2 font-mono text-xs">
+            <td className="px-4 py-3 font-mono text-xs">
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); navigate(deliveryNoteUrl(d.id)); }}
@@ -1262,18 +1262,18 @@ const DeliveryNotesTable: React.FC<{ rows: DeliveryNote[]; readOnly: boolean; on
                 {d.delivery_note_number ?? <span className="text-muted-foreground">draft</span>}
               </button>
             </td>
-            <td className="px-4 py-2">
+            <td className="px-4 py-3">
               <div className="text-xs">{d.return_of_inbound_document_id ? 'Return to supplier' : d.kind === 'receipt' ? 'Goods receipt' : 'Dispatch to customer'}</div>
               {d.kind === 'dispatch' && d.move_purpose && (
-                <div className="text-[10px] text-muted-foreground">{d.move_purpose} — {movePurposeLabel(d.move_purpose)}</div>
+                <div className="text-xs text-muted-foreground">{d.move_purpose} — {movePurposeLabel(d.move_purpose)}</div>
               )}
             </td>
-            <td className="px-4 py-2 max-w-[220px] truncate" title={d.party_name ?? undefined}>
+            <td className="px-4 py-3 max-w-[220px] truncate" title={d.party_name ?? undefined}>
               {d.customer_company_id
                 ? <Link to={`/crm/companies/${d.customer_company_id}`} className="text-primary hover:underline">{d.party_name ?? 'Company'}</Link>
                 : <span className="text-muted-foreground">—</span>}
             </td>
-            <td className="px-4 py-2 max-w-[220px] truncate text-xs">
+            <td className="px-4 py-3 max-w-[220px] truncate text-xs">
               {(() => {
                 const rel = deliveryNoteRelation(d);
                 if (!rel) return <span className="text-muted-foreground">—</span>;
@@ -1282,17 +1282,17 @@ const DeliveryNotesTable: React.FC<{ rows: DeliveryNote[]; readOnly: boolean; on
                   : <span title={rel.label}>{rel.label}</span>;
               })()}
             </td>
-            <td className="px-4 py-2">{d.issued_at ? formatDate(d.issued_at) : formatDate(d.created_at)}</td>
-            <td className="px-4 py-2"><JobCell job={deliveryNoteJob(d)} /></td>
-            <td className="px-4 py-2 text-center">
+            <td className="px-4 py-3">{d.issued_at ? formatDate(d.issued_at) : formatDate(d.created_at)}</td>
+            <td className="px-4 py-3"><JobCell job={deliveryNoteJob(d)} /></td>
+            <td className="px-4 py-3 text-center">
               <div className="flex items-center justify-center gap-2">
-                <span className={`text-[10px] ${statusTone(d.status)}`}>{humanizeLabel(d.status)}</span>
+                <span className={`text-xs ${statusTone(d.status)}`}>{humanizeLabel(d.status)}</span>
                 {d.fiscal_mark && !d.fiscal_cancellation_mark && (
-                  <span className="text-[10px] text-emerald-700 dark:text-emerald-400" title={`MARK ${d.fiscal_mark}`}>myDATA ✓</span>
+                  <span className="text-xs text-foreground" title={`MARK ${d.fiscal_mark}`}>myDATA ✓</span>
                 )}
                 {d.fiscal_cancellation_mark && (
                   <span
-                    className="text-[10px] text-amber-800 dark:text-amber-300"
+                    className="text-xs text-primary"
                     title={`MARK ${d.fiscal_mark} · cancellation MARK ${d.fiscal_cancellation_mark}`}
                   >
                     myDATA cancelled
@@ -1300,7 +1300,7 @@ const DeliveryNotesTable: React.FC<{ rows: DeliveryNote[]; readOnly: boolean; on
                 )}
               </div>
             </td>
-            <td className="px-4 py-2 text-right">
+            <td className="px-4 py-3 text-right">
               <div className="flex items-center justify-end gap-1">
                 {!readOnly && d.status === 'draft' && (
                   <Button size="sm" variant="outline" disabled={busy === d.id} onClick={() => issue(d.id)}>
@@ -1468,16 +1468,16 @@ const CreditNoteTable: React.FC<{ rows: CreditNote[]; financeBase: string; onCha
   return (
   <div className="table-scroll">
   <table className="w-full text-sm">
-    <thead className="border-b border-border/60 text-xs text-muted-foreground">
+    <thead className="border-b border-hairline text-xs text-muted-foreground">
       <tr>
-        <th className="px-4 py-2 text-left">Number</th>
-        <th className="px-4 py-2 text-left">Date</th>
-        <th className="px-4 py-2 text-left">Type</th>
-        <th className="px-4 py-2 text-left">Reason</th>
-        <th className="px-4 py-2 text-right">Amount</th>
-        <th className="px-4 py-2 text-center">mD</th>
-        <th className="px-4 py-2 text-left">Invoice</th>
-        <th className="px-4 py-2 text-right"><span className="sr-only">Actions</span></th>
+        <th className="px-4 py-3 text-left">Number</th>
+        <th className="px-4 py-3 text-left">Date</th>
+        <th className="px-4 py-3 text-left">Type</th>
+        <th className="px-4 py-3 text-left">Reason</th>
+        <th className="px-4 py-3 text-right">Amount</th>
+        <th className="px-4 py-3 text-center">mD</th>
+        <th className="px-4 py-3 text-left">Invoice</th>
+        <th className="px-4 py-3 text-right"><span className="sr-only">Actions</span></th>
       </tr>
     </thead>
     <tbody>
@@ -1490,44 +1490,44 @@ const CreditNoteTable: React.FC<{ rows: CreditNote[]; financeBase: string; onCha
       {drafts.map((d) => {
         const total = d.lines.reduce((t, l) => t + Number(l.net_value ?? 0) + Number(l.vat_amount ?? 0), 0);
         return (
-          <tr key={`draft-${d.id}`} className="cursor-pointer border-b border-border/30 hover:bg-muted/30" onClick={(e) => { if (!isInteractiveClick(e)) navigate(creditNoteDraftUrl(d.id)); }}>
-            <td className="px-4 py-2 font-mono text-xs">
+          <tr key={`draft-${d.id}`} className="cursor-pointer border-b border-hairline hover:bg-muted/30" onClick={(e) => { if (!isInteractiveClick(e)) navigate(creditNoteDraftUrl(d.id)); }}>
+            <td className="px-4 py-3 font-mono text-xs">
               <button type="button" onClick={(e) => { e.stopPropagation(); navigate(creditNoteDraftUrl(d.id)); }} className="rounded text-left text-muted-foreground hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">draft</button>
             </td>
-            <td className="px-4 py-2 text-muted-foreground">—</td>
-            <td className="px-4 py-2"><span className="text-xs text-muted-foreground">Draft</span></td>
-            <td className="px-4 py-2 text-muted-foreground truncate max-w-[220px]">{d.reason}</td>
-            <td className="px-4 py-2 text-right font-medium">{formatMoney(total, d.invoice?.currency ?? 'EUR')}</td>
-            <td className="px-4 py-2 text-center text-muted-foreground">—</td>
-            <td className="px-4 py-2 text-xs">
+            <td className="px-4 py-3 text-muted-foreground">—</td>
+            <td className="px-4 py-3"><span className="text-xs text-muted-foreground">Draft</span></td>
+            <td className="px-4 py-3 text-muted-foreground truncate max-w-[220px]">{d.reason}</td>
+            <td className="px-4 py-3 text-right font-medium">{formatMoney(total, d.invoice?.currency ?? 'EUR')}</td>
+            <td className="px-4 py-3 text-center text-muted-foreground">—</td>
+            <td className="px-4 py-3 text-xs">
               <Link to={`${financeBase}/invoices/${d.invoice_id}`} className="text-primary hover:underline">{invoiceLabel(d.invoice)}</Link>
-              {d.party_name && <div className="text-[10px] text-muted-foreground truncate max-w-[180px]">{d.party_name}</div>}
+              {d.party_name && <div className="text-xs text-muted-foreground truncate max-w-[180px]">{d.party_name}</div>}
             </td>
-            <td className="px-4 py-2 text-right">
+            <td className="px-4 py-3 text-right">
               <Button size="sm" variant="outline" onClick={() => navigate(creditNoteDraftUrl(d.id))}>Open</Button>
             </td>
           </tr>
         );
       })}
       {rows.map((cn: any) => (
-        <tr key={cn.id} className="cursor-pointer border-b border-border/30 hover:bg-muted/30" onClick={(e) => { if (!isInteractiveClick(e)) navigate(creditNoteUrl(cn.id)); }}>
-          <td className="px-4 py-2 font-mono text-xs">
+        <tr key={cn.id} className="cursor-pointer border-b border-hairline hover:bg-muted/30" onClick={(e) => { if (!isInteractiveClick(e)) navigate(creditNoteUrl(cn.id)); }}>
+          <td className="px-4 py-3 font-mono text-xs">
             <button type="button" onClick={(e) => { e.stopPropagation(); navigate(creditNoteUrl(cn.id)); }} className="rounded text-left hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">{cn.credit_note_number}</button>
           </td>
-          <td className="px-4 py-2">{cn.issued_at ? formatDate(cn.issued_at) : '—'}</td>
-          <td className="px-4 py-2"><span className="text-xs text-muted-foreground">{cn.document_type ?? '—'}</span></td>
-          <td className="px-4 py-2 text-muted-foreground truncate max-w-[220px]">{cn.reason ?? '—'}</td>
-          <td className="px-4 py-2 text-right font-medium">{formatMoney(cn.total ?? cn.amount, cn.currency)}</td>
-          <td className="px-4 py-2 text-center"><FiscalCell status={cn.fiscal_status} error={(cn as any).fiscal_error} /></td>
-          <td className="px-4 py-2 text-xs">
+          <td className="px-4 py-3">{cn.issued_at ? formatDate(cn.issued_at) : '—'}</td>
+          <td className="px-4 py-3"><span className="text-xs text-muted-foreground">{cn.document_type ?? '—'}</span></td>
+          <td className="px-4 py-3 text-muted-foreground truncate max-w-[220px]">{cn.reason ?? '—'}</td>
+          <td className="px-4 py-3 text-right font-medium">{formatMoney(cn.total ?? cn.amount, cn.currency)}</td>
+          <td className="px-4 py-3 text-center"><FiscalCell status={cn.fiscal_status} error={(cn as any).fiscal_error} /></td>
+          <td className="px-4 py-3 text-xs">
             {cn.invoice_id
               ? <>
                   <Link to={`${financeBase}/invoices/${cn.invoice_id}`} className="text-primary hover:underline">{invoiceRefs[cn.invoice_id]?.label ?? 'Invoice'}</Link>
-                  {invoiceRefs[cn.invoice_id]?.party && <div className="text-[10px] text-muted-foreground truncate max-w-[180px]">{invoiceRefs[cn.invoice_id]?.party}</div>}
+                  {invoiceRefs[cn.invoice_id]?.party && <div className="text-xs text-muted-foreground truncate max-w-[180px]">{invoiceRefs[cn.invoice_id]?.party}</div>}
                 </>
               : '—'}
           </td>
-          <td className="px-4 py-2 text-right">
+          <td className="px-4 py-3 text-right">
             {!transmitted(cn.fiscal_status) && (
               <Button size="sm" variant="ghost" disabled={busy === cn.id} onClick={() => submitFiscal(cn.id)}
                 title={fiscalRejected(cn.fiscal_status) ? 'Rejected by myDATA — retransmit' : 'Submit to myDATA'}>
@@ -1584,24 +1584,24 @@ const CreditNoteTable: React.FC<{ rows: CreditNote[]; financeBase: string; onCha
 const SupplierCreditNoteTable: React.FC<{ rows: SupplierCreditNote[]; waiting?: number } & DocEmptyProps> = ({ rows, waiting, ...empty }) => (
   <>
   {(waiting ?? 0) > 0 && (
-    <p className="border-b border-hairline bg-surface-sunken px-4 py-2 text-[11px] text-amber-800 dark:text-amber-300">
+    <p className="border-b border-hairline bg-surface-sunken px-4 py-2 text-xs text-primary">
       {waiting!.toLocaleString()} credit note{waiting === 1 ? '' : 's'} received through myDATA
       {waiting === 1 ? ' is' : ' are'} not in the books yet — this list is incomplete until you fetch them.
     </p>
   )}
   <div className="table-scroll">
   <table className="w-full text-sm">
-    <thead className="border-b border-border/60 text-xs text-muted-foreground">
+    <thead className="border-b border-hairline text-xs text-muted-foreground">
       <tr>
-        <th className="px-4 py-2 text-left">Number</th>
-        <th className="px-4 py-2 text-left">Date</th>
-        <th className="px-4 py-2 text-left">Supplier</th>
-        <th className="px-4 py-2 text-left">Against Bill</th>
-        <th className="px-4 py-2 text-left">Reason</th>
-        <th className="px-4 py-2 text-left">Status</th>
-        <th className="px-4 py-2 text-right">Net</th>
-        <th className="px-4 py-2 text-right">VAT</th>
-        <th className="px-4 py-2 text-right">Total</th>
+        <th className="px-4 py-3 text-left">Number</th>
+        <th className="px-4 py-3 text-left">Date</th>
+        <th className="px-4 py-3 text-left">Supplier</th>
+        <th className="px-4 py-3 text-left">Against Bill</th>
+        <th className="px-4 py-3 text-left">Reason</th>
+        <th className="px-4 py-3 text-left">Status</th>
+        <th className="px-4 py-3 text-right">Net</th>
+        <th className="px-4 py-3 text-right">VAT</th>
+        <th className="px-4 py-3 text-right">Total</th>
       </tr>
     </thead>
     <tbody>
@@ -1614,20 +1614,20 @@ const SupplierCreditNoteTable: React.FC<{ rows: SupplierCreditNote[]; waiting?: 
         />
       )}
       {rows.map((cn) => (
-        <tr key={cn.id} className="border-b border-border/30">
-          <td className="px-4 py-2 font-mono text-xs">{cn.supplier_credit_note_number}</td>
-          <td className="px-4 py-2">{cn.issued_at ? formatDate(cn.issued_at) : '—'}</td>
-          <td className="px-4 py-2">
+        <tr key={cn.id} className="border-b border-hairline">
+          <td className="px-4 py-3 font-mono text-xs">{cn.supplier_credit_note_number}</td>
+          <td className="px-4 py-3">{cn.issued_at ? formatDate(cn.issued_at) : '—'}</td>
+          <td className="px-4 py-3">
             {cn.supplier_name && (cn.supplier_company_id || cn.supplier_contact_id) ? (
               <Link className="text-primary hover:underline" to={cn.supplier_company_id ? `/crm/companies/${cn.supplier_company_id}` : `/crm/contacts/${cn.supplier_contact_id}`}>{cn.supplier_name}</Link>
             ) : '—'}
           </td>
-          <td className="px-4 py-2">{cn.supplier_bill_number ?? '—'}</td>
-          <td className="px-4 py-2 text-muted-foreground truncate max-w-[220px]">{cn.reason ?? '—'}</td>
-          <td className={`px-4 py-2 ${cn.status === 'void' ? 'text-muted-foreground' : 'text-emerald-600 dark:text-emerald-400'}`}>{humanizeLabel(cn.status)}</td>
-          <td className="px-4 py-2 text-right">{formatMoney(cn.subtotal_net, cn.currency)}</td>
-          <td className="px-4 py-2 text-right">{formatMoney(cn.vat_amount, cn.currency)}</td>
-          <td className="px-4 py-2 text-right font-medium">{formatMoney(cn.total, cn.currency)}</td>
+          <td className="px-4 py-3">{cn.supplier_bill_number ?? '—'}</td>
+          <td className="px-4 py-3 text-muted-foreground truncate max-w-[220px]">{cn.reason ?? '—'}</td>
+          <td className={`px-4 py-3 ${cn.status === 'void' ? 'text-muted-foreground' : 'text-foreground'}`}>{humanizeLabel(cn.status)}</td>
+          <td className="px-4 py-3 text-right">{formatMoney(cn.subtotal_net, cn.currency)}</td>
+          <td className="px-4 py-3 text-right">{formatMoney(cn.vat_amount, cn.currency)}</td>
+          <td className="px-4 py-3 text-right font-medium">{formatMoney(cn.total, cn.currency)}</td>
         </tr>
       ))}
     </tbody>
@@ -1641,17 +1641,17 @@ const PaymentsTable: React.FC<{ rows: PaymentWithAllocation[]; categoryName: (id
   return (
   <div className="table-scroll">
   <table className="w-full text-sm">
-    <thead className="border-b border-border/60 text-xs text-muted-foreground">
+    <thead className="border-b border-hairline text-xs text-muted-foreground">
       <tr>
-        <th className="px-4 py-2 text-left">Date</th>
-        <th className="px-4 py-2 text-left">Direction</th>
-        <th className="px-4 py-2 text-left">Party</th>
-        <th className="px-4 py-2 text-left">Order</th>
-        <th className="px-4 py-2 text-left">Account</th>
-        <th className="px-4 py-2 text-left">Reference</th>
-        <th className="px-4 py-2 text-right">Amount</th>
-        <th className="px-4 py-2 text-right">Allocated</th>
-        <th className="px-4 py-2 text-right w-24">Receipt / Voucher</th>
+        <th className="px-4 py-3 text-left">Date</th>
+        <th className="px-4 py-3 text-left">Direction</th>
+        <th className="px-4 py-3 text-left">Party</th>
+        <th className="px-4 py-3 text-left">Order</th>
+        <th className="px-4 py-3 text-left">Account</th>
+        <th className="px-4 py-3 text-left">Reference</th>
+        <th className="px-4 py-3 text-right">Amount</th>
+        <th className="px-4 py-3 text-right">Allocated</th>
+        <th className="px-4 py-3 text-right w-24">Receipt / Voucher</th>
       </tr>
     </thead>
     <tbody>
@@ -1675,10 +1675,10 @@ const PaymentsTable: React.FC<{ rows: PaymentWithAllocation[]; categoryName: (id
         const onAccount = p.direction === 'in' ? (Number(p.unallocated) || 0) : 0;
         const allocated = Math.round((Number(p.amount ?? 0) - (Number(p.unallocated) || 0)) * 100) / 100;
         return (
-          <tr key={p.id} className="border-b border-border/30">
-            <td className="px-4 py-2">{p.paid_at ? formatDate(p.paid_at) : '—'}</td>
-            <td className="px-4 py-2">
-              <span className={p.direction === 'in' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500 dark:text-red-400'}>
+          <tr key={p.id} className="border-b border-hairline">
+            <td className="px-4 py-3">{p.paid_at ? formatDate(p.paid_at) : '—'}</td>
+            <td className="px-4 py-3">
+              <span className={p.direction === 'in' ? 'text-foreground' : 'text-[hsl(var(--text-failed))]'}>
                 {/* A refund is money OUT that settles a credit note. `credit_number` is a
                     money-IN field — recordPayment never sets it on an outbound payment (it
                     writes `reference: 'Refund - CN ...'`), so this branch was unreachable and
@@ -1692,41 +1692,41 @@ const PaymentsTable: React.FC<{ rows: PaymentWithAllocation[]; categoryName: (id
                     : 'Paid')}
               </span>
             </td>
-            <td className="px-4 py-2 truncate max-w-[180px]" title={p.party_name ?? undefined}>
+            <td className="px-4 py-3 truncate max-w-[180px]" title={p.party_name ?? undefined}>
               {p.party_name
                 ? ((p.counterparty_company_id || p.counterparty_contact_id)
                     ? <Link to={`${crmBase}/${p.counterparty_company_id ? 'companies' : 'contacts'}/${p.counterparty_company_id ?? p.counterparty_contact_id}`} className="text-primary hover:underline">{p.party_name}</Link>
                     : p.party_name)
                 : '—'}
             </td>
-            <td className="px-4 py-2">
+            <td className="px-4 py-3">
               {p.order_id
                 ? <Link to={`${financeBase}/orders/${p.order_id}`} className="text-primary hover:underline text-xs">{p.order_number ?? 'open'}</Link>
                 : <span className="text-muted-foreground">—</span>}
             </td>
             {/* The ACCOUNT, not the method — the account is what was picked and the method is
                 derived from it, so printing the method restated the same fact one step removed. */}
-            <td className="px-4 py-2">{p.bank_account_name ?? '—'}</td>
-            <td className="px-4 py-2 text-muted-foreground truncate max-w-[200px]" title={p.reference ?? undefined}>
+            <td className="px-4 py-3">{p.bank_account_name ?? '—'}</td>
+            <td className="px-4 py-3 text-muted-foreground truncate max-w-[200px]" title={p.reference ?? undefined}>
               {p.reference ?? (p.category_id ? categoryName(p.category_id) : '—')}
             </td>
-            <td className="px-4 py-2 text-right font-medium">
+            <td className="px-4 py-3 text-right font-medium">
               {formatMoney(p.amount, p.currency)}
               {p.credit_number && onAccount > 0.005 && (
-                <span className="block text-[10px] font-normal text-muted-foreground">{p.credit_number} · {formatMoney(onAccount, p.currency)} on account</span>
+                <span className="block text-xs font-normal text-muted-foreground">{p.credit_number} · {formatMoney(onAccount, p.currency)} on account</span>
               )}
             </td>
-            <td className="px-4 py-2 text-right text-muted-foreground">
+            <td className="px-4 py-3 text-right text-muted-foreground">
               {formatMoney(allocated, p.currency)}
               {/* Name what the money actually settled — an amount alone doesn't say whether
                   this paid an expense, an invoice or sat against an order. */}
               {(p.settled ?? []).length > 0 && (
-                <span className="block text-[10px] font-normal text-muted-foreground/80">
+                <span className="block text-xs font-normal text-muted-foreground/80">
                   {(p.settled ?? []).map((s: any) => s.label).join(' · ')}
                 </span>
               )}
             </td>
-            <td className="px-4 py-2 text-right"><PaymentReceiptActions paymentId={p.id} direction={p.direction} /></td>
+            <td className="px-4 py-3 text-right"><PaymentReceiptActions paymentId={p.id} direction={p.direction} /></td>
           </tr>
         );
       })}
@@ -1842,7 +1842,7 @@ const InboundTable: React.FC<{ rows: InboundDocument[]; financeBase: string; wor
           return (
           <React.Fragment key={d.id}>
           <tr
-            className={`border-b border-border/30 ${d.status === 'dismissed' ? 'opacity-60' : ''} ${isChild ? 'bg-surface-sunken' : ''} ${expandable ? 'cursor-pointer' : ''}`}
+            className={`border-b border-hairline ${d.status === 'dismissed' ? 'opacity-60' : ''} ${isChild ? 'bg-surface-sunken' : ''} ${expandable ? 'cursor-pointer' : ''}`}
             onClick={expandable ? (e) => { if (!isInteractiveClick(e)) toggle(d.id); } : undefined}
           >
             <td className={`py-2 pr-4 ${isChild ? 'pl-10' : 'pl-4'}`}>
@@ -1861,26 +1861,26 @@ const InboundTable: React.FC<{ rows: InboundDocument[]; financeBase: string; wor
                 {d.issue_date ? formatDate(d.issue_date) : '—'}
               </span>
             </td>
-            <td className="px-4 py-2">
+            <td className="px-4 py-3">
               {/* A self-transmitted document has no supplier invoice number: `series` is OUR ΑΦΜ
                   and `aa` a counter we assigned. Printing them gives the operator a number to
                   chase that matches nothing on the supplier's statement. */}
               <div className="text-xs font-medium">{docNumber ?? '—'}</div>
               {d.mark
-                ? <div className="text-[10px] text-muted-foreground font-mono" title={`MARK ${d.mark}`}>{d.mark}</div>
+                ? <div className="text-xs text-muted-foreground font-mono" title={`MARK ${d.mark}`}>{d.mark}</div>
                 : null}
               {INBOUND_SOURCE_CHIP[(d.source ?? 'mydata') as InboundSource] && (
-                <div className="mt-0.5 text-[10px] text-violet-800 dark:text-violet-300"
+                <div className="mt-0.5 text-xs text-muted-foreground"
                      title="The totals and the supplier come from AADE and are not editable; the lines are ours.">
                   {INBOUND_SOURCE_CHIP[(d.source ?? 'mydata') as InboundSource]}
                 </div>
               )}
             </td>
-            <td className="px-4 py-2">
+            <td className="px-4 py-3">
               <IssuerCell doc={d} crmCompanyId={d.issuer_vat ? crmByVat[d.issuer_vat.replace(/\D/g, '')] : undefined} />
             </td>
-            <td className="px-4 py-2"><MydataTypeLabel code={d.doc_type} /></td>
-            <td className="px-4 py-2">
+            <td className="px-4 py-3"><MydataTypeLabel code={d.doc_type} /></td>
+            <td className="px-4 py-3">
               {readOnly
                 ? <span className="text-xs text-muted-foreground">{categoryName(cat)}</span>
                 : <CategoryCell value={cat} options={categories} onChange={(v) => setCategory(d.id, v)} />}
@@ -1894,7 +1894,7 @@ const InboundTable: React.FC<{ rows: InboundDocument[]; financeBase: string; wor
                 is named in the tooltip rather than printed as a column value — it belongs to the
                 VAT return, where it is declared and reclaimed in the same breath, and printing it
                 next to a total is how it gets read as part of the cost. */}
-            <td className="px-4 py-2 text-right text-muted-foreground">
+            <td className="px-4 py-3 text-right text-muted-foreground">
               {reverseCharged ? (
                 <span
                   className="cursor-help border-b border-dotted border-muted-foreground/40"
@@ -1907,7 +1907,7 @@ const InboundTable: React.FC<{ rows: InboundDocument[]; financeBase: string; wor
             <td className={`px-4 py-2 text-right ${reverseCharged ? 'text-muted-foreground' : 'font-medium'}`}>
               {formatMoney(invoicedTotal(d), d.currency)}
             </td>
-            <td className="px-4 py-2 text-center">
+            <td className="px-4 py-3 text-center">
               <InboundDetailCell doc={d} link={links[d.id]} readOnly={readOnly} onChanged={onChanged} />
               <InboundAttachCell
                 doc={d}
@@ -1917,9 +1917,9 @@ const InboundTable: React.FC<{ rows: InboundDocument[]; financeBase: string; wor
                 onChanged={attachmentsChanged}
               />
             </td>
-            <td className="px-4 py-2 text-center">
+            <td className="px-4 py-3 text-center">
               {outcomes.length > 0
-                ? <span className="text-[10px]">
+                ? <span className="text-xs">
                     {outcomes.map((o, i) => (
                       <React.Fragment key={o.label}>
                         {i > 0 && <span className="text-muted-foreground/50"> · </span>}
@@ -1927,9 +1927,9 @@ const InboundTable: React.FC<{ rows: InboundDocument[]; financeBase: string; wor
                       </React.Fragment>
                     ))}
                   </span>
-                : <span className="text-[10px] text-muted-foreground/50">—</span>}
+                : <span className="text-xs text-muted-foreground/50">—</span>}
             </td>
-            <td className="px-4 py-2 text-right">
+            <td className="px-4 py-3 text-right">
               {!readOnly && workspaceId && (
                 <div className="flex justify-end">{actions.renderActions(d)}</div>
               )}
@@ -1937,7 +1937,7 @@ const InboundTable: React.FC<{ rows: InboundDocument[]; financeBase: string; wor
           </tr>
           {open && (nested[d.id] ?? []).map((c) => renderRow(c, true))}
           {open && (
-            <tr className="border-b border-border/30 bg-surface-sunken">
+            <tr className="border-b border-hairline bg-surface-sunken">
               <td colSpan={11} className="p-0">
                 <InboundLinkedDetailPanel
                   docId={d.id}
@@ -1975,25 +1975,25 @@ const InboundTable: React.FC<{ rows: InboundDocument[]; financeBase: string; wor
   return (
     <div className="table-scroll">
     <table className="w-full text-sm">
-      <thead className="border-b border-border/60 text-xs text-muted-foreground">
+      <thead className="border-b border-hairline text-xs text-muted-foreground">
         <tr>
-          <th className="px-4 py-2 text-left">Date</th>
-          <th className="px-4 py-2 text-left">Number</th>
-          <th className="px-4 py-2 text-left">Issuer</th>
-          <th className="px-4 py-2 text-left">Type</th>
-          <th className="px-4 py-2 text-left">Category</th>
-          <th className="px-4 py-2 text-right">Net</th>
-          <th className="px-4 py-2 text-right">VAT</th>
+          <th className="px-4 py-3 text-left">Date</th>
+          <th className="px-4 py-3 text-left">Number</th>
+          <th className="px-4 py-3 text-left">Issuer</th>
+          <th className="px-4 py-3 text-left">Type</th>
+          <th className="px-4 py-3 text-left">Category</th>
+          <th className="px-4 py-3 text-right">Net</th>
+          <th className="px-4 py-3 text-right">VAT</th>
           {/* "Gross", not "Payable". This renders what the SUPPLIER invoiced (`invoicedTotal`),
               which on a reverse-charged purchase is the net — AADE's totalGrossValue there adds
               VAT we self-assess and is a total nobody will ever pay. It is not reduced by
               anything paid on the supplier_bills row the document became, so a settled document
               showed its whole amount under "Payable" forever. What is still owed lives on the
               bill (its derived amount_due), reachable from the expense this row opens. */}
-          <th className="px-4 py-2 text-right">Gross</th>
-          <th className="px-4 py-2 text-center">Detail</th>
-          <th className="px-4 py-2 text-center">Handled</th>
-          <th className="px-4 py-2 text-right"><span className="sr-only">Actions</span></th>
+          <th className="px-4 py-3 text-right">Gross</th>
+          <th className="px-4 py-3 text-center">Detail</th>
+          <th className="px-4 py-3 text-center">Handled</th>
+          <th className="px-4 py-3 text-right"><span className="sr-only">Actions</span></th>
         </tr>
       </thead>
       <tbody>

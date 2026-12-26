@@ -92,7 +92,7 @@ export const PosInterconnectionCard: React.FC<{ workspaceId: string }> = ({ work
                 interconnectionIsBreach(position)
                   ? 'border-destructive/40 bg-destructive/10 text-destructive'
                   : interconnectionNeedsAttention(position)
-                    ? 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+                    ? 'border-primary/40 bg-[hsl(var(--accent-soft))] text-primary'
                     : 'border-hairline bg-surface-sunken text-muted-foreground'
               }`}
             >
@@ -138,11 +138,11 @@ export const PosInterconnectionCard: React.FC<{ workspaceId: string }> = ({ work
                       <TableRow key={t.id}>
                         <TableCell>
                           <span className="font-medium">{t.label ?? '—'}</span>
-                          <span className="block text-[11px] text-muted-foreground">{t.terminal_id}</span>
+                          <span className="block text-xs text-muted-foreground">{t.terminal_id}</span>
                         </TableCell>
                         <TableCell className="hidden md:table-cell">
                           {t.nsp_name ?? '—'}
-                          <span className="block text-[11px] text-muted-foreground">{t.pos_model ?? '—'}</span>
+                          <span className="block text-xs text-muted-foreground">{t.pos_model ?? '—'}</span>
                         </TableCell>
                         <TableCell>
                           <Select
@@ -165,14 +165,14 @@ export const PosInterconnectionCard: React.FC<{ workspaceId: string }> = ({ work
                         <TableCell className="space-x-1 whitespace-nowrap">
                           <Button
                             size="sm" variant={t.handles_retail ? 'secondary' : 'outline'}
-                            className="h-7 px-2 text-[11px]" disabled={busy}
+                            className="h-7 px-2 text-xs" disabled={busy}
                             onClick={() => patch(t.id, { handles_retail: !t.handles_retail })}
                           >
                             Retail
                           </Button>
                           <Button
                             size="sm" variant={t.handles_wholesale ? 'secondary' : 'outline'}
-                            className="h-7 px-2 text-[11px]" disabled={busy}
+                            className="h-7 px-2 text-xs" disabled={busy}
                             onClick={() => patch(t.id, { handles_wholesale: !t.handles_wholesale })}
                           >
                             Wholesale
@@ -186,7 +186,7 @@ export const PosInterconnectionCard: React.FC<{ workspaceId: string }> = ({ work
                               {TERMINAL_VERDICT_LABEL[t.verdict]}
                             </Badge>
                             <Button
-                              size="sm" variant="ghost" className="h-7 px-2 text-[11px]" disabled={busy}
+                              size="sm" variant="ghost" className="h-7 px-2 text-xs" disabled={busy}
                               onClick={() => patch(t.id, {
                                 is_interconnected: !t.is_interconnected,
                                 interconnected_on: t.is_interconnected ? null : todayLocalISO(),
@@ -203,7 +203,7 @@ export const PosInterconnectionCard: React.FC<{ workspaceId: string }> = ({ work
               </div>
             )}
 
-            <div className="rounded-md border border-hairline bg-surface-sunken p-2 text-[11px] text-muted-foreground">
+            <div className="rounded-md border border-hairline bg-surface-sunken p-2 text-xs text-muted-foreground">
               <span className="text-foreground text-xs font-medium">Establishment Code</span>
               <p className="mt-1">{BRANCH_IS_IDENTITY}</p>
             </div>

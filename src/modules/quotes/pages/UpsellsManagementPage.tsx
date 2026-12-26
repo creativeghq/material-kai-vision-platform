@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { PackagePlus, Plus, Edit2, Trash2, DollarSign, Loader2, Package, ArrowUp, ArrowDown, Users } from 'lucide-react';
+import { PackagePlus, Plus, Edit2, Trash2, Loader2, Package, ArrowUp, ArrowDown, Users } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
-import { statusTone } from '@/utils/statusTone';
+import { Badge } from '@/components/core/ui/badge';
 import {
   Table,
   TableBody,
@@ -280,7 +280,7 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
             {upsells.length} upsell{upsells.length !== 1 ? 's' : ''} defined
           </p>
           <Button onClick={handleOpenCreate} size="sm">
-            <Plus className="h-4 w-4 mr-2" />
+            <Plus className="h-4 w-4" />
             Add upsell
           </Button>
         </div>
@@ -339,9 +339,7 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
                       </TableCell>
                       <TableCell>{formatPrice(upsell.price)}</TableCell>
                       <TableCell>
-                        <span className={`text-xs capitalize ${statusTone(upsell.is_active ? 'active' : 'inactive')}`}>
-                          {upsell.is_active ? 'Active' : 'Inactive'}
-                        </span>
+                        <Badge variant={upsell.is_active ? 'success' : 'neutral'}>{upsell.is_active ? 'Active' : 'Inactive'}</Badge>
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
@@ -349,7 +347,7 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
                             <Edit2 className="h-4 w-4" />
                           </Button>
                           <Button variant="ghost" size="sm" onClick={() => setDeletingUpsell(upsell)}>
-                            <Trash2 className="h-4 w-4 text-red-600" />
+                            <Trash2 className="h-4 w-4 text-destructive" />
                           </Button>
                         </div>
                       </TableCell>
@@ -389,7 +387,7 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
               <div className="flex justify-end gap-2 pt-4">
                 <Button variant="outline" onClick={handleCloseModal}>Cancel</Button>
                 <Button onClick={handleCreateUpsell} disabled={saving || !upsellName.trim() || !upsellPrice}>
-                  {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Saving...</> : editingUpsell ? 'Save Changes' : 'Create Upsell'}
+                  {saving ? <><Loader2 className="h-4 w-4 animate-spin" />Saving...</> : editingUpsell ? 'Save Changes' : 'Create Upsell'}
                 </Button>
               </div>
             </div>
@@ -407,7 +405,7 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDeleteUpsell} className="bg-red-600 hover:bg-red-700 text-white">
+              <AlertDialogAction onClick={handleDeleteUpsell} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
                 {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Deleting...</> : 'Delete'}
               </AlertDialogAction>
             </AlertDialogFooter>
@@ -422,7 +420,6 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
       <GlobalAdminHeader icon={PackagePlus}
         title="Upsells Management"
         description="Manage upsell items that can be added to quotes"
-        badge="Admin"
       />
 
       <div className="p-3 sm:p-6 space-y-6">
@@ -432,9 +429,8 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
           actions={
             <Button
               onClick={handleOpenCreate}
-              className="bg-blue-600 hover:bg-blue-700 text-white"
             >
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="h-4 w-4" />
               Create upsell
             </Button>
           }
@@ -457,8 +453,13 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
               <TableBody>
                 {upsells.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-gray-600">
-                      No upsells found. Create your first upsell to get started.
+                    <TableCell colSpan={6} className="p-0">
+                      <HubEmptyState
+                        icon={Package}
+                        title="No upsells found"
+                        description="Create your first upsell to get started."
+                        action={<Button size="sm" onClick={handleOpenCreate}><Plus className="h-4 w-4" />Create your first upsell</Button>}
+                      />
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -488,28 +489,23 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
                                 <ArrowDown className="h-3 w-3" />
                               </Button>
                             </div>
-                            <Package className="h-4 w-4 text-gray-400" />
+                            <Package className="h-4 w-4 text-muted-foreground" />
                             {upsell.name}
                           </div>
                         </TableCell>
-                        <TableCell className="text-gray-700 max-w-md truncate">
-                          {upsell.description || <span className="text-gray-400 italic">No description</span>}
+                        <TableCell className="text-foreground max-w-md truncate">
+                          {upsell.description || <span className="text-muted-foreground">No description</span>}
                         </TableCell>
                         <TableCell>
-                          <div className="flex items-center gap-1 font-semibold text-green-600">
-                            <DollarSign className="h-4 w-4" />
-                            {formatPrice(upsell.price)}
-                          </div>
+                          <span className="font-medium tabular-nums">{formatPrice(upsell.price)}</span>
                         </TableCell>
                         <TableCell>
-                          <span className={`text-xs capitalize ${statusTone(upsell.is_active ? 'active' : 'inactive')}`}>
-                            {upsell.is_active ? 'Active' : 'Inactive'}
-                          </span>
+                          <Badge variant={upsell.is_active ? 'success' : 'neutral'}>{upsell.is_active ? 'Active' : 'Inactive'}</Badge>
                         </TableCell>
                         <TableCell>
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <div className="flex items-center gap-1 text-gray-600">
+                              <div className="flex items-center gap-1 text-muted-foreground">
                                 <Users className="h-4 w-4" />
                                 <span>{usageCounts[upsell.id] || 0}</span>
                               </div>
@@ -532,7 +528,7 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
                               variant="ghost"
                               size="sm"
                               onClick={() => setDeletingUpsell(upsell)}
-                              className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -558,7 +554,7 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <label htmlFor="upsellsmanagementpage-name-2" className="text-sm font-medium text-gray-700">Name *</label>
+              <label htmlFor="upsellsmanagementpage-name-2" className="text-sm font-medium text-foreground">Name *</label>
               <Input id="upsellsmanagementpage-name-2"
                 value={upsellName}
                 onChange={(e) => setUpsellName(e.target.value)}
@@ -567,7 +563,7 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
               />
             </div>
             <div>
-              <label htmlFor="upsellsmanagementpage-description-2" className="text-sm font-medium text-gray-700">Description</label>
+              <label htmlFor="upsellsmanagementpage-description-2" className="text-sm font-medium text-foreground">Description</label>
               <Textarea id="upsellsmanagementpage-description-2"
                 value={upsellDescription}
                 onChange={(e) => setUpsellDescription(e.target.value)}
@@ -577,7 +573,7 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
               />
             </div>
             <div>
-              <label htmlFor="upsellsmanagementpage-price-usd" className="text-sm font-medium text-gray-700">Price (USD) *</label>
+              <label htmlFor="upsellsmanagementpage-price-usd" className="text-sm font-medium text-foreground">Price (USD) *</label>
               <Input id="upsellsmanagementpage-price-usd"
                 type="text"
                 inputMode="decimal"
@@ -588,7 +584,7 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
               />
             </div>
             <div>
-              <label htmlFor="upsellsmanagementpage-display-order" className="text-sm font-medium text-gray-700">Display Order</label>
+              <label htmlFor="upsellsmanagementpage-display-order" className="text-sm font-medium text-foreground">Display Order</label>
               <Input id="upsellsmanagementpage-display-order"
                 type="number"
                 min="0"
@@ -597,10 +593,10 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
                 placeholder="0"
                 className="mt-1"
               />
-              <p className="text-xs text-gray-500 mt-1">Lower numbers appear first</p>
+              <p className="text-xs text-muted-foreground mt-1">Lower numbers appear first</p>
             </div>
             <div className="flex items-center justify-between">
-              <label htmlFor="upsell-edit-active" className="text-sm font-medium text-gray-700">Active</label>
+              <label htmlFor="upsell-edit-active" className="text-sm font-medium text-foreground">Active</label>
               <Switch
                 id="upsell-edit-active"
                 checked={isActive}
@@ -614,16 +610,15 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
               <Button
                 onClick={handleCreateUpsell}
                 disabled={saving || !upsellName.trim() || !upsellPrice}
-                className="bg-blue-600 hover:bg-blue-700 text-white"
               >
                 {saving ? (
                   <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                     Saving...
                   </>
                 ) : (
                   <>
-                    <Plus className="h-4 w-4 mr-2" />
+                    <Plus className="h-4 w-4" />
                     {editingUpsell ? 'Update Upsell' : 'Create Upsell'}
                   </>
                 )}
@@ -641,7 +636,7 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
             <AlertDialogDescription>
               Are you sure you want to delete "{deletingUpsell?.name}"?
               {(usageCounts[deletingUpsell?.id || ''] || 0) > 0 && (
-                <span className="block mt-2 text-amber-600">
+                <span className="block mt-2 text-primary">
                   Warning: This upsell is currently used in {usageCounts[deletingUpsell?.id || '']} quote(s).
                 </span>
               )}
@@ -651,7 +646,7 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDeleteUpsell}
-              className="bg-red-600 hover:bg-red-700 text-white"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               {saving ? (
                 <>

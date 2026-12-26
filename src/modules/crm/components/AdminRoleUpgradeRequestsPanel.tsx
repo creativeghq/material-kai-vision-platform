@@ -229,7 +229,7 @@ const VatStatusLine: React.FC<{ request: RoleUpgradeRequest }> = ({ request }) =
   if (!request.vat_validated_at) return null;
   if (request.vat_validated === true) {
     return (
-      <div className="flex items-start gap-1.5 text-xs text-green-700 dark:text-green-400">
+      <div className="flex items-start gap-1.5 text-xs text-muted-foreground">
         <ShieldCheck className="h-3.5 w-3.5 shrink-0 mt-0.5" />
         <span>
           VAT verified via {request.vat_validation_source?.toUpperCase() ?? 'VIES'} at submission
@@ -250,7 +250,7 @@ const VatStatusLine: React.FC<{ request: RoleUpgradeRequest }> = ({ request }) =
   }
   // vat_validated is null — VIES skipped (non-EU) or unreachable
   return (
-    <div className="flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-400">
+    <div className="flex items-start gap-1.5 text-xs text-primary">
       <ShieldQuestion className="h-3.5 w-3.5 shrink-0 mt-0.5" />
       <span>VAT was not validated automatically (non-EU country, no VAT on file, or VIES was unreachable). Manual diligence required.</span>
     </div>

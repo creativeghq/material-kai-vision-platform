@@ -65,7 +65,7 @@ export const AcceptInvitePage: React.FC = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
-      <Card className="dashboard-card max-w-md w-full">
+      <Card className="max-w-md w-full">
         <CardContent className="p-8 text-center space-y-4">
           <AlertTriangle className="h-10 w-10 text-destructive mx-auto" />
           <h2 className="text-lg font-light">Couldn't accept invitation</h2>

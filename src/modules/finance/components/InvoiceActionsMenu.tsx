@@ -362,7 +362,7 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
         <DropdownMenuItem onClick={downloadEn16931}><Download className="h-4 w-4 mr-2" /> Download EN 16931 XML</DropdownMenuItem>
 
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-[10px] uppercase text-muted-foreground">myDATA</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-xs uppercase text-muted-foreground">myDATA</DropdownMenuLabel>
         {canSubmit && canOperateFinance && <DropdownMenuItem onClick={submitFiscal}><Send className="h-4 w-4 mr-2" /> Submit to myDATA</DropdownMenuItem>}
         {mark && canOperateFinance && activeWorkspaceId && (
           <DropdownMenuItem onClick={() => void openCardPay()}><CreditCard className="h-4 w-4 mr-2" /> Card payment on terminal</DropdownMenuItem>
@@ -371,7 +371,7 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
         <DropdownMenuItem onClick={copyMark}><Hash className="h-4 w-4 mr-2" /> Copy MARK</DropdownMenuItem>
 
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-[10px] uppercase text-muted-foreground">Tools</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-xs uppercase text-muted-foreground">Tools</DropdownMenuLabel>
         <DropdownMenuItem onClick={openHistory}><History className="h-4 w-4 mr-2" /> History</DropdownMenuItem>
         {!isAccountant && <DropdownMenuItem onClick={openDesc}><Pencil className="h-4 w-4 mr-2" /> Change description</DropdownMenuItem>}
         {!isAccountant && <DropdownMenuItem onClick={openCat}><Tag className="h-4 w-4 mr-2" /> Change category</DropdownMenuItem>}
@@ -513,7 +513,7 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
             allowMerge={false}
             allowRaiseCustomerOrder={false}
             hint={
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 The job&apos;s P&amp;L reads its revenue off the invoices attached to it. Clearing
                 this leaves the invoice out of every job.
               </p>
@@ -541,7 +541,7 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
           <div className="space-y-4 text-sm">
             <dl className="grid grid-cols-3 gap-x-3 gap-y-2">
               <dt className="text-muted-foreground">Status</dt>
-              <dd className="col-span-2"><Badge variant="outline" className="text-[10px]">{(detail as any).fiscal_status ?? 'not transmitted'}</Badge></dd>
+              <dd className="col-span-2"><Badge variant="outline" className="text-xs">{(detail as any).fiscal_status ?? 'not transmitted'}</Badge></dd>
               <dt className="text-muted-foreground">MARK</dt>
               <dd className="col-span-2 font-mono text-xs break-all">{(detail as any).fiscal_mark ?? '—'}</dd>
               <dt className="text-muted-foreground">UID</dt>
@@ -559,8 +559,8 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
               <a href={(detail as any).fiscal_aade_qr_url} target="_blank" rel="noreferrer" className="text-primary hover:underline text-xs break-all">{(detail as any).fiscal_aade_qr_url}</a>
             )}
             <div>
-              <div className="text-[10px] uppercase text-muted-foreground mb-1">Characterizations (income classification)</div>
-              <div className="rounded border border-border/50 divide-y divide-border/40">
+              <div className="text-xs uppercase text-muted-foreground mb-1">Characterizations (income classification)</div>
+              <div className="rounded border border-hairline divide-y divide-hairline">
                 {detail.items.length === 0 && <div className="px-3 py-2 text-muted-foreground">No lines.</div>}
                 {detail.items.map((it) => (
                   <div key={it.id} className="px-3 py-2 flex items-center justify-between gap-2">
@@ -590,7 +590,7 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
         {detailBusy && !detail ? (
           <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         ) : detail ? (
-          <ol className="relative border-l border-border/50 ml-2 space-y-3 text-sm">
+          <ol className="relative border-l border-hairline ml-2 space-y-3 text-sm">
             {buildHistory(detail).map((e, idx) => (
               <li key={idx} className="ml-4">
                 <span className="absolute -left-[5px] mt-1.5 h-2 w-2 rounded-full bg-primary" />

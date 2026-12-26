@@ -3,11 +3,11 @@ import { formatMoney, formatNumber } from '@/utils/decimal';
 import { Link } from 'react-router-dom';
 import {
   Users, Sparkles, Loader2, ExternalLink, Wallet, Inbox, ArrowRight, Building2, Search,
-  Package, BarChart3, MapPin, Gauge, LineChart, Bell, BellOff, Star, Layers, Tags,
+  Package, BarChart3, MapPin, Gauge, LineChart, Bell, BellOff, Star, Layers, Tags, type LucideIcon,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
+import { HubSegmented } from '@/components/core/hub';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -35,6 +35,15 @@ interface CompanyMarketTabProps {
   company: CompanyMarketSeed;
 }
 
+type MarketPane = 'demand' | 'pricing' | 'competitors' | 'financial';
+const paneLabel = (Icon: LucideIcon, text: string) => <><Icon className="h-4 w-4" aria-hidden="true" />{text}</>;
+const MARKET_PANES: Array<{ value: MarketPane; label: React.ReactNode }> = [
+  { value: 'demand', label: paneLabel(BarChart3, 'Demand') },
+  { value: 'pricing', label: paneLabel(Gauge, 'Pricing') },
+  { value: 'competitors', label: paneLabel(Users, 'Competitors') },
+  { value: 'financial', label: paneLabel(Wallet, 'Financial') },
+];
+
 const hostOf = (url?: string | null): string | null => {
   if (!url) return null;
   return url.replace(/^https?:\/\//i, '').replace(/^www\./i, '').split('/')[0] || null;
@@ -48,26 +57,15 @@ const hostOf = (url?: string | null): string | null => {
  */
 export const CompanyMarketTab: React.FC<CompanyMarketTabProps> = ({ workspaceId, companyId, company }) => {
   const pass = { workspaceId, companyId, company };
-  // Sub-tabs rather than one scroll: the four questions here are asked one at a time, and three of
-  // them cost money or a round-trip to answer. Mirrors the Details tab's section nav.
+  const [pane, setPane] = useState<MarketPane>('demand');
   return (
-    <Tabs defaultValue="demand" orientation="vertical" className="flex flex-col gap-6 lg:flex-row lg:items-start">
-      <TabsList className="section-rail h-auto w-full shrink-0 flex-row justify-start gap-1 bg-transparent p-0 lg:w-52 lg:flex-col lg:flex-nowrap">
-        <TabsTrigger value="demand" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><BarChart3 className="h-4 w-4 mr-2" />Demand</TabsTrigger>
-        <TabsTrigger value="pricing" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Gauge className="h-4 w-4 mr-2" />Pricing</TabsTrigger>
-        <TabsTrigger value="competitors" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Users className="h-4 w-4 mr-2" />Competitors</TabsTrigger>
-        <TabsTrigger value="financial" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Wallet className="h-4 w-4 mr-2" />Financial</TabsTrigger>
-      </TabsList>
-
-      <div className="min-w-0 w-full flex-1 space-y-4">
-        <TabsContent value="demand" className="mt-0 space-y-4">
-          <DemandTab {...pass} />
-        </TabsContent>
-        <TabsContent value="pricing" className="mt-0"><ProductPriceIntelCard {...pass} /></TabsContent>
-        <TabsContent value="competitors" className="mt-0"><CompetitorsCard {...pass} /></TabsContent>
-        <TabsContent value="financial" className="mt-0"><FinancialSnapshotCard {...pass} /></TabsContent>
-      </div>
-    </Tabs>
+    <div className="space-y-4">
+      <HubSegmented aria-label="Market sections" options={MARKET_PANES} value={pane} onChange={setPane} />
+      {pane === 'demand' && <div className="space-y-4"><DemandTab {...pass} /></div>}
+      {pane === 'pricing' && <ProductPriceIntelCard {...pass} />}
+      {pane === 'competitors' && <CompetitorsCard {...pass} />}
+      {pane === 'financial' && <FinancialSnapshotCard {...pass} />}
+    </div>
   );
 };
 
@@ -495,10 +493,10 @@ const FinancialSnapshotCard: React.FC<CompanyMarketTabProps> = ({ workspaceId, c
                 // Carry the VAT so the inbox lands narrowed to THIS company — the callout counts
                 // this company's documents, so the destination must show the same set.
                 to={`/finance?tab=doc_expenses${company.vat_number ? `&issuer_vat=${encodeURIComponent(company.vat_number.replace(/\D/g, ''))}` : ''}`}
-                className="flex items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] px-3 py-2.5 hover:bg-amber-500/[0.1] transition-colors"
+                className="flex items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/[0.08] px-3 py-2.5 hover:bg-primary/10 transition-colors"
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <Inbox className="h-4 w-4 text-amber-500 shrink-0" />
+                  <Inbox className="h-4 w-4 text-primary shrink-0" />
                   <span className="text-sm">
                     <span className="font-medium">{unbooked.count}</span> invoice{unbooked.count === 1 ? '' : 's'} from this company in your myDATA inbox, not yet booked
                     {unbooked.totals.map((t) => (
@@ -1018,7 +1016,7 @@ const ProductPriceIntelCard: React.FC<CompanyMarketTabProps> = ({ companyId, wor
                           <span>Median: <span className="text-foreground">{money(stats.median, stats.currency)}</span></span>
                           <span className="text-muted-foreground/70">{stats.count} retailer{stats.count === 1 ? '' : 's'}</span>
                           {headroom != null && (
-                            <span className={headroom >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}>
+                            <span className={headroom >= 0 ? 'text-foreground' : 'text-primary'}>
                               {headroom >= 0 ? 'Headroom' : 'Underwater'} {money(Math.abs(headroom), stats.currency)}
                             </span>
                           )}
@@ -1055,7 +1053,7 @@ const Row: React.FC<{ left: string; right: string }> = ({ left, right }) => (
 const StatCell: React.FC<{ label: string; value: string; accent?: boolean }> = ({ label, value, accent }) => (
   <div className="rounded-lg border border-border p-3">
     <p className="text-xs text-muted-foreground mb-1">{label}</p>
-    <p className={`text-lg font-semibold ${accent ? 'text-amber-600 dark:text-amber-400' : ''}`}>{value}</p>
+    <p className={`text-lg font-semibold ${accent ? 'text-primary' : ''}`}>{value}</p>
   </div>
 );
 

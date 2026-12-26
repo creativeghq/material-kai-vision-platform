@@ -174,7 +174,7 @@ export default function PublicClientViewPage() {
           {view.project_name && (
             <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">{view.project_name}</p>
           )}
-          <h1 className="text-2xl sm:text-3xl font-semibold">{coverTitle}</h1>
+          <h1 className="text-[length:var(--text-page-title)] font-semibold">{coverTitle}</h1>
           {view.cover?.subtitle && <p className="text-muted-foreground mt-1">{view.cover.subtitle}</p>}
           <div className="flex flex-wrap gap-x-6 gap-y-1 mt-3 text-sm text-muted-foreground">
             {view.cover?.client_name && <span>Prepared for <strong className="text-foreground">{view.cover.client_name}</strong></span>}

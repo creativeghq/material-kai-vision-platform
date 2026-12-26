@@ -148,15 +148,15 @@ export const FlightSearchPanel: React.FC<{
   const valid = /^[A-Za-z]{3}$/.test(form.origin.trim()) && /^[A-Za-z]{3}$/.test(form.destination.trim()) && !!form.departure;
 
   return (
-    <Card className="dashboard-card overflow-hidden">
+    <Card className="overflow-hidden">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base"><Plane className="h-4 w-4 text-primary" /> Find a flight</CardTitle>
+        <CardTitle className="flex items-center gap-2.5"><Plane className="h-5 w-5 text-[hsl(var(--accent-text))]" />Find a flight</CardTitle>
         <CardDescription>
           Fares from Google Flights. Nothing is booked: add a fare to a trip card as a planned cost, finance
           approves it, then book it on the airline&apos;s site and enter the price you paid.
         </CardDescription>
         {quota && (
-          <p className={`text-xs ${exhausted ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'}`}>
+          <p className={`text-xs ${exhausted ? 'text-primary' : 'text-muted-foreground'}`}>
             {quota.reason}
             {quota.mode !== 'byok' && (quota.mode === 'free' || unavailable) && <> <Link className="text-primary underline" to="/profile?tab=keys&section=data">Use your own Bright Data key</Link></>}
           </p>
@@ -190,7 +190,7 @@ export const FlightSearchPanel: React.FC<{
         </FormGrid>
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={() => void search()} disabled={!valid || busy || unavailable}>
-            {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Search className="mr-1.5 h-4 w-4" />} Search fares
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}Search fares
           </Button>
           {!targetCardId && offers.length > 0 && (
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -207,7 +207,7 @@ export const FlightSearchPanel: React.FC<{
           {result?.cached && <Badge variant="info">Checked {formatDate(result.search.created_at, { withTime: true })}: not counted again</Badge>}
         </div>
 
-        {error && <p className="text-sm text-amber-700 dark:text-amber-300">{error}</p>}
+        {error && <p className="text-sm text-primary">{error}</p>}
         {result?.collecting && (
           <p className="text-sm text-muted-foreground">The provider is still collecting fares. Search again in a minute; it will not count twice.</p>
         )}
@@ -215,7 +215,7 @@ export const FlightSearchPanel: React.FC<{
           <p className="text-xs text-muted-foreground">{flightPriceBasis(result.search.adults, result.search.return_date)}</p>
         )}
         {offers.some(currencyClash) && (
-          <p className="text-sm text-amber-700 dark:text-amber-300">
+          <p className="text-sm text-primary">
             These fares are in {offers.find(currencyClash)?.currency} and the card is in {cardCurrency}, so they cannot go on it.
             {targetCardId ? ' Record the cost on the card by hand, converted.' : ' Pick a card in that currency or a new trip card.'}
           </p>

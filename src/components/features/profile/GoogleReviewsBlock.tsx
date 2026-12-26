@@ -46,7 +46,7 @@ const ReviewRow: React.FC<{ review: PublishedGoogleReview }> = ({ review }) => (
               Saying so beats zero stars, which reads as one-star-but-worse. */}
           {review.rating != null
             ? <StarRow rating={review.rating} />
-            : <span className="text-[11px] text-muted-foreground">No rating</span>}
+            : <span className="text-xs text-muted-foreground">No rating</span>}
           {review.posted_at && (
             <span className="text-xs text-muted-foreground">{formatDate(review.posted_at)}</span>
           )}

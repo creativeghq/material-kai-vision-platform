@@ -250,7 +250,7 @@ export default function SignalsPage() {
   ];
 
   const newSignal = availableKinds.length ? (
-    <Button onClick={() => setEditor({ open: true, initial: null })}><Plus className="mr-2 h-4 w-4" />New signal</Button>
+    <Button onClick={() => setEditor({ open: true, initial: null })}><Plus className="h-4 w-4" />New signal</Button>
   ) : null;
   const header = (
     <PageHeader icon={Radar} title="Signals"
@@ -265,7 +265,7 @@ export default function SignalsPage() {
     return (
       <>
         {header}
-        <div className="space-y-6 p-4 sm:p-6">
+        <div className="space-y-8 p-4 sm:p-6">
           <ModuleTabGate moduleSlug="signals-hiring" moduleName="Hiring Signals"
             blurb="Watch the market: who starts hiring for a role, who runs or adopts a technology, who is in market for a use case.">
             <span />
@@ -280,7 +280,7 @@ export default function SignalsPage() {
   return (
     <>
       {header}
-      <div className="space-y-6 p-4 sm:p-6">
+      <div className="space-y-8 p-4 sm:p-6">
         <HubStatGrid>
           <HubStatTile label="Companies Tracked" value={coverage ? coverage.companies.toLocaleString() : '—'} help={coverageHelp} />
           <HubStatTile label="Websites Read" value={coverage ? coverage.companies_checked.toLocaleString() : '—'}
@@ -307,7 +307,7 @@ export default function SignalsPage() {
 
         <TabsContent value="matches">
         {!loadError ? (
-          <div className="overflow-hidden rounded-md border border-hairline bg-card">
+          <div className="overflow-hidden rounded-[var(--radius-panel)] border border-hairline bg-card">
             <HubToolbar filters={signals.length > 1 ? (
               <HubFilterSelect label="Signal" value={signalFilter} onChange={setSignalFilter}
                 options={[{ value: 'all', label: 'All Signals' }, ...signals.map((s) => ({ value: s.id, label: s.name }))]} />
@@ -337,7 +337,7 @@ export default function SignalsPage() {
 
         <TabsContent value="saved">
         {!loadError ? (
-          <div className="overflow-hidden rounded-md border border-hairline bg-card">
+          <div className="overflow-hidden rounded-[var(--radius-panel)] border border-hairline bg-card">
             <HubDataTable rows={signals} columns={signalColumns} rowId={(s) => s.id} loading={loading}
               className="rounded-none border-0"
               onRowClick={(s) => { setSignalFilter(s.id); setTab('matches'); }}
@@ -384,21 +384,21 @@ export default function SignalsPage() {
                 <SignalValuePicker kind={exploreKind} dictionary={dictionary} value={exploreValues} onChange={setExploreValues} />
                 <div className="flex flex-wrap gap-2">
                   <Button onClick={() => void runExplore()} disabled={exploring || exploreValues.length === 0}>
-                    {exploring ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}Search
+                    {exploring ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}Search
                   </Button>
                   <Button variant="secondary" disabled={exploreValues.length === 0}
                     onClick={() => setEditor({ open: true, initial: {
                       kind: exploreKind, name: '',
                       filter: { [SIGNAL_FILTER_KEY[exploreKind]]: exploreValues, crm_only: exploreCrmOnly },
                     } })}>
-                    Save as signal
+                    <Plus className="h-4 w-4" />Save as signal
                   </Button>
                 </div>
               </CardContent>
             </Card>
 
             {exploreResult ? (
-              <div className="overflow-hidden rounded-md border border-hairline bg-card">
+              <div className="overflow-hidden rounded-[var(--radius-panel)] border border-hairline bg-card">
                 <HubDataTable rows={exploreResult.results} columns={exploreColumns} rowId={(c) => c.match_key}
                   className="rounded-none border-0"
                   empty={<HubEmptyState variant="filtered" icon={Radar}

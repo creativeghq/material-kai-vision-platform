@@ -11,7 +11,7 @@ import { takeoffService, type ProjectTakeoffSummary } from '../services/takeoffS
 
 const Banner: React.FC<{ title: string; detail?: React.ReactNode; action?: React.ReactNode }> = ({ title, detail, action }) => (
   <div className="flex flex-wrap items-start gap-3 rounded-sm border border-hairline bg-card px-4 py-3 text-sm">
-    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
+    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
     <div className="min-w-0 flex-1">
       <p className="font-medium">{title}</p>
       {detail && <div className="text-xs text-muted-foreground">{detail}</div>}

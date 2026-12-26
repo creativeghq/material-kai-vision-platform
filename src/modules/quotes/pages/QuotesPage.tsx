@@ -7,15 +7,20 @@ import {
   Eye,
   Trash2,
   FileText,
+  CheckCircle2,
+  FilterX,
+  Hourglass,
+  Layers,
   ArrowDownUp,
   Settings,
   Inbox,
 } from 'lucide-react';
-import { QuoteStatusWord } from '@/lib/quoteStatus';
+import { QuoteStatusBadge } from '@/lib/quoteStatus';
 import { QuoteSettingsPage } from './QuoteSettingsPage';
 import { PageHeader } from '@/components/shared/PageHeader';
 
 import { Button } from '@/components/core/ui/button';
+import { HubEmptyState, HubMaterialImage, HubSectionTabs } from '@/components/core/hub';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { FilterBar, scopedFilterValue, useFilters } from '@/components/core/filters';
 import { useCustomFieldColumns } from '@/components/business/custom-fields/CustomFieldColumns';
@@ -39,14 +44,29 @@ import { DeliveryTrailCell } from '@/components/features/finance/DeliveryTrailCe
 import { fetchDeliveryTrails, type DeliveryTrail } from '@/services/documentDeliveryService';
 import { formatMoney } from '@/utils/decimal';
 import { QuotePipelineSummaryPanel } from '../components/QuotePipelineSummaryPanel';
-import { costStatusNote, type QuoteEconomics } from '../utils/quoteEconomics';
+import { OpenQuotes, isWaiting, openQuotes, wholeMoney } from '../components/OpenQuotes';
+import { costStatusNote, type QuoteEconomics, type QuotePipelineSummary } from '../utils/quoteEconomics';
 
 type QuotesTab = typeof QUOTES_TAB[keyof typeof QUOTES_TAB];
 
-/**
- * Main Quotes Page - Customer facing
- * Table-based design matching admin/quote-requests with stats cards
- */
+const QUICK_VIEWS = { waiting: ['submitted', 'quoted'], accepted: ['accepted'] } as const;
+type QuickView = keyof typeof QUICK_VIEWS | 'all' | 'custom';
+
+const VIEW_TABS = [{
+  items: [
+    { id: 'waiting', label: 'Waiting', icon: Hourglass },
+    { id: 'accepted', label: 'Accepted', icon: CheckCircle2 },
+    { id: 'all', label: 'All', icon: Layers },
+  ],
+}];
+
+function quickView(status: unknown): QuickView {
+  const v = Array.isArray(status) ? [...status].sort().join() : '';
+  if (!v) return 'all';
+  return v === 'quoted,submitted' ? 'waiting' : v === 'accepted' ? 'accepted' : 'custom';
+}
+
+/** The quotes list: what waits for a signature, then every quote. */
 export const QuotesPage: React.FC = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -78,7 +98,6 @@ export const QuotesPage: React.FC = () => {
     setSearchParams(params, { replace: true });
   };
 
-  // State
   const [quotes, setQuotes] = useState<QuoteWithItems[]>([]);
   const quoteCf = useCustomFieldColumns('quote', quotes);
   const [loading, setLoading] = useState(true);
@@ -98,7 +117,6 @@ export const QuotesPage: React.FC = () => {
     }
   }, [searchParams, setSearchParams]);
 
-  // Load quotes
   const loadQuotes = useCallback(async () => {
     try {
       setLoading(true);
@@ -141,35 +159,56 @@ export const QuotesPage: React.FC = () => {
   useEffect(() => { setPage(1); }, [filterValues]);
   useEffect(() => { setPage((p) => clampPage(p, filteredQuotes.length)); }, [filteredQuotes.length]);
 
-  // Delivery trail for the VISIBLE page only — one round trip per page, not per row.
   const visibleQuoteIds = useMemo(
     () => paginate(filteredQuotes, page).map((q) => q.id),
     [filteredQuotes, page],
   );
+  const open = useMemo(() => openQuotes(quotes), [quotes]);
+  const waitingCount = useMemo(() => quotes.filter(isWaiting).length, [quotes]);
+  const shownIds = useMemo(() => [...new Set([...open.map((q) => q.id), ...visibleQuoteIds])], [open, visibleQuoteIds]);
+  const [covers, setCovers] = useState<Record<string, string | null>>({});
+  useEffect(() => {
+    if (shownIds.length === 0) { setCovers({}); return; }
+    let cancelled = false;
+    void (supabase as any).rpc('get_quote_covers', { p_quote_ids: shownIds }).then(({ data, error }: any) => {
+      if (error) console.error('[QuotesPage] get_quote_covers failed:', error.message);
+      if (!cancelled) setCovers(Object.fromEntries((data ?? []).map((r: any) => [r.quote_id, r.image_url])));
+    });
+    return () => { cancelled = true; };
+  }, [shownIds.join(',')]);
+  /** `undefined` while loading, `null` when the read failed. */
+  const [summary, setSummary] = useState<QuotePipelineSummary | null | undefined>(undefined);
+  useEffect(() => {
+    if (!activeWorkspaceId) return;
+    let cancelled = false;
+    void quotesService.getPipelineSummary(activeWorkspaceId).then((r) => { if (!cancelled) setSummary(r); });
+    return () => { cancelled = true; };
+  }, [activeWorkspaceId, quotes]);
   const [trails, setTrails] = useState<Record<string, DeliveryTrail>>({});
   useEffect(() => {
-    if (visibleQuoteIds.length === 0) { setTrails({}); return; }
+    if (shownIds.length === 0) { setTrails({}); return; }
     let cancelled = false;
-    void fetchDeliveryTrails('quote', visibleQuoteIds).then((t) => { if (!cancelled) setTrails(t); });
+    void fetchDeliveryTrails('quote', shownIds).then((t) => { if (!cancelled) setTrails(t); });
     return () => { cancelled = true; };
     // Keyed on the ids themselves: a re-render yielding the same set must not re-fetch.
-  }, [visibleQuoteIds.join(',')]);
+  }, [shownIds.join(',')]);
   const [economics, setEconomics] = useState<Map<string, QuoteEconomics>>(new Map());
   useEffect(() => {
-    if (visibleQuoteIds.length === 0) { setEconomics(new Map()); return; }
+    if (shownIds.length === 0) { setEconomics(new Map()); return; }
     let cancelled = false;
-    void quotesService.getQuoteEconomics(visibleQuoteIds).then((m) => { if (!cancelled) setEconomics(m); });
+    void quotesService.getQuoteEconomics(shownIds).then((m) => { if (!cancelled) setEconomics(m); });
     return () => { cancelled = true; };
-  }, [visibleQuoteIds.join(','), quotes]);
+  }, [shownIds.join(','), quotes]);
   const showMoney = economics.size > 0;
+  const waiting = summary?.status === 'ok' ? summary.buckets?.open : undefined;
+  const headline = activeTab === 'quotes' && waiting && waiting.count > 0
+    ? `${wholeMoney(waiting.value, summary?.currency)} is waiting for a signature.`
+    : 'My Quotes';
 
-
-  // Handle quote click - navigate to detail page
   const handleViewQuote = (quoteId: string) => {
     navigate(quoteUrl(quoteId));
   };
 
-  // Handle delete quote
   const handleDeleteQuote = async (quoteId: string) => {
     if (!confirm('Are you sure you want to delete this quote?')) return;
 
@@ -191,7 +230,6 @@ export const QuotesPage: React.FC = () => {
     }
   };
 
-  // Handle quote created - navigate to detail page
   const handleQuoteCreated = (quoteId: string) => {
     loadQuotes();
     navigate(quoteUrl(quoteId));
@@ -201,23 +239,21 @@ export const QuotesPage: React.FC = () => {
     <div className="min-h-screen">
       <PageHeader
         icon={ShoppingCart}
-        title="My Quotes"
-        subtitle="Create and manage your material quotes"
+        title={headline}
         actions={
           activeTab === 'quotes' ? (
-            <Button onClick={() => setShowCreateModal(true)} variant="outline" size="sm">
-              <Plus className="h-4 w-4 mr-2" />
+            <Button onClick={() => setShowCreateModal(true)}>
+              <Plus className="h-4 w-4" />
               New quote
             </Button>
           ) : undefined
         }
       />
 
-      {/* Main Content */}
-      <div className="page-container pt-6 pb-6">
+      <div className="px-4 pb-6 pt-1 sm:px-6">
         <Tabs value={activeTab} onValueChange={handleTabChange}>
           {showTabs && (
-            <TabsList className="w-full h-auto flex-wrap justify-start gap-2 p-2 mb-6">
+            <TabsList className="mb-6 h-auto w-full flex-wrap justify-start p-0">
               <TabsTrigger value="quotes" className="flex items-center gap-2">
                 <ShoppingCart className="h-4 w-4" /> My Quotes
               </TabsTrigger>
@@ -241,22 +277,34 @@ export const QuotesPage: React.FC = () => {
 
           <TabsContent value="quotes" className="space-y-6 mt-0">
             {loading ? (
-              <div className="flex items-center justify-center h-64">
-                <div className="text-center">
-                  <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
-                  <p>Loading quotes...</p>
-                </div>
+              <div className="flex h-64 flex-col items-center justify-center gap-4 text-muted-foreground">
+                <Loader2 className="h-8 w-8 animate-spin" />
+                Loading quotes...
               </div>
             ) : (
               <>
-        {activeWorkspaceId && <QuotePipelineSummaryPanel workspaceId={activeWorkspaceId} refreshKey={quotes} />}
-        {/* Quotes Table */}
-        <div className="dashboard-card rounded-2xl border-0 shadow-sm p-3 sm:p-6">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-primary flex items-center gap-2">
-              <FileText className="h-4 w-4" />
-              Quote Requests
-            </h3>
+                <OpenQuotes
+                  quotes={open}
+                  waitingCount={waitingCount}
+                  covers={covers}
+                  economics={economics}
+                  trails={trails}
+                  onOpen={handleViewQuote}
+                />
+        <section aria-label="Quotes">
+          <div className="mb-3.5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+            <HubSectionTabs
+              aria-label="Which quotes to show"
+              className="flex-[1_1_300px]"
+              groups={VIEW_TABS}
+              activeId={quickView(filterValues.status)}
+              onSelect={(v) => {
+                const next = { ...filterValues };
+                delete next.status;
+                if (v === 'waiting' || v === 'accepted') next.status = [...QUICK_VIEWS[v]];
+                setFilterValues(next);
+              }}
+            />
             <FilterBar
               groups={filterGroups}
               values={filterValues}
@@ -265,67 +313,74 @@ export const QuotesPage: React.FC = () => {
               title="Filter quotes"
             >{quoteCf.picker}</FilterBar>
           </div>
-          <div className="overflow-hidden -mx-3 sm:-mx-6 -mb-6 mt-2">
+          <div className="dashboard-card overflow-hidden p-0">
             {filteredQuotes.length === 0 ? (
-              <div className="px-6 pb-6 text-center py-12 text-muted-foreground">
-                {quotes.length === 0 ? (
-                  <div>
-                    <ShoppingCart className="h-10 w-10 mx-auto mb-3 text-muted-foreground/40" />
-                    <p className="text-sm mb-4">No quotes yet. Create your first quote to get started.</p>
-                    <Button onClick={() => setShowCreateModal(true)}>
-                      <Plus className="h-4 w-4 mr-2" />
-                      Create your first quote
-                    </Button>
-                  </div>
-                ) : (
-                  <p className="text-sm">No quotes match your filter</p>
-                )}
-              </div>
+              quotes.length === 0 ? (
+                <HubEmptyState
+                  icon={ShoppingCart}
+                  title="No quotes yet"
+                  description="Create your first quote to get started."
+                  action={<Button onClick={() => setShowCreateModal(true)}><Plus className="h-4 w-4" />Create your first quote</Button>}
+                />
+              ) : (
+                <HubEmptyState
+                  variant="filtered"
+                  icon={FileText}
+                  title="No quotes match your filter"
+                  action={<Button variant="outline" onClick={() => setFilterValues({})}><FilterX className="h-4 w-4" />Clear filters</Button>}
+                />
+              )
             ) : (
               <>
-              <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead className="sticky top-0 bg-muted/50 border-b border-border/50">
-                  <tr className="text-xs font-semibold text-muted-foreground">
-                    <th className="text-left px-6 py-2.5 font-medium">Quote Name</th>
-                    <th className="text-left px-3 py-2.5 font-medium">Status</th>
-                    <th className="text-left px-3 py-2.5 font-medium">Items</th>
-                    {showMoney && <th className="text-right px-3 py-2.5 font-medium">Value</th>}
-                    {showMoney && <th className="text-right px-3 py-2.5 font-medium">Margin</th>}
-                    <th className="text-left px-3 py-2.5 font-medium">Created</th>
-                    <th className="text-left px-3 py-2.5 font-medium">Expires</th>
-                    <th className="text-center px-3 py-2.5 font-medium">Sent</th>
-                    {quoteCf.columns.map((d) => <th key={d.id} className={`${quoteCf.isNumeric(d) ? 'text-right' : 'text-left'} px-3 py-2.5 font-medium`}>{d.label}</th>)}
-                    <th className="text-right px-6 py-2.5 font-medium">Actions</th>
+              <div className="table-scroll">
+              <table className="w-full text-sm">
+                <thead className="border-b border-hairline">
+                  <tr>
+                    <th className="px-4 py-3 text-left font-semibold sm:px-5">Quote Name</th>
+                    <th className="px-3 py-3 text-left font-semibold">Items</th>
+                    <th className="px-3 py-3 text-left font-semibold">Status</th>
+                    <th className="px-3 py-3 text-left font-semibold">Expires</th>
+                    {showMoney && <th className="px-3 py-3 text-right font-semibold">Margin</th>}
+                    {showMoney && <th className="px-3 py-3 text-right font-semibold">Value</th>}
+                    <th className="px-3 py-3 text-left font-semibold">Created</th>
+                    <th className="px-3 py-3 text-center font-semibold">Sent</th>
+                    {quoteCf.columns.map((d) => <th key={d.id} className={`${quoteCf.isNumeric(d) ? 'text-right' : 'text-left'} px-3 py-3 font-semibold`}>{d.label}</th>)}
+                    <th className="px-4 py-3 text-right font-semibold sm:px-5">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {paginate(filteredQuotes, page).map((quote) => (
                     <tr
                       key={quote.id}
-                      className="border-b border-border/30 hover:bg-muted/30 transition-colors cursor-pointer"
-                      // Row onClick is a MOUSE CONVENIENCE only — the keyboard/AT path is the button on the
-                      // primary cell. A <tr> cannot be made focusable correctly: tabIndex + role="button" on a
-                      // row is invalid ARIA and yields a focus stop with no name.
+                      className="cursor-pointer border-b border-hairline transition-colors last:border-0 hover:bg-surface-hover"
+                      // Mouse convenience only: the keyboard path is the button in the first cell.
                       onClick={() => handleViewQuote(quote.id)}
                     >
-                      <td className="px-6 py-2.5 font-medium">
+                      <td className="px-4 py-3 sm:px-5">
+                        <div className="flex min-w-[14rem] items-center gap-3">
+                        <HubMaterialImage src={covers[quote.id]} className="h-10 w-10 shrink-0 rounded-xs" iconClassName="h-4 w-4" />
+                        <span className="min-w-0">
                         <button
                           type="button"
                           onClick={(e) => { e.stopPropagation(); handleViewQuote(quote.id); }}
-                          className="text-left hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="rounded text-left font-medium hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           {quote.name || 'Untitled Quote'}
                         </button>
+                        {(quote.customer_name || quote.quote_number) && (
+                          <span className="block text-muted-foreground">{[quote.customer_name, quote.quote_number].filter(Boolean).join(' · ')}</span>
+                        )}
+                        </span>
+                        </div>
                       </td>
-                      <td className="px-3 py-2.5"><QuoteStatusWord status={quote.status} /></td>
-                      <td className="px-3 py-2.5 tabular-nums">{quote.total_items || quote.items?.length || 0}</td>
+                      <td className="px-3 py-3 tabular-nums">{quote.total_items || quote.items?.length || 0}</td>
+                      <td className="px-3 py-3"><QuoteStatusBadge status={quote.status} /></td>
+                      <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">{formatDate(quote.expires_at)}</td>
                       {showMoney && <QuoteMoneyCells e={economics.get(quote.id)} />}
-                      <td className="px-3 py-2.5 text-muted-foreground">{formatDate(quote.created_at)}</td>
-                      <td className="px-3 py-2.5 text-muted-foreground">{formatDate(quote.expires_at)}</td>
-                      <td className="px-3 py-2.5 text-center"><DeliveryTrailCell trail={trails[quote.id]} /></td>
-                      {quoteCf.columns.map((d) => <td key={d.id} className={`px-3 py-2.5 ${quoteCf.isNumeric(d) ? 'text-right tabular-nums' : 'max-w-[16rem]'}`}>{quoteCf.cell(quote, d)}</td>)}
-                      <td className="px-6 py-2.5 text-right">
+                      <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">{formatDate(quote.created_at)}</td>
+                      <td className="px-3 py-3 text-center"><DeliveryTrailCell trail={trails[quote.id]} /></td>
+                      {quoteCf.columns.map((d) => <td key={d.id} className={`px-3 py-3 ${quoteCf.isNumeric(d) ? 'text-right tabular-nums' : 'max-w-[16rem]'}`}>{quoteCf.cell(quote, d)}</td>)}
+                      <td className="px-4 py-3 text-right sm:px-5">
                         {quote.workspace_id && operatorWs.has(quote.workspace_id) ? (
                           <div className="flex items-center justify-end">
                             <QuoteRowActions
@@ -341,20 +396,20 @@ export const QuotesPage: React.FC = () => {
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-7 w-7"
+                            className="h-8 w-8"
                             aria-label="Open quote"
                             onClick={(e) => { e.stopPropagation(); handleViewQuote(quote.id); }}
                           >
-                            <Eye className="h-3.5 w-3.5" />
+                            <Eye className="h-4 w-4" />
                           </Button>
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10"
+                            className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
                             aria-label="Delete quote"
                             onClick={(e) => { e.stopPropagation(); handleDeleteQuote(quote.id); }}
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
                         )}
@@ -368,7 +423,8 @@ export const QuotesPage: React.FC = () => {
               </>
             )}
           </div>
-        </div>
+        </section>
+        {activeWorkspaceId && <QuotePipelineSummaryPanel summary={summary} />}
               </>
             )}
           </TabsContent>
@@ -411,22 +467,22 @@ export const QuotesPage: React.FC = () => {
 
 const QuoteMoneyCells: React.FC<{ e: QuoteEconomics | undefined }> = ({ e }) => {
   if (!e) {
-    return (<><td className="px-3 py-2.5 text-right text-muted-foreground">—</td><td className="px-3 py-2.5 text-right text-muted-foreground">—</td></>);
+    return (<><td className="px-3 py-3 text-right text-muted-foreground">—</td><td className="px-3 py-3 text-right text-muted-foreground">—</td></>);
   }
   const note = costStatusNote(e);
   const negative = e.gross_profit != null && e.gross_profit < 0;
   return (
     <>
-      <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">{formatMoney(e.revenue_net, e.currency)}</td>
-      <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap" title={note ?? undefined}>
+      <td className="px-3 py-3 text-right tabular-nums whitespace-nowrap" title={note ?? undefined}>
         {e.margin_pct == null ? (
           <span className="text-muted-foreground">—</span>
         ) : (
           <span className={negative ? 'text-destructive' : undefined}>
-            {e.margin_pct}%{e.cost_status === 'partial' && <span className="text-amber-800 dark:text-amber-300">*</span>}
+            {e.margin_pct}%{e.cost_status === 'partial' && <span className="text-primary">*</span>}
           </span>
         )}
       </td>
+      <td className="px-3 py-3 text-right font-medium tabular-nums whitespace-nowrap">{formatMoney(e.revenue_net, e.currency)}</td>
     </>
   );
 };

@@ -5,10 +5,7 @@ import { ModuleTabGate } from '@/components/core/ModuleTabGate';
 import { AssessmentPanel } from '@/components/features/assessment/AssessmentPanel';
 import type { LucideIcon } from 'lucide-react';
 import {
-  Building2, ArrowLeft, Save, Globe, EyeOff, Upload, Star, Trash2, Copy, ExternalLink, Sparkles,
-  FileText, UserPlus, Home, Tag, MapPin, Ruler, ListChecks, Zap, Loader2, ChevronLeft, ChevronRight,
-  Contact, CalendarClock, Image as ImageIcon, Gavel, Check, X, FileSignature,
-  KeyRound, Wrench, Receipt, LineChart, RotateCw, Layers, Gauge, MoreHorizontal, BedDouble, Bath, DoorOpen, Percent, ClipboardCheck,
+  Building2, ArrowLeft, Save, Globe, EyeOff, Upload, Star, Trash2, Copy, ExternalLink, Sparkles, FileText, UserPlus, Home, Tag, MapPin, Ruler, ListChecks, Zap, Loader2, ChevronLeft, ChevronRight, Contact, CalendarClock, Image as ImageIcon, Gavel, Check, X, FileSignature, KeyRound, Wrench, Receipt, LineChart, RotateCw, Layers, Gauge, MoreHorizontal, BedDouble, Bath, DoorOpen, Percent, ClipboardCheck, Ban, CalendarPlus, Pencil, Play, Plus, RefreshCw, ShieldOff, Undo2, ArrowRight,
 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -25,12 +22,11 @@ import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
 import { Badge } from '@/components/core/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
-import { InfoHint } from '@/components/core/ui/info-hint';
 import { AddressMapLink } from '@/components/business/crm/AddressMapLink';
 import { Skeleton } from '@/components/core/ui/skeleton';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/core/ui/tabs';
-import { HubEmptyState, HubRecordHero, HubHeroChip, HubSubViews, type HubHeroFact } from '@/components/core/hub';
+import { HubEmptyState, HubRecordHero, HubHeroChip, HubSubViews, type HubHeroFact, HubListRow, HubNotice, HubRecordPage, HubSection, HubStatGrid, HubStatTile } from '@/components/core/hub';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/core/ui/dropdown-menu';
@@ -41,7 +37,6 @@ import {
   type InvestmentMetrics, type PropertyDocument, type OpenHouse, type TenancyInspection, DOC_TYPE_LABELS,
 } from '../services/realEstateService';
 import { ContractsSection } from '@/components/features/contracts/ContractsSection';
-import { statusTone } from '@/utils/statusTone';
 import { INSPECTION_TYPES, INSPECTION_CONDITIONS } from '../realEstateVocabulary';
 import { PartySearchDropdown, partyColumns, partyRefOf } from '@/components/business/crm/PartySearchDropdown';
 import { NewInvoiceDialog } from '@/modules/finance/components/NewInvoiceDialog';
@@ -54,11 +49,10 @@ import { PropertyProjectsCard } from '../components/PropertyProjectsCard';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/core/ui/dialog';
 import { formatMoney } from '@/utils/decimal';
 import { formatDate, todayLocalISO } from '@/utils/datetime';
+import { humanizeLabel } from '@/utils/humanize';
 import { MYDATA_EXEMPTION_CATEGORIES } from '@/lib/mydataExemptionCategories';
+import { StateBadge } from '../components/StateBadge';
 import { propertyName } from '@/utils/propertyLabel';
-
-// Canonical tab trigger styling (design-system.md → Tabs): underline, icon+label gap.
-const RE_TAB = 'flex items-center gap-2';
 
 /**
  * Listing paperwork. `property_documents` had existed since the module shipped, was read by
@@ -95,47 +89,45 @@ const DocumentsTab: React.FC<{ ws: string | null; propertyId: string; canManage:
     catch (e) { toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' }); }
   };
 
-  if (docs === null) return <div className="dashboard-card p-8 text-center text-sm text-muted-foreground">Loading…</div>;
+  if (docs === null) return <div className="py-16 text-center text-base text-muted-foreground">Loading…</div>;
   return (
     <div className="space-y-4">
       {canManage && (
         <div className="flex flex-wrap items-end gap-2">
-          <select className="h-9 rounded-md border bg-background px-2 text-sm" value={docType} onChange={(e) => setDocType(e.target.value)}>
+          <select className="h-9 rounded-sm border border-hairline bg-card px-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/20" value={docType} onChange={(e) => setDocType(e.target.value)}>
             {Object.entries(DOC_TYPE_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
           <input ref={fileRef} type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); }} />
-          <Button size="sm" disabled={busy} onClick={() => fileRef.current?.click()}>
-            {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Upload className="mr-1 h-4 w-4" />} Upload document
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => fileRef.current?.click()}>
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}Upload document
           </Button>
-          <span className="text-[11px] text-muted-foreground">Private — links expire after an hour.</span>
+          <span className="text-sm text-muted-foreground">Private — links expire after an hour.</span>
         </div>
       )}
       {docs.length === 0 ? (
-        <div className="dashboard-card">
-          <HubEmptyState
+        <HubEmptyState
             icon={FileText}
             title="No documents yet"
             description="Attach the ΠΕΑ, the electronic building ID, the title deed and the agency agreement — stored privately, links expire after an hour."
             action={canManage ? (
-              <Button size="sm" disabled={busy} onClick={() => fileRef.current?.click()}>
-                <Upload className="mr-1 h-4 w-4" /> Upload document
+              <Button size="sm" variant="outline" disabled={busy} onClick={() => fileRef.current?.click()}>
+                <Upload className="h-4 w-4" />Upload document
               </Button>
             ) : undefined}
           />
-        </div>
       ) : (
-        <Card><CardContent className="p-0"><div className="divide-y divide-border">
+        <div className="divide-y divide-hairline border-b border-hairline">
           {docs.map((d) => (
-            <div key={d.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+            <div key={d.id} className="flex items-center gap-3 py-3 text-base">
               <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
               <span className="font-medium">{d.title || 'Document'}</span>
-              <span className="text-xs text-muted-foreground">{DOC_TYPE_LABELS[d.doc_type] ?? d.doc_type}</span>
-              <span className="ml-auto text-xs text-muted-foreground">{formatDate(d.created_at)}</span>
-              {d.url && <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-xs text-primary"><a href={d.url} target="_blank" rel="noreferrer"><ExternalLink className="mr-1 h-3 w-3" /> Open</a></Button>}
-              {canManage && <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-destructive" onClick={() => remove(d.id)}><Trash2 className="h-3 w-3" /></Button>}
+              <span className="text-sm text-muted-foreground">{DOC_TYPE_LABELS[d.doc_type] ?? d.doc_type}</span>
+              <span className="ml-auto text-sm text-muted-foreground">{formatDate(d.created_at)}</span>
+              {d.url && <Button asChild size="sm" variant="ghost" className="text-primary"><a href={d.url} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" />Open</a></Button>}
+              {canManage && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => remove(d.id)}><Trash2 className="h-4 w-4" /></Button>}
             </div>
           ))}
-        </div></CardContent></Card>
+        </div>
       )}
     </div>
   );
@@ -192,6 +184,8 @@ const FORM_FIELDS = [
 ] as const;
 
 const ARRAY_FIELDS = new Set(['features', 'amenities', 'utilities_available', 'legal_clearances', 'view_types', 'suitable_for']);
+
+const ON_DARK = 'border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white';
 
 const STEPS: { id: string; label: string; icon: LucideIcon }[] = [
   { id: 'basics', label: 'Basics', icon: Home },
@@ -406,20 +400,27 @@ export default function PropertyWorkbench() {
 
   const publicUrl = property.public_listing_token ? `${window.location.origin}/p/${property.public_listing_token}` : null;
   const stepId = STEPS[step].id;
+  const nextViewings = viewings.filter((v) => v.status !== 'cancelled' && new Date(v.scheduled_at) >= new Date())
+    .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at)).slice(0, 3);
+  const subtitle = `${humanizeLabel(property.property_type)} ${isRental || isShortLet ? 'to let' : 'for sale'}${place ? ` in ${place}` : ''}${property.reference_code ? `, #${property.reference_code}` : ''}.`;
 
   return (
-    <div className="min-h-screen">
-      <PageHeader icon={Building2} title={propertyName({ title: property.title, address: property.address })} subtitle={property.reference_code ? `#${property.reference_code}` : 'Listing workbench'}
-        actions={
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={() => navigate('/properties')}><ArrowLeft className="mr-1 h-4 w-4" /> Portfolio</Button>
+    <HubRecordPage
+      icon={Building2}
+      title={propertyName({ title: property.title, address: property.address })}
+      subtitle={subtitle}
+      breadcrumbs={[{ label: 'Real Estate', to: '/properties' }, { label: 'Listings', to: '/properties?tab=listings' }, { label: propertyName({ title: property.title, address: property.address }) }]}
+      left={null}
+      actions={
+          <>
+            <Button variant="ghost" onClick={() => navigate('/properties')}><ArrowLeft className="h-4 w-4" />Portfolio</Button>
             {editable && (property.is_public
-              ? <Button variant="outline" size="sm" onClick={unpublish} disabled={busy}><EyeOff className="mr-1 h-4 w-4" /> Unpublish</Button>
-              : <Button size="sm" onClick={publish} disabled={busy}><Globe className="mr-1 h-4 w-4" /> Publish</Button>)}
-            {editable && <Button size="sm" onClick={save} disabled={saving}><Save className="mr-1 h-4 w-4" /> {saving ? 'Saving…' : 'Save'}</Button>}
+              ? <Button variant="outline" onClick={unpublish} disabled={busy}><EyeOff className="h-4 w-4" />Unpublish</Button>
+              : <Button variant="secondary" onClick={publish} disabled={busy}><Globe className="h-4 w-4" />Publish</Button>)}
+            {editable && <Button onClick={save} disabled={saving}><Save className="h-4 w-4" />{saving ? 'Saving…' : 'Save'}</Button>}
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" aria-label="More actions"><MoreHorizontal className="h-4 w-4" /></Button>
+                <Button variant="outline" aria-label="More actions"><MoreHorizontal className="h-4 w-4" /></Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem disabled={busy} onSelect={async () => {
@@ -439,39 +440,63 @@ export default function PropertyWorkbench() {
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
-          </div>
-        } />
+          </>
+      }
+      overlays={<>
+      {ws && <CmaReportDialog ws={ws} propertyId={id} open={cmaOpen} onOpenChange={setCmaOpen} />}
+      <SaveAsTemplateDialog
+        entityType="property_listing"
+        sourceId={id}
+        open={saveTemplateOpen}
+        onOpenChange={setSaveTemplateOpen}
+        defaultTitle={property.title || undefined}
+      />
 
-      <div className="p-3 sm:p-6">
-        {publicUrl && property.is_public && (
-          <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-4 py-2 text-sm">
-            <Globe className="h-4 w-4 text-emerald-700 dark:text-emerald-500" /> <span className="text-muted-foreground">Live at</span>
-            <code className="truncate text-xs">{publicUrl}</code>
-            <Button variant="ghost" size="sm" className="ml-auto" onClick={copyPublicLink}><Copy className="mr-1 h-3.5 w-3.5" /> Copy</Button>
-            <Button asChild variant="ghost" size="sm"><a href={publicUrl} target="_blank" rel="noreferrer"><ExternalLink className="mr-1 h-3.5 w-3.5" /> Open</a></Button>
-          </div>
-        )}
-
-        {/* `?tab=` is deep-linked from the global "Add tenancy"/"Add investment" flows, but three
-            of these tabs are conditional. Requesting one that is not rendered — e.g. Add tenancy
-            on a SALE listing, since PropertySelect lists every property — left Radix with a value
-            matching no trigger and no content: a blank page with no tab selected and no error
-            Clamping to the tabs actually present covers every conditional
-            tab, not just lettings, and keeps the deep link working whenever it is legitimate. */}
+      <Dialog open={delOpen} onOpenChange={setDelOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Delete This Listing?</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">This permanently removes “{property.title || 'this listing'}” and its offers, viewings, photos and related records. This cannot be undone.</p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDelOpen(false)}><X className="h-4 w-4" />Cancel</Button>
+            <Button variant="destructive" onClick={del} disabled={busy}><Trash2 className="h-4 w-4" />{busy ? 'Deleting…' : 'Delete listing'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      </>}
+    >
+      <div className="space-y-6">
+        <HubRecordHero
+          imageUrl={coverUrl}
+          placeholder={<div className="flex flex-col items-center gap-2 text-sm"><ImageIcon className="h-8 w-8" />No photos yet</div>}
+          badges={<>
+            <HubHeroChip>{property.is_public ? <><Globe className="h-3 w-3" /> Live</> : 'Not published'}</HubHeroChip>
+            <HubHeroChip>{humanize(property.listing_status)}</HubHeroChip>
+            <HubHeroChip>{humanize(property.transaction_type)}</HubHeroChip>
+            {property.subtype && <HubHeroChip>{property.subtype}</HubHeroChip>}
+          </>}
+          headline={heroPrice}
+          description={heroDescription}
+          facts={heroFacts}
+          actions={
+            <Button variant="secondary" size="sm" className="border-white/30 bg-black/50 text-white hover:bg-black/70" onClick={() => openTab('media')}>
+              <ImageIcon className="h-4 w-4" />{photos.length > 0 ? `${photos.length} photos` : 'Add photos'}
+            </Button>
+          }
+        />
         <Tabs value={activeTab} onValueChange={openTab}>
-          <TabsList className="mb-4 w-full justify-start gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <TabsTrigger value="overview" className={RE_TAB}><Home className="h-4 w-4" /> Overview</TabsTrigger>
-            <TabsTrigger value="media" className={RE_TAB}><ImageIcon className="h-4 w-4" /> Media {photos.length > 0 && <Badge className="ml-0.5 border-0 bg-primary/15 text-[10px]">{photos.length}</Badge>}</TabsTrigger>
-            <TabsTrigger value="inquiries" className={RE_TAB}><Contact className="h-4 w-4" /> Leads {inquiries.length > 0 && <Badge className="ml-0.5 border-0 bg-primary/15 text-[10px]">{inquiries.length}</Badge>}</TabsTrigger>
-            <TabsTrigger value="offers" className={RE_TAB}><Gavel className="h-4 w-4" /> Offers</TabsTrigger>
-            <TabsTrigger value="viewings" className={RE_TAB}><CalendarClock className="h-4 w-4" /> Viewings {viewings.length > 0 && <Badge className="ml-0.5 border-0 bg-primary/15 text-[10px]">{viewings.length}</Badge>}</TabsTrigger>
-            <TabsTrigger value="documents" className={RE_TAB}><FileText className="h-4 w-4" /> Documents</TabsTrigger>
-            <TabsTrigger value="performance" className={RE_TAB}><LineChart className="h-4 w-4" /> Performance</TabsTrigger>
-            {isShortLet && <TabsTrigger value="shortlet" className={RE_TAB}><CalendarClock className="h-4 w-4" /> Short-let</TabsTrigger>}
-            {canManage && isRental && pmEnabled && <TabsTrigger value="lettings" className={RE_TAB}><KeyRound className="h-4 w-4" /> Lettings</TabsTrigger>}
-            {canManage && investEnabled && <TabsTrigger value="investment" className={RE_TAB}><LineChart className="h-4 w-4" /> Investment</TabsTrigger>}
-            {canManage && <TabsTrigger value="transaction" className={RE_TAB}><FileSignature className="h-4 w-4" /> Transaction</TabsTrigger>}
-            {canManage && <TabsTrigger value="assessment" className={RE_TAB}><Gauge className="h-4 w-4" /> AI Assessment</TabsTrigger>}
+          <TabsList aria-label="Listing sections" className="mb-5 w-full justify-start gap-7 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <TabsTrigger value="overview"><Home className="h-4 w-4" />Overview</TabsTrigger>
+            <TabsTrigger value="media"><ImageIcon className="h-4 w-4" />Media {photos.length > 0 && <span className="tabular-nums opacity-70">{photos.length}</span>}</TabsTrigger>
+            <TabsTrigger value="inquiries"><Contact className="h-4 w-4" />Leads {inquiries.length > 0 && <span className="tabular-nums opacity-70">{inquiries.length}</span>}</TabsTrigger>
+            <TabsTrigger value="offers"><Gavel className="h-4 w-4" />Offers</TabsTrigger>
+            <TabsTrigger value="viewings"><CalendarClock className="h-4 w-4" />Viewings {viewings.length > 0 && <span className="tabular-nums opacity-70">{viewings.length}</span>}</TabsTrigger>
+            <TabsTrigger value="documents"><FileText className="h-4 w-4" />Documents</TabsTrigger>
+            <TabsTrigger value="performance"><LineChart className="h-4 w-4" />Performance</TabsTrigger>
+            {isShortLet && <TabsTrigger value="shortlet"><CalendarClock className="h-4 w-4" />Short-let</TabsTrigger>}
+            {canManage && isRental && pmEnabled && <TabsTrigger value="lettings"><KeyRound className="h-4 w-4" />Lettings</TabsTrigger>}
+            {canManage && investEnabled && <TabsTrigger value="investment"><LineChart className="h-4 w-4" />Investment</TabsTrigger>}
+            {canManage && <TabsTrigger value="transaction"><FileSignature className="h-4 w-4" />Transaction</TabsTrigger>}
+            {canManage && <TabsTrigger value="assessment"><Gauge className="h-4 w-4" />AI Assessment</TabsTrigger>}
           </TabsList>
 
           {/* ── AI Assessment ── */}
@@ -494,48 +519,21 @@ export default function PropertyWorkbench() {
 
           {/* ── Overview / multi-step edit form ── */}
           <TabsContent value="overview" className="space-y-4">
-            <HubRecordHero
-              imageUrl={coverUrl}
-              placeholder={<div className="flex flex-col items-center gap-2 text-sm"><ImageIcon className="h-8 w-8" />No photos yet</div>}
-              badges={<>
-                <HubHeroChip>{property.is_public ? <><Globe className="h-3 w-3" /> Live</> : 'Not published'}</HubHeroChip>
-                <HubHeroChip>{humanize(property.listing_status)}</HubHeroChip>
-                <HubHeroChip>{humanize(property.transaction_type)}</HubHeroChip>
-                {property.subtype && <HubHeroChip>{property.subtype}</HubHeroChip>}
-              </>}
-              headline={heroPrice}
-              description={heroDescription}
-              facts={heroFacts}
-              actions={
-                <Button variant="secondary" size="sm" className="h-8 border-white/30 bg-black/50 text-white hover:bg-black/70" onClick={() => openTab('media')}>
-                  <ImageIcon className="mr-1.5 h-3.5 w-3.5" /> {photos.length > 0 ? `${photos.length} photos` : 'Add photos'}
-                </Button>
-              }
-            />
-
+            <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:gap-12">
+            <div className="w-full min-w-0 space-y-4 lg:flex-[2_1_520px]">
             {canManage && !canEdit && (
-              <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
-                <EyeOff className="h-3.5 w-3.5" /> This listing belongs to another agent (shared “open for all”) — read-only.
-              </div>
+              <p className="flex items-center gap-2.5 rounded-xs border border-hairline bg-surface-sunken px-4 py-3 text-sm text-muted-foreground">
+                <EyeOff aria-hidden="true" className="h-4 w-4 shrink-0" />This listing belongs to another agent (shared “open for all”), so you can read it but not edit it.
+              </p>
             )}
-            {!property.is_public && (
-              <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-2 text-xs text-muted-foreground">
-                <Zap className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-800 dark:text-amber-500" />
-                <span><span className="font-medium text-foreground">To publish{isGRbuilding ? ' in Greece' : ''}:</span>{' '}
-                  title/description + price{isShortLet ? ', short-let licence (ΑΜΑ)' : isLand ? ', land use / zoning' : ', energy class + Electronic Building ID'}
-                  {isGRbuilding ? ' are required.' : ' are recommended.'}</span>
-              </div>
-            )}
-
-            {/* Form sections as a side rail beside the fields. */}
-            <Tabs value={stepId} onValueChange={(v) => setStep(Math.max(0, STEPS.findIndex((x) => x.id === v)))} orientation="vertical" className="flex flex-col gap-4 lg:flex-row lg:items-start">
-              <TabsList aria-label="Listing sections" className="section-rail flex h-auto w-full shrink-0 flex-row flex-wrap gap-1 bg-transparent p-0 lg:w-56 lg:flex-col lg:flex-nowrap">
+            <Tabs value={stepId} onValueChange={(v) => setStep(Math.max(0, STEPS.findIndex((x) => x.id === v)))} className="space-y-5">
+              <TabsList aria-label="Listing form steps">
                 {STEPS.map((s, i) => {
                   const Icon = s.icon;
                   return (
-                    <TabsTrigger key={s.id} value={s.id} className="w-full justify-start">
-                      <Icon className="mr-2 h-4 w-4" /> {s.label}
-                      <span className="ml-auto pl-2 text-[11px] tabular-nums text-muted-foreground">{i + 1}</span>
+                    <TabsTrigger key={s.id} value={s.id}>
+                      <Icon className="h-4 w-4" /> {s.label}
+                      <span className="text-xs tabular-nums text-muted-foreground">{i + 1}</span>
                     </TabsTrigger>
                   );
                 })}
@@ -740,8 +738,8 @@ export default function PropertyWorkbench() {
                           toast({ title: 'Draft generated', description: `${copy.credits} credit(s) used — review, then Save.` });
                         } catch (e) { toast({ title: 'Generation failed', description: (e as Error).message, variant: 'destructive' }); }
                         finally { setBusy(false); }
-                      }}><Sparkles className="mr-1.5 h-4 w-4" /> Generate description with AI</Button>
-                      <p className="mt-1 text-[11px] text-muted-foreground">Uses the listing’s facts. Review before saving — you’re responsible for the published copy.</p>
+                      }}><Sparkles className="h-4 w-4" />Generate description with AI</Button>
+                      <p className="mt-1 text-sm text-muted-foreground">Uses the listing’s facts. Review before saving — you’re responsible for the published copy.</p>
                     </div>
                   )}
                   <F label="Description (EN)" wide><Textarea rows={4} value={form.description_en ?? ''} onChange={(e) => set('description_en', e.target.value)} /></F>
@@ -758,7 +756,7 @@ export default function PropertyWorkbench() {
                         {rooms3d.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
                       </SelectContent>
                     </Select>
-                    <p className="mt-1 text-xs text-muted-foreground">Buyers scroll through this 3D room on the public listing. Make one in the Interior Designer.</p>
+                    <p className="mt-1 text-sm text-muted-foreground">Buyers scroll through this 3D room on the public listing. Make one in the Interior Designer.</p>
                   </F>
                 </FormSection>
                 <FormSection title="Listing Agent" icon={Contact}>
@@ -772,29 +770,51 @@ export default function PropertyWorkbench() {
 
             {/* Step nav */}
             <div className="flex items-center justify-between">
-              <Button variant="outline" size="sm" disabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))}><ChevronLeft className="mr-1 h-4 w-4" /> Back</Button>
-              <span className="text-xs text-muted-foreground">Step {step + 1} of {STEPS.length} · {STEPS[step].label}</span>
+              <Button variant="outline" size="sm" disabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))}><ChevronLeft className="h-4 w-4" />Back</Button>
+              <span className="text-sm text-muted-foreground">Step {step + 1} of {STEPS.length} · {STEPS[step].label}</span>
               {step < STEPS.length - 1
-                ? <Button size="sm" onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}>Next <ChevronRight className="ml-1 h-4 w-4" /></Button>
-                : (editable && <Button size="sm" onClick={save} disabled={saving}><Save className="mr-1 h-4 w-4" /> {saving ? 'Saving…' : 'Save'}</Button>)}
+                ? <Button size="sm" variant="outline" onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}><ChevronRight className="h-4 w-4" />Next</Button>
+                : (editable && <Button size="sm" variant="outline" onClick={save} disabled={saving}><Save className="h-4 w-4" />{saving ? 'Saving…' : 'Save'}</Button>)}
             </div>
               </div>
             </Tabs>
 
-            <div className="grid items-start gap-4 empty:hidden lg:grid-cols-2">
-            {/* Read side of orders/bills/projects linked to this property; each renders nothing until linked. */}
-            <PropertyCommercialCard propertyId={id} />
-            <PropertyProjectsCard propertyId={id} />
-            </div>
-
             {id && <CustomFieldsPanel recordType="property" recordId={id} record={property as unknown as Record<string, unknown>} placement="all" asCard canEdit={canManage} />}
+            </div>
+            <aside className="w-full min-w-0 space-y-7 lg:flex-[1_1_320px]">
+              {property.is_public && publicUrl ? (
+                <HubNotice icon={Globe} label="On your public page" title="Buyers can open this listing"
+                  action={<div className="flex flex-wrap gap-2">
+                    <Button variant="outline" size="sm" className={ON_DARK} onClick={copyPublicLink}><Copy className="h-4 w-4" />Copy link</Button>
+                    <Button asChild variant="outline" size="sm" className={ON_DARK}><a href={publicUrl} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" />Open</a></Button>
+                  </div>}>
+                  <span className="break-all">{publicUrl}</span>
+                </HubNotice>
+              ) : !property.is_public && (
+                <HubNotice icon={Zap} label={`To publish${isGRbuilding ? ' in Greece' : ''}`} title="Buyers cannot see this listing yet">
+                  Title or description and a price{isShortLet ? ', plus the short-let licence (ΑΜΑ)' : isLand ? ', plus land use or zoning' : ', plus the energy class and Electronic Building ID'}
+                  {isGRbuilding ? ', are required.' : ', are recommended.'}
+                </HubNotice>
+              )}
+              <HubSection icon={CalendarClock} title="Next viewings" actions={<Button variant="outline" size="sm" onClick={() => openTab('viewings')}><ArrowRight className="h-4 w-4" />Viewings</Button>}>
+                {nextViewings.length === 0 && <p className="text-sm text-muted-foreground">None booked.</p>}
+                {nextViewings.map((v) => <HubListRow key={v.id} icon={CalendarClock} title={formatDate(v.scheduled_at, { withTime: true })} detail={humanizeLabel(v.type)} end={<StateBadge value={v.status} />} />)}
+              </HubSection>
+              <HubSection icon={Contact} title="Latest enquiries" actions={<Button variant="outline" size="sm" onClick={() => openTab('inquiries')}><ArrowRight className="h-4 w-4" />Leads</Button>}>
+                {inquiries.length === 0 && <p className="text-sm text-muted-foreground">Nobody has asked about it yet.</p>}
+                {inquiries.slice(0, 3).map((q) => <HubListRow key={q.id} icon={Contact} attention={q.status === 'new'} title={q.name || 'Anonymous'} detail={formatDate(q.created_at)} end={<StateBadge value={q.status} />} />)}
+              </HubSection>
+              <PropertyCommercialCard propertyId={id} />
+              <PropertyProjectsCard propertyId={id} />
+            </aside>
+            </div>
           </TabsContent>
 
           {/* ── Media ── */}
           <TabsContent value="media">
             <div className="mb-4 flex flex-wrap gap-2">
               <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={onUpload} />
-              {editable && <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={busy}><Upload className="mr-2 h-4 w-4" /> Upload photos</Button>}
+              {editable && <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={busy}><Upload className="h-4 w-4" />Upload photos</Button>}
               {editable && photos.length > 0 && (
                 <Button variant="outline" disabled={busy} onClick={async () => {
                   if (!ws) return;
@@ -802,22 +822,20 @@ export default function PropertyWorkbench() {
                   try { const r = await realEstateService.analyzePhotos(ws, id); await load(); toast({ title: 'Photos analyzed', description: `Tagged ${r.tagged}, cover auto-picked · ${r.credits} credit(s)` }); }
                   catch (e) { toast({ title: 'Analysis failed', description: (e as Error).message, variant: 'destructive' }); }
                   finally { setBusy(false); }
-                }}><Sparkles className="mr-2 h-4 w-4" /> AI tag &amp; pick cover</Button>
+                }}><Sparkles className="h-4 w-4" />AI tag &amp; pick cover</Button>
               )}
             </div>
             {photos.length === 0 ? (
-              <div className="dashboard-card">
-                <HubEmptyState
+              <HubEmptyState
                   icon={ImageIcon}
                   title="No photos yet"
                   description="Photos are the listing. Add them here and the AI can tag rooms and pick the cover for you."
                   action={editable ? (
-                    <Button size="sm" onClick={() => fileRef.current?.click()} disabled={busy}>
-                      <Upload className="mr-1 h-4 w-4" /> Upload photos
+                    <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()} disabled={busy}>
+                      <Upload className="h-4 w-4" />Upload photos
                     </Button>
                   ) : undefined}
                 />
-              </div>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 {photos.map((ph, i) => (
@@ -834,32 +852,32 @@ export default function PropertyWorkbench() {
           {/* ── Leads / inquiries ── */}
           <TabsContent value="inquiries" className="space-y-4">
             <BuyersForListing ws={ws} propertyId={id} />
-            {inquiries.length === 0 ? <div className="dashboard-card p-10 text-center text-sm text-muted-foreground">No inquiries yet.</div> : (
-              <Card><CardContent className="p-0"><div className="divide-y divide-border">
+            {inquiries.length === 0 ? <HubEmptyState icon={Contact} title="No inquiries yet" description="Enquiries from the public page land here on their own once the listing is live." action={editable && !property.is_public ? <Button variant="outline" onClick={publish} disabled={busy}><Globe className="h-4 w-4" />Publish</Button> : undefined} /> : (
+              <div className="divide-y divide-hairline border-b border-hairline">
                 {inquiries.map((q) => (
-                  <div key={q.id} className="flex items-start gap-4 px-4 py-3">
+                  <div key={q.id} className="flex items-start gap-4 py-3">
                     <div className="min-w-0 flex-1">
-                      <div className="font-medium">{q.name || 'Anonymous'} <span className="text-xs text-muted-foreground">{q.email}</span></div>
+                      <div className="font-medium">{q.name || 'Anonymous'} <span className="text-sm text-muted-foreground">{q.email}</span></div>
                       {q.message && <div className="mt-0.5 text-sm text-muted-foreground line-clamp-2">{q.message}</div>}
-                      <div className="mt-0.5 text-[11px] text-muted-foreground">{formatDate(q.created_at, { withTime: true })}</div>
+                      <div className="mt-0.5 text-sm text-muted-foreground">{formatDate(q.created_at, { withTime: true })}</div>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       {!q.crm_contact_id && editable && (
-                        <Button variant="outline" size="sm" className="text-xs" disabled={busy} onClick={async () => {
+                        <Button variant="outline" size="sm" disabled={busy} onClick={async () => {
                           setBusy(true);
                           try { await realEstateService.convertInquiry(ws!, q.id); await load(); toast({ title: 'Converted to CRM lead' }); }
                           catch (e) { toast({ title: 'Convert failed', description: (e as Error).message, variant: 'destructive' }); }
                           finally { setBusy(false); }
-                        }}><UserPlus className="mr-1 h-3.5 w-3.5" /> To lead</Button>
+                        }}><UserPlus className="h-4 w-4" />To lead</Button>
                       )}
-                      <select className="rounded-md border bg-background px-2 py-1 text-xs" value={q.status}
+                      <select className="h-9 rounded-sm border border-hairline bg-card px-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/20" value={q.status}
                         onChange={async (e) => { const upd = await realEstateService.updateInquiry(ws!, q.id, e.target.value); setInquiries((prev) => prev.map((x) => x.id === q.id ? upd : x)); }}>
-                        {['new', 'contacted', 'qualified', 'viewing_booked', 'closed', 'spam'].map((s) => <option key={s} value={s}>{s}</option>)}
+                        {['new', 'contacted', 'qualified', 'viewing_booked', 'closed', 'spam'].map((s) => <option key={s} value={s}>{humanizeLabel(s)}</option>)}
                       </select>
                     </div>
                   </div>
                 ))}
-              </div></CardContent></Card>
+              </div>
             )}
           </TabsContent>
 
@@ -894,8 +912,8 @@ export default function PropertyWorkbench() {
                 { id: 'viewings', label: 'Viewings', icon: CalendarClock, count: viewings.length, content: (<>
             {editable && (
               <div className="flex flex-wrap items-end gap-2">
-                <input type="datetime-local" value={newViewingAt} onChange={(e) => setNewViewingAt(e.target.value)} className="h-9 rounded-md border bg-background px-2 text-sm" />
-                <Button size="sm" disabled={!newViewingAt || busy} onClick={async () => {
+                <input type="datetime-local" value={newViewingAt} onChange={(e) => setNewViewingAt(e.target.value)} className="h-9 rounded-sm border border-hairline bg-card px-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/20" />
+                <Button size="sm" variant="outline" disabled={!newViewingAt || busy} onClick={async () => {
                   if (!ws || !newViewingAt) return;
                   setBusy(true);
                   try {
@@ -908,37 +926,37 @@ export default function PropertyWorkbench() {
                   }
                   catch (e) { toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' }); }
                   finally { setBusy(false); }
-                }}><CalendarClock className="mr-1 h-4 w-4" /> Schedule viewing</Button>
-                <span className="text-[11px] text-muted-foreground">Added to your calendar with a reminder.</span>
+                }}><CalendarClock className="h-4 w-4" />Schedule viewing</Button>
+                <span className="text-sm text-muted-foreground">Added to your calendar with a reminder.</span>
               </div>
             )}
-            {viewings.length === 0 ? <div className="dashboard-card p-10 text-center text-sm text-muted-foreground">No viewings scheduled.</div> : (
-              <Card><CardContent className="p-0"><div className="divide-y divide-border">
+            {viewings.length === 0 ? <HubEmptyState icon={CalendarClock} title="No viewings scheduled" description="Pick a date and time above to book the first one." /> : (
+              <div className="divide-y divide-hairline border-b border-hairline">
                 {viewings.map((v) => (
-                  <div key={v.id} className="flex items-center gap-4 px-4 py-3 text-sm">
+                  <div key={v.id} className="flex items-center gap-4 py-3 text-base">
                     <div className="flex-1">{formatDate(v.scheduled_at, { withTime: true })} · <span className="capitalize text-muted-foreground">{v.type.replace('_', ' ')}</span></div>
                     {editable && (
-                      <select className="rounded-md border bg-background px-2 py-1 text-xs" value={v.status}
+                      <select className="h-9 rounded-sm border border-hairline bg-card px-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/20" value={v.status}
                         onChange={async (e) => {
                           const upd = await realEstateService.updateViewing(ws!, v.id, { status: e.target.value });
                           setViewings((prev) => prev.map((x) => x.id === v.id ? upd : x));
                           // Cancelling here must clear it from the agent's phone, not leave a ghost.
                           realEstateService.calendarPushViewing(ws!, v.id).catch(() => {});
                         }}>
-                        {['scheduled', 'completed', 'cancelled', 'no_show'].map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
+                        {['scheduled', 'completed', 'cancelled', 'no_show'].map((s) => <option key={s} value={s}>{humanizeLabel(s)}</option>)}
                       </select>
                     )}
                   </div>
                 ))}
-              </div></CardContent></Card>
+              </div>
             )}
                 </>) },
                 { id: 'openhouses', label: 'Open Houses', icon: DoorOpen, content: (
             <div className="pt-2">
-              <div className="mb-2 text-sm font-semibold">Open houses</div>
+              <h2 className="mb-3 flex items-center gap-2.5 text-[length:var(--text-section-title)] font-medium tracking-tight"><DoorOpen aria-hidden="true" className="h-5 w-5 text-[hsl(var(--accent-text))]" />Open houses</h2>
               {editable && (
                 <div className="mb-3 flex flex-wrap items-end gap-2">
-                  <input type="datetime-local" value={newOpenHouseAt} onChange={(e) => setNewOpenHouseAt(e.target.value)} className="h-9 rounded-md border bg-background px-2 text-sm" />
+                  <input type="datetime-local" value={newOpenHouseAt} onChange={(e) => setNewOpenHouseAt(e.target.value)} className="h-9 rounded-sm border border-hairline bg-card px-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/20" />
                   <Input className="h-9 w-56" placeholder="Note (optional)" value={newOpenHouseNote} onChange={(e) => setNewOpenHouseNote(e.target.value)} />
                   <Button variant="outline" disabled={!newOpenHouseAt || busy} onClick={async () => {
                     if (!ws || !newOpenHouseAt) return;
@@ -949,24 +967,24 @@ export default function PropertyWorkbench() {
                       setNewOpenHouseAt(''); setNewOpenHouseNote(''); toast({ title: 'Open house scheduled' });
                     } catch (e) { toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' }); }
                     finally { setBusy(false); }
-                  }}>Add open house</Button>
+                  }}><Plus className="h-4 w-4" />Add open house</Button>
                 </div>
               )}
-              {openHouses.length === 0 ? <div className="dashboard-card p-6 text-center text-sm text-muted-foreground">No open houses scheduled.</div> : (
-                <Card><CardContent className="p-0"><div className="divide-y divide-border">
+              {openHouses.length === 0 ? <HubEmptyState icon={DoorOpen} title="No open houses scheduled" description="Pick a date and time above to add one." /> : (
+                <div className="divide-y divide-hairline border-b border-hairline">
                   {openHouses.map((o) => (
-                    <div key={o.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                    <div key={o.id} className="flex items-center gap-3 py-3 text-base">
                       <span>{formatDate(o.starts_at, { withTime: true })}</span>
-                      {o.note && <span className="text-xs text-muted-foreground">{o.note}</span>}
+                      {o.note && <span className="text-sm text-muted-foreground">{o.note}</span>}
                       {editable && (
-                        <Button size="sm" variant="ghost" className="ml-auto h-7 px-2 text-xs text-destructive" onClick={async () => {
+                        <Button size="sm" variant="ghost" className="ml-auto text-muted-foreground hover:text-destructive" onClick={async () => {
                           try { await realEstateService.deleteOpenHouse(ws!, o.id); setOpenHouses((prev) => prev.filter((x) => x.id !== o.id)); }
                           catch (e) { toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' }); }
-                        }}><Trash2 className="h-3 w-3" /></Button>
+                        }}><Trash2 className="h-4 w-4" /></Button>
                       )}
                     </div>
                   ))}
-                </div></CardContent></Card>
+                </div>
               )}
             </div>
                 ) },
@@ -985,38 +1003,14 @@ export default function PropertyWorkbench() {
           {isShortLet && <TabsContent value="shortlet"><ShortLetTab ws={ws} propertyId={id} icalToken={property.ical_token ?? null} canManage={editable} onChanged={load} /></TabsContent>}
         </Tabs>
       </div>
-      {ws && <CmaReportDialog ws={ws} propertyId={id} open={cmaOpen} onOpenChange={setCmaOpen} />}
-      <SaveAsTemplateDialog
-        entityType="property_listing"
-        sourceId={id}
-        open={saveTemplateOpen}
-        onOpenChange={setSaveTemplateOpen}
-        defaultTitle={property.title || undefined}
-      />
-
-      <Dialog open={delOpen} onOpenChange={setDelOpen}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Delete This Listing?</DialogTitle></DialogHeader>
-          <p className="text-sm text-muted-foreground">This permanently removes “{property.title || 'this listing'}” and its offers, viewings, photos and related records. This cannot be undone.</p>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDelOpen(false)}>Cancel</Button>
-            <Button variant="destructive" onClick={del} disabled={busy}>{busy ? 'Deleting…' : 'Delete listing'}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+    </HubRecordPage>
   );
 }
 
 const offerMoney = (n: number, ccy: string) => formatMoney(n, ccy || 'EUR', { decimals: 0, maxDecimals: 0 });
 
 // ── Lettings / property management ──
-const Stat: React.FC<{ label: string; value: string; help: string; accent?: boolean }> = ({ label, value, help, accent }) => (
-  <div className={`dashboard-card p-3 ${accent ? 'ring-1 ring-primary/30' : ''}`}>
-    <div className="flex items-center justify-between gap-1.5 text-[11px] text-muted-foreground">{label}<InfoHint text={help} label={label} /></div>
-    <div className={`mt-0.5 text-base font-semibold ${accent ? 'text-primary' : ''}`}>{value}</div>
-  </div>
-);
+const Stat: React.FC<{ label: string; value: string; help: string }> = ({ label, value, help }) => <HubStatTile label={label} value={value} help={help} />;
 
 const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: boolean }> = ({ ws, propertyId, canManage }) => {
   const uid = useId();
@@ -1168,13 +1162,11 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
     catch (e) { toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' }); }
   };
 
-  if (tenancy === undefined) return <div className="dashboard-card p-8 text-center text-sm text-muted-foreground">Loading…</div>;
+  if (tenancy === undefined) return <div className="py-16 text-center text-base text-muted-foreground">Loading…</div>;
   if (loadFailed.includes('tenancy')) {
     return (
-      <div className="dashboard-card p-8 text-center text-sm text-amber-800 dark:text-amber-400">
-        The tenancy could not be loaded, so whether this property is let is unknown.{' '}
-        <Button size="sm" variant="outline" className="ml-2" onClick={() => void load()}>Retry</Button>
-      </div>
+      <HubEmptyState variant="error" title="The tenancy could not be loaded" description="Whether this property is let is unknown."
+        action={<Button variant="outline" onClick={() => void load()}><RefreshCw className="h-4 w-4" />Retry</Button>} />
     );
   }
   const ccy = tenancy?.currency || f.currency || 'EUR';
@@ -1187,8 +1179,8 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
         views={[
           { id: 'tenancy', label: 'Tenancy', icon: KeyRound, content: (<>
       {(!tenancy || editing) ? (
-        <Card><CardContent className="space-y-3 p-4">
-          <div className="text-sm font-semibold">{tenancy ? 'Edit tenancy' : 'Set up tenancy'}</div>
+        <Card><CardContent className="space-y-4 p-6">
+          <h2 className="flex items-center gap-2.5 text-[length:var(--text-section-title)] font-medium tracking-tight"><KeyRound aria-hidden="true" className="h-5 w-5 text-[hsl(var(--accent-text))]" />{tenancy ? 'Edit tenancy' : 'Set up tenancy'}</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div><Label htmlFor={`${uid}-tenant`} className="text-xs">Tenant</Label><PartySearchDropdown id={`${uid}-tenant`}
               value={partyRefOf(f.tenant_company_id, f.tenant_contact_id)}
@@ -1206,23 +1198,23 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
             <div><Label htmlFor={`${uid}-end-date`} className="text-xs">End Date</Label><Input id={`${uid}-end-date`} type="date" value={f.end_date ?? ''} onChange={(e) => setF((p) => ({ ...p, end_date: e.target.value }))} /></div>
           </div>
           <div className="flex gap-2">
-            <Button size="sm" onClick={saveTenancy} disabled={busy}>Save tenancy</Button>
-            {tenancy && <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>}
+            <Button size="sm" variant="outline" onClick={saveTenancy} disabled={busy}><Save className="h-4 w-4" />Save tenancy</Button>
+            {tenancy && <Button size="sm" variant="ghost" onClick={() => setEditing(false)}><X className="h-4 w-4" />Cancel</Button>}
           </div>
         </CardContent></Card>
       ) : (
-        <Card><CardContent className="flex flex-wrap items-center gap-x-6 gap-y-2 p-4">
+        <Card><CardContent className="flex flex-wrap items-center gap-x-6 gap-y-2 p-6">
           <div>
-            <div className="text-lg font-semibold">{offerMoney(tenancy.rent_amount, ccy)}<span className="text-xs font-normal text-muted-foreground"> / {tenancy.rent_frequency}</span></div>
-            <div className="text-xs text-muted-foreground">{tenancy.tenant?.name || 'No tenant set'} · from {formatDate(tenancy.start_date)}</div>
+            <div className="text-lg font-semibold">{offerMoney(tenancy.rent_amount, ccy)}<span className="text-sm font-normal text-muted-foreground"> / {tenancy.rent_frequency}</span></div>
+            <div className="text-sm text-muted-foreground">{tenancy.tenant?.name || 'No tenant set'} · from {formatDate(tenancy.start_date)}</div>
           </div>
-          <Badge className="border-0 bg-primary/15 text-[11px] capitalize">{tenancy.status}</Badge>
-          {tenancy.deposit != null && <div className="text-xs text-muted-foreground">Deposit {offerMoney(tenancy.deposit, ccy)}</div>}
-          {tenancy.end_date && <div className="text-xs text-muted-foreground">Ends {formatDate(tenancy.end_date)}</div>}
+          <StateBadge value={tenancy.status} />
+          {tenancy.deposit != null && <div className="text-sm text-muted-foreground">Deposit {offerMoney(tenancy.deposit, ccy)}</div>}
+          {tenancy.end_date && <div className="text-sm text-muted-foreground">Ends {formatDate(tenancy.end_date)}</div>}
           {canManage && (
             <div className="ml-auto flex gap-1.5">
-              <Button size="sm" variant="ghost" onClick={renew}><RotateCw className="mr-1 h-3.5 w-3.5" /> Renew</Button>
-              <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit</Button>
+              <Button size="sm" variant="ghost" onClick={renew}><RotateCw className="h-4 w-4" />Renew</Button>
+              <Button size="sm" variant="ghost" onClick={() => setEditing(true)}><Pencil className="h-4 w-4" />Edit</Button>
             </div>
           )}
         </CardContent></Card>
@@ -1232,8 +1224,8 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
           protection first because holding a deposit outside a scheme carries a statutory penalty —
           it is the one here with a legal deadline attached. */}
       {tenancy && canManage && (
-        <Card><CardContent className="space-y-3 p-4">
-          <div className="text-sm font-semibold">Tenancy lifecycle</div>
+        <Card><CardContent className="space-y-4 p-6">
+          <h2 className="flex items-center gap-2.5 text-[length:var(--text-section-title)] font-medium tracking-tight"><RotateCw aria-hidden="true" className="h-5 w-5 text-[hsl(var(--accent-text))]" />Tenancy lifecycle</h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <Label htmlFor={`${uid}-deposit-scheme`} className="text-xs">Deposit Scheme</Label>
@@ -1267,17 +1259,17 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
                 onBlur={(e) => void saveLifecycle({ next_rent_review_date: e.target.value || null })} />
             </div>
             <div className="sm:col-span-2">
-              <span className="font-semibold text-foreground text-xs">Notice</span>
+              <span className="text-sm font-medium text-foreground">Notice</span>
               {tenancy.notice_given_at ? (
                 <div className="flex h-9 items-center gap-2 text-sm">
                   <span className="capitalize">{tenancy.notice_given_by} gave notice {formatDate(tenancy.notice_given_at)}</span>
                   {tenancy.termination_date && <span className="text-muted-foreground">· ends {formatDate(tenancy.termination_date)}</span>}
-                  <Button size="sm" variant="ghost" className="ml-auto h-7 px-2 text-xs" onClick={() => void saveLifecycle({ notice_given_by: null })}>Withdraw</Button>
+                  <Button size="sm" variant="ghost" className="ml-auto" onClick={() => void saveLifecycle({ notice_given_by: null })}><Undo2 className="h-4 w-4" />Withdraw</Button>
                 </div>
               ) : (
                 <div className="flex h-9 items-center gap-2">
-                  <Button size="sm" variant="outline" onClick={() => void serveNotice('landlord')}>Landlord serves notice</Button>
-                  <Button size="sm" variant="outline" onClick={() => void serveNotice('tenant')}>Tenant gave notice</Button>
+                  <Button size="sm" variant="outline" onClick={() => void serveNotice('landlord')}><FileText className="h-4 w-4" />Landlord serves notice</Button>
+                  <Button size="sm" variant="outline" onClick={() => void serveNotice('tenant')}><FileText className="h-4 w-4" />Tenant gave notice</Button>
                 </div>
               )}
             </div>
@@ -1286,40 +1278,40 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
           {/* The tenant's own link. Generated on demand rather than always — a tenancy with no
               tenant contact has nobody to send it to. */}
           <div className="flex flex-wrap items-center gap-2 border-t pt-3">
-            <span className="text-xs text-muted-foreground">Tenant portal</span>
-            <code className="min-w-0 flex-1 truncate rounded-md border bg-muted/40 px-2 py-1.5 text-[11px]">
+            <span className="text-sm text-muted-foreground">Tenant portal</span>
+            <code className="min-w-0 flex-1 truncate rounded-xs border border-hairline bg-surface-sunken px-2 py-1.5 text-sm">
               {tenancy.portal_token ? `${window.location.origin}/tenant/${tenancy.portal_token}` : 'Not shared yet'}
             </code>
             {tenancy.portal_token && (
-              <Button size="sm" variant="ghost" onClick={() => { void navigator.clipboard.writeText(`${window.location.origin}/tenant/${tenancy.portal_token}`); toast({ title: 'Tenant link copied' }); }}>Copy</Button>
+              <Button size="sm" variant="ghost" onClick={() => { void navigator.clipboard.writeText(`${window.location.origin}/tenant/${tenancy.portal_token}`); toast({ title: 'Tenant link copied' }); }}><Copy className="h-4 w-4" />Copy</Button>
             )}
             <Button size="sm" variant="outline" onClick={() => void rotateTenantLink(false)}>{tenancy.portal_token ? 'Rotate' : 'Create link'}</Button>
-            {tenancy.portal_token && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => void rotateTenantLink(true)}>Revoke</Button>}
+            {tenancy.portal_token && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => void rotateTenantLink(true)}><Ban className="h-4 w-4" />Revoke</Button>}
           </div>
         </CardContent></Card>
       )}
           </>) },
           { id: 'rent', label: 'Rent', icon: Receipt, hidden: !tenancy, content: (<>
         {loadFailed.includes('landlord statement') && (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <HubStatGrid>
             {['Rent Received', 'Outstanding', 'Maintenance', 'Net to Landlord'].map((l) => (
               <Stat key={l} label={l} value="—" help="The landlord statement could not be loaded, so this figure is unknown." />
             ))}
-          </div>
+          </HubStatGrid>
         )}
         {stmt && (() => {
           const sc = stmt.currency || ccy;
           const s = stmt.summary;
           return (
           <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <HubStatGrid>
             <Stat label="Rent Received" value={offerMoney(s.rent_received, sc)} help={`Rent paid against this tenancy's rent charges in ${sc}, including rent the tenant paid through an invoice in Finance. Charges in another currency are listed separately below.`} />
             <Stat label="Outstanding" value={offerMoney(s.rent_outstanding, sc)} help={`Rent charged on this tenancy in ${sc} and not yet paid. Waived charges are not counted.`} />
             <Stat label="Maintenance" value={offerMoney(s.maintenance_spend, sc)} help={`Cost of this tenancy's COMPLETED maintenance jobs. Open and in-progress jobs (${offerMoney(s.maintenance_committed ?? 0, sc)}) are committed but not yet spent; cancelled jobs are not counted.`} />
-            <Stat label="Net to Landlord" value={offerMoney(s.net_to_landlord, sc)} accent help={`Rent received in ${sc} minus completed maintenance cost on this tenancy. No management fee is deducted.`} />
-          </div>
+            <Stat label="Net to Landlord" value={offerMoney(s.net_to_landlord, sc)} help={`Rent received in ${sc} minus completed maintenance cost on this tenancy. No management fee is deducted.`} />
+          </HubStatGrid>
           {(stmt.other_currencies ?? []).length > 0 && (
-            <p className="text-xs text-amber-800 dark:text-amber-400">
+            <p className="text-sm text-primary">
               Also charged in another currency, not included above:{' '}
               {stmt.other_currencies.map((o) => `${o.currency}: ${offerMoney(o.rent_received, o.currency)} received, ${offerMoney(o.rent_outstanding, o.currency)} outstanding`).join(' · ')}
             </p>
@@ -1329,56 +1321,54 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
         })()}
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <div className="flex items-center gap-1.5 text-sm font-semibold"><Receipt className="h-4 w-4" /> Rent ledger</div>
-            {canManage && <Button size="sm" variant="outline" onClick={genSchedule} disabled={busy}>Generate 12 periods</Button>}
+            <h2 className="flex items-center gap-2.5 text-[length:var(--text-section-title)] font-medium tracking-tight"><Receipt aria-hidden="true" className="h-5 w-5 text-[hsl(var(--accent-text))]" />Rent ledger</h2>
+            {canManage && <Button size="sm" variant="outline" onClick={genSchedule} disabled={busy}><CalendarPlus className="h-4 w-4" />Generate 12 periods</Button>}
           </div>
           {charges.length === 0 ? (
-            <div className="dashboard-card">
-              <HubEmptyState
+            <HubEmptyState
                 icon={Receipt}
                 title="No rent charges yet"
                 description="The ledger is materialised from the tenancy: generate the schedule and each period becomes a charge you can mark paid or invoice."
                 action={canManage ? (
-                  <Button size="sm" onClick={genSchedule} disabled={busy}>Generate 12 periods</Button>
+                  <Button size="sm" variant="outline" onClick={genSchedule} disabled={busy}><CalendarPlus className="h-4 w-4" />Generate 12 periods</Button>
                 ) : undefined}
               />
-            </div>
           ) : (
-            <Card><CardContent className="p-0"><div className="divide-y divide-border">
+            <div className="divide-y divide-hairline border-b border-hairline">
               {charges.map((c) => (
-                <div key={c.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                <div key={c.id} className="flex items-center gap-3 py-3 text-base">
                   <span className="w-24 shrink-0 text-muted-foreground">{formatDate(c.due_date)}</span>
                   <span className="font-medium">{offerMoney(c.amount, c.currency)}</span>
                   {/* The DERIVED status, not the stored flag: an invoiced charge settles in Finance and
                       `status` on this row never moves when the tenant pays. */}
-                  <span className={`text-[10px] capitalize ${statusTone(c.payment_status)}`}>{c.payment_status}</span>
-                  {c.payment_status === 'partial' && <span className="text-[10px] text-muted-foreground">{offerMoney(c.settled, c.currency)} of {offerMoney(c.amount, c.currency)}</span>}
+                  <StateBadge value={c.payment_status} />
+                  {c.payment_status === 'partial' && <span className="text-sm text-muted-foreground">{offerMoney(c.settled, c.currency)} of {offerMoney(c.amount, c.currency)}</span>}
                   <div className="ml-auto flex items-center gap-1.5">
                     {c.invoice_id
-                      ? <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-xs text-primary"><Link to={`/finance/invoices/${c.invoice_id}`}><FileText className="mr-1 h-3 w-3" /> Invoice</Link></Button>
-                      : canManage && c.payment_status !== 'waived' && <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => invoiceRent(c.id)}><FileText className="mr-1 h-3 w-3" /> Invoice</Button>}
+                      ? <Button asChild size="sm" variant="ghost" className="text-primary"><Link to={`/finance/invoices/${c.invoice_id}`}><FileText className="h-4 w-4" />Invoice</Link></Button>
+                      : canManage && c.payment_status !== 'waived' && <Button size="sm" variant="ghost" onClick={() => invoiceRent(c.id)}><FileText className="h-4 w-4" />Invoice</Button>}
                     {/* Manual settlement is offered ONLY while the charge is uninvoiced. Once it is
                         invoiced the ledger owns it — the API rejects the hand-set with a 409, so
                         offering the button here would just be a button that always fails. */}
                     {canManage && !c.invoice_id && c.payment_status !== 'paid' && c.payment_status !== 'waived' && (
                       <>
-                        <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => markPaid(c.id, 'paid')}><Check className="mr-1 h-3 w-3" /> Paid</Button>
-                        <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-muted-foreground" onClick={() => markPaid(c.id, 'waived')}>Waive</Button>
+                        <Button size="sm" variant="ghost" onClick={() => markPaid(c.id, 'paid')}><Check className="h-4 w-4" />Paid</Button>
+                        <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => markPaid(c.id, 'waived')}><ShieldOff className="h-4 w-4" />Waive</Button>
                       </>
                     )}
-                    {c.payment_status === 'paid' && c.paid_at && <span className="text-xs text-muted-foreground">Paid {formatDate(c.paid_at)}</span>}
+                    {c.payment_status === 'paid' && c.paid_at && <span className="text-sm text-muted-foreground">Paid {formatDate(c.paid_at)}</span>}
                   </div>
                 </div>
               ))}
-            </div></CardContent></Card>
+            </div>
           )}
         </div>
           </>) },
           { id: 'maintenance', label: 'Maintenance', icon: Wrench, count: wos.length, content: (
       <div>
         <div className="mb-2 flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-sm font-semibold"><Wrench className="h-4 w-4" /> Maintenance</div>
-          {canManage && !woAdding && <Button size="sm" variant="outline" onClick={() => setWoAdding(true)}>Add work order</Button>}
+          <h2 className="flex items-center gap-2.5 text-[length:var(--text-section-title)] font-medium tracking-tight"><Wrench aria-hidden="true" className="h-5 w-5 text-[hsl(var(--accent-text))]" />Maintenance</h2>
+          {canManage && !woAdding && <Button size="sm" variant="outline" onClick={() => setWoAdding(true)}><Plus className="h-4 w-4" />Add work order</Button>}
         </div>
         {woAdding && (
           <Card className="mb-3"><CardContent className="grid grid-cols-2 gap-2 p-4 sm:grid-cols-4">
@@ -1387,88 +1377,82 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
             <NumInput v={wf.cost} on={(x) => setWf((p) => ({ ...p, cost: x }))} />
             <div className="sm:col-span-1"><Sel value={wf.priority} opts={['low', 'normal', 'high', 'urgent']} onChange={(v) => setWf((p) => ({ ...p, priority: v }))} /></div>
             <Textarea placeholder="Description" className="sm:col-span-3" value={wf.description ?? ''} onChange={(e) => setWf((p) => ({ ...p, description: e.target.value }))} />
-            <div className="col-span-full flex gap-2"><Button size="sm" onClick={addWo} disabled={busy || !wf.title}>Add</Button><Button size="sm" variant="ghost" onClick={() => setWoAdding(false)}>Cancel</Button></div>
+            <div className="col-span-full flex gap-2"><Button size="sm" variant="outline" onClick={addWo} disabled={busy || !wf.title}><Plus className="h-4 w-4" />Add</Button><Button size="sm" variant="ghost" onClick={() => setWoAdding(false)}><X className="h-4 w-4" />Cancel</Button></div>
           </CardContent></Card>
         )}
-        {wos.length === 0 ? <div className="dashboard-card p-8 text-center text-sm text-muted-foreground">No maintenance work orders.</div> : (
-          <Card><CardContent className="p-0"><div className="divide-y divide-border">
+        {wos.length === 0 ? <HubEmptyState icon={Wrench} title="No maintenance work orders" description="Record a repair here and its cost reaches the landlord statement when it is done." action={canManage && !woAdding ? <Button variant="outline" onClick={() => setWoAdding(true)}><Plus className="h-4 w-4" />Add work order</Button> : undefined} /> : (
+          <div className="divide-y divide-hairline border-b border-hairline">
             {wos.map((w) => (
-              <div key={w.id} className="flex items-start gap-3 px-4 py-3">
+              <div key={w.id} className="flex items-start gap-3 py-3">
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2"><span className="font-medium">{w.title}</span><span className={`text-[10px] capitalize ${statusTone(w.status)}`}>{w.status.replace('_', ' ')}</span>{w.priority !== 'normal' && <span className="text-[10px] capitalize text-muted-foreground">{w.priority}</span>}</div>
-                  {w.description && <div className="mt-0.5 text-xs text-muted-foreground">{w.description}</div>}
-                  <div className="mt-0.5 text-xs text-muted-foreground">{[w.contractor_name, w.cost != null ? offerMoney(w.cost, ccy) : null, formatDate(w.reported_at)].filter(Boolean).join(' · ')}</div>
+                  <div className="flex items-center gap-2"><span className="font-medium">{w.title}</span><StateBadge value={w.status} />{w.priority !== 'normal' && <StateBadge value={w.priority} />}</div>
+                  {w.description && <div className="mt-0.5 text-sm text-muted-foreground">{w.description}</div>}
+                  <div className="mt-0.5 text-sm text-muted-foreground">{[w.contractor_name, w.cost != null ? offerMoney(w.cost, ccy) : null, formatDate(w.reported_at)].filter(Boolean).join(' · ')}</div>
                 </div>
                 {canManage && (
                   <div className="flex shrink-0 gap-1.5">
-                    {w.status === 'open' && <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setWoStatus(w.id, 'in_progress')}>Start</Button>}
+                    {w.status === 'open' && <Button size="sm" variant="ghost" onClick={() => setWoStatus(w.id, 'in_progress')}><Play className="h-4 w-4" />Start</Button>}
                     {w.status !== 'completed' && w.status !== 'cancelled' && (
-                      <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setWoStatus(w.id, 'completed')}><Check className="mr-1 h-3 w-3" /> Done</Button>
+                      <Button size="sm" variant="ghost" onClick={() => setWoStatus(w.id, 'completed')}><Check className="h-4 w-4" />Done</Button>
                     )}
                     <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:text-destructive" title="Delete work order" disabled={busy} onClick={() => removeWo(w.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
                   </div>
                 )}
               </div>
             ))}
-          </div></CardContent></Card>
+          </div>
         )}
       </div>
           ) },
           { id: 'inspections', label: 'Inspections', icon: ClipboardCheck, hidden: !tenancy, content: (
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <div className="flex items-center gap-1.5 text-sm font-semibold"><ListChecks className="h-4 w-4" /> Inspections</div>
-            {canManage && !inspAdding && <Button size="sm" variant="outline" onClick={() => setInspAdding(true)}>Schedule inspection</Button>}
+            <h2 className="flex items-center gap-2.5 text-[length:var(--text-section-title)] font-medium tracking-tight"><ListChecks aria-hidden="true" className="h-5 w-5 text-[hsl(var(--accent-text))]" />Inspections</h2>
+            {canManage && !inspAdding && <Button size="sm" variant="outline" onClick={() => setInspAdding(true)}><CalendarPlus className="h-4 w-4" />Schedule inspection</Button>}
           </div>
           {inspAdding && (
             <Card className="mb-3"><CardContent className="grid grid-cols-2 gap-2 p-4 sm:grid-cols-4">
               <Sel value={inspF.inspection_type} opts={[...INSPECTION_TYPES]} onChange={(v) => setInspF((p) => ({ ...p, inspection_type: v }))} />
               <Input type="date" value={inspF.scheduled_for ?? ''} onChange={(e) => setInspF((p) => ({ ...p, scheduled_for: e.target.value }))} />
               <Textarea placeholder="Findings (optional)" className="sm:col-span-4" value={inspF.findings ?? ''} onChange={(e) => setInspF((p) => ({ ...p, findings: e.target.value }))} />
-              <div className="col-span-full flex gap-2"><Button size="sm" onClick={addInspection} disabled={busy}>Save</Button><Button size="sm" variant="ghost" onClick={() => setInspAdding(false)}>Cancel</Button></div>
+              <div className="col-span-full flex gap-2"><Button size="sm" variant="outline" onClick={addInspection} disabled={busy}><Save className="h-4 w-4" />Save</Button><Button size="sm" variant="ghost" onClick={() => setInspAdding(false)}><X className="h-4 w-4" />Cancel</Button></div>
             </CardContent></Card>
           )}
           {inspections.length === 0 ? (
-            <div className="dashboard-card">
-              <HubEmptyState
+            <HubEmptyState
                 icon={ListChecks}
                 title="No inspections yet"
                 description="Check-in and check-out records are the evidence a deposit deduction rests on — schedule one, and record the condition when it is done."
                 action={canManage && !inspAdding ? (
-                  <Button size="sm" onClick={() => setInspAdding(true)}>Schedule inspection</Button>
+                  <Button size="sm" variant="outline" onClick={() => setInspAdding(true)}><CalendarPlus className="h-4 w-4" />Schedule inspection</Button>
                 ) : undefined}
               />
-            </div>
           ) : (
-            <Card><CardContent className="p-0"><div className="divide-y divide-border">
+            <div className="divide-y divide-hairline border-b border-hairline">
               {inspections.map((i) => (
-                <div key={i.id} className="flex items-start gap-3 px-4 py-3 text-sm">
+                <div key={i.id} className="flex items-start gap-3 py-3 text-base">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-medium capitalize">{i.inspection_type.replace('_', ' ')}</span>
-                      <span className={`text-[10px] ${statusTone(i.completed_at ? 'completed' : 'scheduled')}`}>
-                        {i.completed_at ? `completed ${formatDate(i.completed_at)}` : i.scheduled_for ? `due ${formatDate(i.scheduled_for)}` : 'unscheduled'}
-                      </span>
+                      <Badge variant={i.completed_at ? 'success' : 'neutral'}>{i.completed_at ? `Completed ${formatDate(i.completed_at)}` : i.scheduled_for ? `Due ${formatDate(i.scheduled_for)}` : 'Unscheduled'}</Badge>
                       {i.condition_rating && (
-                        <span className={`text-[10px] capitalize ${statusTone(i.condition_rating === 'good' ? 'passed' : i.condition_rating === 'poor' ? 'failed' : 'pending')}`}>
-                          {i.condition_rating}
-                        </span>
+                        <StateBadge value={i.condition_rating} />
                       )}
                     </div>
-                    {i.findings && <div className="mt-0.5 text-xs text-muted-foreground">{i.findings}</div>}
+                    {i.findings && <div className="mt-0.5 text-sm text-muted-foreground">{i.findings}</div>}
                   </div>
                   {canManage && !i.completed_at && (
                     <div className="flex shrink-0 items-center gap-1">
                       {/* The rating IS the completion. Closing one with no condition on it records
                           that somebody visited and nothing about what they found. */}
                       {INSPECTION_CONDITIONS.map((r) => (
-                        <Button key={r} size="sm" variant="ghost" className="h-7 px-2 text-xs capitalize" disabled={busy} onClick={() => completeInspection(i, r)}>{r}</Button>
+                        <Button key={r} size="sm" variant="ghost" className="capitalize" disabled={busy} onClick={() => completeInspection(i, r)}>{r}</Button>
                       ))}
                     </div>
                   )}
                 </div>
               ))}
-            </div></CardContent></Card>
+            </div>
           )}
         </div>
           ) },
@@ -1519,33 +1503,33 @@ const InvestmentTab: React.FC<{ ws: string | null; propertyId: string; canManage
     finally { setBusy(false); }
   };
 
-  if (!loaded) return <div className="dashboard-card p-8 text-center text-sm text-muted-foreground">Loading…</div>;
+  if (!loaded) return <div className="py-16 text-center text-base text-muted-foreground">Loading…</div>;
   const ccy = f.currency || 'EUR';
   const cf = metrics?.monthly_cash_flow ?? 0;
   return (
     <div className="space-y-5">
       {metrics && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <InvStat label="Total In" value={offerMoney(metrics.total_investment, ccy)} help="Purchase price plus acquisition and renovation costs, from the deal inputs below. The loan is not subtracted." />
-          <InvStat label="Gross Yield" value={`${metrics.gross_yield_pct}%`} help="A year of rent and other income, before vacancy and costs, divided by the purchase price." />
-          <InvStat label="Net Yield" value={`${metrics.net_yield_pct}%`} accent help="A year of income after vacancy and operating costs, divided by the total put in (purchase, acquisition and renovation). Loan payments are not deducted." />
-          <InvStat label="Cap Rate" value={`${metrics.cap_rate_pct}%`} help="A year of income after vacancy and operating costs, divided by the purchase price alone. Loan payments are not deducted." />
-          <InvStat label="Cash-on-cash" value={`${metrics.cash_on_cash_pct}%`} accent help="A year of cash flow after operating costs and loan payments, divided by your own cash in (total put in minus the loan)." />
-          <InvStat label="Cash Flow /Mo" value={offerMoney(cf, ccy)} tone={cf >= 0 ? 'pos' : 'neg'} help="Monthly income after vacancy, minus operating costs and the loan repayment (a fixed-rate annuity over the loan term)." />
-        </div>
+        <HubStatGrid>
+          <Stat label="Total In" value={offerMoney(metrics.total_investment, ccy)} help="Purchase price plus acquisition and renovation costs, from the deal inputs below. The loan is not subtracted." />
+          <Stat label="Gross Yield" value={`${metrics.gross_yield_pct}%`} help="A year of rent and other income, before vacancy and costs, divided by the purchase price." />
+          <Stat label="Net Yield" value={`${metrics.net_yield_pct}%`} help="A year of income after vacancy and operating costs, divided by the total put in (purchase, acquisition and renovation). Loan payments are not deducted." />
+          <Stat label="Cap Rate" value={`${metrics.cap_rate_pct}%`} help="A year of income after vacancy and operating costs, divided by the purchase price alone. Loan payments are not deducted." />
+          <Stat label="Cash-on-cash" value={`${metrics.cash_on_cash_pct}%`} help="A year of cash flow after operating costs and loan payments, divided by your own cash in (total put in minus the loan)." />
+          <Stat label="Cash Flow /Mo" value={offerMoney(cf, ccy)} help="Monthly income after vacancy, minus operating costs and the loan repayment (a fixed-rate annuity over the loan term)." />
+        </HubStatGrid>
       )}
-      <Card><CardContent className="space-y-3 p-4">
-        <div className="text-sm font-semibold">Deal inputs</div>
+      <Card><CardContent className="space-y-4 p-6">
+        <h2 className="flex items-center gap-2.5 text-[length:var(--text-section-title)] font-medium tracking-tight"><LineChart aria-hidden="true" className="h-5 w-5 text-[hsl(var(--accent-text))]" />Deal inputs</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {INVEST_FIELDS.map(([k, label, hint]) => (
             <div key={k}>
               <Label className="text-xs">{label}</Label>
               <NumInput v={f[k]} on={(x) => setF((p) => ({ ...p, [k]: x }))} />
-              {hint && <div className="mt-0.5 text-[10px] text-muted-foreground">{hint}</div>}
+              {hint && <div className="mt-0.5 text-sm text-muted-foreground">{hint}</div>}
             </div>
           ))}
         </div>
-        {canManage && <Button size="sm" onClick={save} disabled={busy}>Save &amp; recalculate</Button>}
+        {canManage && <Button size="sm" variant="outline" onClick={save} disabled={busy}><Save className="h-4 w-4" />Save &amp; recalculate</Button>}
       </CardContent></Card>
       {metrics && (
         <Card><CardContent className="grid grid-cols-2 gap-x-6 gap-y-1.5 p-4 text-sm sm:grid-cols-4">
@@ -1558,12 +1542,6 @@ const InvestmentTab: React.FC<{ ws: string | null; propertyId: string; canManage
     </div>
   );
 };
-const InvStat: React.FC<{ label: string; value: string; help: string; accent?: boolean; tone?: 'pos' | 'neg' }> = ({ label, value, help, accent, tone }) => (
-  <div className={`dashboard-card p-3 ${accent ? 'ring-1 ring-primary/30' : ''}`}>
-    <div className="flex items-center justify-between gap-1.5 text-[11px] text-muted-foreground">{label}<InfoHint text={help} label={label} /></div>
-    <div className={`mt-0.5 text-base font-semibold ${tone === 'pos' ? 'text-emerald-700 dark:text-emerald-500' : tone === 'neg' ? 'text-red-700 dark:text-red-400' : accent ? 'text-primary' : ''}`}>{value}</div>
-  </div>
-);
 const Detail: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   <div className="flex items-center justify-between gap-2"><span className="text-muted-foreground">{label}</span><span className="font-medium">{value}</span></div>
 );
@@ -1611,17 +1589,17 @@ const CommissionPanel: React.FC<{ ws: string | null; propertyId: string; propert
   if (!sale) {
     if (!canManage) return null;
     return (
-      <Card className="border-primary/20"><CardContent className="space-y-3 p-4">
-        <div className="flex items-center gap-1.5 text-sm font-semibold"><Tag className="h-4 w-4" /> Complete sale &amp; commission</div>
+      <Card><CardContent className="space-y-4 p-6">
+        <h2 className="flex items-center gap-2.5 text-[length:var(--text-section-title)] font-medium tracking-tight"><Tag aria-hidden="true" className="h-5 w-5 text-[hsl(var(--accent-text))]" />Complete sale &amp; commission</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <div><Label htmlFor={`${uid}-final-sale-price`} className="text-xs">Final Sale Price</Label><NumInput id={`${uid}-final-sale-price`} v={f.sale_price} on={(x) => setF((p) => ({ ...p, sale_price: x }))} /></div>
           <div><Label htmlFor={`${uid}-commission`} className="text-xs">Commission %</Label><NumInput id={`${uid}-commission`} v={f.commission_pct} on={(x) => setF((p) => ({ ...p, commission_pct: x }))} /></div>
           <div><Label htmlFor={`${uid}-fixed-fee-optional`} className="text-xs">Fixed Fee (optional)</Label><NumInput id={`${uid}-fixed-fee-optional`} v={f.commission_fixed} on={(x) => setF((p) => ({ ...p, commission_fixed: x }))} /></div>
         </div>
         <div className="flex items-center gap-3">
-          <Button size="sm" onClick={complete} disabled={busy || !f.sale_price}>Mark sold &amp; calculate</Button>
+          <Button size="sm" variant="outline" onClick={complete} disabled={busy || !f.sale_price}><Check className="h-4 w-4" />Mark sold &amp; calculate</Button>
           {f.sale_price && (Number(f.commission_pct) || Number(f.commission_fixed)) ? (
-            <span className="text-xs text-muted-foreground">≈ {offerMoney(Number(f.sale_price) * (Number(f.commission_pct) || 0) / 100 + (Number(f.commission_fixed) || 0), ccy)} commission (+ VAT at invoice)</span>
+            <span className="text-sm text-muted-foreground">≈ {offerMoney(Number(f.sale_price) * (Number(f.commission_pct) || 0) / 100 + (Number(f.commission_fixed) || 0), ccy)} commission (+ VAT at invoice)</span>
           ) : null}
         </div>
       </CardContent></Card>
@@ -1632,29 +1610,29 @@ const CommissionPanel: React.FC<{ ws: string | null; propertyId: string; propert
   const sellerName = sale.seller?.name || null;
   const commissionLine = `Sales commission — ${property?.title || 'property'}${sale.commission_pct ? ` (${sale.commission_pct}% of ${offerMoney(sale.sale_price, ccy)})` : ''}`;
   return (
-    <Card className="border-emerald-500/25"><CardContent className="space-y-3 p-4">
+    <Card><CardContent className="space-y-4 p-6">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
         <div>
-          <div className="text-xs text-muted-foreground">Sold for</div>
+          <div className="text-sm text-muted-foreground">Sold for</div>
           <div className="text-lg font-semibold">{offerMoney(sale.sale_price, ccy)}</div>
         </div>
         <div>
-          <div className="text-xs text-muted-foreground">Commission {sale.commission_pct ? `(${sale.commission_pct}%${sale.commission_fixed ? ` + ${offerMoney(sale.commission_fixed, ccy)}` : ''})` : ''}</div>
-          <div className="text-lg font-semibold text-emerald-700 dark:text-emerald-500">{offerMoney(sale.commission_base, ccy)}<span className="text-xs font-normal text-muted-foreground"> + VAT</span></div>
+          <div className="text-sm text-muted-foreground">Commission {sale.commission_pct ? `(${sale.commission_pct}%${sale.commission_fixed ? ` + ${offerMoney(sale.commission_fixed, ccy)}` : ''})` : ''}</div>
+          <div className="text-lg font-semibold">{offerMoney(sale.commission_base, ccy)}<span className="text-sm font-normal text-muted-foreground"> + VAT</span></div>
         </div>
-        <Badge className="border-0 bg-emerald-500/15 text-[11px] text-emerald-700 dark:text-emerald-500">Sold {formatDate(sale.completed_at)}</Badge>
+        <Badge variant="success">Sold {formatDate(sale.completed_at)}</Badge>
       </div>
       {canManage && (
         <div className="flex items-center gap-3">
           {sale.invoice_id ? (
             <>
-              <Badge className="border-0 bg-primary/15 text-[11px] capitalize">Invoice {sale.invoice_status || 'issued'}</Badge>
-              <Button asChild size="sm" variant="ghost"><Link to={`/finance/invoices/${sale.invoice_id}`}><ExternalLink className="mr-1 h-3.5 w-3.5" /> Open invoice</Link></Button>
+              <Badge variant="neutral">{`Invoice ${humanizeLabel(sale.invoice_status || 'issued').toLowerCase()}`}</Badge>
+              <Button asChild size="sm" variant="ghost"><Link to={`/finance/invoices/${sale.invoice_id}`}><ExternalLink className="h-4 w-4" />Open invoice</Link></Button>
             </>
           ) : sale.seller_contact_id ? (
-            <Button size="sm" onClick={() => setInvoiceOpen(true)}><FileText className="mr-1.5 h-4 w-4" /> Issue commission invoice</Button>
+            <Button size="sm" variant="outline" onClick={() => setInvoiceOpen(true)}><FileText className="h-4 w-4" />Issue commission invoice</Button>
           ) : (
-            <span className="text-xs text-muted-foreground">Set the vendor/seller contact in <b>Basics</b> to invoice the commission.</span>
+            <span className="text-sm text-muted-foreground">Set the vendor/seller contact in <b>Basics</b> to invoice the commission.</span>
           )}
         </div>
       )}
@@ -1718,7 +1696,7 @@ const OffersTab: React.FC<{ ws: string | null; propertyId: string; canManage: bo
     finally { setBusy(false); }
   };
 
-  if (offers === null) return <div className="dashboard-card p-8 text-center text-sm text-muted-foreground">Loading…</div>;
+  if (offers === null) return <div className="py-16 text-center text-base text-muted-foreground">Loading…</div>;
   return (
     <div className="space-y-4">
       {canManage && (adding ? (
@@ -1731,42 +1709,40 @@ const OffersTab: React.FC<{ ws: string | null; propertyId: string; canManage: bo
           />
           <Input placeholder="Buyer name (if not in CRM)" value={f.buyer_name ?? ''} onChange={(e) => setF((p) => ({ ...p, buyer_name: e.target.value }))} />
           <Input placeholder="Terms (optional)" className="sm:col-span-2" value={f.terms ?? ''} onChange={(e) => setF((p) => ({ ...p, terms: e.target.value }))} />
-          <ChkGrid items={[['proof_of_funds', 'Proof of funds'], ['mortgage_in_principle', 'Mortgage in principle'], ['chain_free', 'Chain-free']]} form={f} set={(k, v) => setF((p) => ({ ...p, [k]: v }))} />
-          <div className="col-span-full flex gap-2"><Button size="sm" onClick={add} disabled={busy || !f.amount}>Record offer</Button><Button size="sm" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button></div>
+          <ChkGrid items={[['proof_of_funds', 'Proof of Funds'], ['mortgage_in_principle', 'Mortgage in Principle'], ['chain_free', 'Chain-Free']]} form={f} set={(k, v) => setF((p) => ({ ...p, [k]: v }))} />
+          <div className="col-span-full flex gap-2"><Button size="sm" variant="outline" onClick={add} disabled={busy || !f.amount}><Gavel className="h-4 w-4" />Record offer</Button><Button size="sm" variant="ghost" onClick={() => setAdding(false)}><X className="h-4 w-4" />Cancel</Button></div>
         </CardContent></Card>
-      ) : <Button variant="outline" size="sm" onClick={() => setAdding(true)}><Gavel className="mr-1.5 h-4 w-4" /> Record an offer</Button>)}
+      ) : <Button variant="outline" size="sm" onClick={() => setAdding(true)}><Gavel className="h-4 w-4" />Record an offer</Button>)}
 
       {offers.length === 0 ? (
-        <div className="dashboard-card">
-          <HubEmptyState
+        <HubEmptyState
             icon={Gavel}
             title="No offers yet"
             description="Record what a buyer has offered and on what terms — accepting one moves the listing to under offer and cancels the remaining viewings."
             action={canManage && !adding ? (
-              <Button size="sm" onClick={() => setAdding(true)}>
-                <Gavel className="mr-1 h-4 w-4" /> Record an offer
+              <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
+                <Gavel className="h-4 w-4" />Record an offer
               </Button>
             ) : undefined}
           />
-        </div>
       ) : (
-        <Card><CardContent className="p-0"><div className="divide-y divide-border">
+        <div className="divide-y divide-hairline border-b border-hairline">
           {offers.map((o) => (
-            <div key={o.id} className="flex items-start gap-4 px-4 py-3">
+            <div key={o.id} className="flex items-start gap-4 py-3">
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2"><span className="font-semibold">{offerMoney(o.amount, o.currency)}</span><span className={`text-[11px] capitalize ${statusTone(o.status)}`}>{o.status.replace('_', ' ')}</span></div>
-                <div className="mt-0.5 text-xs text-muted-foreground">{o.buyer?.name || o.buyer_name || 'Buyer'} · {formatDate(o.created_at)}</div>
+                <div className="flex items-center gap-2"><span className="font-semibold">{offerMoney(o.amount, o.currency)}</span><StateBadge value={o.status} /></div>
+                <div className="mt-0.5 text-sm text-muted-foreground">{o.buyer?.name || o.buyer_name || 'Buyer'} · {formatDate(o.created_at)}</div>
                 <div className="mt-1 flex flex-wrap gap-1.5">
-                  {o.proof_of_funds && <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-500">Proof of funds</span>}
-                  {o.mortgage_in_principle && <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-500">MIP</span>}
-                  {o.chain_free && <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-500">Chain-free</span>}
+                  {o.proof_of_funds && <Badge variant="success">Proof of Funds</Badge>}
+                  {o.mortgage_in_principle && <Badge variant="success">MIP</Badge>}
+                  {o.chain_free && <Badge variant="success">Chain-free</Badge>}
                 </div>
-                {o.terms && <div className="mt-1 text-xs text-muted-foreground">{o.terms}</div>}
+                {o.terms && <div className="mt-1 text-sm text-muted-foreground">{o.terms}</div>}
               </div>
               {canManage && (
                 <div className="flex shrink-0 gap-1">
                   {['offered', 'countered'].includes(o.status) && (<>
-                    <Button size="icon" variant="ghost" className="h-8 w-8 text-emerald-700 dark:text-emerald-500" title="Accept" disabled={busy} onClick={() => setStatus(o.id, 'accepted')}><Check className="h-4 w-4" /></Button>
+                    <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground" title="Accept" disabled={busy} onClick={() => setStatus(o.id, 'accepted')}><Check className="h-4 w-4" /></Button>
                     <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground" title="Reject" disabled={busy} onClick={() => setStatus(o.id, 'rejected')}><X className="h-4 w-4" /></Button>
                   </>)}
                   {/* `delete-offer` existed on both sides and had no caller. An offer recorded
@@ -1776,7 +1752,7 @@ const OffersTab: React.FC<{ ws: string | null; propertyId: string; canManage: bo
               )}
             </div>
           ))}
-        </div></CardContent></Card>
+        </div>
       )}
     </div>
   );
@@ -1803,10 +1779,10 @@ const BuyersForListing: React.FC<{ ws: string | null; propertyId: string }> = ({
   if (!rows || rows.length === 0) return null;
   return (
     <Card><CardContent className="p-3">
-      <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><Contact className="h-3.5 w-3.5" /> Matching buyers ({rows.length})</div>
+      <div className="mb-2.5 flex items-center gap-2 text-sm font-medium text-muted-foreground"><Contact className="h-4 w-4" />Matching buyers ({rows.length})</div>
       <div className="flex flex-wrap gap-2">
         {rows.slice(0, 12).map((r) => (
-          <Link key={r.id} to={`/crm/contacts/${r.crm_contact_id}`} className="rounded-full bg-muted px-3 py-1 text-xs hover:bg-muted/70">
+          <Link key={r.id} to={`/crm/contacts/${r.crm_contact_id}`} className="rounded-xs border border-hairline bg-card px-3 py-1.5 text-sm hover:bg-surface-hover">
             {r.contact?.name || r.contact?.email || 'Buyer'} · <span className="text-muted-foreground">{r.label || 'search'}</span>
           </Link>
         ))}
@@ -1830,8 +1806,8 @@ const FormSection: React.FC<{
 }> = ({ title, icon: Icon, action, children }) => (
   <Card>
     <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
-      <CardTitle className="flex items-center gap-2">
-        {Icon && <Icon className="h-4 w-4 text-muted-foreground" />}{title}
+      <CardTitle className="flex items-center gap-2.5">
+        {Icon && <Icon className="h-5 w-5 text-[hsl(var(--accent-text))]" />}{title}
       </CardTitle>
       {action}
     </CardHeader>
@@ -1841,14 +1817,14 @@ const FormSection: React.FC<{
   </Card>
 );
 const F: React.FC<{ label: string; wide?: boolean; children: React.ReactNode }> = ({ label, wide, children }) => (
-  <div className={wide ? 'sm:col-span-2 lg:col-span-3' : ''}><Label className="mb-1 block text-xs text-muted-foreground">{label}</Label>{children}</div>
+  <div className={wide ? 'sm:col-span-2 lg:col-span-3' : ''}><Label className="mb-1.5 block text-xs">{label}</Label>{children}</div>
 );
 // `readonly string[]`, because the vocabularies these options come from are declared
 // `as const` (#391 — one source per value set) and a mutable `string[]` parameter
 // rejects a readonly tuple. `Sel` only ever reads them.
 const Sel: React.FC<{ value: any; opts: readonly string[]; onChange: (v: string) => void; id?: string }> = ({ value, opts, onChange, id }) => (
-  <select id={id} className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
-    {opts.map((o) => <option key={o} value={o}>{o === '' ? '—' : o.replace('_', ' ')}</option>)}
+  <select id={id} className="h-9 w-full rounded-sm border border-hairline bg-card px-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/20" value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
+    {opts.map((o) => <option key={o} value={o}>{o === '' ? '—' : /^[a-z]/.test(o) ? humanizeLabel(o) : o}</option>)}
   </select>
 );
 const Chk: React.FC<{ label: string; checked: boolean; onChange: (v: boolean) => void }> = ({ label, checked, onChange }) => (
@@ -1890,7 +1866,7 @@ const PhotoCard: React.FC<{
   return (
     <div className="group relative overflow-hidden rounded-lg border bg-muted">
       <div className="aspect-[4/3] w-full">{url ? <img src={url} alt={photo.caption ?? ''} className="h-full w-full object-cover" /> : <Skeleton className="h-full w-full" />}</div>
-      {photo.is_cover && <Badge className="absolute left-2 top-2 border-0 bg-emerald-700 text-[10px] text-white">Cover</Badge>}
+      {photo.is_cover && <span className="absolute left-2 top-2 rounded-[3px] bg-black/80 px-2 py-1 text-sm text-white">Cover</span>}
       {canManage && (
         <div className="absolute inset-x-0 bottom-0 flex justify-end gap-1 bg-gradient-to-t from-black/60 to-transparent p-1.5 opacity-0 transition-opacity group-hover:opacity-100">
           {/* Gallery ORDER is what the public page and the portal feed publish, and

@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { formatDate as formatDateValue } from '@/utils/datetime';
-import { ArrowUpDown } from 'lucide-react';
+import { ArrowUpDown, Coins, ReceiptText } from 'lucide-react';
+import { HubEmptyState } from '@/components/core/hub';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { directionTone } from '@/utils/statusTone';
@@ -66,14 +68,17 @@ export const BillingHistoryTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <Card className="rounded-2xl">
+      <Card>
         <CardContent className="p-0">
         {loading ? (
           <div className="text-center py-8 text-muted-foreground">Loading transactions...</div>
         ) : transactions.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground">
-            No transactions yet. Purchase credits or subscribe to get started!
-          </div>
+          <HubEmptyState
+            icon={ReceiptText}
+            title="No transactions yet"
+            description="Purchase credits or subscribe to get started."
+            action={<Button asChild variant="outline"><Link to="/profile?tab=credits"><Coins />Buy credits</Link></Button>}
+          />
         ) : (
           <div>
             <Table>

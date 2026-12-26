@@ -87,15 +87,17 @@ describe('the party Work tab', () => {
     ).toBe(true);
   });
 
-  it('uses the HubSideNav archetype rather than a hand-rolled rail', () => {
+  it('uses the shared HubSectionTabs rather than a rail or a hand-rolled strip', () => {
     const src = read(TAB);
     expect(
-      src.includes('<HubSideNav'),
-      'The section rail must be HubSideNav. CLAUDE.md: build the archetype, do not re-derive it ' +
-        'per page — it already carries the tinted-active-row treatment, the non-clickable group ' +
-        'headings, independent scrolling and the below-lg collapse, and a hand-rolled twin drifts ' +
-        'from all four.',
+      src.includes('<HubSectionTabs'),
+      'The sections must be HubSectionTabs: it carries the active state, the group headings and ' +
+        'the phone strip, and a hand-rolled twin drifts from all three.',
     ).toBe(true);
+    expect(
+      /<HubSideNav|section-rail|orientation=["']vertical["']/.test(src),
+      'A record page has no rail. Sections go in the tab row.',
+    ).toBe(false);
   });
 
   it('lists every management panel, and only the derived kinds that have rows', () => {
@@ -105,12 +107,12 @@ describe('the party Work tab', () => {
     // otherwise open onto, which is the wall this rail exists to remove.
     expect(
       /panels\s*\?\?\s*\[\]\)\.map/.test(src),
-      'Panels must be mapped into the rail unconditionally — no count filter. A panel with no rows ' +
+      'Panels must be mapped into the tabs unconditionally — no count filter. A panel with no rows ' +
         'is exactly the case where its create button is needed.',
     ).toBe(true);
     expect(
       /KIND_ORDER\.filter\(\(k\) => byKind\.has\(k\)\)/.test(src),
-      'Derived kinds must be filtered to those with rows, or the rail opens on a column of zeroes.',
+      'Derived kinds must be filtered to those with rows, or the tabs open on a column of zeroes.',
     ).toBe(true);
   });
 

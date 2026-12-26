@@ -104,7 +104,7 @@ export const PaymentRowActions: React.FC<{
       <Dialog open={editOpen} onOpenChange={(o) => { if (!o) setEditOpen(false); }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader><DialogTitle>Edit Payment</DialogTitle><DialogDescription className="sr-only">Edit or remove this payment.</DialogDescription></DialogHeader>
-          <p className="text-[11px] text-muted-foreground -mt-2">
+          <p className="text-xs text-muted-foreground -mt-2">
             Correct which account the money moved through, and when. The amount can&rsquo;t be changed here — to change it, delete this payment and record it again.
           </p>
           <div className="space-y-3">
@@ -239,7 +239,7 @@ const ReturnPaymentDialog: React.FC<{
       <DialogContent className="sm:max-w-md">
         <DialogHeader><DialogTitle>Issue Return</DialogTitle><DialogDescription className="sr-only">Edit or remove this payment.</DialogDescription></DialogHeader>
         <div className="space-y-3">
-          <div className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/5 p-3 text-xs text-amber-600 dark:text-amber-400">
+          <div className="flex items-start gap-2 rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))] p-3 text-xs text-primary">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
             <span>
               This payment settles a <strong>transmitted</strong> invoice ({allocs.map((a) => a.internal_number ?? '—').join(', ')}),
@@ -250,11 +250,11 @@ const ReturnPaymentDialog: React.FC<{
             <Label htmlFor={`${uid}-reason`} className="text-xs">Reason</Label>
             <Textarea id={`${uid}-reason`} rows={2} className="text-sm" value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
-          <label className="flex items-center justify-between gap-3 rounded-md border border-border/60 px-3 py-2">
+          <label className="flex items-center justify-between gap-3 rounded-md border border-hairline px-3 py-2">
             <span className="text-xs">Transmit credit note to myDATA <span className="text-muted-foreground">(correlated 5.1)</span></span>
             <Switch checked={submitFiscal} onCheckedChange={setSubmitFiscal} />
           </label>
-          <label className="flex items-center justify-between gap-3 rounded-md border border-border/60 px-3 py-2">
+          <label className="flex items-center justify-between gap-3 rounded-md border border-hairline px-3 py-2">
             <span className="text-xs">
               Refund {formatMoney(Number(payment.amount), payment.currency)} to the customer
               <span className="block text-muted-foreground">Off = keep it as customer credit (no cash out)</span>

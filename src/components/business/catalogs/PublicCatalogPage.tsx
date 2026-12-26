@@ -428,7 +428,7 @@ const CatalogReader: React.FC<{
             <img src={branding.logo_url} alt={branding.company_name || ''} className="h-10 mb-6" />
           )}
           <div className="h-[3px] w-8 bg-[hsl(var(--ink))] mb-4" />
-          <h1 className="font-sans text-3xl md:text-5xl font-semibold text-[hsl(var(--ink))]">{catalog.title}</h1>
+          <h1 className="font-sans text-[length:var(--text-page-title)] font-semibold text-[hsl(var(--ink))]">{catalog.title}</h1>
           {catalog.subtitle && <p className="text-lg text-[hsl(var(--ink-muted))] mt-2">{catalog.subtitle}</p>}
           {catalog.description && <p className="text-sm text-[hsl(var(--ink-muted))] mt-3 max-w-2xl">{catalog.description}</p>}
           <div className="flex flex-wrap items-center gap-4 pt-6 text-sm text-[hsl(var(--ink-muted))]">

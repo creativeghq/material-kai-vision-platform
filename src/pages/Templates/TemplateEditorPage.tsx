@@ -317,7 +317,7 @@ export const TemplateEditorPage: React.FC = () => {
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
                 <History className="h-4 w-4" /> Version history
-                <Badge variant="outline" className="text-[10px] h-4">v{tpl.version}</Badge>
+                <Badge variant="outline" className="text-xs h-4">v{tpl.version}</Badge>
               </CardTitle>
               <CardDescription>Every payload edit snapshots the previous content first.</CardDescription>
             </CardHeader>

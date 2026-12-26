@@ -8,8 +8,8 @@ import { CustomFieldsManager } from '@/components/business/custom-fields/CustomF
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/core/ui/tabs';
-import { HubRailSectionLabel, HubSubViews } from '@/components/core/hub';
+import { Tabs, TabsContent } from '@/components/core/ui/tabs';
+import { HubSectionTabs, HubSubViews, type HubSectionGroup } from '@/components/core/hub';
 import { Skeleton } from '@/components/core/ui/skeleton';
 import { OverviewSection } from '../components/OverviewSection';
 import { InstallerQualityCard } from '../components/InstallerQualityCard';
@@ -34,6 +34,35 @@ import { CompanyAssetsPanel } from '@/components/business/assets/CompanyAssetsPa
 // (Edge-backed tabs aren't preloaded — they'd fire an edge call on open even if never opened.)
 const PRELOAD_TABS = ['overview', 'employees', 'departments', 'timeoff', 'recruitment', 'onboarding', 'documents', 'payroll', 'assets'];
 
+const HR_SECTIONS: HubSectionGroup[] = [
+  { items: [
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'employees', label: 'Employees', icon: Users },
+    { id: 'departments', label: 'Departments', icon: Network },
+    { id: 'timeoff', label: 'Time Off', icon: CalendarDays },
+    { id: 'attendance', label: 'Attendance', icon: Clock },
+    { id: 'schedules', label: 'Schedules', icon: CalendarClock },
+    { id: 'overtime', label: 'Overtime', icon: Timer },
+  ] },
+  { label: 'Recruiting', icon: Briefcase, items: [
+    { id: 'recruitment', label: 'Jobs & Applicants', icon: Briefcase },
+    { id: 'onboarding', label: 'Onboarding', icon: ClipboardCheck },
+  ] },
+  { label: 'Records', icon: FolderOpen, items: [
+    { id: 'documents', label: 'Documents', icon: FolderOpen },
+    { id: 'assets', label: 'Assets', icon: Package },
+    { id: 'payroll', label: 'Payroll', icon: Wallet },
+    { id: 'accounting', label: 'Accounting', icon: Receipt },
+  ] },
+  { label: 'Compliance', icon: Landmark, items: [
+    { id: 'separations', label: 'Departures', icon: UserMinus },
+    { id: 'ergani', label: 'Ergani', icon: Landmark },
+  ] },
+  { label: 'Setup', icon: Settings, items: [
+    { id: 'settings', label: 'Settings', icon: Settings },
+  ] },
+];
+
 export default function HRPage() {
   const { activeWorkspaceId, loading: wsLoading } = useWorkspace();
   const { can } = usePermissions();
@@ -48,11 +77,11 @@ export default function HRPage() {
   const [mountedTabs, setMountedTabs] = useState<Set<string>>(() => new Set([tab, ...PRELOAD_TABS]));
   const fm = (v: string): true | undefined => (mountedTabs.has(v) ? true : undefined);
 
-  const setTab = (v: string) => {
+  const setTab = (v: string, view?: string) => {
     setMountedTabs((prev) => (prev.has(v) ? prev : new Set(prev).add(v)));
     const p = new URLSearchParams(searchParams);
     p.set('tab', v);
-    p.delete('view');
+    if (view) p.set('view', view); else p.delete('view');
     setSearchParams(p, { replace: true });
   };
 
@@ -76,75 +105,49 @@ export default function HRPage() {
     );
   }
 
+  const onOverview = tab === 'overview';
+
   return (
-    <div className="min-h-screen">
-      <PageHeader icon={Users} title="HR" subtitle="Employees, org, recruiting, onboarding, documents & payroll" />
-
-      <div className="p-3 sm:p-6">
-        <Tabs value={tab} onValueChange={setTab} orientation="vertical" className="flex flex-col gap-4 lg:flex-row lg:items-start">
-          <TabsList className="section-rail flex h-auto w-full shrink-0 flex-row flex-wrap gap-1 bg-transparent p-0 lg:w-56 lg:flex-col lg:flex-nowrap">
-            <TabsTrigger value="overview" className="w-full justify-start"><LayoutDashboard className="h-4 w-4 mr-2" /> Overview</TabsTrigger>
-            <TabsTrigger value="employees" className="w-full justify-start"><Users className="h-4 w-4 mr-2" /> Employees</TabsTrigger>
-            <TabsTrigger value="departments" className="w-full justify-start"><Network className="h-4 w-4 mr-2" /> Departments</TabsTrigger>
-            <TabsTrigger value="timeoff" className="w-full justify-start"><CalendarDays className="h-4 w-4 mr-2" /> Time Off</TabsTrigger>
-            <TabsTrigger value="attendance" className="w-full justify-start"><Clock className="h-4 w-4 mr-2" /> Attendance</TabsTrigger>
-            <TabsTrigger value="schedules" className="w-full justify-start"><CalendarClock className="h-4 w-4 mr-2" /> Schedules</TabsTrigger>
-            <TabsTrigger value="overtime" className="w-full justify-start"><Timer className="h-4 w-4 mr-2" /> Overtime</TabsTrigger>
-
-            <HubRailSectionLabel>Recruiting</HubRailSectionLabel>
-            <TabsTrigger value="recruitment" className="w-full justify-start"><Briefcase className="h-4 w-4 mr-2" /> Jobs &amp; Applicants</TabsTrigger>
-            <TabsTrigger value="onboarding" className="w-full justify-start"><ClipboardCheck className="h-4 w-4 mr-2" /> Onboarding</TabsTrigger>
-
-            <HubRailSectionLabel>Records</HubRailSectionLabel>
-            <TabsTrigger value="documents" className="w-full justify-start"><FolderOpen className="h-4 w-4 mr-2" /> Documents</TabsTrigger>
-            <TabsTrigger value="assets" className="w-full justify-start"><Package className="h-4 w-4 mr-2" /> Assets</TabsTrigger>
-            <TabsTrigger value="payroll" className="w-full justify-start"><Wallet className="h-4 w-4 mr-2" /> Payroll</TabsTrigger>
-            <TabsTrigger value="accounting" className="w-full justify-start"><Receipt className="h-4 w-4 mr-2" /> Accounting</TabsTrigger>
-
-            <HubRailSectionLabel>Compliance</HubRailSectionLabel>
-            <TabsTrigger value="separations" className="w-full justify-start"><UserMinus className="h-4 w-4 mr-2" /> Departures</TabsTrigger>
-            <TabsTrigger value="ergani" className="w-full justify-start"><Landmark className="h-4 w-4 mr-2" /> Ergani</TabsTrigger>
-
-            {canConfigure && <HubRailSectionLabel>Setup</HubRailSectionLabel>}
-            {canConfigure && <TabsTrigger value="settings" className="w-full justify-start"><Settings className="h-4 w-4 mr-2" /> Settings</TabsTrigger>}
-          </TabsList>
-
-          {/*
-            forceMount keeps a panel in the DOM across tab switches (no re-flash/refetch on revisit),
-            BUT Radix computes `hidden = !(forceMount || isSelected)`, so a forceMounted panel is NEVER
-            hidden by Radix and every mounted tab would paint at once. We hide inactive panels ourselves
-            via `data-[state=inactive]:hidden` (Radix still sets data-state correctly). This is the fix
-            for "HR tabs don't switch" — without it all preloaded tabs stack on top of each other.
-          */}
-          <div className="min-w-0 flex-1 space-y-4">
-            <TabsContent value="overview" forceMount={fm('overview')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><OverviewSection {...sectionProps} /></TabsContent>
-            <TabsContent value="employees" forceMount={fm('employees')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><EmployeesSection {...sectionProps} /></TabsContent>
-            <TabsContent value="departments" forceMount={fm('departments')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><DepartmentsSection {...sectionProps} /></TabsContent>
-            <TabsContent value="timeoff" forceMount={fm('timeoff')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><TimeOffSection {...sectionProps} /></TabsContent>
-            <TabsContent value="attendance" forceMount={fm('attendance')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><AttendanceSection {...sectionProps} /></TabsContent>
-            <TabsContent value="schedules" forceMount={fm('schedules')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><SchedulesSection {...sectionProps} /></TabsContent>
-            <TabsContent value="overtime" forceMount={fm('overtime')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><OvertimeSection {...sectionProps} /></TabsContent>
-            <TabsContent value="separations" forceMount={fm('separations')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><SeparationsSection {...sectionProps} /></TabsContent>
-            <TabsContent value="recruitment" forceMount={fm('recruitment')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><RecruitmentSection {...sectionProps} /></TabsContent>
-            <TabsContent value="onboarding" forceMount={fm('onboarding')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><OnboardingSection {...sectionProps} /></TabsContent>
-            <TabsContent value="documents" forceMount={fm('documents')} className="mt-0 space-y-4 data-[state=inactive]:hidden">
-              <HubSubViews
-                aria-label="Document views"
-                views={[
-                  { id: 'files', label: 'Files', icon: FileTextIcon, content: <DocumentsSection {...sectionProps} /> },
-                  { id: 'quality', label: 'Rework & Certification', icon: BadgeCheck, content: <InstallerQualityCard workspaceId={ws} canManage={canManage} /> },
-                ]}
-              />
-            </TabsContent>
-            <TabsContent value="assets" forceMount={fm('assets')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><CompanyAssetsPanel workspaceId={ws} canManage={canManage} context="hr" /></TabsContent>
-            <TabsContent value="payroll" forceMount={fm('payroll')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><PayrollSection {...sectionProps} /></TabsContent>
-            <TabsContent value="accounting" forceMount={fm('accounting')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><AccountingSection {...sectionProps} /></TabsContent>
-            <TabsContent value="ergani" forceMount={fm('ergani')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><ErganiSection {...sectionProps} /></TabsContent>
-            {canConfigure && <TabsContent value="settings" className="mt-0 space-y-4"><CustomFieldsManager module="hr" /></TabsContent>}
-          </div>
-        </Tabs>
+    <Tabs value={tab} onValueChange={(v) => setTab(v)} className={onOverview ? 'page-flush' : 'min-h-screen'}>
+      <div className={onOverview ? 'page-gutter pt-3' : 'px-4 pt-3 sm:px-6'}>
+        <HubSectionTabs
+          aria-label="HR sections"
+          groups={canConfigure ? HR_SECTIONS : HR_SECTIONS.filter((g) => g.label !== 'Setup')}
+          activeId={tab}
+          onSelect={(v) => setTab(v)}
+        />
       </div>
-    </div>
+
+      {/* A force-mounted panel is never hidden by Radix, so each one hides itself while inactive. */}
+      <TabsContent value="overview" forceMount={fm('overview')} className="mt-0 data-[state=inactive]:hidden"><OverviewSection {...sectionProps} active={onOverview} onTab={setTab} /></TabsContent>
+
+      {!onOverview && <PageHeader icon={Users} title="HR" subtitle="Employees, org, recruiting, onboarding, documents & payroll" />}
+      <div className={onOverview ? 'hidden' : 'min-w-0 px-4 pb-8 sm:px-6'}>
+        <TabsContent value="employees" forceMount={fm('employees')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><EmployeesSection {...sectionProps} /></TabsContent>
+        <TabsContent value="departments" forceMount={fm('departments')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><DepartmentsSection {...sectionProps} /></TabsContent>
+        <TabsContent value="timeoff" forceMount={fm('timeoff')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><TimeOffSection {...sectionProps} /></TabsContent>
+        <TabsContent value="attendance" forceMount={fm('attendance')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><AttendanceSection {...sectionProps} /></TabsContent>
+        <TabsContent value="schedules" forceMount={fm('schedules')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><SchedulesSection {...sectionProps} /></TabsContent>
+        <TabsContent value="overtime" forceMount={fm('overtime')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><OvertimeSection {...sectionProps} /></TabsContent>
+        <TabsContent value="separations" forceMount={fm('separations')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><SeparationsSection {...sectionProps} /></TabsContent>
+        <TabsContent value="recruitment" forceMount={fm('recruitment')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><RecruitmentSection {...sectionProps} /></TabsContent>
+        <TabsContent value="onboarding" forceMount={fm('onboarding')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><OnboardingSection {...sectionProps} /></TabsContent>
+        <TabsContent value="documents" forceMount={fm('documents')} className="mt-0 space-y-4 data-[state=inactive]:hidden">
+          <HubSubViews
+            aria-label="Document views"
+            views={[
+              { id: 'files', label: 'Files', icon: FileTextIcon, content: <DocumentsSection {...sectionProps} /> },
+              { id: 'quality', label: 'Rework & Certification', icon: BadgeCheck, content: <InstallerQualityCard workspaceId={ws} canManage={canManage} /> },
+            ]}
+          />
+        </TabsContent>
+        <TabsContent value="assets" forceMount={fm('assets')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><CompanyAssetsPanel workspaceId={ws} canManage={canManage} context="hr" /></TabsContent>
+        <TabsContent value="payroll" forceMount={fm('payroll')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><PayrollSection {...sectionProps} /></TabsContent>
+        <TabsContent value="accounting" forceMount={fm('accounting')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><AccountingSection {...sectionProps} /></TabsContent>
+        <TabsContent value="ergani" forceMount={fm('ergani')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><ErganiSection {...sectionProps} /></TabsContent>
+        {canConfigure && <TabsContent value="settings" className="mt-0 space-y-4"><CustomFieldsManager module="hr" /></TabsContent>}
+      </div>
+    </Tabs>
   );
 }
 

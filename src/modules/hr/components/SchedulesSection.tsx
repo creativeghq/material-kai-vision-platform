@@ -1,5 +1,5 @@
 import { useId, useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, Loader2, CalendarClock, Send, Trash2, Pencil, Copy } from 'lucide-react';
+import { Plus, Loader2, CalendarClock, Send, Trash2, Pencil, Copy, Check, X } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -13,15 +13,14 @@ import { useToast } from '@/hooks/use-toast';
 import {
   hrService, type Employee, type WorkSchedule, type ScheduleShift, type ScheduleType,
 } from '../services/hrService';
-import { SectionHeader, EmptyState, FILING_STATUS_LABELS } from './_shared';
+import { SectionHeader, EmptyState, FILING_STATUS_LABELS, filingVariant } from './_shared';
 import { Badge } from '@/components/core/ui/badge';
-import { statusBadgeVariant } from '@/utils/recordDisplay';
 import { HUB_FILTER_ALL, HubCellEmpty, HubCellLink, HubFilterSelect, HubResetFilters, HubSortButton, HubToolbar, useHubTable, type HubTableField } from '@/components/core/hub';
 import { ErganiFilingDialog } from './ErganiFilingDialog';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
+import { formatDate } from '@/utils/datetime';
 
 const empName = (e: Employee) => e.contact?.name || 'Unnamed';
-const filingVariant = (s: string) => (s === 'submitted' ? 'success' : statusBadgeVariant(s));
 
 // Shifts use the JS weekday convention (0=Sunday … 6=Saturday) so a weekday maps straight onto a
 // calendar date server-side. hr_employees.work_days is ISO (1=Mon … 7=Sun) — convert, don't assume.
@@ -95,7 +94,7 @@ export function SchedulesSection({ workspaceId, canManage }: { workspaceId: stri
 
   return (
     <div className="space-y-4">
-      <SectionHeader
+      <SectionHeader icon={CalendarClock}
         title="Work Schedules"
         subtitle="Working-time rosters filed to Ergani as Ε4 (πίνακας ωρών εργασίας)"
         actions={canManage && workspaceId && employees.length > 0
@@ -118,7 +117,7 @@ export function SchedulesSection({ workspaceId, canManage }: { workspaceId: stri
             />
           )}
           {schedules.length > 0 && t.rows.length === 0 ? (
-            <EmptyState icon={CalendarClock} variant="filtered" title="No schedules match your filters" action={<Button size="sm" variant="outline" onClick={t.reset}>Clear filters</Button>} />
+            <EmptyState icon={CalendarClock} variant="filtered" title="No schedules match your filters" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-4 w-4" />Clear filters</Button>} />
           ) : schedules.length === 0 ? (
             <EmptyState
               icon={CalendarClock}
@@ -149,7 +148,7 @@ export function SchedulesSection({ workspaceId, canManage }: { workspaceId: stri
                     </TableCell>
                     <TableCell className="hidden md:table-cell">{s.name ? <span className="block max-w-[14rem] truncate" title={s.name}>{s.name}</span> : <HubCellEmpty />}</TableCell>
                     <TableCell className="hidden lg:table-cell capitalize">{s.schedule_type}</TableCell>
-                    <TableCell className="hidden sm:table-cell whitespace-nowrap text-sm tabular-nums">{s.effective_from}{s.effective_to ? ` → ${s.effective_to}` : ''}</TableCell>
+                    <TableCell className="hidden sm:table-cell whitespace-nowrap text-sm tabular-nums">{formatDate(s.effective_from)}{s.effective_to ? ` to ${formatDate(s.effective_to)}` : ''}</TableCell>
                     <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">{summarize(s.details ?? [])}</TableCell>
                     <TableCell>
                       <Badge variant={filingVariant(s.status)}>{FILING_STATUS_LABELS[s.status] ?? s.status}</Badge>
@@ -253,7 +252,7 @@ function ScheduleDialog({ workspaceId, employees, existing, onDone }: {
       <DialogTrigger asChild>
         {existing
           ? <Button size="sm" variant="ghost" title="Edit"><Pencil className="h-4 w-4" /></Button>
-          : <Button size="sm"><Plus className="h-4 w-4 mr-2" />New schedule</Button>}
+          : <Button size="sm"><Plus className="h-4 w-4" />New schedule</Button>}
       </DialogTrigger>
       <DialogContent className="max-w-2xl">
         <DialogHeader><DialogTitle>{existing ? 'Edit Work Schedule' : 'New Work Schedule'}</DialogTitle></DialogHeader>
@@ -286,10 +285,10 @@ function ScheduleDialog({ workspaceId, employees, existing, onDone }: {
           <div className="flex items-center justify-between pt-1">
             <span className="text-sm font-semibold leading-none text-foreground">Weekly Pattern</span>
             <Button size="sm" variant="outline" className="h-7 text-xs" onClick={copyFromEmployee}>
-              <Copy className="h-3.5 w-3.5 mr-1" />Copy contract hours
+              <Copy className="h-3.5 w-3.5" />Copy contract hours
             </Button>
           </div>
-          <div className="rounded-lg border border-border/60 divide-y divide-border/60">
+          <div className="rounded-lg border border-hairline divide-y divide-hairline">
             {WEEK_ORDER.map((day) => {
               const s = shifts.find((x) => x.day === day) ?? { day, off: true };
               return (
@@ -314,8 +313,8 @@ function ScheduleDialog({ workspaceId, employees, existing, onDone }: {
           </p>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>
-          <Button onClick={save} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}{existing ? 'Save changes' : 'Create schedule'}</Button>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
+          <Button onClick={save} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{existing ? 'Save changes' : 'Create schedule'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -59,8 +59,8 @@ const KIND_LABEL: Record<QuoteActivityKind, string> = {
 };
 
 const TONES: Partial<Record<QuoteActivityKind, string>> = {
-  note: 'bg-amber-500/15 text-amber-500',
-  viewed: 'bg-sky-500/15 text-sky-500',
+  note: 'bg-[hsl(var(--accent-soft))] text-primary',
+  viewed: 'bg-tile text-muted-foreground',
 };
 
 type ComposerKind = 'note' | 'call' | 'email' | 'sms' | 'meeting' | 'follow_up_scheduled';
@@ -176,7 +176,7 @@ export const QuoteActivityPanel: React.FC<Props> = ({ quoteId }) => {
               className="h-8 w-auto max-w-[15rem] text-xs"
               aria-label="Follow-up date & time"
             />
-            <span className="text-[11px] text-muted-foreground">The quote owner is reminded when it is due.</span>
+            <span className="text-xs text-muted-foreground">The quote owner is reminded when it is due.</span>
           </div>
         ) : undefined}
         draft={draft}

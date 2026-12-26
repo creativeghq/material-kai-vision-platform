@@ -422,7 +422,7 @@ const PageDrawer: React.FC<{ websiteId: string; pageId: string | null; onClose: 
                     {detail.content_scores?.overall_score != null && ` · Content score ${Math.round(detail.content_scores.overall_score)} for “${detail.content_scores.keyword ?? ''}”`}
                   </p>
                   {Object.keys(detail.audit.source_errors ?? {}).length > 0 && (
-                    <p className="text-xs text-amber-700 dark:text-amber-300">
+                    <p className="text-xs text-primary">
                       Part of the audit could not be fetched: {Object.keys(detail.audit.source_errors).join(', ')}. Those checks are unknown, not passed.
                     </p>
                   )}

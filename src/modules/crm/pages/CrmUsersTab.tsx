@@ -238,11 +238,13 @@ export const PlatformAccountsPanel: React.FC = () => {
             </div>
             <Button size="sm" onClick={openAdd}><Plus className="h-4 w-4 mr-2" /> Add user</Button>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-3 pb-0">
+            <div className="-mx-[var(--panel-pad)] border-y border-hairline bg-surface-sunken px-[var(--panel-pad)] py-2.5">
             <FilterBar
               groups={groups} values={values} onChange={setValues} previewCount={previewCount}
               title="Filter users" searchPlaceholder="Search by email…"
             />
+            </div>
             {selected.size > 0 && (
               <CrmBulkBar
                 count={selected.size} actions={bulkActions} busy={bulkBusy}
@@ -251,7 +253,7 @@ export const PlatformAccountsPanel: React.FC = () => {
                 onClear={() => setSelected(new Set())}
               />
             )}
-            <div className="rounded-md border border-hairline">
+            <div className="!mt-0 -mx-[var(--panel-pad)] overflow-hidden rounded-b-[var(--radius-panel)]">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -314,8 +316,8 @@ export const PlatformAccountsPanel: React.FC = () => {
                       <TableCell><span className={`text-xs capitalize ${statusTone(user.status)}`}>{humanizeLabel(user.status)}</span></TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
-                          <Button variant="ghost" size="sm" onClick={() => handleResetPassword(user.email)} title="Reset password"><Key className="h-4 w-4 text-blue-500" /></Button>
-                          <Button variant="ghost" size="sm" onClick={() => handleDelete(user.user_id)} title="Delete user"><Trash2 className="h-4 w-4 text-red-500" /></Button>
+                          <Button variant="ghost" size="sm" onClick={() => handleResetPassword(user.email)} title="Reset password"><Key className="h-4 w-4" /></Button>
+                          <Button variant="ghost" size="sm" onClick={() => handleDelete(user.user_id)} title="Delete user"><Trash2 className="h-4 w-4" /></Button>
                         </div>
                       </TableCell>
                     </TableRow>

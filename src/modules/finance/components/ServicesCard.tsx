@@ -102,7 +102,7 @@ export const ServicesCard: React.FC<{ workspaceId: string }> = ({ workspaceId })
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3 flex flex-row items-center justify-between">
+      <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="flex items-center gap-2"><Wrench className="h-4 w-4" /> Services</CardTitle>
         <div className="flex items-center gap-2">
           {/* Counts what the trigger counts: services only, against max_services. */}
@@ -110,7 +110,7 @@ export const ServicesCard: React.FC<{ workspaceId: string }> = ({ workspaceId })
           {editing === null && <Button size="sm" variant="outline" onClick={startNew}><Plus className="h-3.5 w-3.5 mr-1" /> New service</Button>}
         </div>
       </CardHeader>
-      <CardContent className="space-y-3 p-5">
+      <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">
           Services you sell (e.g. installation, consulting). They appear on quotes, invoices and receipts and transmit to myDATA with the classification set here. No stock.
         </p>
@@ -184,12 +184,12 @@ export const ServicesCard: React.FC<{ workspaceId: string }> = ({ workspaceId })
         ) : (
           <div className="space-y-1">
             {items.map((s) => (
-              <div key={s.id} className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2 text-sm">
+              <div key={s.id} className="flex items-center justify-between rounded-md border border-hairline px-3 py-2 text-sm">
                 <div className="min-w-0">
                   <div className="font-medium truncate flex items-center gap-2">
                     {s.name}
                     {s.profile_user_id && (
-                      <Badge variant="info" className="text-[10px] gap-1">
+                      <Badge variant="info" className="text-xs gap-1">
                         <UserRound className="h-2.5 w-2.5" />{s.profile_user_id === user?.id ? 'On your profile' : 'On a profile'}
                       </Badge>
                     )}

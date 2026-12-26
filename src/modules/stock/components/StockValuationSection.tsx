@@ -79,8 +79,8 @@ export const StockValuationSection: React.FC<{ workspaceId: string }> = ({ works
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Coins className="h-4 w-4 text-primary" /> Stock value and cost of sales
+        <CardTitle className="flex items-center gap-2">
+          <Coins className="h-5 w-5 text-primary" /> Stock value and cost of sales
         </CardTitle>
         <CardDescription>
           Derived from the cost that travelled with each movement, so a cost that changes today does
@@ -118,14 +118,14 @@ export const StockValuationSection: React.FC<{ workspaceId: string }> = ({ works
           <div>
             <Label htmlFor="cogs-from" className="text-xs">From</Label>
             <Input
-              id="cogs-from" type="date" className="mt-1 h-8 w-40 text-xs" value={from}
+              id="cogs-from" type="date" className="mt-1 h-9 w-40 text-sm" value={from}
               onChange={(e) => setFrom(e.target.value)}
             />
           </div>
           <div>
             <Label htmlFor="cogs-to" className="text-xs">To</Label>
             <Input
-              id="cogs-to" type="date" className="mt-1 h-8 w-40 text-xs" value={to}
+              id="cogs-to" type="date" className="mt-1 h-9 w-40 text-sm" value={to}
               onChange={(e) => setTo(e.target.value)}
             />
           </div>
@@ -144,7 +144,7 @@ export const StockValuationSection: React.FC<{ workspaceId: string }> = ({ works
 
         <div className="space-y-2 rounded-md border border-hairline p-3">
           <p className="text-sm font-medium">Costing method</p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Recorded with a date rather than set as a flag: the method decides what every past issue
             cost, so changing it re-values sales that are already invoiced.
           </p>
@@ -152,7 +152,7 @@ export const StockValuationSection: React.FC<{ workspaceId: string }> = ({ works
             <div>
               <Label htmlFor="method" className="text-xs">Method</Label>
               <Select value={nextMethod} onValueChange={(v) => setNextMethod(v as ValuationMethod)}>
-                <SelectTrigger id="method" className="mt-1 h-8 w-64 text-xs"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="method" className="mt-1 h-9 w-64 text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {METHODS.map((m) => <SelectItem key={m} value={m}>{METHOD_LABEL[m]}</SelectItem>)}
                 </SelectContent>
@@ -161,17 +161,17 @@ export const StockValuationSection: React.FC<{ workspaceId: string }> = ({ works
             <div>
               <Label htmlFor="method-from" className="text-xs">In Force From</Label>
               <Input
-                id="method-from" type="date" className="mt-1 h-8 w-40 text-xs" value={effectiveFrom}
+                id="method-from" type="date" className="mt-1 h-9 w-40 text-sm" value={effectiveFrom}
                 onChange={(e) => setEffectiveFrom(e.target.value)}
               />
             </div>
-            <Button size="sm" onClick={saveMethod} disabled={saving}>
-              {saving ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-2 h-3.5 w-3.5" />}
+            <Button onClick={saveMethod} disabled={saving}>
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               Record
             </Button>
           </div>
           {history.length > 0 && (
-            <ul className="space-y-0.5 text-[11px] text-muted-foreground">
+            <ul className="space-y-0.5 text-xs text-muted-foreground">
               {history.map((h) => (
                 <li key={`${h.effective_from}:${h.method}`} className="tabular-nums">
                   {h.effective_from} — {METHOD_LABEL[h.method]}{h.note ? ` · ${h.note}` : ''}
@@ -196,7 +196,7 @@ const Figure: React.FC<{
   <div
     className={`rounded-md border p-2 text-xs ${
       partial
-        ? 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+        ? 'border-hairline bg-surface-sunken text-primary'
         : 'border-hairline bg-surface-sunken text-muted-foreground'
     }`}
   >
@@ -208,7 +208,7 @@ const Figure: React.FC<{
     <p className="mt-1">{reason}</p>
     {valuedWith && <p className="mt-0.5">Valued at {METHOD_LABEL[valuedWith]}</p>}
     {method && valuedWith && method !== valuedWith && (
-      <p className="mt-0.5 text-amber-800 dark:text-amber-300">
+      <p className="mt-0.5 text-primary">
         Your recorded method is {METHOD_LABEL[method]}, which is not applied yet — this figure uses {METHOD_LABEL[valuedWith]}.
       </p>
     )}

@@ -7,11 +7,11 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { HubStatGrid, HubStatTile } from '@/components/core/hub/HubStatTile';
 import { Button } from '@/components/core/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
-import { TrendingDown, Activity, AlertCircle, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import type { TrackedQuery } from '@/services/priceMonitoringApi';
@@ -108,14 +108,14 @@ export const PriceMonitoringDashboard: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-8 p-4 sm:p-6">
       <SectionHeader
         title="Tracked Products"
         subtitle="Competitor prices for every product you monitor, refreshed on its schedule."
         actions={(
           <>
             <Button onClick={handleRefresh} variant="outline" size="sm" disabled={isLoading}>
-              <RefreshCw className={`h-4 w-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
               Refresh
             </Button>
             <AddProductToMonitoring onProductAdded={loadDashboardData} />
@@ -123,40 +123,11 @@ export const PriceMonitoringDashboard: React.FC = () => {
         )}
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="font-medium">Total Monitored</CardTitle>
-            <Activity className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.totalMonitored}</div>
-            <p className="text-xs text-muted-foreground">{stats.activeMonitoring} active</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="font-medium">Price Drops Today</CardTitle>
-            <TrendingDown className="h-4 w-4 text-green-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.priceDropsToday}</div>
-            <p className="text-xs text-muted-foreground">Alerts triggered</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="font-medium">Credits Used Today</CardTitle>
-            <AlertCircle className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.creditsUsedToday.toFixed(2)}</div>
-            <p className="text-xs text-muted-foreground">Discovery + verification</p>
-          </CardContent>
-        </Card>
-      </div>
+      <HubStatGrid>
+        <HubStatTile label="Total Monitored" value={stats.totalMonitored} note={`${stats.activeMonitoring} active`} help="Every product or search you track, active or paused." />
+        <HubStatTile label="Price Drops Today" value={stats.priceDropsToday} note="Alerts triggered" help="Price drop alerts raised since midnight." />
+        <HubStatTile label="Credits Used Today" value={stats.creditsUsedToday.toFixed(2)} note="Discovery + verification" help="Credits spent by the latest refresh of each product checked today." />
+      </HubStatGrid>
 
       <Tabs defaultValue="products" className="space-y-4">
         <TabsList className="w-full h-auto flex-wrap justify-start gap-2 bg-transparent p-0">

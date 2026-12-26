@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { timeAgo } from '@/utils/datetime';
-import { Globe, ExternalLink, RefreshCw, Loader2, AlertTriangle } from 'lucide-react';
+import { Globe, ExternalLink, RefreshCw, Loader2, AlertTriangle, MousePointerClick, Users } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { WebsiteGscPanel } from '@/components/core/Profile/WebsiteGscPanel';
 import { WebsiteLlmsTxtPanel } from '@/components/core/Profile/WebsiteLlmsTxtPanel';
@@ -38,17 +38,29 @@ import { WebsiteToolkitRunsPanel } from '@/components/core/Profile/WebsiteToolki
 import { WebsiteDomainAuditsPanel } from '@/components/core/Profile/WebsiteDomainAuditsPanel';
 import { WebsiteCannibalisationPanel } from '@/components/core/Profile/WebsiteCannibalisationPanel';
 import { WebsiteBrandProfilePanel } from '@/components/core/Profile/WebsiteBrandProfilePanel';
-import { HubRailSectionLabel, HubStatGrid, HubStatTile, HubTabNav } from '@/components/core/hub';
-import { resolveSeoTarget, seoRailRows, seoSectionViews, type AiCitationsView, type SeoSectionId } from '@/components/core/Profile/seo/sections';
+import { HubSectionTabs, HubStatGrid, HubStatTile, HubTabNav } from '@/components/core/hub';
+import { LeadFigure, websiteHeadline, type LeadRead } from '@/components/core/Profile/seo/WebsiteOverviewLead';
+import type { SeoMetric } from '@/components/core/Profile/seo/seoMetrics';
+import { resolveSeoTarget, activeSeoTabId, seoSectionTabs, seoSectionViews, type AiCitationsView, type SeoSectionId } from '@/components/core/Profile/seo/sections';
 import { Button } from '@/components/core/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import {
   userWebsitesService,
   describeCrawlResult,
+  type GaSummary,
+  type SeoGscSummary,
   type UserWebsite,
   type WebsiteSeoOverview,
 } from '@/services/userWebsitesService';
+
+const SEO_TABS = seoSectionTabs();
+
+/** One window for the headline, its two figures and the Search Console section. */
+const LEAD_DAYS = 28;
+
+const settled = <T,>(r: PromiseSettledResult<T | null>): LeadRead<T> => (r.status === 'fulfilled'
+  ? { data: r.value, error: null, loading: false }
+  : { data: null, error: r.reason instanceof Error ? r.reason.message : String((r.reason as { message?: string })?.message ?? r.reason), loading: false });
 
 export const WebsiteSeoDashboard: React.FC<{ website: UserWebsite }> = ({ website }) => {
   const { toast } = useToast();
@@ -89,6 +101,19 @@ export const WebsiteSeoDashboard: React.FC<{ website: UserWebsite }> = ({ websit
   const [overview, setOverview] = useState<WebsiteSeoOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [recrawling, setRecrawling] = useState(false);
+  const [ga, setGa] = useState<LeadRead<GaSummary>>({ data: null, error: null, loading: true });
+  const [gsc, setGsc] = useState<LeadRead<SeoGscSummary>>({ data: null, error: null, loading: true });
+
+  useEffect(() => {
+    let live = true;
+    setGa({ data: null, error: null, loading: true });
+    setGsc({ data: null, error: null, loading: true });
+    void Promise.allSettled([
+      userWebsitesService.gaSummary(website.id, LEAD_DAYS),
+      userWebsitesService.seoGscSummary(website.id, LEAD_DAYS),
+    ]).then(([a, g]) => { if (live) { setGa(settled(a)); setGsc(settled(g)); } });
+    return () => { live = false; };
+  }, [website.id]);
 
   // Only the counters. Every pane below loads its own rows, so opening Geography no longer fetches
   // articles, research, runs and domains to render none of them.
@@ -123,13 +148,14 @@ export const WebsiteSeoDashboard: React.FC<{ website: UserWebsite }> = ({ websit
   };
 
   const domainLabel = website.display_name || website.url.replace(/^https?:\/\//, '');
+  const headline = tab === 'overview' ? websiteHeadline(ga.data, gsc.data) : null;
 
   return (
     <div className="min-h-screen">
       <PageHeader
         icon={Globe}
-        title={domainLabel}
-        subtitle={`${website.page_count} pages indexed · Last crawl: ${timeAgo(website.last_crawled_at)}`}
+        title={headline ?? domainLabel}
+        subtitle={`${headline ? `${domainLabel}, last ${LEAD_DAYS} days · ` : ''}${website.page_count} pages indexed · Last crawl: ${timeAgo(website.last_crawled_at)}`}
         breadcrumbs={[
           { label: 'My Profile', to: '/profile' },
           { label: 'Websites', to: '/profile?tab=websites' },
@@ -137,96 +163,78 @@ export const WebsiteSeoDashboard: React.FC<{ website: UserWebsite }> = ({ websit
         ]}
         actions={(
           <>
+            <div className="mr-4 flex flex-wrap gap-x-9 gap-y-3">
+              <LeadFigure icon={Users} metricKey="sessions" label={`Visits, ${LEAD_DAYS} Days`} metric={ga.data?.metrics?.sessions as SeoMetric | undefined} error={ga.error} loading={ga.loading} />
+              <LeadFigure icon={MousePointerClick} metricKey="clicks" label={`Google Clicks, ${LEAD_DAYS} Days`} metric={gsc.data?.metrics?.clicks as SeoMetric | undefined} error={gsc.error} loading={gsc.loading} />
+            </div>
             <Button variant="outline" size="sm" asChild>
               <a href={website.url} target="_blank" rel="noopener noreferrer">
-                <ExternalLink className="w-4 h-4 mr-1" /> Visit
+                <ExternalLink className="w-4 h-4" /> Visit
               </a>
             </Button>
             <Button variant="outline" size="sm" onClick={handleRecrawl} disabled={recrawling}>
-              {recrawling ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-1" />}
+              {recrawling ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
               Recrawl
             </Button>
           </>
         )}
       />
 
-      <div className="p-3 sm:p-6 space-y-6">
-      <WebsiteMarketControl websiteId={website.id} />
+      <div className="space-y-6 p-4 sm:p-6">
+      <HubSectionTabs groups={SEO_TABS} activeId={activeSeoTabId({ section: tab, view })} onSelect={setTab} aria-label="Website sections" />
       {website.last_crawl_error && (
-        <div className="flex items-start gap-2 p-3 rounded-lg bg-[hsl(var(--error-bg))] border border-[hsl(var(--error)/0.25)] text-xs">
+        <div className="flex items-start gap-2.5 rounded-xl bg-[hsl(var(--error-bg))] p-4 text-sm">
           <AlertTriangle className="w-3.5 h-3.5 text-[hsl(var(--error))] mt-0.5 flex-shrink-0" />
           <span className="break-all">{website.last_crawl_error}</span>
         </div>
       )}
 
-      {/* Four counters, each of which names a section of this page — so each one opens it.
-          `HubStatGrid` auto-fits rather than hard-coding four columns (no orphan tile), and
-          `HubStatTile` puts the figures on a `tabular-nums` grid so the column can be compared
-          down the page instead of read one at a time. */}
-      <HubStatGrid>
-        <HubStatTile label="Articles" help="SEO articles created for this website, in any status from draft to published." value={loading || !overview ? '—' : overview.articles.total} onClick={() => setTab('articles')} />
-        <HubStatTile label="Keyword Research" help="Keyword research runs saved for this website, all time." value={loading || !overview ? '—' : overview.keyword_research.total} onClick={() => setTab('keywords/research')} />
-        <HubStatTile label="Toolkit Runs" help="SEO toolkit research runs saved for this website, starred or not, all time." value={loading || !overview ? '—' : overview.toolkit_runs.total} onClick={() => setTab('reports/runs')} />
-        <HubStatTile label="Domain Audits" help="Domains tracked for authority audits on this website, active or paused." value={loading || !overview ? '—' : overview.tracked_domains.total} onClick={() => setTab('authority/history')} />
-      </HubStatGrid>
+      {tab !== 'overview' && <WebsiteMarketControl websiteId={website.id} />}
 
-      {/* Rendered from `SEO_SECTIONS` — seo/sections.ts. `HubRailSectionLabel` is how a group
-          heading sits inside a Radix `TabsList`; `.section-rail` collapses it below `lg`. */}
-      <Tabs
-        value={tab}
-        onValueChange={setTab}
-        orientation="vertical"
-        className="flex flex-col gap-4 lg:flex-row lg:items-start"
-      >
-        <TabsList className="section-rail flex h-auto w-full shrink-0 flex-row gap-1 bg-transparent p-0 lg:w-56 lg:flex-col lg:flex-nowrap">
-          {seoRailRows().map((row) => (row.kind === 'heading' ? (
-            <HubRailSectionLabel key={`group:${row.label}`}>{row.label}</HubRailSectionLabel>
-          ) : (
-            <TabsTrigger key={row.section.value} value={row.section.value} className="w-full justify-start gap-2">
-              <row.section.icon className="w-3.5 h-3.5 shrink-0" /> {row.section.label}
-            </TabsTrigger>
-          )))}
-        </TabsList>
-
-        <div className="min-w-0 flex-1 space-y-4">
+        <div className="min-w-0">
 
         {/* `get_website_seo_overview` decides the number AND whether it can be trusted, so a tile
             says "the backlink source failed" rather than quietly not rendering. See seoMetrics.ts. */}
-        <TabsContent value="overview">
-          <WebsiteSeoOverviewPanel website={website} onOpenTab={setTab} />
-        </TabsContent>
+        {tab === 'overview' && (<div>
+          <WebsiteSeoOverviewPanel website={website} gscRead={gsc} onOpenTab={setTab} />
+          <HubStatGrid className="mt-10">
+            <HubStatTile label="Articles" help="SEO articles created for this website, in any status from draft to published." value={loading || !overview ? '—' : overview.articles.total} onClick={() => setTab('articles')} />
+            <HubStatTile label="Keyword Research" help="Keyword research runs saved for this website, all time." value={loading || !overview ? '—' : overview.keyword_research.total} onClick={() => setTab('keywords/research')} />
+            <HubStatTile label="Toolkit Runs" help="SEO toolkit research runs saved for this website, starred or not, all time." value={loading || !overview ? '—' : overview.toolkit_runs.total} onClick={() => setTab('reports/runs')} />
+            <HubStatTile label="Domain Audits" help="Domains tracked for authority audits on this website, active or paused." value={loading || !overview ? '—' : overview.tracked_domains.total} onClick={() => setTab('authority/history')} />
+          </HubStatGrid>
+        </div>)}
 
-        <TabsContent value="ai" className="space-y-4">
+        {tab === 'ai' && (<div className="space-y-6">
           {viewStrip('ai')}
           <WebsiteAiVisibilityPanel website={website} view={(view ?? 'overview') as AiCitationsView} onOpenView={(v) => writeTarget('ai', v)} />
           {view === 'beyond' && <PresencePlanCard websiteId={website.id} />}
-        </TabsContent>
+        </div>)}
 
-        <TabsContent value="families" className="space-y-4">
+        {tab === 'families' && (<div className="space-y-6">
           {viewStrip('families')}
           {view === 'rules'
             ? <WebsiteFamilyRulesPanel websiteId={website.id} onSaved={() => writeTarget('families', 'report')} />
             : <WebsiteFamiliesPanel websiteId={website.id} onOpenRules={() => writeTarget('families', 'rules')} />}
-        </TabsContent>
+        </div>)}
 
-        <TabsContent value="gsc" className="space-y-4">
+        {tab === 'gsc' && (<div className="space-y-6">
           {viewStrip('gsc')}
           {view === 'cannibalisation' ? <WebsiteCannibalisationPanel website={website} />
             : view === 'positions' ? <WebsitePositionPanel websiteId={website.id} />
             : view === 'indexing' ? <WebsitePageIndexingPanel websiteId={website.id} />
             : <WebsiteGscPanel website={website} />}
-        </TabsContent>
+        </div>)}
 
         {/* Tracked = the keywords the operator CHOSE. Every other view here is discovery. */}
-        <TabsContent value="keywords" className="space-y-4">
+        {tab === 'keywords' && (<div className="space-y-6">
           {viewStrip('keywords')}
           {view === 'serp' && <WebsiteSerpFeaturesPanel website={website} onOpenRanks={() => setTab('keywords/tracked')} />}
           {view === 'research' && <WebsiteKeywordResearchPanel website={website} />}
           {view === 'tracked' && <WebsiteRankTrackerPanel website={website} />}
-        </TabsContent>
+        </div>)}
 
-        <TabsContent value="analytics" className="space-y-4">
-          {viewStrip('analytics')}
+        {tab === 'analytics' && (<div className="space-y-6">
           {view === 'overview' && <WebsiteAnalyticsPanel website={website} />}
           {view === 'pages' && <WebsiteAnalyticsPagesPanel website={website} />}
           {view === 'geo' && <WebsiteAnalyticsGeoPanel website={website} />}
@@ -234,20 +242,19 @@ export const WebsiteSeoDashboard: React.FC<{ website: UserWebsite }> = ({ websit
           {view === 'commerce' && <WebsiteAnalyticsCommercePanel website={website} />}
           {view === 'funnel' && <WebsiteAnalyticsFunnelPanel website={website} />}
           {view === 'retention' && <WebsiteAnalyticsRetentionPanel website={website} />}
-        </TabsContent>
+        </div>)}
 
-        <TabsContent value="authority" className="space-y-4">
+        {tab === 'authority' && (<div className="space-y-6">
           {viewStrip('authority')}
           {view === 'history' ? <WebsiteDomainAuditsPanel website={website} /> : <WebsiteDomainIntelPanel website={website} />}
-        </TabsContent>
+        </div>)}
 
-        <TabsContent value="competitors" className="space-y-4">
+        {tab === 'competitors' && (<div className="space-y-6">
           {viewStrip('competitors')}
           {view === 'gap' ? <CompetitorGapPanel websiteId={website.id} /> : <WebsiteCompetitorsPanel website={website} />}
-        </TabsContent>
+        </div>)}
 
-        <TabsContent value="articles" className="space-y-4">
-          {viewStrip('articles')}
+        {tab === 'articles' && (<div className="space-y-6">
           {view === 'brand' ? (
             <WebsiteBrandProfilePanel websiteId={website.id} onOpenCompetitors={() => setTab('competitors')} />
           ) : (
@@ -256,26 +263,24 @@ export const WebsiteSeoDashboard: React.FC<{ website: UserWebsite }> = ({ websit
               <TopicPlanCard websiteId={website.id} onOpenResearch={() => setTab('keywords/research')} />
             </>
           )}
-        </TabsContent>
+        </div>)}
 
-        <TabsContent value="health" className="space-y-4">
-          {viewStrip('health')}
+        {tab === 'health' && (<div className="space-y-6">
+          <h2 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Site Health</h2>
           {view === 'crawl' && <WebsiteCrawlPanel website={website} />}
           {view === 'pages' && <><PageCheckCard websiteId={website.id} /><WebsitePagesPanel website={website} /></>}
           {view === 'homepage' && <WebsiteHealthPanel website={website} />}
           {view === 'llms' && <WebsiteLlmsTxtPanel website={website} />}
           {view === 'indexnow' && <WebsiteIndexNowPanel website={website} />}
-        </TabsContent>
+        </div>)}
 
         {/* Reports are the same derivations, frozen per build so an old report keeps its own period. */}
-        <TabsContent value="reports" className="space-y-4">
-          {viewStrip('reports')}
+        {tab === 'reports' && (<div className="space-y-6">
           {view === 'runs' ? <WebsiteToolkitRunsPanel website={website} />
             : view === 'schedules' ? <WebsiteSchedulesPanel website={website} />
             : <WebsiteReportsPanel website={website} />}
-        </TabsContent>
+        </div>)}
         </div>
-      </Tabs>
       </div>
     </div>
   );

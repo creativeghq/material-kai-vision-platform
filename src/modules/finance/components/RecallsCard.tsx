@@ -259,7 +259,7 @@ export const RecallsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
         {editing && (
           <div className="space-y-3 rounded-md border border-hairline p-3">
             <p className="text-sm font-medium">{RECALL_HEADLINE}</p>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               The headline is literal and is not ours to phrase (art. 36(2)(a)).
             </p>
 
@@ -284,14 +284,14 @@ export const RecallsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
             </div>
 
             {missing.length > 0 && (
-              <p className="flex items-start gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/5 p-2 text-[11px]">
-                <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-600 dark:text-amber-400" />
+              <p className="flex items-start gap-1.5 rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))] p-2 text-xs">
+                <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-primary" />
                 <span>Missing art. 36(2) elements: {missing.join(', ')}</span>
               </p>
             )}
 
             {banned.length > 0 && (
-              <p className="flex items-start gap-1.5 rounded-md border border-destructive/40 bg-destructive/10 p-2 text-[11px] text-destructive">
+              <p className="flex items-start gap-1.5 rounded-md border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">
                 <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
                 <span>
                   Art 36(2) bans wording that lowers a reader&rsquo;s perception of the risk. Found:{' '}
@@ -328,11 +328,11 @@ export const RecallsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
 
             {affected && (
               <div className="space-y-1">
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Derived from the order lines. Nothing has been sent — this is who to send to.
                 </p>
                 {affected.length === 0
-                  ? <p className="text-[11px] text-muted-foreground">No sales order carries this product.</p>
+                  ? <p className="text-xs text-muted-foreground">No sales order carries this product.</p>
                   : (
                     <div className="overflow-hidden rounded-md border border-hairline">
                       {affected.length > 8 && (

@@ -67,7 +67,7 @@ export const UnbilledVisitsCard: React.FC<{ workspaceId: string }> = ({ workspac
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3 flex-row items-center justify-between space-y-0 gap-3 flex-wrap">
+      <CardHeader className="flex-row items-center justify-between space-y-0 gap-3 flex-wrap">
         <CardTitle>Unbilled Service Visits</CardTitle>
         {rows.length > 0 && canOperateFinance && (
           <div className="flex items-center gap-3 text-xs">
@@ -79,7 +79,7 @@ export const UnbilledVisitsCard: React.FC<{ workspaceId: string }> = ({ workspac
         )}
       </CardHeader>
       <CardContent className="p-0">
-        {mixed && <p className="px-4 py-1.5 text-xs text-amber-800 dark:text-amber-300">The selected visits belong to several customers. Invoice one customer at a time.</p>}
+        {mixed && <p className="px-4 py-1.5 text-xs text-primary">The selected visits belong to several customers. Invoice one customer at a time.</p>}
         {loading ? (
           <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         ) : error ? (

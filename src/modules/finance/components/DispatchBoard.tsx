@@ -211,7 +211,7 @@ export const DispatchBoard: React.FC<{ workspaceId: string; readOnly: boolean }>
         <div className="flex items-center gap-3 text-sm">
           <span className="font-semibold">{orders.length} order{orders.length === 1 ? '' : 's'} to ship</span>
           {shortfallCount > 0 && (
-            <Badge variant="destructive" className="gap-1 text-[10px]"><AlertTriangle className="h-3 w-3" /> {shortfallCount} with stock shortfall</Badge>
+            <Badge variant="destructive" className="gap-1 text-xs"><AlertTriangle className="h-3 w-3" /> {shortfallCount} with stock shortfall</Badge>
           )}
         </div>
         <Button size="sm" variant="outline" onClick={() => printRunSheet(t.rows)}
@@ -254,13 +254,13 @@ export const DispatchBoard: React.FC<{ workspaceId: string; readOnly: boolean }>
         <div key={k} className="space-y-2">
           <div className="flex items-center gap-2 px-1">
             <h3 className={`text-xs font-semibold ${k === 'overdue' ? 'text-destructive' : k === 'today' ? 'text-foreground' : 'text-muted-foreground'}`}>{BUCKET_LABEL[k]}</h3>
-            <Badge variant="outline" className="text-[10px]">{buckets[k].length}</Badge>
+            <Badge variant="outline" className="text-xs">{buckets[k].length}</Badge>
           </div>
           <Card>
             <CardContent className="p-0">
               <div className="table-scroll">
               <table className="w-full text-sm">
-                <thead className="sticky top-0 z-10 bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+                <thead className="sticky top-0 z-10 bg-surface-sunken text-xs font-semibold text-muted-foreground">
                   <tr className="border-b border-hairline">
                     <th className="w-8 px-2 py-2"><span className="sr-only">Lines</span></th>
                     {sortHead('order', 'Order')}
@@ -293,7 +293,7 @@ export const DispatchBoard: React.FC<{ workspaceId: string; readOnly: boolean }>
                                 which hid every order sold on terms. Holding a delivery until the
                                 money is in is a decision, and it needs the fact to hand. */}
                             {!o.is_paid && (
-                              <Badge variant="warning" className="mt-1 text-[10px]">
+                              <Badge variant="warning" className="mt-1 text-xs">
                                 {o.payment_status === 'partially_paid' ? 'Part Paid' : 'Unpaid'}
                               </Badge>
                             )}
@@ -312,27 +312,27 @@ export const DispatchBoard: React.FC<{ workspaceId: string; readOnly: boolean }>
                                     if (v && Number(v.slice(0, 4)) < 2000) return;
                                     void schedule(o, v || null);
                                   }}
-                                  className="h-6 rounded border border-border/60 bg-transparent px-1 text-[11px]"
+                                  className="h-6 rounded border border-hairline bg-transparent px-1 text-xs"
                                   title="Ship date — plan which day this order goes out"
                                 />
                                 {o.transport_date !== tomorrowISO && (
                                   <button type="button" disabled={busy === o.invoice_id} onClick={() => schedule(o, tomorrowISO)}
-                                    className="text-[11px] text-primary hover:underline whitespace-nowrap">Tomorrow</button>
+                                    className="text-xs text-primary hover:underline whitespace-nowrap">Tomorrow</button>
                                 )}
                                 {o.transport_date && (
                                   <button type="button" disabled={busy === o.invoice_id} onClick={() => schedule(o, null)}
-                                    className="text-[11px] text-muted-foreground hover:underline">clear</button>
+                                    className="text-xs text-muted-foreground hover:underline">clear</button>
                                 )}
                               </div>
                             )}
                           </td>
                           <td className="hidden px-2 py-2 text-xs text-muted-foreground whitespace-nowrap sm:table-cell">
                             {o.lines.length} line{o.lines.length === 1 ? '' : 's'}
-                            {o.has_shortfall && <span className="ml-2 inline-flex items-center gap-1 text-[10px] text-red-500 dark:text-red-400"><AlertTriangle className="h-3 w-3" /> short</span>}
+                            {o.has_shortfall && <span className="ml-2 inline-flex items-center gap-1 text-xs text-[hsl(var(--text-failed))]"><AlertTriangle className="h-3 w-3" /> short</span>}
                           </td>
                           <td className="px-2 py-2 text-right text-xs tabular-nums whitespace-nowrap">
                             {formatMoney(o.total, o.currency)}
-                            {o.has_shortfall && <span className="ml-1 inline-flex text-red-500 dark:text-red-400 sm:hidden" title="Stock shortfall"><AlertTriangle className="h-3 w-3" /></span>}
+                            {o.has_shortfall && <span className="ml-1 inline-flex text-[hsl(var(--text-failed))] sm:hidden" title="Stock shortfall"><AlertTriangle className="h-3 w-3" /></span>}
                           </td>
                           <td className="px-2 py-2 text-right whitespace-nowrap">
                             <div className="flex items-center justify-end gap-1">
@@ -343,7 +343,7 @@ export const DispatchBoard: React.FC<{ workspaceId: string; readOnly: boolean }>
                               )}
                               {!readOnly && o.dispatch && (
                                 <>
-                                  <span className={`text-[10px] ${statusTone('draft')}`}>draft {o.dispatch.number ?? ''}</span>
+                                  <span className={`text-xs ${statusTone('draft')}`}>draft {o.dispatch.number ?? ''}</span>
                                   <Button size="sm" variant="ghost" disabled={busy === o.invoice_id} onClick={() => printNote(o)} title="Print dispatch note">
                                     <FileText className="h-3.5 w-3.5" />
                                   </Button>

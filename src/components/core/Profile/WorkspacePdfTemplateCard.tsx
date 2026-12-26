@@ -160,7 +160,7 @@ export const WorkspacePdfTemplateCard: React.FC = () => {
               const optional = slot === 'intro';
               return (
                 <div key={slot} className="rounded-md border border-border/60 p-2 space-y-1.5">
-                  <div className="text-[11px] font-medium flex items-center gap-1">
+                  <div className="text-xs font-medium flex items-center gap-1">
                     {label}{optional && <span className="text-[9px] text-muted-foreground font-normal">(optional)</span>}
                   </div>
                   <button
@@ -173,16 +173,16 @@ export const WorkspacePdfTemplateCard: React.FC = () => {
                     {url ? (
                       <>
                         <img src={url} alt={label} className="h-full w-full object-contain" />
-                        <span className="absolute inset-0 hidden group-hover:flex items-center justify-center bg-black/30 text-[10px] text-white">Click to enlarge</span>
+                        <span className="absolute inset-0 hidden group-hover:flex items-center justify-center bg-black/30 text-xs text-white">Click to enlarge</span>
                       </>
                     ) : (
-                      <span className="text-[10px] text-muted-foreground px-1 text-center flex flex-col items-center gap-1 group-hover:text-primary">
+                      <span className="text-xs text-muted-foreground px-1 text-center flex flex-col items-center gap-1 group-hover:text-primary">
                         <Upload className="h-4 w-4 opacity-70" />
                         Click to upload
                       </span>
                     )}
                   </button>
-                  <p className="text-[10px] text-muted-foreground leading-tight">{hint}</p>
+                  <p className="text-xs text-muted-foreground leading-tight">{hint}</p>
                   <input
                     ref={inputs[slot]}
                     type="file"
@@ -191,8 +191,8 @@ export const WorkspacePdfTemplateCard: React.FC = () => {
                     onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void onPick(slot, f); }}
                   />
                   <div className="flex gap-1">
-                    <Button size="sm" variant="outline" className="flex-1 h-7 text-[11px] px-2" disabled={isBusy} onClick={() => inputs[slot].current?.click()}>
-                      {isBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3 mr-1" />}
+                    <Button size="sm" variant="outline" className="flex-1 h-7 text-xs px-2" disabled={isBusy} onClick={() => inputs[slot].current?.click()}>
+                      {isBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
                       {url ? 'Replace' : 'Upload'}
                     </Button>
                     {url && (
@@ -207,7 +207,7 @@ export const WorkspacePdfTemplateCard: React.FC = () => {
           </div>
         )}
         {row?.cover_width && row?.cover_height && (
-          <p className="text-[11px] text-muted-foreground">Cover size: {row.cover_width}×{row.cover_height}px — PDFs use this aspect ratio &amp; orientation.</p>
+          <p className="text-xs text-muted-foreground">Cover size: {row.cover_width}×{row.cover_height}px — PDFs use this aspect ratio &amp; orientation.</p>
         )}
 
         <Dialog open={!!enlarged} onOpenChange={(o) => !o && setEnlarged(null)}>

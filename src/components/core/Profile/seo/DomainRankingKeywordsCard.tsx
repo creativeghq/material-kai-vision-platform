@@ -61,7 +61,7 @@ export const DomainRankingKeywordsCard: React.FC<{ website: UserWebsite }> = ({ 
   if (loadError) {
     return (
       <Card className="dashboard-card">
-        <CardContent className="py-4 text-xs text-amber-800 dark:text-amber-300">
+        <CardContent className="py-4 text-xs text-primary">
           Could not load the top ranking keywords: {loadError}
         </CardContent>
       </Card>

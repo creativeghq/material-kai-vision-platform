@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -334,9 +334,9 @@ export const PropertyFormDialog: React.FC<{
         )}
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}><X className="h-4 w-4" />Cancel</Button>
           <Button onClick={save} disabled={saving || loading}>
-            {saving ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : null}
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {propertyId ? 'Save changes' : 'Add property'}
           </Button>
         </DialogFooter>
@@ -347,7 +347,7 @@ export const PropertyFormDialog: React.FC<{
 
 const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <div className="space-y-2">
-    <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{title}</div>
+    <div className="text-sm font-medium text-muted-foreground">{title}</div>
     {children}
   </div>
 );

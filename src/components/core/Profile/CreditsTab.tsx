@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Coins, ShoppingCart, TrendingUp, Loader2, Zap } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { HubMosaicNumber } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { Slider } from '@/components/core/ui/slider';
 import { Badge } from '@/components/core/ui/badge';
@@ -77,7 +78,7 @@ export const CreditsTab: React.FC = () => {
       <CronPausedBanner />
 
       {/* Current Balance */}
-      <Card className="rounded-2xl">
+      <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Coins className="h-4 w-4 text-primary" />
@@ -86,15 +87,15 @@ export const CreditsTab: React.FC = () => {
           <CardDescription>Your available credits for AI operations</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-baseline gap-2">
-            <span className="text-5xl font-bold text-primary">{balance === null ? '—' : balance.toFixed(2)}</span>
-            <span className="text-xl text-muted-foreground">credits</span>
+          <div className="flex flex-wrap items-end gap-3">
+            {balance === null
+              ? <span className="text-5xl font-medium">—</span>
+              : <div className="w-full max-w-md"><HubMosaicNumber value={balance.toFixed(2)} /></div>}
+            <span className="text-lg text-muted-foreground">credits</span>
           </div>
           {balanceError && (
             <p className="text-sm text-destructive">Your balance could not be loaded ({balanceError}). It is not zero — try again shortly.</p>
           )}
-          {/* The real spend breakdown lives in the Usage & spend history card below — no fabricated
-              "monthly allowance" meter (there is no per-plan monthly grant to measure against). */}
         </CardContent>
       </Card>
 
@@ -102,7 +103,7 @@ export const CreditsTab: React.FC = () => {
       <CreditUsageHistory />
 
       {/* Buy Credits */}
-      <Card className="rounded-2xl" id="buy-credits-card">
+      <Card id="buy-credits-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ShoppingCart className="h-4 w-4" />
@@ -121,18 +122,18 @@ export const CreditsTab: React.FC = () => {
                   key={pa}
                   type="button"
                   onClick={() => setAmount(pa)}
-                  className={`rounded-xl border p-3 text-left transition-colors ${
+                  className={`rounded-md border p-3 text-left transition-colors ${
                     selected
                       ? 'border-primary ring-2 ring-primary bg-primary/5'
                       : 'border-border hover:border-primary/50 hover:bg-muted/50'
                   }`}
                 >
-                  <div className="text-lg font-bold">€{pa}</div>
-                  <div className="text-sm text-primary font-semibold">
+                  <div className="text-2xl font-medium tracking-tight">€{pa}</div>
+                  <div className="text-sm text-muted-foreground">
                     {formatNumber(presetQuote.credits)} credits
                   </div>
                   {presetQuote.discount > 0 && (
-                    <Badge variant="secondary" className="mt-1.5 text-[10px]">
+                    <Badge variant="secondary" className="mt-1.5 text-xs">
                       {presetQuote.discount}% off
                     </Badge>
                   )}
@@ -145,7 +146,7 @@ export const CreditsTab: React.FC = () => {
           <div className="space-y-3">
             <div className="flex items-baseline justify-between">
               <span className="text-sm text-muted-foreground">Custom amount</span>
-              <span className="text-2xl font-bold">€{amount}</span>
+              <span className="text-2xl font-medium tracking-tight">€{amount}</span>
             </div>
             <Slider
               value={[amount]}
@@ -162,17 +163,17 @@ export const CreditsTab: React.FC = () => {
           </div>
 
           {/* Live Quote */}
-          <div className="rounded-xl bg-muted/50 border border-border p-4 space-y-3">
+          <div className="rounded-md bg-muted/50 border border-border p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted-foreground">You get</span>
-              <span className="text-2xl font-bold text-primary">
+              <span className="text-2xl font-medium tracking-tight text-primary">
                 {formatNumber(quote.credits)} credits
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted-foreground">Tier</span>
-              <Badge variant={quote.discount > 0 ? 'default' : 'secondary'}>
-                <Zap className="h-3 w-3 mr-1" />
+              <Badge variant="info">
+                <Zap className="h-3 w-3" />
                 {quote.tierName}{quote.discount > 0 ? ` (${quote.discount}% off)` : ''}
               </Badge>
             </div>
@@ -188,7 +189,7 @@ export const CreditsTab: React.FC = () => {
             onClick={handleBuyCredits}
             disabled={loading || amount < MIN_AMOUNT}
           >
-            {loading ? <Loader2 className="h-5 w-5 mr-2 animate-spin" /> : null}
+            {loading ? <Loader2 className="animate-spin" /> : <ShoppingCart />}
             Buy {formatNumber(quote.credits)} Credits for €{amount}
           </Button>
 

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { LAUNCHER_SECTIONS } from '@/config/launcher-sections';
 import { groupSections, gateLinks, type LinkGate } from '@/config/launcher-links';
-import { FINANCE_SECTIONS, FINANCE_SECTION_GROUPS, financeRailRows } from '@/modules/finance/sections';
+import { FINANCE_SECTIONS, FINANCE_SECTION_GROUPS, financeSectionGroups } from '@/modules/finance/sections';
 import { FINANCE_TAB, financeTabUrl } from '@/modules/finance/routes';
 import { ADMIN_NAV } from '@/components/Admin/HQ/adminNav';
 
@@ -21,12 +21,10 @@ describe('Finance’s rail and its launcher chips are one list', () => {
 
   it('the page renders its rail FROM the shared list, not from its own triggers', () => {
     const page = read('src/pages/Admin/FinancePage.tsx');
-    expect(page, 'FinancePage must build its rail from financeRailRows()').toContain('financeRailRows({ isAccountant })');
-    // The 25 hand-written triggers are what drifted. A literal one reappearing is the second list
-    // coming back, however innocent it looks.
-    const rail = page.slice(page.indexOf('<TabsList'), page.indexOf('</TabsList>'));
-    const literals = [...rail.matchAll(/<TabsTrigger\s+value="([A-Za-z0-9_-]+)"/g)].map((m) => m[1]);
-    expect(literals, `hand-written rail triggers are back: ${literals.join(', ')}`).toEqual([]);
+    expect(page, 'FinancePage must build its rail from financeSectionGroups()').toContain('financeSectionGroups({ isAccountant })');
+    // The strip sits above the panes; a literal trigger anywhere in the page is the second list coming back.
+    const literals = [...page.matchAll(/<TabsTrigger\s+value="([A-Za-z0-9_-]+)"/g)].map((m) => m[1]);
+    expect(literals, `hand-written section triggers are back: ${literals.join(', ')}`).toEqual([]);
   });
 
   it('every section the rail shows is offered as a chip — except the landing pane', () => {
@@ -75,9 +73,9 @@ describe('Finance’s rail and its launcher chips are one list', () => {
 
 // ─────────────────────────── the rail as rendered ───────────────────────────
 
-describe('financeRailRows', () => {
+describe('financeSectionGroups', () => {
   const labels = (isAccountant: boolean) =>
-    financeRailRows({ isAccountant }).map((r) => (r.kind === 'heading' ? `— ${r.label} —` : r.section.label));
+    financeSectionGroups({ isAccountant }).flatMap((g) => [...(g.label ? [`— ${g.label} —`] : []), ...g.items.map((s) => s.label)]);
 
   it('puts a heading before the first row of each group, and only there', () => {
     const rows = labels(false);
@@ -105,18 +103,15 @@ describe('financeRailRows', () => {
 
   it('never leaves a heading with no rows under it', () => {
     for (const isAccountant of [false, true]) {
-      const rows = financeRailRows({ isAccountant });
-      rows.forEach((r, i) => {
-        if (r.kind !== 'heading') return;
-        expect(rows[i + 1]?.kind, `"${r.label}" heads nothing`).toBe('section');
-      });
+      for (const g of financeSectionGroups({ isAccountant })) {
+        expect(g.items.length, `"${g.label}" heads nothing`).toBeGreaterThan(0);
+      }
     }
   });
 
   it('only ever counts a section that asked to be counted', () => {
-    const counted = financeRailRows({ isAccountant: false })
-      .filter((r) => r.kind === 'section' && r.section.count)
-      .map((r) => (r.kind === 'section' ? r.section.label : ''));
+    const counted = financeSectionGroups({ isAccountant: false })
+      .flatMap((g) => g.items).filter((x) => x.count).map((x) => x.label);
     expect(counted).toEqual(['Receivables', 'Payables', 'Follow-Ups']);
   });
 });
@@ -183,6 +178,8 @@ const NOT_A_CHIP: Record<string, Record<string, string>> = {
 /** The triggers of a page's FIRST TabsList — its section rail, not a nested tab strip. */
 function railTabs(file: string): string[] {
   const src = read(file);
+  const groups = /: HubSectionGroup\[\] = \[([\s\S]*?)\n\];/.exec(src);
+  if (groups) return [...groups[1].matchAll(/\bid: '([A-Za-z0-9_-]+)'/g)].map((m) => m[1]);
   const start = src.indexOf('<TabsList');
   const end = src.indexOf('</TabsList>', start);
   expect(start, `${file}: no <TabsList> — this scan is reading nothing`).toBeGreaterThan(-1);

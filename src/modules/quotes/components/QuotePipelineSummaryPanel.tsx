@@ -1,32 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 
 import { HubStatGrid, HubStatTile } from '@/components/core/hub/HubStatTile';
 import { formatMoney } from '@/utils/decimal';
-import { quotesService } from '../services/QuotesService';
 import { EMPTY_BUCKET, type QuotePipelineSummary } from '../utils/quoteEconomics';
 
 const MIN_DECIDED = 5;
 
 const Note: React.FC<{ children: React.ReactNode; tone?: 'muted' | 'warning' }> = ({ children, tone = 'muted' }) => (
-  <p className={tone === 'warning' ? 'text-xs text-amber-800 dark:text-amber-300' : 'text-xs text-muted-foreground'}>{children}</p>
+  <p className={tone === 'warning' ? 'text-sm text-primary' : 'text-sm text-muted-foreground'}>{children}</p>
 );
 
 /** Money the quotes represent: open pipeline, expected wins, profit and win rate — all derived by `get_quote_pipeline_summary`. */
-export const QuotePipelineSummaryPanel: React.FC<{ workspaceId: string; refreshKey?: unknown }> = ({ workspaceId, refreshKey }) => {
-  const [summary, setSummary] = useState<QuotePipelineSummary | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    void quotesService.getPipelineSummary(workspaceId).then((s) => {
-      if (cancelled) return;
-      setSummary(s);
-      setFailed(s === null);
-    });
-    return () => { cancelled = true; };
-  }, [workspaceId, refreshKey]);
-
-  if (failed) {
+export const QuotePipelineSummaryPanel: React.FC<{ summary: QuotePipelineSummary | null | undefined }> = ({ summary }) => {
+  if (summary === null) {
     return <Note tone="warning">Could not load quote money figures — refresh to retry.</Note>;
   }
   if (!summary || summary.status !== 'ok') return null;

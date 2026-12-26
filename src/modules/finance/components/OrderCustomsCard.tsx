@@ -125,13 +125,13 @@ export const OrderCustomsCard: React.FC<{
           <Button
             size="sm"
             variant="ghost"
-            className="h-6 shrink-0 text-[11px]"
+            className="h-6 shrink-0 text-xs"
             onClick={() => onAddCost({
               amount: data.low_value_regime && data.estimated_duty > 0 ? data.estimated_duty : undefined,
               description: 'Customs duty & clearance',
             })}
           >
-            <ArrowUpRight className="h-3 w-3 mr-1 text-red-400" /> Book as expense
+            <ArrowUpRight className="h-3 w-3 mr-1 text-[hsl(var(--text-failed))]" /> Book as expense
           </Button>
         )}
       </div>
@@ -171,7 +171,7 @@ export const OrderCustomsCard: React.FC<{
       )}
 
       {(data.unclassified_lines > 0 || data.unweighed_lines > 0) && (
-          <p className="flex items-start gap-2 px-3 text-xs text-amber-500">
+          <p className="flex items-start gap-2 px-3 text-xs text-primary">
             <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
             {/* An unclassified line is precisely the one that holds up a clearance, so it is
                 counted here rather than quietly excluded from the estimate above. */}

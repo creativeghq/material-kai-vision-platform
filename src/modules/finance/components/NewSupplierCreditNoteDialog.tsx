@@ -198,7 +198,7 @@ export const NewSupplierCreditNoteDialog: React.FC<{
               {billId ? (
                 <Input disabled value={(bill as any)?.supplier_name ?? 'From the linked bill'} />
               ) : supplier ? (
-                <div className="flex items-center justify-between rounded-md border border-border/60 px-2 py-1.5 text-sm">
+                <div className="flex items-center justify-between rounded-md border border-hairline px-2 py-1.5 text-sm">
                   <span className="truncate">{supplier.label}</span>
                   <button className="text-xs text-muted-foreground hover:text-foreground" onClick={() => setSupplier(null)}>Change</button>
                 </div>
@@ -207,7 +207,7 @@ export const NewSupplierCreditNoteDialog: React.FC<{
                   <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                   <Input className="pl-7" placeholder="Search supplier…" value={supSearch} onChange={(e) => setSupSearch(e.target.value)} />
                   {supOptions.length > 0 && (
-                    <div className="absolute z-10 mt-1 w-full rounded-md border border-border/60 bg-popover shadow">
+                    <div className="absolute z-10 mt-1 w-full rounded-md border border-hairline bg-popover shadow">
                       {supOptions.map((o) => (
                         <button key={`${o.type}-${o.id}`} type="button" className="block w-full px-3 py-2 text-left text-sm hover:bg-muted" onClick={() => { setSupplier(o); setSupSearch(''); setSupOptions([]); }}>{o.label}</button>
                       ))}
@@ -243,8 +243,8 @@ export const NewSupplierCreditNoteDialog: React.FC<{
               <span className="text-sm font-semibold leading-none text-foreground">Lines</span>
               <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={addLine}><Plus className="h-3.5 w-3.5 mr-1" /> Add line</Button>
             </div>
-            <div className="rounded-md border border-border/60">
-              <div className="grid grid-cols-[1fr_60px_84px_88px_84px_28px] gap-2 bg-muted/40 px-2 py-1.5 text-[11px] font-medium text-muted-foreground">
+            <div className="rounded-md border border-hairline">
+              <div className="grid grid-cols-[1fr_60px_84px_88px_84px_28px] gap-2 bg-muted/40 px-2 py-1.5 text-xs font-medium text-muted-foreground">
                 <span>Description</span><span className="text-right">Qty</span><span className="text-right">Unit price</span><span className="text-right">VAT</span><span className="text-right">Line total</span><span />
               </div>
               {lines.map((l) => {
@@ -253,7 +253,7 @@ export const NewSupplierCreditNoteDialog: React.FC<{
                 // longer disagree by a cent with the payload built above.
                 const lineNet = round2(qty * up); const lineTotal = round2(lineNet + vatOf(lineNet, pctOf(l.vatCode)));
                 return (
-                  <div key={l.id} className="grid grid-cols-[1fr_60px_84px_88px_84px_28px] items-center gap-2 border-t border-border/40 px-2 py-1.5">
+                  <div key={l.id} className="grid grid-cols-[1fr_60px_84px_88px_84px_28px] items-center gap-2 border-t border-hairline px-2 py-1.5">
                     <Input className="h-8 text-sm" value={l.description} onChange={(e) => setLine(l.id, { description: e.target.value })} placeholder="Item / Reason" />
                     <Input className="h-8 text-right text-sm" type="text" inputMode="decimal" value={l.qty} onChange={(e) => setLine(l.id, { qty: e.target.value })} />
                     <Input className="h-8 text-right text-sm" type="text" inputMode="decimal" value={l.unitPrice} onChange={(e) => setLine(l.id, { unitPrice: e.target.value })} placeholder="0.00" />
@@ -280,7 +280,7 @@ export const NewSupplierCreditNoteDialog: React.FC<{
             <Textarea id={`${uid}-reason`} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Returned goods / Pricing correction" />
           </div>
 
-          <label className="flex cursor-pointer items-center justify-between rounded-md border border-border/60 px-3 py-2">
+          <label className="flex cursor-pointer items-center justify-between rounded-md border border-hairline px-3 py-2">
             <div>
               <div className="text-sm font-medium">Mark as paid</div>
               <p className="text-xs text-muted-foreground">The credit was settled in cash/offset rather than reducing an open bill.</p>
@@ -289,7 +289,7 @@ export const NewSupplierCreditNoteDialog: React.FC<{
           </label>
 
           {!billId && (
-            <label className="flex cursor-pointer items-center justify-between rounded-md border border-border/60 px-3 py-2">
+            <label className="flex cursor-pointer items-center justify-between rounded-md border border-hairline px-3 py-2">
               <div>
                 <div className="text-sm font-medium">Exclude from P&amp;L</div>
                 <p className="text-xs text-muted-foreground">Left out of P&amp;L and expense totals. A note against a bill follows that bill instead.</p>

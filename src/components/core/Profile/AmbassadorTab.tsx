@@ -402,25 +402,25 @@ export const AmbassadorTab: React.FC = () => {
     <div className="space-y-6">
       {/* ── What the profile currently says ─────────────────────────────────── */}
       <HubStatGrid>
-        <HubStatTile label="Brands" category="YOU REPRESENT" value={rows.length} help="Brands you have added to your profile as ones you promote, featured or not." />
+        <HubStatTile label="Brands" category="You represent" value={rows.length} help="Brands you have added to your profile as ones you promote, featured or not." />
         <HubStatTile
-          label="Categories" category="COVERED" value={covered.length}
+          label="Categories" category="Covered" value={covered.length}
           help="Distinct material categories you promote at least one brand in."
         />
         <HubStatTile
-          label="On our list" category="SUPPLIERS" value={onListCount}
+          label="On our list" category="Suppliers" value={onListCount}
           help="Brands matched to a company on the platform's supplier list. If that company has an account here, it can see that you promote it."
         />
         <HubStatTile
-          label="Featured" category="LEAD BRANDS" value={rows.filter((r) => r.is_featured).length}
+          label="Featured" category="Lead brands" value={rows.filter((r) => r.is_featured).length}
           help="Shown first, above the per-category lists, on your public profile."
         />
       </HubStatGrid>
 
       {!isPublic && (
-        <Card className="border-amber-500/30 bg-amber-500/5">
+        <Card className="border-hairline bg-[hsl(var(--accent-soft))]">
           <CardContent className="flex flex-col sm:flex-row sm:items-center gap-3 py-4">
-            <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
+            <AlertTriangle className="h-4 w-4 text-primary shrink-0" />
             <div className="flex-1">
               <p className="text-sm font-medium">Your profile is private, so none of this is visible.</p>
               <p className="text-xs text-muted-foreground">
@@ -430,8 +430,8 @@ export const AmbassadorTab: React.FC = () => {
             </div>
             <Button size="sm" onClick={makePublic} disabled={publishing}>
               {publishing
-                ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
-                : <Eye className="h-3.5 w-3.5 mr-1.5" />}
+                ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                : <Eye className="h-3.5 w-3.5" />}
               Make profile public
             </Button>
           </CardContent>
@@ -441,8 +441,8 @@ export const AmbassadorTab: React.FC = () => {
       {/* ── The ambassadorships ─────────────────────────────────────────────── */}
       <Card>
         <CardHeader>
-          <div className="flex items-start justify-between gap-3">
-            <div>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0 flex-1 basis-72">
               <CardTitle className="flex items-center gap-2">
                 <BadgeCheck className="h-4 w-4 text-primary" />Brands you represent
               </CardTitle>
@@ -455,12 +455,12 @@ export const AmbassadorTab: React.FC = () => {
               {isPublic && user && (
                 <Button asChild size="sm" variant="outline">
                   <Link to={`/u/${user.id}`} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink className="h-3.5 w-3.5 mr-1.5" />View profile
+                    <ExternalLink className="h-3.5 w-3.5" />View profile
                   </Link>
                 </Button>
               )}
               <Button size="sm" onClick={openNew} disabled={editorFor === 'new'}>
-                <Plus className="h-3.5 w-3.5 mr-1.5" />Add brand
+                <Plus className="h-3.5 w-3.5" />Add brand
               </Button>
             </div>
           </div>
@@ -479,7 +479,7 @@ export const AmbassadorTab: React.FC = () => {
               icon={BadgeCheck}
               title="You do not represent any brands yet"
               description="Add a brand you work with, pick the categories you promote it in, and it appears on your public profile straight away."
-              action={<Button size="sm" onClick={openNew}><Plus className="h-3.5 w-3.5 mr-1.5" />Add brand</Button>}
+              action={<Button size="sm" onClick={openNew}><Plus className="h-3.5 w-3.5" />Add brand</Button>}
             />
           )}
 
@@ -513,14 +513,14 @@ export const AmbassadorTab: React.FC = () => {
                   <div className="flex-1 min-w-0 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold">{row.brand_name}</span>
-                      <Badge variant="neutral" className="text-[11px]">{rel.label}</Badge>
+                      <Badge variant="neutral" className="text-xs">{rel.label}</Badge>
                       {row.platform_supplier_id && (
-                        <Badge variant="info" className="text-[11px] gap-1">
+                        <Badge variant="info" className="text-xs gap-1">
                           <Store className="h-3 w-3" />On our supplier list
                         </Badge>
                       )}
                       {row.is_featured && (
-                        <Badge variant="success" className="text-[11px] gap-1">
+                        <Badge variant="success" className="text-xs gap-1">
                           <Star className="h-3 w-3" />Featured
                         </Badge>
                       )}
@@ -533,14 +533,14 @@ export const AmbassadorTab: React.FC = () => {
                       {row.category_keys.length === 0 ? (
                         <Button
                           size="sm" variant="outline"
-                          className="h-7 px-2 text-xs text-amber-600 dark:text-amber-500 border-amber-500/40"
+                          className="h-7 px-2 text-xs text-primary border-hairline"
                           onClick={() => openEdit(row)}
                         >
-                          <Plus className="h-3.5 w-3.5 mr-1.5" />
+                          <Plus className="h-3.5 w-3.5" />
                           Add a category — without one nobody finds this brand on your profile
                         </Button>
                       ) : row.category_keys.map((k) => (
-                        <Badge key={k} variant="neutral" className="text-[11px]">
+                        <Badge key={k} variant="neutral" className="text-xs">
                           {categoryDisplayName(k)}
                           {rowCoverage?.[k] ? (
                             <span className="ml-1 opacity-60 tabular-nums">{rowCoverage[k]}</span>
@@ -559,7 +559,7 @@ export const AmbassadorTab: React.FC = () => {
 
                     <div className="flex flex-wrap items-center gap-3 pt-1">
                       <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => openEdit(row)}>
-                        <Pencil className="h-3.5 w-3.5 mr-1.5" />Edit
+                        <Pencil className="h-3.5 w-3.5" />Edit
                       </Button>
                       <Button
                         size="sm" variant="ghost" className="h-7 px-2"
@@ -597,7 +597,7 @@ export const AmbassadorTab: React.FC = () => {
                           className="h-7 px-2 text-muted-foreground hover:text-destructive"
                           onClick={() => setConfirmDelete(row.id)}
                         >
-                          <Trash2 className="h-3.5 w-3.5 mr-1.5" />Remove
+                          <Trash2 className="h-3.5 w-3.5" />Remove
                         </Button>
                       )}
                     </div>
@@ -804,7 +804,7 @@ function AmbassadorshipEditor({
       <div className="flex justify-end gap-2">
         <Button size="sm" variant="ghost" onClick={onCancel} disabled={saving}>Cancel</Button>
         <Button size="sm" onClick={onSave} disabled={saving}>
-          {saving && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
+          {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
           {draft.id ? 'Save changes' : 'Add brand'}
         </Button>
       </div>

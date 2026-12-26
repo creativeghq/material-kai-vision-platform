@@ -323,9 +323,9 @@ export const TakeoffReviewer: React.FC<Props> = ({ revisionId, projectId, label,
                 ? <span>Scale set by hand for this file</span>
                 : pageInfo.scale_text
                   ? <span>Printed scale {pageInfo.scale_text}{pageInfo.scale_plausible ? '' : ' (implausible — set it by hand)'}</span>
-                  : <span className="text-amber-800 dark:text-amber-300">No scale — lengths and areas need one</span>}
+                  : <span className="text-primary">No scale — lengths and areas need one</span>}
               {pageInfo.kind === 'scan' && <span>Scans give counts only, never lengths.</span>}
-              {changed && <span className="text-amber-800 dark:text-amber-300">Shaded areas changed since the previous revision</span>}
+              {changed && <span className="text-primary">Shaded areas changed since the previous revision</span>}
             </>
           ) : (
             <span>{running ? 'Analysing…' : 'This page has not been analysed.'}</span>
@@ -405,7 +405,7 @@ export const TakeoffReviewer: React.FC<Props> = ({ revisionId, projectId, label,
             </label>
           </div>
           {rev.takeoff_status === 'failed' && <p className="text-xs text-destructive">{rev.takeoff_error}</p>}
-          {rev.takeoff_status === 'done' && rev.takeoff_error && <p className="text-xs text-amber-800 dark:text-amber-300">{rev.takeoff_error}</p>}
+          {rev.takeoff_status === 'done' && rev.takeoff_error && <p className="text-xs text-primary">{rev.takeoff_error}</p>}
           <Button size="sm" disabled={busy || toQuote.length === 0} onClick={() => setQuoteOpen(true)}
             title={toQuote.length === 0 ? 'Tick confirmed rows that are not on a quote yet' : undefined}>
             <ListPlus className="h-3.5 w-3.5" /> Add {toQuote.length || ''} to quote
@@ -432,12 +432,12 @@ export const TakeoffReviewer: React.FC<Props> = ({ revisionId, projectId, label,
                     <span className="ml-auto text-xs tabular-nums">
                       {g.confirmedTotal != null
                         ? <>{fmt(g.confirmedTotal, g.unit)} confirmed</>
-                        : g.confirmed > 0 ? <span className="text-amber-800 dark:text-amber-300">total needs scale</span> : null}
+                        : g.confirmed > 0 ? <span className="text-primary">total needs scale</span> : null}
                     </span>
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     <span>{g.proposed} proposed · {g.confirmed} confirmed{g.rejected ? ` · ${g.rejected} rejected` : ''}</span>
-                    {g.needsScale > 0 && <span className="text-amber-800 dark:text-amber-300">{g.needsScale} need a scale</span>}
+                    {g.needsScale > 0 && <span className="text-primary">{g.needsScale} need a scale</span>}
                     {g.proposed > 0 && (
                       <span className="ml-auto flex gap-1">
                         {isMixed(g) ? (
@@ -465,7 +465,7 @@ export const TakeoffReviewer: React.FC<Props> = ({ revisionId, projectId, label,
                     )}
                   </div>
                   {isMixed(g) && (
-                    <p className="mt-1 text-[11px] text-amber-800 dark:text-amber-300">
+                    <p className="mt-1 text-xs text-primary">
                       The schedule says {g.bySource.schedule == null ? 'an unknown amount' : fmt(g.bySource.schedule, g.unit)}, the plan shows {g.bySource.plan == null ? 'an amount that needs a scale' : fmt(g.bySource.plan, g.unit)}.
                       They count the same items: a bill line takes one or the other.
                     </p>
@@ -483,17 +483,17 @@ export const TakeoffReviewer: React.FC<Props> = ({ revisionId, projectId, label,
                               <span>{SOURCE_LABEL[m.source] ?? m.source}</span>
                               {m.confidence != null && <span>{Math.round(m.confidence * 100)}%</span>}
                               {m.quote_item_id && <span className="text-primary">on a quote</span>}
-                              {m.needs_remeasure && <span className="text-amber-800 dark:text-amber-300">changed in a newer revision</span>}
+                              {m.needs_remeasure && <span className="text-primary">changed in a newer revision</span>}
                             </span>
                             {m.source_ref && <span className="block truncate text-muted-foreground" title={m.source_ref}>{m.source_ref}</span>}
                             {outline != null && (
-                              <span className="flex items-center gap-1 text-amber-800 dark:text-amber-300">
+                              <span className="flex items-center gap-1 text-primary">
                                 <AlertTriangle className="h-3 w-3" /> Outline measures {outline} m², printed {m.value} m²
                               </span>
                             )}
                           </button>
                           <span className="shrink-0 text-right tabular-nums">
-                            {fmt(m.effective_value, m.unit) ?? <span className="text-amber-800 dark:text-amber-300">needs scale</span>}
+                            {fmt(m.effective_value, m.unit) ?? <span className="text-primary">needs scale</span>}
                           </span>
                           <span className="flex shrink-0 gap-0.5">
                             {m.review_status !== 'confirmed' && (

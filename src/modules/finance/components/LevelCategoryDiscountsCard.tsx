@@ -73,10 +73,10 @@ export const LevelCategoryDiscountsCard: React.FC<{ workspaceId: string }> = ({ 
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3">
+      <CardHeader>
         <CardTitle className="flex items-center gap-2"><Layers className="h-4 w-4" /> Level Discounts by Category</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3 p-5">
+      <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">
           Optional: give a level a different discount on a specific category (e.g. <em>Dealer · lighting → 40%</em>).
           Overrides that level's default discount for that category only.
@@ -89,7 +89,7 @@ export const LevelCategoryDiscountsCard: React.FC<{ workspaceId: string }> = ({ 
         ) : (
           <div className="space-y-2">
             {discounts.map((d) => (
-              <div key={d.id} className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2 text-sm">
+              <div key={d.id} className="flex items-center justify-between rounded-md border border-hairline px-3 py-2 text-sm">
                 <span className="capitalize">{labelFor(d.level_key)} · {String(d.category_key).replace(/_/g, ' ')}</span>
                 <div className="flex items-center gap-3">
                   <span className="font-medium">{d.discount_pct}% off</span>

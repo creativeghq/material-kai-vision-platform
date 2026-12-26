@@ -59,7 +59,7 @@ export const WholesaleCardNotice: React.FC<{ invoiceId: string | null }> = ({ in
     <p
       className={`flex items-start gap-2 text-xs ${
         wholesaleReceiptMissing(position)
-          ? 'text-amber-800 dark:text-amber-300'
+          ? 'text-primary'
           : 'text-muted-foreground'
       }`}
     >

@@ -1,15 +1,8 @@
-/**
- * /projects — every engagement in the workspace (plus the ones shared with you), as a grid of
- * covers or as a table, inside ONE panel: toolbar on top, rows in the middle, count at the
- * bottom (design-system §7, the list archetype).
- *
- * The cover a card wears is resolved through utils/projectCover.ts: the owner's own picture,
- * else the newest moodboard image, else a library scene picked from what the project is about.
- * The moodboard rung is one RPC for the whole page, never one per card.
- */
+/** /projects: the open projects as slabs, then every project as a table or a grid of covers. */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ClipboardList, FolderKanban, LayoutGrid, List as ListIcon, ListPlus, ListTodo, Plus, ScanLine, Tags } from 'lucide-react';
+import { CheckCircle2, CircleDot, ClipboardList, FilterX, FolderKanban, Layers, LayoutGrid, List as ListIcon, ListPlus, ListTodo, MoreHorizontal, Plus, ScanLine, Tags } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/core/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/core/ui/sheet';
 import { CustomFieldsManager } from '@/components/business/custom-fields/CustomFieldsManager';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -25,6 +18,8 @@ import {
   HubCellLink,
   HubDataTable,
   HubEmptyState,
+  HubMaterialImage,
+  HubSectionTabs,
   HubSegmented,
   type HubColumn,
   type HubSegment,
@@ -42,6 +37,7 @@ import { projectSectionPath } from '../projectSections';
 import { ProjectCategoryManager } from '../components/ProjectCategoryManager';
 import { useCustomFieldFilters } from '@/components/business/custom-fields/customFieldFilters';
 import { ProjectCard, projectCoverSrc } from '../components/ProjectCard';
+import { RunningProjects, projectsHeadline, runningProjects } from '../components/RunningProjects';
 import { PROJECT_STATUS_BADGE, PROJECT_STATUS_LABELS, PROJECT_STATUS_ORDER } from '../projectStatus';
 import {
   projectsService,
@@ -71,9 +67,25 @@ const GRID_SORTS: ReadonlyArray<{ id: string; label: string; key: SortKey; direc
 ];
 
 const VIEW_OPTIONS: readonly HubSegment<ProjectsView>[] = [
-  { value: 'grid', label: <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />, title: 'Grid' },
-  { value: 'list', label: <ListIcon className="h-3.5 w-3.5" aria-hidden="true" />, title: 'List' },
+  { value: 'list', label: <><ListIcon className="h-4 w-4" aria-hidden="true" />List</>, title: 'List' },
+  { value: 'grid', label: <><LayoutGrid className="h-4 w-4" aria-hidden="true" />Grid</>, title: 'Grid' },
 ];
+
+const STATUS_VIEWS = { open: ['planning', 'in_progress', 'on_hold'], completed: ['completed'] } as const;
+const STATUS_TABS = [{
+  items: [
+    { id: 'open', label: 'Open', icon: CircleDot },
+    { id: 'completed', label: 'Completed', icon: CheckCircle2 },
+    { id: 'all', label: 'All', icon: Layers },
+  ],
+}];
+
+function statusView(status: unknown): string {
+  const v = Array.isArray(status) ? [...status].sort().join() : '';
+  if (!v) return 'all';
+  if (v === [...STATUS_VIEWS.open].sort().join()) return 'open';
+  return v === 'completed' ? 'completed' : 'custom';
+}
 
 const VIEW_PREF = 'projects.view';
 const SORT_PREF = 'projects.sort';
@@ -139,7 +151,7 @@ export const ProjectsListPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { activeWorkspaceId } = useWorkspace();
 
-  const [view, setView] = useState<ProjectsView>(() => (readPref(VIEW_PREF) === 'list' ? 'list' : 'grid'));
+  const [view, setView] = useState<ProjectsView>(() => (readPref(VIEW_PREF) === 'grid' ? 'grid' : 'list'));
   const [gridSortId, setGridSortId] = useState<string>(() => {
     const saved = readPref(SORT_PREF);
     return GRID_SORTS.some((s) => s.id === saved) ? (saved as string) : GRID_SORTS[0].id;
@@ -217,19 +229,13 @@ export const ProjectsListPage: React.FC = () => {
       sortable: true,
       cell: (p) => (
         <div className="flex min-w-0 max-w-[26rem] items-center gap-3">
-          <img
-            src={projectCoverSrc(coverFor(p), 200)}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="h-9 w-16 shrink-0 rounded-xs border border-hairline bg-surface-sunken object-cover"
-          />
+          <HubMaterialImage src={projectCoverSrc(coverFor(p), 200)} className="h-10 w-10 shrink-0 rounded-xs" iconClassName="h-4 w-4" />
           <div className="min-w-0">
             <HubCellLink to={`/projects/${p.id}`} className="block truncate">
               <span title={p.name}>{p.name}</span>
             </HubCellLink>
             {(p.category?.label || p.is_mine === false) && (
-              <div className="truncate text-[11px] text-muted-foreground">
+              <div className="truncate text-sm text-muted-foreground">
                 {[p.category?.label, p.is_mine === false ? `Owned by ${p.owner_name ?? 'someone else'}` : null]
                   .filter(Boolean)
                   .join(' · ')}
@@ -290,7 +296,7 @@ export const ProjectsListPage: React.FC = () => {
       hideBelow: 'sm',
       cell: (p) => {
         const d = describeDeadline(p.deadline);
-        return d ? <span className={cn('text-xs font-medium', DEADLINE_TONE_CLASS[d.tone])}>{d.label}</span> : <HubCellEmpty />;
+        return d ? <span className={cn('text-sm', DEADLINE_TONE_CLASS[d.tone])}>{d.label}</span> : <HubCellEmpty />;
       },
     },
     { id: 'moodboards', header: 'Boards', sortable: true, align: 'right', hideBelow: 'xl', cell: (p) => p.moodboard_count },
@@ -300,11 +306,12 @@ export const ProjectsListPage: React.FC = () => {
       header: 'Activity',
       sortable: true,
       hideBelow: 'lg',
-      cell: (p) => <span className="text-xs text-muted-foreground">{timeAgo(p.last_activity_at)}</span>,
+      cell: (p) => <span className="text-sm text-muted-foreground">{timeAgo(p.last_activity_at)}</span>,
     },
   ], [coverFor]);
 
   const archivedHidden = filterValues.archived === false;
+  const running = useMemo(() => runningProjects(projects), [projects]);
   const countLabel = loading
     ? 'Loading…'
     : sorted.length === projects.length
@@ -315,46 +322,74 @@ export const ProjectsListPage: React.FC = () => {
     <div className="min-h-screen bg-background">
       <PageHeader
         icon={FolderKanban}
-        title="Projects"
-        subtitle="One place per engagement — rooms, moodboards, quotes, tasks and the money behind them"
+        title={projectsHeadline(running)}
+        subtitle={running.length > 0 ? 'Projects' : 'One place per engagement — rooms, moodboards, quotes, tasks and the money behind them'}
         actions={
           <>
-            <Button variant="outline" size="sm" onClick={() => navigate('/projects/my-tasks')}>
-              <ListTodo className="h-4 w-4 mr-2" />
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon" aria-label="More actions"><MoreHorizontal className="h-4 w-4" /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => navigate('/blueprints')}>
+                  <ClipboardList className="mr-2 h-4 w-4" />
+                  Blueprints
+                </DropdownMenuItem>
+                {activeWorkspaceId && (
+                  <DropdownMenuItem onSelect={() => setManagingCategories(true)}>
+                    <Tags className="mr-2 h-4 w-4" />
+                    Categories
+                  </DropdownMenuItem>
+                )}
+                {activeWorkspaceId && can('workspace.manage') && (
+                  <DropdownMenuItem onSelect={() => setManagingFields(true)}>
+                    <ListPlus className="mr-2 h-4 w-4" />
+                    Custom fields
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button variant="outline" onClick={() => navigate('/projects/my-tasks')}>
+              <ListTodo className="h-4 w-4" />
               My tasks
             </Button>
-            <Button variant="outline" size="sm" onClick={() => navigate('/blueprints')}>
-              <ClipboardList className="h-4 w-4 mr-2" />
-              Blueprints
-            </Button>
-            {activeWorkspaceId && (
-              <Button variant="outline" size="sm" onClick={() => setManagingCategories(true)}>
-                <Tags className="h-4 w-4 mr-2" />
-                Categories
-              </Button>
-            )}
-            {activeWorkspaceId && can('workspace.manage') && (
-              <Button variant="outline" size="sm" onClick={() => setManagingFields(true)}>
-                <ListPlus className="h-4 w-4 mr-2" />
-                Custom fields
-              </Button>
-            )}
-            <Button variant="secondary" size="sm" onClick={() => { setFromDrawings(true); setShowCreate(true); }}>
-              <ScanLine className="h-4 w-4 mr-2" />
+            <Button variant="outline" onClick={() => { setFromDrawings(true); setShowCreate(true); }}>
+              <ScanLine className="h-4 w-4" />
               Start from drawings
             </Button>
-            <Button size="sm" onClick={() => { setFromDrawings(false); setShowCreate(true); }}>
-              <Plus className="h-4 w-4 mr-2" />
+            <Button onClick={() => { setFromDrawings(false); setShowCreate(true); }}>
+              <Plus className="h-4 w-4" />
               New project
             </Button>
           </>
         }
       />
 
-      <main className="px-4 py-6 sm:px-6">
-        <div className="overflow-hidden rounded-md border border-hairline bg-card">
-          {/* Toolbar — search and filters narrow the set on the left; how to look at it on the right. */}
-          <div className="flex flex-wrap items-center gap-2 border-b border-hairline bg-surface-sunken px-3 py-2">
+      <main className="space-y-8 px-4 pb-8 pt-1 sm:px-6">
+        {!loading && running.length > 0 && <RunningProjects projects={running} coverFor={coverFor} />}
+
+        <section aria-label="All projects">
+          <div className="mb-3.5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+            <HubSectionTabs
+              aria-label="Which projects to show"
+              className="flex-[1_1_300px]"
+              groups={STATUS_TABS}
+              activeId={statusView(filterValues.status)}
+              onSelect={(v) => {
+                const next = { ...filterValues };
+                delete next.status;
+                if (v === 'open' || v === 'completed') next.status = [...STATUS_VIEWS[v]];
+                setFilterValues(next);
+              }}
+            />
+            <HubSegmented
+              options={VIEW_OPTIONS}
+              value={view}
+              onChange={(v) => { setView(v); writePref(VIEW_PREF, v); }}
+              aria-label="View projects as"
+            />
+          </div>
+          <div className="mb-3.5 flex flex-wrap items-center gap-2">
             {projects.length > 0 && (
               <FilterBar
                 groups={filterGroups}
@@ -366,32 +401,24 @@ export const ProjectsListPage: React.FC = () => {
                 className="min-w-0 flex-1"
               />
             )}
-            <div className="ml-auto flex items-center gap-2">
-              {view === 'grid' && projects.length > 1 && (
-                <Select value={gridSortId} onValueChange={(v) => { setGridSortId(v); writePref(SORT_PREF, v); }}>
-                  <SelectTrigger className="h-8 w-52 text-xs" aria-label="Sort projects">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {GRID_SORTS.map((s) => (
-                      <SelectItem key={s.id} value={s.id} className="text-xs">{s.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-              <HubSegmented
-                options={VIEW_OPTIONS}
-                value={view}
-                onChange={(v) => { setView(v); writePref(VIEW_PREF, v); }}
-                aria-label="View projects as"
-              />
-            </div>
+            {view === 'grid' && projects.length > 1 && (
+              <Select value={gridSortId} onValueChange={(v) => { setGridSortId(v); writePref(SORT_PREF, v); }}>
+                <SelectTrigger className="w-60" aria-label="Sort projects">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {GRID_SORTS.map((s) => (
+                    <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
 
           {loading ? (
-            <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="overflow-hidden rounded-md border border-hairline">
+                <div key={i} className="dashboard-card overflow-hidden p-0">
                   <Skeleton className="aspect-[16/9] w-full rounded-none" />
                   <div className="space-y-2 p-4">
                     <Skeleton className="h-3 w-1/3" />
@@ -402,13 +429,13 @@ export const ProjectsListPage: React.FC = () => {
               ))}
             </div>
           ) : sorted.length === 0 ? (
-            projects.length > 0 && activeCount > 0 ? (
+            <div className="dashboard-card">{projects.length > 0 && activeCount > 0 ? (
               <HubEmptyState
                 variant="filtered"
                 icon={FolderKanban}
                 title="No projects match your filters"
                 description="Widen the search or clear a filter to see the rest."
-                action={<Button variant="outline" onClick={() => setFilterValues({})}>Clear filters</Button>}
+                action={<Button variant="outline" onClick={() => setFilterValues({})}><FilterX className="h-4 w-4" />Clear filters</Button>}
               />
             ) : (
               <HubEmptyState
@@ -417,14 +444,14 @@ export const ProjectsListPage: React.FC = () => {
                 description="A project is one engagement — its rooms, moodboards, quotes, tasks and budget, kept together and shareable with the client."
                 action={(
                   <Button onClick={() => setShowCreate(true)}>
-                    <Plus className="h-4 w-4 mr-2" />
+                    <Plus className="h-4 w-4" />
                     New project
                   </Button>
                 )}
               />
-            )
+            )}</div>
           ) : view === 'grid' ? (
-            <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {sorted.map((p) => (
                 <ProjectCard key={p.id} project={p} cover={coverFor(p)} />
               ))}
@@ -437,12 +464,10 @@ export const ProjectsListPage: React.FC = () => {
               onRowClick={(p) => navigate(`/projects/${p.id}`)}
               sort={tableSort}
               onSortChange={setTableSort}
-              className="rounded-none border-0"
             />
           )}
 
-          {/* Footer band: how many, and the one filter people forget is on. */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline bg-surface-sunken px-3 py-1.5 text-[11px] text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-2 mt-3 text-sm text-muted-foreground">
             <span className="tabular-nums">{countLabel}</span>
             {archivedHidden && projects.some((p) => p.status === 'archived') && (
               <button
@@ -454,7 +479,7 @@ export const ProjectsListPage: React.FC = () => {
               </button>
             )}
           </div>
-        </div>
+        </section>
       </main>
 
       {showCreate && (

@@ -51,7 +51,7 @@ export const BookVsLedgerView: React.FC<{ workspaceId: string; from: string; to:
       </CardHeader>
       <CardContent className="p-0">
         {failed ? (
-          <p className="px-4 py-3 text-sm text-amber-800 dark:text-amber-300">The comparison could not be loaded. It is unknown, not matching.</p>
+          <p className="px-4 py-3 text-sm text-primary">The comparison could not be loaded. It is unknown, not matching.</p>
         ) : rows === null ? (
           <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         ) : (

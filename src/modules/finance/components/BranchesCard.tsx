@@ -56,13 +56,13 @@ export const BranchesCard: React.FC<{ workspaceId: string }> = ({ workspaceId })
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3 flex-row items-center justify-between space-y-0">
+      <CardHeader className="flex-row items-center justify-between space-y-0">
         <CardTitle className="flex items-center gap-2"><Building2 className="h-4 w-4" /> Establishments</CardTitle>
         <Button size="sm" variant="outline" onClick={() => setAdding((v) => !v)}>
           <Plus className="h-3.5 w-3.5 mr-1" /> Add establishment
         </Button>
       </CardHeader>
-      <CardContent className="space-y-3 p-5">
+      <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">Branches transmit to myDATA under their establishment number. Headquarters is branch 0. Assign numbering series to a branch in Document types.</p>
 
         {loading ? (
@@ -70,9 +70,9 @@ export const BranchesCard: React.FC<{ workspaceId: string }> = ({ workspaceId })
         ) : (
           <div className="space-y-1">
             {rows.map((b) => (
-              <div key={b.id} className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2 text-sm">
+              <div key={b.id} className="flex items-center justify-between rounded-md border border-hairline px-3 py-2 text-sm">
                 <div className="flex min-w-0 items-center gap-2">
-                  <Badge variant="outline" className="text-[10px]">#{b.branch_code}</Badge>
+                  <Badge variant="outline" className="text-xs">#{b.branch_code}</Badge>
                   <span className="font-medium">{b.name}</span>
                   {/* One address formatter for the platform — this row had its own, which put the
                       street number after the street but before the postcode without a comma. */}
@@ -82,7 +82,7 @@ export const BranchesCard: React.FC<{ workspaceId: string }> = ({ workspaceId })
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
                   <AddressMapLink address={b} />
-                  <button type="button" className="text-[11px] text-muted-foreground hover:text-foreground" onClick={() => toggle(b)}>
+                  <button type="button" className="text-xs text-muted-foreground hover:text-foreground" onClick={() => toggle(b)}>
                     {b.is_active ? 'Active' : 'Inactive'}
                   </button>
                   {b.branch_code !== 0 && (
@@ -95,7 +95,7 @@ export const BranchesCard: React.FC<{ workspaceId: string }> = ({ workspaceId })
         )}
 
         {adding && (
-          <div className="grid grid-cols-2 gap-2 rounded-md border border-border/60 p-3">
+          <div className="grid grid-cols-2 gap-2 rounded-md border border-hairline p-3">
             <div className="space-y-1">
               <Label htmlFor={`${uid}-branch-code`} className="text-xs">Branch Number</Label>
               <Input id={`${uid}-branch-code`} className="h-8 text-xs" value={form.branch_code} onChange={(e) => setForm({ ...form, branch_code: e.target.value })} placeholder="1" />

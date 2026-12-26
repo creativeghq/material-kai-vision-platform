@@ -171,23 +171,23 @@ All colors MUST be HSL.
     --radius-xl: 1.125rem;
     --radius-2xl: 1.25rem;
     --radius-full: 9999px; /* avatars, dots, pips ONLY */
-    --radius-panel: 1.25rem;
+    --radius-panel: 1.5rem;
 
     --leading-xs: 1.125rem;
     --leading-sm: 1.375rem;
     --text-control: 0.875rem;
-    --text-page-title: clamp(1.75rem, 3.1vw, 2.75rem);
+    --text-page-title: clamp(1.375rem, 1.8vw, 1.625rem);
     --page-gutter: clamp(1rem, 3vw, 2.75rem);
     --title-weight: 500;
     --panel-header-rule: transparent;
-    --panel-pad: 1.5rem;
+    --panel-pad: 1.625rem;
     --panel-header-pad: 1.25rem;
     --cell-pad: 0.875rem;
     --cell-pad-x: 1rem;
-    --text-tag: 0.875rem;
+    --text-tag: 0.9375rem;
     --row-head: 2.875rem;
-    --text-section-title: 1.3125rem;
-    --text-panel-title: 1.1875rem;
+    --text-section-title: 1.1875rem;
+    --text-panel-title: 1.3125rem;
     --text-table-head: 0.875rem;
 
     /* Component colours: each names one part. */
@@ -203,18 +203,18 @@ All colors MUST be HSL.
     --nav-active-foreground: var(--background);
     /* Page layout parts: the lower band, soft accent, bars, tiles and picture labels. */
     --page-lower: 0 0% 6%;
-    --accent-text: 16 73% 71%;
-    --accent-soft: 17 37% 17%;
+    --accent-text: 24 60% 67%;
+    --accent-soft: 22 37% 15%;
     --track: 43 5% 28%;
     --track-strong: 41 7% 57%;
     --material-empty: 60 2% 16%;
-    --mosaic-1: 15 63% 60%;
-    --mosaic-2: 16 53% 51%;
-    --mosaic-3: 16 73% 71%;
+    --mosaic-1: 21 52% 50%;
+    --mosaic-2: 19 52% 39%;
+    --mosaic-3: 24 58% 63%;
     --photo-label: 0 0% 8%;
     --on-photo-track: 33 9% 34%;
-    --on-photo-accent: 15 63% 60%;
-    --notice: 19 24% 13%;
+    --on-photo-accent: 24 60% 62%;
+    --notice: 24 30% 12%;
     --segment-active: var(--foreground);
     --segment-active-foreground: var(--background);
 
@@ -258,17 +258,17 @@ All colors MUST be HSL.
     --popover: 60 1% 15%;       /* #272726 — elevated */
     --popover-foreground: 45 12% 93%;
 
-    --primary: 15 63% 60%;  /* #d97757 */
-    --primary-foreground: 0 0% 8%;
+    --primary: 20 52% 44%;  /* #ab6036 */
+    --primary-foreground: 0 0% 100%;
     /* Second brand colour — claude.ai's orange; the Secondary button and highlights. */
     --highlight: var(--primary);
 
     /* Brand gradient (plum) — reserved for IDENTITY surfaces only (PageHeader,
        logo, hero). No longer painted on every bg-primary fill; buttons, active
        tabs and nav now use the flat --primary accent. */
-    --brand-blue: 15 45% 26%;
-    --brand-red: 15 63% 60%;
-    --brand-gradient: linear-gradient(135deg, #4a2418 0%, #a3553b 46%, #d97757 100%);
+    --brand-blue: 22 50% 18%;
+    --brand-red: 20 52% 44%;
+    --brand-gradient: linear-gradient(135deg, #2a1a0f 0%, #6e3f22 46%, #ab6036 100%);
 
     /* Secondary — elevation ladder step 3 (recessed) */
     --secondary: 60 1% 18%;    /* #2e2e2d */
@@ -294,7 +294,7 @@ All colors MUST be HSL.
     /* Borders - Subtle white borders */
     --border: 60 2% 21%;
     --input: 60 2% 21%;
-    --ring: 15 63% 60%;
+    --ring: 20 52% 44%;
 
     /* Row / list / card hover. Dark had no --surface-hover at all (only light
        defined one), so every "hover tint" in the app was a hand-picked
@@ -311,7 +311,7 @@ All colors MUST be HSL.
     /* Sidebar/TopNav - Dark theme */
     --sidebar-background: 0 0% 7%;  /* #111111 rail — a step below the page */
     --sidebar-foreground: 48 4% 62%;
-    --sidebar-accent: 15 63% 60%;
+    --sidebar-accent: 20 52% 44%;
     --sidebar-accent-foreground: 0 0% 8%;
     --sidebar-border: 0 0% 16%;
 
@@ -435,17 +435,17 @@ All colors MUST be HSL.
      ======================================== */
   html.light {
     --page-lower: 37 30% 92%;
-    --accent-text: 15 67% 37%;
-    --accent-soft: 21 64% 91%;
+    --accent-text: 20 58% 29%;
+    --accent-soft: 26 48% 89%;
     --track: 37 26% 73%;
     --track-strong: 32 17% 42%;
     --material-empty: 37 33% 86%;
-    --mosaic-1: 15 63% 44%;
-    --mosaic-2: 15 67% 36%;
-    --mosaic-3: 15 59% 55%;
+    --mosaic-1: 20 55% 36%;
+    --mosaic-2: 19 58% 26%;
+    --mosaic-3: 22 48% 48%;
     --photo-label: 29 37% 12%;
     --on-photo-track: 33 9% 34%;
-    --on-photo-accent: 17 67% 63%;
+    --on-photo-accent: 24 60% 62%;
     --notice: 29 37% 12%;
     --background: 36 33% 97%;
     --foreground: 29 37% 12%;
@@ -460,9 +460,9 @@ All colors MUST be HSL.
     --popover: 0 0% 100%;
     --popover-foreground: 29 37% 12%;
 
-    --primary: 15 63% 44%;  /* #b74d2a */
+    --primary: 20 55% 33%;  /* #824726 */
     --primary-foreground: 0 0% 100%;
-    --highlight: 15 63% 44%;
+    --highlight: 20 55% 33%;
 
     /* Secondary */
     --secondary: 37 35% 91%;
@@ -486,17 +486,17 @@ All colors MUST be HSL.
     --destructive-foreground: 0 0% 100%;
 
     /* Identity surfaces only */
-    --brand-gradient: linear-gradient(135deg, #5c2414 0%, #8f3a20 46%, #b74d2a 100%);
+    --brand-gradient: linear-gradient(135deg, #2a1a0f 0%, #55301a 46%, #824726 100%);
 
     /* Borders / inputs */
     --border: 37 27% 83%;
     --input: 37 27% 80%;
-    --ring: 15 63% 44%;
+    --ring: 20 55% 33%;
 
     /* Sidebar / TopNav */
     --sidebar-background: 0 0% 100%;
     --sidebar-foreground: 31 16% 36%;
-    --sidebar-accent: 15 63% 44%;
+    --sidebar-accent: 20 55% 33%;
     --sidebar-accent-foreground: 0 0% 100%;
     --sidebar-border: 37 27% 83%;
 
@@ -767,94 +767,6 @@ All colors MUST be HSL.
   mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
 }
 
-/* ============================================================
-   SECTION RAIL — the vertical section nav, below `lg`.
-   ------------------------------------------------------------
-   A rail is a COLUMN of sections and that is the right shape on a wide
-   screen. On a phone it is 11–19 full-width rows stacked above the page:
-   the section you selected renders below the fold, so every one of these
-   pages reads as "it just lists the tabs and drops the content". Wrapping
-   them into a block (`flex-wrap`) is the same bug with fewer rows.
-
-   Below `lg` the rail becomes ONE swipeable strip of content-width chips.
-   `useStripAffordance` (hooks/useStripAffordance.ts) keeps the active chip
-   in view and stamps `data-overflow`, which fades the edge that still has
-   sections on it — a strip with no fade is a strip nobody scrolls.
-
-   It is ONE class because it is one behaviour: Radix `TabsList` rails
-   (Finance, HR, Stock, Blueprints, Templates, CRM detail) and `HubSideNav`
-   (Profile, Social, Party work) are indistinguishable on a phone, and the
-   Finance-only version of this rule is why the other eight were broken.
-   `HubSideNav` nests its items (group > ul > li > a), so the wrappers go
-   `display: contents` and every item becomes a sibling in the strip.
-   ============================================================ */
-@media (max-width: 1023px) {
-  /* `.section-rail.section-rail` — the class twice, on purpose. Measured against the
-     compiled sheet: plain utilities (`.flex-wrap`, `.p-0`, `.inline-flex`) land BEFORE
-     this file's unlayered rules, but VARIANT utilities — `lg:*` and every
-     `data-[orientation=vertical]:*` — land after it, and the data- ones are attribute-
-     qualified on top of that. So a single class wins against one bucket and loses to
-     the other, which is a coin-flip nobody reading the rule can predict. Doubling the
-     class costs one specificity point and settles it for both. */
-  .section-rail.section-rail {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 0.25rem;
-    width: 100%;
-    max-width: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    border-bottom: 1px solid hsl(var(--hairline));
-    padding: 0 0 0.25rem;
-  }
-  .section-rail::-webkit-scrollbar {
-    display: none;
-  }
-
-  /* Flatten the rail's own structure so every item is a sibling in the strip.
-     Higher specificity than the `> div` heading rule below, deliberately. */
-  .section-rail > [data-rail-group],
-  .section-rail ul,
-  .section-rail li {
-    display: contents;
-  }
-
-  /* Group captions (Documents / Tools / Delivery) are a vertical-rail device;
-     in a horizontal strip they are a chip you cannot press. */
-  .section-rail [data-rail-heading],
-  .section-rail > div {
-    display: none;
-  }
-
-  .section-rail [role='tab'],
-  .section-rail .sidebar-item {
-    width: auto !important;
-    flex: 0 0 auto;
-    white-space: nowrap;
-    /* Nested rows carry `pl-8` for their indent, which is meaningless once the
-       tree is flat and just pushes the label off its own chip. */
-    padding-left: 0.75rem !important;
-    padding-right: 0.75rem !important;
-  }
-
-  /* The selected marker follows the platform's tab language: an underline. A
-     3px bar down the LEFT of a chip in a horizontal row marks nothing. */
-  .section-rail .sidebar-item.active::before {
-    top: auto;
-    bottom: 0;
-    left: 0.25rem;
-    right: 0.25rem;
-    width: auto;
-    height: 2px;
-    border-radius: 0;
-  }
-}
-
 @layer components {
   /* Page wrapper — transparent so the fixed app atmosphere (aurora + grain)
      shows through; the solid ground comes from the body background. */
@@ -969,6 +881,7 @@ All colors MUST be HSL.
      Cells still wrap; only the header row is pinned to one line.
      ============================================================ */
   .table-scroll {
+    position: relative;
     width: 100%;
     max-width: 100%;
     overflow-x: auto;
@@ -1076,34 +989,6 @@ All colors MUST be HSL.
   /* Section spacing - Consistent vertical spacing */
   .section-spacing {
     margin-bottom: var(--section-spacing);
-  }
-
-  /* Sidebar / side-nav item — a left rail row. Active state is a tinted row
-     with an accent bar on the leading edge, not a saturated filled pill: a
-     nav list of 12 filled pills is unreadable, and the bar survives at any
-     row density. */
-  .sidebar-item {
-    @apply relative flex items-center gap-3 px-3 py-2 transition-colors duration-100;
-    @apply text-sidebar-foreground hover:bg-[hsl(var(--surface-hover))] hover:text-foreground;
-    border-radius: var(--radius-sm);
-    font-size: var(--text-sm);
-  }
-
-  .sidebar-item.active {
-    background: hsl(var(--primary) / 0.10);
-    color: hsl(var(--primary));
-    font-weight: var(--font-semibold);
-  }
-
-  .sidebar-item.active::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 15%;
-    bottom: 15%;
-    width: 3px;
-    border-radius: 0 3px 3px 0;
-    background: hsl(var(--primary));
   }
 
   /* Primary button */
@@ -1742,26 +1627,6 @@ html.light *::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foregr
   background: hsl(var(--primary));
 }
 
-/* A VERTICAL tab rail (Finance's section nav) puts the indicator on the leading
-   edge instead — a horizontal rule under a stacked row is meaningless.
-
-   `lg` and up ONLY. Radix keeps `aria-orientation="vertical"` on the list at
-   every width, so below `lg` — where `.section-rail` has turned the rail into a
-   horizontal strip — this painted a 3px bar down the LEFT EDGE of the selected
-   chip. Four attribute selectors deep, it outranked anything the strip could
-   say, so the marker pointed the wrong way on every rail on every phone. */
-@media (min-width: 1024px) {
-  [role="tablist"][aria-orientation="vertical"] > [role="tab"][data-state="active"]::after {
-    left: 0;
-    right: auto;
-    top: 15%;
-    bottom: 15%;
-    width: 3px;
-    height: auto;
-    border-radius: 0 3px 3px 0;
-  }
-}
-
 /* ──────────────────────────────────────────────────────────────────────────────
    Document surface — the public catalog page (/c/:slug).
 
@@ -1857,22 +1722,110 @@ main table:not(.document-surface *) > thead th > button { color: inherit; }
   border-bottom-right-radius: calc(var(--radius-panel) - 1px);
 }
 
-/* Rails and tabs share one light weight and one size. Active changes colour only, so nothing moves. */
+/* Tabs and section tabs are one object: icon, label, a 3px accent line under the active one. */
 [role='tablist']:not([data-variant='pill']) > [role='tab'],
 .tabs-underline [role='tab'],
-.sidebar-item,
-.sidebar-item.active {
+.section-tab {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4375rem;
+  min-height: 2.75rem;
+  padding-inline: 0;
+  white-space: nowrap;
   font-size: var(--text-sm);
   font-weight: var(--font-light);
+  color: hsl(var(--muted-foreground));
 }
+.section-tab:hover { color: hsl(var(--foreground)); }
 [role='tablist']:not([data-variant='pill']) > [role='tab'][data-state='active'],
-.tabs-underline [role='tab'][data-state='active'] {
+.tabs-underline [role='tab'][data-state='active'],
+.section-tab[data-active] {
   color: hsl(var(--foreground)) !important;
   font-weight: var(--font-light);
+}
+[role='tablist']:not([data-variant='pill']):not([aria-orientation='vertical']) { gap: 1.75rem; }
+[role='tablist']:not([data-variant='pill']) > [role='tab'][data-state='active']::after,
+.tabs-underline [role='tab'][data-state='active']::after,
+.section-tab[data-active]::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: hsl(var(--primary));
+}
+.section-tab:focus-visible,
+.segment:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -2px; }
+
+/* The joined switch: which of these am I looking at. */
+.segment-strip {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 3px;
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 0.75rem;
+  background: hsl(var(--tile));
+}
+.segment {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4375rem;
+  height: 2.125rem;
+  padding-inline: 0.75rem;
+  border-radius: 0.5rem;
+  white-space: nowrap;
+  font-size: var(--text-control);
+  font-weight: var(--font-medium);
+  color: hsl(var(--foreground));
+}
+.segment:hover { background: hsl(var(--surface-hover)); }
+.segment[data-active],
+.segment[data-state='active'],
+.segment[aria-pressed='true'] {
+  background: hsl(var(--segment-active));
+  color: hsl(var(--segment-active-foreground));
 }
 
 /* ===== Page frame ===== */
 .page-gutter { padding-inline: var(--page-gutter); }
+
+/* STAGE: a dark ground in both themes, for the one thing on a page that should stand apart. */
+.stage {
+  --background: 24 26% 9%;
+  --card: 24 20% 14%;
+  --tile: 26 16% 21%;
+  --surface-hover: 24 18% 18%;
+  --hairline: 27 14% 24%;
+  --foreground: 38 30% 95%;
+  --card-foreground: 38 30% 95%;
+  --muted-foreground: 34 16% 70%;
+  --track: 28 12% 32%;
+  --accent-text: 24 62% 68%;
+  --accent-soft: 22 37% 18%;
+  --material-empty: 26 16% 18%;
+  --mosaic-1: 24 60% 60%;
+  --mosaic-2: 21 54% 47%;
+  --mosaic-3: 30 62% 74%;
+  border-radius: 1.75rem;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+html.dark .stage { --background: 24 28% 11%; box-shadow: inset 0 0 0 1px hsl(var(--hairline)); }
+
+/* Columns with a line between them. Lines left of a row's first column fall outside the clip. */
+.columns-ruled { --column-gap: 3.5rem; display: grid; column-gap: var(--column-gap); row-gap: 2.5rem; overflow-x: clip; }
+.columns-ruled > * { position: relative; min-width: 0; }
+.columns-ruled > *::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--column-gap) / -2);
+  width: 1px;
+  background: hsl(var(--hairline));
+}
 
 /* The lower band: the sheet above ends in a round edge, drawn here so no page has to know. */
 .page-lower { position: relative; background: hsl(var(--page-lower)); }

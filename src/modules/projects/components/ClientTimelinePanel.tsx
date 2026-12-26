@@ -33,7 +33,7 @@ export const ClientTimelinePanel: React.FC<ClientTimelinePanelProps> = ({ projec
 
   if (failed) {
     return (
-      <p className="text-sm text-amber-800 dark:text-amber-300">
+      <p className="text-sm text-primary">
         Recent activity could not be loaded. It is unknown, not empty.
       </p>
     );
@@ -41,7 +41,7 @@ export const ClientTimelinePanel: React.FC<ClientTimelinePanelProps> = ({ projec
   if (!items || items.length === 0) return null;
 
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 font-medium"><Activity className="h-4 w-4 text-primary" />Recent activity</CardTitle>
       </CardHeader>

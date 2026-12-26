@@ -134,11 +134,11 @@ export const StatementActions: React.FC<StatementActionsProps> = ({
         <DropdownMenuTrigger asChild>
           {iconMode ? (
             <Button type="button" variant="outline" size="icon" className="h-9 w-9" title="Share statement" disabled={busy !== null}>
-              {busy === 'share' ? <Loader2 className="h-4 w-4 animate-spin" /> : copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Share2 className="h-4 w-4" />}
+              {busy === 'share' ? <Loader2 className="h-4 w-4 animate-spin" /> : copied ? <Check className="h-4 w-4 text-foreground" /> : <Share2 className="h-4 w-4" />}
             </Button>
           ) : (
             <Button type="button" variant="outline" size="sm" title="Share statement" disabled={busy !== null}>
-              {busy === 'share' ? <Loader2 className="h-4 w-4" /> : copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Share2 className="h-4 w-4" />}
+              {busy === 'share' ? <Loader2 className="h-4 w-4" /> : copied ? <Check className="h-4 w-4 text-foreground" /> : <Share2 className="h-4 w-4" />}
               <span className="ml-2">{copied ? 'Copied' : 'Share'}</span>
             </Button>
           )}

@@ -141,7 +141,7 @@ export const CustomerWarrantiesSection: React.FC<Props> = ({ workspaceId, suppli
                   </div>
                   <Badge variant={COVER_STATUS[u.status].variant}>{COVER_STATUS[u.status].label}</Badge>
                   <Button size="sm" variant="outline" className="h-8 w-full sm:w-auto" onClick={() => setReporting(u)}>
-                    <MessageSquareWarning className="h-3.5 w-3.5 mr-1" /> Report a problem
+                    <MessageSquareWarning className="h-3.5 w-3.5" /> Report a problem
                   </Button>
                 </div>
                 {u.covers.length > 0 && (
@@ -271,7 +271,7 @@ const ReportProblemDialog: React.FC<{ unit: CustomerUnit; onClose: (sent: boolea
                 onChange={(e) => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
               {photos.length < MAX_PHOTOS && (
                 <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => fileRef.current?.click()}>
-                  <Camera className="h-3.5 w-3.5 mr-1" /> Add photos
+                  <Camera className="h-3.5 w-3.5" /> Add photos
                 </Button>
               )}
             </div>
@@ -281,7 +281,7 @@ const ReportProblemDialog: React.FC<{ unit: CustomerUnit; onClose: (sent: boolea
         <DialogFooter>
           <Button variant="outline" disabled={busy} onClick={() => onClose(claimId !== null)}>{claimId ? 'Close' : 'Cancel'}</Button>
           <Button disabled={busy || tooShort || (claimId !== null && photos.length === 0)} onClick={() => void send()}>
-            {busy && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}{claimId ? 'Send the photos again' : 'Send report'}
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />}{claimId ? 'Send the photos again' : 'Send report'}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -116,7 +116,7 @@ export const LinkExpenseToOrderDialog: React.FC<Props> = ({
           />
         </div>
 
-        <div className="max-h-[45vh] overflow-y-auto rounded-md border border-border/60">
+        <div className="max-h-[45vh] overflow-y-auto rounded-md border border-hairline">
           {loading ? (
             <div className="flex items-center justify-center gap-2 px-3 py-8 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" /> Loading expenses…
@@ -130,7 +130,7 @@ export const LinkExpenseToOrderDialog: React.FC<Props> = ({
           ) : visible.map((e) => (
             <label
               key={e.id}
-              className="flex cursor-pointer items-start gap-3 border-t border-border/40 px-3 py-2 text-sm first:border-t-0 hover:bg-muted/40"
+              className="flex cursor-pointer items-start gap-3 border-t border-hairline px-3 py-2 text-sm first:border-t-0 hover:bg-muted/40"
             >
               <Checkbox
                 className="mt-0.5 h-3.5 w-3.5 rounded"
@@ -142,12 +142,12 @@ export const LinkExpenseToOrderDialog: React.FC<Props> = ({
                   <span className="font-mono text-xs">{e.supplier_bill_number ?? e.id.slice(0, 8)}</span>
                   {e.party_name && <span className="text-muted-foreground"> · {e.party_name}</span>}
                   {e.inbox && (
-                    <span className="ml-1.5 inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                    <span className="ml-1.5 inline-flex items-center gap-1 text-xs text-muted-foreground">
                       <Inbox className="h-3 w-3" /> from Inbox
                     </span>
                   )}
                 </span>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   {e.issued_at ? formatDate(e.issued_at) : 'no date'}
                   {' · '}<span className={statusTone(e.status)}>{humanizeLabel(e.status)}</span>
                   {e.notes ? ` · ${e.notes}` : ''}
@@ -156,7 +156,7 @@ export const LinkExpenseToOrderDialog: React.FC<Props> = ({
               <span className="shrink-0 text-right tabular-nums">
                 <span className="block">{formatMoney(Number(e.total), e.currency)}</span>
                 {Number(e.amount_due) > 0.005 && (
-                  <span className="text-[10px] text-muted-foreground">due {formatMoney(Number(e.amount_due), e.currency)}</span>
+                  <span className="text-xs text-muted-foreground">due {formatMoney(Number(e.amount_due), e.currency)}</span>
                 )}
               </span>
             </label>

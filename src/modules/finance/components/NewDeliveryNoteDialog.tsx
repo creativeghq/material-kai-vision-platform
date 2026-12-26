@@ -379,7 +379,7 @@ export const NewDeliveryNoteDialog: React.FC<{
           {/* AADE PackingsDeclaration — a COUNT of packages, never a price. A ΔΠΠ records what
               QUANTITY arrived, not how it travelled, so AADE refuses packages on one (205). */}
           {kind === 'dispatch' ? (
-          <div className="space-y-2 rounded-md border border-border/60 p-3">
+          <div className="space-y-2 rounded-md border border-hairline p-3">
             <div className="flex items-center justify-between">
               <span className="text-foreground text-xs font-medium">Packaging<OptionalTag /></span>
               <Button
@@ -450,17 +450,17 @@ export const NewDeliveryNoteDialog: React.FC<{
           <FormSection title="Addresses">
           {/* Structured from/to addresses (myDATA 9.3) */}
           <div className="grid gap-3 md:grid-cols-2">
-            <div className="space-y-1 rounded-md border border-border/60 p-3">
+            <div className="space-y-1 rounded-md border border-hairline p-3">
               <span className="text-foreground text-xs font-medium">Loading Place (From)</span>
               <ShipAddressFields value={fromAddr} onChange={setFromAddr} />
             </div>
-            <div className="space-y-1 rounded-md border border-border/60 p-3">
+            <div className="space-y-1 rounded-md border border-hairline p-3">
               <span className="text-foreground text-xs font-medium">Delivery Place (To)</span>
               <ShipAddressFields value={toAddr} onChange={setToAddr} />
             </div>
           </div>
           {toIncomplete && (
-            <p className="text-[11px] text-amber-500">
+            <p className="text-xs text-primary">
               Delivery address looks incomplete (street, postal code and city are needed). myDATA may reject this 9.3 note until it’s filled.
             </p>
           )}

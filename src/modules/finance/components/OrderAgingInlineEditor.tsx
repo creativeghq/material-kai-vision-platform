@@ -82,7 +82,7 @@ export const OrderAgingInlineEditor: React.FC<{
         <div className="space-y-1">
           <Label htmlFor={`${uid}-date`} className="text-xs">Expected Payment Date</Label>
           <Input id={`${uid}-date`} type="date" className="h-9" value={date} onChange={(e) => setDate(e.target.value)} />
-          <p className="text-[11px] text-muted-foreground">Un-invoiced orders age against this date. Leave empty to keep it as “expected” (won’t age).</p>
+          <p className="text-xs text-muted-foreground">Un-invoiced orders age against this date. Leave empty to keep it as “expected” (won’t age).</p>
         </div>
         <div className="flex justify-end gap-2 pt-1">
           <Button size="sm" variant="ghost" onClick={() => setOpen(false)} disabled={busy}>Cancel</Button>

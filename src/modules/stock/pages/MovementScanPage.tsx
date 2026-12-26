@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CloudDownload, Layers, Loader2, PackageCheck, Plus, ScanLine, Send, Trash2, Truck, Wifi, WifiOff } from 'lucide-react';
+import { CloudDownload, Layers, Loader2, PackageCheck, Plus, ScanLine, Send, Trash2, Truck, Wifi, WifiOff, ArrowRight, Ban, Camera, RefreshCw, Search, Undo2 } from 'lucide-react';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -266,9 +266,9 @@ export default function MovementScanPage() {
 
   const legButtons = (entry: InboundMovementEntry, eventId: string, what: string, acts: ('file' | 'discard' | 'check')[]) => (
     <div className="grid grid-cols-2 gap-2">
-      {acts.includes('file') && <Button className="h-12" disabled={busy || !online} onClick={() => void settleLeg(entry, eventId, what, 'file')}>Send to AADE again</Button>}
-      {acts.includes('discard') && <Button variant="outline" className="h-12" disabled={busy || !online} onClick={() => void settleLeg(entry, eventId, what, 'discard')}>Withdraw</Button>}
-      {acts.includes('check') && <Button className="col-span-2 h-12" disabled={busy || !online} onClick={() => void settleLeg(entry, eventId, what, 'check')}>Check with AADE</Button>}
+      {acts.includes('file') && <Button className="h-12" disabled={busy || !online} onClick={() => void settleLeg(entry, eventId, what, 'file')}><Send className="h-4 w-4" />Send to AADE again</Button>}
+      {acts.includes('discard') && <Button variant="outline" className="h-12" disabled={busy || !online} onClick={() => void settleLeg(entry, eventId, what, 'discard')}><Undo2 className="h-4 w-4" />Withdraw</Button>}
+      {acts.includes('check') && <Button className="col-span-2 h-12" disabled={busy || !online} onClick={() => void settleLeg(entry, eventId, what, 'check')}><RefreshCw className="h-4 w-4" />Check with AADE</Button>}
     </div>
   );
 
@@ -295,7 +295,7 @@ export default function MovementScanPage() {
       <div className="min-h-screen">
         {header}
         <div className="p-6">
-          <div className="dashboard-card p-8 text-center text-sm text-muted-foreground">
+          <div className="rounded-[var(--radius-panel)] border border-hairline bg-card p-8 text-center text-sm text-muted-foreground">
             Recording movements needs the warehouse, accountant, admin or owner role in this workspace.
           </div>
         </div>
@@ -327,7 +327,7 @@ export default function MovementScanPage() {
                 value={pasted} onChange={(e) => setPasted(e.target.value)}
                 placeholder="or paste the QR link" className="h-12" aria-label="QR link"
               />
-              <Button variant="outline" className="h-12" disabled={!pasted.trim()} onClick={() => { onScan(pasted); setPasted(''); }}>Look up</Button>
+              <Button variant="outline" className="h-12" disabled={!pasted.trim()} onClick={() => { onScan(pasted); setPasted(''); }}><Search className="h-4 w-4" />Look up</Button>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               {online
@@ -341,7 +341,7 @@ export default function MovementScanPage() {
         {outbox.length > 0 && (
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><WifiOff className="h-4 w-4" /> Waiting on This Phone</CardTitle>
+              <CardTitle className="flex items-center gap-2"><WifiOff className="h-5 w-5 text-primary" /> Waiting on This Phone</CardTitle>
               <CardDescription>Recorded while the connection was down. They are filed with AADE as soon as it returns.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
@@ -357,7 +357,7 @@ export default function MovementScanPage() {
                 </div>
               ))}
               <Button variant="outline" className="h-12 w-full" disabled={!online || busy} onClick={() => void flush()}>
-                <Send className="mr-2 h-4 w-4" /> Send now
+                <Send className="h-4 w-4" /> Send now
               </Button>
             </CardContent>
           </Card>
@@ -367,7 +367,7 @@ export default function MovementScanPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                {fetching ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                {fetching ? <Loader2 className="h-5 w-5 text-primary animate-spin" /> : null}
                 {fetching ? 'Fetching from myAADE' : 'Not in Your Records'}
               </CardTitle>
               <CardDescription>
@@ -383,7 +383,7 @@ export default function MovementScanPage() {
             {hit.isAade && !fetching && (
               <CardContent>
                 <Button variant="outline" className="h-12 w-full" disabled={!online} onClick={() => void fetchFromAade(hit.raw)}>
-                  <CloudDownload className="mr-2 h-4 w-4" /> Fetch it from myAADE
+                  <CloudDownload className="h-4 w-4" /> Fetch it from myAADE
                 </Button>
               </CardContent>
             )}
@@ -393,7 +393,7 @@ export default function MovementScanPage() {
         {hit?.kind === 'group' && (
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Layers className="h-4 w-4" /> Group of {hit.members.length} Movements</CardTitle>
+              <CardTitle className="flex items-center gap-2"><Layers className="h-5 w-5 text-primary" /> Group of {hit.members.length} Movements</CardTitle>
               <CardDescription>
                 One AADE QR for several delivery notes{hit.expiresAt ? ` · valid until ${formatDate(hit.expiresAt, { withTime: true })}` : ''}.
                 Each movement is answered on its own.
@@ -401,7 +401,7 @@ export default function MovementScanPage() {
             </CardHeader>
             <CardContent className="space-y-2">
               {hit.members.map((m) => (
-                <div key={m.qrUrl} className="flex items-center gap-2 rounded-sm border border-hairline p-2 text-sm">
+                <div key={m.qrUrl} className="flex items-center gap-2 rounded-sm border border-hairline p-4 text-sm">
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-medium">{m.entry?.label ?? 'Not in your records'}</div>
                     <div className="truncate text-xs text-muted-foreground">{m.entry?.counterparty ?? '—'}</div>
@@ -413,7 +413,7 @@ export default function MovementScanPage() {
                   {m.entry && (
                     <Button size="sm" variant="ghost" className="h-10" onClick={() => show(m.entry!.kind === 'own'
                       ? { kind: 'own', entry: m.entry as Extract<ScanResolution, { kind: 'own' }>['entry'] }
-                      : { kind: 'inbound', entry: m.entry as InboundMovementEntry })}>Open</Button>
+                      : { kind: 'inbound', entry: m.entry as InboundMovementEntry })}><ArrowRight className="h-4 w-4" />Open</Button>
                   )}
                 </div>
               ))}
@@ -430,7 +430,7 @@ export default function MovementScanPage() {
               />
               {confirmableMembers(hit.members).length > 0 && (
                 <Button className="h-12 w-full" disabled={busy || !online} onClick={() => void confirmAll(confirmableMembers(hit.members))}>
-                  {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PackageCheck className="mr-2 h-4 w-4" />}
+                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackageCheck className="h-4 w-4" />}
                   Everything arrived ({confirmableMembers(hit.members).length})
                 </Button>
               )}
@@ -442,7 +442,7 @@ export default function MovementScanPage() {
         {hit?.kind === 'own' && (
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Truck className="h-4 w-4" /> {hit.entry.label ?? 'Our Movement'}</CardTitle>
+              <CardTitle className="flex items-center gap-2"><Truck className="h-5 w-5 text-primary" /> {hit.entry.label ?? 'Our Movement'}</CardTitle>
               <CardDescription>
                 {[hit.entry.counterparty, hit.entry.ship_to].filter(Boolean).join(' · ') || 'Our delivery note'}
               </CardDescription>
@@ -456,7 +456,7 @@ export default function MovementScanPage() {
                   <div className="grid grid-cols-1 gap-2">
                     {ownScanActions(hit.entry.lifecycle).map((a) => (
                       <Button key={a} variant="outline" className="h-14 text-base" onClick={() => setAction(a)}>
-                        {a === 'load' ? <><Truck className="mr-2 h-5 w-5" />Loaded on the vehicle</> : <><PackageCheck className="mr-2 h-5 w-5" />Delivered</>}
+                        {a === 'load' ? <><Truck className="h-5 w-5" />Loaded on the vehicle</> : <><PackageCheck className="h-5 w-5" />Delivered</>}
                       </Button>
                     ))}
                   </div>
@@ -470,7 +470,7 @@ export default function MovementScanPage() {
                     outcome: e.lifecycle.carrier_failed ? 'failed' : e.lifecycle.carrier_partial ? 'partial' : 'delivered',
                   });
                   setHit(null);
-                }}>Add proof of delivery</Button>
+                }}><Camera className="h-4 w-4" />Add proof of delivery</Button>
               )}
 
               {action === 'load' && (
@@ -506,7 +506,7 @@ export default function MovementScanPage() {
                     <div className="space-y-2">
                       <span className="font-semibold text-foreground text-xs">Packages Delivered</span>
                       {packaging.map((p, i) => (
-                        <div key={i} className="space-y-1 rounded-sm border border-hairline p-2">
+                        <div key={i} className="space-y-1 rounded-sm border border-hairline p-4">
                           <div className="flex gap-2">
                             <select
                               aria-label="Package type" className={selectClass} value={p.packagingType}
@@ -532,7 +532,7 @@ export default function MovementScanPage() {
                         </div>
                       ))}
                       <Button variant="ghost" className="h-12 w-full" onClick={() => setPackaging((rows) => [...rows, { packagingType: 1, quantity: 1 }])}>
-                        <Plus className="mr-2 h-4 w-4" /> Add a package line
+                        <Plus className="h-4 w-4" /> Add a package line
                       </Button>
                     </div>
                   )}
@@ -546,7 +546,7 @@ export default function MovementScanPage() {
                   <div className="grid grid-cols-2 gap-2">
                     <Button variant="outline" className="h-12" onClick={resetForm}>Cancel</Button>
                     <Button className="h-12" disabled={busy || problems.length > 0} onClick={() => void file()}>
-                      {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}File with AADE
+                      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}File with AADE
                     </Button>
                   </div>
                 </div>
@@ -558,7 +558,7 @@ export default function MovementScanPage() {
         {hit?.kind === 'inbound' && (
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><PackageCheck className="h-4 w-4" /> {hit.entry.label ?? 'Supplier Movement'}</CardTitle>
+              <CardTitle className="flex items-center gap-2"><PackageCheck className="h-5 w-5 text-primary" /> {hit.entry.label ?? 'Supplier Movement'}</CardTitle>
               <CardDescription>
                 {hit.entry.counterparty ?? 'Supplier'} · {hit.entry.line_count} line(s) · issued {formatDate(hit.entry.issue_date)}
               </CardDescription>
@@ -606,13 +606,13 @@ export default function MovementScanPage() {
                     <div className="grid grid-cols-1 gap-2">
                       {canCollect(entry) && (
                         <Button variant="outline" className="h-14 text-base" onClick={() => setAction('collect')}>
-                          <Truck className="mr-2 h-5 w-5" />Our vehicle is collecting it
+                          <Truck className="h-5 w-5" />Our vehicle is collecting it
                         </Button>
                       )}
                       <Button variant="outline" className="h-14 text-base" onClick={() => openConfirm(entry)}>
-                        <PackageCheck className="mr-2 h-5 w-5" />Count and confirm receipt
+                        <PackageCheck className="h-5 w-5" />Count and confirm receipt
                       </Button>
-                      <Button variant="ghost" className="h-12" onClick={() => setAction('reject')}>Reject the delivery</Button>
+                      <Button variant="ghost" className="h-12" onClick={() => setAction('reject')}><Ban className="h-4 w-4" />Reject the delivery</Button>
                     </div>
                   );
                 }
@@ -652,7 +652,7 @@ export default function MovementScanPage() {
                     const c = counts[n] ?? { counted: '', damaged: '0' };
                     const set = (patch: Partial<typeof c>) => setCounts((all) => ({ ...all, [n]: { ...c, ...patch } }));
                     return (
-                      <div key={n} className="space-y-2 rounded-sm border border-hairline p-2">
+                      <div key={n} className="space-y-2 rounded-sm border border-hairline p-4">
                         <div className="text-sm font-medium">{l.item_description ?? l.item_code ?? `Line ${n}`}</div>
                         <div className="text-xs text-muted-foreground">
                           {l.item_code ? `${l.item_code} · ` : ''}Expected {l.quantity ?? '—'}
@@ -700,7 +700,7 @@ export default function MovementScanPage() {
                         || (action === 'reject' && (!reason.trim() || reasonTooLong))}
                       onClick={() => void file()}
                     >
-                      {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                       {action === 'confirm' ? 'File the receipt' : action === 'collect' ? 'File the collection' : 'File the rejection'}
                     </Button>
                   </div>
@@ -719,7 +719,7 @@ export default function MovementScanPage() {
         {followUp?.kind === 'proof' && (
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><PackageCheck className="h-4 w-4" /> Proof of Delivery</CardTitle>
+              <CardTitle className="flex items-center gap-2"><PackageCheck className="h-5 w-5 text-primary" /> Proof of Delivery</CardTitle>
               <CardDescription>{followUp.label}. Kept in your records; it is not sent to AADE.</CardDescription>
             </CardHeader>
             <CardContent>

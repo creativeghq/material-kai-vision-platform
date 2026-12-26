@@ -95,7 +95,7 @@ function useQuoteStatusMove(quote: StatusQuote, onChanged: () => void) {
         <DialogFooter>
           <Button variant="outline" onClick={() => setDeclineOpen(false)} disabled={busy}>Cancel</Button>
           <Button variant="destructive" onClick={() => void apply('rejected', reason)} disabled={busy}>
-            {busy && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />}
             Mark declined
           </Button>
         </DialogFooter>
@@ -131,7 +131,7 @@ export const QuoteStatusMenu: React.FC<{
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button size="sm" variant="outline" disabled={busy}>
-            {busy ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : null}
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             Change status <ChevronDown className="h-3.5 w-3.5 ml-1" />
           </Button>
         </DropdownMenuTrigger>

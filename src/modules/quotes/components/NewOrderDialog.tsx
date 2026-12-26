@@ -205,7 +205,7 @@ export const NewOrderDialog: React.FC<{
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
           <Button onClick={createOrder} disabled={busy || !customer || !orderName.trim()}>
-            {busy ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Creating…</> : <>Create &amp; add products</>}
+            {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating…</> : <>Create &amp; add products</>}
           </Button>
         </DialogFooter>
       </DialogContent>

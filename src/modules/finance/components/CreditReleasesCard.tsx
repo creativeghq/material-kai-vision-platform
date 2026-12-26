@@ -73,14 +73,14 @@ export const CreditReleasesCard: React.FC<{
   const categoryName = (id: string | null) => categories.find((c) => c.id === id)?.name ?? 'Uncategorized';
 
   return (
-    <Card className="dashboard-card">
-      <CardHeader className="px-5 py-3 border-b border-border/60 flex-row items-center justify-between gap-3 space-y-0">
+    <Card>
+      <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
         <CardTitle className="flex items-center gap-2 text-sm">
           <Coins className="h-4 w-4" /> Kept as income
         </CardTitle>
         {/* The number the operator actually asked for: how much of this party's money ended up as
             profit, in one figure, next to the individual acts that produced it. */}
-        <span className="flex items-baseline gap-2 text-sm font-semibold text-emerald-500 tabular-nums">
+        <span className="flex items-baseline gap-2 text-sm font-semibold text-foreground tabular-nums">
           {totalsByCurrency.map(([ccy, amount]) => <span key={ccy}>{formatMoney(amount, ccy)}</span>)}
         </span>
       </CardHeader>
@@ -88,10 +88,10 @@ export const CreditReleasesCard: React.FC<{
         {loading ? (
           <div className="flex justify-center py-6"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>
         ) : rows.map((r) => (
-          <div key={r.id} className="flex items-center justify-between gap-3 border-b border-border/30 px-4 py-2 text-sm last:border-b-0">
+          <div key={r.id} className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-2 text-sm last:border-b-0">
             <span className="min-w-0">
               <span className="block">{formatMoney(Number(r.amount), r.currency)} <span className="text-muted-foreground">· {categoryName(r.category_id)}</span></span>
-              <span className="block text-[10px] text-muted-foreground">
+              <span className="block text-xs text-muted-foreground">
                 {formatDate(r.released_at)}{r.notes ? ` · ${r.notes}` : ''}
               </span>
             </span>
@@ -100,7 +100,7 @@ export const CreditReleasesCard: React.FC<{
             <Button
               size="sm"
               variant="ghost"
-              className="h-7 text-[11px] text-muted-foreground hover:text-foreground"
+              className="h-7 text-xs text-muted-foreground hover:text-foreground"
               title="Put this credit back on their account. Nothing was issued to them, so nothing has to be cancelled."
               disabled={busy === r.id}
               onClick={() => void undo(r)}

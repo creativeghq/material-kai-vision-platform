@@ -432,9 +432,9 @@ export const ProductMonitorTab: React.FC<ProductMonitorTabProps> = ({
   return (
     <div className="space-y-6">
       {isDemo && (
-        <Alert className="border-yellow-300 bg-yellow-50">
-          <AlertCircle className="h-4 w-4 text-yellow-600" />
-          <AlertDescription className="text-yellow-900">
+        <Alert className="border-hairline bg-[hsl(var(--accent-soft))]">
+          <AlertCircle className="h-4 w-4 text-primary" />
+          <AlertDescription className="text-primary">
             <strong>Demo Mode:</strong> Sample price monitoring data.
           </AlertDescription>
         </Alert>
@@ -449,11 +449,11 @@ export const ProductMonitorTab: React.FC<ProductMonitorTabProps> = ({
                 <div className="flex items-center gap-2">
                   <h3 className="text-base font-medium">Price Monitoring</h3>
                   {monitoringEnabled ? (
-                    <Badge className="bg-green-500/20 text-green-700 border-green-500/30 text-[10px]">
+                    <Badge className="bg-tile text-foreground border-transparent text-xs">
                       Active
                     </Badge>
                   ) : (
-                    <Badge variant="outline" className="text-[10px]">
+                    <Badge variant="outline" className="text-xs">
                       Paused
                     </Badge>
                   )}
@@ -464,7 +464,7 @@ export const ProductMonitorTab: React.FC<ProductMonitorTabProps> = ({
                     : 'Enable to discover retailers and track prices'}
                 </p>
                 {monitoringEnabled && nextCheckAt && (
-                  <p className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1">
+                  <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
                     <Clock className="h-3 w-3" />
                     Next automated refresh{' '}
                     {new Date(nextCheckAt) <= new Date()
@@ -544,7 +544,7 @@ export const ProductMonitorTab: React.FC<ProductMonitorTabProps> = ({
                           <BadgeCheck className="h-3.5 w-3.5 mr-1.5" />
                           Verify unverified
                           {unverifiedUrls.length > 0 && (
-                            <span className="ml-1 text-[10px] opacity-75">({unverifiedUrls.length})</span>
+                            <span className="ml-1 text-xs opacity-75">({unverifiedUrls.length})</span>
                           )}
                         </Button>
                         <Button
@@ -589,7 +589,7 @@ export const ProductMonitorTab: React.FC<ProductMonitorTabProps> = ({
             </div>
           </div>
           {throttleUntil && !isDiscovering && monitoringEnabled && (
-            <p className="text-[10px] text-muted-foreground mt-2 flex items-center gap-1">
+            <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1">
               <Clock className="h-3 w-3" />
               Next auto-refresh allowed {timeAgo(throttleUntil)}.
               {isAdmin ? ' Admins can override above.' : ''}
@@ -615,7 +615,7 @@ export const ProductMonitorTab: React.FC<ProductMonitorTabProps> = ({
                 <Sparkles className="h-4 w-4 text-primary" />
                 Discovered retailers
                 {discovered.length > 0 && (
-                  <Badge variant="outline" className="text-[10px]">
+                  <Badge variant="outline" className="text-xs">
                     {discovered.length}
                   </Badge>
                 )}
@@ -652,10 +652,10 @@ export const ProductMonitorTab: React.FC<ProductMonitorTabProps> = ({
               <CardTitle className="flex items-center gap-2">
                 <ShoppingBag className="h-4 w-4 text-primary" />
                 Merchants
-                <Badge variant="outline" className="text-[10px]">
+                <Badge variant="outline" className="text-xs">
                   {merchants.length}
                 </Badge>
-                <span className="text-[10px] text-muted-foreground font-normal">via Google Shopping</span>
+                <span className="text-xs text-muted-foreground font-normal">via Google Shopping</span>
               </CardTitle>
             </div>
           </CardHeader>
@@ -671,12 +671,12 @@ export const ProductMonitorTab: React.FC<ProductMonitorTabProps> = ({
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="flex items-center gap-2">
-                <ShoppingCart className="h-4 w-4 text-emerald-500" />
+                <ShoppingCart className="h-4 w-4 text-[hsl(var(--delta-good))]" />
                 Marketplaces
-                <Badge variant="outline" className="text-[10px]">
+                <Badge variant="outline" className="text-xs">
                   {marketplaces.length}
                 </Badge>
-                <span className="text-[10px] text-muted-foreground font-normal">
+                <span className="text-xs text-muted-foreground font-normal">
                   via Skroutz / Bestprice / Shopflix
                 </span>
               </CardTitle>
@@ -739,7 +739,7 @@ export const ProductMonitorTab: React.FC<ProductMonitorTabProps> = ({
                 <CardTitle className="font-medium">
                   Excluded Results
                 </CardTitle>
-                <Badge variant="outline" className="text-[10px]">
+                <Badge variant="outline" className="text-xs">
                   {exclusions.length}
                 </Badge>
               </div>
@@ -761,21 +761,21 @@ export const ProductMonitorTab: React.FC<ProductMonitorTabProps> = ({
                         {ex.url ? new URL(ex.url).host.replace(/^www\./, '') : ex.domain}
                       </div>
                       {ex.url && (
-                        <div className="text-[10px] text-muted-foreground truncate">{ex.url}</div>
+                        <div className="text-xs text-muted-foreground truncate">{ex.url}</div>
                       )}
                       {ex.reason && (
-                        <div className="text-[10px] text-muted-foreground italic mt-0.5">
+                        <div className="text-xs text-muted-foreground italic mt-0.5">
                           {ex.reason}
                         </div>
                       )}
-                      <div className="text-[10px] text-muted-foreground mt-0.5">
+                      <div className="text-xs text-muted-foreground mt-0.5">
                         Excluded {timeAgo(ex.excluded_at)}
                       </div>
                     </div>
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="h-6 px-2 text-[10px] gap-1"
+                      className="h-6 px-2 text-xs gap-1"
                       onClick={async () => {
                         try {
                           await includeProductResult({
@@ -797,7 +797,7 @@ toast({ title: 'Could not re-include retailer', description: String((e as Error)
                   </div>
                 ))}
               </div>
-              <div className="px-6 py-3 text-[10px] text-muted-foreground border-t bg-muted/20">
+              <div className="px-6 py-3 text-xs text-muted-foreground border-t bg-muted/20">
                 Excluded URLs and domains never appear in this product's chart, median,
                 alerts, or refreshes. Other products tracking the same retailer are unaffected.
               </div>
@@ -863,7 +863,7 @@ const SimilarProductsSection: React.FC<{
   );
 
   return (
-    <Card className="dashboard-card border-yellow-500/30">
+    <Card className="dashboard-card border-hairline">
       <CardHeader className="pb-3">
         <button
           type="button"
@@ -871,9 +871,9 @@ const SimilarProductsSection: React.FC<{
           className="w-full flex items-center justify-between text-left"
         >
           <CardTitle className="flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-yellow-500" />
+            <AlertTriangle className="h-4 w-4 text-primary" />
             Similar Products in This Series
-            <Badge variant="outline" className="text-[10px]">
+            <Badge variant="outline" className="text-xs">
               {rows.length}
             </Badge>
           </CardTitle>
@@ -910,7 +910,7 @@ const SimilarProductsSection: React.FC<{
                     <ExternalLink className="h-3 w-3" />
                   </a>
                   {row.match_note && (
-                    <div className="text-[11px] text-yellow-600 mt-0.5">{row.match_note}</div>
+                    <div className="text-xs text-primary mt-0.5">{row.match_note}</div>
                   )}
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
@@ -1039,7 +1039,7 @@ const RetailerTable: React.FC<{
       const rowClasses = [
         'flex items-start justify-between px-6 py-3 gap-3',
         stale ? 'opacity-60' : '',
-        isAnomaly ? 'bg-amber-500/5 border-l-4 border-amber-400 -ml-1 pl-5' : '',
+        isAnomaly ? 'bg-[hsl(var(--accent-soft))] border-l-4 border-primary -ml-1 pl-5' : '',
       ].filter(Boolean).join(' ');
 
       return (
@@ -1082,7 +1082,7 @@ const RetailerTable: React.FC<{
               {r.current_price_verified ? (
                 <Badge
                   variant="outline"
-                  className="text-[10px] border-green-400 text-green-700 flex items-center gap-0.5"
+                  className="text-xs text-foreground flex items-center gap-0.5"
                   title={
                     discrepancy
                       ? `Price confirmed by Firecrawl — ${discrepancy}`
@@ -1095,7 +1095,7 @@ const RetailerTable: React.FC<{
               ) : (
                 <Badge
                   variant="outline"
-                  className="text-[10px] border-orange-400 text-orange-700 flex items-center gap-0.5"
+                  className="text-xs text-foreground flex items-center gap-0.5"
                   title={
                     'Price could not be confirmed from the retailer\'s live page on the last refresh. ' +
                     'Possible causes: page blocked, captcha, 404, JS-only price that didn\'t hydrate, ' +
@@ -1109,7 +1109,7 @@ const RetailerTable: React.FC<{
               {r.match_kind === 'variant' && (
                 <Badge
                   variant="outline"
-                  className="text-[10px] border-amber-400 text-amber-700"
+                  className="text-xs text-foreground"
                   title={r.match_note ?? 'Different variant (color/finish/size). Excluded from price statistics.'}
                 >
                   Variant
@@ -1118,7 +1118,7 @@ const RetailerTable: React.FC<{
               {r.match_kind === 'unverifiable' && (
                 <Badge
                   variant="outline"
-                  className="text-[10px] border-gray-400 text-gray-600"
+                  className="text-xs text-muted-foreground"
                   title={r.match_note ?? 'Product identity could not be confirmed from the page.'}
                 >
                   Unverified
@@ -1127,7 +1127,7 @@ const RetailerTable: React.FC<{
               {discrepancy && (
                 <Badge
                   variant="outline"
-                  className="text-[10px] border-amber-400 text-amber-700"
+                  className="text-xs text-foreground"
                   title={discrepancy}
                 >
                   Corrected
@@ -1136,7 +1136,7 @@ const RetailerTable: React.FC<{
               {viaMarketplace && (
                 <Badge
                   variant="outline"
-                  className="text-[10px] border-blue-400 text-blue-700"
+                  className="text-xs text-foreground"
                   title={`Discovered through ${viaMarketplace}`}
                 >
                   via {viaMarketplace}
@@ -1144,7 +1144,7 @@ const RetailerTable: React.FC<{
               )}
               {rating !== null && (
                 <span
-                  className="text-[11px] text-muted-foreground flex items-center gap-0.5"
+                  className="text-xs text-muted-foreground flex items-center gap-0.5"
                   title={ratingVotes ? `${rating.toFixed(1)} / 5 — ${formatNumber(ratingVotes)} reviews` : `${rating.toFixed(1)} / 5`}
                 >
                   ★ {rating.toFixed(1)}
@@ -1154,40 +1154,40 @@ const RetailerTable: React.FC<{
                 </span>
               )}
               {r.current_availability === 'out_of_stock' && (
-                <Badge variant="outline" className="text-[10px] border-orange-300 text-orange-700">
+                <Badge variant="outline" className="text-xs text-foreground">
                   Out of Stock
                 </Badge>
               )}
               {r.current_availability === 'limited' && (
-                <Badge variant="outline" className="text-[10px] border-yellow-300 text-yellow-700">
+                <Badge variant="outline" className="text-xs text-foreground">
                   Limited
                 </Badge>
               )}
               {stale && (
-                <Badge variant="outline" className="text-[10px]">
+                <Badge variant="outline" className="text-xs">
                   Stale
                 </Badge>
               )}
             </div>
             {meta.product_title && (
               <div
-                className="text-[11px] text-muted-foreground/80 mt-0.5 truncate"
+                className="text-xs text-muted-foreground/80 mt-0.5 truncate"
                 title={meta.product_title}
               >
                 {meta.product_title}
               </div>
             )}
             {isAnomaly && (
-              <div className="mt-2 rounded-md bg-amber-500/10 border border-amber-400/40 px-3 py-2 text-xs">
+              <div className="mt-2 rounded-md bg-[hsl(var(--accent-soft))] px-3 py-2 text-xs">
                 <div className="flex items-start gap-2">
-                  <AlertTriangle className="h-3.5 w-3.5 text-amber-700 mt-0.5 shrink-0" />
+                  <AlertTriangle className="h-3.5 w-3.5 text-primary mt-0.5 shrink-0" />
                   <div className="flex-1 min-w-0">
-                    <p className="font-medium text-amber-900">Anomalous reading flagged</p>
+                    <p className="font-medium text-primary">Anomalous reading flagged</p>
                     {r.anomaly_reason && (
-                      <p className="text-amber-800/80 mt-0.5">{r.anomaly_reason}</p>
+                      <p className="text-primary mt-0.5">{r.anomaly_reason}</p>
                     )}
                     {r.rolling_median_at_check != null && (
-                      <p className="text-amber-800/70 mt-0.5">
+                      <p className="text-primary mt-0.5">
                         7-day median: {currSym}{Number(r.rolling_median_at_check).toFixed(2)}
                         {r.pending_reading_price != null && (
                           <> · rejected reading: {currSym}{Number(r.pending_reading_price).toFixed(2)}</>
@@ -1200,7 +1200,7 @@ const RetailerTable: React.FC<{
                           <Button
                             size="sm"
                             variant="outline"
-                            className="h-7 text-[11px] gap-1 border-amber-500 text-amber-900"
+                            className="h-7 text-xs gap-1 border-hairline"
                             onClick={async () => {
                               if (!trackedQueryId) return;
                               try {
@@ -1218,7 +1218,7 @@ toast({ title: 'Could not trust this reading', description: String((e as Error)?
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="h-7 text-[11px] gap-1 text-amber-800"
+                          className="h-7 text-xs gap-1 text-primary"
                           onClick={async () => {
                             if (!trackedQueryId) return;
                             try {
@@ -1242,7 +1242,7 @@ toast({ title: 'Could not dismiss this reading', description: String((e as Error
               href={safeHref(r.source_url)}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[11px] text-muted-foreground hover:underline flex items-center gap-1 mt-0.5 truncate"
+              className="text-xs text-muted-foreground hover:underline flex items-center gap-1 mt-0.5 truncate"
             >
               {new URL(r.source_url).host.replace(/^www\./, '')}
               <ExternalLink className="h-3 w-3 shrink-0" />
@@ -1253,7 +1253,7 @@ toast({ title: 'Could not dismiss this reading', description: String((e as Error
               <Button
                 size="sm"
                 variant="ghost"
-                className="h-6 px-2 text-[10px] gap-1 text-muted-foreground hover:text-destructive"
+                className="h-6 px-2 text-xs gap-1 text-muted-foreground hover:text-destructive"
                 title="Mark this match as wrong — feeds into classifier as a correction example."
                 onClick={async () => {
                   const note = window.prompt(
@@ -1278,7 +1278,7 @@ toast({ title: 'Could not save the correction', description: String((e as Error)
               <Button
                 size="sm"
                 variant="ghost"
-                className="h-6 px-2 text-[10px] gap-1 text-muted-foreground hover:text-foreground"
+                className="h-6 px-2 text-xs gap-1 text-muted-foreground hover:text-foreground"
                 title="Re-fetch this URL via Firecrawl now to refresh price + verified flag. Costs 1 Firecrawl credit."
                 onClick={async () => {
                   try {
@@ -1298,7 +1298,7 @@ toast({ title: 'Could not verify this price', description: String((e as Error)?.
               <Button
                 size="sm"
                 variant="ghost"
-                className="h-6 px-2 text-[10px] gap-1 text-muted-foreground hover:text-destructive"
+                className="h-6 px-2 text-xs gap-1 text-muted-foreground hover:text-destructive"
                 title="Exclude this URL from this product's monitoring (won't reappear on refresh, doesn't affect other products)."
                 onClick={async () => {
                   const reason = window.prompt(
@@ -1344,23 +1344,23 @@ toast({ title: 'Could not exclude retailer', description: String((e as Error)?.m
                 {diff.kind === 'incomparable' && (
                   /* A stated reason beats a number that cannot mean anything (rule 3). */
                   <div
-                    className="flex items-center justify-end gap-1 text-[11px] text-muted-foreground"
+                    className="flex items-center justify-end gap-1 text-xs text-muted-foreground"
                     title={`Their price is in ${diff.theirs}; yours is in ${diff.ours}. We do not convert — a monitoring snapshot has no exchange rate or date to convert with.`}
                   >
                     <span>{comparisonLabel(diff)}</span>
                   </div>
                 )}
                 {diff.kind === 'pct' && (
-                  <div className="flex items-center justify-end gap-1 text-[11px]">
+                  <div className="flex items-center justify-end gap-1 text-xs">
                     {diff.value > 0 ? (
                       <>
-                        <TrendingUp className="h-3 w-3 text-red-600" />
-                        <span className="text-red-600">{comparisonLabel(diff)}</span>
+                        <TrendingUp className="h-3 w-3 text-[hsl(var(--text-failed))]" />
+                        <span className="text-[hsl(var(--text-failed))]">{comparisonLabel(diff)}</span>
                       </>
                     ) : diff.value < 0 ? (
                       <>
-                        <TrendingDown className="h-3 w-3 text-green-600" />
-                        <span className="text-green-600">{comparisonLabel(diff)}</span>
+                        <TrendingDown className="h-3 w-3 text-[hsl(var(--delta-good))]" />
+                        <span className="text-[hsl(var(--delta-good))]">{comparisonLabel(diff)}</span>
                       </>
                     ) : (
                       <span className="text-muted-foreground">Same</span>

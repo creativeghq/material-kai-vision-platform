@@ -1,5 +1,5 @@
 import { useId, useCallback, useEffect, useState } from 'react';
-import { FileText, Loader2, RefreshCw, Download, Plug, Send, AlertTriangle, CheckCircle2, Ban } from 'lucide-react';
+import { FileText, Loader2, RefreshCw, Download, Plug, Send, AlertTriangle, CheckCircle2, Ban, Landmark, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -15,7 +15,7 @@ import { hrService, type ErganiCredsStatus, type ErganiSubmission, type ErganiSu
 import { SectionHeader, EmptyState } from './_shared';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { formatDate } from '@/utils/datetime';
-import { HUB_FILTER_ALL, HubCellEmpty, HubFilterSelect, HubResetFilters, HubSortButton, HubToolbar, useHubTable, type HubTableField } from '@/components/core/hub';
+import { HUB_FILTER_ALL, HubCellEmpty, HubFilterSelect, HubResetFilters, HubSortButton, HubToolbar, useHubTable, type HubTableField, HubNotice, HubListRow } from '@/components/core/hub';
 
 const SUBMISSION_STATUS_LABELS: Record<string, string> = { pending: 'Sending', submitted: 'Submitted', failed: 'Failed', cancelled: 'Cancelled at Ergani' };
 // "Cancelled at Ergani" is not "never filed": the withdrawal is itself a filing.
@@ -143,13 +143,13 @@ export function ErganiSection({ workspaceId, canManage }: { workspaceId: string 
 
   return (
     <div className="space-y-4">
-      <SectionHeader
+      <SectionHeader icon={Landmark}
         title="Ergani"
         subtitle="Ministry of Labour filings — work card, leaves, hires, schedules"
         actions={canManage && configured ? (
           <div className="flex gap-2">
             <Button size="sm" variant="outline" onClick={testConnection} disabled={testing}>
-              {testing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plug className="h-4 w-4 mr-2" />}Test connection
+              {testing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plug className="h-4 w-4" />}Test connection
             </Button>
             <NewSubmissionDialog workspaceId={workspaceId!} onDone={load} />
           </div>
@@ -157,27 +157,16 @@ export function ErganiSection({ workspaceId, canManage }: { workspaceId: string 
       />
 
       {!configured ? (
-        <Card>
-          <CardContent className="flex items-start gap-3 p-5">
-            <AlertTriangle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
-            <div className="text-sm">
-              <p className="font-medium">Ergani is not configured for this workspace.</p>
-              <p className="text-muted-foreground mt-1">
-                Add your Ergani Web API credentials in <Link to="/profile?tab=keys" className="text-primary underline">Profile → Keys</Link> to file work-card punches, leaves, hires and schedules.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+        <HubNotice icon={AlertTriangle} label="Not connected" title="Ergani is not configured for this workspace." action={<Button asChild variant="outline"><Link to="/profile?tab=keys"><Plug className="h-4 w-4" />Open Profile → Keys</Link></Button>}>
+          Add your Ergani Web API credentials to file work-card punches, leaves, hires and schedules.
+        </HubNotice>
       ) : (
-        <Card>
-          <CardContent className="flex items-center gap-3 p-4">
-            <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0" />
-            <div className="text-sm flex-1">
-              Connected · <span className="font-mono">{status?.username}</span> · employer VAT <span className="font-mono">{status?.employer_afm || '—'}</span>
-              <Badge variant={status?.environment === 'production' ? 'default' : 'secondary'} className="ml-2">{status?.environment === 'production' ? 'Production' : 'Trial'}</Badge>
-            </div>
-          </CardContent>
-        </Card>
+        <HubListRow
+          icon={CheckCircle2}
+          title={<>Connected · <span className="font-mono">{status?.username}</span></>}
+          detail={<>Employer VAT <span className="font-mono">{status?.employer_afm || '—'}</span></>}
+          end={<Badge variant={status?.environment === 'production' ? 'success' : 'neutral'}>{status?.environment === 'production' ? 'Production' : 'Trial'}</Badge>}
+        />
       )}
 
       <Card>
@@ -200,7 +189,7 @@ export function ErganiSection({ workspaceId, canManage }: { workspaceId: string 
             />
           )}
           {subs.length > 0 && t.rows.length === 0 ? (
-            <EmptyState icon={FileText} variant="filtered" title="No submissions match your filters" action={<Button size="sm" variant="outline" onClick={t.reset}>Clear filters</Button>} />
+            <EmptyState icon={FileText} variant="filtered" title="No submissions match your filters" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-4 w-4" />Clear filters</Button>} />
           ) : subs.length === 0 ? (
             <EmptyState
               icon={FileText}
@@ -303,7 +292,7 @@ function NewSubmissionDialog({ workspaceId, onDone }: { workspaceId: string; onD
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button size="sm"><Send className="h-4 w-4 mr-2" />New submission</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm"><Send className="h-4 w-4" />New submission</Button></DialogTrigger>
       <DialogContent className="max-w-2xl">
         <DialogHeader><DialogTitle>New Ergani Submission</DialogTitle></DialogHeader>
         <div className="space-y-3">
@@ -321,7 +310,7 @@ function NewSubmissionDialog({ workspaceId, onDone }: { workspaceId: string; onD
               </Select>
             </div>
             <Button variant="outline" onClick={loadSchema} disabled={!code || loadingSchema}>
-              {loadingSchema ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}Load schema
+              {loadingSchema ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Load schema
             </Button>
           </div>
           <div className="space-y-1">
@@ -330,8 +319,8 @@ function NewSubmissionDialog({ workspaceId, onDone }: { workspaceId: string; onD
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)} disabled={submitting}>Cancel</Button>
-          <Button onClick={submit} disabled={submitting || !doc.trim() || !code}>{submitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Submit</Button>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={submitting}><X className="h-4 w-4" />Cancel</Button>
+          <Button onClick={submit} disabled={submitting || !doc.trim() || !code}>{submitting && <Loader2 className="h-4 w-4 animate-spin" />}Submit</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -102,7 +102,7 @@ export const WorkspaceSocialAccounts: React.FC = () => {
             </CardDescription>
           </div>
           <Button variant="outline" size="sm" onClick={() => void load()}>
-            <RefreshCw className="h-3 w-3 mr-1" /> Refresh
+            <RefreshCw className="h-3 w-3" /> Refresh
           </Button>
         </CardHeader>
         <CardContent className="p-0">
@@ -160,7 +160,7 @@ export const WorkspaceSocialAccounts: React.FC = () => {
                         ) : '—'}
                       </TableCell>
                       <TableCell>
-                        <span className={`text-[10px] capitalize ${account.is_active ? statusTone('active') : 'text-muted-foreground'}`}>
+                        <span className={`text-xs capitalize ${account.is_active ? statusTone('active') : 'text-muted-foreground'}`}>
                           {account.is_active ? 'Active' : 'Disconnected'}
                         </span>
                       </TableCell>

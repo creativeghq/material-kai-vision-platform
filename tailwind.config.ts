@@ -108,6 +108,13 @@ export default {
 					sunken: 'hsl(var(--surface-sunken))',
 				},
 			},
+			// The accent as TEXT is a step lighter or darker than the accent as a fill, so it stays readable.
+			textColor: {
+				primary: {
+					DEFAULT: 'hsl(var(--accent-text))',
+					foreground: 'hsl(var(--primary-foreground))',
+				},
+			},
 			// Product-UI corner scale. `xl`/`2xl`/`3xl` are OVERRIDDEN (Tailwind
 			// ships 12/16/24px) because they are used on hundreds of containers
 			// across the app and the old values rounded a data panel harder than

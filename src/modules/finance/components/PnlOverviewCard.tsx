@@ -34,13 +34,13 @@ const Figure: React.FC<{
   const negative = signed && value != null && value < 0;
   return (
     <div className="min-w-0">
-      <div className="text-[11px] font-semibold text-muted-foreground">{label}</div>
+      <div className="text-xs font-semibold text-muted-foreground">{label}</div>
       {verdict.hasFigures && value != null ? (
         <div
           className={[
             'mt-0.5 tabular-nums',
             emphasis ? 'text-xl font-semibold' : 'text-lg font-medium',
-            negative ? 'text-red-700 dark:text-red-400' : '',
+            negative ? 'text-[hsl(var(--text-failed))]' : '',
           ].join(' ')}
         >
           {formatMoney(value, currency)}
@@ -48,7 +48,7 @@ const Figure: React.FC<{
       ) : (
         <div className="mt-0.5 text-sm text-muted-foreground">{verdict.label}</div>
       )}
-      {sub && <div className="mt-0.5 text-[11px] text-muted-foreground">{sub}</div>}
+      {sub && <div className="mt-0.5 text-xs text-muted-foreground">{sub}</div>}
     </div>
   );
 };
@@ -73,10 +73,10 @@ export const PnlOverviewCard: React.FC<Props> = ({ overview, segments, periodLab
   if (error) {
     return (
       <Card>
-        <CardHeader className="border-b border-hairline px-5 py-3">
+        <CardHeader>
           <CardTitle className="flex items-center gap-2 text-sm"><Scale className="h-4 w-4 text-muted-foreground" /> Profit &amp; loss</CardTitle>
         </CardHeader>
-        <CardContent className="flex items-center justify-between gap-3 p-5 text-sm">
+        <CardContent className="flex items-center justify-between gap-3 text-sm">
           <span className="text-muted-foreground">
             The P&amp;L could not be read — these figures are missing, not zero. <span className="opacity-80">{error}</span>
           </span>
@@ -111,7 +111,7 @@ export const PnlOverviewCard: React.FC<Props> = ({ overview, segments, periodLab
   const ownerPaid = (overview?.owner_payments ?? 0) !== 0;
   const money = (v: number | null | undefined, c: string, verdict: PnlVerdict, signed = false) =>
     verdict.hasFigures && v != null ? (
-      <span className={signed && v < 0 ? 'text-red-700 dark:text-red-400' : undefined}>{formatMoney(v, c)}</span>
+      <span className={signed && v < 0 ? 'text-primary' : undefined}>{formatMoney(v, c)}</span>
     ) : (
       <span className="text-xs text-muted-foreground" title={verdict.detail}>{verdict.label}</span>
     );
@@ -129,8 +129,8 @@ export const PnlOverviewCard: React.FC<Props> = ({ overview, segments, periodLab
       aade: money(overview.aade_expense_net, 'EUR', aade),
       note: showGap
         ? (overview.unbooked_docs > 0
-          ? <span className="text-amber-800 dark:text-amber-300">{docCount(overview.unbooked_docs)} worth {formatMoney(overview.unbooked_total, 'EUR')} filed by suppliers are not booked here yet.</span>
-          : <span className="text-amber-800 dark:text-amber-300">ΑΑΔΕ holds {formatMoney(gap, 'EUR')} more expense than your books.</span>)
+          ? <span className="text-primary">{docCount(overview.unbooked_docs)} worth {formatMoney(overview.unbooked_total, 'EUR')} filed by suppliers are not booked here yet.</span>
+          : <span className="text-primary">ΑΑΔΕ holds {formatMoney(gap, 'EUR')} more expense than your books.</span>)
         : 'Costs before VAT. Supplier documents filed with ΑΑΔΕ, and the ones you booked here.',
     },
     {
@@ -138,7 +138,7 @@ export const PnlOverviewCard: React.FC<Props> = ({ overview, segments, periodLab
       books: money(overview.books_net, ccy, books, true),
       aade: money(overview.aade_net, 'EUR', aade, true),
       note: showGap
-        ? <span className="text-amber-800 dark:text-amber-300">Your books show too much profit until those expenses are booked. ΑΑΔΕ&apos;s figure is the closer one.</span>
+        ? <span className="text-primary">Your books show too much profit until those expenses are booked. ΑΑΔΕ&apos;s figure is the closer one.</span>
         : 'Income less expenses.',
       strong: true,
     },
@@ -153,11 +153,11 @@ export const PnlOverviewCard: React.FC<Props> = ({ overview, segments, periodLab
 
   return (
     <Card>
-      <CardHeader className="border-b border-hairline px-5 py-3">
+      <CardHeader>
         <CardTitle className="flex items-center gap-2 text-sm">
           <Scale className="h-4 w-4 text-muted-foreground" /> Profit &amp; loss
         </CardTitle>
-        <p className="pt-1 text-[11px] text-muted-foreground">
+        <p className="pt-1 text-xs text-muted-foreground">
           {periodLabel} · your books beside what ΑΑΔΕ holds for your ΑΦΜ. ΑΑΔΕ checks the books; it is never added to them.
         </p>
       </CardHeader>
@@ -171,12 +171,12 @@ export const PnlOverviewCard: React.FC<Props> = ({ overview, segments, periodLab
               <div className="table-scroll">
                 <table className="w-full text-sm">
                   <thead className="bg-surface-sunken">
-                    <tr className="text-[11px] font-semibold text-muted-foreground">
+                    <tr className="text-xs font-semibold text-muted-foreground">
                       <th className="px-5 py-2 text-left font-semibold">Figure</th>
-                      <th className="px-4 py-2 text-right font-semibold">
+                      <th className="px-4 py-3 text-right font-semibold">
                         Your Books <Badge variant={TONE_BADGE[books.tone]} title={books.detail} className="ml-1">{books.label}</Badge>
                       </th>
-                      <th className="px-4 py-2 text-right font-semibold">
+                      <th className="px-4 py-3 text-right font-semibold">
                         ΑΑΔΕ <Badge variant={TONE_BADGE[aade.tone]} title={aade.detail} className="ml-1">{aade.label}</Badge>
                       </th>
                       <th className="px-5 py-2 text-left font-semibold">What It Means</th>
@@ -197,12 +197,12 @@ export const PnlOverviewCard: React.FC<Props> = ({ overview, segments, periodLab
             )}
 
             {showGap && overview && (
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-amber-500/40 bg-amber-500/10 px-5 py-2.5">
-                <p className="flex items-center gap-2 text-xs text-amber-800 dark:text-amber-300">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-primary/40 bg-[hsl(var(--accent-soft))] px-5 py-2.5">
+                <p className="flex items-center gap-2 text-xs text-primary">
                   <AlertTriangle className="h-4 w-4 shrink-0" />
                   Book the missing supplier documents and the two columns will agree.
                 </p>
-                <Link to={financeTabUrl(FINANCE_TAB.expenseSuppliers)} className="shrink-0 text-xs font-medium text-amber-800 underline-offset-2 hover:underline dark:text-amber-300">
+                <Link to={financeTabUrl(FINANCE_TAB.expenseSuppliers)} className="shrink-0 text-xs font-medium text-primary underline-offset-2 hover:underline">
                   Book them →
                 </Link>
               </div>
@@ -217,14 +217,14 @@ export const PnlOverviewCard: React.FC<Props> = ({ overview, segments, periodLab
 
             {expenseMix && expenseMix.length > 0 && (
               <div className="border-t border-hairline px-5 py-4">
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">What the expenses are made of</p>
-                <p className="text-[11px] text-muted-foreground">The supplier documents ΑΑΔΕ holds for this period, grouped by how VAT applies to them.</p>
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">What the expenses are made of</p>
+                <p className="text-xs text-muted-foreground">The supplier documents ΑΑΔΕ holds for this period, grouped by how VAT applies to them.</p>
                 <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {expenseMix.map((g) => (
                     <div key={g.treatment} title={g.detail}>
                       <p className="text-xs font-medium">{g.label}</p>
                       <p className="mt-0.5 text-base font-semibold tabular-nums">{formatMoney(g.net, 'EUR')}</p>
-                      <p className="text-[11px] text-muted-foreground">{docCount(g.docs)}{g.vat > 0 ? ` · ${formatMoney(g.vat, 'EUR')} VAT` : ''}</p>
+                      <p className="text-xs text-muted-foreground">{docCount(g.docs)}{g.vat > 0 ? ` · ${formatMoney(g.vat, 'EUR')} VAT` : ''}</p>
                     </div>
                   ))}
                   {expenseOrigins && expenseOrigins.length > 1 && expenseOrigins.map((o) => (
@@ -237,56 +237,56 @@ export const PnlOverviewCard: React.FC<Props> = ({ overview, segments, periodLab
               </div>
             )}
             {segments === null && (
-              <p className="border-t border-hairline px-5 py-3 text-[11px] text-amber-800 dark:text-amber-300">
+              <p className="border-t border-hairline px-5 py-3 text-xs text-primary">
                 The make-up of the expenses could not be read. That is not a statement that every expense carried VAT.
               </p>
             )}
 
             {overview && (settle.hasFigures ? (
               <div className="border-t border-hairline px-5 py-3">
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Supplier bills in your books</p>
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">Supplier bills in your books</p>
                 <div className="mt-2 grid grid-cols-2 gap-4 sm:grid-cols-4">
                   <div>
-                    <div className="text-[11px] font-semibold text-muted-foreground">Billed to Us — {periodLabel.toLowerCase()}</div>
+                    <div className="text-xs font-semibold text-muted-foreground">Billed to Us — {periodLabel.toLowerCase()}</div>
                     <div className="mt-0.5 text-sm font-medium tabular-nums">{formatMoney(overview.billed_total, settleCcy)}</div>
-                    <div className="text-[11px] text-muted-foreground">{overview.bills_issued} bill{overview.bills_issued === 1 ? '' : 's'}</div>
+                    <div className="text-xs text-muted-foreground">{overview.bills_issued} bill{overview.bills_issued === 1 ? '' : 's'}</div>
                   </div>
                   <div>
-                    <div className="text-[11px] font-semibold text-muted-foreground">Paid on Them</div>
+                    <div className="text-xs font-semibold text-muted-foreground">Paid on Them</div>
                     <div className="mt-0.5 text-sm font-medium tabular-nums">{formatMoney(overview.paid_total, settleCcy)}</div>
                   </div>
                   <div>
-                    <div className="text-[11px] font-semibold text-muted-foreground">Still Owed on Them</div>
+                    <div className="text-xs font-semibold text-muted-foreground">Still Owed on Them</div>
                     <div className="mt-0.5 text-sm font-medium tabular-nums">{formatMoney(overview.still_owed, settleCcy)}</div>
                   </div>
                   <div>
-                    <div className="text-[11px] font-semibold text-muted-foreground">Owed to Suppliers Today</div>
+                    <div className="text-xs font-semibold text-muted-foreground">Owed to Suppliers Today</div>
                     <div className="mt-0.5 flex items-center gap-1.5">
                       <Landmark className="h-3.5 w-3.5 text-muted-foreground" />
                       <span className="text-sm font-medium tabular-nums">{formatMoney(overview.ap_outstanding_now, settleCcy)}</span>
                     </div>
-                    <div className="text-[11px] text-muted-foreground">
+                    <div className="text-xs text-muted-foreground">
                       all periods · {overview.ap_bills_open} open
-                      {(overview.ap_overdue_now ?? 0) > 0 && <> · <span className="text-red-700 dark:text-red-400">{formatMoney(overview.ap_overdue_now, settleCcy)} overdue</span></>}
+                      {(overview.ap_overdue_now ?? 0) > 0 && <> · <span className="text-[hsl(var(--text-failed))]">{formatMoney(overview.ap_overdue_now, settleCcy)} overdue</span></>}
                     </div>
                   </div>
                 </div>
               </div>
             ) : (
-              <p className="border-t border-hairline px-5 py-2 text-[11px] text-muted-foreground">
+              <p className="border-t border-hairline px-5 py-2 text-xs text-muted-foreground">
                 Supplier bills: {settle.detail}
               </p>
             ))}
 
             {overview && overview.excluded_docs > 0 && (
-              <p className="border-t border-hairline px-5 py-2 text-[11px] text-muted-foreground">
+              <p className="border-t border-hairline px-5 py-2 text-xs text-muted-foreground">
                 <strong>{overview.excluded_docs.toLocaleString()}</strong> cost{overview.excluded_docs === 1 ? '' : 's'} worth{' '}
                 <strong>{formatMoney(overview.excluded_total, 'EUR')}</strong> {overview.excluded_docs === 1 ? 'is' : 'are'} marked
                 settled outside the books and are NOT in the figures above.
               </p>
             )}
 
-            <p className="flex flex-wrap items-center gap-x-2 border-t border-hairline px-5 py-3 text-[11px] text-muted-foreground">
+            <p className="flex flex-wrap items-center gap-x-2 border-t border-hairline px-5 py-3 text-xs text-muted-foreground">
               <span>ΑΑΔΕ figures are documents filed against your ΑΦΜ, paid or not — not money received or paid.</span>
               <Link to={financeTabUrl(FINANCE_TAB.mydataBook)} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
                 Open the ΑΑΔΕ book <ArrowRight className="h-3 w-3" />

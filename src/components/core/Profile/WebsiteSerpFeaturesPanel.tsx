@@ -21,8 +21,8 @@ import { KeywordActions } from './seo/KeywordActions';
 
 /** Literal classes: Tailwind's scanner reads source text. */
 const SEGMENT = {
-  owned: { fill: 'bg-emerald-600 dark:bg-emerald-400', label: 'Shows you' },
-  close: { fill: 'bg-amber-500 dark:bg-amber-400', label: 'Not you — but you rank' },
+  owned: { fill: 'bg-primary', label: 'Shows you' },
+  close: { fill: 'bg-primary/40', label: 'Not you — but you rank' },
   far: { fill: 'bg-muted-foreground/45', label: 'Not you — you don’t rank' },
   none: { fill: 'bg-muted', label: 'Block not on the page' },
 } as const;
@@ -31,7 +31,7 @@ type SegmentKey = keyof typeof SEGMENT;
 
 function Legend() {
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
       {(Object.keys(SEGMENT) as SegmentKey[]).map((k) => (
         <li key={k} className="flex items-center gap-1.5">
           <span className={cn('h-2.5 w-2.5 rounded-[2px]', SEGMENT[k].fill)} aria-hidden="true" />
@@ -74,7 +74,7 @@ function CaptureStrip({ series }: { series: SerpFeatureRow['series'] }) {
   if (series.length < 2) return null;
   return (
     <div className="flex items-center gap-2">
-      <span className="text-[11px] text-muted-foreground">Last {series.length} checks</span>
+      <span className="text-xs text-muted-foreground">Last {series.length} checks</span>
       <div className="flex h-5 items-end gap-0.5" role="img" aria-label="Share of checked keywords showing this block, per check">
         {series.map((p) => {
           const s = captureShare(p);
@@ -96,7 +96,7 @@ function CaptureStrip({ series }: { series: SerpFeatureRow['series'] }) {
             >
               {s.owned ? (
                 <span
-                  className="absolute bottom-0 left-0 w-full rounded-[1px] bg-emerald-600 dark:bg-emerald-400"
+                  className="absolute bottom-0 left-0 w-full rounded-[1px] bg-primary"
                   style={{ height: `${(s.owned / (s.present || 1)) * 100}%` }}
                 />
               ) : null}
@@ -136,19 +136,19 @@ function FeatureDetail({ f, websiteId }: { f: SerpFeatureRow; websiteId: string 
     <div className="space-y-3 border-t border-hairline bg-surface-sunken px-4 py-3 sm:px-6">
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <p className="text-[11px] font-semibold text-muted-foreground">What it means for you</p>
+          <p className="text-xs font-semibold text-muted-foreground">What it means for you</p>
           <p className="mt-0.5 text-xs leading-snug text-foreground">{d?.ifPresent ?? 'This block is on the page and does not show your site.'}</p>
         </div>
         {d?.howToGetIn && (
           <div>
-            <p className="text-[11px] font-semibold text-muted-foreground">How a site gets into it</p>
+            <p className="text-xs font-semibold text-muted-foreground">How a site gets into it</p>
             <p className="mt-0.5 text-xs leading-snug text-foreground">{d.howToGetIn}</p>
           </div>
         )}
       </div>
       {close.length > 0 && (
         <div>
-          <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold text-foreground">
+          <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-foreground">
             <span className={cn('h-2 w-2 rounded-[2px]', SEGMENT.close.fill)} aria-hidden="true" />
             Closest wins — you already rank, the block shows someone else ({f.missing_ranking ?? close.length})
           </p>
@@ -157,11 +157,11 @@ function FeatureDetail({ f, websiteId }: { f: SerpFeatureRow; websiteId: string 
       )}
       {far.length > 0 && (
         <div>
-          <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold text-foreground">
+          <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-foreground">
             <span className={cn('h-2 w-2 rounded-[2px]', SEGMENT.far.fill)} aria-hidden="true" />
             You are not in Google’s top 100 for these ({f.missing_unranked ?? far.length})
           </p>
-          <p className="mb-1.5 text-[11px] text-muted-foreground">
+          <p className="mb-1.5 text-xs text-muted-foreground">
             {d?.needsRanking === false
               ? 'This block does not come from the website ranking, so these are reachable without one.'
               : 'Google fills this block from pages it already ranks — these need a page that ranks for the keyword first.'}
@@ -170,7 +170,7 @@ function FeatureDetail({ f, websiteId }: { f: SerpFeatureRow; websiteId: string 
         </div>
       )}
       {truncated && (
-        <p className="text-[11px] text-muted-foreground">Showing {f.missing_keywords.length} of {f.missing}.</p>
+        <p className="text-xs text-muted-foreground">Showing {f.missing_keywords.length} of {f.missing}.</p>
       )}
       <CaptureStrip series={f.series} />
     </div>
@@ -183,11 +183,11 @@ function Stat({ label, value, of, hint, tone }: {
   return (
     <div>
       <p className="text-xs font-semibold text-muted-foreground">{label}</p>
-      <p className={cn('mt-0.5 text-2xl font-semibold tabular-nums', tone === 'warning' && 'text-amber-700 dark:text-amber-300')}>
+      <p className={cn('mt-0.5 text-2xl font-semibold tabular-nums', tone === 'warning' && 'text-primary')}>
         {value ?? '—'}
         {of != null && <span className="text-base text-muted-foreground">/{of}</span>}
       </p>
-      <p className="text-[11px] text-muted-foreground">{hint}</p>
+      <p className="text-xs text-muted-foreground">{hint}</p>
     </div>
   );
 }
@@ -307,7 +307,7 @@ export const WebsiteSerpFeaturesPanel: React.FC<{ website: UserWebsite; onOpenRa
               <div className={cn(
                 'mx-4 flex items-start gap-2 rounded-sm border px-3 py-2 text-xs leading-snug sm:mx-6',
                 warn
-                  ? 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300'
+                  ? 'border-transparent bg-[hsl(var(--accent-soft))] text-primary'
                   : 'border-hairline bg-surface-sunken text-muted-foreground',
               )}>
                 {warn && <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
@@ -353,7 +353,7 @@ export const WebsiteSerpFeaturesPanel: React.FC<{ website: UserWebsite; onOpenRa
                               : <span className="w-3.5 shrink-0" />}
                             <span className="min-w-0">
                               <span className="block text-sm font-medium text-foreground">{serpFeatureLabel(f.key)}</span>
-                              {d?.what && <span className="block text-[11px] leading-snug text-muted-foreground">{d.what}</span>}
+                              {d?.what && <span className="block text-xs leading-snug text-muted-foreground">{d.what}</span>}
                             </span>
                           </span>
                           <FeatureBar split={split} answered={data.answered} />
@@ -361,7 +361,7 @@ export const WebsiteSerpFeaturesPanel: React.FC<{ website: UserWebsite; onOpenRa
                             on <span className="font-semibold text-foreground">{f.present}</span> of {data.answered} pages
                             {' · '}
                             {(f.owned ?? 0) > 0
-                              ? <span className="font-semibold text-emerald-700 dark:text-emerald-400">shows you {f.owned}</span>
+                              ? <span className="font-semibold text-[hsl(var(--delta-good))]">shows you {f.owned}</span>
                               : <span>shows you 0</span>}
                           </span>
                         </button>
@@ -393,12 +393,12 @@ export const WebsiteSerpFeaturesPanel: React.FC<{ website: UserWebsite; onOpenRa
             {!unknownAll && (data.context_features?.length ?? 0) > 0 && (
               <div className="px-4 pb-2 sm:px-6">
                 <p className="text-xs font-semibold text-foreground">Also on these pages</p>
-                <p className="text-[11px] text-muted-foreground">Blocks that do not belong to a website, so there is no “you” to look for — shown for the shape of the page.</p>
+                <p className="text-xs text-muted-foreground">Blocks that do not belong to a website, so there is no “you” to look for — shown for the shape of the page.</p>
                 <ul className="mt-1.5 flex flex-wrap gap-1.5">
                   {data.context_features!.map((c) => (
                     <li
                       key={c.key}
-                      className="rounded-sm border border-hairline bg-surface-sunken px-2 py-0.5 text-[11px] text-muted-foreground"
+                      className="rounded-sm border border-hairline bg-surface-sunken px-2 py-0.5 text-xs text-muted-foreground"
                       title={serpFeatureDescriptor(c.key)?.what}
                     >
                       <span className="text-foreground">{serpFeatureLabel(c.key)}</span> · {c.present} of {data.answered}

@@ -20,16 +20,16 @@ const Bar: React.FC<{ share: number; muted?: boolean }> = ({ share, muted }) => 
 /** A movement is a direction and a size, or the honest absence of a comparison. */
 const Delta: React.FC<{ pct: number | null; inverse?: boolean }> = ({ pct, inverse }) => {
   if (pct === null || pct === undefined) {
-    return <span className="text-[11px] text-muted-foreground">no earlier period to compare</span>;
+    return <span className="text-xs text-muted-foreground">no earlier period to compare</span>;
   }
   const up = pct > 0;
   const flat = Math.abs(pct) < 0.05;
   // Spending MORE is the unwelcome direction, so up is amber and down is green.
   const tone = flat ? 'text-muted-foreground'
-    : (up !== !!inverse) ? 'text-amber-800 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-400';
+    : (up !== !!inverse) ? 'text-primary' : 'text-foreground';
   const Icon = flat ? Minus : up ? ArrowUpRight : ArrowDownRight;
   return (
-    <span className={`inline-flex items-center gap-1 text-[11px] font-medium ${tone}`}>
+    <span className={`inline-flex items-center gap-1 text-xs font-medium ${tone}`}>
       <Icon className="h-3 w-3" />
       {flat ? 'flat' : `${up ? '+' : ''}${pct}%`}
     </span>
@@ -57,7 +57,7 @@ export const ExpenseAnalysisTab: React.FC<{
   if (error) {
     return (
       <Card>
-        <CardContent className="flex items-start gap-2 p-4 text-xs text-amber-800 dark:text-amber-300">
+        <CardContent className="flex items-start gap-2 text-xs text-primary">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           The spend overview could not be read — {error}. That is not a statement that nothing was spent.
         </CardContent>
@@ -72,7 +72,7 @@ export const ExpenseAnalysisTab: React.FC<{
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader className="border-b border-hairline px-5 py-3">
+        <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <CardTitle className="flex items-center gap-2 text-sm">
               <Tags className="h-4 w-4 text-muted-foreground" /> Spend — {periodLabel}
@@ -88,25 +88,25 @@ export const ExpenseAnalysisTab: React.FC<{
         <CardContent className="pt-4">
           <div className="flex flex-wrap items-end gap-x-10 gap-y-4">
             <div>
-              <p className="text-[11px] text-muted-foreground">Total spend</p>
+              <p className="text-xs text-muted-foreground">Total spend</p>
               <p className="text-2xl font-semibold tabular-nums">{formatMoney(total.net, 'EUR')}</p>
               <p className="mt-0.5 flex items-center gap-2">
                 <Delta pct={data.delta_pct} />
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   vs {formatMoney(previous.net, 'EUR')} in the {data.period.prev_from} → {data.period.prev_to} period
                 </span>
               </p>
             </div>
             <div>
-              <p className="text-[11px] text-muted-foreground">VAT on it</p>
+              <p className="text-xs text-muted-foreground">VAT on it</p>
               <p className="text-base font-semibold tabular-nums">{formatMoney(total.vat, 'EUR')}</p>
             </div>
             <div>
-              <p className="text-[11px] text-muted-foreground">Documents</p>
+              <p className="text-xs text-muted-foreground">Documents</p>
               <p className="text-base font-semibold tabular-nums">{total.docs.toLocaleString()}</p>
             </div>
             <div>
-              <p className="text-[11px] text-muted-foreground">Suppliers</p>
+              <p className="text-xs text-muted-foreground">Suppliers</p>
               <p className="text-base font-semibold tabular-nums">{total.suppliers.toLocaleString()}</p>
             </div>
           </div>
@@ -121,14 +121,14 @@ export const ExpenseAnalysisTab: React.FC<{
             <p className="text-sm font-medium">
               {filed.share}% of this is filed under a real category
             </p>
-            <p className="text-[11px] tabular-nums text-muted-foreground">
+            <p className="text-xs tabular-nums text-muted-foreground">
               {formatMoney(filed.net, 'EUR')} of {formatMoney(total.net, 'EUR')} ·{' '}
               {filed.docs.toLocaleString()} of {total.docs.toLocaleString()} documents
             </p>
           </div>
           <Bar share={filed.share} muted={filed.share < 50} />
           {filed.share < 100 && (
-            <p className="mt-2 text-[11px] text-muted-foreground">
+            <p className="mt-2 text-xs text-muted-foreground">
               The rest is still under the inlet it arrived through, which says nothing about what
               the money bought. <strong>Suggest categories</strong> proposes one per supplier —
               from their registered ΚΑΔ where we hold it, and from the trade name where we do not.
@@ -139,7 +139,7 @@ export const ExpenseAnalysisTab: React.FC<{
 
       {readable.length > 0 && (
         <Card>
-          <CardHeader className="border-b border-hairline px-5 py-3">
+          <CardHeader>
             <CardTitle className="text-sm">Where it goes</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 pt-4">
@@ -162,7 +162,7 @@ export const ExpenseAnalysisTab: React.FC<{
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader className="border-b border-hairline px-5 py-3">
+          <CardHeader>
             <CardTitle className="text-sm">What kind of spend</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 pt-4">
@@ -182,7 +182,7 @@ export const ExpenseAnalysisTab: React.FC<{
         </Card>
 
         <Card>
-          <CardHeader className="border-b border-hairline px-5 py-3">
+          <CardHeader>
             <CardTitle className="text-sm">Where it comes from</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 pt-4">
@@ -217,7 +217,7 @@ export const ExpenseAnalysisTab: React.FC<{
             )}
             {' '}— out of {concentration.supplier_count.toLocaleString()} suppliers in the period.
           </p>
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             Supplier by supplier, with their whole history, is{' '}
             <Link to="/finance?tab=expense_suppliers" className="underline underline-offset-2 hover:text-foreground">
               By supplier

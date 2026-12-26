@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BedDouble, CalendarDays, Car, ExternalLink, Loader2, MapPin, Plane, TrainFront, Ticket, type LucideIcon } from 'lucide-react';
+import { BedDouble, CalendarDays, Car, ExternalLink, Loader2, MapPin, Plane, Plus, RefreshCw, TrainFront, Ticket, type LucideIcon } from 'lucide-react';
 
 import { HubEmptyState, HubSegmented } from '@/components/core/hub';
 import { Badge } from '@/components/core/ui/badge';
@@ -74,11 +74,11 @@ export const TravelItinerary: React.FC<{
   const cardHref = (t: TravelTrip) => (t.is_mine ? ownCardHref(t.id) : data?.can_see_team_money ? `/finance?tab=trip_cards&card=${t.id}` : null);
 
   return (
-    <Card className="dashboard-card overflow-hidden">
+    <Card className="overflow-hidden">
       <CardHeader className="gap-2">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="space-y-1">
-            <CardTitle className="flex items-center gap-2 text-base"><CalendarDays className="h-4 w-4 text-primary" /> {compactLimit ? 'Upcoming Trips' : 'Trips'}</CardTitle>
+            <CardTitle className="flex items-center gap-2.5"><CalendarDays className="h-5 w-5 text-[hsl(var(--accent-text))]" />{compactLimit ? 'Upcoming Trips' : 'Trips'}</CardTitle>
             <CardDescription>
               {scope === 'team'
                 ? 'Everyone\'s trips in this workspace, with what is booked and who travels.'
@@ -104,13 +104,13 @@ export const TravelItinerary: React.FC<{
           <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         ) : error ? (
           <HubEmptyState variant="error" icon={Plane} title="Trips could not be loaded" description={error}
-            action={<Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>} />
+            action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw className="h-4 w-4" />Try again</Button>} />
         ) : trips.length === 0 ? (
           <HubEmptyState
             icon={Plane}
             title={when === 'past' && !compactLimit ? 'No past trips' : 'No upcoming trips'}
             description="Plan a trip by finding a fare and adding it to a trip card. Finance approves it, then you book it and record the booking here."
-            action={onPlanTrip ? <Button size="sm" onClick={onPlanTrip}><Plane className="mr-1.5 h-4 w-4" /> Plan a trip</Button> : undefined}
+            action={onPlanTrip ? <Button size="sm" onClick={onPlanTrip}><Plane className="h-4 w-4" />Plan a trip</Button> : undefined}
           />
         ) : trips.map((t) => {
           const href = cardHref(t);
@@ -130,7 +130,7 @@ export const TravelItinerary: React.FC<{
                 </div>
                 {href && (
                   <Button asChild size="sm" variant="ghost" className="h-7">
-                    <Link to={href}><ExternalLink className="mr-1 h-3.5 w-3.5" /> Open card</Link>
+                    <Link to={href}><ExternalLink className="h-4 w-4" />Open card</Link>
                   </Button>
                 )}
               </div>
@@ -156,7 +156,7 @@ export const TravelItinerary: React.FC<{
                         </div>
                         {canEdit(t) && l.stage !== 'rejected' && (l.stage !== 'planned') && (
                           l.stage === 'approved_to_book' ? (
-                            t.is_mine && <Button size="sm" variant="outline" className="h-7" onClick={() => setBooking(target(t, l))}>Record booking</Button>
+                            t.is_mine && <Button size="sm" variant="outline" onClick={() => setBooking(target(t, l))}><Plus className="h-4 w-4" />Record booking</Button>
                           ) : (
                             <Button size="sm" variant="ghost" className="h-7" onClick={() => setBooking(target(t, l))}>
                               {l.missing_details ? 'Add booking details' : 'Edit details'}
@@ -211,7 +211,7 @@ export const TravelItinerary: React.FC<{
           );
         })}
         {!loading && !error && trips.length > 0 && (
-          <p className="text-[11px] text-muted-foreground">Times are local at each place, as printed on the ticket.</p>
+          <p className="text-sm text-muted-foreground">Times are local at each place, as printed on the ticket.</p>
         )}
       </CardContent>
       <BookingDialog target={booking} onOpenChange={(o) => { if (!o) setBooking(null); }} onSaved={() => void load()} />

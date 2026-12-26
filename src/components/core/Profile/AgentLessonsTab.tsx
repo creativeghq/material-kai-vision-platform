@@ -146,7 +146,7 @@ export const AgentLessonsTab: React.FC = () => {
 
   const addButton = canRetire ? (
     <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
-      <Plus className="mr-1.5 h-4 w-4" /> Add lesson
+      <Plus className="h-4 w-4" /> Add lesson
     </Button>
   ) : null;
 

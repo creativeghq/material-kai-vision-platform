@@ -209,10 +209,10 @@ export const AppLauncher: React.FC = () => {
           type="button"
           aria-label="Apps"
           title="Apps"
-          className="flex h-[38px] items-center gap-[7px] px-3.5 rounded-sm text-sm whitespace-nowrap shrink-0 text-[hsl(var(--nav-foreground))] hover:bg-surface-hover data-[state=open]:bg-[var(--nav-active)] data-[state=open]:text-[hsl(var(--nav-active-foreground))] transition-colors cursor-pointer"
+          className="flex h-[38px] items-center justify-center gap-[7px] px-1.5 rounded-sm text-[14px] font-medium leading-none whitespace-nowrap shrink-0 text-[hsl(var(--nav-foreground))] hover:bg-surface-hover data-[state=open]:bg-[var(--nav-active)] data-[state=open]:text-[hsl(var(--nav-active-foreground))] transition-colors cursor-pointer"
         >
           <LayoutGrid className="w-4 h-4 flex-shrink-0" />
-          <span className="font-light hidden sm:inline">Apps</span>
+          <span>Apps</span>
         </button>
       </PopoverTrigger>
 

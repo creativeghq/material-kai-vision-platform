@@ -4,10 +4,10 @@ import { Loader2, Share2 } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
-import { statusTone } from '@/utils/statusTone';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { getErrorMessage } from '@/core/errors/utils';
+import { StateBadge } from './StateBadge';
 import { formatDate } from '@/utils/datetime';
 
 interface ListingPost {
@@ -49,7 +49,7 @@ export const ListingSocialPostsCard: React.FC<{ propertyId: string }> = ({ prope
 
   if (loading) {
     return (
-      <Card className="dashboard-card">
+      <Card>
         <CardContent className="flex items-center justify-center py-10">
           <Loader2 className="h-5 w-5 animate-spin text-primary" />
         </CardContent>
@@ -58,10 +58,10 @@ export const ListingSocialPostsCard: React.FC<{ propertyId: string }> = ({ prope
   }
 
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2 text-sm">
-          <Share2 className="h-4 w-4" /> Posted about this listing
+        <CardTitle className="flex items-center gap-2.5">
+          <Share2 className="h-5 w-5 text-[hsl(var(--accent-text))]" />Posted about this listing
         </CardTitle>
       </CardHeader>
       <CardContent className="pb-4 pt-0">
@@ -77,12 +77,12 @@ export const ListingSocialPostsCard: React.FC<{ propertyId: string }> = ({ prope
           <ul className="space-y-2">
             {posts.map((p) => (
               <li key={p.id} className="flex items-start gap-3 border-b border-border/30 pb-2 last:border-0">
-                <Badge variant="neutral" className="mt-0.5 shrink-0 text-[10px] capitalize">
+                <Badge variant="neutral" className="mt-0.5 shrink-0">
                   {p.platform ?? 'social'}
                 </Badge>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm">{p.caption ?? <span className="text-muted-foreground">No caption</span>}</p>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     {p.published_at
                       ? `Published ${formatDate(p.published_at)}`
                       : p.scheduled_at
@@ -90,7 +90,7 @@ export const ListingSocialPostsCard: React.FC<{ propertyId: string }> = ({ prope
                         : `Drafted ${formatDate(p.created_at)}`}
                   </p>
                 </div>
-                <span className={`shrink-0 text-[10px] ${statusTone(p.status ?? 'draft')}`}>{p.status ?? 'draft'}</span>
+                <StateBadge value={p.status ?? 'draft'} />
               </li>
             ))}
           </ul>

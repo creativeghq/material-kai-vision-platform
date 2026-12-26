@@ -23,8 +23,9 @@ import { TaricCombobox } from '@/components/core/TaricCombobox';
 
 import { SupplierIntakeLauncher } from '@/modules/finance/components/PendingProductsCard';
 import { IntakeAdditionsPanel } from '@/modules/stock/components/IntakeAdditionsPanel';
+import { useStockPictures } from '@/modules/stock/hooks/useStockPictures';
 import { localISODateOffset } from '@/utils/datetime';
-import { HubEmptyState } from '@/components/core/hub';
+import { HubEmptyState, HubMaterialImage } from '@/components/core/hub';
 
 /** Product codes the item dialogs edit. They live on the PRODUCT, which invoices and the POS read. */
 const FISCAL_EDIT_KEYS = ['barcode', 'cpv_code', 'taric_code', 'mydata_income_classification_type', 'mydata_income_classification_category'] as const;
@@ -164,16 +165,15 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
     catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); }
   };
 
+  const pictures = useStockPictures(paginate(visibleItems, page));
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <SupplierIntakeLauncher workspaceId={workspaceId} warehouses={warehouses} onChanged={() => load(selectedWh, true)} />
-      {/* #406 -- an approved line leaves every pending list, so without this there is no trail
-          from the line to the product, the shelf and the movement, and no way back. */}
-      <IntakeAdditionsPanel workspaceId={workspaceId} />
       <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3 flex flex-row items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <CardTitle className="shrink-0">Warehouse Stock</CardTitle>
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <CardTitle className="flex shrink-0 items-center gap-2"><Boxes className="h-5 w-5 text-primary" /> Warehouse Stock</CardTitle>
           {warehouses.length > 0 && (
             <Select value={selectedWh} onValueChange={(v) => load(v)}>
               <SelectTrigger className="h-8 w-44 text-xs"><SelectValue /></SelectTrigger>
@@ -183,15 +183,15 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
             </Select>
           )}
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <Button size="sm" variant="outline" onClick={() => setAddWhOpen(true)}><Plus className="h-4 w-4 mr-1" /> Warehouse</Button>
-          <Button size="sm" variant="outline" onClick={() => setImportOpen(true)} disabled={!selectedWh}><Upload className="h-4 w-4 mr-1" /> Import</Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="outline" onClick={() => setAddWhOpen(true)}><Plus className="h-4 w-4" /> Warehouse</Button>
+          <Button size="sm" variant="outline" onClick={() => setImportOpen(true)} disabled={!selectedWh}><Upload className="h-4 w-4" /> Import</Button>
           <Button size="sm" onClick={() => setAddOpen(true)} disabled={!selectedWh}><Plus /> Add item</Button>
         </div>
       </CardHeader>
       {/* Stock filters */}
       {!loading && items.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-b border-border/60 bg-muted/10">
+        <div className="flex flex-wrap items-center gap-2 px-[var(--panel-pad)] pb-5 pt-3">
           <FilterBar
             groups={filterGroups}
             values={filterValues}
@@ -209,17 +209,17 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
         {loading ? (
           <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         ) : (
-          <div className="table-scroll">
+          <div className="table-scroll relative">
           <table className="w-full text-sm">
-            <thead className="text-xs text-muted-foreground">
-              <tr className="border-b border-border/60">
-                <th className="px-4 py-2 text-left">Item</th>
-                <th className="px-4 py-2 text-left">SKU</th>
-                <th className="px-4 py-2 text-left">Location</th>
-                <th className="px-4 py-2 text-right">On Hand</th>
-                <th className="px-4 py-2 text-right">Reserved</th>
-                <th className="px-4 py-2 text-right">Reorder</th>
-                <th className="px-4 py-2"><span className="sr-only">Actions</span></th>
+            <thead className="text-sm font-semibold text-muted-foreground">
+              <tr className="border-b border-hairline">
+                <th className="px-4 py-[0.8125rem] text-left">Item</th>
+                <th className="px-4 py-[0.8125rem] text-left">SKU</th>
+                <th className="px-4 py-[0.8125rem] text-left">Location</th>
+                <th className="px-4 py-[0.8125rem] text-right">On Hand</th>
+                <th className="px-4 py-[0.8125rem] text-right">Reserved</th>
+                <th className="px-4 py-[0.8125rem] text-right">Reorder</th>
+                <th className="px-4 py-[0.8125rem]"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -248,31 +248,36 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
                 const listed = listings[it.id];
                 const available = it.qty_on_hand - it.qty_reserved;
                 return (
-                  <tr key={it.id} className="border-b border-border/30">
-                    <td className="px-4 py-2 font-medium">
+                  <tr key={it.id} className="border-b border-hairline">
+                    <td className="px-4 py-[0.8125rem] font-medium">
+                      <div className="flex items-center gap-3">
+                      <HubMaterialImage src={pictures[it.id]} className="h-9 w-9 shrink-0 rounded-xs" iconClassName="h-4 w-4" />
+                      <span>
                       {it.name} <span className="text-xs text-muted-foreground">/ {it.unit}</span>
                       {listed && (
-                        <span className="ml-2 inline-flex items-center text-xs text-emerald-800 dark:text-emerald-400">
-                          <Store className="h-3 w-3 mr-1" />listed €{listed.price}
+                        <span className="ml-2 inline-flex items-center text-xs text-foreground">
+                          <Store className="mr-1 h-3 w-3" />listed €{listed.price}
                         </span>
                       )}
+                      </span>
+                      </div>
                     </td>
-                    <td className="px-4 py-2 font-mono text-xs">
+                    <td className="px-4 py-[0.8125rem] font-mono text-xs">
                       {it.sku ?? '—'}
                       {(it.serial_number || it.supplier_product_code) && (
-                        <div className="text-[10px] text-muted-foreground/70 normal-case font-sans">
+                        <div className="text-xs text-muted-foreground font-sans">
                           {[it.serial_number && `s/n:${it.serial_number}`, it.supplier_product_code && `sup:${it.supplier_product_code}`].filter(Boolean).join(' · ')}
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-2 text-muted-foreground">{it.location ?? '—'}</td>
-                    <td className="px-4 py-2 text-right font-medium">
+                    <td className="px-4 py-[0.8125rem] text-muted-foreground">{it.location ?? '—'}</td>
+                    <td className="px-4 py-[0.8125rem] text-right font-medium tabular-nums">
                       {it.qty_on_hand}
-                      {low && <span className="ml-2 inline-flex items-center text-xs text-amber-800 dark:text-amber-400"><AlertTriangle className="h-3 w-3 mr-1" />low</span>}
+                      {low && <span className="ml-2 inline-flex items-center text-xs text-primary"><AlertTriangle className="h-3 w-3 mr-1" />low</span>}
                     </td>
-                    <td className="px-4 py-2 text-right text-muted-foreground">{it.qty_reserved}</td>
-                    <td className="px-4 py-2 text-right text-muted-foreground">{it.reorder_point}</td>
-                    <td className="px-4 py-2 text-right">
+                    <td className="px-4 py-[0.8125rem] text-right tabular-nums text-muted-foreground">{it.qty_reserved}</td>
+                    <td className="px-4 py-[0.8125rem] text-right tabular-nums text-muted-foreground">{it.reorder_point}</td>
+                    <td className="px-4 py-[0.8125rem] text-right">
                       <div className="flex items-center justify-end gap-1">
                         <Button size="sm" variant="ghost" title="Receive stock" onClick={() => move(it, 'in')}><PackagePlus className="h-4 w-4" /></Button>
                         <Button size="sm" variant="ghost" title="Issue stock" onClick={() => move(it, 'out')}><PackageMinus className="h-4 w-4" /></Button>
@@ -280,8 +285,8 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
                         <Button size="sm" variant="ghost" title="Edit codes & myDATA classification" onClick={() => setEditItem(it)}><Tag className="h-4 w-4" /></Button>
                         {listed ? (
                           <>
-                            <Button size="sm" variant="ghost" title={'Record a marketplace sale (decrements stock)'} onClick={() => sellListing(it)}><Coins className="h-4 w-4 text-emerald-800 dark:text-emerald-400" /></Button>
-                            <Button size="sm" variant="ghost" title={`Listed €${listed.price} · ${listed.qty_remaining} ${it.unit} — withdraw`} onClick={() => unlist(it)}><Store className="h-4 w-4 text-emerald-800 dark:text-emerald-400" /></Button>
+                            <Button size="sm" variant="ghost" title={'Record a marketplace sale (decrements stock)'} onClick={() => sellListing(it)}><Coins className="h-4 w-4 text-foreground" /></Button>
+                            <Button size="sm" variant="ghost" title={`Listed €${listed.price} · ${listed.qty_remaining} ${it.unit} — withdraw`} onClick={() => unlist(it)}><Store className="h-4 w-4 text-foreground" /></Button>
                           </>
                         ) : (
                           <Button size="sm" variant="ghost" title={available > 0 ? 'List to Marketplace' : 'No available stock to list'} disabled={available <= 0} onClick={() => setListItem(it)}><Store className="h-4 w-4" /></Button>
@@ -320,6 +325,7 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
         onListed={async () => { setListItem(null); await load(selectedWh, true); }}
       />
       </Card>
+      <IntakeAdditionsPanel workspaceId={workspaceId} />
     </div>
   );
 };
@@ -398,12 +404,12 @@ const ImportOpeningStockDialog: React.FC<{
         />
         <div className="text-xs text-muted-foreground">
           {parsed.lines.length} valid row{parsed.lines.length === 1 ? '' : 's'}
-          {parsed.bad > 0 && <span className="text-amber-800 dark:text-amber-400"> · {parsed.bad} unparseable line{parsed.bad === 1 ? '' : 's'} skipped</span>}
+          {parsed.bad > 0 && <span className="text-primary"> · {parsed.bad} unparseable line{parsed.bad === 1 ? '' : 's'} skipped</span>}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
           <Button onClick={run} disabled={busy || parsed.lines.length === 0}>
-            {busy ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Upload className="h-4 w-4 mr-1" />}
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
             Import {parsed.lines.length || ''}
           </Button>
         </DialogFooter>
@@ -540,7 +546,7 @@ const AddItemDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) => voi
                   <Input className="pl-8" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search catalog by name or SKU…" />
                 </div>
               </FormField>
-              <div className="min-h-[3rem] max-h-64 overflow-y-auto rounded-md border border-border/60 divide-y divide-border/40">
+              <div className="min-h-[3rem] max-h-64 overflow-y-auto rounded-md border border-hairline divide-y divide-hairline">
                 {searching ? (
                   <div className="flex justify-center py-6"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>
                 ) : results.length === 0 ? (
@@ -552,24 +558,24 @@ const AddItemDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) => voi
                     className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-muted/40">
                     <Package className="h-4 w-4 text-muted-foreground shrink-0" />
                     <span className="flex-1 truncate text-sm">{p.name}</span>
-                    {p.sku && <span className="font-mono text-[11px] text-muted-foreground">{p.sku}</span>}
+                    {p.sku && <span className="font-mono text-xs text-muted-foreground">{p.sku}</span>}
                   </button>
                 ))}
               </div>
               <div className="flex items-center justify-between pt-1">
                 <span className="text-xs text-muted-foreground">Not in the catalog yet?</span>
                 <Button size="sm" variant="outline" onClick={() => setNewOpen(true)}>
-                  <Plus className="h-4 w-4 mr-1" /> Create new product
+                  <Plus className="h-4 w-4" /> Create new product
                 </Button>
               </div>
             </div>
           ) : (
             <div className="space-y-3">
-              <div className="flex items-center gap-2 rounded-md border border-border/60 bg-muted/20 px-3 py-2">
+              <div className="flex items-center gap-2 rounded-md border border-hairline bg-muted/20 px-3 py-2">
                 <Package className="h-4 w-4 text-muted-foreground shrink-0" />
                 <div className="flex-1 min-w-0">
                   <div className="truncate text-sm font-medium">{selected.name}</div>
-                  {selected.sku && <div className="font-mono text-[11px] text-muted-foreground">{selected.sku}</div>}
+                  {selected.sku && <div className="font-mono text-xs text-muted-foreground">{selected.sku}</div>}
                 </div>
                 <Button size="sm" variant="ghost" onClick={() => setSelected(null)} title="Choose a different product"><X className="h-4 w-4" /></Button>
               </div>
@@ -581,7 +587,7 @@ const AddItemDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) => voi
                   <FormField label="Location" optional className="sm:col-span-3"><Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Aisle 3 / Shelf B" /></FormField>
                 </FormGrid>
               </FormSection>
-              <details className="rounded-md border border-border/60 px-3 py-2">
+              <details className="rounded-md border border-hairline px-3 py-2">
                 <summary className="cursor-pointer text-xs text-muted-foreground select-none">Codes &amp; myDATA classification (optional)</summary>
                 <FormGrid className="pt-3">
                   <FormField label="Barcode"><Input value={barcode} onChange={(e) => setBarcode(e.target.value)} placeholder="EAN / UPC" /></FormField>
@@ -929,7 +935,7 @@ const ListToMarketplaceDialog: React.FC<{
           {imageUrls.length > 0 && (
             <div className="flex gap-2 overflow-x-auto">
               {imageUrls.slice(0, 4).map((u) => (
-                <img key={u} src={u} alt="" className="h-16 w-16 rounded-md object-cover border border-border/40" />
+                <img key={u} src={u} alt="" className="h-16 w-16 rounded-md object-cover border border-hairline" />
               ))}
             </div>
           )}
@@ -949,7 +955,7 @@ const ListToMarketplaceDialog: React.FC<{
           </FormSection>
 
           <FormSection title="Price and Quantity">
-            <div className="rounded-md border border-border/60 bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
+            <div className="rounded-md border border-hairline bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
               {loadingMeta ? (
                 <span className="flex items-center gap-2"><Loader2 className="h-3 w-3 animate-spin" /> Checking comparable surplus…</span>
               ) : comps && comps.n > 0 ? (
@@ -969,7 +975,7 @@ const ListToMarketplaceDialog: React.FC<{
             </FormGrid>
 
             {(pcLoading || pc) && (
-              <div className={`rounded-md border px-3 py-2 text-xs ${pcLoading || !pc || pc.unverified ? 'border-border/60 text-muted-foreground' : pc.allowed ? 'border-emerald-500/40 text-emerald-800 dark:text-emerald-400' : 'border-destructive/50 text-destructive'}`}>
+              <div className={`rounded-md border px-3 py-2 text-xs ${pcLoading || !pc || pc.unverified ? 'border-hairline text-muted-foreground' : pc.allowed ? 'border-hairline text-foreground' : 'border-destructive/50 text-destructive'}`}>
                 {pcLoading ? (
                   <span className="flex items-center gap-2"><Loader2 className="h-3 w-3 animate-spin" /> Checking market price…</span>
                 ) : pc!.unverified ? (
@@ -1081,7 +1087,7 @@ const StockMoveDialog: React.FC<{
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
           <Button onClick={() => void submit()} disabled={busy}>
-            {busy ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : null}{copy.verb}
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{copy.verb}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -17,7 +17,7 @@ export async function scoreLead(workspaceId: string, crmContactId: string): Prom
 /** Tailwind tint for a 0-100 lead score badge (shared across surfaces). */
 export function leadScoreTint(score: number | null | undefined): string {
   if (score == null) return 'bg-muted text-muted-foreground';
-  if (score >= 70) return 'bg-emerald-500/15 text-emerald-500';
-  if (score >= 40) return 'bg-amber-500/15 text-amber-500';
+  if (score >= 70) return 'bg-primary/15 text-primary';
+  if (score >= 40) return 'bg-tile text-foreground';
   return 'bg-muted text-muted-foreground';
 }

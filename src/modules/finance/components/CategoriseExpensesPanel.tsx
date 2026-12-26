@@ -225,9 +225,9 @@ export const CategoriseExpensesPanel: React.FC<{
           <p className="block max-w-[20rem] truncate font-medium" title={r.issuerName ?? undefined}>
             {r.issuerName ?? 'Unnamed supplier'}
           </p>
-          <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
             {r.scopeDocType && <Badge variant="neutral">{r.scopeDocType}</Badge>}
-            <span className={r.lowConfidence ? 'text-amber-800 dark:text-amber-300' : undefined}>
+            <span className={r.lowConfidence ? 'text-primary' : undefined}>
               {r.note}
             </span>
           </p>
@@ -247,12 +247,12 @@ export const CategoriseExpensesPanel: React.FC<{
             </SelectContent>
           </Select>
           {!st.categoryKey && (
-            <p className="mt-1 text-[11px] text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               Filed under “{r.categoryLabel}”, which is not on the chart.
             </p>
           )}
         </td>
-        <td className="hidden min-w-[12rem] break-words px-3 py-2 align-top text-[11px] text-muted-foreground lg:table-cell">
+        <td className="hidden min-w-[12rem] break-words px-3 py-2 align-top text-xs text-muted-foreground lg:table-cell">
           {st.edited ? 'Your choice.' : r.rationale ?? '—'}
         </td>
         <td className="hidden px-3 py-2 text-right align-top tabular-nums md:table-cell">{r.docs}</td>
@@ -263,11 +263,11 @@ export const CategoriseExpensesPanel: React.FC<{
 
   return (
     <Card>
-      <CardHeader className="border-b border-hairline px-5 py-3">
+      <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle className="text-sm">Categorise the inlet</CardTitle>
-            <p className="pt-1 text-[11px] text-muted-foreground">
+            <p className="pt-1 text-xs text-muted-foreground">
               One decision per supplier, not per document — and it sticks, so everything that
               arrives from them later is filed the same way without being asked again. Their
               registered ΚΑΔ decides it where we hold one; the trade name is read only where we
@@ -292,7 +292,7 @@ export const CategoriseExpensesPanel: React.FC<{
 
       {error && (
         <CardContent className="pt-4">
-          <p className="flex items-start gap-2 text-xs text-amber-800 dark:text-amber-300">
+          <p className="flex items-start gap-2 text-xs text-primary">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             {error}
           </p>
@@ -321,31 +321,31 @@ export const CategoriseExpensesPanel: React.FC<{
         <CardContent className="space-y-4 pt-4">
           <div className="flex flex-wrap items-end gap-x-8 gap-y-3 border-b border-hairline pb-3">
             <div>
-              <p className="text-[11px] text-muted-foreground">Waiting on a category</p>
+              <p className="text-xs text-muted-foreground">Waiting on a category</p>
               <p className="text-sm font-semibold tabular-nums">
                 {data.pending_issuers.toLocaleString()} suppliers ·{' '}
                 {data.pending_docs.toLocaleString()} documents
               </p>
             </div>
             <div>
-              <p className="text-[11px] text-muted-foreground">Value in the inlet</p>
+              <p className="text-xs text-muted-foreground">Value in the inlet</p>
               <p className="text-sm font-semibold tabular-nums">{formatMoney(data.pending_net, 'EUR')}</p>
             </div>
             <div>
-              <p className="text-[11px] text-muted-foreground">With a registered ΚΑΔ</p>
+              <p className="text-xs text-muted-foreground">With a registered ΚΑΔ</p>
               <p className="text-sm font-semibold tabular-nums">
                 {data.pending_with_kad.toLocaleString()} of {data.pending_issuers.toLocaleString()}
               </p>
             </div>
             <div>
-              <p className="text-[11px] text-muted-foreground">Already decided</p>
+              <p className="text-xs text-muted-foreground">Already decided</p>
               <p className="text-sm font-semibold tabular-nums">
                 {data.decided_issuers.toLocaleString()} suppliers
               </p>
             </div>
             {selected.length > 0 && (
               <div className="border-l border-hairline pl-8">
-                <p className="text-[11px] text-muted-foreground">Selected</p>
+                <p className="text-xs text-muted-foreground">Selected</p>
                 <p className="text-sm font-semibold tabular-nums">
                   {selectedDocs.toLocaleString()} documents · {formatMoney(selectedNet, 'EUR')}
                 </p>
@@ -382,7 +382,7 @@ export const CategoriseExpensesPanel: React.FC<{
           <div className="table-scroll">
             <table className="w-full text-sm">
               <thead className="sticky top-0 z-10 bg-surface-sunken">
-                <tr className="border-b border-hairline text-left text-[11px] font-semibold text-muted-foreground">
+                <tr className="border-b border-hairline text-left text-xs font-semibold text-muted-foreground">
                   <th className="w-8 px-3 py-2"><span className="sr-only">Include</span></th>
                   {sortHead('supplier', 'Supplier')}
                   {sortHead('category', 'Category')}
@@ -403,7 +403,7 @@ export const CategoriseExpensesPanel: React.FC<{
                 )}
                 {pageRows.some((r) => r.inForce) && (
                   <tr className="bg-surface-sunken">
-                    <td colSpan={6} className="px-3 py-1.5 text-[11px] font-semibold text-muted-foreground">
+                    <td colSpan={6} className="px-3 py-1.5 text-xs font-semibold text-muted-foreground">
                       Already in force — change one to correct it, including the documents it filed
                     </td>
                   </tr>
@@ -415,7 +415,7 @@ export const CategoriseExpensesPanel: React.FC<{
           <TablePagination page={page} total={ordered.length} onPageChange={setPage} label="suppliers" />
 
           {data.unresolved.length > 0 && (
-            <p className="flex items-start gap-2 text-[11px] text-muted-foreground">
+            <p className="flex items-start gap-2 text-xs text-muted-foreground">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               {data.unresolved.length} supplier{data.unresolved.length === 1 ? '' : 's'} came back
               with no verdict and {data.unresolved.length === 1 ? 'is' : 'are'} left undecided

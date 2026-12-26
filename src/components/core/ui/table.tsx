@@ -28,7 +28,7 @@ const TableHeader = React.forwardRef<
       // The rule lives on the <th> (border-b) rather than the <thead>: a
       // sticky <thead>'s own border is painted at its ORIGINAL position by
       // most engines, so it detaches from the strip as soon as you scroll.
-      '[&_th]:border-b [&_th]:border-hairline',
+      '[&_th]:border-b [&_th]:border-[hsl(var(--track))]',
       className,
     )}
     {...props}

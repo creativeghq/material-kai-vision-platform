@@ -167,7 +167,7 @@ export const RequestsTab: React.FC<{
   return (
     <div className="space-y-4">
     {showUpdates && <ClientTimelinePanel projectId={projectId} />}
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader className="border-b border-hairline px-5 py-3 flex-row items-center justify-between space-y-0 gap-3 flex-wrap">
         <div>
           <CardTitle className="flex items-center gap-2 text-sm font-medium">
@@ -226,9 +226,9 @@ export const RequestsTab: React.FC<{
                           <span className="font-mono text-xs tabular-nums text-muted-foreground">{r.reference}</span>
                         )}
                         <p className="font-medium">{r.title}</p>
-                        <span className="text-[11px] text-muted-foreground">{humanizeLabel(r.kind)}</span>
+                        <span className="text-xs text-muted-foreground">{humanizeLabel(r.kind)}</span>
                         {r.revision > 0 && (
-                          <span className="text-[11px] text-muted-foreground">rev {r.revision}</span>
+                          <span className="text-xs text-muted-foreground">rev {r.revision}</span>
                         )}
                         {r.review_decision && (
                           <Badge variant={
@@ -239,11 +239,11 @@ export const RequestsTab: React.FC<{
                           </Badge>
                         )}
                         {r.approval_decision && (
-                          <span className={`text-[11px] ${r.approval_decision === 'approved' ? 'text-emerald-700 dark:text-emerald-400' : 'text-destructive'}`}>
+                          <span className={`text-xs ${r.approval_decision === 'approved' ? 'text-foreground' : 'text-destructive'}`}>
                             {humanizeLabel(r.approval_decision)}
                           </span>
                         )}
-                        {!r.client_visible && <span className="text-[11px] text-muted-foreground">· internal</span>}
+                        {!r.client_visible && <span className="text-xs text-muted-foreground">· internal</span>}
                       </div>
                       <p className="text-xs text-muted-foreground">
                         {r.raised_by_name || 'Someone'} · {formatDate(r.created_at)}
@@ -260,7 +260,7 @@ export const RequestsTab: React.FC<{
                           </span>
                           <span>rev {r.drawing.rev_label}</span>
                           {!r.drawing.is_current && (
-                            <span className="flex items-center gap-1 text-amber-800 dark:text-amber-400">
+                            <span className="flex items-center gap-1 text-primary">
                               <AlertTriangle className="h-3 w-3" /> superseded since
                             </span>
                           )}
@@ -320,7 +320,7 @@ export const RequestsTab: React.FC<{
                         <div className="space-y-2">
                           {r.messages.map((m) => (
                             <div key={m.id} className={`rounded-md border border-white/10 p-3 ${m.is_from_client ? '' : 'bg-white/5'}`}>
-                              <p className="text-[11px] text-muted-foreground">
+                              <p className="text-xs text-muted-foreground">
                                 {m.author_name || (m.is_from_client ? 'Client' : 'Team')} · {formatDate(m.created_at, { withTime: true })}
                               </p>
                               <p className="mt-1 whitespace-pre-wrap text-sm">{m.body}</p>
@@ -581,16 +581,16 @@ const NewRequestDialog: React.FC<{
               sheet, which is why naming a drawing widens the search rather than narrowing it. */}
           {similarFailed && (
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-800 dark:text-amber-400" />
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-primary" />
               Could not check for similar requests. Look through the register before raising this one.
             </p>
           )}
           {similar.length > 0 && !dismissed && (
-            <div className="rounded-md border border-amber-800/30 bg-amber-500/[0.08] p-3 dark:border-amber-400/25">
+            <div className="rounded-md bg-[hsl(var(--accent-soft))] p-3">
               <div className="flex items-start gap-2">
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-800 dark:text-amber-400" />
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium text-amber-900 dark:text-amber-300">
+                  <p className="text-xs font-medium text-primary">
                     {similar.length === 1 ? 'This may already have been asked' : 'These may already have been asked'}
                   </p>
                   <ul className="mt-2 space-y-2">
@@ -629,7 +629,7 @@ const NewRequestDialog: React.FC<{
             <div className="space-y-1">
               <Label htmlFor={`${uid}-due-at`} className="text-xs">Answer Needed By</Label>
               <Input id={`${uid}-due-at`} type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Optional, but it is what turns this from a question into something somebody can be
                 late on. {kind === 'rfi' ? 'The number is assigned when you raise it.' : ''}
               </p>

@@ -318,7 +318,7 @@ export const SelfBillingCard: React.FC<{ workspaceId: string }> = ({ workspaceId
                     />
                   </div>
                 </div>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   The series numbers this supplier&apos;s documents only — their range is legally theirs,
                   so it never mixes with your own sales numbering. Both dates are required before the first document. Authorizing an ΑΦΜ with the
                   provider is arranged with them directly — it is not something this screen can do.

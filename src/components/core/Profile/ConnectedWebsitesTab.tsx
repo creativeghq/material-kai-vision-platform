@@ -238,7 +238,7 @@ export const ConnectedWebsitesTab: React.FC<{ onOpen?: (w: UserWebsite) => void 
           <div className="flex flex-wrap items-center gap-2">
             <HubCellLink>{w.display_name || w.url.replace(/^https?:\/\//, '')}</HubCellLink>
             {w.is_default && (
-              <Badge variant="neutral" className="gap-1 text-[10px]">
+              <Badge variant="neutral" className="gap-1 text-xs">
                 <Star className="h-2.5 w-2.5" /> Default
               </Badge>
             )}

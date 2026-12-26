@@ -191,7 +191,7 @@ export const AiQuestionsPanel: React.FC<{
                   </label>
                   <Input id="ai-question-topics" value={topicDraft} onChange={(e) => setTopicDraft(e.target.value)} />
                   {draft && draft.dropped.length > 0 && (
-                    <p className="text-xs text-amber-800 dark:text-amber-300">
+                    <p className="text-xs text-primary">
                       Not saved: {draft.dropped.join(', ')} (a topic is 2–60 characters, and at most {TOPIC_LIMIT} are kept).
                     </p>
                   )}
@@ -244,7 +244,7 @@ export const AiQuestionsPanel: React.FC<{
             ) : (
               <div className="table-scroll">
                 <table className="w-full text-sm">
-                  <thead className="sticky top-0 bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+                  <thead className="sticky top-0 bg-surface-sunken text-xs font-semibold text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 text-left">Question</th>
                       <th className="px-3 py-2 text-left">Topic</th>
@@ -263,14 +263,14 @@ export const AiQuestionsPanel: React.FC<{
                             <td className="max-w-[380px] px-3 py-2">
                               <p className="text-xs font-medium leading-snug text-foreground">{r.question}</p>
                               {r.translated_from && (
-                                <p className="mt-0.5 text-[11px] text-muted-foreground" title={r.translated_from.question}>
+                                <p className="mt-0.5 text-xs text-muted-foreground" title={r.translated_from.question}>
                                   <Badge variant="neutral" className="mr-1">Rewritten from US</Badge>
                                   “{r.translated_from.question}”
                                   {r.translated_from.ai_search_volume != null ? ` · US volume ${compact(r.translated_from.ai_search_volume)}` : ''}
                                 </p>
                               )}
                               {r.answer && (
-                                <button type="button" className="mt-0.5 text-[11px] text-primary hover:underline" onClick={() => setOpenAnswer(openAnswer === key ? null : key)}>
+                                <button type="button" className="mt-0.5 text-xs text-primary hover:underline" onClick={() => setOpenAnswer(openAnswer === key ? null : key)}>
                                   {openAnswer === key ? 'Hide answer' : 'Show answer'}
                                 </button>
                               )}
@@ -334,7 +334,7 @@ export const AiQuestionsPanel: React.FC<{
             ) : (
               <div className="table-scroll">
                 <table className="w-full text-sm">
-                  <thead className="sticky top-0 bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+                  <thead className="sticky top-0 bg-surface-sunken text-xs font-semibold text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 text-left">Question</th>
                       <th className="px-3 py-2 text-left">Engine</th>
@@ -354,7 +354,7 @@ export const AiQuestionsPanel: React.FC<{
                             <td className="max-w-[420px] px-3 py-2">
                               <p className="text-xs font-medium leading-snug text-foreground">{r.question}</p>
                               {r.answer && (
-                                <button type="button" className="mt-0.5 text-[11px] text-primary hover:underline" onClick={() => setOpenAnswer(openAnswer === key ? null : key)}>
+                                <button type="button" className="mt-0.5 text-xs text-primary hover:underline" onClick={() => setOpenAnswer(openAnswer === key ? null : key)}>
                                   {openAnswer === key ? 'Hide answer' : 'Show answer'}
                                 </button>
                               )}
@@ -405,7 +405,7 @@ export const AiQuestionsPanel: React.FC<{
               </p>
               <div className="table-scroll">
                 <table className="w-full text-sm">
-                  <thead className="sticky top-0 bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+                  <thead className="sticky top-0 bg-surface-sunken text-xs font-semibold text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 text-left">Search</th>
                       <th className="px-3 py-2 text-right">Impressions</th>
@@ -455,7 +455,7 @@ export const AiQuestionsPanel: React.FC<{
               </p>
               <div className="table-scroll">
                 <table className="w-full text-sm">
-                  <thead className="sticky top-0 bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+                  <thead className="sticky top-0 bg-surface-sunken text-xs font-semibold text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 text-left">Question</th>
                       <th className="px-3 py-2 text-left">Researched Keyword</th>
@@ -497,7 +497,7 @@ export const AiQuestionsPanel: React.FC<{
               </p>
               <div className="table-scroll">
                 <table className="w-full text-sm">
-                  <thead className="sticky top-0 bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+                  <thead className="sticky top-0 bg-surface-sunken text-xs font-semibold text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 text-left">Question</th>
                       <th className="px-3 py-2 text-right">Enquiries</th>

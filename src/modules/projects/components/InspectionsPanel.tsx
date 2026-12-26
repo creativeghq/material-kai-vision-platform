@@ -58,7 +58,7 @@ export const InspectionsPanel: React.FC<{ projectId: string; isOwner: boolean }>
   }
 
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader className="border-b border-hairline px-5 py-3 flex-row items-center justify-between space-y-0 gap-3 flex-wrap">
         <div>
           <CardTitle className="flex items-center gap-2 text-sm font-medium">
@@ -107,7 +107,7 @@ export const InspectionsPanel: React.FC<{ projectId: string; isOwner: boolean }>
                         {INSPECTION_OUTCOME_LABELS[r.outcome]}
                       </Badge>
                       {r.status === 'signed_off' && (
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           signed off{r.signed_off_name ? ` by ${r.signed_off_name}` : ''}
                         </span>
                       )}
@@ -230,7 +230,7 @@ const InspectionChecklist: React.FC<{
             {it.note && <p className="mt-1 text-xs text-muted-foreground">{it.note}</p>}
             {/* Not answered is its own state, said out loud. Blank would read as "nothing wrong". */}
             {it.result === null && (
-              <p className="mt-0.5 text-[11px] text-muted-foreground">Not answered</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">Not answered</p>
             )}
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-1">
@@ -245,7 +245,7 @@ const InspectionChecklist: React.FC<{
                     ? b.value === 'fail'
                       ? 'bg-destructive text-destructive-foreground'
                       : b.value === 'pass'
-                        ? 'bg-emerald-700 text-white dark:bg-emerald-600'
+                        ? 'bg-foreground text-background'
                         : 'bg-muted text-foreground'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
@@ -259,7 +259,7 @@ const InspectionChecklist: React.FC<{
             )}
             {isOwner && it.result === 'fail' && (
               it.snag_id ? (
-                <span className="text-[11px] text-muted-foreground">Snag raised</span>
+                <span className="text-xs text-muted-foreground">Snag raised</span>
               ) : (
                 <Button size="sm" variant="outline" disabled={busyId === it.id} onClick={() => raise(it)}>
                   Raise snag

@@ -42,7 +42,7 @@ export function LegalShell({
 
       <main className="container mx-auto max-w-3xl px-4 py-12">
         <div className="mb-10">
-          <h1 className="text-4xl font-semibold tracking-tight mb-2">{title}</h1>
+          <h1 className="text-[length:var(--text-page-title)] font-semibold tracking-tight mb-2">{title}</h1>
           <p className="text-sm text-muted-foreground">Last updated: {lastUpdated}</p>
         </div>
 

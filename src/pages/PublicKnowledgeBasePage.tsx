@@ -522,7 +522,7 @@ export const PublicKnowledgeBasePage: React.FC = () => {
             </nav>
 
             <div className="flex items-start justify-between gap-4 mb-4">
-              <h1 className="text-3xl font-light tracking-tight leading-tight">{selectedDoc.title}</h1>
+              <h1 className="text-[length:var(--text-page-title)] font-light tracking-tight leading-tight">{selectedDoc.title}</h1>
               <div className="flex shrink-0 gap-2">
                 <KbDocPdfButton docId={selectedDoc.id} label="PDF" variant="outline" />
                 <Button className="gap-2" onClick={handleAskAI} disabled={askingAI}>
@@ -646,7 +646,7 @@ export const PublicKnowledgeBasePage: React.FC = () => {
           <div className="absolute -bottom-24 -right-16 w-96 h-96 rounded-full opacity-20" style={{ background: 'radial-gradient(circle, hsl(280,45%,55%) 0%, transparent 70%)' }} />
         </div>
         <div className="relative max-w-2xl mx-auto">
-          <h1 className="text-4xl font-light text-white mb-3 tracking-tight">Knowledge Base</h1>
+          <h1 className="text-[length:var(--text-page-title)] font-light text-white mb-3 tracking-tight">Knowledge Base</h1>
           <p className="text-white/65 mb-8 text-base">Installation guides, how-to answers, and materials know-how — search or browse by topic.</p>
 
           {/* Search with category scope */}

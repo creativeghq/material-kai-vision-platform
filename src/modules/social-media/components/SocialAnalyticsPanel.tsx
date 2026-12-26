@@ -671,8 +671,8 @@ export const SocialAnalyticsPanel: React.FC = () => {
           </div>
           <Button variant="outline" size="sm" onClick={() => void sync()} disabled={syncing || accounts.length === 0}>
             {syncing
-              ? <><Loader2 className="h-4 w-4 mr-1 animate-spin" /> Syncing…</>
-              : <><RefreshCw className="h-4 w-4 mr-1" /> Sync now</>}
+              ? <><Loader2 className="h-4 w-4 animate-spin" /> Syncing…</>
+              : <><RefreshCw className="h-4 w-4" /> Sync now</>}
           </Button>
         </CardHeader>
         <CardContent>

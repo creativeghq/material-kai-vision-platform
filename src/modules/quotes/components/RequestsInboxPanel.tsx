@@ -1,16 +1,11 @@
-/**
- * master-request inbox, rendered as a tab inside the Quotes page (`/quotes?tab=requests`).
- * Procurement quotes routed up from child nodes land here; the parent prices + returns them,
- * or escalates upward. Also shows the requests this workspace has sent up. Network-node only —
- * the tab that mounts this is gated on `network.manage`, and we re-check here as a safety net.
- *
- * line-level upstream RFQ: each request expands to its individual lines so the
- * owner prices/declines per line and the requester folds the returned costs back into the quote.
- */
+/** Procurement requests routed up from child workspaces, priced or escalated line by line. */
 import React, { useCallback, useEffect, useState } from 'react';
 import { formatMoney } from '@/utils/decimal';
 import { useNavigate } from 'react-router-dom';
-import { Inbox, Loader2, ArrowRight, ArrowUpCircle, CheckCircle2, XCircle, Send, ChevronDown, ChevronRight } from 'lucide-react';
+import { Check, X, Inbox, Loader2, ArrowRight, ArrowUpCircle, CheckCircle2, XCircle, Send, ChevronDown, ChevronRight } from 'lucide-react';
+import { Badge, type BadgeProps } from '@/components/core/ui/badge';
+import { HubEmptyState } from '@/components/core/hub';
+import { humanizeLabel } from '@/utils/humanize';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Button } from '@/components/core/ui/button';
@@ -23,12 +18,8 @@ import { formatDate } from '@/utils/datetime';
 
 const money = (n: number | null, c: string | null) => formatMoney(n, c ?? 'EUR');
 
-const TONE: Record<string, string> = {
-  new: 'text-blue-400',
-  in_review: 'text-amber-400',
-  priced: 'text-emerald-400',
-  escalated: 'text-purple-400',
-  cancelled: 'text-muted-foreground',
+const TONE: Record<string, BadgeProps['variant']> = {
+  new: 'warning', in_review: 'warning', priced: 'success', escalated: 'info', cancelled: 'neutral',
 };
 
 export const RequestsInboxPanel: React.FC = () => {
@@ -159,7 +150,7 @@ export const RequestsInboxPanel: React.FC = () => {
         <CardHeader className="border-b border-border/60 px-5 py-3"><CardTitle className="flex items-center gap-2"><Inbox className="h-4 w-4" /> Incoming ({incoming.filter((r) => r.status === 'new' || r.status === 'in_review').length})</CardTitle></CardHeader>
         <CardContent className="p-0">
           {incoming.length === 0 ? (
-            <div className="px-4 py-10 text-center text-sm text-muted-foreground">No requests from your network yet.</div>
+            <HubEmptyState icon={Inbox} title="No requests from your network yet" description="A quote a child workspace sends up for pricing lands here." />
           ) : (
             <div className="divide-y divide-border/40">
               {incoming.map((r) => {
@@ -168,14 +159,14 @@ export const RequestsInboxPanel: React.FC = () => {
                 return (
                   <div key={r.id}>
                     <div className="flex items-center gap-3 px-4 py-3">
-                      <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => toggleExpand(r.id)} title={isOpen ? 'Collapse' : 'Expand lines'}>
+                      <Button size="sm" variant="ghost" className="h-8 w-8 p-0" onClick={() => toggleExpand(r.id)} title={isOpen ? 'Collapse' : 'Expand lines'}>
                         {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                       </Button>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-medium truncate">{r.requester?.name ?? 'Child workspace'}</span>
                           <span className="text-xs text-muted-foreground">{r.quote?.quote_number || r.quote?.name || `Quote ${r.quote_id.slice(0, 8)}`}</span>
-                          <span className={`text-[10px] capitalize ${TONE[r.status] || 'text-muted-foreground'}`}>{r.status.replace('_', ' ')}</span>
+                          <Badge variant={TONE[r.status] ?? 'neutral'}>{humanizeLabel(r.status)}</Badge>
                         </div>
                         <div className="text-xs text-muted-foreground">{money(r.amount, r.currency)} · {formatDate(r.created_at)}</div>
                       </div>
@@ -183,7 +174,7 @@ export const RequestsInboxPanel: React.FC = () => {
                       {(r.status === 'new' || r.status === 'in_review') && (
                         <>
                           <Button size="sm" variant="outline" disabled={busy === r.id} onClick={() => returnPriced(r)}>
-                            {busy === r.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Return priced</>}
+                            {busy === r.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <><CheckCircle2 className="h-4 w-4" /> Return priced</>}
                           </Button>
                           <Button size="sm" variant="ghost" disabled={busy === r.id} onClick={() => escalate(r)} title="Escalate to your parent"><ArrowUpCircle className="h-4 w-4" /></Button>
                         </>
@@ -204,8 +195,8 @@ export const RequestsInboxPanel: React.FC = () => {
                                   <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-2 flex-wrap">
                                       <span className="text-xs font-medium truncate">{line.product?.name || 'Product'}</span>
-                                      {line.product?.sku && <span className="text-[10px] text-muted-foreground">{line.product.sku}</span>}
-                                      <span className="text-[10px] text-muted-foreground">× {line.quantity}</span>
+                                      {line.product?.sku && <span className="text-xs text-muted-foreground">{line.product.sku}</span>}
+                                      <span className="text-xs text-muted-foreground">× {line.quantity}</span>
                                     </div>
                                   </div>
                                   {line.status === 'pending' && (
@@ -217,21 +208,21 @@ export const RequestsInboxPanel: React.FC = () => {
                                         placeholder="Unit Cost"
                                         value={draft}
                                         onChange={(e) => setCostDrafts((s) => ({ ...s, [line.id]: e.target.value }))}
-                                        className="h-7 w-24 text-xs"
+                                        className="h-8 w-28"
                                       />
-                                      <Button size="sm" className="h-7 text-xs" disabled={invalid || lineBusy === line.id} onClick={() => priceLine(r.id, line)}>
-                                        {lineBusy === line.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Price'}
+                                      <Button size="sm" className="h-8" disabled={invalid || lineBusy === line.id} onClick={() => priceLine(r.id, line)}>
+                                        {lineBusy === line.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Check className="h-4 w-4" />Price</>}
                                       </Button>
-                                      <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={lineBusy === line.id} onClick={() => declineLine(r.id, line)}>Decline</Button>
+                                      <Button size="sm" variant="ghost" className="h-8" disabled={lineBusy === line.id} onClick={() => declineLine(r.id, line)}><X className="h-4 w-4" />Decline</Button>
                                     </div>
                                   )}
                                   {line.status === 'priced' && (
-                                    <span className="flex items-center gap-1 text-xs text-emerald-300">
-                                      <CheckCircle2 className="h-3.5 w-3.5" /> {money(line.priced_unit_cost, line.priced_currency)}
+                                    <span className="flex items-center gap-1 text-xs text-foreground">
+                                      <CheckCircle2 className="h-4 w-4" /> {money(line.priced_unit_cost, line.priced_currency)}
                                     </span>
                                   )}
                                   {line.status === 'declined' && (
-                                    <span className="text-[10px] text-muted-foreground">
+                                    <span className="text-xs text-muted-foreground">
                                       Declined{line.decline_reason ? ` · ${line.decline_reason}` : ''}
                                     </span>
                                   )}
@@ -254,7 +245,7 @@ export const RequestsInboxPanel: React.FC = () => {
         <CardHeader className="border-b border-border/60 px-5 py-3"><CardTitle className="flex items-center gap-2"><Send className="h-4 w-4" /> Sent upward</CardTitle></CardHeader>
         <CardContent className="p-0">
           {mine.length === 0 ? (
-            <div className="px-4 py-10 text-center text-sm text-muted-foreground">You haven’t submitted any procurement requests.</div>
+            <HubEmptyState icon={Send} title="You haven’t submitted any procurement requests" description="Open a quote and send it to your parent workspace for pricing." action={<Button size="sm" variant="outline" onClick={() => navigate('/quotes')}><ArrowRight className="h-4 w-4" />My quotes</Button>} />
           ) : (
             <div className="divide-y divide-border/40">
               {mine.map((r) => {
@@ -263,7 +254,7 @@ export const RequestsInboxPanel: React.FC = () => {
                 return (
                   <div key={r.id}>
                     <div className="flex items-center gap-3 px-4 py-3">
-                      <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => toggleExpand(r.id)} title={isOpen ? 'Collapse' : 'Expand lines'}>
+                      <Button size="sm" variant="ghost" className="h-8 w-8 p-0" onClick={() => toggleExpand(r.id)} title={isOpen ? 'Collapse' : 'Expand lines'}>
                         {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                       </Button>
                       <div className="flex-1 min-w-0">
@@ -272,7 +263,7 @@ export const RequestsInboxPanel: React.FC = () => {
                       </div>
                       {(r.status === 'priced' || (linesById[r.id]?.some((l) => l.status === 'priced'))) && (
                         <>
-                          <label className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                          <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
                             <Checkbox
                               className="h-3 w-3 accent-primary"
                               checked={!!saveBack[r.id]}
@@ -281,11 +272,11 @@ export const RequestsInboxPanel: React.FC = () => {
                             Save to catalog
                           </label>
                           <Button size="sm" disabled={busy === r.id} onClick={() => applyPrices(r)}>
-                            {busy === r.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Apply to quote'}
+                            {busy === r.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Check className="h-4 w-4" />Apply to quote</>}
                           </Button>
                         </>
                       )}
-                      <span className={`text-[10px] capitalize ${TONE[r.status] || 'text-muted-foreground'}`}>{r.status.replace('_', ' ')}</span>
+                      <Badge variant={TONE[r.status] ?? 'neutral'}>{humanizeLabel(r.status)}</Badge>
                     </div>
                     {isOpen && (
                       <div className="bg-muted/20 px-4 pb-3">
@@ -298,20 +289,20 @@ export const RequestsInboxPanel: React.FC = () => {
                                 <div className="flex-1 min-w-0">
                                   <div className="flex items-center gap-2 flex-wrap">
                                     <span className="text-xs font-medium truncate">{line.product?.name || 'Product'}</span>
-                                    {line.product?.sku && <span className="text-[10px] text-muted-foreground">{line.product.sku}</span>}
-                                    <span className="text-[10px] text-muted-foreground">× {line.quantity}</span>
+                                    {line.product?.sku && <span className="text-xs text-muted-foreground">{line.product.sku}</span>}
+                                    <span className="text-xs text-muted-foreground">× {line.quantity}</span>
                                   </div>
                                 </div>
                                 {line.status === 'priced' ? (
-                                  <span className="flex items-center gap-1 text-xs text-emerald-300">
-                                    <CheckCircle2 className="h-3.5 w-3.5" /> {money(line.priced_unit_cost, line.priced_currency)}
+                                  <span className="flex items-center gap-1 text-xs text-foreground">
+                                    <CheckCircle2 className="h-4 w-4" /> {money(line.priced_unit_cost, line.priced_currency)}
                                   </span>
                                 ) : line.status === 'declined' ? (
                                   <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                                    <XCircle className="h-3.5 w-3.5" /> Declined{line.decline_reason ? ` · ${line.decline_reason}` : ''}
+                                    <XCircle className="h-4 w-4" /> Declined{line.decline_reason ? ` · ${line.decline_reason}` : ''}
                                   </span>
                                 ) : (
-                                  <span className="text-[10px] text-muted-foreground">Awaiting</span>
+                                  <span className="text-xs text-muted-foreground">Awaiting</span>
                                 )}
                               </div>
                             ))}

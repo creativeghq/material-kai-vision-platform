@@ -338,14 +338,14 @@ export const KeywordDiscoveryCard: React.FC<{
           />
           <div className="min-w-[220px] flex-1">
             <p className="text-sm font-medium text-foreground">Add qualifying keywords automatically</p>
-            <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+            <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
               Runs nightly after the Search Console sync. Every tracked keyword is one paid
               position check per rotation, so the engine stops at the ceiling and retires
               automatic keywords that stop earning impressions and stop ranking.
               {data.last_sweep_at ? <> Last run {timeAgo(data.last_sweep_at)}{data.last_sweep_note ? ` — ${data.last_sweep_note}` : ''}</> : null}
             </p>
           </div>
-          <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
+          <label className="flex items-center gap-2 text-xs text-muted-foreground">
             <span className="whitespace-nowrap">Ceiling</span>
             <Input
               value={limitDraft}
@@ -394,7 +394,7 @@ export const KeywordDiscoveryCard: React.FC<{
                       <Button size="sm" variant="outline" onClick={() => void sortByBuyer()} disabled={!!busy} title="Judges who types each query: a buyer, someone researching, or not a customer. Charged at the real cost.">
                         {busy === 'intents' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Sparkles className="mr-1 h-3.5 w-3.5" />}
                         Find the buyers in {sortPrice?.this_run ?? unsorted}
-                        {sortPrice ? <span className="ml-1 text-[11px] font-normal text-muted-foreground">· up to {formatNumber(sortPrice.max_credits)} cr</span> : null}
+                        {sortPrice ? <span className="ml-1 text-xs font-normal text-muted-foreground">· up to {formatNumber(sortPrice.max_credits)} cr</span> : null}
                       </Button>
                     )}
                     {eligibleNow.length > 0 && (
@@ -469,7 +469,7 @@ export const KeywordDiscoveryCard: React.FC<{
                                 <span className="truncate font-medium" title={c.keyword}>{c.keyword}</span>
                                 {c.brand && <Badge variant="neutral">brand</Badge>}
                               </div>
-                              <div className="text-[11px] text-muted-foreground">
+                              <div className="text-xs text-muted-foreground">
                                 {c.country_code} · {c.language_code}
                                 {c.variant_count > 1 ? (
                                   <span title={c.variants.join('\n')}> · {c.variant_count} spellings folded</span>
@@ -569,7 +569,7 @@ export const KeywordDiscoveryCard: React.FC<{
                         disabled={!!busy}
                         onClick={() => void dismiss(d.keyword, true)}
                         title="Offer this again"
-                        className="inline-flex items-center gap-1 rounded-sm border border-hairline bg-surface-sunken px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground"
+                        className="inline-flex items-center gap-1 rounded-sm border border-hairline bg-surface-sunken px-2 py-1 text-xs text-muted-foreground hover:text-foreground"
                       >
                         <Undo2 className="h-3 w-3" aria-hidden="true" />
                         {d.keyword}
@@ -592,7 +592,7 @@ function Figure({ value, label, tone }: { value: number; label: string; tone?: '
       <p className={`text-2xl font-semibold tabular-nums ${tone === 'primary' ? 'text-primary' : 'text-foreground'}`}>
         {value}
       </p>
-      <p className="text-[11px] leading-snug text-muted-foreground">{label}</p>
+      <p className="text-xs leading-snug text-muted-foreground">{label}</p>
     </div>
   );
 }

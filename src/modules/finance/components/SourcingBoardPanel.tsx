@@ -38,12 +38,12 @@ interface BoardData {
 import { formatDate as fmtDate } from '@/utils/datetime';
 
 const AllocationCard: React.FC<{ row: AllocationRow; lane: 'needs' | 'on_order' | 'reserved' }> = ({ row, lane }) => (
-  <div className="dashboard-card p-3 space-y-1.5">
+  <div className="space-y-1.5 rounded-lg border border-hairline bg-card p-4">
     <div className="flex items-start justify-between gap-2">
       <span className="text-sm font-medium leading-tight">{row.product_name || '(unnamed product)'}</span>
-      <Badge variant="secondary" className="shrink-0 text-[10px]">×{row.quantity}</Badge>
+      <Badge variant="secondary" className="shrink-0 text-xs">×{row.quantity}</Badge>
     </div>
-    {row.product_sku && <div className="font-mono text-[10px] text-muted-foreground">{row.product_sku}</div>}
+    {row.product_sku && <div className="font-mono text-xs text-muted-foreground">{row.product_sku}</div>}
     {row.customer_name && (
       <div className="text-xs text-muted-foreground">For: <span className="text-foreground">{row.customer_name}</span></div>
     )}
@@ -66,7 +66,7 @@ const Lane: React.FC<{
   title: string; icon: React.ElementType; count: number; rows: AllocationRow[]; lane: 'needs' | 'on_order' | 'reserved';
 }> = ({ title, icon: Icon, count, rows, lane }) => (
   <Card className="flex-1 min-w-[260px]">
-    <CardHeader className="pb-3">
+    <CardHeader>
       <CardTitle className="flex items-center gap-2">
         <Icon className="h-4 w-4" /> {title}
         <Badge variant="outline" className="ml-auto">{count}</Badge>

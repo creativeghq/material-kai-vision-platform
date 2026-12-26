@@ -1,20 +1,17 @@
 import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Loader2, Plus, LayoutTemplate, Sparkles, Trash2, Pencil, Copy, Eye, ChevronLeft } from 'lucide-react';
-import { HubEmptyState } from '@/components/core/hub';
+import { Loader2, Plus, LayoutTemplate, Sparkles, Trash2, Pencil, Copy, Eye, ChevronLeft, X } from 'lucide-react';
+import { HubEmptyState, HubIconTile, HubSectionTabs } from '@/components/core/hub';
 
 import { PageHeader } from '@/components/shared/PageHeader';
 import { SectionHeader } from '@/components/shared/SectionHeader';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
-import type { LucideIcon } from 'lucide-react';
-import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
-import { Badge } from '@/components/core/ui/badge';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/core/ui/dialog';
+import { formatDate } from '@/utils/datetime';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { getActiveWorkspaceId } from '@/utils/activeWorkspace';
@@ -22,34 +19,9 @@ import { blueprintsService, type Blueprint, type BlueprintItem } from '@/service
 import { blueprintIcon } from '@/components/features/blueprint/blueprintIcon';
 import { BlueprintScope } from '@/components/features/blueprint/BlueprintScope';
 
-/**
- * Rail values. The axis is the blueprint's SOURCE — yours vs the platform's — because that is the
- * only stable one this record has. `project_type` looks like the obvious grouping and is not: it is
- * free text (PlanTab writes the plan's own title into it), so a rail built from it would be a
- * different rail in every workspace and would rename itself whenever someone renamed a plan.
- */
 const MINE_TAB = 'mine';
 
-/**
- * The rail is "My Blueprints", then every starter BY NAME. There is deliberately no "All" or
- * "Starters" bucket above them: with the starters named individually, a bucket collecting the same
- * five rows was a click that led to a grid of what the rail already showed. The named entry IS the
- * way in.
- */
-const BLUEPRINT_TABS = [
-  { value: 'mine', label: 'My Blueprints', icon: LayoutTemplate },
-] as const satisfies readonly { value: typeof MINE_TAB; label: string; icon: LucideIcon }[];
-
-const TAB_VALUES: string[] = BLUEPRINT_TABS.map((t) => t.value);
-
-/**
- * Blueprint Library — workspace-owned reusable scope-of-works templates +
- * platform starters. Create, edit (→ editor page), duplicate a starter into your
- * workspace, delete. Importing into a project happens from the project Plan tab.
- *
- * Same three-column idiom as /templates: create verb and source filter in a left rail, content on
- * the right. The two lived as a top-bar button and a pair of scrolling headings before.
- */
+/** Blueprints: the workspace's own scopes of work, and the platform starters it can copy. */
 export const BlueprintLibraryPage: React.FC = () => {
   const uid = useId();
   const { toast } = useToast();
@@ -105,31 +77,16 @@ export const BlueprintLibraryPage: React.FC = () => {
   const own = useMemo(() => blueprints.filter((b) => !b.is_platform_starter), [blueprints]);
   const starters = useMemo(() => blueprints.filter((b) => b.is_platform_starter), [blueprints]);
 
-  // Rail selection is URL-driven so the App Launcher can deep-link a sub-area, and so an unknown
-  // value falls back to All rather than selecting no tab and painting an empty body.
+  // `?bp=` names the starter on show; without it the page lists the workspace's own.
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = MINE_TAB;
-  const setTab = () => {
-    // Selecting the only rail tab just clears any previewed blueprint.
-    const p = new URLSearchParams(searchParams);
-    p.delete('bp');
-    p.delete('tab');
-    setSearchParams(p, { replace: true });
-  };
-
-  /*
-    A named rail entry selects one blueprint into the preview. It rides in `?bp=` rather than `?tab=`
-    so the tab param keeps a small closed vocabulary the deep-link guard can check — an id is not a
-    pane, and putting it in `?tab=` would make every future guard run report an unknown tab.
-  */
   const selectedId = searchParams.get('bp');
   const selected = useMemo(() => blueprints.find((b) => b.id === selectedId) ?? null, [blueprints, selectedId]);
   const [preview, setPreview] = useState<BlueprintItem[]>([]);
   const [previewLoading, setPreviewLoading] = useState(false);
 
-  const selectBlueprint = (id: string) => {
+  const openTab = (id: string) => {
     const p = new URLSearchParams(searchParams);
-    p.set('bp', id);
+    if (id === MINE_TAB) p.delete('bp'); else p.set('bp', id);
     p.delete('tab');
     setSearchParams(p, { replace: true });
   };
@@ -180,66 +137,67 @@ export const BlueprintLibraryPage: React.FC = () => {
     }
   };
 
-  const Tile = ({ b }: { b: Blueprint }) => (
-    <Card className="dashboard-card">
-      <CardContent className="p-4 flex flex-col gap-2 h-full">
-        <div className="flex items-start gap-2">
-          {React.createElement(blueprintIcon(b), { className: 'h-4 w-4 mt-0.5 text-muted-foreground shrink-0' })}
-          <div className="min-w-0 flex-1">
-            <div className="text-sm font-medium flex items-center gap-2">
-              <span className="truncate">{b.title}</span>
-              {b.is_platform_starter && <Badge variant="outline" className="text-[10px] h-4">Starter</Badge>}
-            </div>
-            {b.description && <div className="text-xs text-muted-foreground line-clamp-2">{b.description}</div>}
-          </div>
-        </div>
-        <div className="mt-auto pt-2 flex items-center gap-2">
-          {b.is_platform_starter ? (
-            <>
-              <Button variant="outline" size="sm" onClick={() => navigate(`/blueprints/${b.id}`)}>
-                <Eye className="h-3.5 w-3.5 mr-1" /> View
-              </Button>
-              <Button variant="outline" size="sm" disabled={busy} onClick={() => duplicateStarter(b)}>
-                <Copy className="h-3.5 w-3.5 mr-1" /> Copy to my library
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button variant="outline" size="sm" onClick={() => navigate(`/blueprints/${b.id}`)}>
-                <Pencil className="h-3.5 w-3.5 mr-1" /> Edit
-              </Button>
-              <Button variant="ghost" size="icon" className="h-8 w-8 ml-auto" onClick={() => remove(b)}>
-                <Trash2 className="h-4 w-4 text-muted-foreground" />
-              </Button>
-            </>
-          )}
-        </div>
-      </CardContent>
-    </Card>
+  const rows = (list: Blueprint[]) => (
+    <div className="dashboard-card overflow-hidden p-0">
+      <div className="table-scroll">
+        <table className="w-full text-sm">
+          <thead className="border-b border-hairline">
+            <tr>
+              <th className="px-4 py-3 text-left font-semibold sm:px-5">Blueprint</th>
+              <th className="px-3 py-3 text-left font-semibold">Currency</th>
+              <th className="px-3 py-3 text-left font-semibold">Updated</th>
+              <th className="px-4 py-3 text-right font-semibold sm:px-5">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((b) => (
+              <tr key={b.id} className="cursor-pointer border-b border-hairline transition-colors last:border-0 hover:bg-surface-hover" onClick={() => navigate(`/blueprints/${b.id}`)}>
+                <td className="px-4 py-3 sm:px-5">
+                  <div className="flex min-w-[14rem] items-center gap-3">
+                    <HubIconTile icon={blueprintIcon(b)} />
+                    <span className="min-w-0">
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); navigate(`/blueprints/${b.id}`); }}
+                        className="rounded text-left font-medium hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {b.title}
+                      </button>
+                      {b.description && <span className="line-clamp-2 max-w-xl text-muted-foreground">{b.description}</span>}
+                    </span>
+                  </div>
+                </td>
+                <td className="px-3 py-3 text-muted-foreground">{b.source_currency}</td>
+                <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">{formatDate(b.updated_at)}</td>
+                <td className="px-4 py-3 sm:px-5" onClick={(e) => e.stopPropagation()}>
+                  <div className="flex items-center justify-end gap-1">
+                    <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Edit ${b.title}`} onClick={() => navigate(`/blueprints/${b.id}`)}>
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive" aria-label={`Delete ${b.title}`} onClick={() => remove(b)}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 
-  /*
-    One panel body, built from the active tab and handed to whichever <TabsContent> Radix mounts —
-    not rebuilt per rail entry. Nothing refetches on a tab switch: `list()` loads once and the rail
-    re-filters what is already in memory.
-  */
   const emptyOwn = (
-    <Card className="dashboard-card"><CardContent className="p-0">
+    <div className="dashboard-card">
       <HubEmptyState
         icon={LayoutTemplate}
         title="No blueprints yet"
         description="A blueprint turns a room into a priced plan — zones, module rows and rate tables, so a kitchen quote is derived rather than typed."
-        action={<Button size="sm" onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4 mr-1" /> Add new</Button>}
+        action={<Button onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" />Add new</Button>}
       />
-    </CardContent></Card>
+    </div>
   );
 
-  const grid = (list: Blueprint[]) => (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">{list.map((b) => <Tile key={b.id} b={b} />)}</div>
-  );
-
-  /* Read-only preview of one blueprint: its sections and the tasks under each, with the copy verb
-     at the TOP where the decision is made — you decide from the scope, not after scrolling it. */
   const previewPanel = selected && (
     <>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -252,16 +210,16 @@ export const BlueprintLibraryPage: React.FC = () => {
         />
         <div className="flex shrink-0 items-center gap-2 pt-1">
           {selected.is_platform_starter ? (
-            <Button size="sm" disabled={busy} onClick={() => duplicateStarter(selected)}>
-              <Copy className="h-4 w-4 mr-1" /> Copy to my library
+            <Button variant="secondary" size="sm" disabled={busy} onClick={() => duplicateStarter(selected)}>
+              <Copy className="h-4 w-4" />Copy to my library
             </Button>
           ) : (
             <Button size="sm" onClick={() => navigate(`/blueprints/${selected.id}`)}>
-              <Pencil className="h-4 w-4 mr-1" /> Edit
+              <Pencil className="h-4 w-4" />Edit
             </Button>
           )}
           <Button variant="outline" size="sm" onClick={() => navigate(`/blueprints/${selected.id}`)}>
-            <Eye className="h-4 w-4 mr-1" /> Open
+            <Eye className="h-4 w-4" />Open
           </Button>
         </div>
       </div>
@@ -269,102 +227,41 @@ export const BlueprintLibraryPage: React.FC = () => {
       {previewLoading ? (
         <div className="py-12 flex justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
       ) : (
-        /* The editor's own screen, disabled — same component, `readOnly`. A preview that showed
-           only section names and quantities hid the formulas, rates, margin and options, which are
-           exactly what you weigh before copying a starter. */
         <BlueprintScope schema={selected.dimensions_schema ?? []} items={preview} readOnly />
       )}
     </>
   );
 
-  const panel = loading ? (
-    <div className="py-16 flex justify-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
-  ) : (
-    <>
-      <SectionHeader
-        icon={LayoutTemplate}
-        title="My Blueprints"
-        subtitle="Everything this workspace built or copied. Pick a starter from the rail to preview and copy one."
-      />
-      {own.length === 0 ? emptyOwn : grid(own)}
-    </>
-  );
+  const headline = own.length === 0 ? 'Blueprints'
+    : `${own.length} ${own.length === 1 ? 'blueprint' : 'blueprints'} ready to reuse.`;
 
   return (
     <div className="min-h-screen bg-background">
       <PageHeader
         icon={LayoutTemplate}
-        title="Blueprints"
-        subtitle="Reusable scope-of-works templates. Build once, reuse on every project."
+        title={loading ? 'Blueprints' : headline}
+        subtitle={own.length > 0 ? 'Blueprints' : 'Reusable scope-of-works templates. Build once, reuse on every project.'}
         actions={
-          <Button variant="outline" size="sm" onClick={() => navigate('/projects')}>
-            <ChevronLeft className="h-4 w-4 mr-1" /> Projects
-          </Button>
+          <>
+            <Button variant="outline" onClick={() => navigate('/projects')}><ChevronLeft className="h-4 w-4" />Projects</Button>
+            <Button onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" />Add new</Button>
+          </>
         }
       />
 
-      <main className="px-4 sm:px-6 py-6">
-        <Tabs
-          value={activeTab}
-          onValueChange={setTab}
-          orientation="vertical"
-          className="flex flex-col gap-4 lg:flex-row lg:items-start"
-        >
-          {/* Left column: create first, then the source filter — the /templates layout. */}
-          <div className="w-full shrink-0 space-y-2 lg:w-56">
-            <Button size="sm" className="w-full gap-1.5" onClick={() => setCreateOpen(true)}>
-              <Plus className="h-4 w-4" /> Add New
-            </Button>
-
-            <TabsList className="section-rail flex h-auto w-full flex-row flex-wrap gap-1 bg-transparent p-0 lg:flex-col lg:flex-nowrap">
-              {BLUEPRINT_TABS.map((t) => (
-                <TabsTrigger key={t.value} value={t.value} className="w-full justify-start">
-                  <t.icon className="h-4 w-4 mr-2 shrink-0" />
-                  <span className="truncate">{t.label}</span>
-                  {own.length > 0 && <span className="ml-auto pl-2 text-xs tabular-nums opacity-70">{own.length}</span>}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-
-            {/* Starters by NAME. Deliberately plain buttons rather than TabsTriggers: the rail
-                selection they drive is `?bp=<id>`, not a tab pane, and a TabsTrigger whose value
-                matched no TabsContent would leave Radix with nothing selected. */}
-            {starters.length > 0 && (
-              <div className="space-y-1 pt-1">
-                <div className="px-3 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Starters
-                </div>
-                {starters.map((b) => {
-                  const Icon = blueprintIcon(b);
-                  return (
-                  <button
-                    key={b.id}
-                    type="button"
-                    onClick={() => selectBlueprint(b.id)}
-                    className={[
-                      'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors',
-                      b.id === selectedId
-                        ? 'bg-accent text-foreground font-medium'
-                        : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
-                    ].join(' ')}
-                  >
-                    <Icon className="h-3.5 w-3.5 shrink-0 opacity-70" />
-                    <span className="min-w-0 truncate">{b.title}</span>
-                  </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          <div className="min-w-0 flex-1">
-            {selected ? previewPanel : TAB_VALUES.map((v) => (
-              <TabsContent key={v} value={v} className="mt-0">
-                {panel}
-              </TabsContent>
-            ))}
-          </div>
-        </Tabs>
+      <main className="space-y-5 px-4 pb-8 pt-1 sm:px-6">
+        <HubSectionTabs
+          aria-label="Blueprint sources"
+          groups={[
+            { items: [{ id: MINE_TAB, label: 'My Blueprints', icon: LayoutTemplate, count: own.length }] },
+            { label: 'Starters', icon: Sparkles, items: starters.map((b) => ({ id: b.id, label: b.title, icon: blueprintIcon(b) })) },
+          ]}
+          activeId={selected?.id ?? MINE_TAB}
+          onSelect={openTab}
+        />
+        {loading ? (
+          <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+        ) : selected ? previewPanel : own.length === 0 ? emptyOwn : rows(own)}
       </main>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
@@ -376,8 +273,8 @@ export const BlueprintLibraryPage: React.FC = () => {
               onKeyDown={(e) => { if (e.key === 'Enter') createBlueprint(); }} />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
-            <Button disabled={busy || !title.trim()} onClick={createBlueprint}>Create</Button>
+            <Button variant="outline" onClick={() => setCreateOpen(false)}><X className="h-4 w-4" />Cancel</Button>
+            <Button disabled={busy || !title.trim()} onClick={createBlueprint}><Plus className="h-4 w-4" />Create</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

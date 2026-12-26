@@ -104,7 +104,7 @@ export const MoodboardsTab: React.FC<MoodboardsTabProps> = ({ projectId, canCrea
 
   if (moodboards.length === 0) {
     return (
-      <Card className="dashboard-card p-0">
+      <Card className="p-0">
         <HubEmptyState
           icon={Palette}
           title="No moodboards attached to this project yet"

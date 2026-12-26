@@ -38,7 +38,7 @@ function Figure({ label, value, status }: { label: string; value: number | null 
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="text-2xl font-semibold tabular-nums">
         {value != null ? fmt(value) : p ? (
-          <span className={`text-base font-medium ${p.tone === 'warning' ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'}`} title={p.explain}>
+          <span className={`text-base font-medium ${p.tone === 'warning' ? 'text-primary' : 'text-muted-foreground'}`} title={p.explain}>
             {p.placeholder}
           </span>
         ) : '—'}
@@ -125,7 +125,7 @@ export const WebsiteDomainIntelPanel: React.FC<{ website: UserWebsite }> = ({ we
             <>
               {s.error && <div className="text-xs text-[hsl(var(--error))]">{s.error}</div>}
               {blStatus === 'failed' && s.source_errors?.backlinks && (
-                <div className="text-xs text-amber-800 dark:text-amber-300">The backlink source failed: {s.source_errors.backlinks}</div>
+                <div className="text-xs text-primary">The backlink source failed: {s.source_errors.backlinks}</div>
               )}
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                 <Figure label="Backlinks" value={s.backlinks} status={blStatus} />
@@ -164,7 +164,7 @@ export const WebsiteDomainIntelPanel: React.FC<{ website: UserWebsite }> = ({ we
             ) : (
               <>
                 {listFailed && (
-                  <div className="mx-4 my-2 text-xs text-amber-800 dark:text-amber-300">
+                  <div className="mx-4 my-2 text-xs text-primary">
                     The latest refresh failed ({s.source_errors?.backlink_list ?? 'source error'}), so this is the list from{' '}
                     {links[0]?.captured_at ? dayLabel(links[0].captured_at) : 'an earlier capture'}, not today&apos;s.
                   </div>
@@ -209,7 +209,7 @@ export const WebsiteDomainIntelPanel: React.FC<{ website: UserWebsite }> = ({ we
                               <TableCell className="text-right tabular-nums">{fmt(b.domain_from_rank)}</TableCell>
                               <TableCell className="max-w-[220px]">
                                 <span className="truncate block text-xs">{b.anchor || '—'}</span>
-                                {b.dofollow === false && <span className="text-[11px] text-muted-foreground">nofollow</span>}
+                                {b.dofollow === false && <span className="text-xs text-muted-foreground">nofollow</span>}
                               </TableCell>
                               <TableCell className="max-w-[220px] truncate text-xs text-muted-foreground">
                                 {b.url_to ? b.url_to.replace(/^https?:\/\/[^/]+/, '') || '/' : '—'}

@@ -6,7 +6,7 @@
  * came back, and whether a supplier has actually been measured.
  */
 import React, { useId, useCallback, useEffect, useState } from 'react';
-import { Loader2, AlertTriangle, CheckCircle2, Boxes, Timer, Scissors, Gauge, Plus } from 'lucide-react';
+import { Loader2, AlertTriangle, CheckCircle2, Boxes, Timer, Scissors, Gauge, Plus, Check, Lock, Unlock } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -121,8 +121,8 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Boxes className="h-4 w-4 text-primary" /> Commitments, holds and processing
+        <CardTitle className="flex items-center gap-2">
+          <Boxes className="h-5 w-5 text-primary" /> Commitments, holds and processing
         </CardTitle>
         <CardDescription>
           A container bought now and drawn down for months; stock held for somebody with a date on
@@ -158,7 +158,7 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
               <div className="flex items-center gap-2">
                 <Label htmlFor={`${uid}-blanket-id`} className="text-xs">Contract</Label>
                 <Select value={blanketId ?? ''} onValueChange={(v) => void openContract(v)}>
-                  <SelectTrigger id={`${uid}-blanket-id`} className="h-8 w-72 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-blanket-id`} className="h-9 w-72 text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {blankets.map((b) => (
                       <SelectItem key={b.id} value={b.id}>
@@ -167,7 +167,7 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
                     ))}
                   </SelectContent>
                 </Select>
-                <span className="text-[11px] text-muted-foreground">{blankets.length} contracts</span>
+                <span className="text-xs text-muted-foreground">{blankets.length} contracts</span>
               </div>
             )}
 
@@ -175,7 +175,7 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
               <div
                 className={`space-y-1 rounded-md border p-2 ${
                   blanketNeedsAttention(openBlanket)
-                    ? 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+                    ? 'border-hairline bg-surface-sunken text-primary'
                     : 'border-hairline bg-surface-sunken text-muted-foreground'
                 }`}
               >
@@ -204,28 +204,28 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
                 <div className="flex flex-wrap items-end gap-2 pt-1">
                   <div>
                     <Label htmlFor="bl-desc" className="text-xs">Committed Item</Label>
-                    <Input id="bl-desc" className="mt-1 h-8 w-48 text-xs" value={line.description}
+                    <Input id="bl-desc" className="mt-1 h-9 w-48 text-sm" value={line.description}
                       onChange={(e) => setLine((l) => ({ ...l, description: e.target.value }))} />
                   </div>
                   <div>
                     <Label htmlFor="bl-qty" className="text-xs">Quantity</Label>
-                    <Input id="bl-qty" type="number" min="0" className="mt-1 h-8 w-24 text-xs"
+                    <Input id="bl-qty" type="number" min="0" className="mt-1 h-9 w-24 text-sm"
                       value={line.quantity}
                       onChange={(e) => setLine((l) => ({ ...l, quantity: e.target.value }))} />
                   </div>
                   <div>
                     <Label htmlFor="bl-unit" className="text-xs">Unit</Label>
-                    <Input id="bl-unit" className="mt-1 h-8 w-20 text-xs" value={line.unit}
+                    <Input id="bl-unit" className="mt-1 h-9 w-20 text-sm" value={line.unit}
                       onChange={(e) => setLine((l) => ({ ...l, unit: e.target.value }))} />
                   </div>
                   <div>
                     <Label htmlFor="bl-price" className="text-xs">Agreed Price</Label>
-                    <Input id="bl-price" type="number" min="0" className="mt-1 h-8 w-24 text-xs"
+                    <Input id="bl-price" type="number" min="0" className="mt-1 h-9 w-24 text-sm"
                       value={line.price}
                       onChange={(e) => setLine((l) => ({ ...l, price: e.target.value }))} />
                   </div>
                   <Button
-                    size="sm" variant="outline" disabled={busy || !line.description.trim() || !line.quantity}
+                    variant="outline" disabled={busy || !line.description.trim() || !line.quantity}
                     onClick={() => guard(async () => {
                       await verticalGapService.addBlanketLine({
                         blanketOrderId: openBlanket.blanket_order_id,
@@ -237,31 +237,31 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
                       setLine({ description: '', quantity: '', unit: 'm2', price: '' });
                     }, 'Could not add the commitment line')}
                   >
-                    <Plus className="mr-1 h-3 w-3" /> Commit a quantity
+                    <Plus className="h-4 w-4" /> Commit a quantity
                   </Button>
                 </div>
               </div>
             )}
 
-            <div className="flex flex-wrap items-end gap-2 rounded-md border border-hairline p-2">
+            <div className="flex flex-wrap items-end gap-2 rounded-sm border border-hairline p-4">
               <div>
                 <Label htmlFor="bo-ref" className="text-xs">Contract Reference</Label>
-                <Input id="bo-ref" className="mt-1 h-8 w-40 text-xs" value={contract.reference}
+                <Input id="bo-ref" className="mt-1 h-9 w-40 text-sm" value={contract.reference}
                   onChange={(e) => setContract((c) => ({ ...c, reference: e.target.value }))} />
               </div>
               <div>
                 <Label htmlFor="bo-allow" className="text-xs">Allowance %</Label>
-                <Input id="bo-allow" type="number" min="0" max="100" className="mt-1 h-8 w-24 text-xs"
+                <Input id="bo-allow" type="number" min="0" max="100" className="mt-1 h-9 w-24 text-sm"
                   value={contract.allowance}
                   onChange={(e) => setContract((c) => ({ ...c, allowance: e.target.value }))} />
               </div>
               <div>
                 <Label htmlFor="bo-ends" className="text-xs">Runs Until</Label>
-                <Input id="bo-ends" type="date" className="mt-1 h-8 w-40 text-xs" value={contract.endsOn}
+                <Input id="bo-ends" type="date" className="mt-1 h-9 w-40 text-sm" value={contract.endsOn}
                   onChange={(e) => setContract((c) => ({ ...c, endsOn: e.target.value }))} />
               </div>
               <Button
-                size="sm" disabled={busy}
+                disabled={busy}
                 onClick={() => guard(async () => {
                   await verticalGapService.createBlanketOrder({
                     workspaceId,
@@ -272,7 +272,7 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
                   setContract({ reference: '', allowance: '5', endsOn: '' });
                 }, 'Could not create the contract')}
               >
-                <Plus className="mr-1 h-3 w-3" /> Forward contract
+                <Plus className="h-4 w-4" /> Forward contract
               </Button>
             </div>
 
@@ -282,7 +282,7 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
                   holds.status === 'lapsed'
                     ? 'border-destructive/40 bg-destructive/10 text-destructive'
                     : holdNeedsAttention(holds)
-                      ? 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+                      ? 'border-hairline bg-surface-sunken text-primary'
                       : 'border-hairline bg-surface-sunken text-muted-foreground'
                 }`}
               >
@@ -296,7 +296,7 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
                 <p>{EXPIRY_IS_MANDATORY}</p>
                 <p>{NOTHING_AUTO_RELEASES}</p>
                 {holds.rows.length > 0 && (
-                  <div className="table-scroll">
+                  <div className="table-scroll relative">
                     <Table>
                       <TableHeader>
                         <TableRow>
@@ -321,7 +321,7 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
                                 {HOLD_VERDICT_LABEL[r.verdict]}
                               </Badge>
                               <Button
-                                size="sm" variant="ghost" className="h-7 px-2 text-[11px]" disabled={busy}
+                                size="sm" variant="ghost" className="h-7 px-2 text-xs" disabled={busy}
                                 onClick={() => {
                                   if (!confirm(`Release this hold? The ${r.quantity ?? ''} reserved becomes free stock again.`)) return;
                                   void guard(
@@ -330,7 +330,7 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
                                   );
                                 }}
                               >
-                                Release
+                                <Unlock className="h-4 w-4" />Release
                               </Button>
                             </TableCell>
                           </TableRow>
@@ -340,24 +340,24 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
                   </div>
                 )}
                 {holdForm ? (
-                  <div className="flex flex-wrap items-end gap-2 rounded-md border border-hairline p-2">
+                  <div className="flex flex-wrap items-end gap-2 rounded-sm border border-hairline p-4">
                     <div>
                       <Label htmlFor="hold-name" className="text-xs">Held For</Label>
-                      <Input id="hold-name" className="mt-1 h-8 w-48 text-xs" value={holdForm.name}
+                      <Input id="hold-name" className="mt-1 h-9 w-48 text-sm" value={holdForm.name}
                         onChange={(e) => setHoldForm({ ...holdForm, name: e.target.value })} placeholder="Customer or job" />
                     </div>
                     <div>
                       <Label htmlFor="hold-qty" className="text-xs">Quantity</Label>
-                      <Input id="hold-qty" className="mt-1 h-8 w-24 text-xs" inputMode="decimal" value={holdForm.quantity}
+                      <Input id="hold-qty" className="mt-1 h-9 w-24 text-sm" inputMode="decimal" value={holdForm.quantity}
                         onChange={(e) => setHoldForm({ ...holdForm, quantity: e.target.value })} />
                     </div>
                     <div>
                       <Label htmlFor="hold-exp" className="text-xs">Expires</Label>
-                      <Input id="hold-exp" type="date" className="mt-1 h-8 w-36 text-xs" value={holdForm.expiresOn}
+                      <Input id="hold-exp" type="date" className="mt-1 h-9 w-36 text-sm" value={holdForm.expiresOn}
                         onChange={(e) => setHoldForm({ ...holdForm, expiresOn: e.target.value })} />
                     </div>
                     <Button
-                      size="sm" className="h-8 text-xs" disabled={busy}
+                      className="h-9 text-xs" disabled={busy}
                       onClick={() => {
                         const qty = parseDecimal(holdForm.quantity);
                         if (!holdForm.name.trim() || qty == null || !(qty > 0) || !holdForm.expiresOn) {
@@ -372,22 +372,22 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
                         }, 'Could not place the hold');
                       }}
                     >
-                      Place hold
+                      <Lock className="h-4 w-4" />Place hold
                     </Button>
-                    <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setHoldForm(null)}>Cancel</Button>
+                    <Button variant="ghost" className="h-9 text-xs" onClick={() => setHoldForm(null)}>Cancel</Button>
                   </div>
                 ) : (
                   <Button
-                    size="sm" variant="outline" className="h-7 px-2 text-[11px]" disabled={busy}
+                    size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={busy}
                     onClick={() => setHoldForm({ name: '', quantity: '', expiresOn: localISODateOffset(14) })}
                   >
-                    <Plus className="mr-1 h-3 w-3" /> Place a hold
+                    <Plus className="h-4 w-4" /> Place a hold
                   </Button>
                 )}
               </div>
             )}
 
-            <div className="space-y-1 rounded-md border border-hairline p-2">
+            <div className="space-y-1 rounded-sm border border-hairline p-4">
               <p className="flex items-center gap-2 font-medium">
                 <Scissors className="h-3.5 w-3.5" /> Cutting and processing
               </p>
@@ -407,16 +407,16 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
                 </p>
               ))}
               {jobForm ? (
-                <div className="flex flex-wrap items-end gap-2 rounded-md border border-hairline p-2">
+                <div className="flex flex-wrap items-end gap-2 rounded-sm border border-hairline p-4">
                   {([['input', 'Quantity In'], ['output', 'Expected Out'], ['cost', 'Processing Cost']] as const).map(([k, label]) => (
                     <div key={k}>
                       <Label htmlFor={`job-${k}`} className="text-xs">{label}</Label>
-                      <Input id={`job-${k}`} className="mt-1 h-8 w-28 text-xs" inputMode="decimal" value={jobForm[k]}
+                      <Input id={`job-${k}`} className="mt-1 h-9 w-28 text-sm" inputMode="decimal" value={jobForm[k]}
                         onChange={(e) => setJobForm({ ...jobForm, [k]: e.target.value })} />
                     </div>
                   ))}
                   <Button
-                    size="sm" className="h-8 text-xs" disabled={busy}
+                    className="h-9 text-xs" disabled={busy}
                     onClick={() => {
                       const input = parseDecimal(jobForm.input);
                       const output = jobForm.output.trim() ? parseDecimal(jobForm.output) : null;
@@ -433,22 +433,22 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
                       }, 'Could not open the job');
                     }}
                   >
-                    Open job
+                    <Plus className="h-4 w-4" />Open job
                   </Button>
-                  <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setJobForm(null)}>Cancel</Button>
+                  <Button variant="ghost" className="h-9 text-xs" onClick={() => setJobForm(null)}>Cancel</Button>
                 </div>
               ) : (
                 <Button
-                  size="sm" variant="outline" className="h-7 px-2 text-[11px]" disabled={busy}
+                  size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={busy}
                   onClick={() => setJobForm({ input: '', output: '', cost: '' })}
                 >
-                  <Plus className="mr-1 h-3 w-3" /> Processing job
+                  <Plus className="h-4 w-4" /> Processing job
                 </Button>
               )}
             </div>
 
             {score && (
-              <div className="space-y-1 rounded-md border border-hairline p-2">
+              <div className="space-y-1 rounded-sm border border-hairline p-4">
                 <p className="flex flex-wrap items-center gap-2 font-medium">
                   <Gauge className="h-3.5 w-3.5" /> Supplier standing
                   {!weightsAreComplete(score) && (
@@ -478,7 +478,7 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
                         // Starts from the SAVED weight; tabbing through used to upsert 0 over every one.
                         key={`${c}:${weights?.[c] ?? ''}`}
                         id={`w-${c}`} type="text" inputMode="decimal"
-                        className="mt-1 h-8 w-24 text-xs" defaultValue={weights?.[c] ?? ''} placeholder="Not set"
+                        className="mt-1 h-9 w-24 text-sm" defaultValue={weights?.[c] ?? ''} placeholder="Not set"
                         disabled={busy || weights === null}
                         onBlur={(e) => {
                           const raw = e.target.value.trim();
@@ -499,33 +499,33 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
                   ))}
                 </div>
 
-                <p className="text-[11px] text-muted-foreground">{PRICE_ONLY_DISCIPLINE}</p>
+                <p className="text-xs text-muted-foreground">{PRICE_ONLY_DISCIPLINE}</p>
 
                 <div className="space-y-1 pt-1">
                   <Label htmlFor="price-file" className="text-xs">
                     Price Update — one row per line: SKU, cost (or JSON). Prices only
                   </Label>
                   <Textarea
-                    id="price-file" rows={3} className="text-[11px] font-mono"
+                    id="price-file" rows={3} className="text-xs font-mono"
                     placeholder={'ABC-1, 11.20\n{"supplier_sku":"ABC-2","cost":9.80}'}
                     value={priceFile.text}
                     onChange={(e) => setPriceFile((p) => ({ ...p, text: e.target.value }))}
                   />
                   <div className="flex flex-wrap items-end gap-2">
                     {priceSuppliers && priceSuppliers.length === 0 ? (
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         No supplier has article codes yet, so there is nothing a price row could match.
                       </span>
                     ) : (
                       <Select value={priceFile.supplierId} onValueChange={(v) => setPriceFile((p) => ({ ...p, supplierId: v }))}>
-                        <SelectTrigger className="h-8 w-72 text-xs"><SelectValue placeholder={priceSuppliers ? 'Supplier' : 'Loading suppliers…'} /></SelectTrigger>
+                        <SelectTrigger className="h-9 w-72 text-sm"><SelectValue placeholder={priceSuppliers ? 'Supplier' : 'Loading suppliers…'} /></SelectTrigger>
                         <SelectContent>
                           {(priceSuppliers ?? []).map((sp) => <SelectItem key={sp.id} value={sp.id}>{sp.name}</SelectItem>)}
                         </SelectContent>
                       </Select>
                     )}
                     <Button
-                      size="sm" variant="outline" disabled={busy || !priceFile.supplierId || !priceFile.text.trim()}
+                      variant="outline" disabled={busy || !priceFile.supplierId || !priceFile.text.trim()}
                       onClick={() => guard(async () => {
                         const rows = parsePriceRows(priceFile.text);
                         if (typeof rows === 'string') { toast({ title: 'Price file not read', description: rows, variant: 'destructive' }); return; }
@@ -548,14 +548,14 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
                         setPriceFile((p) => ({ ...p, text: '' }));
                       }, 'Could not apply the price update')}
                     >
-                      Apply prices only
+                      <Check className="h-4 w-4" />Apply prices only
                     </Button>
                   </div>
                 </div>
               </div>
             )}
 
-            <p className="text-[11px] text-muted-foreground">As at {todayLocalISO()}.</p>
+            <p className="text-xs text-muted-foreground">As at {todayLocalISO()}.</p>
           </>
         )}
       </CardContent>

@@ -265,7 +265,7 @@ export const TaskDrawer: React.FC<{
 
               {!readOnly && <TaskComments taskId={task.id} onChanged={() => void reload()} />}
 
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Created {formatDate(task.created_at)}
                 {task.completed_at && <> · Completed {formatDate(task.completed_at)}</>}
               </p>
@@ -381,7 +381,7 @@ export const TaskComments: React.FC<{ taskId: string; onChanged: () => void }> =
         <span className="font-normal">· internal, never shown to the client</span>
       </h4>
       {failed ? (
-        <p className="text-sm text-amber-800 dark:text-amber-300">Comments could not be loaded.</p>
+        <p className="text-sm text-primary">Comments could not be loaded.</p>
       ) : items === null ? (
         <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
       ) : items.length > 0 && (

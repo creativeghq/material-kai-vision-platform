@@ -6,7 +6,7 @@
 // statement and the card it sits next to start disagreeing (anti-regression rule 1).
 import React, { useId, useCallback, useState } from 'react';
 import { formatMoney } from '@/utils/decimal';
-import { Loader2, Printer, ReceiptText } from 'lucide-react';
+import { Loader2, Printer, ReceiptText, Play, CalendarRange } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -77,21 +77,20 @@ export const AgentCommissionStatementDialog: React.FC<{
             </label>
           )}
           <Button disabled={loading || !ws} onClick={run}>
-            {loading ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null} Run
-          </Button>
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}Run</Button>
           {statement && lines.length > 0 && (
-            <Button variant="outline" onClick={print}><Printer className="mr-1 h-4 w-4" /> Print</Button>
+            <Button variant="outline" onClick={print}><Printer className="h-4 w-4" />Print</Button>
           )}
         </div>
 
         {statement && (
           <div className="mt-4 space-y-3">
-            <div className="flex flex-wrap items-center gap-4 rounded-lg bg-surface-sunken px-3 py-2 text-sm">
+            <div className="flex flex-wrap items-center gap-4 rounded-xs bg-surface-sunken px-3 py-2 text-sm">
               <span>Earned <strong className="tabular-nums">{money(statement.totals.earned, ccy)}</strong></span>
               <span>Paid <strong className="tabular-nums">{money(statement.totals.paid, ccy)}</strong></span>
               <span>
                 Outstanding{' '}
-                <strong className={`tabular-nums ${statement.totals.outstanding > 0 ? 'text-amber-800 dark:text-amber-300' : ''}`}>
+                <strong className={`tabular-nums ${statement.totals.outstanding > 0 ? 'text-primary' : ''}`}>
                   {money(statement.totals.outstanding, ccy)}
                 </strong>
               </span>
@@ -107,7 +106,7 @@ export const AgentCommissionStatementDialog: React.FC<{
                 action={(
                   <Button size="sm" variant="outline"
                     onClick={() => { setFrom(yearStartLocalISO()); setTo(todayLocalISO()); }}>
-                    Widen to this year
+                    <CalendarRange className="h-4 w-4" />Widen to this year
                   </Button>
                 )}
               />
@@ -117,7 +116,7 @@ export const AgentCommissionStatementDialog: React.FC<{
                   <thead>
                     <tr className="bg-surface-sunken">
                       {['Property', 'Completed', 'Share', 'Amount', 'Status'].map((h, i) => (
-                        <th key={h} className={`px-2 py-1.5 text-[11px] font-semibold text-muted-foreground ${i >= 3 ? 'text-right' : 'text-left'}`}>{h}</th>
+                        <th key={h} className={`px-2 py-1.5 text-sm font-semibold text-muted-foreground ${i >= 3 ? 'text-right' : 'text-left'}`}>{h}</th>
                       ))}
                     </tr>
                   </thead>

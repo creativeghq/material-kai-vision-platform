@@ -1,8 +1,11 @@
-/** The per-website SEO rail — ONE declaration, read by the dashboard that renders it. */
+/** The per-website SEO sections: ONE declaration, read by the dashboard that renders it. */
 import {
-  FileBarChart, FileText, Gauge, KeyRound, Layers, LayoutDashboard, LineChart, Radar, Sparkles, Spline, Swords,
+  Clock, Eye, FileBarChart, FileText, Gauge, KeyRound, Layers, LayoutDashboard, LineChart, Radar, Search, Sparkles, Spline,
+  Swords, Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+
+import type { HubSectionGroup } from '@/components/core/hub/HubSectionTabs';
 
 export type SeoSectionId =
   | 'overview' | 'families' | 'gsc' | 'keywords' | 'analytics'
@@ -24,7 +27,7 @@ export interface SeoSection {
   group?: SeoGroupId;
   /** The pane opened when `?section=` is absent. Exactly one section carries it. */
   landing?: boolean;
-  /** `&view=` tabs inside the section, rendered as a strip, never a second rail. The first is the default. */
+  /** `&view=` tabs inside the section, rendered as a strip. The first is the default. */
   views?: readonly SeoView[];
 }
 
@@ -162,20 +165,37 @@ export function seoSectionViews(section: SeoSectionId): readonly SeoView[] {
   return BY_ID.get(section)?.views ?? [];
 }
 
-export type SeoRailRow =
-  | { kind: 'heading'; label: string }
-  | { kind: 'section'; section: SeoSection };
+const GROUP_ICONS: Record<SeoGroupId, LucideIcon> = {
+  search: Search, audience: Users, visibility: Eye, content: FileText, technical: Gauge, activity: Clock,
+};
 
-/** The rail as rendered, with a heading before the first row of each group. */
-export function seoRailRows(): SeoRailRow[] {
-  const rows: SeoRailRow[] = [];
-  let openGroup: SeoSection['group'];
-  for (const section of SEO_SECTIONS) {
-    if (section.group && section.group !== openGroup) {
-      rows.push({ kind: 'heading', label: SEO_SECTION_GROUPS[section.group] });
-    }
-    openGroup = section.group;
-    rows.push({ kind: 'section', section });
+/**
+ * The page's tabs: one per group, its sections in the strip below. A group holding a single
+ * section opens that section's views there instead, as `section/view`, so no third strip is needed.
+ */
+export function seoSectionTabs(): HubSectionGroup[] {
+  const tabs: HubSectionGroup[] = SEO_SECTIONS.filter((s) => !s.group)
+    .map((s) => ({ items: [{ id: s.value, label: s.label, icon: s.icon }] }));
+  for (const group of Object.keys(SEO_SECTION_GROUPS) as SeoGroupId[]) {
+    const sections = SEO_SECTIONS.filter((s) => s.group === group);
+    tabs.push({
+      label: SEO_SECTION_GROUPS[group],
+      icon: GROUP_ICONS[group],
+      items: sectionOwnsTab(sections[0].value)
+        ? (sections[0].views ?? []).map((v) => ({ id: `${sections[0].value}/${v.value}`, label: v.label }))
+        : sections.map((s) => ({ id: s.value, label: s.label, icon: s.icon })),
+    });
   }
-  return rows;
+  return tabs;
+}
+
+/** True when a section is alone in its group, so its views already are the strip below the tabs. */
+export function sectionOwnsTab(id: SeoSectionId): boolean {
+  const group = BY_ID.get(id)?.group;
+  return !!group && SEO_SECTIONS.filter((s) => s.group === group).length === 1;
+}
+
+/** The entry of `seoSectionTabs()` a target lights up. */
+export function activeSeoTabId({ section, view }: SeoTarget): string {
+  return sectionOwnsTab(section) && view ? `${section}/${view}` : section;
 }

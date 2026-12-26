@@ -50,14 +50,14 @@ export const StockProposalCard: React.FC<{ docId: string; label: string; onClose
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2"><PackagePlus className="h-4 w-4" /> Put It in Stock</CardTitle>
+        <CardTitle className="flex items-center gap-2"><PackagePlus className="h-5 w-5 text-primary" /> Put It in Stock</CardTitle>
         <CardDescription>{label}. The quantities are what was counted in good condition.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
         {failed && <p className="text-sm text-destructive">{failed}</p>}
         {!proposal && !failed && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
         {proposal?.lines.map((l) => (
-          <label key={l.line_number} className="flex items-start gap-3 rounded-sm border border-hairline p-2 text-sm">
+          <label key={l.line_number} className="flex items-start gap-3 rounded-sm border border-hairline p-4 text-sm">
             {l.state === 'ready' && proposal.can_receive && (
               <Checkbox
                 className="mt-0.5" checked={picked.has(l.pending_id!)}
@@ -93,7 +93,7 @@ export const StockProposalCard: React.FC<{ docId: string; label: string; onClose
           <Button variant="outline" className="h-12" disabled={busy} onClick={onClose}>{ready.length ? 'Later' : 'Done'}</Button>
           {proposal?.can_receive && ready.length > 0 && (
             <Button className="h-12" disabled={busy || picked.size === 0} onClick={() => void receive()}>
-              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Add {picked.size} to stock
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Add {picked.size} to stock
             </Button>
           )}
         </div>

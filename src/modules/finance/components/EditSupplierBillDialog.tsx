@@ -245,7 +245,7 @@ export const EditSupplierBillDialog: React.FC<{
               allowTrip
               allowProperty={realEstate}
               hint={
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Attaching to a purchase order books this cost onto it and reports it under that
                   order&apos;s job. Clearing this leaves the expense unattributed.
                 </p>

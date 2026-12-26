@@ -113,7 +113,7 @@ export const BookingWidget: React.FC<{
 
   return (
     <>
-      <div className="rounded-2xl border bg-card shadow-sm p-4 space-y-4 w-full">
+      <div className="rounded-[var(--radius-panel)] border bg-card shadow-sm p-4 space-y-4 w-full">
         <h3 className="font-semibold text-sm flex items-center gap-2">
           <Calendar className="h-4 w-4 text-primary" />
           Book an Appointment
@@ -144,7 +144,7 @@ export const BookingWidget: React.FC<{
             {/* Day headers */}
             <div className="grid grid-cols-7 mb-1">
               {DAY_NAMES.map((d) => (
-                <div key={d} className="text-center text-[10px] text-muted-foreground font-medium py-0.5">{d[0]}</div>
+                <div key={d} className="text-center text-xs text-muted-foreground font-medium py-0.5">{d[0]}</div>
               ))}
             </div>
 
@@ -205,7 +205,7 @@ export const BookingWidget: React.FC<{
                   .filter(({ list }) => list.length > 0)
                   .map(({ label, list }) => (
                     <div key={label}>
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1.5">{label}</p>
+                      <p className="text-xs text-muted-foreground mb-1.5">{label}</p>
                       <div className="flex flex-col gap-1.5">
                         {list.map((slot) => (
                           <button

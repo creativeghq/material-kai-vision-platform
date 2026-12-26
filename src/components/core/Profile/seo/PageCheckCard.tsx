@@ -85,7 +85,7 @@ export const PageCheckCard: React.FC<{ websiteId: string; onChecked?: () => void
           </HubStatGrid>
         )}
         {state && state.listed_redirected + state.listed_gone > 0 && (
-          <p className="text-sm text-amber-800 dark:text-amber-300">
+          <p className="text-sm text-primary">
             The sitemap lists {(state.listed_redirected + state.listed_gone).toLocaleString()} URLs that redirect or no longer exist. A sitemap should list only pages that answer — remove them on the site.
           </p>
         )}

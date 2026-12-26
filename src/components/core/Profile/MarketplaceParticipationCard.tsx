@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Store, Loader2 } from 'lucide-react';
+import { Send, Store, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -69,7 +69,7 @@ export const MarketplaceParticipationCard: React.FC = () => {
   const enabled = !!part?.enabled;
 
   return (
-    <Card className="rounded-2xl">
+    <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base"><Store className="h-4 w-4" /> Surplus Marketplace</CardTitle>
         <p className="text-xs text-muted-foreground">
@@ -87,19 +87,19 @@ export const MarketplaceParticipationCard: React.FC = () => {
               {status === 'rejected' ? 'Your previous application was declined. You can re-apply.' : 'Your workspace is not on the marketplace yet.'}
             </span>
             <Button disabled={busy} onClick={apply}>
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : status === 'rejected' ? 'Re-apply' : 'Apply to join'}
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Send />{status === 'rejected' ? 'Re-apply' : 'Apply to join'}</>}
             </Button>
           </div>
         ) : status === 'pending' ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-sm text-amber-600 dark:text-amber-400">Application pending operator approval.</span>
+            <span className="text-sm text-primary">Application pending operator approval.</span>
             <Button variant="outline" disabled={busy} onClick={() => setEnabled(false)}>Withdraw</Button>
           </div>
         ) : status === 'approved' ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm">
               {enabled
-                ? <span className="text-emerald-600 dark:text-emerald-400">Active — you can list &amp; browse the marketplace.</span>
+                ? <span className="text-[hsl(var(--delta-good))]">Active — you can list &amp; browse the marketplace.</span>
                 : <span className="text-muted-foreground">Approved, currently paused.</span>}
             </span>
             <Button variant={enabled ? 'outline' : 'default'} disabled={busy} onClick={() => setEnabled(!enabled)}>

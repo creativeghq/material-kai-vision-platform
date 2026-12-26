@@ -113,7 +113,7 @@ const QuoteList: React.FC<Pick<QuotesTabProps, 'projectId' | 'canManage'>> = ({ 
 
   if (quotes.length === 0) {
     return (
-      <Card className="dashboard-card p-0">
+      <Card className="p-0">
         <HubEmptyState
           icon={FileText}
           title="No quotes attached to this project yet"

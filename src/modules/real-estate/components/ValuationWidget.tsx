@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { formatMoney } from '@/utils/decimal';
-import { TrendingUp, CheckCircle2, Loader2 } from 'lucide-react';
+import { TrendingUp, CheckCircle2, Loader2, Calculator } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Input } from '@/components/core/ui/input';
@@ -38,14 +38,14 @@ export const ValuationWidget: React.FC<{ userId: string }> = ({ userId }) => {
 
   if (state === 'done') {
     return (
-      <div className="rounded-2xl border bg-card p-6">
-        <CheckCircle2 className="mb-2 h-7 w-7 text-emerald-700 dark:text-emerald-500" />
-        <h3 className="font-semibold">Thanks — we’ll be in touch</h3>
+      <div className="rounded-[var(--radius-panel)] border border-hairline bg-card p-6">
+        <CheckCircle2 className="mb-2 h-7 w-7 text-muted-foreground" />
+        <h3 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Thanks — we’ll be in touch</h3>
         {result?.estimate != null ? (
           <div className="mt-2">
             <p className="text-sm text-muted-foreground">Indicative estimate for your property:</p>
-            <p className="mt-1 text-2xl font-bold text-primary">{money(result.range_low, result.currency)} – {money(result.range_high, result.currency)}</p>
-            <p className="mt-1 text-[11px] text-muted-foreground">Based on {result.comps_count} comparable listing(s). A precise valuation needs an agent visit.</p>
+            <p className="mt-1 text-[1.875rem] font-medium tracking-tight tabular-nums">{money(result.range_low, result.currency)} – {money(result.range_high, result.currency)}</p>
+            <p className="mt-1 text-sm text-muted-foreground">Based on {result.comps_count} comparable listing(s). A precise valuation needs an agent visit.</p>
           </div>
         ) : (
           <p className="mt-2 text-sm text-muted-foreground">One of our agents will prepare a valuation for you and get in touch.</p>
@@ -55,13 +55,13 @@ export const ValuationWidget: React.FC<{ userId: string }> = ({ userId }) => {
   }
 
   return (
-    <div className="rounded-2xl border bg-gradient-to-br from-primary/5 to-transparent p-5">
+    <div className="rounded-[var(--radius-panel)] border border-hairline bg-card p-6">
       <div className="flex items-center gap-2">
         <TrendingUp className="h-5 w-5 text-primary" />
-        <h3 className="font-semibold">Thinking of selling? Get a free valuation</h3>
+        <h3 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Thinking of selling? Get a free valuation</h3>
       </div>
       {!open ? (
-        <Button className="mt-3" onClick={() => setOpen(true)}>Value my property</Button>
+        <Button className="mt-3" onClick={() => setOpen(true)}><Calculator className="h-4 w-4" />Value my property</Button>
       ) : (
         <form onSubmit={submit} className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Input required placeholder="Your Name" value={f.name} onChange={(e) => set('name', e.target.value)} />
@@ -69,7 +69,7 @@ export const ValuationWidget: React.FC<{ userId: string }> = ({ userId }) => {
           <Input placeholder="Phone (optional)" value={f.phone} onChange={(e) => set('phone', e.target.value)} />
           <Input placeholder="Property address" value={f.address} onChange={(e) => set('address', e.target.value)} />
           <Input placeholder="Town / Area" value={f.town} onChange={(e) => set('town', e.target.value)} />
-          <select className="h-9 rounded-md border bg-background px-2 text-sm" value={f.property_type} onChange={(e) => set('property_type', e.target.value)}>
+          <select className="h-9 rounded-sm border border-hairline bg-card px-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/20" value={f.property_type} onChange={(e) => set('property_type', e.target.value)}>
             {['residential', 'commercial', 'land'].map((o) => <option key={o} value={o}>{o}</option>)}
           </select>
           <Input type="number" placeholder="Area (m²)" value={f.area} onChange={(e) => set('area', e.target.value)} />

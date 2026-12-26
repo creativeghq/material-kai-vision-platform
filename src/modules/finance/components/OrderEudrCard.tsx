@@ -180,8 +180,8 @@ export const OrderEudrCard: React.FC<{
       )}
 
       {relevant.some((l) => eudrLineNeedsAttention(l)) && (
-        <p className="flex items-start gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/5 p-2 text-[11px]">
-          <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-600 dark:text-amber-400" />
+        <p className="flex items-start gap-1.5 rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))] p-2 text-xs">
+          <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-primary" />
           <span>
             {relevant.find((l) => eudrLineNeedsAttention(l))?.reason}
           </span>
@@ -189,7 +189,7 @@ export const OrderEudrCard: React.FC<{
       )}
 
       {[...roles].filter((r) => r !== 'out_of_scope').map((r) => (
-        <div key={r} className="rounded-md border border-hairline p-2 text-[11px]">
+        <div key={r} className="rounded-md border border-hairline p-2 text-xs">
           <p className="font-medium">{ROLE_LABEL[r]} — what that costs</p>
           <ul className="ml-4 mt-1 list-disc space-y-0.5 text-muted-foreground">
             {EUDR_OBLIGATIONS[r as Exclude<EudrRole, 'out_of_scope'>].map((o) => <li key={o}>{o}</li>)}
@@ -198,7 +198,7 @@ export const OrderEudrCard: React.FC<{
       ))}
 
       {statements.length > 0 && (
-        <div className="rounded-md border border-hairline p-2 text-[11px]">
+        <div className="rounded-md border border-hairline p-2 text-xs">
           <p className="font-medium">Statements on this order</p>
           <ul className="mt-1 space-y-0.5 text-muted-foreground">
             {statements.map((s) => (
@@ -213,13 +213,13 @@ export const OrderEudrCard: React.FC<{
       )}
 
       {checkedOut > 0 && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {checkedOut} further lines were checked against Annex I and are out of scope.
         </p>
       )}
 
       {isSale && relevant.length > 0 && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {eudrCollectsCustomerIdentity({ isBusiness: customerIsBusiness })
             ? 'Art 5(3)(b): this is a business customer, so their name, address, email and website are collected and kept five years with the DDS references.'
             : 'Art 5(3)(b) reaches business customers only. Nothing is collected about a consumer here — doing it anyway would be over-collection, which is its own breach.'}
@@ -259,7 +259,7 @@ export const OrderEudrCard: React.FC<{
             </Button>
             <Button variant="ghost" onClick={() => setRecordFor(null)}>Cancel</Button>
           </div>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             The reference number and the declaration identifier are what the Regulation names. A
             TRACES retrieval code is a convenience it issues alongside them, not a requirement.
           </p>

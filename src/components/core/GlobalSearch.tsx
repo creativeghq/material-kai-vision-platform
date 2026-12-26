@@ -1,5 +1,5 @@
 // Mac-Spotlight-style global search. Lives at the end of the top bar (after the App
-// Launcher) as a click-to-open search field, and opens app-wide on ⌘K / Ctrl+K.
+// Launcher) as its last item, and opens app-wide on ⌘K / Ctrl+K.
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, Sparkles, User, Package, CornerDownLeft } from 'lucide-react';
@@ -36,11 +36,11 @@ import {
 } from '@/services/globalSearchService';
 
 interface GlobalSearchProps {
-  /** `bar` → full search field (desktop); `icon` → icon-only trigger (mobile top bar). */
-  variant?: 'bar' | 'icon';
+  /** `nav` → last item of the top menu (desktop); `icon` → icon-only trigger (mobile top bar). */
+  variant?: 'nav' | 'icon';
 }
 
-export const GlobalSearch: React.FC<GlobalSearchProps> = ({ variant = 'bar' }) => {
+export const GlobalSearch: React.FC<GlobalSearchProps> = ({ variant = 'nav' }) => {
   const navigate = useNavigate();
   const { isAdmin, isPlatformOperator, isSupplierWorkspace } = useFactoryRole();
   const { can, isAccountant, isSalesRep, isRealEstateAgent, isGuest, isWorkspaceManager } = usePermissions();
@@ -190,19 +190,15 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ variant = 'bar' }) =
 
   return (
     <>
-      {variant === 'bar' ? (
+      {variant === 'nav' ? (
         <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label="Search"
           title="Search (Ctrl K)"
-          className="group hidden md:flex items-center justify-center 2xl:justify-start gap-2 h-[38px] w-[38px] 2xl:w-56 shrink-0 rounded-sm border border-[hsl(var(--track))] bg-transparent 2xl:px-3 text-sm text-muted-foreground transition-colors hover:border-muted-foreground/50 hover:bg-surface-hover hover:text-foreground"
+          className="flex h-[38px] items-center justify-center gap-[7px] whitespace-nowrap rounded-sm px-1.5 text-[14px] font-medium leading-none text-[hsl(var(--nav-foreground))] transition-colors hover:bg-surface-hover"
         >
-          <Search className="w-4 h-4 shrink-0" />
-          <span className="hidden flex-1 truncate text-left 2xl:inline">Search…</span>
-          <kbd className="hidden 2xl:inline-flex items-center gap-0.5 rounded-sm border border-hairline bg-card px-1.5 py-0.5 text-[10px] font-medium tracking-wider text-muted-foreground">
-            ⌘K
-          </kbd>
+          <Search className="h-4 w-4 shrink-0" />
+          <span>Search</span>
         </button>
       ) : (
         <button

@@ -135,7 +135,7 @@ export const TransmissionsTab: React.FC<Props> = ({ workspaceId }) => {
   );
 
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-4">
         <div>
           <CardTitle>myDATA transmissions</CardTitle>
@@ -143,7 +143,7 @@ export const TransmissionsTab: React.FC<Props> = ({ workspaceId }) => {
             Every attempt to file a document with AADE, newest first — one row per attempt, so a
             document that took three tries shows all three.
             {unresolved > 0 && (
-              <span className="ml-1 text-amber-800 dark:text-amber-300">
+              <span className="ml-1 text-primary">
                 {unresolved} {unresolved === 1 ? 'attempt has' : 'attempts have'} not landed.
               </span>
             )}
@@ -183,7 +183,7 @@ export const TransmissionsTab: React.FC<Props> = ({ workspaceId }) => {
         ) : (
           <div className="table-scroll">
             <table className="w-full text-sm">
-              <thead className="bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+              <thead className="bg-surface-sunken text-xs font-semibold text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2 text-left">When</th>
                   <th className="px-3 py-2 text-left">Document</th>
@@ -224,13 +224,13 @@ export const TransmissionsTab: React.FC<Props> = ({ workspaceId }) => {
                           {STATUS_LABEL[s.status] ?? humanizeLabel(s.status)}
                         </Badge>
                         {s.transmission_failure && (
-                          <div className="mt-1 text-[10px] text-muted-foreground">connection lost</div>
+                          <div className="mt-1 text-xs text-muted-foreground">connection lost</div>
                         )}
                       </td>
                       <td className="px-3 py-2 font-mono text-xs">
                         {s.mark ?? <span className="text-muted-foreground">—</span>}
                         {failed && (s.error_code || s.error_message) && (
-                          <div className="mt-1 flex items-start gap-1 font-sans text-[11px] text-amber-800 dark:text-amber-300">
+                          <div className="mt-1 flex items-start gap-1 font-sans text-xs text-primary">
                             <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
                             <span>
                               {s.error_code && <span className="font-mono">{s.error_code}</span>}

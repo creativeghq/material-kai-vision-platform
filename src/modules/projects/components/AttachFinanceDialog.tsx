@@ -49,7 +49,7 @@ export const AttachFinanceDialog: React.FC<{
         {loading ? (
           <div className="flex items-center justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>
         ) : failed ? (
-          <div className="py-4 text-sm text-amber-800 dark:text-amber-300">
+          <div className="py-4 text-sm text-primary">
             <p>The {noun}s could not be loaded, so we cannot say whether any are unattached.</p>
             <Button size="sm" variant="outline" className="mt-3" onClick={() => void load()}>Try again</Button>
           </div>
@@ -65,7 +65,7 @@ export const AttachFinanceDialog: React.FC<{
             {candidates.map((c, i) => (
               <React.Fragment key={`${c.kind}-${c.id}`}>
                 {direction === 'payable' && !c.related && (i === 0 || candidates[i - 1]?.related) && (
-                  <p className="px-3 py-2 text-[11px] text-muted-foreground bg-surface-sunken">
+                  <p className="px-3 py-2 text-xs text-muted-foreground bg-surface-sunken">
                     Other unattached bills in this workspace
                   </p>
                 )}

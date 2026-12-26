@@ -1,7 +1,7 @@
 import { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
-import { HubSubViews } from '@/components/core/hub';
-import { Plus, Loader2, ClipboardCheck, Circle, CheckCircle2, Trash2, Layers } from 'lucide-react';
+import { HubSubViews, HubIconTile } from '@/components/core/hub';
+import { Plus, Loader2, ClipboardCheck, Circle, CheckCircle2, Trash2, Layers, Check, X } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -14,6 +14,7 @@ import { hrService, type OnboardingTask, type Employee } from '../services/hrSer
 import { SectionHeader, EmptyState } from './_shared';
 import { TemplatePickerDialog } from '@/components/features/templates/TemplatePickerDialog';
 import { SaveAsTemplateDialog } from '@/components/features/templates/SaveAsTemplateDialog';
+import { formatDate, todayLocalISO } from '@/utils/datetime';
 
 const empName = (e: Employee) => e.contact?.name || 'Unnamed';
 
@@ -66,40 +67,40 @@ export function OnboardingSection({ workspaceId, canManage }: { workspaceId: str
             const pct = list.length ? Math.round((done / list.length) * 100) : 0;
             return (
               <Card key={empId}>
-                <CardContent className="p-4">
+                <CardContent className="p-[1.625rem]">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="font-medium">{name}</div>
+                    <div className="flex min-w-0 items-center gap-3"><HubIconTile icon={ClipboardCheck} /><span className="truncate text-lg font-medium">{name}</span></div>
                     <div className="flex items-center gap-1">
                       <span className="text-xs text-muted-foreground">{done}/{list.length}</span>
                       {canManage && (
                         <>
-                          <button onClick={() => setApplyTo({ id: empId, name })} title="Apply a checklist template to this employee" className="text-muted-foreground hover:text-foreground cursor-pointer">
-                            <Plus className="h-3.5 w-3.5" />
+                          <button onClick={() => setApplyTo({ id: empId, name })} title="Apply a checklist template to this employee" className="grid h-9 w-9 place-items-center rounded-sm text-muted-foreground hover:bg-surface-hover hover:text-foreground">
+                            <Plus className="h-4 w-4" />
                           </button>
-                          <button onClick={() => setSaveFrom({ id: empId, name })} title="Save this checklist as a reusable template" className="text-muted-foreground hover:text-foreground cursor-pointer">
-                            <Layers className="h-3.5 w-3.5" />
+                          <button onClick={() => setSaveFrom({ id: empId, name })} title="Save this checklist as a reusable template" className="grid h-9 w-9 place-items-center rounded-sm text-muted-foreground hover:bg-surface-hover hover:text-foreground">
+                            <Layers className="h-4 w-4" />
                           </button>
                         </>
                       )}
                     </div>
                   </div>
-                  <div className="mt-2 h-1.5 rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} /></div>
+                  <div className="mt-2.5 h-2.5 overflow-hidden rounded-[2px] bg-[hsl(var(--track))]"><div className="h-full rounded-[2px] bg-primary" style={{ width: `${pct}%` }} /></div>
                   <div className="mt-3 space-y-1">
                     {list.map((t) => (
-                      <div key={t.id} className="flex items-center gap-2 group">
+                      <div key={t.id} className="group flex min-h-[2.5rem] items-center gap-2.5">
                         <button disabled={!canManage || busy === t.id} onClick={() => toggle(t.id)} className="shrink-0 cursor-pointer disabled:cursor-default">
-                          {t.status === 'done' ? <CheckCircle2 className="h-4 w-4 text-success" /> : <Circle className="h-4 w-4 text-muted-foreground" />}
+                          {t.status === 'done' ? <CheckCircle2 className="h-4 w-4 text-primary" /> : <Circle className="h-4 w-4 text-muted-foreground" />}
                         </button>
                         <span className={`text-sm flex-1 ${t.status === 'done' ? 'line-through text-muted-foreground' : ''}`}>{t.title}</span>
                         {t.due_date && (
                           <span
-                            className={`text-[10px] shrink-0 ${t.status !== 'done' && new Date(t.due_date) < new Date(new Date().toDateString()) ? 'text-destructive font-medium' : 'text-muted-foreground'}`}
-                            title={t.status !== 'done' && new Date(t.due_date) < new Date(new Date().toDateString()) ? 'Overdue' : 'Due Date'}
+                            className={`text-xs shrink-0 ${t.status !== 'done' && t.due_date < todayLocalISO() ? 'text-destructive font-medium' : 'text-muted-foreground'}`}
+                            title={t.status !== 'done' && t.due_date < todayLocalISO() ? 'Overdue' : 'Due Date'}
                           >
-                            due {new Date(t.due_date).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}
+                            due {formatDate(t.due_date)}
                           </span>
                         )}
-                        {canManage && <button onClick={() => del(t.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive cursor-pointer"><Trash2 className="h-3.5 w-3.5" /></button>}
+                        {canManage && <button onClick={() => del(t.id)} className="text-muted-foreground hover:text-destructive cursor-pointer"><Trash2 className="h-3.5 w-3.5" /></button>}
                       </div>
                     ))}
                   </div>
@@ -112,7 +113,7 @@ export function OnboardingSection({ workspaceId, canManage }: { workspaceId: str
   const completed = byEmployee.filter(isComplete);
   const cardGrid = (rows: typeof byEmployee, pg: number, setPg: (n: number) => void) => (
     <>
-      <div className="grid gap-3 lg:grid-cols-2">{paginate(rows, clampPage(pg, rows.length, 10), 10).map(renderCard)}</div>
+      <div className="grid gap-5 lg:grid-cols-2">{paginate(rows, clampPage(pg, rows.length, 10), 10).map(renderCard)}</div>
       <TablePagination page={clampPage(pg, rows.length, 10)} pageSize={10} total={rows.length} onPageChange={setPg} label="people" className="border-t-0 px-0" />
     </>
   );
@@ -121,7 +122,7 @@ export function OnboardingSection({ workspaceId, canManage }: { workspaceId: str
 
   return (
     <div className="space-y-4">
-      <SectionHeader title="Onboarding" subtitle={`${tasks.filter((t) => t.status === 'pending').length} pending tasks`} actions={canManage && workspaceId && employees.length > 0 ? <AddTaskDialog workspaceId={workspaceId} employees={employees} onDone={load} /> : undefined} />
+      <SectionHeader icon={ClipboardCheck} title="Onboarding" subtitle={`${tasks.filter((t) => t.status === 'pending').length} pending tasks`} actions={canManage && workspaceId && employees.length > 0 ? <AddTaskDialog workspaceId={workspaceId} employees={employees} onDone={load} /> : undefined} />
       {byEmployee.length === 0 ? (
         <Card><CardContent><EmptyState icon={ClipboardCheck} title="No onboarding in progress" hint="Hiring a candidate seeds a default checklist automatically." /></CardContent></Card>
       ) : (
@@ -176,7 +177,7 @@ function AddTaskDialog({ workspaceId, employees, onDone }: { workspaceId: string
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4 mr-2" />Add task</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />Add task</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Add Onboarding Task</DialogTitle></DialogHeader>
         <div className="space-y-3">
@@ -191,8 +192,8 @@ function AddTaskDialog({ workspaceId, employees, onDone }: { workspaceId: string
           <div className="space-y-1"><Label htmlFor={`${uid}-due`}>Due Date</Label><Input id={`${uid}-due`} type="date" value={due} onChange={(e) => setDue(e.target.value)} /></div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>
-          <Button onClick={submit} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Add task</Button>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
+          <Button onClick={submit} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Add task</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

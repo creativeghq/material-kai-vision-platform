@@ -247,7 +247,7 @@ export const MovementLifecycleDialog: React.FC<{
             )}
 
             {pending > 0 && (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Recording a leg while the connection is down is allowed and the movement carries a
                 distinct marker for it — but the leg still has to reach AADE. These have not yet.
               </p>
@@ -308,7 +308,7 @@ export const MovementLifecycleDialog: React.FC<{
                   <div className="space-y-1">
                     <Label htmlFor={`${uid}-role`} className="text-xs">Declared By</Label>
                     <select id={`${uid}-role`}
-                      className="h-9 w-full rounded-md border border-border/60 bg-background px-2 text-sm"
+                      className="h-9 w-full rounded-md border border-hairline bg-background px-2 text-sm"
                       value={role} onChange={(e) => setRole(e.target.value as MovementPartyRole)}
                     >
                       {ROLES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
@@ -318,7 +318,7 @@ export const MovementLifecycleDialog: React.FC<{
                     <div className="space-y-1">
                       <Label htmlFor={`${uid}-outcome`} className="text-xs">Outcome</Label>
                       <select id={`${uid}-outcome`}
-                        className="h-9 w-full rounded-md border border-border/60 bg-background px-2 text-sm"
+                        className="h-9 w-full rounded-md border border-hairline bg-background px-2 text-sm"
                         value={outcome} onChange={(e) => setOutcome(e.target.value as 'FULL' | 'PARTIAL' | 'NONE')}
                       >
                         <option value="FULL">FULL — everything arrived</option>
@@ -336,7 +336,7 @@ export const MovementLifecycleDialog: React.FC<{
                       <div className="space-y-1">
                         <Label htmlFor={`${uid}-transport-type`} className="text-xs">Vehicle Type</Label>
                         <select id={`${uid}-transport-type`}
-                          className="h-9 w-full rounded-md border border-border/60 bg-background px-2 text-sm"
+                          className="h-9 w-full rounded-md border border-hairline bg-background px-2 text-sm"
                           value={transportType} onChange={(e) => setTransportType(e.target.value)}
                         >
                           {MYDATA_TRANSPORT_TYPES.map((t) => (

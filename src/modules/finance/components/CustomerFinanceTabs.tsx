@@ -130,13 +130,13 @@ export const PartyAccountSummary: React.FC<{
   };
   const net = netPositionTotal(netTerms);
   const netDir = netPositionDirection(net);
-  const netTone = net > 0 ? 'text-emerald-400' : net < 0 ? 'text-destructive' : 'text-muted-foreground';
-  const netRing = net > 0 ? 'ring-1 ring-emerald-500/25' : net < 0 ? 'ring-1 ring-destructive/30' : '';
+  const netTone = net > 0 ? 'text-foreground' : net < 0 ? 'text-primary' : 'text-muted-foreground';
+  const netRing = net > 0 ? 'ring-1 ring-primary/30' : net < 0 ? 'ring-1 ring-destructive/30' : '';
 
   const cell = (label: string, value: React.ReactNode, danger = false, title?: string) => (
-    <Card className={`dashboard-card border-0 ${danger ? 'ring-1 ring-destructive/40' : ''}`} title={title}>
-      <CardContent className="p-3">
-        <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</div>
+    <Card className={`${danger ? 'ring-1 ring-destructive/40' : ''}`} title={title}>
+      <CardContent className="p-5">
+        <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
         <div className={`text-lg font-semibold ${danger ? 'text-destructive' : ''}`}>{value}</div>
       </CardContent>
     </Card>
@@ -145,18 +145,18 @@ export const PartyAccountSummary: React.FC<{
   // KPI cell with a leading icon — used for the consolidated top strip (orders + balance + info),
   // so every column reads the same way: icon · label · value.
   const stat = (icon: React.ReactNode, label: React.ReactNode, value: React.ReactNode, opts?: { danger?: boolean; tone?: string; title?: string }) => (
-    <Card className={`dashboard-card border-0 ${opts?.danger ? 'ring-1 ring-destructive/40' : opts?.tone === netTone && netRing ? netRing : ''}`} title={opts?.title}>
-      <CardContent className="p-3">
-        <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-muted-foreground">{icon}{label}</div>
+    <Card className={`${opts?.danger ? 'ring-1 ring-destructive/40' : opts?.tone === netTone && netRing ? netRing : ''}`} title={opts?.title}>
+      <CardContent className="p-5">
+        <div className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-muted-foreground">{icon}{label}</div>
         <div className={`text-lg font-semibold ${opts?.danger ? 'text-destructive' : opts?.tone ?? ''}`}>{value}</div>
       </CardContent>
     </Card>
   );
 
   const agingCell = (label: string, value: number, danger = false) => (
-    <div className={`rounded-md border border-border/50 px-2.5 py-1.5 ${danger && value > 0 ? 'border-destructive/40' : ''}`}>
-      <div className="text-[9px] uppercase tracking-wide text-muted-foreground">{label}</div>
-      <div className={`text-sm font-medium tabular-nums ${danger && value > 0 ? 'text-destructive' : ''}`}>{formatMoney(value)}</div>
+    <div className={`rounded-md border border-hairline px-2.5 py-1.5 ${danger && value > 0 ? 'border-destructive/40' : ''}`}>
+      <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
+      <div className={`text-sm font-medium tabular-nums ${danger && value > 0 ? 'text-primary' : ''}`}>{formatMoney(value)}</div>
     </div>
   );
 
@@ -165,7 +165,7 @@ export const PartyAccountSummary: React.FC<{
   // there we fold it into the first role grid as the leading column instead of
   // leaving a lonely card. The full CRM Account tab keeps it in the top strip.
   const balanceStat = stat(
-    <Wallet className="h-3.5 w-3.5" />, <>Account balance <span className="normal-case text-[9px]">· {netDir}</span></>,
+    <Wallet className="h-3.5 w-3.5" />, <>Account balance <span className="normal-case text-xs">· {netDir}</span></>,
     formatMoney(Math.abs(net)),
     {
       tone: netTone,
@@ -238,24 +238,23 @@ export const PartyAccountSummary: React.FC<{
           )}
           {showCreditTile && (
             <Card
-              className="dashboard-card border-0"
               title="Their money we hold, unmatched to any order, invoice or bill."
             >
-              <CardContent className="p-3">
-                <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-muted-foreground"><Wallet className="h-3.5 w-3.5" />On account</div>
-                <div className={`text-lg font-semibold ${showCredit ? 'text-amber-500' : 'text-muted-foreground'}`}>{formatMoney(heldCredit)}</div>
+              <CardContent className="p-5">
+                <div className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-muted-foreground"><Wallet className="h-3.5 w-3.5" />On account</div>
+                <div className={`text-lg font-semibold ${showCredit ? 'text-primary' : 'text-muted-foreground'}`}>{formatMoney(heldCredit)}</div>
                 {/* Three states, and the empty one is the point: it says WHY there is nothing to do
                     here, instead of leaving a blank where an action might have been. */}
                 {!showCredit ? (
-                  <div className="mt-1 text-[10px] text-muted-foreground">Nothing held — every euro of theirs is matched</div>
+                  <div className="mt-1 text-xs text-muted-foreground">Nothing held — every euro of theirs is matched</div>
                 ) : creditReleasable === false ? (
-                  <div className="mt-1 text-[10px] text-muted-foreground">Held against their open invoices</div>
+                  <div className="mt-1 text-xs text-muted-foreground">Held against their open invoices</div>
                 ) : onReleaseCredit ? (
                   /* The way to stop holding it. Without this the balance had no exit other than
                      refunding the customer, so leftover money sat as a liability forever. */
                   <button type="button" onClick={onReleaseCredit}
                     title="Keep it as income instead of holding it."
-                    className="mt-1 inline-flex items-center gap-1 text-[11px] text-primary hover:underline">
+                    className="mt-1 inline-flex items-center gap-1 text-xs text-primary hover:underline">
                     <Coins className="h-3 w-3" /> Release to Income
                   </button>
                 ) : null}
@@ -264,9 +263,9 @@ export const PartyAccountSummary: React.FC<{
           )}
           {showBalance && balanceStat}
           {meta && meta.length > 0 && (
-            <Card className="dashboard-card border-0">
-              <CardContent className="p-3">
-                <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-muted-foreground"><CalendarClock className="h-3.5 w-3.5" /> Account</div>
+            <Card>
+              <CardContent className="p-5">
+                <div className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-muted-foreground"><CalendarClock className="h-3.5 w-3.5" /> Account</div>
                 <div className="mt-1 space-y-0.5 text-xs">
                   {meta.map((m, i) => (
                     <div key={i} className="flex items-baseline justify-between gap-2">
@@ -283,7 +282,7 @@ export const PartyAccountSummary: React.FC<{
 
       {customer && (
         <div className="space-y-1.5">
-          {bothRoles && <div className="text-[11px] font-medium text-muted-foreground">As customer</div>}
+          {bothRoles && <div className="text-xs font-medium text-muted-foreground">As customer</div>}
           <div className={`grid gap-3 ${balanceInCustomer ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-3'}`}>
             {balanceInCustomer && balanceStat}
             {/* All three are INVOICE figures — they say nothing about an order that was never
@@ -319,21 +318,21 @@ export const PartyAccountSummary: React.FC<{
           lines carry no cost, because those inflate the margin to 100%. */}
       {showProfit && profitability && (
         <div className="space-y-1.5">
-          <div className="text-[11px] font-medium text-muted-foreground">Profitability</div>
+          <div className="text-xs font-medium text-muted-foreground">Profitability</div>
           <div className="grid grid-cols-3 gap-3">
             {cell('Revenue (net)', formatMoney(profitability.revenue_net))}
             {cell('Cost of goods', formatMoney(profitability.cogs))}
-            <Card className="dashboard-card border-0">
-              <CardContent className="p-3">
-                <div className="text-[10px] uppercase tracking-wide text-muted-foreground">Gross margin</div>
-                <div className={`text-lg font-semibold ${profitability.gross_margin < 0 ? 'text-destructive' : 'text-emerald-400'}`}>
+            <Card>
+              <CardContent className="p-5">
+                <div className="text-xs uppercase tracking-wide text-muted-foreground">Gross margin</div>
+                <div className={`text-lg font-semibold ${profitability.gross_margin < 0 ? 'text-primary' : 'text-foreground'}`}>
                   {formatMoney(profitability.gross_margin)}
                   {profitability.gross_margin_pct != null && (
                     <span className="ml-1.5 text-xs font-normal text-muted-foreground">{profitability.gross_margin_pct}%</span>
                   )}
                 </div>
                 {profitability.cost_coverage_pct != null && profitability.cost_coverage_pct < 99 && (
-                  <div className="mt-0.5 text-[10px] text-amber-500" title="Lines with no cost snapshot count as pure margin, so the real figure is lower.">
+                  <div className="mt-0.5 text-xs text-primary" title="Lines with no cost snapshot count as pure margin, so the real figure is lower.">
                     only {profitability.cost_coverage_pct}% of revenue has a cost
                   </div>
                 )}
@@ -345,7 +344,7 @@ export const PartyAccountSummary: React.FC<{
                   * moment part of it is spoken for.
                   */}
                 {profitPosition && (profitPosition.allocated > 0.005 || profitPosition.available > 0.005) && (
-                  <div className="mt-1 flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                  <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                     <span title="Margin you have taken as profit on this party's orders, and what is still on them. Taking it does not move cash and is not counted as income twice — the revenue and cost above already are the P&L.">
                       {profitPosition.allocated > 0.005
                         ? <>{formatMoney(profitPosition.allocated, profitPosition.currency)} taken</>
@@ -370,7 +369,7 @@ export const PartyAccountSummary: React.FC<{
 
       {supplier && (
         <div className="space-y-1.5">
-          {bothRoles && <div className="text-[11px] font-medium text-muted-foreground">As supplier</div>}
+          {bothRoles && <div className="text-xs font-medium text-muted-foreground">As supplier</div>}
           <div className={`grid gap-3 grid-cols-2 ${gridCols[supplierCols] ?? 'md:grid-cols-4'}`}>
             {balanceInSupplier && balanceStat}
             {cell('Billed to Us', formatMoney(supplier.billed), false,
@@ -623,7 +622,7 @@ export const PartyPaymentsCard: React.FC<Target & { roles?: { customer?: boolean
 
   return (
     <Card>
-      <CardHeader className="border-b border-hairline px-5 py-3 flex-row flex-wrap items-center justify-between gap-2 space-y-0">
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0">
         <CardTitle className="flex items-center gap-2">
           <Banknote className="h-4 w-4" /> Payments
         </CardTitle>
@@ -691,14 +690,14 @@ export const PartyPaymentsCard: React.FC<Target & { roles?: { customer?: boolean
           ) : (
           <div className="table-scroll">
           <table className="w-full text-sm">
-            <thead className="sticky top-0 z-10 bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+            <thead className="sticky top-0 z-10 bg-surface-sunken text-xs font-semibold text-muted-foreground">
               <tr className="border-b border-hairline">
                 {sortHead('date', 'Date')}
                 {sortHead('direction', 'Direction')}
                 {sortHead('account', 'Account', undefined, 'hidden md:table-cell')}
                 {sortHead('reference', 'Reference', undefined, 'hidden sm:table-cell')}
                 {sortHead('amount', 'Amount', 'right')}
-                <th className="px-4 py-2 text-right w-28"><span className="sr-only">Actions</span></th>
+                <th className="px-4 py-3 text-right w-28"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -706,8 +705,8 @@ export const PartyPaymentsCard: React.FC<Target & { roles?: { customer?: boolean
                 const isIn = p.direction === 'in';
                 return (
                   <tr key={p.id} className="border-b border-hairline hover:bg-surface-hover">
-                    <td className="px-4 py-2 whitespace-nowrap">{formatDate(p.paid_at)}</td>
-                    <td className="px-4 py-2">
+                    <td className="px-4 py-3 whitespace-nowrap">{formatDate(p.paid_at)}</td>
+                    <td className="px-4 py-3">
                       <Badge variant={isIn ? 'success' : 'neutral'}>{isIn ? 'Received' : 'Paid'}</Badge>
                     </td>
                     {/* Account, not method — the account is the fact; the method is derived from it. */}
@@ -717,10 +716,10 @@ export const PartyPaymentsCard: React.FC<Target & { roles?: { customer?: boolean
                         ? <span className="block max-w-[16rem] truncate" title={p.reference}>{p.reference}</span>
                         : <HubCellEmpty />}
                     </td>
-                    <td className={`px-4 py-2 text-right tabular-nums font-medium whitespace-nowrap ${isIn ? 'text-emerald-700 dark:text-emerald-400' : ''}`}>
+                    <td className={`px-4 py-2 text-right tabular-nums font-medium whitespace-nowrap ${isIn ? 'text-foreground' : ''}`}>
                       {isIn ? '+' : '−'}{formatMoney(Number(p.amount), p.currency)}
                     </td>
-                    <td className="px-4 py-2 text-right">
+                    <td className="px-4 py-3 text-right">
                       <span className="inline-flex items-center gap-1.5">
                         <PaymentReceiptActions paymentId={p.id} direction={p.direction} />
                         {activeWorkspaceId && <PaymentRowActions payment={p} workspaceId={activeWorkspaceId} onChanged={reload} />}
@@ -785,19 +784,19 @@ export const CustomerTopItemsCard: React.FC<Target> = ({ contactId, companyId })
 
   return (
     <Card>
-      <CardHeader className="border-b border-hairline px-5 py-3">
-        <CardTitle className="flex items-center gap-2"><ShoppingBag className="h-4 w-4" /> Top items to push <span className="text-[10px] font-normal text-muted-foreground">· in stock</span></CardTitle>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2"><ShoppingBag className="h-4 w-4" /> Top items to push <span className="text-xs font-normal text-muted-foreground">· in stock</span></CardTitle>
       </CardHeader>
       <CardContent className="p-0">
         <div className="table-scroll">
         <table className="w-full text-sm">
-          <thead className="sticky top-0 z-10 bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+          <thead className="sticky top-0 z-10 bg-surface-sunken text-xs font-semibold text-muted-foreground">
             <tr className="border-b border-hairline">
-              <th className="px-4 py-2 text-left">Product</th>
+              <th className="px-4 py-3 text-left">Product</th>
               <th className="hidden px-4 py-2 text-right sm:table-cell">Qty Bought</th>
-              <th className="px-4 py-2 text-right">Revenue</th>
+              <th className="px-4 py-3 text-right">Revenue</th>
               <th className="hidden px-4 py-2 text-right md:table-cell">Orders</th>
-              <th className="px-4 py-2 text-right">On Hand</th>
+              <th className="px-4 py-3 text-right">On Hand</th>
               <th className="hidden px-4 py-2 text-right md:table-cell">Last Ordered</th>
             </tr>
           </thead>
@@ -809,14 +808,14 @@ export const CustomerTopItemsCard: React.FC<Target> = ({ contactId, companyId })
             ) : (
               topProducts.map((p) => (
                 <tr key={p.product_id} className="border-b border-hairline hover:bg-surface-hover">
-                  <td className="px-4 py-2">
+                  <td className="px-4 py-3">
                     <div className="max-w-[20rem] truncate font-medium" title={p.description || undefined}>{p.description || 'Product'}</div>
                     {p.sku && <div className="text-xs text-muted-foreground font-mono">{p.sku}</div>}
                   </td>
                   <td className="hidden px-4 py-2 text-right tabular-nums sm:table-cell">{formatNumber(Number(p.total_quantity))}</td>
-                  <td className="px-4 py-2 text-right tabular-nums whitespace-nowrap">{formatMoney(p.revenue_net)}</td>
+                  <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">{formatMoney(p.revenue_net)}</td>
                   <td className="hidden px-4 py-2 text-right tabular-nums md:table-cell">{p.order_count}</td>
-                  <td className="px-4 py-2 text-right tabular-nums text-emerald-700 dark:text-emerald-400">{formatNumber(Number(p.on_hand))}</td>
+                  <td className="px-4 py-3 text-right tabular-nums text-foreground">{formatNumber(Number(p.on_hand))}</td>
                   <td className="hidden px-4 py-2 text-right text-muted-foreground whitespace-nowrap md:table-cell">{p.last_ordered ? formatDate(p.last_ordered) : <HubCellEmpty />}</td>
                 </tr>
               ))

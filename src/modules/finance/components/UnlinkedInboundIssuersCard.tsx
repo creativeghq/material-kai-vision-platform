@@ -27,11 +27,11 @@ export const UnlinkedInboundIssuersCard: React.FC<{ issuers: UnlinkedInboundIssu
 
   return (
     <Card>
-      <CardHeader className="px-4 py-2.5 space-y-0">
+      <CardHeader className="space-y-0">
         <button type="button" onClick={() => setOpen((v) => !v)}
           className="flex w-full items-center justify-between gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
           <CardTitle className="flex items-center gap-2 text-sm">
-            <AlertTriangle className="h-4 w-4 text-amber-700 dark:text-amber-300" />
+            <AlertTriangle className="h-4 w-4 text-primary" />
             {issuers.length} AADE {issuers.length === 1 ? 'supplier is' : 'suppliers are'} not linked to a CRM company
             <span className="font-normal text-muted-foreground">· {formatMoney(Math.abs(total))} on no statement</span>
           </CardTitle>
@@ -48,34 +48,34 @@ export const UnlinkedInboundIssuersCard: React.FC<{ issuers: UnlinkedInboundIssu
             <table className="w-full text-sm">
               <thead className="bg-surface-sunken text-xs text-muted-foreground">
                 <tr className="border-b border-hairline">
-                  <th className="px-4 py-2 text-left font-semibold">Issuer</th>
-                  <th className="px-4 py-2 text-left font-semibold">VAT</th>
-                  <th className="px-4 py-2 text-right font-semibold">Documents</th>
-                  <th className="px-4 py-2 text-left font-semibold">Period</th>
-                  <th className="px-4 py-2 text-right font-semibold">Balance</th>
-                  <th className="px-4 py-2 text-left font-semibold">Why</th>
-                  <th className="px-4 py-2"><span className="sr-only">Action</span></th>
+                  <th className="px-4 py-3 text-left font-semibold">Issuer</th>
+                  <th className="px-4 py-3 text-left font-semibold">VAT</th>
+                  <th className="px-4 py-3 text-right font-semibold">Documents</th>
+                  <th className="px-4 py-3 text-left font-semibold">Period</th>
+                  <th className="px-4 py-3 text-right font-semibold">Balance</th>
+                  <th className="px-4 py-3 text-left font-semibold">Why</th>
+                  <th className="px-4 py-3"><span className="sr-only">Action</span></th>
                 </tr>
               </thead>
               <tbody>
                 {issuers.map((i) => (
                   <tr key={`${i.issuer_vat}-${i.currency}`} className="border-b border-hairline">
-                    <td className="px-4 py-2">{i.issuer_name ?? '—'}</td>
-                    <td className="px-4 py-2 font-mono text-xs">
+                    <td className="px-4 py-3">{i.issuer_name ?? '—'}</td>
+                    <td className="px-4 py-3 font-mono text-xs">
                       <button type="button" onClick={() => { void copyVat(i.issuer_vat); }}
                         className="inline-flex items-center gap-1 hover:underline" title="Copy VAT number">
                         {i.issuer_vat} <Copy className="h-3 w-3" />
                       </button>
                     </td>
-                    <td className="px-4 py-2 text-right tabular-nums">{i.documents}</td>
-                    <td className="px-4 py-2 text-xs text-muted-foreground">{formatDate(i.first_date)} – {formatDate(i.last_date)}</td>
-                    <td className="px-4 py-2 text-right tabular-nums">{formatMoney(Math.abs(i.balance), i.currency)}</td>
-                    <td className="px-4 py-2">
+                    <td className="px-4 py-3 text-right tabular-nums">{i.documents}</td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">{formatDate(i.first_date)} – {formatDate(i.last_date)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{formatMoney(Math.abs(i.balance), i.currency)}</td>
+                    <td className="px-4 py-3">
                       {i.matching_companies > 1
                         ? <Badge variant="warning">{i.matching_companies} companies share it</Badge>
                         : <Badge variant="neutral">No company</Badge>}
                     </td>
-                    <td className="px-4 py-2 text-right">
+                    <td className="px-4 py-3 text-right">
                       <Button asChild size="sm" variant="ghost">
                         <Link to={i.matching_companies > 1 ? '/crm?tab=companies' : '/crm?new=company'}>
                           {i.matching_companies > 1 ? 'Review in CRM' : 'Add company'}

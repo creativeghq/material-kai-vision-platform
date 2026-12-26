@@ -232,7 +232,7 @@ export const SheetsTab: React.FC<SheetsTabProps> = ({ projectId, isOwner = true 
       {newPlanButton && <div className="flex justify-end">{newPlanButton}</div>}
 
       {projectOwned.length > 0 && (
-        <Card className="dashboard-card">
+        <Card>
           <div className="px-4 py-2 border-b border-hairline flex items-center gap-2">
             <Ruler className="h-3.5 w-3.5 text-primary" />
             <span className="text-sm font-medium">Technical Plans</span>

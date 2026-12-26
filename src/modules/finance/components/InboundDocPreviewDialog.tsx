@@ -53,14 +53,14 @@ const fmtAddress = (a: InboundAddress | null | undefined): string | null => {
 const Fact: React.FC<{ label: string; value?: React.ReactNode }> = ({ label, value }) =>
   value ? (
     <span className="inline-flex items-baseline gap-1 leading-5">
-      <span className="text-[10px] uppercase leading-5 tracking-wide text-muted-foreground">{label}</span>
+      <span className="text-xs uppercase leading-5 tracking-wide text-muted-foreground">{label}</span>
       <span className="text-xs leading-5">{value}</span>
     </span>
   ) : null;
 
 const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <div className="flex items-baseline justify-between gap-4 border-b border-border/30 py-1.5 last:border-b-0">
-    <span className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</span>
+  <div className="flex items-baseline justify-between gap-4 border-b border-hairline py-1.5 last:border-b-0">
+    <span className="text-xs uppercase tracking-wide text-muted-foreground">{label}</span>
     <span className="text-right text-xs font-medium">{children}</span>
   </div>
 );
@@ -166,7 +166,7 @@ export const InboundDocPreviewDialog: React.FC<{
         {/* Who issued it — the first thing to establish, so it leads. AADE sends the ΑΦΜ (and
             sometimes a name/address); everything on the second line is the issuer's registry
             identity, which myDATA never transmits and we hold on their CRM record. */}
-        <div className="rounded-md border border-border/60 bg-muted/20 p-3">
+        <div className="rounded-md border border-hairline bg-muted/20 p-3">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <p className="text-base font-medium">{issuer?.name ?? doc.issuer_name ?? doc.issuer_vat ?? 'Unknown issuer'}</p>
             <span className="font-mono text-xs text-muted-foreground">
@@ -175,7 +175,7 @@ export const InboundDocPreviewDialog: React.FC<{
           </div>
           {issuerAddress && <p className="mt-0.5 text-xs text-muted-foreground">{issuerAddress}</p>}
           {(issuer?.tax_office || issuer?.gemi_number || activity || issuer?.legal_status || issuer?.gemi_legal_form) && (
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 border-t border-border/40 pt-2">
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 border-t border-hairline pt-2">
               <Fact label="Δ.Ο.Υ." value={issuer?.tax_office} />
               <Fact label="Γ.Ε.ΜΗ." value={issuer?.gemi_number ? <span className="font-mono">{issuer.gemi_number}</span> : null} />
               <Fact label="Form" value={issuer?.legal_status ?? issuer?.gemi_legal_form} />
@@ -193,7 +193,7 @@ export const InboundDocPreviewDialog: React.FC<{
           {!issuer && doc.issuer_vat && (
             // Not a gap in the sync — AADE simply doesn't send this. Say so, and say where it
             // comes from, rather than leaving an operator hunting for a missing field.
-            <p className="mt-2 border-t border-border/40 pt-2 text-[11px] text-muted-foreground">
+            <p className="mt-2 border-t border-hairline pt-2 text-xs text-muted-foreground">
               Δ.Ο.Υ., Γ.Ε.ΜΗ. and contact details aren&apos;t part of the myDATA feed. Add this issuer
               to CRM to pull them from the ΑΑΔΕ and ΓΕΜΗ registries.
             </p>
@@ -206,8 +206,8 @@ export const InboundDocPreviewDialog: React.FC<{
             from that label's bottom EDGE and lifts the whole "Dispatch" chunk a few px above the
             facts sitting beside it. */}
         {hasDispatch && (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-border/60 px-3 py-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] uppercase leading-5 tracking-wide text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-hairline px-3 py-2">
+            <span className="inline-flex items-center gap-1.5 text-xs uppercase leading-5 tracking-wide text-muted-foreground">
               <Truck className="h-3.5 w-3.5 shrink-0" /> Dispatch
             </span>
             <Fact label="Date" value={doc.dispatch_date ? formatDate(doc.dispatch_date) : null} />
@@ -223,7 +223,7 @@ export const InboundDocPreviewDialog: React.FC<{
             <Row label="Currency">{doc.currency}</Row>
             <Row label="Also a delivery note">{doc.is_delivery_note ? 'Yes' : 'No'}</Row>
             <Row label="Date">{doc.issue_date ? formatDate(doc.issue_date) : '—'}</Row>
-            <Row label="MARK"><span className="font-mono text-[11px]">{doc.mark}</span></Row>
+            <Row label="MARK"><span className="font-mono text-xs">{doc.mark}</span></Row>
           </div>
           <div>
             {/* Issuer ΑΦΜ / country moved to the header above; only branch is left, and only when
@@ -232,17 +232,17 @@ export const InboundDocPreviewDialog: React.FC<{
               <Row label="Issuer Branch">{doc.issuer_branch}</Row>
             )}
             <Row label="Series · Number">{number || '—'}</Row>
-            <Row label="UID"><span className="font-mono text-[10px] break-all">{doc.uid ?? '—'}</span></Row>
+            <Row label="UID"><span className="font-mono text-xs break-all">{doc.uid ?? '—'}</span></Row>
             {doc.authentication_code && (
               <Row label="Authentication Code">
-                <span className="font-mono text-[10px] break-all">{doc.authentication_code}</span>
+                <span className="font-mono text-xs break-all">{doc.authentication_code}</span>
               </Row>
             )}
           </div>
         </div>
 
         {evidence && (
-          <div className="rounded-md border border-border/60 px-3 py-2">
+          <div className="rounded-md border border-hairline px-3 py-2">
             <div className="flex items-center gap-2">
               <Badge variant={evidence.tone}>{evidence.headline}</Badge>
             </div>
@@ -252,8 +252,8 @@ export const InboundDocPreviewDialog: React.FC<{
 
         {/* The receiving side. The issuer half of this pair moved into the header block above —
             keeping both would have printed the same name and address twice. */}
-        <div className="rounded-md border border-border/60 p-3">
-          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Billed to (you)</p>
+        <div className="rounded-md border border-hairline p-3">
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">Billed to (you)</p>
           <p className="text-sm font-medium">{doc.counterpart_name ?? doc.counterpart_vat ?? '—'}</p>
           {fmtAddress(doc.counterpart_address) && (
             <p className="text-xs text-muted-foreground">{fmtAddress(doc.counterpart_address)}</p>
@@ -262,7 +262,7 @@ export const InboundDocPreviewDialog: React.FC<{
 
         {/* Analytic lines */}
         <div>
-          <p className="mb-1 text-[11px] uppercase tracking-wide text-muted-foreground">
+          <p className="mb-1 text-xs uppercase tracking-wide text-muted-foreground">
             Document lines
             {borrowed && (
               <span className="ml-2 normal-case tracking-normal text-muted-foreground/80">
@@ -271,13 +271,13 @@ export const InboundDocPreviewDialog: React.FC<{
             )}
           </p>
           {costNote && lines.length > 0 && (
-            <p className={`mb-1 text-[11px] ${lineCosts === 'unallocated' ? 'text-amber-800 dark:text-amber-300' : 'text-muted-foreground'}`}>
+            <p className={`mb-1 text-xs ${lineCosts === 'unallocated' ? 'text-primary' : 'text-muted-foreground'}`}>
               {costNote}
             </p>
           )}
-          <div className="overflow-x-auto rounded-md border border-border/60">
+          <div className="overflow-x-auto rounded-md border border-hairline">
             <table className="w-full min-w-[680px] text-xs">
-              <thead className="border-b border-border/60 text-[11px] text-muted-foreground">
+              <thead className="border-b border-hairline text-xs text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2 text-left">#</th>
                   <th className="px-3 py-2 text-left">Code</th>
@@ -313,12 +313,12 @@ export const InboundDocPreviewDialog: React.FC<{
                   const unitKey = unitFromMydataCode(l.measurement_unit);
                   const total = Number(l.net_value ?? 0) + Number(l.vat_amount ?? 0);
                   return (
-                    <tr key={i} className="border-b border-border/30 last:border-b-0">
+                    <tr key={i} className="border-b border-hairline last:border-b-0">
                       <td className="px-3 py-2 text-muted-foreground">{l.line_number ?? i + 1}</td>
-                      <td className="px-3 py-2 font-mono text-[11px]">{l.item_code ?? '—'}</td>
+                      <td className="px-3 py-2 font-mono text-xs">{l.item_code ?? '—'}</td>
                       <td className="px-3 py-2">
                         {l.item_description ?? <span className="text-muted-foreground">no description</span>}
-                        {l.comments && <span className="block text-[10px] text-muted-foreground">{l.comments}</span>}
+                        {l.comments && <span className="block text-xs text-muted-foreground">{l.comments}</span>}
                       </td>
                       <td className="px-3 py-2 text-center">{unitKey ? unitSuffix(unitKey) : '—'}</td>
                       <td className="px-3 py-2 text-right">{l.quantity ?? '—'}</td>
@@ -331,7 +331,7 @@ export const InboundDocPreviewDialog: React.FC<{
                       <td className="px-3 py-2 text-right">
                         {unknown ? '—' : formatMoney(Number(l.vat_amount ?? 0), doc.currency)}
                         {l.vat_category != null && (
-                          <span className="block text-[10px] text-muted-foreground">{VAT_RATE[l.vat_category] ?? `cat ${l.vat_category}`}</span>
+                          <span className="block text-xs text-muted-foreground">{VAT_RATE[l.vat_category] ?? `cat ${l.vat_category}`}</span>
                         )}
                       </td>
                       <td className="px-3 py-2 text-right font-medium">{unknown ? '—' : formatMoney(total, doc.currency)}</td>
@@ -343,7 +343,7 @@ export const InboundDocPreviewDialog: React.FC<{
                   footer the answer to "so what did it cost?" is three columns of nothing, and the
                   operator has to go and find the other document to learn a number we already hold. */}
               {detail && lines.length > 0 && detail.money.billed_net != null && lineCosts !== 'stated' && (
-                <tfoot className="border-t border-border/60 bg-surface-sunken text-xs">
+                <tfoot className="border-t border-hairline bg-surface-sunken text-xs">
                   <tr>
                     <td colSpan={6} className="px-3 py-2 text-right text-muted-foreground">
                       {lineCosts === 'unallocated'
@@ -365,7 +365,7 @@ export const InboundDocPreviewDialog: React.FC<{
           <div className="space-y-1 text-xs">
             {doc.payment_methods && doc.payment_methods.length > 0 && (
               <div>
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Payment</p>
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">Payment</p>
                 {doc.payment_methods.map((p, i) => (
                   <p key={i}>
                     {p.type != null ? (PAYMENT_METHOD[p.type] ?? `Method ${p.type}`) : 'Unspecified'}
@@ -376,7 +376,7 @@ export const InboundDocPreviewDialog: React.FC<{
             )}
             {doc.delivery_addresses?.delivery && (
               <div className="pt-1">
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Delivered to</p>
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">Delivered to</p>
                 <p>{fmtAddress(doc.delivery_addresses.delivery)}</p>
               </div>
             )}

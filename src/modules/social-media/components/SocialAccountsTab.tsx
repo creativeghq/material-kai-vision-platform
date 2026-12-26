@@ -315,7 +315,7 @@ export const SocialAccountsTab: React.FC = () => {
         </div>
         <Button asChild size="sm" disabled={configured === false}>
           <Link to="/agent-hub?capability=social-post&quickstart=social:Publish%20a%20post">
-            <PenLine className="h-4 w-4 mr-1" /> New post
+            <PenLine className="h-4 w-4" /> New post
           </Link>
         </Button>
       </div>
@@ -346,7 +346,7 @@ export const SocialAccountsTab: React.FC = () => {
       {/* Connected accounts */}
       {accounts.length > 0 && (
         <div className="space-y-3">
-          <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Connected</h3>
+          <h3 className="text-sm font-medium text-muted-foreground">Connected</h3>
           {accounts.map(account => {
             const label = platformLabel(account.platform);
             const canPublish = platformHasReviews(account.platform);
@@ -357,7 +357,7 @@ export const SocialAccountsTab: React.FC = () => {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <p className="font-medium text-sm">{label}</p>
-                    <span className={`text-[10px] capitalize ${statusTone('connected')}`}>
+                    <span className={`text-xs capitalize ${statusTone('connected')}`}>
                       Connected
                     </span>
                   </div>
@@ -447,7 +447,7 @@ export const SocialAccountsTab: React.FC = () => {
 
       {/* Available platforms to connect */}
       <div className="space-y-3">
-        <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+        <h3 className="text-sm font-medium text-muted-foreground">
           {accounts.length > 0 ? 'Add another account' : 'Connect an account'}
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -466,7 +466,7 @@ export const SocialAccountsTab: React.FC = () => {
               >
                 {connecting === platform.id
                   ? <Loader2 className="h-3 w-3 animate-spin mr-1" />
-                  : <Plus className="h-3 w-3 mr-1" />}
+                  : <Plus className="h-3 w-3" />}
                 Connect
               </Button>
             </div>
@@ -486,7 +486,7 @@ export const SocialAccountsTab: React.FC = () => {
         className="text-muted-foreground"
         onClick={loadAccounts}
       >
-        <RefreshCw className="h-3 w-3 mr-1" />
+        <RefreshCw className="h-3 w-3" />
         Refresh
       </Button>
     </div>

@@ -320,7 +320,7 @@ export const AddToQuoteModal: React.FC<AddToQuoteModalProps> = ({
                         style={{ backgroundColor: 'hsl(var(--primary))', color: 'white' }}
                         disabled={!selectedQuoteId || processing}
                       >
-                        {processing ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Adding...</> : <><ShoppingCart className="h-4 w-4 mr-2" />Add to Selected Quote</>}
+                        {processing ? <><Loader2 className="h-4 w-4 animate-spin" />Adding...</> : <><ShoppingCart className="h-4 w-4" />Add to Selected Quote</>}
                       </Button>
                     </div>
                     <div className="relative">
@@ -356,7 +356,7 @@ export const AddToQuoteModal: React.FC<AddToQuoteModalProps> = ({
                         className="flex-1"
                         style={{ backgroundColor: 'hsl(var(--primary))', color: 'white' }}
                       >
-                        {creating ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Creating...</> : <><Plus className="h-4 w-4 mr-2" />Create & Add</>}
+                        {creating ? <><Loader2 className="h-4 w-4 animate-spin" />Creating...</> : <><Plus className="h-4 w-4" />Create & Add</>}
                       </Button>
                       {quotes.length > 0 && (
                         <Button variant="ghost" size="sm" onClick={() => setShowCreate(false)}>Cancel</Button>

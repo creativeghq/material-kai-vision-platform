@@ -86,7 +86,7 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: 
     if (g.name) return g.name;
     const r = registry[g.vat];
     if (!r) return /^\d{9}$/.test(g.vat) ? <span className="text-muted-foreground">Looking up in AADE…</span> : '—';
-    if ('failed' in r) return <span className="text-amber-800 dark:text-amber-300">AADE: {r.failed}</span>;
+    if ('failed' in r) return <span className="text-primary">AADE: {r.failed}</span>;
     return r.name;
   };
   const knownName = (g: CustomerGap) => {
@@ -172,7 +172,7 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: 
   };
 
   if (failed) {
-    return <p className="px-4 py-3 text-sm text-amber-800 dark:text-amber-300">The documents issued elsewhere could not be loaded. It is unknown, not none.</p>;
+    return <p className="px-4 py-3 text-sm text-primary">The documents issued elsewhere could not be loaded. It is unknown, not none.</p>;
   }
   if (docs === null) {
     return <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
@@ -241,7 +241,7 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: 
                 {report.manual.length > 0 && `; ${report.manual.length} need you`}.
               </div>
               {report.manual.map((m) => (
-                <div key={m.vat} className="text-amber-800 dark:text-amber-300">{m.vat} {m.name ?? ''}: {m.reason}</div>
+                <div key={m.vat} className="text-primary">{m.vat} {m.name ?? ''}: {m.reason}</div>
               ))}
             </div>
           )}

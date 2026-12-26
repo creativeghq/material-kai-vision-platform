@@ -3,8 +3,8 @@ import { User } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { filterUrl } from '@/components/core/filters';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
-import { HubRailSectionLabel } from '@/components/core/hub';
+import { Tabs, TabsContent } from '@/components/core/ui/tabs';
+import { HubSectionTabs } from '@/components/core/hub';
 import { ProfileTab } from '@/components/core/Profile/ProfileTab';
 import { AmbassadorTab } from '@/components/core/Profile/AmbassadorTab';
 import { SubscriptionTab } from '@/components/core/Profile/SubscriptionTab';
@@ -22,17 +22,12 @@ import { TeamPanel } from '@/components/core/Team/TeamPanel';
 import SupplierPortalPage from './SupplierPortalPage';
 import { SchedulePanel } from '@/components/core/Profile/SchedulePanel';
 import { ReviewsSection } from '@/components/features/profile/ReviewsSection';
-import { DEFAULT_PROFILE_TAB, profileRailRows } from '@/components/core/Profile/sections';
+import { DEFAULT_PROFILE_TAB, profileSectionGroups } from '@/components/core/Profile/sections';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 
-/**
- * Where `?tab=inbox` goes now. Messages sent through a public profile stopped being their own
- * store and their own screen — they are ordinary Inbox conversations tagged `Public profile`, so
- * this tab is that Inbox with the Source filter already set. Bookmarks, the notification bell and
- * every `hire_me` flow emitted before the change all keep working through this redirect.
- */
+/** Where `?tab=inbox` goes: public-profile messages are Inbox conversations with this source. */
 const PROFILE_INBOX_URL = filterUrl('/inbox', 'f', { source: 'public_profile' });
 
 /**
@@ -70,7 +65,9 @@ export const UserProfilePage: React.FC = () => {
   const showAgentLessons = can('agent.use');
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') ?? DEFAULT_PROFILE_TAB);
 
-  const railRows = profileRailRows({
+  const [heroSlot, setHeroSlot] = useState<HTMLDivElement | null>(null);
+
+  const groups = profileSectionGroups({
     team: showTeam,
     modules: showModules,
     supplierPortal: showSupplierPortal,
@@ -97,33 +94,20 @@ export const UserProfilePage: React.FC = () => {
 
   return (
     <div>
-      <PageHeader
-        icon={User}
-        title="My Profile"
-        subtitle="Manage your account, credits, and billing"
-      />
+      {activeTab === DEFAULT_PROFILE_TAB ? <div ref={setHeroSlot} /> : (
+        <PageHeader
+          icon={User}
+          title="My Profile"
+          subtitle="Manage your account, credits, and billing"
+        />
+      )}
 
-      <div className="px-3 sm:px-6 py-4 sm:py-8">
-      <Tabs
-        value={activeTab}
-        onValueChange={handleTabChange}
-        orientation="vertical"
-        className="flex flex-col gap-4 lg:flex-row lg:items-start"
-      >
-        {/* From `PROFILE_SECTIONS`; `.section-rail` collapses it to a strip below `lg`. */}
-        <TabsList className="section-rail flex h-auto w-full shrink-0 flex-row gap-1 bg-transparent p-0 lg:w-56 lg:flex-col lg:flex-nowrap">
-          {railRows.map((row) => (row.kind === 'heading' ? (
-            <HubRailSectionLabel key={`group:${row.label}`}>{row.label}</HubRailSectionLabel>
-          ) : (
-            <TabsTrigger key={row.section.value} value={row.section.value} className="w-full justify-start gap-2">
-              <row.section.icon className="h-4 w-4 shrink-0" /> {row.section.label}
-            </TabsTrigger>
-          )))}
-        </TabsList>
-
-        <div className="min-w-0 flex-1 space-y-6">
+      <div className="px-4 py-6 sm:px-6">
+      <HubSectionTabs groups={groups} activeId={activeTab} onSelect={handleTabChange} aria-label="Profile sections" />
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="mt-7">
+        <div className="min-w-0 space-y-6">
         <TabsContent value="profile" className="space-y-6">
-          <ProfileTab />
+          <ProfileTab heroSlot={heroSlot} />
           {/* Renders nothing unless the user has a workspace; shows a status card once disabled. */}
           <AccountStatusCard />
         </TabsContent>

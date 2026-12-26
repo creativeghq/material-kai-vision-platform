@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, ArrowRight, Loader2, Wallet } from 'lucide-react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { HubSection } from '@/components/core/hub';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { cn } from '@/lib/utils';
@@ -17,6 +17,10 @@ import {
 
 type Money = (v: number) => string;
 
+export type ProjectFlag = ProjectCommandCentre['flags'][number];
+
+export const flagText = (f: ProjectFlag, currency: string) => FLAG_TEXT[f.key]?.(f.value, (v) => formatMoney(v ?? 0, currency)) ?? f.key;
+
 const FLAG_TEXT: Record<CommandCentreFlagKey, (v: number, money: Money) => string> = {
   negative_forecast_margin: (v, m) => `Forecast margin is ${m(v)} — costs to date plus open orders exceed the contract.`,
   over_budget: (v, m) => `Over budget by ${m(-v)} once open purchase orders are counted.`,
@@ -30,7 +34,7 @@ const FLAG_TEXT: Record<CommandCentreFlagKey, (v: number, money: Money) => strin
   revision_order_short: (v, m) => `A revised quote was accepted after its order was already in progress — amend the order: it is ${m(v)} short of the revision.`,
 };
 
-const FLAG_SECTION: Partial<Record<CommandCentreFlagKey, string>> = {
+export const FLAG_SECTION: Partial<Record<CommandCentreFlagKey, string>> = {
   pending_variations_exposure: 'changes',
   revision_order_short: 'billing',
   certified_unpaid_overdue: 'billing',
@@ -48,7 +52,9 @@ const SEVERITY_VARIANT = { high: 'error', medium: 'warning', info: 'neutral' } a
 export const ProjectMoneyCard: React.FC<{
   projectId: string;
   onOpenSection: (tab: string) => void;
-}> = ({ projectId, onOpenSection }) => {
+  /** Hands the first flag to the page's notice; the card then lists the rest. */
+  onLead?: (lead: { flag: ProjectFlag; currency: string } | null) => void;
+}> = ({ projectId, onOpenSection, onLead }) => {
   const [centre, setCentre] = useState<ProjectCommandCentre | null>(null);
   const [centreFailed, setCentreFailed] = useState(false);
   const [owed, setOwed] = useState<ProjectFinanceSummary | null | 'failed'>(null);
@@ -61,7 +67,12 @@ export const ProjectMoneyCard: React.FC<{
     setOwed(null);
     setSnaps(null);
     projectsService.getProjectCommandCentre(projectId)
-      .then((d) => { if (!cancelled) setCentre(d); })
+      .then((d) => {
+        if (cancelled) return;
+        setCentre(onLead ? { ...d, flags: d.flags.slice(1) } : d);
+        const currency = parseProjectPnl(d.dashboard?.pnl).currencies[0] ?? d.dashboard?.budget_currency ?? 'EUR';
+        onLead?.(d.flags[0] ? { flag: d.flags[0], currency } : null);
+      })
       .catch(() => { if (!cancelled) setCentreFailed(true); });
     projectsService.getProjectFinanceSummary(projectId)
       .then((s) => { if (!cancelled) setOwed(s); })
@@ -70,22 +81,17 @@ export const ProjectMoneyCard: React.FC<{
       .then((s) => { if (!cancelled) setSnaps(s); })
       .catch(() => { if (!cancelled) setSnaps('failed'); });
     return () => { cancelled = true; };
-  }, [projectId]);
+  }, [projectId, onLead]);
 
   return (
-    <Card className="dashboard-card">
-      <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
-        <div>
-          <CardTitle className="flex items-center gap-2 font-medium"><Wallet className="h-4 w-4 text-primary" />Money</CardTitle>
-          <p className="mt-1 text-xs text-muted-foreground">Contract, billing and cost on this project, net of VAT unless stated.</p>
-        </div>
-        <Button variant="outline" size="sm" onClick={() => onOpenSection('finance')}>
-          Costs<ArrowRight className="ml-1.5 h-3.5 w-3.5" />
-        </Button>
-      </CardHeader>
-      <CardContent>
+    <HubSection
+      icon={Wallet}
+      title="Money"
+      note="Net of VAT unless stated"
+      actions={<Button variant="outline" size="sm" onClick={() => onOpenSection('finance')}><ArrowRight className="h-4 w-4" />Costs</Button>}
+    >
         {centreFailed ? (
-          <p className="text-sm text-amber-800 dark:text-amber-300">
+          <p className="text-sm text-primary">
             The project&apos;s figures could not be loaded. They are unknown, not zero.
           </p>
         ) : !centre ? (
@@ -93,8 +99,7 @@ export const ProjectMoneyCard: React.FC<{
         ) : (
           <Body centre={centre} owed={owed} snaps={snaps} onOpenSection={onOpenSection} />
         )}
-      </CardContent>
-    </Card>
+    </HubSection>
   );
 };
 
@@ -150,7 +155,7 @@ const Body: React.FC<{
         </ul>
       )}
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3">
         <Stat
           label="Contract incl. Variations"
           value={contract.total > 0 ? money(contract.total) : '—'}
@@ -188,7 +193,7 @@ const Body: React.FC<{
 const CostTrend: React.FC<{ snaps: CostSnapshot[] | null | 'failed'; money: Money }> = ({ snaps, money }) => {
   if (snaps === null) return null;
   if (snaps === 'failed') {
-    return <p className="text-xs text-amber-800 dark:text-amber-300">The cost history could not be loaded. It is unknown, not empty.</p>;
+    return <p className="text-xs text-primary">The cost history could not be loaded. It is unknown, not empty.</p>;
   }
   if (snaps.length < 2) {
     return (
@@ -227,13 +232,13 @@ const Stat: React.FC<{
 }> = ({ label, value, hint, tone, onClick }) => {
   const body = (
     <>
-      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="text-sm text-muted-foreground">{label}</p>
       <p className={cn(
-        'mt-1 truncate text-xl font-semibold tabular-nums',
+        'truncate text-2xl font-medium tracking-tight tabular-nums',
         tone === 'bad' && 'text-destructive',
-        tone === 'unknown' && 'text-amber-800 dark:text-amber-300',
+        tone === 'unknown' && 'text-primary',
       )}>{value}</p>
-      {hint && <p className="truncate text-[11px] text-muted-foreground" title={hint}>{hint}</p>}
+      {hint && <p className="truncate text-sm text-muted-foreground" title={hint}>{hint}</p>}
     </>
   );
   return onClick ? (

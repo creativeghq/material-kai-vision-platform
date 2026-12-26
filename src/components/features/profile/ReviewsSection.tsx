@@ -196,8 +196,8 @@ export const ReviewsSection: React.FC<{
       <section aria-busy="true">
         {header}
         <div className="space-y-3">
-          <Skeleton className="h-24 w-full rounded-xl" />
-          <Skeleton className="h-20 w-full rounded-xl" />
+          <Skeleton className="h-24 w-full rounded-md" />
+          <Skeleton className="h-20 w-full rounded-md" />
         </div>
       </section>
     );
@@ -311,7 +311,7 @@ export const ReviewsSection: React.FC<{
       {stats && (
         <div className="grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-4 mb-6">
           {/* Score card */}
-          <div className="flex flex-col items-center justify-center bg-primary/10 rounded-2xl px-8 py-5 min-w-[120px]">
+          <div className="flex flex-col items-center justify-center bg-primary/10 rounded-[var(--radius-panel)] px-8 py-5 min-w-[120px]">
             <span className="text-4xl font-light text-primary">{stats.overall.toFixed(1)}</span>
             <StarRow rating={stats.overall} size="lg" />
             <span className="text-xs text-muted-foreground mt-1">
@@ -322,7 +322,7 @@ export const ReviewsSection: React.FC<{
           {/* Right: AI summary + dimensions */}
           <div className="flex flex-col gap-3">
             {summary && (
-              <Card className="rounded-xl border-primary/10 bg-primary/5">
+              <Card>
                 <CardContent className="p-4">
                   <p className="text-xs font-medium text-primary flex items-center gap-1.5 mb-1.5">
                     <Sparkles className="h-3.5 w-3.5" /> AI SUMMARY
@@ -331,7 +331,7 @@ export const ReviewsSection: React.FC<{
                 </CardContent>
               </Card>
             )}
-            <div className="grid grid-cols-2 gap-x-6 gap-y-1.5">
+            <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 gap-y-1.5">
               {DIMENSIONS.filter((d) => stats.dimensions[d.key] != null).map((d) => (
                 <div key={d.key} className="flex items-center justify-between gap-2">
                   <span className="text-xs text-muted-foreground">{d.label}</span>
@@ -437,7 +437,7 @@ function ReviewCard({
   };
 
   return (
-    <div className="rounded-xl border bg-card p-4 space-y-3">
+    <div className="rounded-[var(--radius-panel)] border border-hairline bg-card p-6 space-y-3">
       <div className="flex items-start gap-3">
         <Avatar className="h-8 w-8 shrink-0">
           <AvatarFallback className="bg-primary/10 text-primary text-xs">{initials || '?'}</AvatarFallback>
@@ -447,7 +447,7 @@ function ReviewCard({
             <span className="text-sm font-medium">{review.from_name || 'Anonymous'}</span>
             {review.is_verified && (
               <Badge variant="secondary" className="text-xs px-1.5 py-0 gap-1">
-                <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" /> Verified
+                <Star className="h-2.5 w-2.5 fill-primary text-primary" /> Verified
               </Badge>
             )}
             {review.service_name && (

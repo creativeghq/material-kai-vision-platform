@@ -69,7 +69,7 @@ export const PartyIssuedInvoicesCard: React.FC<{
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3 flex-row items-center justify-between gap-3 space-y-0">
+      <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
         <div>
           <CardTitle className="flex items-center gap-2"><FileText className="h-4 w-4" /> Issued Invoices</CardTitle>
           <p className="mt-0.5 text-xs text-muted-foreground">Invoices we issued to them, newest first.</p>

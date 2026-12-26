@@ -265,7 +265,7 @@ export const EmbedKeysCard: React.FC = () => {
                     </code>
                     <Button size="sm" variant="outline" className="shrink-0"
                       onClick={() => copy(key.api_key, 'Key')}>
-                      <Copy className="h-3.5 w-3.5 mr-1" />Copy
+                      <Copy className="h-3.5 w-3.5" />Copy
                     </Button>
                     <Button size="sm" variant="outline" className="shrink-0"
                       onClick={() => setDialog({ open: true, key })}>

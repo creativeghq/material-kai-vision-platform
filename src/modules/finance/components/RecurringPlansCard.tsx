@@ -187,12 +187,12 @@ export const RecurringPlansCard: React.FC<{ workspaceId: string }> = ({ workspac
   return (
     <>
       <Card>
-        <CardHeader className="border-b border-hairline px-5 py-3 flex-row items-start justify-between gap-3 space-y-0">
+        <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
           <div className="min-w-0">
             <CardTitle className="flex items-center gap-2 text-sm">
               <Repeat className="h-4 w-4 text-muted-foreground" /> Recurring
             </CardTitle>
-            <p className="pt-1 text-[11px] text-muted-foreground">
+            <p className="pt-1 text-xs text-muted-foreground">
               Money that leaves on a schedule. Each one appears as a planned payment when it falls
               due — nothing is booked and no money moves until you settle it.
             </p>
@@ -205,7 +205,7 @@ export const RecurringPlansCard: React.FC<{ workspaceId: string }> = ({ workspac
         </CardHeader>
         <CardContent className="p-0">
           {error && (
-            <div className="flex items-center justify-between gap-3 border-b border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs text-amber-800 dark:text-amber-300">
+            <div className="flex items-center justify-between gap-3 border-b border-primary/40 bg-[hsl(var(--accent-soft))] px-4 py-2 text-xs text-primary">
               <span>Could not read them — <span className="opacity-80">{error}</span>.</span>
               <Button size="sm" variant="outline" onClick={() => void load()}>Retry</Button>
             </div>
@@ -260,7 +260,7 @@ export const RecurringPlansCard: React.FC<{ workspaceId: string }> = ({ workspac
                     <TableRow key={r.id}>
                       <TableCell>
                         <div className="max-w-[20rem] break-words font-medium">{r.description ?? <HubCellEmpty />}</div>
-                        <div className="text-[11px] text-muted-foreground">
+                        <div className="text-xs text-muted-foreground">
                           {humanizeLabel(r.plan_category)}
                           {!r.is_active && ' · paused'}
                         </div>

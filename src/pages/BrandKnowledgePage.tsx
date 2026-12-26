@@ -143,7 +143,7 @@ export const BrandKnowledgePage: React.FC = () => {
           >
             <ArrowLeft className="h-4 w-4" /> All brands
           </button>
-          <h1 className="text-3xl font-medium tracking-tight">{data.brand}</h1>
+          <h1 className="text-[length:var(--text-page-title)] font-medium tracking-tight">{data.brand}</h1>
           {data.overview?.summary && (
             <p className="mt-2 text-muted-foreground max-w-2xl">{data.overview.summary}</p>
           )}

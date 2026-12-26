@@ -34,7 +34,7 @@ interface HubTabNavProps {
 // active underline all come from the platform's `[role="tab"]` rules in
 // index.css, so a route tab and an in-page tab are indistinguishable on screen.
 const TAB_CLASS =
-  'relative inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 md:min-h-0';
+  'relative inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1';
 
 const TabBody: React.FC<{ item: HubTabItem }> = ({ item }) => (
   <>
@@ -102,7 +102,7 @@ export const HubTabNav: React.FC<HubTabNavProps> = ({
     aria-orientation="horizontal"
     data-overflow={overflow}
     className={cn(
-      'flex w-full items-center gap-1 overflow-x-auto border-b border-hairline [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+      'flex w-full items-center overflow-x-auto border-b border-hairline [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
       className,
     )}
   >

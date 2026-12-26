@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, Plus, Trash2 } from 'lucide-react';
+import { Loader2, Plus, Trash2, X } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { Checkbox } from '@/components/core/ui/checkbox';
@@ -166,7 +166,7 @@ export const BookingDialog: React.FC<{
               description="One row per flight, train, stay or rental. Times are local at that place, as printed on the ticket."
               action={(
                 <Button size="sm" variant="outline" onClick={() => setSegments((l) => [...l, blankSegment(l[0]?.kind ?? kindFor(target.category), target.vendor)])} disabled={segments.length >= 12}>
-                  <Plus className="mr-1 h-3.5 w-3.5" /> Add leg
+                  <Plus className="h-4 w-4" />Add leg
                 </Button>
               )}
             >
@@ -284,9 +284,9 @@ export const BookingDialog: React.FC<{
         )}
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
           <Button onClick={() => void save()} disabled={saving || loading || travellers.size === 0}>
-            {saving && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+            {saving && <Loader2 className="h-4 w-4 animate-spin" />}
             {planned ? 'Record booking' : 'Save details'}
           </Button>
         </DialogFooter>

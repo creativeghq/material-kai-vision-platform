@@ -2,7 +2,7 @@ import React from 'react';
 import type { LucideIcon } from 'lucide-react';
 
 import { useUrlTab } from '@/hooks/useUrlTab';
-import { HubTabNav } from './HubTabNav';
+import { HubSegmented } from './HubSegmented';
 
 export interface HubSubView {
   id: string;
@@ -23,7 +23,7 @@ interface HubSubViewsProps {
   className?: string;
 }
 
-/** One pane, several views: an underline strip and only the selected view mounted. */
+/** One pane, several views: a joined switch and only the selected view mounted. */
 export const HubSubViews: React.FC<HubSubViewsProps> = ({
   views, 'aria-label': ariaLabel, param = 'view', trailing, className = 'space-y-4',
 }) => {
@@ -42,13 +42,23 @@ export const HubSubViews: React.FC<HubSubViewsProps> = ({
   }
   return (
     <div className={className}>
-      <HubTabNav
-        aria-label={ariaLabel}
-        activeId={current.id}
-        onSelect={select}
-        trailing={trailing}
-        items={visible.map(({ id, label, icon, count }) => ({ id, label, icon, count }))}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <HubSegmented
+          aria-label={ariaLabel}
+          value={current.id}
+          onChange={select}
+          options={visible.map(({ id, label, icon: Icon, count }) => ({
+            value: id,
+            label: (
+              <>
+                {Icon && <Icon className="h-4 w-4" />}{label}
+                {count !== undefined && <span className="tabular-nums opacity-70">{count}</span>}
+              </>
+            ),
+          }))}
+        />
+        {trailing}
+      </div>
       {current.content}
     </div>
   );

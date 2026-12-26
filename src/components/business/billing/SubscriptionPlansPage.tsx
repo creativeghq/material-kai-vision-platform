@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { CreditCard, Check, Loader2, Crown, Zap, Star } from 'lucide-react';
+import { CreditCard, Check, Loader2, Crown, Zap, Star, RefreshCw, Mail } from 'lucide-react';
 
 import {
   Card,
@@ -9,6 +9,8 @@ import {
   CardTitle,
   CardFooter,
 } from '@/components/core/ui/card';
+import { HubEmptyState, HubIconTile } from '@/components/core/hub';
+import { PageHeader } from '@/components/shared/PageHeader';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { useToast } from '@/hooks/use-toast';
@@ -95,57 +97,49 @@ export const SubscriptionPlansPage: React.FC = () => {
     return icons[index % icons.length];
   };
 
+  const header = (
+    <PageHeader
+      icon={CreditCard}
+      title="Subscription Plans"
+      subtitle="Choose the perfect plan for your needs"
+      breadcrumbs={[{ label: 'My Profile', to: '/profile' }, { label: 'Subscription Plans' }]}
+    />
+  );
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 flex items-center justify-center">
-        <Loader2 className="h-12 w-12 animate-spin text-purple-400" />
+      <div>
+        {header}
+        <div className="flex justify-center py-24"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 p-6">
-      {/* Header */}
-      <div className="max-w-7xl mx-auto mb-8">
-        <div className="text-center mb-6">
-          <h1 className="text-4xl font-bold text-white mb-3 flex items-center justify-center gap-3">
-            <CreditCard className="h-10 w-10" />
-            Subscription Plans
-          </h1>
-          <p className="text-white/60 text-lg">
-            Choose the perfect plan for your needs
-          </p>
-        </div>
-
+    <div>
+      {header}
+      <div className="space-y-6 px-4 py-4 sm:px-6">
         {/* Current Subscription Banner */}
         {currentSubscription && (
-          <Card className="bg-purple-600/20 border-purple-500/30 mb-6">
+          <Card>
             <CardContent className="py-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-white/80 text-sm">Current Plan</p>
-                  <p className="text-white text-lg font-semibold">
+                  <p className="text-sm">Current Plan</p>
+                  <p className="text-lg font-medium">
                     {currentSubscription.subscription_plans?.name || 'Unknown Plan'}
                   </p>
                 </div>
-                <Badge
-                  variant="secondary"
-                  className={
-                    currentSubscription.status === 'active'
-                      ? 'bg-green-600/20 text-green-300'
-                      : 'bg-yellow-600/20 text-yellow-300'
-                  }
-                >
+                <Badge variant={currentSubscription.status === 'active' ? 'success' : 'warning'}>
                   {currentSubscription.status}
                 </Badge>
               </div>
             </CardContent>
           </Card>
         )}
-      </div>
 
       {/* Plans Grid */}
-      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {plans.map((plan, index) => {
           const Icon = getPlanIcon(index);
           const isCurrentPlan = currentSubscription?.plan_id === plan.id;
@@ -154,39 +148,37 @@ export const SubscriptionPlansPage: React.FC = () => {
           return (
             <Card
               key={plan.id}
-              className={`bg-white/10 border-white/20 hover:bg-white/15 transition-all ${
-                isCurrentPlan ? 'ring-2 ring-purple-500' : ''
-              }`}
+              className={isCurrentPlan ? 'border-primary' : undefined}
             >
               <CardHeader>
                 <div className="flex items-start justify-between mb-2">
-                  <Icon className="h-8 w-8 text-purple-400" />
+                  <HubIconTile icon={Icon} />
                   {isCurrentPlan && (
-                    <Badge className="bg-purple-600 text-white">Current</Badge>
+                    <Badge variant="success">Current</Badge>
                   )}
                 </div>
-                <CardTitle className="text-white text-2xl">{plan.display_name || plan.name}</CardTitle>
-                <CardDescription className="text-white/60">
+                <CardTitle className="text-xl">{plan.display_name || plan.name}</CardTitle>
+                <CardDescription className="text-muted-foreground">
                   {plan.description || 'Premium features and benefits'}
                 </CardDescription>
               </CardHeader>
 
               <CardContent className="space-y-4">
                 {/* Price */}
-                <div className="text-center py-4">
+                <div className="py-2">
                   {plan.contact_sales ? (
                     <>
-                      {/* No figure at all. A "€0" on an enquiry tier reads as free, which is the
+                      {/* No figure at all. A"€0" on an enquiry tier reads as free, which is the
                           one thing self hosting is not. */}
-                      <div className="text-2xl font-semibold text-white">Let&rsquo;s talk</div>
-                      <p className="text-white/60 text-sm mt-1">priced to your deployment</p>
+                      <div className="text-2xl font-medium">Let&rsquo;s talk</div>
+                      <p className="text-muted-foreground text-sm mt-1">priced to your deployment</p>
                     </>
                   ) : (
                     <>
-                      <div className="text-4xl font-bold text-white">
+                      <div className="text-4xl font-medium tracking-tight tabular-nums">
                         {formatPrice(plan.price_in_cents, plan.currency)}
                       </div>
-                      <p className="text-white/60 text-sm mt-1">per month</p>
+                      <p className="text-muted-foreground text-sm mt-1">per month</p>
                     </>
                   )}
                 </div>
@@ -196,8 +188,8 @@ export const SubscriptionPlansPage: React.FC = () => {
                   <div className="space-y-2">
                     {Object.entries(plan.features).map(([key, value]) => (
                       <div key={key} className="flex items-start gap-2">
-                        <Check className="h-5 w-5 text-green-400 flex-shrink-0 mt-0.5" />
-                        <span className="text-white/80 text-sm">
+                        <Check className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
+                        <span className="text-sm">
                           {typeof value === 'boolean' && value
                             ? key.replace(/_/g, ' ')
                             : `${key.replace(/_/g, ' ')}: ${value === -1 ? 'unlimited' : value}`}
@@ -209,11 +201,11 @@ export const SubscriptionPlansPage: React.FC = () => {
 
                 {/* Included modules — which features this plan unlocks. */}
                 {modulesForPlan(plan.name).length > 0 && (
-                  <div className="border-t border-white/10 pt-3">
-                    <p className="text-white/50 text-xs uppercase tracking-wide mb-1.5">Includes</p>
+                  <div className="border-t border-hairline pt-3">
+                    <p className="text-sm text-muted-foreground mb-1.5">Includes</p>
                     <div className="flex flex-wrap gap-1.5">
                       {modulesForPlan(plan.name).map((name) => (
-                        <span key={name} className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/80">{name}</span>
+                        <span key={name} className="rounded-xs bg-tile px-2 py-0.5 text-xs">{name}</span>
                       ))}
                     </div>
                   </div>
@@ -224,29 +216,24 @@ export const SubscriptionPlansPage: React.FC = () => {
                 {plan.contact_sales ? (
                   <Button
                     onClick={() => setSelfHostingOpen(true)}
-                    className="w-full bg-purple-600 hover:bg-purple-700 text-white"
                   >
-                    Request self hosting
+                    <Mail />Request self hosting
                   </Button>
                 ) : (
                 <Button
                   onClick={() => handleSubscribe(plan.id)}
                   disabled={isCurrentPlan || isProcessing}
-                  className={`w-full ${
-                    isCurrentPlan
-                      ? 'bg-gray-600 cursor-not-allowed'
-                      : 'bg-purple-600 hover:bg-purple-700'
-                  } text-white`}
+                  variant={isCurrentPlan ? 'outline' : 'default'}
                 >
                   {isProcessing ? (
                     <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      <Loader2 className="h-4 w-4 animate-spin" />
                       Processing...
                     </>
                   ) : isCurrentPlan ? (
-                    'Current Plan'
+                    <><Check />Current Plan</>
                   ) : (
-                    'Subscribe Now'
+                    <><CreditCard />Subscribe Now</>
                   )}
                 </Button>
                 )}
@@ -256,17 +243,14 @@ export const SubscriptionPlansPage: React.FC = () => {
         })}
       </div>
 
-      {/* Empty State */}
       {plans.length === 0 && (
-        <div className="max-w-2xl mx-auto">
-          <Card className="bg-white/10 border-white/20">
-            <CardContent className="flex flex-col items-center justify-center py-12">
-              <CreditCard className="h-16 w-16 text-white/40 mb-4" />
-              <p className="text-white/60 text-lg">No subscription plans available</p>
-            </CardContent>
-          </Card>
-        </div>
+        <HubEmptyState
+          icon={CreditCard}
+          title="No subscription plans available"
+          action={<Button variant="outline" onClick={() => void loadData()}><RefreshCw />Try again</Button>}
+        />
       )}
+      </div>
 
       <SelfHostingRequestDialog open={selfHostingOpen} onClose={() => setSelfHostingOpen(false)} />
     </div>

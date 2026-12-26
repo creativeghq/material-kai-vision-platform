@@ -1,7 +1,7 @@
 import { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { CustomFieldsPanel, useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Plus, ExternalLink, Loader2, Pencil, Users, Mail, Send } from 'lucide-react';
+import { Plus, ExternalLink, Loader2, Pencil, Users, Mail, Send, Check, X } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -106,7 +106,7 @@ export function EmployeesSection({ workspaceId, canManage }: { workspaceId: stri
 
   return (
     <div className="space-y-4">
-      <SectionHeader title="Employees" subtitle={`${employees.length} people`} actions={canManage && workspaceId ? <AddEmployeeDialog workspaceId={workspaceId} departments={departments} onDone={load} {...newEmployeeScope} /> : undefined} />
+      <SectionHeader icon={Users} title="Employees" subtitle={`${employees.length} people`} actions={canManage && workspaceId ? <AddEmployeeDialog workspaceId={workspaceId} departments={departments} onDone={load} {...newEmployeeScope} /> : undefined} />
       {employees.length > 0 && (
         <FilterBar
           groups={filterGroups}
@@ -131,7 +131,7 @@ export function EmployeesSection({ workspaceId, canManage }: { workspaceId: stri
               // inviting somebody with a 400-person roster and a department filter set to add a
               // 401st is how the same person ends up on the payroll twice.
               action={activeCount > 0
-                ? <Button size="sm" variant="outline" onClick={resetFilters}>Clear filters</Button>
+                ? <Button size="sm" variant="outline" onClick={resetFilters}><X className="h-4 w-4" />Clear filters</Button>
                 : canManage && workspaceId
                   ? <AddEmployeeDialog workspaceId={workspaceId} departments={departments} onDone={load} />
                   : undefined}
@@ -172,12 +172,12 @@ export function EmployeesSection({ workspaceId, canManage }: { workspaceId: stri
                     {erganiOn && (
                       <TableCell className="hidden md:table-cell">
                         {hireFilings === null
-                          ? <span className="text-xs text-amber-800 dark:text-amber-400" title="The Ergani filing log could not be read, so filing is disabled until it loads.">Unknown</span>
+                          ? <Badge variant="warning" title="The Ergani filing log could not be read, so filing is disabled until it loads.">Unknown</Badge>
                           : hireFilings.get(e.id)?.status === 'submitted'
                           ? <Badge variant="success" title={`Protocol ${hireFilings.get(e.id)?.protocol}`}>Filed · {hireFilings.get(e.id)?.protocol}</Badge>
                           : canManage && workspaceId
                             ? <ErganiFilingDialog
-                                trigger={<Button size="sm" variant="outline" className="h-7 text-xs"><Send className="h-3.5 w-3.5 mr-1" />File Ε3</Button>}
+                                trigger={<Button size="sm" variant="outline" className="h-7 text-xs"><Send className="h-3.5 w-3.5" />File Ε3</Button>}
                                 title="File Hire Announcement"
                                 description="Built from Ergani’s live Ε3 template using this employee’s record. Review the values, complete anything left blank, then file. Codes you fill in repeatedly can be saved on the employee so they prefill next time."
                                 loadPreview={() => hrService.submitHire(workspaceId, { employee_id: e.id, preview: true })}
@@ -258,7 +258,7 @@ function AddEmployeeDialog({ workspaceId, departments, onDone, departmentId, emp
 
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); reset(); }}>
-      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4 mr-2" />Add employee</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />Add employee</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Add Employee</DialogTitle>
@@ -313,8 +313,8 @@ function AddEmployeeDialog({ workspaceId, departments, onDone, departmentId, emp
           {newCustomFields.section}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>
-          <Button onClick={submit} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Add employee</Button>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
+          <Button onClick={submit} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Add employee</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -358,8 +358,8 @@ function InviteButton({ workspaceId, employee, onDone }: { workspaceId: string; 
           <div className="space-y-1"><Label htmlFor={`${uid}-email`}>Work Email *</Label><Input id={`${uid}-email`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@company.com" /></div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>
-          <Button onClick={submit} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Send invite</Button>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
+          <Button onClick={submit} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Send invite</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -453,12 +453,12 @@ function EditEmployeeDialog({ workspaceId, employee, departments, onClose, onDon
         </div>
         <CustomFieldsPanel recordType="employee" recordId={employee.id} record={employee as unknown as Record<string, unknown>} placement="all" asCard className="mt-4" />
         {/* Employment contracts for this employee (HR context — admin-only via RLS). */}
-        <div className="border-t border-border/60 mt-4 pt-4">
+        <div className="border-t border-hairline mt-4 pt-4">
           <ContractsSection workspaceId={workspaceId} context="hr" subject={{ hr_employee_id: employee.id }} heading="Employment contracts" defaultCounterparty={{ name: empName(employee), email: employee.contact?.email }} />
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button onClick={submit} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Save</Button>
+          <Button variant="outline" onClick={onClose} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
+          <Button onClick={submit} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Save</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -470,7 +470,7 @@ function WorkingTimeFields({ start, end, days, onStart, onEnd, onToggleDay }: {
   start: string; end: string; days: number[]; onStart: (v: string) => void; onEnd: (v: string) => void; onToggleDay: (n: number) => void;
 }) {
   return (
-    <div className="space-y-2 rounded-md border border-border/60 p-3">
+    <div className="space-y-2 rounded-md border border-hairline p-3">
       <span className="font-semibold text-xs text-muted-foreground">Working time <span className="normal-case">(drives lateness alerts + kiosk)</span></span>
       <FormGrid>
         <FormField label="Start"><Input type="time" value={start} onChange={(e) => onStart(e.target.value)} /></FormField>

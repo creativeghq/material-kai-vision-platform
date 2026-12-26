@@ -513,7 +513,7 @@ export const AddProductsSheet: React.FC<AddProductsSheetProps> = ({
                               {availStock.has(product.id) && (
                                 (availStock.get(product.id) ?? 0) > 0
                                   ? <span className="text-xs text-muted-foreground px-1.5 py-0.5 rounded">{availStock.get(product.id)} in stock</span>
-                                  : <span className="text-xs text-amber-600 bg-amber-500/10 px-1.5 py-0.5 rounded">Out of stock</span>
+                                  : <span className="text-xs text-primary">Out of stock</span>
                               )}
                             </div>
                           </div>
@@ -626,7 +626,7 @@ export const AddProductsSheet: React.FC<AddProductsSheetProps> = ({
             <div className="border-t pt-4 flex gap-3">
               <Button variant="outline" className="flex-1" onClick={() => handleOpenChange(false)}>Cancel</Button>
               <Button className="flex-1" onClick={handleAddCatalogToQuote} disabled={selectedProducts.length === 0 || adding}>
-                {adding ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Adding…</> : <><Check className="h-4 w-4 mr-2" />Add {selectedProducts.length} Product{selectedProducts.length !== 1 ? 's' : ''}</>}
+                {adding ? <><Loader2 className="h-4 w-4 animate-spin" />Adding…</> : <><Check className="h-4 w-4" />Add {selectedProducts.length} Product{selectedProducts.length !== 1 ? 's' : ''}</>}
               </Button>
             </div>
           </TabsContent>
@@ -779,7 +779,7 @@ export const AddProductsSheet: React.FC<AddProductsSheetProps> = ({
             <div className="border-t pt-4 flex gap-3">
               <Button variant="outline" className="flex-1" onClick={() => handleOpenChange(false)}>Cancel</Button>
               <Button className="flex-1" onClick={handleAddCustomToQuote} disabled={!customForm.name.trim() || adding}>
-                {adding ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Adding…</> : <><Check className="h-4 w-4 mr-2" />Add Custom Product</>}
+                {adding ? <><Loader2 className="h-4 w-4 animate-spin" />Adding…</> : <><Check className="h-4 w-4" />Add Custom Product</>}
               </Button>
             </div>
           </TabsContent>

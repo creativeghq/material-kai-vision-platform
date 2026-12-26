@@ -84,8 +84,8 @@ export const QuestionPagesPanel: React.FC<{
                   <a href={safeHref(g.url)} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1 text-xs font-medium text-primary hover:underline">
                     <span className="truncate">{g.title || urlPath(g.url)}</span><ExternalLink className="h-3 w-3 shrink-0" />
                   </a>
-                  <span className="truncate text-[11px] text-muted-foreground">{urlPath(g.url)}</span>
-                  <span className="ml-auto text-[11px] text-muted-foreground">
+                  <span className="truncate text-xs text-muted-foreground">{urlPath(g.url)}</span>
+                  <span className="ml-auto text-xs text-muted-foreground">
                     {g.fetched_at ? `crawled ${timeAgo(g.fetched_at)}` : 'not crawled yet'}
                   </span>
                 </div>
@@ -96,7 +96,7 @@ export const QuestionPagesPanel: React.FC<{
                         {r.status === 'applied' ? 'On the page' : 'Waiting'}
                       </Badge>
                       <span className="min-w-0 flex-1 leading-snug text-foreground">{r.question}</span>
-                      <span className="shrink-0 text-[11px] text-muted-foreground">
+                      <span className="shrink-0 text-xs text-muted-foreground">
                         {r.question_source ?? 'added'}
                       </span>
                     </li>

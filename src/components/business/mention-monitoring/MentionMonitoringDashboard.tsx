@@ -15,7 +15,8 @@ import MentionMonitorTab from './MentionMonitorTab';
 import { TrackSubjectDialog } from './TrackSubjectDialog';
 import { statusTone } from '@/utils/statusTone';
 import { buildTrackedMentionFilters } from './mentionFilters';
-import { SectionHeader } from '@/components/shared/SectionHeader';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { HubStatGrid, HubStatTile } from '@/components/core/hub/HubStatTile';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 
 const MentionMonitoringDashboard: React.FC = () => {
@@ -103,40 +104,34 @@ const MentionMonitoringDashboard: React.FC = () => {
   const negativeAlerts = rows.filter((r) => (r.current_sentiment_avg ?? 0) < -0.3).length;
 
   return (
-    <div className="p-6 space-y-6">
-      <SectionHeader
+    <div className="min-h-screen">
+      <PageHeader
         icon={Sparkles}
         title="Mention Monitoring"
         subtitle="All tracked subjects across the catalog: news, blogs, RSS, YouTube, and LLM visibility."
         actions={(
-          <div className="flex items-center gap-2">
-            <Button onClick={() => setCreating(true)}>
-              <Plus className="h-3 w-3 mr-1" /> Track a subject
-            </Button>
+          <>
             <Button onClick={load} disabled={loading} variant="outline">
-              <RefreshCw className={`h-3 w-3 mr-1 ${loading ? 'animate-spin' : ''}`} /> Reload
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Reload
             </Button>
-          </div>
+            <Button onClick={() => setCreating(true)}>
+              <Plus className="h-4 w-4" /> Track a subject
+            </Button>
+          </>
         )}
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <Card className="dashboard-card"><CardContent className="p-4">
-          <div className="text-xs text-muted-foreground">Active subjects</div>
-          <div className="text-3xl font-medium">{totalActive}</div>
-        </CardContent></Card>
-        <Card className="dashboard-card"><CardContent className="p-4">
-          <div className="text-xs text-muted-foreground">Mentions Published (7d)</div>
-          <div className="text-3xl font-medium" title={countsError ? `Could not count: ${countsError}` : undefined}>
-            {totalMentions7d ?? '—'}
-          </div>
-          {countsError && <div className="mt-1 text-[11px] text-muted-foreground">Count unavailable — not zero.</div>}
-        </CardContent></Card>
-        <Card className="dashboard-card"><CardContent className="p-4">
-          <div className="text-xs text-muted-foreground">Subjects with negative sentiment trend</div>
-          <div className="text-3xl font-medium">{negativeAlerts}</div>
-        </CardContent></Card>
-      </div>
+      <div className="space-y-8 p-4 sm:p-6">
+      <HubStatGrid>
+        <HubStatTile label="Active Subjects" value={totalActive} help="Tracked brands, products and keywords that are switched on." />
+        <HubStatTile
+          label="Mentions Published (7d)"
+          value={totalMentions7d ?? '—'}
+          help="Mentions with a publish date in the last seven days, across every tracked subject."
+          note={countsError ? `Count unavailable, not zero: ${countsError}` : undefined}
+        />
+        <HubStatTile label="Subjects With Negative Sentiment Trend" value={negativeAlerts} help="Subjects whose current average sentiment is below -0.3." />
+      </HubStatGrid>
 
       <Card className="dashboard-card">
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -155,9 +150,6 @@ const MentionMonitoringDashboard: React.FC = () => {
             loading ? (
               <div className="p-6 text-center text-sm text-muted-foreground">Loading...</div>
             ) : (
-              // Two different nothings. `No tracked subjects yet.` was shown for both, so a
-              // filter that excluded all 17 rows read as an empty platform — and inviting
-              // somebody with 17 subjects to add an eighteenth is how duplicates get made.
               <HubEmptyState
                 icon={Sparkles}
                 variant={rows.length ? 'filtered' : 'empty'}
@@ -169,28 +161,28 @@ const MentionMonitoringDashboard: React.FC = () => {
                   <Button variant="outline" onClick={() => setFilterValues({})}>Clear filters</Button>
                 ) : (
                   <Button onClick={() => setCreating(true)}>
-                    <Plus className="h-3 w-3 mr-1" /> Track a subject
+                    <Plus className="h-4 w-4" /> Track a subject
                   </Button>
                 )}
               />
             )
           ) : (
-            <div className="divide-y divide-border">
+            <div className="divide-y divide-hairline">
               {filtered.map((r) => (
-                <div key={r.id} className="p-4 hover:bg-surface-sunken">
+                <div key={r.id} className="px-5 py-4 hover:bg-surface-hover">
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-[10px] text-muted-foreground capitalize">{r.subject_type}</span>
+                        <span className="text-xs text-muted-foreground capitalize">{r.subject_type}</span>
                         {r.is_active ? (
-                          <span className={`text-[10px] capitalize ${statusTone('active')}`}>Active</span>
+                          <span className={`text-xs capitalize ${statusTone('active')}`}>Active</span>
                         ) : (
-                          <span className={`text-[10px] capitalize ${statusTone('inactive')}`}>Inactive</span>
+                          <span className={`text-xs capitalize ${statusTone('inactive')}`}>Inactive</span>
                         )}
                         <button
                           type="button"
                           onClick={() => setOpen(r)}
-                          className="font-medium text-sm truncate text-left hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="font-medium text-base truncate text-left hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           {r.subject_label}
                           {r.product_id && productNames[r.product_id] && r.product_id !== r.subject_label && (
@@ -198,7 +190,7 @@ const MentionMonitoringDashboard: React.FC = () => {
                           )}
                         </button>
                       </div>
-                      <div className="text-xs text-muted-foreground space-x-4">
+                      <div className="text-sm text-muted-foreground space-x-4">
                         <span>7d: <strong>{counts?.[r.id]?.mentions_7d ?? '—'}</strong></span>
                         <span>30d: <strong>{counts?.[r.id]?.mentions_30d ?? '—'}</strong></span>
                         <span>sentiment: <strong>{r.current_sentiment_avg !== null && r.current_sentiment_avg !== undefined ? r.current_sentiment_avg.toFixed(2) : '—'}</strong></span>
@@ -206,7 +198,7 @@ const MentionMonitoringDashboard: React.FC = () => {
                         <span>credits: {r.total_credits_used || 0}</span>
                       </div>
                       {visibility[r.id]?.present && (
-                        <div className="text-xs text-muted-foreground space-x-4 mt-1 flex flex-wrap items-center gap-y-1">
+                        <div className="text-sm text-muted-foreground space-x-4 mt-1 flex flex-wrap items-center gap-y-1">
                           <span className="inline-flex items-center gap-1">
                             <Bot className="h-3 w-3" />
                             AI answers: <strong className="tabular-nums">
@@ -245,6 +237,7 @@ const MentionMonitoringDashboard: React.FC = () => {
           )}
         </CardContent>
       </Card>
+      </div>
 
       <Sheet open={!!open} onOpenChange={(v) => !v && setOpen(null)}>
         <SheetContent side="right" className="w-full sm:max-w-3xl overflow-y-auto">

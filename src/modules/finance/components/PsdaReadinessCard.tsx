@@ -90,7 +90,7 @@ export const PsdaReadinessCard: React.FC<{ workspaceId: string }> = ({ workspace
           <div
             className={`space-y-1 rounded-md border p-2 ${
               routeNeedsDecision(route)
-                ? 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+                ? 'border-primary/40 bg-[hsl(var(--accent-soft))] text-primary'
                 : 'border-hairline bg-surface-sunken text-muted-foreground'
             }`}
           >
@@ -133,7 +133,7 @@ export const PsdaReadinessCard: React.FC<{ workspaceId: string }> = ({ workspace
           <div
             className={`space-y-1 rounded-md border p-2 ${
               cnNeedsWork(coverage)
-                ? 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+                ? 'border-primary/40 bg-[hsl(var(--accent-soft))] text-primary'
                 : 'border-hairline bg-surface-sunken text-muted-foreground'
             }`}
           >
@@ -154,7 +154,7 @@ export const PsdaReadinessCard: React.FC<{ workspaceId: string }> = ({ workspace
           </div>
         )}
 
-        {!loading && !failed && <p className="text-[11px] text-muted-foreground">{DATE_MOVES_LATE}</p>}
+        {!loading && !failed && <p className="text-xs text-muted-foreground">{DATE_MOVES_LATE}</p>}
       </CardContent>
     </Card>
   );

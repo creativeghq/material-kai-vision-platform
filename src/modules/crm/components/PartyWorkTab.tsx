@@ -1,4 +1,4 @@
-/** Everything booked against one CRM party — company or person — behind one section rail. */
+/** Everything booked against one CRM party — company or person — behind one row of section tabs. */
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -9,7 +9,7 @@ import {
 import { Card, CardContent } from '@/components/core/ui/card';
 import { WorkPanelHeader } from './WorkPanelHeader';
 import { Badge } from '@/components/core/ui/badge';
-import { HubEmptyState, HubSideNav, type HubNavGroup } from '@/components/core/hub';
+import { HubEmptyState, HubSectionTabs, type HubSectionGroup } from '@/components/core/hub';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { formatMoney } from '@/utils/decimal';
@@ -176,7 +176,7 @@ export const PartyWorkTab: React.FC<Props> = ({
     return [...panelSections, ...derived];
   }, [byKind, panels]);
 
-  const groups = React.useMemo<HubNavGroup[]>(() => {
+  const groups = React.useMemo<HubSectionGroup[]>(() => {
     const known = GROUP_ORDER.filter((g) => sections.some((s) => s.group === g));
     const extra = [...new Set(sections.map((s) => s.group))].filter((g) => !GROUP_ORDER.includes(g)).sort();
     return [...known, ...extra].map((label) => ({
@@ -220,14 +220,14 @@ export const PartyWorkTab: React.FC<Props> = ({
   const active = sections.find((s) => s.id === activeId);
 
   return (
-    <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-      <HubSideNav
+    <div className="space-y-4">
+      <HubSectionTabs
         groups={groups}
         activeId={activeId ?? undefined}
         onSelect={setSelected}
         aria-label="Work sections"
       />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0">
         {active?.sort === 'panel'
           ? active.node
           : active
@@ -254,7 +254,7 @@ const KindList: React.FC<{ kind: string; label: string; rows: PartyWorkRow[] }> 
                   <div className="flex items-center gap-2">
                     <span className="truncate font-medium">{r.title || '—'}</span>
                     {r.role && r.role !== 'party' && (
-                      <span className="text-[10px] uppercase tracking-wide text-muted-foreground">{r.role}</span>
+                      <span className="text-xs capitalize text-muted-foreground">{r.role}</span>
                     )}
                   </div>
                   <div className="text-xs text-muted-foreground">

@@ -98,7 +98,7 @@ export const QuoteLineBuyPrice: React.FC<{
             {m.supplier ?? 'Price list'}{m.effective_date ? ` · ${formatDate(m.effective_date)}` : ''}
           </div>
           {suggestion?.reason && <div className="text-muted-foreground">{suggestion.reason}</div>}
-          {m.warnings.map((w) => <div key={w} className="text-amber-800 dark:text-amber-300">{w}</div>)}
+          {m.warnings.map((w) => <div key={w} className="text-primary">{w}</div>)}
           {!readOnly && (
             <Button
               size="sm"

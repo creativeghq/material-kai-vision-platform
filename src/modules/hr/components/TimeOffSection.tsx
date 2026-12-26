@@ -13,7 +13,9 @@ import { useToast } from '@/hooks/use-toast';
 import { hrService, type Absence, type Employee, type AbsenceType, type ErganiLeaveType, type ErganiSubmission, ABSENCE_TYPE_LABELS } from '../services/hrService';
 import { SectionHeader, EmptyState } from './_shared';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
-import { statusTone } from '@/utils/statusTone';
+import { Badge } from '@/components/core/ui/badge';
+import { formatDate } from '@/utils/datetime';
+import { statusBadgeVariant } from '@/utils/recordDisplay';
 
 const empName = (e: Employee) => e.contact?.name || 'Unnamed';
 
@@ -73,7 +75,7 @@ export function TimeOffSection({ workspaceId, canManage }: { workspaceId: string
 
   return (
     <div className="space-y-4">
-      <SectionHeader title="Time Off" subtitle={pending ? `${pending} pending approval` : 'All caught up'} actions={canManage && workspaceId && employees.length > 0 ? <LogAbsenceDialog workspaceId={workspaceId} employees={employees} onDone={load} /> : undefined} />
+      <SectionHeader icon={CalendarDays} title="Time Off" subtitle={pending ? `${pending} pending approval` : 'All caught up'} actions={canManage && workspaceId && employees.length > 0 ? <LogAbsenceDialog workspaceId={workspaceId} employees={employees} onDone={load} /> : undefined} />
       <Card>
         <CardContent className="p-0">
           {absences.length === 0 ? (
@@ -95,19 +97,19 @@ export function TimeOffSection({ workspaceId, canManage }: { workspaceId: string
                   <TableRow key={a.id}>
                     <TableCell className="font-medium">{a.employee?.contact?.name || nameById.get(a.employee_id) || '—'}</TableCell>
                     <TableCell>{ABSENCE_TYPE_LABELS[a.absence_type]}</TableCell>
-                    <TableCell>{a.start_date}</TableCell><TableCell>{a.end_date}</TableCell>
-                    <TableCell className="text-right">{a.working_days ?? '—'}</TableCell>
-                    <TableCell><span className={`text-sm capitalize ${statusTone(a.status)}`}>{a.status}</span></TableCell>
+                    <TableCell className="whitespace-nowrap tabular-nums">{formatDate(a.start_date)}</TableCell><TableCell className="whitespace-nowrap tabular-nums">{formatDate(a.end_date)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{a.working_days ?? '—'}</TableCell>
+                    <TableCell><Badge variant={statusBadgeVariant(a.status)} className="capitalize">{a.status}</Badge></TableCell>
                     {erganiOn && (
                       <TableCell>
                         {erganiByAbsence === null
-                          ? <span className="text-xs text-amber-800 dark:text-amber-400" title="The Ergani filing log could not be read, so filing is disabled until it loads.">Unknown</span>
+                          ? <Badge variant="warning" title="The Ergani filing log could not be read, so filing is disabled until it loads.">Unknown</Badge>
                           : filing?.status === 'submitted'
-                          ? <span className="text-sm text-emerald-600 dark:text-emerald-400" title={`Protocol ${filing.protocol}`}>Filed · {filing.protocol}</span>
+                          ? <Badge variant="success" title={`Protocol ${filing.protocol}`}>Filed · {filing.protocol}</Badge>
                           : filing?.status === 'failed'
-                            ? <span className="text-sm text-red-500 dark:text-red-400" title={filing.error ?? ''}>Failed</span>
+                            ? <Badge variant="error" title={filing.error ?? ''}>Failed</Badge>
                             : filing?.status === 'cancelled'
-                              ? <span className="text-sm text-muted-foreground">Cancelled</span>
+                              ? <Badge variant="neutral">Cancelled</Badge>
                               : a.status === 'approved'
                                 ? <FileLeaveDialog workspaceId={workspaceId!} absence={a} leaveTypes={leaveTypes} onDone={load} />
                                 : <span className="text-xs text-muted-foreground">—</span>}
@@ -116,8 +118,8 @@ export function TimeOffSection({ workspaceId, canManage }: { workspaceId: string
                     <TableCell className="text-right">
                       {canManage && a.status === 'pending' && (
                         <div className="flex justify-end gap-1">
-                          <Button size="sm" variant="ghost" disabled={busyId === a.id} onClick={() => decide(a.id, 'approve')} title="Approve"><Check className="h-4 w-4 text-success" /></Button>
-                          <Button size="sm" variant="ghost" disabled={busyId === a.id} onClick={() => decide(a.id, 'reject')} title="Reject"><X className="h-4 w-4 text-destructive" /></Button>
+                          <Button size="sm" variant="ghost" disabled={busyId === a.id} onClick={() => decide(a.id, 'approve')} title="Approve"><Check className="h-4 w-4 text-primary" /></Button>
+                          <Button size="sm" variant="ghost" disabled={busyId === a.id} onClick={() => decide(a.id, 'reject')} title="Reject"><X className="h-4 w-4" /></Button>
                         </div>
                       )}
                     </TableCell>
@@ -155,7 +157,7 @@ function LogAbsenceDialog({ workspaceId, employees, onDone }: { workspaceId: str
 
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
-      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4 mr-2" />Log time off</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />Log time off</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Log Time Off</DialogTitle></DialogHeader>
         <div className="space-y-3">
@@ -181,8 +183,8 @@ function LogAbsenceDialog({ workspaceId, employees, onDone }: { workspaceId: str
           <div className="space-y-1"><Label htmlFor={`${uid}-note`}>Note</Label><Textarea id={`${uid}-note`} rows={2} value={f.note} onChange={(e) => upd('note', e.target.value)} /></div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>
-          <Button onClick={submit} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Log time off</Button>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
+          <Button onClick={submit} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Log time off</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -212,13 +214,13 @@ function FileLeaveDialog({ workspaceId, absence, leaveTypes, onDone }: { workspa
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline" className="h-7 text-xs"><Send className="h-3.5 w-3.5 mr-1" />File</Button>
+        <Button size="sm" variant="outline" className="h-7 text-xs"><Send className="h-3.5 w-3.5" />File</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>File Leave to Ergani</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <p className="text-xs text-muted-foreground">
-            Files this approved absence ({absence.start_date} → {absence.end_date}) as an official leave declaration
+            Files this approved absence ({formatDate(absence.start_date)} to {formatDate(absence.end_date)}) as an official leave declaration
             under your workspace's Ergani account. Pick the exact ministry leave type.
           </p>
           <div className="space-y-1">
@@ -230,13 +232,13 @@ function FileLeaveDialog({ workspaceId, absence, leaveTypes, onDone }: { workspa
               </SelectContent>
             </Select>
           </div>
-          <p className="text-[11px] text-muted-foreground flex items-center gap-1">
+          <p className="text-xs text-muted-foreground flex items-center gap-1">
             <ExternalLink className="h-3 w-3" /> A protocol number is returned and stored on success; Ergani validation errors are shown here.
           </p>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>
-          <Button onClick={submit} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}File to Ergani</Button>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
+          <Button onClick={submit} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}File to Ergani</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -5,8 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/c
 // The canonical formatter, not the finance re-export: `formatMoney` pins en-IE on purpose, and
 // this is the file guarded by moneyFormattingSingleSource.test.ts.
 import { formatMoney } from '@/utils/decimal';
-import { statusTone } from '@/utils/statusTone';
 import { formatDate } from '@/utils/datetime';
+import { StateBadge } from './StateBadge';
 import { supabase } from '@/integrations/supabase/client';
 
 /** One currency's worth of a derived total. Never summed across currencies — the RPC groups. */
@@ -58,37 +58,37 @@ export const PropertyCommercialCard: React.FC<{ propertyId: string }> = ({ prope
   return (
     <Card>
       <CardHeader className="border-b border-hairline px-5 py-3">
-        <CardTitle className="flex items-center gap-2 text-sm">
-          <Building2 className="h-4 w-4 text-muted-foreground" /> Bought &amp; sold for this property
+        <CardTitle className="flex items-center gap-2.5">
+          <Building2 className="h-5 w-5 text-[hsl(var(--accent-text))]" />Bought &amp; sold for this property
         </CardTitle>
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          {links.sold.map((m) => <Tile key={`s:${m.currency}`} label="Sold" m={m} tone="green" />)}
+          {links.sold.map((m) => <Tile key={`s:${m.currency}`} label="Sold" m={m} />)}
           {links.ordered.map((m) => <Tile key={`o:${m.currency}`} label="Ordered" m={m} />)}
-          {links.billed.map((m) => <Tile key={`b:${m.currency}`} label="Billed" m={m} tone="amber" />)}
+          {links.billed.map((m) => <Tile key={`b:${m.currency}`} label="Billed" m={m} />)}
         </div>
         {links.ordered.length > 0 && links.billed.length > 0 && (
-          <p className="pt-1 text-[11px] text-muted-foreground">
+          <p className="pt-1 text-sm text-muted-foreground">
             Ordered and billed are shown separately and must not be added — a supplier bill that
             invoices one of the purchase orders below is the same money, and says so on its row.
           </p>
         )}
       </CardHeader>
       <CardContent className="p-0">
-        {sales.length > 0 && <GroupRow icon={<ShoppingCart className="h-3 w-3" />} text="Sold" />}
+        {sales.length > 0 && <GroupRow icon={<ShoppingCart className="h-4 w-4" />} text="Sold" />}
         {sales.map((o) => <OrderRow key={o.id} o={o} />)}
 
-        {purchases.length > 0 && <GroupRow icon={<ShoppingCart className="h-3 w-3" />} text="Purchased for it" />}
+        {purchases.length > 0 && <GroupRow icon={<ShoppingCart className="h-4 w-4" />} text="Purchased for it" />}
         {purchases.map((o) => <OrderRow key={o.id} o={o} />)}
 
-        {links.bills.length > 0 && <GroupRow icon={<Receipt className="h-3 w-3" />} text="Costs booked to it" />}
+        {links.bills.length > 0 && <GroupRow icon={<Receipt className="h-4 w-4" />} text="Costs booked to it" />}
         {links.bills.map((b) => (
-          <div key={b.id} className="flex items-center justify-between border-b border-hairline px-5 py-2 text-sm">
+          <div key={b.id} className="flex items-center justify-between border-b border-hairline px-5 py-3 text-base">
             <span className="min-w-0 truncate">
               <span className="font-medium">{b.supplier_name || b.number || b.id.slice(0, 8)}</span>
               {b.issued_at && <span className="text-muted-foreground"> · {formatDate(b.issued_at)}</span>}
-              <span className={`ml-2 text-xs ${statusTone(b.status)}`}>{b.status}</span>
+              <StateBadge className="ml-2" value={b.status} />
               {b.invoices_order_id && (
-                <span className="ml-2 text-[10px] text-muted-foreground">already on a purchase order above</span>
+                <span className="ml-2 text-sm text-muted-foreground">already on a purchase order above</span>
               )}
             </span>
             <span className="tabular-nums">{formatMoney(Number(b.total), b.currency)}</span>
@@ -100,27 +100,27 @@ export const PropertyCommercialCard: React.FC<{ propertyId: string }> = ({ prope
 };
 
 const OrderRow: React.FC<{ o: CommercialLinks['orders'][number] }> = ({ o }) => (
-  <div className="flex items-center justify-between border-b border-hairline px-5 py-2 text-sm">
+  <div className="flex items-center justify-between border-b border-hairline px-5 py-3 text-base">
     <span className="min-w-0 truncate">
       <span className="font-medium">{o.order_number ?? o.id.slice(0, 8)}</span>
       {o.party_name && <span className="text-muted-foreground"> · {o.party_name}</span>}
-      <span className={`ml-2 text-xs ${statusTone(o.status)}`}>{o.status}</span>
+      <StateBadge className="ml-2" value={o.status} />
     </span>
     <span className="tabular-nums">{formatMoney(Number(o.total), o.currency)}</span>
   </div>
 );
 
-const Tile: React.FC<{ label: string; m: MoneyByCurrency; tone?: 'green' | 'amber' }> = ({ label, m, tone }) => (
-  <div className="rounded-md border border-hairline px-2.5 py-1.5">
-    <div className="text-[9px] uppercase tracking-wide text-muted-foreground">{label}</div>
-    <div className={`text-sm font-medium tabular-nums ${tone === 'green' ? 'text-emerald-700 dark:text-emerald-500' : tone === 'amber' ? 'text-amber-800 dark:text-amber-500' : ''}`}>
+const Tile: React.FC<{ label: string; m: MoneyByCurrency }> = ({ label, m }) => (
+  <div className="rounded-xs bg-surface-sunken px-3.5 py-2">
+    <div className="text-sm text-muted-foreground">{label}</div>
+    <div className="text-lg font-medium tabular-nums">
       {formatMoney(Number(m.amount), m.currency)}
     </div>
   </div>
 );
 
 const GroupRow: React.FC<{ icon: React.ReactNode; text: string }> = ({ icon, text }) => (
-  <div className="flex items-center gap-1.5 border-b border-hairline bg-surface-sunken px-5 py-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+  <div className="flex items-center gap-1.5 border-b border-hairline bg-surface-sunken px-5 py-2 text-sm font-medium text-muted-foreground">
     {icon}{text}
   </div>
 );

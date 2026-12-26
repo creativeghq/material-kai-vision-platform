@@ -2,15 +2,15 @@ import React, { useId, useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { ArrowLeft, Mail, Phone, Building2, MapPin, Calendar, User, FileText, Save, Link as LinkIcon, Unlink, UserPlus, Receipt, Percent, Tag, Tags, Send, Wallet, Clock, MessageSquare, MessageCircle, X, ChevronDown, Sparkles, Loader2, RefreshCw, FolderKanban , Wrench, Merge, Home, Package, ListPlus, LifeBuoy, Gift, Globe, Landmark } from 'lucide-react';
-import { HubSubViews } from '@/components/core/hub';
-import { CustomFieldTabContents, CustomFieldTabTriggers, CustomFieldsPanel, useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
+import { HubRecordPage, HubSectionTabs, HubSubViews, type HubSectionGroup } from '@/components/core/hub';
+import { CUSTOM_FIELDS_TAB, CustomFieldTabContents, CustomFieldsPanel, useCreateFormCustomFields, useCustomFieldTabs } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/core/ui/collapsible';
 import { PartyAccountTabs } from '@/modules/finance/components/PartyAccountTabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Label } from '@/components/core/ui/label';
 import { Badge } from '@/components/core/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
+import { Tabs, TabsContent } from '@/components/core/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { crmCategoriesService } from '@/services/crmCategoriesService';
 import { getErrorMessage } from '@/core/errors/utils';
@@ -25,7 +25,7 @@ import { UserSearchDropdown } from '@/components/business/crm/UserSearchDropdown
 import { CompanySearchDropdown } from '@/components/business/crm/CompanySearchDropdown';
 import { type TimelinePerson } from '@/components/business/crm/CrmActivityTimeline';
 import { CrmRecordActivity, type CrmRecordActivityHandle } from '@/components/business/crm/CrmRecordActivity';
-import { CollapsibleCard } from '@/components/business/crm/CollapsibleCard';
+import { RecordBody } from '../components/RecordBody';
 import { UserAvatar } from '@/components/core/ui/UserAvatar';
 import { crmActivitiesService } from '@/services/crmActivitiesService';
 import { ContactTaxVatCard } from '@/components/business/crm/ContactTaxVatCard';
@@ -227,7 +227,9 @@ export const ContactDetailPage: React.FC = () => {
   // `?tab=` so a notification can deep-link straight to the right tab — the reminder emails
   // from the installed base land on Warranties, not on Activity with nothing to see.
   const [searchParams] = useSearchParams();
-  const [mainTab, setMainTab] = useState(resolveRecordTab(searchParams.get('tab')));
+  const [mainTab, setMainTab] = useState(resolveRecordTab(searchParams.get('tab'), isNew ? 'details' : 'activity'));
+  const [detailsTab, setDetailsTab] = useState('contact');
+  const cfTabs = useCustomFieldTabs('contact');
   // Opens the shared Activity email composer from the sidebar / Details quick-actions.
   const activityRef = useRef<CrmRecordActivityHandle>(null);
   const bumpActivity = () => setActivityRefresh((n) => n + 1);
@@ -693,100 +695,61 @@ export const ContactDetailPage: React.FC = () => {
     [primaryCompany?.city, primaryCompany?.country].filter(Boolean).join(', '),
     [primaryCompany?.is_customer ? 'Customer' : '', primaryCompany?.is_supplier ? 'Supplier' : ''].filter(Boolean).join(' & '),
   ].filter(Boolean);
-  const initials = (contact.name || '?').trim().split(/\s+/).map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?';
   // The differentiator for the shared Activity element: a contact's only person is itself.
   const timelinePeople: TimelinePerson[] = contact.id
     ? [{ id: contact.id, name: contact.name || 'Contact', email: contact.email ?? null, kind: 'contact' }]
     : [];
 
-  return (
-    <div className="min-h-screen">
-      <div className="p-3 sm:p-6 space-y-5">
-        {/* Header Actions */}
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <Button variant="ghost" onClick={() => navigate('/crm')}>
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to CRM
-          </Button>
-          {/* View-first: existing contacts save per field inline. Only the create
-              flow needs an explicit Create/Cancel. */}
-          {isNew ? (
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={() => navigate('/crm')}>Cancel</Button>
-              <Button onClick={() => void handleSave()} disabled={saving}>
-                <Save className="h-4 w-4 mr-2" />
-                {saving ? 'Saving...' : 'Create Contact'}
-              </Button>
-            </div>
-          ) : (
-            /* Refresh = re-run the research chain. Own ΑΦΜ → registries onto this contact;
-               otherwise the linked company is refreshed (that is where a business identity lives). */
-            <div className="flex items-center gap-2">
-              {researchStatus && <span className="text-xs text-muted-foreground">{researchStatus}</span>}
-              <Button
-                variant="outline"
-                onClick={runResearch}
-                disabled={researchBusy}
-                title={primaryCompany?.id && !greekAfm(contact.vat_number, contact.country_code)
-                  ? `Refresh ${primaryCompany.name} from ΑΑΔΕ + ΓΕΜΗ and re-run business research`
-                  : 'Refresh from ΑΑΔΕ + ΓΕΜΗ registries and re-run business research (website, phone, socials)'}
-              >
-                {researchBusy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-2" />}
-                {researchBusy ? 'Researching…' : 'Refresh research'}
-              </Button>
-              <Button variant="outline" onClick={() => setShowMerge(true)} title="Merge a duplicate of this contact into one record">
-                <Merge className="h-4 w-4 mr-2" />
-                Merge
-              </Button>
-              <MergeRecordsDialog recordType="contact" current={{ id: contact.id, name: contact.name || '' }}
-                open={showMerge} onOpenChange={setShowMerge} onMerged={(sid) => { if (sid !== contact.id) { navigate(`/crm/contacts/${sid}`, { replace: true }); return; } void loadContact(); bumpActivity(); }} />
-            </div>
-          )}
-        </div>
+  const sections: HubSectionGroup[] = [
+    { items: [{ id: 'activity', label: 'Activity', icon: Clock }] },
+    { label: 'Details', icon: User, items: [
+      { id: 'details:contact', label: 'Contact Details', icon: User },
+      { id: 'details:lead', label: 'Lead', icon: FileText },
+      { id: 'details:address', label: 'Address & Phone', icon: MapPin },
+      ...(contact.id ? [{ id: 'details:categories', label: 'Categories', icon: Tags }] : []),
+      { id: 'details:linked', label: 'Linked Account', icon: LinkIcon },
+      ...(hasCompany ? [] : [{ id: 'details:commercial', label: 'Commercial & VAT', icon: Receipt }]),
+      ...(isNew || !contact.id ? [] : [
+    ...(cfTabs.loading ? [] : [
+          ...(cfTabs.hasCustomTab ? [{ id: `details:${CUSTOM_FIELDS_TAB}`, label: 'Custom Fields', icon: ListPlus }] : []),
+          ...cfTabs.ownTabs.map((t) => ({ id: `details:cf-group-${t.id}`, label: t.name, icon: ListPlus })),
+        ])]),
+    ] },
+    { items: [hasCompany ? { id: 'company', label: 'Company', icon: Building2 } : { id: 'account', label: 'Account', icon: Wallet }] },
+    { items: [{ id: 'work', label: 'Work', icon: FolderKanban }] },
+  ];
+  const openSection = (key: string) => {
+    if (!key.startsWith('details:')) { setMainTab(key); return; }
+    setMainTab('details');
+    setDetailsTab(key.slice('details:'.length));
+  };
 
-        {/* Record layout: identity + Contact Details anchored on the left; activity-first
-            tabbed main (Activity · Details · Account/Company) on the right. */}
-        <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6 items-start">
-          {/* ── SIDEBAR: identity, quick actions, Contact Details ── */}
-          <aside className="space-y-3 lg:sticky lg:top-4">
-            <Card>
-              <CardContent className="p-4 space-y-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground text-lg font-medium">{initials}</div>
-                  <div className="min-w-0">
-                    <div className="text-lg font-medium leading-tight truncate">{contact.name || 'Untitled Contact'}</div>
-                    <div className="text-sm text-muted-foreground truncate">{[contact.position, primaryCompany?.name].filter(Boolean).join(' · ') || 'Contact'}</div>
-                  </div>
-                </div>
-                {(contact.lead_status || (!hasCompany && (contact.is_client || contact.is_supplier))) && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {contact.lead_status && <Badge variant="secondary" className="capitalize">{contact.lead_status}</Badge>}
-                    {!hasCompany && contact.is_client && <Badge variant="secondary">Customer</Badge>}
-                    {!hasCompany && contact.is_supplier && <Badge variant="secondary">Supplier</Badge>}
-                  </div>
-                )}
-                <div className="grid grid-cols-5 gap-1.5">
-                  <button type="button" onClick={() => activityRef.current?.composeEmail(contact.email ? { email: contact.email, name: contact.name || null } : undefined)} disabled={!contact.email}
-                    className="flex flex-col items-center gap-1 rounded-lg border py-2 text-[10px] font-medium text-muted-foreground transition-colors hover:border-primary hover:text-primary disabled:opacity-40 disabled:pointer-events-none">
-                    <Mail className="h-4 w-4" /> Email
-                  </button>
-                  {contact.phone ? (
-                    <a href={`tel:${contact.phone}`}
-                      className="flex flex-col items-center gap-1 rounded-lg border py-2 text-[10px] font-medium text-muted-foreground transition-colors hover:border-primary hover:text-primary">
-                      <Phone className="h-4 w-4" /> Call
-                    </a>
-                  ) : (
-                    <button type="button" disabled
-                      className="flex flex-col items-center gap-1 rounded-lg border py-2 text-[10px] font-medium text-muted-foreground opacity-40 pointer-events-none">
-                      <Phone className="h-4 w-4" /> Call
-                    </button>
-                  )}
-                  {/* WhatsApp. There is deliberately no "has WhatsApp?" indicator: Meta withdrew the
-                      contact-validation endpoint and nothing replaces it, so a green tick here would
-                      be a claim we cannot back. This opens (or finds) the conversation and drops you
-                      in the Inbox — where the 24-hour-window rules already live — and sends nothing. */}
-                  <button type="button" disabled={!contact.phone || openingWhatsApp}
-                    onClick={async () => {
+  return (
+    <HubRecordPage
+      icon={User}
+      title={contact.name || (isNew ? 'New Contact' : 'Untitled Contact')}
+      subtitle={[contact.position, primaryCompany?.name].filter(Boolean).join(', ') || undefined}
+      breadcrumbs={[{ label: 'CRM', to: '/crm' }, { label: 'Contacts', to: '/crm?tab=contacts' }, { label: isNew ? 'New Contact' : contact.name || 'Contact' }]}
+      actions={isNew ? (
+        <>
+          <Button variant="outline" onClick={() => navigate('/crm')}><X className="h-4 w-4" />Cancel</Button>
+          <Button onClick={() => void handleSave()} disabled={saving}>
+            <Save className="h-4 w-4" />{saving ? 'Saving...' : 'Create Contact'}
+          </Button>
+        </>
+      ) : (
+        <>
+          <Button onClick={() => activityRef.current?.composeEmail(contact.email ? { email: contact.email, name: contact.name || null } : undefined)} disabled={!contact.email}>
+            <Mail className="h-4 w-4" />Email
+          </Button>
+          {contact.phone ? (
+            <Button asChild variant="outline"><a href={`tel:${contact.phone}`}><Phone className="h-4 w-4" />Call</a></Button>
+          ) : (
+            <Button variant="outline" disabled><Phone className="h-4 w-4" />Call</Button>
+          )}
+          {/* No "has WhatsApp" tick: Meta offers no way to check. This opens the thread and sends nothing. */}
+          <Button variant="outline" disabled={!contact.phone || openingWhatsApp}
+            onClick={async () => {
                       if (!contact.phone) return;
                       setOpeningWhatsApp(true);
                       try {
@@ -800,29 +763,87 @@ export const ContactDetailPage: React.FC = () => {
                           description: (e as Error).message, variant: 'destructive',
                         });
                       } finally { setOpeningWhatsApp(false); }
-                    }}
-                    className="flex flex-col items-center gap-1 rounded-lg border py-2 text-[10px] font-medium text-muted-foreground transition-colors hover:border-primary hover:text-primary disabled:opacity-40 disabled:pointer-events-none">
-                    {openingWhatsApp
-                      ? <Loader2 className="h-4 w-4 animate-spin" />
-                      : <MessageCircle className="h-4 w-4" />} WhatsApp
-                  </button>
-                  <button type="button" onClick={() => setMainTab('activity')}
-                    className="flex flex-col items-center gap-1 rounded-lg border py-2 text-[10px] font-medium text-muted-foreground transition-colors hover:border-primary hover:text-primary">
-                    <MessageSquare className="h-4 w-4" /> Note
-                  </button>
-                  <button type="button" onClick={() => setMainTab('activity')}
-                    className="flex flex-col items-center gap-1 rounded-lg border py-2 text-[10px] font-medium text-muted-foreground transition-colors hover:border-primary hover:text-primary">
-                    <Calendar className="h-4 w-4" /> Meeting
-                  </button>
-                </div>
-              </CardContent>
-            </Card>
+                    }}>
+            {openingWhatsApp ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageCircle className="h-4 w-4" />}WhatsApp
+          </Button>
+          <Button variant="outline" onClick={() => setMainTab('activity')}><MessageSquare className="h-4 w-4" />Note</Button>
+          <Button variant="outline" onClick={() => setMainTab('activity')}><Calendar className="h-4 w-4" />Meeting</Button>
+          <Button variant="ghost" onClick={runResearch} disabled={researchBusy}
+            title={primaryCompany?.id && !greekAfm(contact.vat_number, contact.country_code)
+                  ? `Refresh ${primaryCompany.name} from ΑΑΔΕ + ΓΕΜΗ and re-run business research`
+                  : 'Refresh from ΑΑΔΕ + ΓΕΜΗ registries and re-run business research (website, phone, socials)'}>
+            {researchBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+            {researchBusy ? 'Researching…' : 'Refresh research'}
+          </Button>
+          <Button variant="ghost" onClick={() => setShowMerge(true)} title="Merge a duplicate of this contact into one record">
+            <Merge className="h-4 w-4" />Merge
+          </Button>
+          {researchStatus && <p className="w-full text-sm text-muted-foreground">{researchStatus}</p>}
+        </>
+      )}
+      left={null}
+      overlays={
+        <>
+      {!isNew && (
+        <MergeRecordsDialog recordType="contact" current={{ id: contact.id, name: contact.name || '' }}
+          open={showMerge} onOpenChange={setShowMerge} onMerged={(sid) => { if (sid !== contact.id) { navigate(`/crm/contacts/${sid}`, { replace: true }); return; } void loadContact(); bumpActivity(); }} />
+      )}
+      <Dialog open={!!duplicateOf} onOpenChange={(o) => { if (!o) setDuplicateOf(null); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>This Contact May Already Exist</DialogTitle>
+            <DialogDescription>
+              &ldquo;{duplicateOf?.name}&rdquo; is already in this workspace. Open it instead of making a second copy.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            {duplicateOf?.allowOverride && (
+              <Button variant="outline" disabled={saving} onClick={() => void handleSave(true)}>Create anyway</Button>
+            )}
+            <Button onClick={() => { const target = duplicateOf; setDuplicateOf(null); if (target) navigate(`/crm/contacts/${target.id}`); }}>
+              Open existing contact
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
+      {activeWorkspaceId && (
+        <InvitePartyDialog
+          open={showInviteDialog}
+          onOpenChange={setShowInviteDialog}
+          workspaceId={activeWorkspaceId}
+          workspaceName={activeWorkspace?.name || 'your workspace'}
+          party={{
+            contactId: id,
+            companyId: primaryCompany?.id ?? null,
+            companyName: primaryCompany?.name ?? null,
+            name: contact?.name ?? null,
+            email: contact?.email ?? null,
+            isClient: !!contact?.is_client,
+          }}
+          onDone={loadContact}
+        />
+      )}
+        </>
+      }
+    >
+            <Tabs value={mainTab} onValueChange={setMainTab} className="space-y-6">
+              <HubSectionTabs aria-label="Contact sections" groups={sections} onSelect={openSection}
+                activeId={mainTab === 'details' ? `details:${detailsTab}` : mainTab} />
+              <RecordBody aside={isNew ? undefined : (
+                <>
+          {(contact.lead_status || (!hasCompany && (contact.is_client || contact.is_supplier))) && (
+            <div className="flex flex-wrap gap-3">
+              {contact.lead_status && <Badge variant="neutral" className="capitalize">{contact.lead_status}</Badge>}
+              {!hasCompany && contact.is_client && <Badge variant="neutral">Customer</Badge>}
+              {!hasCompany && contact.is_supplier && <Badge variant="neutral">Supplier</Badge>}
+            </div>
+          )}
             {/* When attached to a business, financials live there — surface the company. */}
             {hasCompany && primaryCompany?.id && (
               <button type="button" onClick={() => navigate(`/crm/companies/${primaryCompany.id}`)}
-                className="w-full flex items-center gap-3 rounded-xl border bg-card p-3 text-left transition-colors hover:border-primary/50">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Building2 className="h-4.5 w-4.5" /></span>
+                className="flex w-full items-center gap-3 rounded-[var(--radius-panel)] border border-hairline bg-card p-4 text-left transition-colors hover:border-primary/50">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-tile text-foreground"><Building2 className="h-4.5 w-4.5" /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium truncate">{primaryCompany.name}</span>
                   <span className="block text-xs text-muted-foreground">Orders, invoices &amp; balance</span>
@@ -830,10 +851,41 @@ export const ContactDetailPage: React.FC = () => {
                 <ArrowLeft className="h-4 w-4 rotate-180 text-muted-foreground" />
               </button>
             )}
+                  {contact.id && <FollowUpsCard contactId={contact.id} />}
+                </>
+              )}>
 
-            {/* Contact Details — the anchor of the record. */}
-            <CollapsibleCard title="Contact Details" icon={User} defaultOpen contentClassName="space-y-4">
-                  <div className="grid grid-cols-1 gap-x-6 gap-y-2">
+              {/* Activity — the shared record-activity element (identical to the company
+                  record). forceMount keeps its portalled email dialog reachable from the
+                  sidebar / Details quick-actions on any tab. */}
+              <TabsContent value="activity" forceMount className="space-y-4 data-[state=inactive]:hidden">
+                {!contact.id && (
+                  <Card><CardContent className="p-6 text-center text-sm text-muted-foreground">Create this contact to start logging activity.</CardContent></Card>
+                )}
+                {contact.id ? (
+                  <CrmRecordActivity
+                    ref={activityRef}
+                    target={{ kind: 'contact', id: contact.id }}
+                    workspaceId={activeWorkspaceId}
+                    people={timelinePeople}
+                    recordLabel={contact.name}
+                    refreshKey={activityRefresh}
+                    onComposeEmail={contact.email
+                      ? () => navigate(inboxComposeEmailUrl({ to: contact.email!, contactId: contact.id }))
+                      : undefined}
+                  />
+                ) : null}
+              </TabsContent>
+
+              <TabsContent value="details">
+                <Tabs value={detailsTab} onValueChange={setDetailsTab}>
+
+                  <div className="min-w-0 w-full flex-1 space-y-4">
+                    <TabsContent value="contact" className="mt-0 space-y-4">
+            <Card>
+              <CardHeader><CardTitle>Contact Details</CardTitle></CardHeader>
+              <CardContent>
+                  <div className="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2">
                     <div>
                       <InlineText alwaysEdit={isNew} label="Full Name *" value={contact.name} onSave={(v) => patchInline({ name: (v as string) ?? '' })} placeholder="Jane Smith" copy={false} />
                     </div>
@@ -853,68 +905,12 @@ export const ContactDetailPage: React.FC = () => {
                     <InlineText alwaysEdit={isNew} type="date" label="Birthday" value={contact.date_of_birth} onSave={(v) => patchInline({ date_of_birth: v })} placeholder="" copy={false} />
                   </div>
 
-                  {/* Role / pricing / VAT / billing moved to the Details → Commercial &amp; VAT tab. */}
-            </CollapsibleCard>
-
+            </CardContent>
+            </Card>
             <div className="px-1 text-xs text-muted-foreground">
               Created {formatDate(contact.created_at)}{contact.updated_at ? ` · Updated ${formatDate(contact.updated_at)}` : ''}
             </div>
-          </aside>
-
-          {/* ── MAIN: activity-first tabs ── */}
-          <div className="min-w-0">
-            <Tabs value={mainTab} onValueChange={setMainTab} className="space-y-4">
-              <TabsList className="h-auto flex-wrap justify-start gap-2 bg-transparent p-0">
-                <TabsTrigger value="activity" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Clock className="h-4 w-4 mr-2" />Activity</TabsTrigger>
-                <TabsTrigger value="details" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><User className="h-4 w-4 mr-2" />Details</TabsTrigger>
-                {!hasCompany && (
-                  <TabsTrigger value="account" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Wallet className="h-4 w-4 mr-2" />Account</TabsTrigger>
-                )}
-                {hasCompany && (
-                  <TabsTrigger value="company" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Building2 className="h-4 w-4 mr-2" />Company</TabsTrigger>
-                )}
-                <TabsTrigger value="work" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><FolderKanban className="h-4 w-4 mr-2" />Work</TabsTrigger>
-              </TabsList>
-
-              {/* Activity — the shared record-activity element (identical to the company
-                  record). forceMount keeps its portalled email dialog reachable from the
-                  sidebar / Details quick-actions on any tab. */}
-              <TabsContent value="activity" forceMount className="space-y-4 data-[state=inactive]:hidden">
-                {contact.id ? <FollowUpsCard contactId={contact.id} /> : (
-                  <Card><CardContent className="p-6 text-center text-sm text-muted-foreground">Create this contact to start logging activity.</CardContent></Card>
-                )}
-                {contact.id ? (
-                  <CrmRecordActivity
-                    ref={activityRef}
-                    target={{ kind: 'contact', id: contact.id }}
-                    workspaceId={activeWorkspaceId}
-                    people={timelinePeople}
-                    recordLabel={contact.name}
-                    refreshKey={activityRefresh}
-                    onComposeEmail={contact.email
-                      ? () => navigate(inboxComposeEmailUrl({ to: contact.email!, contactId: contact.id }))
-                      : undefined}
-                  />
-                ) : null}
-              </TabsContent>
-
-              {/* Details — section nav (left) + property panel (right). */}
-              <TabsContent value="details">
-                <Tabs defaultValue="lead" orientation="vertical" className="flex flex-col gap-6 lg:flex-row lg:items-start">
-                  <TabsList className="section-rail h-auto w-full shrink-0 flex-row justify-start gap-1 bg-transparent p-0 lg:w-52 lg:flex-col lg:flex-nowrap">
-                    <TabsTrigger value="lead" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><FileText className="h-4 w-4 mr-2" />Lead</TabsTrigger>
-                    <TabsTrigger value="address" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><MapPin className="h-4 w-4 mr-2" />Address &amp; Phone</TabsTrigger>
-                    {contact.id && (
-                      <TabsTrigger value="categories" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Tags className="h-4 w-4 mr-2" />Categories</TabsTrigger>
-                    )}
-                    <TabsTrigger value="linked" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><LinkIcon className="h-4 w-4 mr-2" />Linked Account</TabsTrigger>
-                    {!hasCompany && (
-                      <TabsTrigger value="commercial" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Receipt className="h-4 w-4 mr-2" />Commercial &amp; VAT</TabsTrigger>
-                    )}
-                    {!isNew && contact.id && <CustomFieldTabTriggers recordType="contact" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" icon={<ListPlus className="h-4 w-4 mr-2" />} />}
-                  </TabsList>
-
-                  <div className="min-w-0 w-full flex-1 space-y-4">
+                    </TabsContent>
                     <TabsContent value="lead" className="mt-0">
                       <Card>
                         <CardHeader>
@@ -1275,11 +1271,11 @@ export const ContactDetailPage: React.FC = () => {
                     <CardContent className="p-0">
                       {/* Identity — the company, its registry facts, and the way in. */}
                       <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:gap-5 sm:p-6">
-                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-tile text-foreground">
                           <Building2 className="h-6 w-6" />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Company Account</p>
+                          <p className="text-sm text-muted-foreground">Company Account</p>
                           <h3 className="text-xl leading-tight truncate">{primaryCompany.name}</h3>
                           {companyMeta.length > 0 && (
                             <p className="mt-1 text-xs text-muted-foreground truncate">{companyMeta.join(' · ')}</p>
@@ -1304,7 +1300,7 @@ export const ContactDetailPage: React.FC = () => {
                               onClick={() => navigate(`/crm/companies/${primaryCompany.id}?tab=${link.tab}`)}
                               className="group flex items-center gap-3 rounded-xl border bg-card p-3 text-left transition-colors hover:border-primary/50"
                             >
-                              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-tile text-foreground">
                                 <link.icon className="h-4 w-4" />
                               </span>
                               <span className="min-w-0 flex-1">
@@ -1366,49 +1362,9 @@ export const ContactDetailPage: React.FC = () => {
                   <Card><CardContent className="p-6 text-center text-sm text-muted-foreground">Save this contact first to attach work to it.</CardContent></Card>
                 )}
               </TabsContent>
+              </RecordBody>
             </Tabs>
-          </div>
-        </div>
-      </div>
-
-      <Dialog open={!!duplicateOf} onOpenChange={(o) => { if (!o) setDuplicateOf(null); }}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>This Contact May Already Exist</DialogTitle>
-            <DialogDescription>
-              &ldquo;{duplicateOf?.name}&rdquo; is already in this workspace. Open it instead of making a second copy.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            {duplicateOf?.allowOverride && (
-              <Button variant="outline" disabled={saving} onClick={() => void handleSave(true)}>Create anyway</Button>
-            )}
-            <Button onClick={() => { const target = duplicateOf; setDuplicateOf(null); if (target) navigate(`/crm/contacts/${target.id}`); }}>
-              Open existing contact
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {activeWorkspaceId && (
-        <InvitePartyDialog
-          open={showInviteDialog}
-          onOpenChange={setShowInviteDialog}
-          workspaceId={activeWorkspaceId}
-          workspaceName={activeWorkspace?.name || 'your workspace'}
-          party={{
-            contactId: id,
-            companyId: primaryCompany?.id ?? null,
-            companyName: primaryCompany?.name ?? null,
-            name: contact?.name ?? null,
-            email: contact?.email ?? null,
-            isClient: !!contact?.is_client,
-          }}
-          onDone={loadContact}
-        />
-      )}
-
-    </div>
+    </HubRecordPage>
   );
 };
 

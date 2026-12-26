@@ -14,13 +14,6 @@ import { listPriceAlerts, type PriceAlertLogRow } from './priceAlertsService';
 import { buildPriceAlertFilters, alertTypeLabel } from './priceAlertFilters';
 import { formatDate } from '@/utils/datetime';
 
-const TYPE_TONE: Record<string, string> = {
-  price_drop: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30',
-  new_retailer: 'bg-blue-500/10 text-blue-500 border-blue-500/30',
-  promo_started: 'bg-amber-500/10 text-amber-500 border-amber-500/30',
-  anomaly_detected: 'bg-destructive/10 text-destructive border-destructive/30',
-};
-
 interface PriceAlertsPanelProps {
   onRefresh: () => void;
 }
@@ -107,7 +100,7 @@ export const PriceAlertsPanel: React.FC<PriceAlertsPanelProps> = ({ onRefresh })
                   <tr key={a.id} className="border-b border-border/30 hover:bg-muted/30">
                     <td className="px-3 py-2 whitespace-nowrap">{formatDate(a.created_at, { withTime: true })}</td>
                     <td className="px-3 py-2">
-                      <Badge variant="outline" className={`text-[10px] ${TYPE_TONE[a.alert_type] ?? ''}`}>
+                      <Badge variant={a.alert_type === 'anomaly_detected' ? 'warning' : 'neutral'}>
                         {alertTypeLabel(a.alert_type)}
                       </Badge>
                     </td>
@@ -118,11 +111,11 @@ export const PriceAlertsPanel: React.FC<PriceAlertsPanelProps> = ({ onRefresh })
                     <td className="px-3 py-2">
                       <div className="flex flex-wrap gap-1">
                         {(a.channels_fired ?? []).map((c) => (
-                          <Badge key={c} variant="secondary" className="text-[10px]">{c}</Badge>
+                          <Badge key={c} variant="secondary" className="text-xs">{c}</Badge>
                         ))}
                         {/* Skipped channels are the actionable signal — usually out of credits. */}
                         {(a.channels_skipped ?? []).map((c) => (
-                          <Badge key={c} variant="outline" className="border-destructive/40 text-[10px] text-destructive" title="Channel skipped">
+                          <Badge key={c} variant="outline" className="border-destructive/40 text-xs text-destructive" title="Channel skipped">
                             {c} skipped
                           </Badge>
                         ))}

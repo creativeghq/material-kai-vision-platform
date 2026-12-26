@@ -59,9 +59,9 @@ const Tile: React.FC<{ label: string; value: React.ReactNode; note?: React.React
   label, value, note, tone,
 }) => (
   <div className="min-w-0 flex-1 px-4 py-2">
-    <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</div>
+    <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
     <div className={`text-sm font-semibold tabular-nums ${tone ?? ''}`}>{value}</div>
-    {note ? <div className="text-[10px] text-muted-foreground">{note}</div> : null}
+    {note ? <div className="text-xs text-muted-foreground">{note}</div> : null}
   </div>
 );
 
@@ -81,7 +81,7 @@ const MoneyStrip: React.FC<{ money: IssuerMoney | null | undefined; loading: boo
   }
   if (money === null) {
     return (
-      <div className="border-b border-amber-500/40 bg-amber-500/10 px-4 py-2 text-[11px] text-amber-800 dark:text-amber-300">
+      <div className="border-b border-primary/40 bg-[hsl(var(--accent-soft))] px-4 py-2 text-xs text-primary">
         The totals could not be read. They are <strong>unknown</strong>, not zero — the documents below are still accurate.
       </div>
     );
@@ -91,7 +91,7 @@ const MoneyStrip: React.FC<{ money: IssuerMoney | null | undefined; loading: boo
   const scope = windowed ? 'in this window' : 'all time';
   if (money.mixed_currency) {
     return (
-      <div className="border-b border-hairline bg-surface-sunken px-4 py-2 text-[11px] text-muted-foreground">
+      <div className="border-b border-hairline bg-surface-sunken px-4 py-2 text-xs text-muted-foreground">
         {money.documents} documents {scope} across more than one currency — there is no single total to show.
         Narrow the window to one currency.
       </div>
@@ -307,7 +307,7 @@ export const SupplierInboundDocs: React.FC<{
                   >
                     {inboundDocumentNumber(d) ?? '—'}
                   </button>
-                  {d.mark ? <div className="text-[10px] font-mono text-muted-foreground" title={`MARK ${d.mark}`}>{d.mark}</div> : null}
+                  {d.mark ? <div className="text-xs font-mono text-muted-foreground" title={`MARK ${d.mark}`}>{d.mark}</div> : null}
                 </TableCell>
                 <TableCell className="hidden sm:table-cell"><MydataTypeLabel code={d.doc_type} /></TableCell>
                 <TableCell className="hidden whitespace-nowrap text-right tabular-nums text-muted-foreground lg:table-cell">{formatMoney(d.total_net ?? 0, d.currency)}</TableCell>
@@ -327,7 +327,7 @@ export const SupplierInboundDocs: React.FC<{
                 </TableCell>
                 <TableCell className="text-center">
                   {outcomes.length > 0
-                    ? <span className="text-[10px]">
+                    ? <span className="text-xs">
                         {outcomes.map((o, i) => (
                           <React.Fragment key={o.label}>
                             {i > 0 && <span className="text-muted-foreground/50"> · </span>}
@@ -335,7 +335,7 @@ export const SupplierInboundDocs: React.FC<{
                           </React.Fragment>
                         ))}
                       </span>
-                    : <span className="text-[10px] text-muted-foreground/50">Not in Books</span>}
+                    : <span className="text-xs text-muted-foreground/50">Not in Books</span>}
                 </TableCell>
                 {!readOnly && (
                   <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
@@ -367,7 +367,7 @@ export const SupplierInboundDocs: React.FC<{
       <div className="flex flex-wrap items-end gap-3 border-b border-hairline bg-surface-sunken px-4 py-2">
         <div className="flex items-center gap-1.5">
           <CalendarDays className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
-          <span className="text-[11px] font-semibold text-muted-foreground">Issued</span>
+          <span className="text-xs font-semibold text-muted-foreground">Issued</span>
         </div>
         <div className="space-y-1">
           <Label htmlFor={`${fieldId}-from`} className="text-xs uppercase tracking-wide text-muted-foreground">From</Label>
@@ -396,7 +396,7 @@ export const SupplierInboundDocs: React.FC<{
         {windowed ? (
           <Button size="sm" variant="ghost" className="h-8" onClick={clearRange}>Clear</Button>
         ) : (
-          <span className="pb-1 text-[11px] text-muted-foreground">
+          <span className="pb-1 text-xs text-muted-foreground">
             {spanFrom
               ? `All of it — ${formatDate(spanFrom)}${spanTo && spanTo !== spanFrom ? ` to ${formatDate(spanTo)}` : ''}.`
               : 'All of it.'}
@@ -412,7 +412,7 @@ export const SupplierInboundDocs: React.FC<{
       <>
       {/* A truncated list looks exactly like a short one. */}
       {total > rows.length && (
-        <p className="border-b border-hairline bg-surface-sunken px-4 py-2 text-[11px] text-amber-800 dark:text-amber-300">
+        <p className="border-b border-hairline bg-surface-sunken px-4 py-2 text-xs text-primary">
           Showing the {rows.length.toLocaleString()} most recent of {total.toLocaleString()} documents
           {windowed ? ' in this window' : ' from this supplier'}.
         </p>

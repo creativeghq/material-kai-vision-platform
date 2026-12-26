@@ -60,7 +60,6 @@ export const HubMaterialWall: React.FC<{
               'on-photo group relative overflow-hidden rounded-xs text-left text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
               (big || (i === shown.length - 1 && shown.length % 2 === 0)) && 'col-span-2',
               spans[i],
-              on && 'z-[1] ring-[3px] ring-primary ring-offset-[3px] ring-offset-background',
             )}
           >
             <HubMaterialImage
@@ -78,6 +77,7 @@ export const HubMaterialWall: React.FC<{
               <span className={cn('font-medium leading-none tracking-tight tabular-nums', big ? 'text-[34px]' : 'text-[19px]')}>{t.value}</span>
               {t.extra}
             </span>
+            {on && <span aria-hidden="true" className="absolute inset-0 rounded-xs border-4 border-primary" />}
           </button>
         );
       })}
@@ -123,13 +123,14 @@ export const HubMaterialSlabs: React.FC<{
                 className="flex flex-col gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span
-                  className={cn('on-photo relative block w-full overflow-hidden rounded-xs', on && 'ring-[3px] ring-primary ring-offset-[3px] ring-offset-background')}
+                  className="on-photo relative block w-full overflow-hidden rounded-xs"
                   style={{ height: Math.round(80 + (Math.max(s.amount, 0) / max) * 285) }}
                 >
                   <HubMaterialImage src={s.imageUrl} className="block h-full w-full" />
                   <span className="absolute bottom-2 left-2 rounded-[3px] bg-[hsl(var(--photo-label))] px-2.5 py-1.5 text-lg font-medium leading-tight tabular-nums text-white">
                     {s.value}
                   </span>
+                  {on && <span aria-hidden="true" className="absolute inset-0 rounded-xs border-4 border-primary" />}
                 </span>
                 <span className="h-11 w-full min-w-0">
                   <span className="block truncate text-sm font-medium text-foreground">{s.title}</span>

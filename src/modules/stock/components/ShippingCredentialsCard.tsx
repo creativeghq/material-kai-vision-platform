@@ -92,10 +92,10 @@ export const ShippingCredentialsCard: React.FC<{ workspaceId: string }> = ({ wor
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3">
+      <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Ship className="h-4 w-4" /> Shipment tracking (ShipsGo)
-          {hasKey && <Badge className="bg-emerald-500/15 text-emerald-500 border-emerald-500/30">{enabled ? 'Active' : 'Disabled'}</Badge>}
+          <Ship className="h-5 w-5 text-primary" /> Shipment tracking (ShipsGo)
+          {hasKey && <Badge variant={enabled ? 'success' : 'neutral'}>{enabled ? 'Active' : 'Disabled'}</Badge>}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3 p-5">
@@ -116,24 +116,24 @@ export const ShippingCredentialsCard: React.FC<{ workspaceId: string }> = ({ wor
           <Label htmlFor={`${uid}-base-url`} className="text-xs">Base URL <span className="text-muted-foreground">(optional — only if your plan uses a different endpoint)</span></Label>
           <Input id={`${uid}-base-url`} value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://api.shipsgo.com/v2" className="font-mono text-xs" />
         </div>
-        <div className="flex items-center justify-between rounded-md border border-border/60 p-3">
+        <div className="flex items-center justify-between rounded-md border border-hairline p-3">
           <div className="text-sm">Enabled</div>
           <Switch checked={enabled} onCheckedChange={setEnabled} />
         </div>
         <div>
           <Button size="sm" onClick={save} disabled={saving}>
-            {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />} Save
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save
           </Button>
         </div>
 
         {/* SeaRates — OPERATOR ONLY (root workspace). The operator prices tenant shipping requests
             with SeaRates and keeps the margin; tenants never call SeaRates directly. */}
         {isRootWorkspace && (
-        <div className="border-t border-border/60 pt-4 space-y-3">
+        <div className="border-t border-hairline pt-4 space-y-3">
           <div className="flex items-center gap-2">
             <Calculator className="h-4 w-4 text-muted-foreground" />
             <span className="text-sm font-medium">Freight rates (SeaRates) — operator</span>
-            {srHasKey && <Badge className="bg-emerald-500/15 text-emerald-500 border-emerald-500/30">Configured</Badge>}
+            {srHasKey && <Badge variant="success">Configured</Badge>}
           </div>
           <p className="text-xs text-muted-foreground">
             Operator tool. Add the platform's <a href="https://www.searates.com/integrations/api-logistics-explorer/" target="_blank" rel="noreferrer" className="text-primary underline inline-flex items-center gap-1">SeaRates <ExternalLink className="h-3 w-3" /></a> credentials — used in <strong>Admin → Freight quote requests</strong> to price tenant shipping requests (compares 100+ forwarders). Tenants never call SeaRates directly, so shipping quotes always come through you.
@@ -144,7 +144,7 @@ export const ShippingCredentialsCard: React.FC<{ workspaceId: string }> = ({ wor
           </div>
           <div>
             <Button size="sm" variant="outline" onClick={saveSearates} disabled={savingSr}>
-              {savingSr ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />} Save SeaRates
+              {savingSr ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save SeaRates
             </Button>
           </div>
         </div>

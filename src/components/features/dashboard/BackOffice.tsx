@@ -1,13 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowDownCircle, ArrowUpCircle, Bot, Building2, CalendarDays, ChartLine, FileText, History,
+  AlertTriangle, ArrowDownCircle, ArrowUpCircle, Building2, CalendarDays, ChartLine, FileText, History,
   Info, Landmark, Lightbulb, RefreshCw, ShoppingCart, TrendingUp, Truck, UserRound, Wallet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { HubEmptyState, HubListRow, HubMosaicNumber, HubSection, HubSplitBar } from '@/components/core/hub';
+import { AgentAvatar } from '@/components/features/ai/AgentAvatar';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { getDashboardInsights, type DashboardInsights, type InsightTone } from '@/services/dashboardInsightsService';
 import { FINANCE_BASE, FINANCE_TAB, financeTabUrl } from '@/modules/finance/routes';
@@ -140,6 +141,8 @@ const ThisWeek: React.FC<{ week: ReturnType<typeof useMoneyAndWeek>; orders: Ord
   );
 };
 
+const JarvisIcon: React.FC<{ className?: string }> = () => <AgentAvatar agentId="kai" className="h-8 w-8" />;
+
 const TONE_ICON: Record<InsightTone, LucideIcon> = { warning: AlertTriangle, positive: TrendingUp, tip: Lightbulb, info: Info };
 
 const Insights: React.FC = () => {
@@ -157,7 +160,7 @@ const Insights: React.FC = () => {
 
   return (
     <HubSection
-      icon={Bot}
+      icon={JarvisIcon}
       title="JARVIS Noticed"
       actions={data && (
         <Button variant="ghost" size="sm" onClick={() => void load(true)} disabled={busy}>
@@ -202,7 +205,7 @@ const Counts: React.FC<{ money: MoneyPosition | null; loading: boolean }> = ({ m
   const ar = money?.ar ?? null;
   const ap = money && !money.apIncomplete ? money.ap : null;
   return (
-    <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="columns-ruled border-t border-hairline pt-10 sm:grid-cols-2 xl:grid-cols-4">
       <StatBlock
         icon={ShoppingCart} title="Orders" loading={pipelineLoading}
         help="Sales and purchase orders that are confirmed or partly fulfilled. Drafts, fulfilled and cancelled orders are not in the headline."
@@ -257,8 +260,8 @@ export const BackOffice: React.FC<{ orders: OrderBoardRow[] | null }> = ({ order
   const week = useMoneyAndWeek();
   const money = week.data?.money ?? null;
   return (
-    <div className="space-y-12">
-      <div className="grid gap-x-12 gap-y-9 lg:grid-cols-3">
+    <div className="space-y-10">
+      <div className="columns-ruled lg:grid-cols-3">
         <RecentActivity />
         <InTheBank money={money} loading={week.loading} />
         <ThisWeek week={week} orders={orders} />

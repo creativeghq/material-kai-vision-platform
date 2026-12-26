@@ -239,7 +239,7 @@ export const WebsiteCompetitorsPanel: React.FC<{ website: UserWebsite }> = ({ we
                     <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: p.color }} aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate text-xs text-foreground">
                       {p.line.label}
-                      {p.line.is_self && <span className="ml-1 text-[10px] text-muted-foreground">(you)</span>}
+                      {p.line.is_self && <span className="ml-1 text-xs text-muted-foreground">(you)</span>}
                     </span>
                     <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                       {/* Never measured is stated, not drawn at the axis floor. */}

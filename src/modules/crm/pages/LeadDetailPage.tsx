@@ -5,21 +5,19 @@ import { CustomFieldsPanel } from '@/components/business/custom-fields/CustomFie
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
-import { Badge } from '@/components/core/ui/badge';
 import { Input } from '@/components/core/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/core/ui/dialog';
 import {
-  HubEmptyState, HubPanel, HubProperty, HubPropertyList, HubRecordIdentity, HubRecordPage,
-  HubSubViews,
+  HubEmptyState, HubPanel, HubProperty, HubPropertyList, HubRecordPage,
 } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { formatMoney } from '@/utils/decimal';
 import { formatDate } from '@/utils/datetime';
 import { humanizeLabel } from '@/utils/humanize';
-import { LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL, LEAD_STATUS_VARIANT } from '@/modules/crm/leadVocabulary';
+import { LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL } from '@/modules/crm/leadVocabulary';
 import { CRM_BASE, CRM_TAB, crmTabUrl } from '@/modules/crm/routes';
 import { quoteUrl } from '@/modules/quotes/routes';
 import { crmLeadsService, type Lead, type LeadQuote } from '@/services/crmLeadsService';
@@ -38,6 +36,7 @@ import { useTeammates } from '@/pages/Inbox/components/AssigneePicker';
 import { inboxApi, type InboxThread } from '@/services/inboxApi';
 import { LeadFollowUpControl } from '../components/LeadFollowUp';
 import { LeadTasksPanel } from '../components/LeadTasksPanel';
+import { RecordSections } from '../components/RecordSections';
 
 const quoteLabel = (q: LeadQuote) => [q.quote_number, q.name].filter(Boolean).join(' · ') || 'Quote';
 
@@ -186,7 +185,7 @@ export const LeadDetailPage: React.FC = () => {
     <HubRecordPage
       icon={UserPlus}
       title={lead.name}
-      subtitle={lead.title ?? undefined}
+      subtitle={[lead.company_name, LEAD_STATUS_LABEL[lead.status], LEAD_SOURCE_LABEL[lead.source], lead.title].filter(Boolean).join(', ')}
       breadcrumbs={[{ label: 'CRM', to: CRM_BASE }, { label: 'Leads', to: crmTabUrl(CRM_TAB.leads) }, { label: lead.name }]}
       actions={
         <>
@@ -195,6 +194,12 @@ export const LeadDetailPage: React.FC = () => {
           )}
           {!converted && (
             <Button size="sm" onClick={() => setConverting(lead)}><ArrowRightCircle className="mr-1.5 h-4 w-4" />Convert to contact</Button>
+          )}
+          {emailInInbox && (
+            <Button size="sm" variant="outline" onClick={emailInInbox}><Mail className="h-4 w-4" />Email</Button>
+          )}
+          {lead.phone && (
+            <Button asChild size="sm" variant="outline"><a href={`tel:${lead.phone}`}><Phone className="h-4 w-4" />Call</a></Button>
           )}
           <Button variant="ghost" size="icon" onClick={() => void remove()} aria-label="Delete lead"><Trash2 className="h-4 w-4" /></Button>
         </>
@@ -268,28 +273,37 @@ export const LeadDetailPage: React.FC = () => {
           )}
         </>
       }
-      left={
-        <>
-          <HubRecordIdentity
-            name={lead.name}
-            subtitle={lead.company_name ?? undefined}
-            meta={
-              <>
-                <Badge variant={LEAD_STATUS_VARIANT[lead.status]}>{LEAD_STATUS_LABEL[lead.status]}</Badge>
-                <Badge variant="neutral">{LEAD_SOURCE_LABEL[lead.source]}</Badge>
-              </>
-            }
-            actions={
-              <>
-                {emailInInbox && (
-                  <Button size="sm" variant="outline" onClick={emailInInbox}><Mail className="mr-1 h-3.5 w-3.5" />Email</Button>
-                )}
-                {lead.phone && (
-                  <Button asChild size="sm" variant="outline"><a href={`tel:${lead.phone}`}><Phone className="mr-1 h-3.5 w-3.5" />Call</a></Button>
-                )}
-              </>
-            }
-          />
+      left={null}
+    >
+      <div className="space-y-7">
+      {converted && (
+        <div className="rounded-md border border-hairline bg-surface-sunken px-4 py-3 text-sm">
+          Converted {formatDate(lead.converted_at)}.{' '}
+          {lead.converted_contact_id && <Link className="text-primary hover:underline" to={`/crm/contacts/${lead.converted_contact_id}`}>Open contact</Link>}
+          {lead.converted_deal_id && <> · <Link className="text-primary hover:underline" to={`/crm/deals/${lead.converted_deal_id}`}>Open deal</Link></>}
+        </div>
+      )}
+
+      <Card>
+        <CardHeader><CardTitle>Request</CardTitle></CardHeader>
+        <CardContent>
+          {lead.request
+            ? <p className="whitespace-pre-wrap text-sm leading-relaxed">{lead.request}</p>
+            : lead.title ? (
+              <div className="space-y-1">
+                <p className="text-sm leading-relaxed">{lead.title}</p>
+                <p className="text-[11px] text-muted-foreground">They sent no message. This is the subject they wrote, which is all they asked.</p>
+              </div>
+            )
+            : <HubEmptyState icon={FileText} title="No request recorded" description="Add what they asked for." action={!converted ? <Button size="sm" variant="outline" onClick={() => setEditForm(leadToForm(lead))}>Edit lead</Button> : undefined} />}
+        </CardContent>
+      </Card>
+
+      <CustomFieldsGateNotice recordType="lead" recordId={lead.id} watch={[lead.status, lead.converted_at]} />
+
+      <RecordSections
+        aria-label="Lead sections"
+        aside={<>
           <HubPanel title="Details">
             <HubPropertyList>
               <HubProperty label="Status">
@@ -365,10 +379,6 @@ export const LeadDetailPage: React.FC = () => {
               {lead.source_ref && !synced && <HubProperty label="Source Reference">{lead.source_ref}</HubProperty>}
             </HubPropertyList>
           </HubPanel>
-        </>
-      }
-      right={
-        <>
         <HubPanel title="Quotes">
           {quotes.length === 0 ? (
             <p className="py-2 text-sm text-muted-foreground">No quote yet. Start a new one, or link a quote you already made.</p>
@@ -435,36 +445,7 @@ export const LeadDetailPage: React.FC = () => {
         )}
         <LeadTasksPanel lead={lead} canEdit={!converted} />
         <FollowUpsCard key={followUpsKey} leadId={lead.id} />
-        </>
-      }
-    >
-      {converted && (
-        <div className="rounded-md border border-hairline bg-surface-sunken px-4 py-3 text-sm">
-          Converted {formatDate(lead.converted_at)}.{' '}
-          {lead.converted_contact_id && <Link className="text-primary hover:underline" to={`/crm/contacts/${lead.converted_contact_id}`}>Open contact</Link>}
-          {lead.converted_deal_id && <> · <Link className="text-primary hover:underline" to={`/crm/deals/${lead.converted_deal_id}`}>Open deal</Link></>}
-        </div>
-      )}
-
-      <Card>
-        <CardHeader><CardTitle>Request</CardTitle></CardHeader>
-        <CardContent>
-          {lead.request
-            ? <p className="whitespace-pre-wrap text-sm leading-relaxed">{lead.request}</p>
-            : lead.title ? (
-              <div className="space-y-1">
-                <p className="text-sm leading-relaxed">{lead.title}</p>
-                <p className="text-[11px] text-muted-foreground">They sent no message. This is the subject they wrote, which is all they asked.</p>
-              </div>
-            )
-            : <HubEmptyState icon={FileText} title="No request recorded" description="Add what they asked for." action={!converted ? <Button size="sm" variant="outline" onClick={() => setEditForm(leadToForm(lead))}>Edit lead</Button> : undefined} />}
-        </CardContent>
-      </Card>
-
-      <CustomFieldsGateNotice recordType="lead" recordId={lead.id} watch={[lead.status, lead.converted_at]} />
-
-      <HubSubViews
-        aria-label="Lead sections"
+        </>}
         views={[
           { id: 'activity', label: 'Activity', icon: MessagesSquare, content: (
             <CrmRecordActivity
@@ -483,6 +464,7 @@ export const LeadDetailPage: React.FC = () => {
           ) },
         ]}
       />
+      </div>
     </HubRecordPage>
   );
 };

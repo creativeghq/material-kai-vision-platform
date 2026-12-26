@@ -33,10 +33,10 @@ export const PropertyDiscoveryTab: React.FC = () => {
         <div className="min-w-[140px] flex-1">
           <Input placeholder="Town" value={filters.town ?? ''} onChange={(e) => set('town', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && run(filters)} />
         </div>
-        <select className="h-9 rounded-md border bg-background px-2 text-sm capitalize" value={filters.transaction_type ?? ''} onChange={(e) => set('transaction_type', e.target.value)}>
+        <select className="h-9 rounded-sm border border-hairline bg-card px-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/20 capitalize" value={filters.transaction_type ?? ''} onChange={(e) => set('transaction_type', e.target.value)}>
           {TX.map((o) => <option key={o} value={o}>{o === '' ? 'Any transaction' : o.replace('_', ' ')}</option>)}
         </select>
-        <select className="h-9 rounded-md border bg-background px-2 text-sm capitalize" value={filters.property_type ?? ''} onChange={(e) => set('property_type', e.target.value)}>
+        <select className="h-9 rounded-sm border border-hairline bg-card px-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/20 capitalize" value={filters.property_type ?? ''} onChange={(e) => set('property_type', e.target.value)}>
           {TYPES.map((o) => <option key={o} value={o}>{o === '' ? 'Any type' : o}</option>)}
         </select>
         <MoneyInput displayDecimals={null} placeholder="Max €" className="w-28" value={filters.price_max ?? null} onValueChange={(v) => set('price_max', v ?? '')} />

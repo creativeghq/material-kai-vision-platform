@@ -339,7 +339,7 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
   if (!plan) {
     return (
       <>
-        <Card className="dashboard-card p-0">
+        <Card className="p-0">
           <HubEmptyState
             icon={ClipboardList}
             title="Build a project plan"

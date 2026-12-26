@@ -75,8 +75,8 @@ export const StockAgeingPanel: React.FC<{ workspaceId: string }> = ({ workspaceI
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Hourglass className="h-4 w-4 text-primary" /> Ageing and obsolescence
+        <CardTitle className="flex items-center gap-2">
+          <Hourglass className="h-5 w-5 text-primary" /> Ageing and obsolescence
         </CardTitle>
         <CardDescription>
           Aged per lot rather than per SKU — an old tone inside a live product is exactly the case.
@@ -103,7 +103,7 @@ export const StockAgeingPanel: React.FC<{ workspaceId: string }> = ({ workspaceI
           <div
             className={`rounded-md border p-2 text-xs ${
               provisionIsIncomplete(position)
-                ? 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+                ? 'border-hairline bg-surface-sunken text-primary'
                 : 'border-hairline bg-surface-sunken text-muted-foreground'
             }`}
           >
@@ -116,32 +116,32 @@ export const StockAgeingPanel: React.FC<{ workspaceId: string }> = ({ workspaceI
         )}
 
         {position?.status === 'no_policy' && (
-          <div className="flex flex-wrap items-end gap-2 rounded-md border border-hairline p-2">
+          <div className="flex flex-wrap items-end gap-2 rounded-sm border border-hairline p-4">
             <div>
               <Label htmlFor="prov-from" className="text-xs">In Force From</Label>
               <Input
-                id="prov-from" type="date" className="mt-1 h-8 w-40 text-xs" value={from}
+                id="prov-from" type="date" className="mt-1 h-9 w-40 text-sm" value={from}
                 onChange={(e) => setFrom(e.target.value)}
               />
             </div>
-            <Button size="sm" onClick={adoptPolicy} disabled={busy}>
-              {busy ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-2 h-3.5 w-3.5" />}
+            <Button onClick={adoptPolicy} disabled={busy}>
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               Adopt 0% / 25% / 75% at 6 and 12 months
             </Button>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               A starting point to edit, not a rule the platform decides for you.
             </p>
           </div>
         )}
 
         {bands.length > 0 && (
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {bands.map((b) => `${b.days_from}–${b.days_to ?? '∞'}d: ${b.percent}%`).join(' · ')}
           </p>
         )}
 
         {worst.length > 0 && (
-          <div className="table-scroll">
+          <div className="table-scroll relative">
             <Table>
               <TableHeader>
                 <TableRow>

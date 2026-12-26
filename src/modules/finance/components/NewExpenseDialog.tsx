@@ -759,7 +759,7 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
             )}
             {/* What the reader could NOT do is worth more than what it could. A silent partial
                 prefill is how a missing VAT line becomes a cost booked gross. */}
-            {scanNote && <span className="w-full text-[11px] text-amber-600 dark:text-amber-400">{scanNote}</span>}
+            {scanNote && <span className="w-full text-xs text-primary">{scanNote}</span>}
             {/* Said before Save, not after: the operator is about to name the party this account
                 gets filed against, and that is the decision worth informing. */}
             {/* Accurate about the case it is actually in: a one-off payee has no record to keep
@@ -767,7 +767,7 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                 issuer's name as an ad-hoc payee. Promising a filing the save cannot perform is
                 how a feature looks like it works. */}
             {scannedBank && (
-              <span className="w-full text-[11px] text-muted-foreground">
+              <span className="w-full text-xs text-muted-foreground">
                 Bank details on this document
                 {scannedBank.bank.iban ? ` (IBAN ending ${scannedBank.bank.iban.slice(-4)})` : ''}
                 {party && party.type !== 'adhoc'
@@ -802,21 +802,21 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
           <FormSection title="Payee">
           <FormField label="Supplier / Payee" hint="A company or a person.">
             {party ? (
-              <div className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2">
-                <span className="text-sm">{party.label}{party.type === 'adhoc' && <span className="ml-1.5 text-[10px] text-muted-foreground">· one-off, not in CRM</span>}</span>
+              <div className="flex items-center justify-between rounded-md border border-hairline px-3 py-2">
+                <span className="text-sm">{party.label}{party.type === 'adhoc' && <span className="ml-1.5 text-xs text-muted-foreground">· one-off, not in CRM</span>}</span>
                 <Button size="sm" variant="ghost" onClick={() => setParty(null)}>Change</Button>
               </div>
             ) : (
               <div className="relative">
                 <Input placeholder="Search a company or a person, or type any payee name…" value={partySearch} onChange={(e) => setPartySearch(e.target.value)} />
                 {partyOptions.length > 0 && (
-                  <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-md border border-border/60 bg-popover shadow-md">
+                  <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-md border border-hairline bg-popover shadow-md">
                     {partyOptions.map((o) => (
                       <button key={`${o.type}-${o.id}`} type="button"
                         className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-muted"
                         onClick={() => { void pickParty(o); }}>
                         <span>{o.label}</span>
-                        {o.isSupplier && <span className="text-[10px] text-muted-foreground">supplier</span>}
+                        {o.isSupplier && <span className="text-xs text-muted-foreground">supplier</span>}
                       </button>
                     ))}
                   </div>
@@ -837,7 +837,7 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                     {/* One-off payee: recorded as a free-text name on the bill, no CRM record. */}
                     <Button type="button" size="sm" variant="ghost"
                       onClick={() => { setParty({ type: 'adhoc', id: null, label: partySearch.trim() }); setPartySearch(''); setPartyOptions([]); }}>
-                      Use “{partySearch.trim()}” once <span className="ml-1 text-[10px] text-muted-foreground">not saved</span>
+                      Use “{partySearch.trim()}” once <span className="ml-1 text-xs text-muted-foreground">not saved</span>
                     </Button>
                   </div>
                 )}
@@ -922,11 +922,11 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
 
           <FormSection title="Payment">
           {/* Paid-now toggle: settled cost vs open payable */}
-          <div className="rounded-md border border-border/60 p-3 space-y-3">
+          <div className="rounded-md border border-hairline p-3 space-y-3">
             <div className="flex items-center justify-between">
               <div>
                 <Label htmlFor={`${uid}-paid-now`} className="text-sm">Paid Now</Label>
-                <p className="text-[11px] text-muted-foreground">{paidNow ? 'Books the payment out of an account — settles immediately.' : 'Leaves it as an open payable in AP until you mark it paid.'}</p>
+                <p className="text-xs text-muted-foreground">{paidNow ? 'Books the payment out of an account — settles immediately.' : 'Leaves it as an open payable in AP until you mark it paid.'}</p>
               </div>
               <Switch id={`${uid}-paid-now`} checked={paidNow} onCheckedChange={setPaidNow} disabled={!!prefill?.bankLine} />
             </div>

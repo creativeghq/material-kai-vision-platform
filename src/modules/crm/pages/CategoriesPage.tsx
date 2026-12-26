@@ -218,10 +218,10 @@ export const CategoriesPanel: React.FC = () => {
   };
 
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
         <div className="space-y-1">
-          <CardTitle className="flex items-center gap-2 text-base"><Tags className="h-4 w-4 text-muted-foreground" />Categories</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Tags className="h-4 w-4 text-muted-foreground" />Categories</CardTitle>
           <CardDescription className="max-w-2xl">
             Tag contacts and companies, filter the CRM and target campaigns. <b className="text-foreground">Custom</b> categories
             are private to {activeWorkspace?.name ?? 'this workspace'}
@@ -309,7 +309,7 @@ export const CategoriesPanel: React.FC = () => {
                         <div className="mt-1 text-xs text-muted-foreground">Includes {children.map((k) => k.name).join(', ')}</div>
                       )}
                       {isOperator && c.kind === 'industry' && (
-                        <div className={`mt-1 flex items-center gap-1 text-xs ${c.material_category_id ? 'text-muted-foreground' : 'text-amber-800 dark:text-amber-300'}`}>
+                        <div className={`mt-1 flex items-center gap-1 text-xs ${c.material_category_id ? 'text-muted-foreground' : 'text-primary'}`}>
                           <Package className="h-3 w-3 shrink-0" />
                           {c.material_category_id ? materialLabel(c.material_category_id) : 'No product category — edit to match one'}
                         </div>

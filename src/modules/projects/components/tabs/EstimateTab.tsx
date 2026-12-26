@@ -43,7 +43,7 @@ export const EstimateTab: React.FC<EstimateTabProps> = ({
   const plan = workspaceId
     ? <PlanTab projectId={projectId} workspaceId={workspaceId} currency={currency} />
     : (
-      <Card className="dashboard-card p-0">
+      <Card className="p-0">
         <HubEmptyState
           icon={ClipboardList}
           title="This project has no workspace"

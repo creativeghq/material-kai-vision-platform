@@ -43,12 +43,12 @@ const MONEY_COLUMNS: { key: keyof BookMonthRow; label: string; hint: string }[] 
  *  "Unknown" rather than to a number — never render a status we cannot explain as fact. */
 const STATUS_COPY: Record<string, { text: string; tone: string }> = {
   no_data: { text: 'Nothing filed', tone: 'text-muted-foreground' },
-  collector_failed: { text: 'Could not reach AADE', tone: 'text-red-500 dark:text-red-400' },
-  not_collected: { text: 'Not fetched yet', tone: 'text-amber-600 dark:text-amber-400' },
-  not_connected: { text: 'ΑΑΔΕ codes not set', tone: 'text-amber-600 dark:text-amber-400' },
+  collector_failed: { text: 'Could not reach AADE', tone: 'text-[hsl(var(--text-failed))]' },
+  not_collected: { text: 'Not fetched yet', tone: 'text-primary' },
+  not_connected: { text: 'ΑΑΔΕ codes not set', tone: 'text-primary' },
 };
 const statusCopy = (s: BookStatus | string) =>
-  STATUS_COPY[s] ?? { text: 'Unknown', tone: 'text-amber-600 dark:text-amber-400' };
+  STATUS_COPY[s] ?? { text: 'Unknown', tone: 'text-primary' };
 
 const ENTITY_KIND_LABEL: Record<EntityEntryRow['kind'], string> = {
   payroll: 'Payroll',
@@ -243,7 +243,7 @@ export const MydataBookTab: React.FC<Props> = ({ workspaceId }) => {
           and the controls that scope it, on the same line. Two stacked cards for one sentence
           and one dropdown pushed the book itself below the fold. */}
       <Card>
-        <CardContent className="flex flex-col gap-3 p-3 lg:flex-row lg:items-center lg:justify-between">
+        <CardContent className="flex flex-col gap-3 p-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-2 text-sm text-muted-foreground">
             <BookOpen className="mt-0.5 h-4 w-4 shrink-0" />
             {/* Two sentences, two lines: what the book IS, then what to do with it. Reflowed as
@@ -339,9 +339,9 @@ export const MydataBookTab: React.FC<Props> = ({ workspaceId }) => {
           healthy mirror costs no vertical space at all. */}
       {sync && (sync.last_status === 'collector_failed' || hasUnknownSubtypes || bookDocErrors.length > 0) && (
         <Card>
-          <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3 text-xs">
+          <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-1 p-5 text-xs">
             {sync.last_status === 'collector_failed' && (
-              <span className="flex items-center gap-1 text-red-500 dark:text-red-400">
+              <span className="flex items-center gap-1 text-[hsl(var(--text-failed))]">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 Last refresh failed
                 {sync.retry_after_s ? ` — AADE rate-limited us, retry in ~${sync.retry_after_s}s` : ''}
@@ -349,13 +349,13 @@ export const MydataBookTab: React.FC<Props> = ({ workspaceId }) => {
               </span>
             )}
             {hasUnknownSubtypes && (
-              <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400">
+              <span className="flex items-center gap-1 text-primary">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 Unrecognised AADE document type(s): {unknownSubtypes.join(', ')} — counted at face value
               </span>
             )}
             {bookDocErrors.length > 0 && (
-              <span className="flex items-center gap-1 text-amber-800 dark:text-amber-300">
+              <span className="flex items-center gap-1 text-primary">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 The income–expense book was not updated on the last refresh: {bookDocErrors.join('; ')}
               </span>
@@ -447,7 +447,7 @@ export const MydataBookTab: React.FC<Props> = ({ workspaceId }) => {
                           <TableCell className="text-right tabular-nums">{money(r.net_value)}</TableCell>
                           <TableCell className="text-right tabular-nums">
                             {r.balance == null ? '—' : (
-                              <span className={r.balance < 0 ? 'text-red-500 dark:text-red-400' : undefined}>
+                              <span className={r.balance < 0 ? 'text-primary' : undefined}>
                                 {money(r.balance)}
                               </span>
                             )}
@@ -517,7 +517,7 @@ export const MydataBookTab: React.FC<Props> = ({ workspaceId }) => {
           )}
         </CardContent>
         {entity === null && rows.length > 0 && (
-          <CardContent className="border-t border-hairline pt-3 text-xs text-amber-600 dark:text-amber-400">
+          <CardContent className="border-t border-hairline pt-3 text-xs text-primary">
             <AlertTriangle className="mr-1 inline h-3.5 w-3.5" />
             Your own entries could not be read, so the expense total below is ΑΑΔΕ&apos;s alone —
             payroll and depreciation are not in it.
@@ -531,7 +531,7 @@ export const MydataBookTab: React.FC<Props> = ({ workspaceId }) => {
           </CardContent>
         )}
         {totals.unknown > 0 && rows.length > 0 && (
-          <CardContent className="border-t border-hairline pt-3 text-xs text-amber-600 dark:text-amber-400">
+          <CardContent className="border-t border-hairline pt-3 text-xs text-primary">
             <AlertTriangle className="mr-1 inline h-3.5 w-3.5" />
             {totals.unknown} of {rows.length} month-rows in this range carry no figures, so the totals
             above cover only part of the period.

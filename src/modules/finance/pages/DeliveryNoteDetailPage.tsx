@@ -300,23 +300,23 @@ export const DeliveryNoteDetailPage: React.FC = () => {
           ) : (
             <div className="table-scroll">
               <table className="w-full text-sm">
-                <thead className="border-b border-hairline bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+                <thead className="border-b border-hairline bg-surface-sunken text-xs font-semibold text-muted-foreground">
                   <tr>
-                    <th className="px-4 py-2 text-left">#</th>
-                    <th className="px-4 py-2 text-left">Description</th>
-                    <th className="px-4 py-2 text-left">Code</th>
-                    <th className="px-4 py-2 text-right">Quantity</th>
-                    <th className="px-4 py-2 text-left">Stock</th>
+                    <th className="px-4 py-3 text-left">#</th>
+                    <th className="px-4 py-3 text-left">Description</th>
+                    <th className="px-4 py-3 text-left">Code</th>
+                    <th className="px-4 py-3 text-right">Quantity</th>
+                    <th className="px-4 py-3 text-left">Stock</th>
                   </tr>
                 </thead>
                 <tbody>
                   {note.items.map((it, i) => (
                     <tr key={it.id} className="border-b border-hairline">
-                      <td className="px-4 py-2 text-muted-foreground tabular-nums">{it.source_line_number ?? i + 1}</td>
-                      <td className="px-4 py-2">{it.description}</td>
-                      <td className="px-4 py-2 font-mono text-xs">{it.sku ?? '—'}</td>
-                      <td className="px-4 py-2 text-right tabular-nums">{Number(it.quantity)} {unitSuffix(it.unit)}</td>
-                      <td className="px-4 py-2 text-xs">
+                      <td className="px-4 py-3 text-muted-foreground tabular-nums">{it.source_line_number ?? i + 1}</td>
+                      <td className="px-4 py-3">{it.description}</td>
+                      <td className="px-4 py-3 font-mono text-xs">{it.sku ?? '—'}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{Number(it.quantity)} {unitSuffix(it.unit)}</td>
+                      <td className="px-4 py-3 text-xs">
                         {it.warehouse_item_id
                           ? <span>{isDraft ? 'Moves on issue' : 'Moved'}</span>
                           : <span className="text-muted-foreground">No stock movement</span>}

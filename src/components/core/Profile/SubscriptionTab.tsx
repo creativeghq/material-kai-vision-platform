@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Crown, Check, ExternalLink, Loader2, Key, Plus, X, Copy, Shield, Trash2, Lock, Megaphone } from 'lucide-react';
+import { ArrowRight, Crown, Check, ExternalLink, Loader2, Key, Plus, X, Copy, Shield, Trash2, Lock, Megaphone } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -239,7 +239,7 @@ export const SubscriptionTab: React.FC = () => {
 
       {/* Current Subscription */}
       {currentTier !== 'free' && (
-        <Card className="rounded-2xl">
+        <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Crown className="h-4 w-4 text-primary" />
@@ -249,9 +249,9 @@ export const SubscriptionTab: React.FC = () => {
           <CardContent className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-2xl font-bold capitalize">{currentTier} Plan</p>
+                <p className="text-2xl font-medium tracking-tight capitalize">{currentTier} Plan</p>
                 <span className="text-sm text-muted-foreground flex items-center gap-1">
-                  Status: <Badge variant={subscriptionStatus === 'active' ? 'default' : 'secondary'}>{subscriptionStatus}</Badge>
+                  Status: <Badge variant={subscriptionStatus === 'active' ? 'success' : 'neutral'}>{subscriptionStatus}</Badge>
                 </span>
                 {periodEnd && (
                   <p className="text-sm text-muted-foreground mt-1">
@@ -260,7 +260,7 @@ export const SubscriptionTab: React.FC = () => {
                 )}
               </div>
               <Button onClick={handleManageSubscription} disabled={loading} variant="outline">
-                {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <ExternalLink className="h-4 w-4 mr-2" />}
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />}
                 Manage Subscription
               </Button>
             </div>
@@ -276,7 +276,7 @@ export const SubscriptionTab: React.FC = () => {
         {tiers.map((tier) => (
           <Card
             key={tier.id}
-            className={`rounded-2xl ${
+            className={`rounded-[var(--radius-panel)] ${
               tier.id === currentTier ? 'ring-2 ring-primary' : ''
             }`}
           >
@@ -284,17 +284,17 @@ export const SubscriptionTab: React.FC = () => {
               <CardTitle className="flex items-center justify-between">
                 {tier.name}
                 <div className="flex gap-1">
-                  {'popular' in tier && tier.popular && <Badge variant="secondary">Popular</Badge>}
-                  {tier.id === currentTier && <Badge>Current</Badge>}
+                  {'popular' in tier && tier.popular && <Badge variant="neutral">Popular</Badge>}
+                  {tier.id === currentTier && <Badge variant="success">Current</Badge>}
                 </div>
               </CardTitle>
               <CardDescription>
-                <span className="text-3xl font-bold">{tier.currency === 'EUR' ? '€' : '$'}{tier.price}</span>
+                <span className="text-4xl font-medium tracking-tight text-foreground">{tier.currency === 'EUR' ? '€' : '$'}{tier.price}</span>
                 {tier.price > 0 && <span className="text-muted-foreground">/month</span>}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <p className="text-sm font-semibold text-primary">{formatNumber(tier.monthlyCredits)} credits/month</p>
+              <p className="text-sm font-medium">{formatNumber(tier.monthlyCredits)} credits/month</p>
               <ul className="space-y-2">
                 {tier.features.map((feature, index) => (
                   <li key={index} className="flex items-start gap-2 text-sm">
@@ -307,9 +307,9 @@ export const SubscriptionTab: React.FC = () => {
                 <Button
                   onClick={() => handleSubscribe(tier)}
                   disabled={loading}
-                  className="w-full"
+                  className="self-start"
                 >
-                  {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
+                  {loading ? <Loader2 className="animate-spin" /> : <ArrowRight />}
                   {tier.price < (tiers.find(t => t.id === currentTier)?.price ?? 0)
                     ? `Downgrade to ${tier.name}`
                     : `Subscribe to ${tier.name}`}
@@ -320,9 +320,9 @@ export const SubscriptionTab: React.FC = () => {
                   onClick={handleManageSubscription}
                   disabled={loading}
                   variant="outline"
-                  className="w-full"
+                  className="self-start"
                 >
-                  {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
+                  {loading ? <Loader2 className="animate-spin" /> : <X />}
                   Cancel Subscription
                 </Button>
               )}
@@ -358,20 +358,20 @@ export const SubscriptionTab: React.FC = () => {
         </TabsList>
 
         <TabsContent value="api-keys" className="mt-0">
-      <Card className="rounded-2xl">
+      <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center gap-2"><Key className="h-4 w-4 text-primary" />API Keys</CardTitle>
             {hasSubscription && (
               <Button size="sm" variant="outline" onClick={() => setShowNewKeyForm((v) => !v)}>
-                <Plus className="h-3.5 w-3.5 mr-1.5" />Generate key
+                <Plus className="h-3.5 w-3.5" />Generate key
               </Button>
             )}
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
           {!hasSubscription ? (
-            <div className="flex items-center gap-3 p-4 rounded-xl border bg-muted/30">
+            <div className="flex items-center gap-3 p-4 rounded-md border bg-muted/30">
               <Lock className="h-5 w-5 text-muted-foreground shrink-0" />
               <div>
                 <p className="text-sm font-medium">Subscription Required to Generate API Key</p>
@@ -404,7 +404,7 @@ export const SubscriptionTab: React.FC = () => {
                       Done
                     </Button>
                   </div>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     Only a hash is stored. If it is lost, revoke this key and issue another.
                   </p>
                 </div>
@@ -436,16 +436,16 @@ export const SubscriptionTab: React.FC = () => {
               ) : apiKeys.length > 0 ? (
                 <div className="space-y-2">
                   {apiKeys.map((key) => (
-                    <div key={key.id} className={`flex items-center justify-between p-3 rounded-xl border ${key.is_active ? 'bg-muted/30' : 'bg-destructive/5 border-destructive/20 opacity-70'}`}>
+                    <div key={key.id} className={`flex items-center justify-between p-3 rounded-md border ${key.is_active ? 'bg-muted/30' : 'bg-destructive/5 border-destructive/20 opacity-70'}`}>
                       <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <Shield className={`h-4 w-4 shrink-0 ${key.is_active ? 'text-green-600' : 'text-muted-foreground'}`} />
+                        <Shield className={`h-4 w-4 shrink-0 ${key.is_active ? 'text-[hsl(var(--delta-good))]' : 'text-muted-foreground'}`} />
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <p className="font-medium text-sm truncate">{key.key_name}</p>
                             {key.is_active ? (
-                              <Badge className="text-[10px] px-1.5 py-0 bg-green-500/20 text-green-700 border-green-500/30">Active</Badge>
+                              <Badge variant="success">Active</Badge>
                             ) : (
-                              <Badge variant="destructive" className="text-[10px] px-1.5 py-0">Revoked</Badge>
+                              <Badge variant="error">Revoked</Badge>
                             )}
                           </div>
                           {/* Hashed (#390) — `key_prefix` is what identifies a key to a
@@ -457,7 +457,7 @@ export const SubscriptionTab: React.FC = () => {
                               ? `${key.key_prefix ?? 'kai_'}${'•'.repeat(24)}`
                               : '— revoked —'}
                           </p>
-                          <p className="text-[10px] text-muted-foreground mt-0.5">
+                          <p className="text-xs text-muted-foreground mt-0.5">
                             Created {formatDate(key.created_at)}
                             {key.last_used_at && ` · Last used ${formatDate(key.last_used_at)}`}
                             {key.expires_at && ` · Expires ${formatDate(key.expires_at)}`}
@@ -469,7 +469,7 @@ export const SubscriptionTab: React.FC = () => {
                           <Button
                             size="sm"
                             variant="ghost"
-                            className={`h-8 p-0 text-xs gap-1 ${testResult?.id === key.id ? (testResult.ok ? 'text-green-600' : 'text-destructive') : ''}`}
+                            className={`h-8 p-0 text-xs gap-1 ${testResult?.id === key.id ? (testResult.ok ? 'text-[hsl(var(--delta-good))]' : 'text-destructive') : ''}`}
                             onClick={() => testApiKey(key)}
                             disabled={testingKeyId === key.id}
                           >

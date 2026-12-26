@@ -17,7 +17,7 @@ export const QuoteEconomicsTiles: React.FC<{ quoteId: string; refreshKey?: unkno
 
   if (!e) return null;
   const note = costStatusNote(e);
-  const noteEl = note ? <p className="text-xs text-amber-800 dark:text-amber-300">{note}</p> : undefined;
+  const noteEl = note ? <p className="text-xs text-primary">{note}</p> : undefined;
   const basis = e.cost_basis === 'snapshot' ? 'Buy prices frozen at acceptance' : e.cost_basis === 'live' ? 'Current buy prices' : e.cost_basis === 'mixed' ? 'Frozen and current buy prices' : undefined;
 
   return (

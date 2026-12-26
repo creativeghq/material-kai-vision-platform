@@ -275,7 +275,7 @@ export const WebsiteKeywordResearchPanel: React.FC<{ website: UserWebsite }> = (
                   >
                     <TableCell className="font-medium max-w-[220px] truncate">
                       {r.target_keyword}
-                      {r.language_code ? <span className="ml-1 text-[11px] text-muted-foreground">{r.language_code}</span> : null}
+                      {r.language_code ? <span className="ml-1 text-xs text-muted-foreground">{r.language_code}</span> : null}
                     </TableCell>
                     <TableCell className="text-muted-foreground max-w-[200px] truncate">{r.topic}</TableCell>
                     <TableCell className="text-right tabular-nums">{r.primary?.search_volume != null ? formatNumber(r.primary.search_volume) : '—'}</TableCell>
@@ -365,7 +365,7 @@ export const WebsiteKeywordResearchPanel: React.FC<{ website: UserWebsite }> = (
                   <a href={safeHref(chosenPage.url)} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate text-sm font-medium text-foreground hover:underline">
                     {chosenPage.title}
                   </a>
-                  <span className="text-[11px] text-muted-foreground">seed: “{seedOf(chosenPage.title)}”</span>
+                  <span className="text-xs text-muted-foreground">seed: “{seedOf(chosenPage.title)}”</span>
                 </div>
 
                 <div>

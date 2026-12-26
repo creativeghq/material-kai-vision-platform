@@ -191,7 +191,7 @@ export const SampleLoansCard: React.FC<{
           <p
             className={`border-b px-5 py-2.5 text-xs ${
               position.status === 'overdue'
-                ? 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+                ? 'border-primary/40 bg-primary/5 text-primary'
                 : 'border-hairline text-muted-foreground'
             }`}
           >

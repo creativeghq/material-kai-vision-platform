@@ -234,17 +234,17 @@ export const SocialPostEditorDialog: React.FC<{
                 rows={6}
                 className="mt-1"
               />
-              <p className={`mt-1 text-[11px] tabular-nums ${overLimit ? 'text-[hsl(var(--error))]' : 'text-muted-foreground'}`}>
+              <p className={`mt-1 text-xs tabular-nums ${overLimit ? 'text-[hsl(var(--error))]' : 'text-muted-foreground'}`}>
                 {composed.length}{limit ? ` / ${limit}` : ''} characters
                 {overLimit ? ` — ${platformLabel(post.platform)} will reject this.` : ''}
               </p>
               {cutAt != null && firstLine.length > cutAt && (
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                   Readers see «{firstLine.slice(0, cutAt)}…» before “more”. Put the point in the first {cutAt} characters.
                 </p>
               )}
               {hasLink && (
-                <p className="mt-1 text-[11px] text-[hsl(var(--warning))]">
+                <p className="mt-1 text-xs text-[hsl(var(--warning))]">
                   Links in a {platformLabel(post.platform)} caption are not clickable. Point to the link in your bio instead.
                 </p>
               )}
@@ -260,7 +260,7 @@ export const SocialPostEditorDialog: React.FC<{
                 placeholder="tiles thessaloniki interiors"
                 className="mt-1 font-mono text-xs"
               />
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground">
                 Space or comma separated. The leading # is added for you.
                 {rule?.hashtag_limit != null && (
                   <span className={tooManyTags ? 'text-[hsl(var(--error))]' : ''}>
@@ -329,7 +329,7 @@ export const SocialPostEditorDialog: React.FC<{
                   onClose();
                 }}
               >
-                {busy === 'delete' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Trash2 className="mr-1 h-4 w-4" />}
+                {busy === 'delete' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                 Delete
               </Button>
 
@@ -346,7 +346,7 @@ export const SocialPostEditorDialog: React.FC<{
                       if (ok) { toast({ title: 'Saved' }); onChanged(); }
                     }}
                   >
-                    {busy === 'save' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Save className="mr-1 h-4 w-4" />}
+                    {busy === 'save' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                     Save
                   </Button>
                   <Button
@@ -355,7 +355,7 @@ export const SocialPostEditorDialog: React.FC<{
                     disabled={!!busy || overLimit || !accountId}
                     onClick={() => void runSend('schedule')}
                   >
-                    {busy === 'schedule' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <CalendarClock className="mr-1 h-4 w-4" />}
+                    {busy === 'schedule' ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarClock className="h-4 w-4" />}
                     Schedule
                   </Button>
                   <Button
@@ -363,7 +363,7 @@ export const SocialPostEditorDialog: React.FC<{
                     disabled={!!busy || overLimit || !accountId}
                     onClick={() => void runSend('publish_now')}
                   >
-                    {busy === 'publish' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Send className="mr-1 h-4 w-4" />}
+                    {busy === 'publish' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                     Publish now
                   </Button>
                 </div>

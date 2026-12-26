@@ -20,37 +20,6 @@ import { downloadCsv, toCsv } from '@/modules/finance/services/accountingExportS
 
 const creditsService = new CreditsService();
 
-// Keyed by the category union, so a new category cannot ship without a colour and quietly render as "Other".
-const CATEGORY_COLOR: Record<CreditSpendCategoryLabel, string> = {
-  'AI Assistant': 'bg-violet-500',
-  'SEO Toolkit': 'bg-orange-500',
-  'Mention Monitoring': 'bg-cyan-500',
-  'Price Monitoring': 'bg-lime-500',
-  'Job Research': 'bg-emerald-500',
-  'B2B & Company Research': 'bg-blue-500',
-  'Web Research': 'bg-yellow-500',
-  'Knowledge Base': 'bg-indigo-400',
-  'Catalog & Products': 'bg-stone-500',
-  Stock: 'bg-neutral-500',
-  'Finance & Documents': 'bg-green-600',
-  CRM: 'bg-red-500',
-  HR: 'bg-orange-700',
-  'Real Estate': 'bg-amber-700',
-  Messaging: 'bg-green-500',
-  Automations: 'bg-zinc-500',
-  'Inbox & Email': 'bg-pink-500',
-  'Social Content': 'bg-rose-400',
-  'Interior Design': 'bg-sky-500',
-  'Video Generation': 'bg-rose-500',
-  'Image Generation': 'bg-fuchsia-500',
-  '3D / VR Worlds': 'bg-amber-500',
-  'Image & Material Tools': 'bg-teal-500',
-  'Presentation Sheets': 'bg-indigo-500',
-  'AI Assessment': 'bg-purple-500',
-  'Account Adjustments': 'bg-slate-500',
-  Other: 'bg-muted-foreground/50',
-};
-
 const TOPUP_LABEL: Record<string, string> = {
   purchase: 'Credit purchase',
   bonus: 'Bonus credits',
@@ -71,7 +40,6 @@ interface StatementRow {
   date: string;
   description: string;
   amount: number;
-  dot?: string;
 }
 
 export const CreditUsageHistory: React.FC = () => {
@@ -155,7 +123,6 @@ export const CreditUsageHistory: React.FC = () => {
           ? `${label} — ${formatNumber(v.count)} ${v.count === 1 ? 'operation' : 'operations'}`
           : `${label} — refunds & adjustments`,
         amount: v.net,
-        dot: CATEGORY_COLOR[label] || CATEGORY_COLOR.Other,
       }));
     return [...topups, ...usage];
   }, [statement, periodRange]);
@@ -193,7 +160,7 @@ export const CreditUsageHistory: React.FC = () => {
   return (
     <div className="space-y-6">
       {pool && (
-        <Card className="rounded-2xl border-primary/30 bg-primary/5">
+        <Card className="rounded-[var(--radius-panel)] border-primary/30 bg-primary/5">
           <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
             <div className="flex items-center gap-3">
               <Users className="h-5 w-5 text-primary" />
@@ -216,7 +183,7 @@ export const CreditUsageHistory: React.FC = () => {
         </Card>
       )}
 
-      <Card className="rounded-2xl">
+      <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -282,14 +249,11 @@ export const CreditUsageHistory: React.FC = () => {
                       <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{r.date}</TableCell>
                       <TableCell className="text-sm">
                         <span className="flex items-center gap-2">
-                          {r.dot && <span className={`h-2 w-2 shrink-0 rounded-full ${r.dot}`} />}
                           <span className="min-w-0 truncate">{r.description}</span>
                         </span>
                       </TableCell>
                       <TableCell
-                        className={`text-right text-sm font-semibold tabular-nums ${
-                          r.amount < 0 ? 'text-red-500' : 'text-green-500'
-                        }`}
+                        className="text-right text-sm font-semibold tabular-nums"
                       >
                         {signed(r.amount)}
                       </TableCell>
@@ -306,7 +270,7 @@ export const CreditUsageHistory: React.FC = () => {
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl">
+      {statement && !failed && <Card>
         <CardHeader>
           <CardTitle>Daily Spend</CardTitle>
           <CardDescription>{monthLabel(month)}</CardDescription>
@@ -314,15 +278,15 @@ export const CreditUsageHistory: React.FC = () => {
         <CardContent className="space-y-4">
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             <div>
-              <div className="text-2xl font-bold tabular-nums text-red-500">{fmt(totals.spent)}</div>
+              <div className="text-3xl font-medium tracking-tight tabular-nums">{fmt(totals.spent)}</div>
               <div className="text-xs text-muted-foreground">Credits spent</div>
             </div>
             <div>
-              <div className="text-2xl font-bold tabular-nums text-green-500">{fmt(totals.added)}</div>
+              <div className="text-3xl font-medium tracking-tight tabular-nums">{fmt(totals.added)}</div>
               <div className="text-xs text-muted-foreground">Added / refunded</div>
             </div>
             <div>
-              <div className="text-2xl font-bold tabular-nums">
+              <div className="text-3xl font-medium tracking-tight tabular-nums">
                 {formatNumber((statement?.usage ?? []).reduce((s, u) => s + Number(u.txn_count), 0))}
               </div>
               <div className="text-xs text-muted-foreground">Charged operations</div>
@@ -342,13 +306,13 @@ export const CreditUsageHistory: React.FC = () => {
               </div>
             ))}
           </div>
-          <div className="flex justify-between text-[11px] text-muted-foreground tabular-nums">
+          <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
             <span>1</span>
             <span>Peak day {fmt(chart.max)}</span>
             <span>{chart.bars.length}</span>
           </div>
         </CardContent>
-      </Card>
+      </Card>}
     </div>
   );
 };

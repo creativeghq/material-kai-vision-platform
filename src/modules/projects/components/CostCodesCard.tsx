@@ -31,7 +31,7 @@ const KINDS: Array<{ kind: CostLineKind; label: string }> = [
 const n = (v: number | string | null | undefined) => Number(v ?? 0);
 const keyOf = (id: string | null) => id ?? 'uncoded';
 const rowName = (r: CostControlRow) => [r.code, r.name].filter(Boolean).join(' · ') || 'Not coded';
-const marginTone = (v: number) => (v < 0 ? 'text-destructive' : 'text-emerald-700 dark:text-emerald-400');
+const marginTone = (v: number) => (v < 0 ? 'text-destructive' : 'text-foreground');
 
 const OVERALL_BUDGET: CostControlRow = {
   cost_code_id: null, code: null, name: null, total_value: 0, budget_cost: 0, actual_cost: 0,
@@ -101,7 +101,7 @@ export const CostCodesCard: React.FC<{
   );
 
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader className="space-y-1">
         <CardTitle className="flex items-center gap-2 font-medium"><Target className="h-4 w-4 text-primary" />Cost codes</CardTitle>
         <p className="text-xs text-muted-foreground">
@@ -113,7 +113,7 @@ export const CostCodesCard: React.FC<{
       <CardContent className="space-y-4">
         {failed ? (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-sm text-amber-800 dark:text-amber-300">Cost codes could not be loaded. Their figures are unknown, not zero.</p>
+            <p className="text-sm text-primary">Cost codes could not be loaded. Their figures are unknown, not zero.</p>
             <Button size="sm" variant="outline" onClick={() => void load()}>Retry</Button>
           </div>
         ) : rows === null ? (
@@ -150,7 +150,7 @@ export const CostCodesCard: React.FC<{
                     <TableRow key={keyOf(r.cost_code_id)}>
                       <TableCell className="max-w-[20rem] break-words">
                         {r.cost_code_id === null
-                          ? <span className="text-amber-800 dark:text-amber-300">Not coded</span>
+                          ? <span className="text-primary">Not coded</span>
                           : rowName(r)}
                       </TableCell>
                       <TableCell className="text-right tabular-nums">{r.budget_cost > 0 ? money(r.budget_cost) : '—'}</TableCell>
@@ -173,7 +173,7 @@ export const CostCodesCard: React.FC<{
                         <TableCell className={`text-right tabular-nums ${c ? marginTone(n(c.margin)) : ''}`}>
                           {c ? money(c.margin) : '—'}
                           {c && c.margin_pct !== null && (
-                            <span className="ml-1 text-[11px] text-muted-foreground">{n(c.margin_pct).toFixed(1)}%</span>
+                            <span className="ml-1 text-xs text-muted-foreground">{n(c.margin_pct).toFixed(1)}%</span>
                           )}
                         </TableCell>
                       )}
@@ -206,7 +206,7 @@ export const CostCodesCard: React.FC<{
         )}
 
         {showCvr && cvr === 'failed' && !failed && (
-          <p className="text-xs text-amber-800 dark:text-amber-300">
+          <p className="text-xs text-primary">
             Value and margin per cost code could not be loaded. They are unknown, not zero.
           </p>
         )}
@@ -326,7 +326,7 @@ const BudgetDialog: React.FC<{
           <div>
             <Label htmlFor={`${uid}-etc`} className="text-xs">Estimate to Complete (optional)</Label>
             <Input id={`${uid}-etc`} type="number" min={0} step="0.01" value={etc} onChange={(e) => setEtc(e.target.value)} className="mt-1" />
-            <p className="mt-1 text-[11px] text-muted-foreground">Leave empty to derive it.</p>
+            <p className="mt-1 text-xs text-muted-foreground">Leave empty to derive it.</p>
           </div>
         </div>
         <DialogFooter>

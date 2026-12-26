@@ -130,7 +130,7 @@ export const ChequePortfolioCard: React.FC<{ workspaceId: string }> = ({ workspa
                 </Badge>
               )}
               {chequeIsUndated(c) && (
-                <span className="text-amber-800 dark:text-amber-300">
+                <span className="text-primary">
                   no maturity date, so it can never show as due
                 </span>
               )}
@@ -142,7 +142,7 @@ export const ChequePortfolioCard: React.FC<{ workspaceId: string }> = ({ workspa
             </div>
 
             {(chain[c.id] ?? []).length > 0 && (
-              <p className="flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
+              <p className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                 <ArrowRightLeft className="h-3 w-3" />
                 {(chain[c.id] ?? []).map((e) => `${e.sequence}. ${ACTION_LABEL[e.action]}`).join(' → ')}
               </p>
@@ -174,7 +174,7 @@ export const ChequePortfolioCard: React.FC<{ workspaceId: string }> = ({ workspa
                   {c.is_pledged ? 'Release' : 'Pledge'}
                 </Button>
                 {c.current_holder !== 'us' && (
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     If it bounces: {bounceUnwinds(c).join('; ')}.
                   </span>
                 )}

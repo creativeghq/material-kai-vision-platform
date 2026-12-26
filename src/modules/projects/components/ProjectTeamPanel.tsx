@@ -65,9 +65,9 @@ export const ProjectTeamPanel: React.FC<{
   };
 
   return (
-    <Card className={cn('dashboard-card', className)}>
+    <Card className={className}>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 font-medium"><Users className="h-4 w-4 text-primary" />Team</CardTitle>
+        <CardTitle className="flex items-center gap-2.5"><Users className="h-5 w-5 text-primary" />Team</CardTitle>
         <p className="text-xs text-muted-foreground">
           People from your workspace working on this project. Clients are invited separately and only see what you share.
         </p>
@@ -78,7 +78,7 @@ export const ProjectTeamPanel: React.FC<{
             name={nameOf(project.user_id)}
             missingLabel={missingLabel}
             open={openTasks.get(`member:${project.user_id}`) ?? 0}
-            badge={<Badge variant="secondary" className="gap-1 text-[11px]"><Crown className="h-3 w-3" />Owner</Badge>}
+            badge={<Badge variant="secondary" className="gap-1 text-xs"><Crown className="h-3 w-3" />Owner</Badge>}
           />
           {members.map((m) => {
             const self = m.user_id === user?.id;
@@ -96,7 +96,7 @@ export const ProjectTeamPanel: React.FC<{
                       {(['manager', 'member'] as const).map((r) => <SelectItem key={r} value={r}>{ROLE_LABEL[r]}</SelectItem>)}
                     </SelectContent>
                   </Select>
-                ) : <Badge variant={m.role === 'manager' ? 'info' : 'neutral'} className="text-[11px]">{ROLE_LABEL[m.role]}</Badge>}
+                ) : <Badge variant={m.role === 'manager' ? 'info' : 'neutral'} className="text-xs">{ROLE_LABEL[m.role]}</Badge>}
                 actions={self ? (
                   <Button variant="ghost" size="sm" disabled={busy} title="Leave this project" aria-label="Leave this project"
                     onClick={() => { if (confirm('Leave this project? You will lose access to it.')) void run(() => projectsService.removeProjectMember(m.id), 'Could not leave the project'); }}
@@ -117,7 +117,7 @@ export const ProjectTeamPanel: React.FC<{
             <ul className="divide-y divide-hairline">
               {outside.map(([key, n]) => (
                 <PersonRow key={key} name={nameByKey.get(key) ?? null} missingLabel={missingLabel} open={n}
-                  badge={<Badge variant="neutral" className="text-[11px]">{key.startsWith('employee:') ? 'Crew' : 'Assignee'}</Badge>}
+                  badge={<Badge variant="neutral" className="text-xs">{key.startsWith('employee:') ? 'Crew' : 'Assignee'}</Badge>}
                 />
               ))}
             </ul>
@@ -127,7 +127,7 @@ export const ProjectTeamPanel: React.FC<{
         {canManage && (
           <div className="space-y-1.5 border-t border-hairline pt-3">
             {assigneesFailed ? (
-              <p className="text-xs text-amber-800 dark:text-amber-300">The workspace team could not be loaded, so nobody can be added right now.</p>
+              <p className="text-xs text-primary">The workspace team could not be loaded, so nobody can be added right now.</p>
             ) : candidates.length === 0 ? (
               <p className="text-xs text-muted-foreground">Everyone in the workspace team is already on this project. Add people from Profile → Team.</p>
             ) : (

@@ -54,7 +54,7 @@ export const WebsiteMarketControl: React.FC<{ websiteId: string }> = ({ websiteI
 
   const known = !!market?.country_code;
   return (
-    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
       <Globe2 className="h-3.5 w-3.5" />
       {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : known ? (
         <span>
@@ -62,9 +62,9 @@ export const WebsiteMarketControl: React.FC<{ websiteId: string }> = ({ websiteI
           {market!.source ? ` (${SOURCE_LABEL[market!.source] ?? market!.source})` : ''}
         </span>
       ) : (
-        <span className="text-amber-700 dark:text-amber-300">No search market yet: trackers and research will not run until it is set.</span>
+        <span className="text-primary">No search market yet: trackers and research will not run until it is set.</span>
       )}
-      <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => setOpen(true)}>{known ? 'Change' : 'Set market'}</Button>
+      <Button size="sm" variant="ghost" className="h-8 px-2" onClick={() => setOpen(true)}>{known ? 'Change' : 'Set market'}</Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">

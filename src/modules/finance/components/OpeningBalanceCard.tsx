@@ -95,7 +95,7 @@ export const OpeningBalanceCard: React.FC<Props> = ({
 
   return (
     <Card>
-      <CardContent className="flex flex-wrap items-start justify-between gap-4 p-4">
+      <CardContent className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 space-y-2">
           <Button size="sm" variant="outline" aria-expanded={showOpening} onClick={() => setShowOpening((v) => !v)}>
             <Flag className="mr-1.5 h-3.5 w-3.5" />
@@ -147,7 +147,7 @@ export const OpeningBalanceCard: React.FC<Props> = ({
                 Account balance · {netPositionDirection(toUs(statementBalance))}
               </div>
               <div className="text-base font-semibold tabular-nums">{formatMoney(Math.abs(statementBalance), currency)}</div>
-              <div className="text-[11px] text-muted-foreground">
+              <div className="text-xs text-muted-foreground">
                 Incl. AADE documents not booked as bills and un-invoiced orders, as the ledger below with that box ticked
               </div>
             </div>

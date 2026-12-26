@@ -182,7 +182,7 @@ export default function PublicMoodBoardPage() {
 
         {/* Title */}
         <div className="absolute bottom-0 left-0 right-0 px-6 pb-6">
-          <h1 className="text-3xl md:text-4xl font-light text-white tracking-tight drop-shadow-lg">
+          <h1 className="text-[length:var(--text-page-title)] font-light text-white tracking-tight drop-shadow-lg">
             {board!.title}
           </h1>
           {board!.description && (

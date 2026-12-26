@@ -82,13 +82,13 @@ export const WorkspaceCreditsCard: React.FC<{ workspaceId: string }> = ({ worksp
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3">
+      <CardHeader>
         <CardTitle className="flex items-center gap-2"><Coins className="h-4 w-4" /> Workspace Credit Pool</CardTitle>
         <CardDescription className="text-xs">
           Fund one shared balance the whole team spends from. Members draw from the pool when it has credits; otherwise they use their own personal balance.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-5 p-5">
+      <CardContent className="space-y-5">
         {loading ? (
           <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         ) : (
@@ -130,7 +130,7 @@ export const WorkspaceCreditsCard: React.FC<{ workspaceId: string }> = ({ worksp
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">
                   You get <span className="font-semibold text-foreground">{formatNumber(quote.credits)}</span> credits
-                  {quote.discount > 0 && <Badge variant="secondary" className="ml-2 text-[10px]">{quote.discount}% off</Badge>}
+                  {quote.discount > 0 && <Badge variant="secondary" className="ml-2 text-xs">{quote.discount}% off</Badge>}
                 </span>
                 <Button size="sm" onClick={fund} disabled={funding}>
                   {funding ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <ShoppingCart className="h-4 w-4 mr-2" />}
@@ -142,7 +142,7 @@ export const WorkspaceCreditsCard: React.FC<{ workspaceId: string }> = ({ worksp
             {/* Per-member monthly caps + usage */}
             <div>
               <div className="mb-2 text-xs font-medium text-muted-foreground">Monthly limit per member (blank = unlimited)</div>
-              <div className="divide-y divide-border/40 rounded-lg border border-border/60">
+              <div className="divide-y divide-hairline rounded-lg border border-hairline">
                 {members.length === 0 ? (
                   <div className="px-4 py-6 text-center text-sm text-muted-foreground">No members yet.</div>
                 ) : members.map((m) => (
@@ -150,7 +150,7 @@ export const WorkspaceCreditsCard: React.FC<{ workspaceId: string }> = ({ worksp
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-medium truncate">{m.name || m.email || m.user_id.slice(0, 8)}</div>
                       <div className="text-xs text-muted-foreground flex items-center gap-2">
-                        <span className="text-[10px] capitalize text-muted-foreground">{m.role}</span>
+                        <span className="text-xs capitalize text-muted-foreground">{m.role}</span>
                         <span>spent {m.spent_this_month.toFixed(2)} this month</span>
                         {m.monthly_limit != null
                           ? <span>· {Math.max(0, m.monthly_limit - m.spent_this_month).toFixed(2)} left</span>

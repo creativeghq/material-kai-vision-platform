@@ -18,7 +18,7 @@ export const WebsiteSetupChecklist: React.FC<{ websiteId: string; onOpenTab: (ta
   return (
     <Card className="dashboard-card">
       <CardHeader>
-        <CardTitle className="text-base">Set up this website</CardTitle>
+        <CardTitle>Set up this website</CardTitle>
         <CardDescription>{done} of {items.length} done. Each step opens the place it is done.</CardDescription>
       </CardHeader>
       <CardContent>
@@ -26,9 +26,9 @@ export const WebsiteSetupChecklist: React.FC<{ websiteId: string; onOpenTab: (ta
           {items.map((i) => (
             <li key={i.key}>
               <button type="button" disabled={i.done} onClick={() => onOpenTab(i.section)}
-                className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-surface-hover disabled:hover:bg-transparent">
+                className="flex w-full items-center gap-2 rounded-sm px-2 py-2 text-left text-base hover:bg-surface-hover disabled:hover:bg-transparent">
                 {i.done
-                  ? <CheckCircle2 className="h-4 w-4 shrink-0 text-[hsl(var(--success))]" />
+                  ? <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
                   : <Circle className="h-4 w-4 shrink-0 text-muted-foreground" />}
                 <span className={i.done ? 'text-muted-foreground line-through' : 'text-foreground'}>{i.label}</span>
               </button>

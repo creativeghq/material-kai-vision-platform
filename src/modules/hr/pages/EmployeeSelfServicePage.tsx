@@ -1,11 +1,12 @@
 import { useId, useCallback, useEffect, useState } from 'react';
 import { useUrlTab } from '@/hooks/useUrlTab';
-import { UserCircle, ClipboardCheck, CalendarDays, FolderOpen, Plus, Loader2, Circle, CheckCircle2, Download, Clock, LogIn, LogOut } from 'lucide-react';
+import { UserCircle, ClipboardCheck, CalendarDays, FolderOpen, Plus, Loader2, Circle, CheckCircle2, Download, Clock, LogIn, LogOut, FileText, History, RefreshCw, Check, X } from 'lucide-react';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useToast } from '@/hooks/use-toast';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/core/ui/tabs';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { Badge } from '@/components/core/ui/badge';
+import { HubListRow, HubSection, HubStatGrid } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -18,7 +19,7 @@ import {
   ABSENCE_TYPE_LABELS, EMPLOYMENT_TYPE_LABELS, DOC_TYPE_LABELS,
 } from '../services/hrService';
 import { HrStat, EmptyState } from '../components/_shared';
-import { statusTone } from '@/utils/statusTone';
+import { statusBadgeVariant } from '@/utils/recordDisplay';
 import { formatDate } from '@/utils/datetime';
 
 const SELF_TABS = ['clock', 'profile', 'onboarding', 'timeoff', 'documents'] as const;
@@ -92,158 +93,135 @@ export default function EmployeeSelfServicePage() {
   const done = tasks.filter((t) => t.status === 'done').length;
 
   return (
-    <div className="min-h-screen">
+    <Tabs value={activeTab} onValueChange={setActiveTab} className="min-h-screen">
+      <div className="px-4 pt-3 sm:px-6">
+        <TabsList>
+          <TabsTrigger value="clock"><Clock className="h-4 w-4 mr-2" />Clock</TabsTrigger>
+          <TabsTrigger value="profile"><UserCircle className="h-4 w-4 mr-2" />Profile</TabsTrigger>
+          <TabsTrigger value="onboarding"><ClipboardCheck className="h-4 w-4 mr-2" />Onboarding</TabsTrigger>
+          <TabsTrigger value="timeoff"><CalendarDays className="h-4 w-4 mr-2" />Time Off</TabsTrigger>
+          <TabsTrigger value="documents"><FolderOpen className="h-4 w-4 mr-2" />Documents</TabsTrigger>
+        </TabsList>
+      </div>
       <PageHeader icon={UserCircle} title="My HR" subtitle={activeWorkspace?.name ? `Your record at ${activeWorkspace.name}` : 'Your employee self-service'} />
-      <div className="p-3 sm:p-6">
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="mb-4">
-            <TabsTrigger value="clock"><Clock className="h-4 w-4 mr-2" />Clock</TabsTrigger>
-            <TabsTrigger value="profile"><UserCircle className="h-4 w-4 mr-2" />Profile</TabsTrigger>
-            <TabsTrigger value="onboarding"><ClipboardCheck className="h-4 w-4 mr-2" />Onboarding</TabsTrigger>
-            <TabsTrigger value="timeoff"><CalendarDays className="h-4 w-4 mr-2" />Time Off</TabsTrigger>
-            <TabsTrigger value="documents"><FolderOpen className="h-4 w-4 mr-2" />Documents</TabsTrigger>
-          </TabsList>
 
-          <TabsContent value="clock" className="space-y-4">
-            <Card>
-              <CardContent className="flex flex-col items-center gap-4 py-8">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <span className={`h-2.5 w-2.5 rounded-full ${currentlyIn === null ? 'bg-amber-500' : currentlyIn ? 'bg-emerald-500' : 'bg-muted-foreground/40'}`} />
+      <div className="px-4 pb-8 sm:px-6">
+        <TabsContent value="clock" className="mt-0">
+          <div className="columns-ruled lg:grid-cols-2">
+            <HubSection icon={Clock} title={currentlyIn === null ? 'Your clock state is unknown' : currentlyIn ? 'You are clocked in' : 'You are clocked out'}>
+              <div className="rounded-[1.5rem] border border-hairline bg-card p-[1.625rem]">
+                <p className="max-w-prose text-base text-muted-foreground">
                   {currentlyIn === null
                     ? 'We could not read your punches — your clock state is unknown'
-                    : currentlyIn ? 'You are clocked in' : 'You are clocked out'}
-                </div>
-                {currentlyIn === null ? (
-                  <Button size="lg" className="h-16 w-56 text-base" variant="outline" onClick={() => void load()}>
-                    <Loader2 className="h-5 w-5 mr-2" /> Try again
-                  </Button>
-                ) : (
-                <Button
-                  size="lg"
-                  className="h-16 w-56 text-base"
-                  variant={currentlyIn ? 'destructive' : 'default'}
-                  disabled={busy === 'clock'}
-                  onClick={() => clock(currentlyIn ? 'departure' : 'arrival')}
-                >
-                  {busy === 'clock' ? <Loader2 className="h-5 w-5 mr-2 animate-spin" /> : currentlyIn ? <LogOut className="h-5 w-5 mr-2" /> : <LogIn className="h-5 w-5 mr-2" />}
-                  {currentlyIn ? 'Clock Out' : 'Clock In'}
-                </Button>
-                )}
-                <p className="text-xs text-muted-foreground text-center max-w-xs">
-                  Records your arrival/departure and files the Digital Work Card to Ergani when your employer has it configured.
+                    : 'Records your arrival/departure and files the Digital Work Card to Ergani when your employer has it configured.'}
                 </p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader><CardTitle>Recent Punches</CardTitle></CardHeader>
-              <CardContent className="p-0">
-                {punches.length === 0 ? <EmptyState icon={Clock} title="No punches yet" hint="Clock in above to start." /> : (
-                  <div className="divide-y divide-border/40">
-                    {punches.map((p) => (
-                      <div key={p.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
-                        <div className="flex items-center gap-2">
-                          {p.punch_type === 'arrival' ? <LogIn className="h-4 w-4 text-emerald-500" /> : <LogOut className="h-4 w-4 text-muted-foreground" />}
-                          <span className="font-medium capitalize">{p.punch_type === 'arrival' ? 'In' : 'Out'}</span>
-                          <span className="text-muted-foreground">{formatDate(p.punched_at, { withTime: true })}</span>
-                        </div>
-                        <span className={`text-sm ${p.status === 'submitted' ? 'text-emerald-600 dark:text-emerald-400' : p.status === 'failed' ? 'text-red-500 dark:text-red-400' : 'text-muted-foreground'}`} title={p.ergani_protocol ?? ''}>
-                          {p.status === 'submitted' ? `Ergani · ${p.ergani_protocol ?? 'filed'}` : p.status === 'failed' ? 'Ergani failed' : 'Recorded'}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="profile" className="space-y-4">
-            {!profile ? <EmptyState title="No profile found" /> : (
-              <>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <HrStat label="Leave Allowance" value={profile.summary?.annual_leave_allowance_days ?? profile.annual_leave_allowance_days} hint="days / year" help="The paid leave days you are entitled to each year, as set on your employee record." />
-                  <HrStat label="Leave Remaining" value={profile.summary?.remaining_leave_days ?? '—'} hint="days this year" help="Your yearly allowance minus the approved vacation working days (Monday to Friday) you have taken in the current calendar year. It resets on 1 January and unused days do not carry over. Other absence types, and pending requests, do not reduce it." />
-                  <HrStat label="Absence Taken" value={profile.summary?.total_absence_days ?? 0} hint="days this year" help="Working days (Monday to Friday) of approved absence of every type on your record in the current calendar year. An absence that crosses 1 January counts only its days inside this year." />
-                  <HrStat label="Status" value={<span className="capitalize">{profile.status.replace('_', ' ')}</span>} help="Your employment status as recorded by HR." />
+                <div className="mt-5">
+                  {currentlyIn === null ? (
+                    <Button size="lg" variant="outline" onClick={() => void load()}><RefreshCw className="h-5 w-5" />Try again</Button>
+                  ) : (
+                    <Button size="lg" variant={currentlyIn ? 'destructive' : 'default'} disabled={busy === 'clock'} onClick={() => clock(currentlyIn ? 'departure' : 'arrival')}>
+                      {busy === 'clock' ? <Loader2 className="h-5 w-5 animate-spin" /> : currentlyIn ? <LogOut className="h-5 w-5" /> : <LogIn className="h-5 w-5" />}
+                      {currentlyIn ? 'Clock Out' : 'Clock In'}
+                    </Button>
+                  )}
                 </div>
-                <Card>
-                  <CardHeader><CardTitle>{name}</CardTitle></CardHeader>
-                  <CardContent className="grid sm:grid-cols-2 gap-y-2 gap-x-6 text-sm">
-                    <Field label="Position" value={profile.contact?.position} />
-                    <Field label="Department" value={profile.department?.name} />
-                    <Field label="Employment" value={profile.employment_type ? EMPLOYMENT_TYPE_LABELS[profile.employment_type] : null} />
-                    <Field label="Start date" value={profile.start_date} />
-                    <Field label="Email" value={profile.contact?.email} />
-                    <Field label="Phone" value={profile.contact?.phone || profile.contact?.mobile} />
-                  </CardContent>
-                </Card>
-              </>
-            )}
-          </TabsContent>
+              </div>
+            </HubSection>
+            <HubSection icon={History} title="Recent Punches">
+              {punches.length === 0
+                ? <EmptyState icon={Clock} title={currentlyIn === null ? 'Punches could not be loaded' : 'No punches yet'} hint={currentlyIn === null ? 'Try again to read them.' : 'Clock in to start.'} />
+                : punches.map((p) => (
+                  <HubListRow
+                    key={p.id}
+                    icon={p.punch_type === 'arrival' ? LogIn : LogOut}
+                    title={p.punch_type === 'arrival' ? 'In' : 'Out'}
+                    detail={formatDate(p.punched_at, { withTime: true })}
+                    end={
+                      <Badge variant={p.status === 'submitted' ? 'success' : p.status === 'failed' ? 'error' : 'neutral'} title={p.ergani_protocol ?? ''}>
+                        {p.status === 'submitted' ? `Ergani · ${p.ergani_protocol ?? 'filed'}` : p.status === 'failed' ? 'Ergani failed' : 'Recorded'}
+                      </Badge>
+                    }
+                  />
+                ))}
+            </HubSection>
+          </div>
+        </TabsContent>
 
-          <TabsContent value="onboarding" className="space-y-4">
-            <Card>
-              <CardHeader><CardTitle>Onboarding {tasks.length > 0 && <span className="text-xs text-muted-foreground font-normal">· {done}/{tasks.length} done</span>}</CardTitle></CardHeader>
-              <CardContent>
-                {tasks.length === 0 ? <EmptyState icon={ClipboardCheck} title="Nothing to onboard" /> : (
-                  <div className="space-y-1">
-                    {tasks.map((t) => (
-                      <div key={t.id} className="flex items-center gap-2">
-                        <button disabled={busy === t.id} onClick={() => toggleTask(t.id)} className="shrink-0 cursor-pointer">
-                          {t.status === 'done' ? <CheckCircle2 className="h-4 w-4 text-success" /> : <Circle className="h-4 w-4 text-muted-foreground" />}
-                        </button>
-                        <span className={`text-sm ${t.status === 'done' ? 'line-through text-muted-foreground' : ''}`}>{t.title}</span>
-                        {t.due_date && <span className="ml-auto text-xs text-muted-foreground">due {t.due_date}</span>}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
+        <TabsContent value="profile" className="mt-0 space-y-7">
+          {!profile ? <EmptyState icon={UserCircle} title="No profile found" /> : (
+            <>
+              <HubStatGrid>
+                <HrStat label="Leave Allowance" value={profile.summary?.annual_leave_allowance_days ?? profile.annual_leave_allowance_days} hint="days / year" help="The paid leave days you are entitled to each year, as set on your employee record." />
+                <HrStat label="Leave Remaining" value={profile.summary?.remaining_leave_days ?? '—'} hint="days this year" help="Your yearly allowance minus the approved vacation working days (Monday to Friday) you have taken in the current calendar year. It resets on 1 January and unused days do not carry over. Other absence types, and pending requests, do not reduce it." />
+                <HrStat label="Absence Taken" value={profile.summary?.total_absence_days ?? 0} hint="days this year" help="Working days (Monday to Friday) of approved absence of every type on your record in the current calendar year. An absence that crosses 1 January counts only its days inside this year." />
+                <HrStat label="Status" value={<span className="capitalize">{profile.status.replace('_', ' ')}</span>} help="Your employment status as recorded by HR." />
+              </HubStatGrid>
+              <HubSection icon={UserCircle} title={name}>
+                <dl className="grid gap-x-14 sm:grid-cols-2">
+                  <Field label="Position" value={profile.contact?.position} />
+                  <Field label="Department" value={profile.department?.name} />
+                  <Field label="Employment" value={profile.employment_type ? EMPLOYMENT_TYPE_LABELS[profile.employment_type] : null} />
+                  <Field label="Start Date" value={profile.start_date ? formatDate(profile.start_date) : null} />
+                  <Field label="Email" value={profile.contact?.email} />
+                  <Field label="Phone" value={profile.contact?.phone || profile.contact?.mobile} />
+                </dl>
+              </HubSection>
+            </>
+          )}
+        </TabsContent>
 
-          <TabsContent value="timeoff" className="space-y-4">
-            <div className="flex justify-end">{ws && <RequestTimeOffDialog workspaceId={ws} onDone={load} />}</div>
-            <Card>
-              <CardContent className="p-0">
-                {absences.length === 0 ? <EmptyState icon={CalendarDays} title="No time off yet" hint="Request time off above." /> : (
-                  <div className="divide-y divide-border/40">
-                    {absences.map((a) => (
-                      <div key={a.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                        <div><span className="font-medium">{ABSENCE_TYPE_LABELS[a.absence_type]}</span><span className="text-muted-foreground"> · {a.start_date} → {a.end_date} · {a.working_days ?? '—'}d</span></div>
-                        <span className={`text-sm capitalize ${statusTone(a.status)}`}>{a.status}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
+        <TabsContent value="onboarding" className="mt-0">
+          <HubSection icon={ClipboardCheck} title="Onboarding" note={tasks.length > 0 ? `${done}/${tasks.length} done` : undefined}>
+            {tasks.length === 0 ? <EmptyState icon={ClipboardCheck} title="Nothing to onboard" /> : tasks.map((t) => (
+              <div key={t.id} className="flex min-h-[3.25rem] items-center gap-3 border-b border-hairline">
+                <button type="button" disabled={busy === t.id} onClick={() => toggleTask(t.id)} aria-label={t.status === 'done' ? `Mark ${t.title} not done` : `Mark ${t.title} done`} className="grid h-9 w-9 shrink-0 place-items-center rounded-sm hover:bg-surface-hover">
+                  {t.status === 'done' ? <CheckCircle2 className="h-5 w-5 text-primary" /> : <Circle className="h-5 w-5 text-muted-foreground" />}
+                </button>
+                <span className={`min-w-0 flex-1 text-base ${t.status === 'done' ? 'text-muted-foreground line-through' : ''}`}>{t.title}</span>
+                {t.due_date && <span className="shrink-0 text-sm text-muted-foreground">due {formatDate(t.due_date)}</span>}
+              </div>
+            ))}
+          </HubSection>
+        </TabsContent>
 
-          <TabsContent value="documents" className="space-y-4">
-            <Card>
-              <CardContent className="p-0">
-                {docs.length === 0 ? <EmptyState icon={FolderOpen} title="No documents" hint="Payslips and contracts your HR shares will appear here." /> : (
-                  <div className="divide-y divide-border/40">
-                    {docs.map((d) => (
-                      <div key={d.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                        <div className="flex items-center gap-2"><span className="font-medium">{d.name}</span><span className="text-sm text-muted-foreground capitalize">{DOC_TYPE_LABELS[d.doc_type]}</span></div>
-                        <Button variant="ghost" size="sm" disabled={busy === d.id} onClick={() => viewDoc(d.id)}><Download className="h-4 w-4" /></Button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
+        <TabsContent value="timeoff" className="mt-0">
+          <HubSection icon={CalendarDays} title="Time Off" actions={ws && <RequestTimeOffDialog workspaceId={ws} onDone={load} />}>
+            {absences.length === 0 ? <EmptyState icon={CalendarDays} title="No time off yet" hint="Request time off above." /> : absences.map((a) => (
+              <HubListRow
+                key={a.id}
+                icon={CalendarDays}
+                title={ABSENCE_TYPE_LABELS[a.absence_type]}
+                detail={`${formatDate(a.start_date)} to ${formatDate(a.end_date)} · ${a.working_days ?? '—'}d`}
+                end={<Badge variant={statusBadgeVariant(a.status)} className="capitalize">{a.status}</Badge>}
+              />
+            ))}
+          </HubSection>
+        </TabsContent>
+
+        <TabsContent value="documents" className="mt-0">
+          <HubSection icon={FolderOpen} title="Documents">
+            {docs.length === 0 ? <EmptyState icon={FolderOpen} title="No documents" hint="Payslips and contracts your HR shares will appear here." /> : docs.map((d) => (
+              <HubListRow
+                key={d.id}
+                icon={FileText}
+                title={d.name}
+                detail={DOC_TYPE_LABELS[d.doc_type]}
+                end={<Button variant="outline" size="sm" disabled={busy === d.id} onClick={() => viewDoc(d.id)}><Download className="h-4 w-4" />Download</Button>}
+              />
+            ))}
+          </HubSection>
+        </TabsContent>
       </div>
-    </div>
+    </Tabs>
   );
 }
 
 function Field({ label, value }: { label: string; value: string | null | undefined }) {
-  return <div><span className="text-muted-foreground">{label}: </span><span>{value || '—'}</span></div>;
+  return (
+    <div className="flex min-h-[3.25rem] items-center justify-between gap-4 border-b border-hairline text-base">
+      <dt className="text-muted-foreground">{label}</dt><dd className="min-w-0 truncate text-right">{value || '—'}</dd>
+    </div>
+  );
 }
 
 function RequestTimeOffDialog({ workspaceId, onDone }: { workspaceId: string; onDone: () => void }) {
@@ -265,7 +243,7 @@ function RequestTimeOffDialog({ workspaceId, onDone }: { workspaceId: string; on
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4 mr-2" />Request time off</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />Request time off</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Request Time Off</DialogTitle></DialogHeader>
         <div className="space-y-3">
@@ -283,8 +261,8 @@ function RequestTimeOffDialog({ workspaceId, onDone }: { workspaceId: string; on
           <div className="space-y-1"><Label htmlFor={`${uid}-note`}>Note</Label><Textarea id={`${uid}-note`} rows={2} value={f.note} onChange={(e) => upd('note', e.target.value)} /></div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>
-          <Button onClick={submit} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Submit</Button>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
+          <Button onClick={submit} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Submit</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

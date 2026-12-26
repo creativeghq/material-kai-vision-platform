@@ -105,7 +105,7 @@ const Column: React.FC<{
       )}
     >
       <header className="flex items-center gap-2 border-b border-hairline px-3 py-2">
-        <Badge variant={TASK_STATUS_BADGE[status]} className="text-[11px]">{TASK_STATUS_LABEL[status]}</Badge>
+        <Badge variant={TASK_STATUS_BADGE[status]} className="text-xs">{TASK_STATUS_LABEL[status]}</Badge>
         <span className="text-xs tabular-nums text-muted-foreground">{count}</span>
       </header>
       <div className="flex flex-col gap-2 p-2">{children}</div>
@@ -145,7 +145,7 @@ const Card: React.FC<{
         <div className="mb-1.5 flex items-center gap-1.5">
           <PriorityTag priority={task.priority} />
           {task.is_milestone && (
-            <Badge variant="secondary" className="gap-1 text-[11px]"><Diamond className="h-3 w-3" aria-hidden="true" />Milestone</Badge>
+            <Badge variant="secondary" className="gap-1 text-xs"><Diamond className="h-3 w-3" aria-hidden="true" />Milestone</Badge>
           )}
         </div>
       )}
@@ -155,7 +155,7 @@ const Card: React.FC<{
       )}
       {subPct !== null && (
         <div className="mt-2">
-          <div className="mb-1 flex items-center justify-between text-[11px] text-muted-foreground">
+          <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
             <span className="flex items-center gap-1"><ListChecks className="h-3 w-3" aria-hidden="true" />Subtasks</span>
             <span className="tabular-nums">{task.subtask_done_count}/{task.subtask_total_count}</span>
           </div>

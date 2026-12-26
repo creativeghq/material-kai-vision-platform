@@ -24,7 +24,7 @@ export const PartyShippingDocsCard: React.FC<{ workspaceId: string; companyId: s
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3 space-y-0">
+      <CardHeader className="space-y-0">
         <CardTitle className="flex items-center gap-2"><Truck className="h-4 w-4" /> Shipping Documents</CardTitle>
         <p className="mt-0.5 text-xs text-muted-foreground">Delivery notes for goods received from or returned to this supplier, with the invoice each one belongs to.</p>
       </CardHeader>

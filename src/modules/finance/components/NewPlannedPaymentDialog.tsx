@@ -310,7 +310,7 @@ export const NewPlannedPaymentDialog: React.FC<Props> = ({
           <FormSection title="Party">
           <FormField label={direction === 'out' ? 'Pay to (CRM)' : 'Expect from (CRM)'} optional>
             {party ? (
-              <div className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2">
+              <div className="flex items-center justify-between rounded-md border border-hairline px-3 py-2">
                 <span className="text-sm">{party.label}</span>
                 <Button size="sm" variant="ghost" onClick={() => setParty(null)}>Change</Button>
               </div>
@@ -318,7 +318,7 @@ export const NewPlannedPaymentDialog: React.FC<Props> = ({
               <div className="relative">
                 <Input placeholder="Search CRM…" value={partySearch} onChange={(e) => setPartySearch(e.target.value)} />
                 {partyOptions.length > 0 && (
-                  <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-md border border-border/60 bg-popover shadow-md">
+                  <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-md border border-hairline bg-popover shadow-md">
                     {partyOptions.map((o) => (
                       <button key={`${o.type}-${o.id}`} type="button"
                         className="block w-full px-3 py-2 text-left text-sm hover:bg-muted"
@@ -333,7 +333,7 @@ export const NewPlannedPaymentDialog: React.FC<Props> = ({
             {/* Editing opens with the search box empty because the row carries ids, not a name.
                 Empty means KEEP — say so, or it reads as "this plan has no party". */}
             {isEdit && !party && (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {editing?.counterparty_company_id || editing?.counterparty_contact_id
                   ? 'Leave this empty to keep the party already on this plan; search to move it to another.'
                   : 'This plan has no party attached.'}

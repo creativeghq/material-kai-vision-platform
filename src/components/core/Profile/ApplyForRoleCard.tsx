@@ -110,7 +110,7 @@ export const ApplyForRoleCard: React.FC = () => {
 
   if (loading) {
     return (
-      <Card className="rounded-2xl border-2 border-dashed">
+      <Card className="rounded-[var(--radius-panel)] border-2 border-dashed">
         <CardContent className="py-6 flex items-center justify-center">
           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
         </CardContent>
@@ -119,7 +119,7 @@ export const ApplyForRoleCard: React.FC = () => {
   }
 
   return (
-    <Card className="rounded-2xl border-2 border-primary/20 bg-primary/5">
+    <Card className="rounded-[var(--radius-panel)] border-2 border-primary/20 bg-primary/5">
       <CardContent className="pt-5 pb-5 space-y-4">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -131,7 +131,7 @@ export const ApplyForRoleCard: React.FC = () => {
         </div>
 
         {!isBusiness ? (
-          <div className="flex items-center gap-3 p-3 rounded-xl border bg-muted/30">
+          <div className="flex items-center gap-3 p-3 rounded-md border bg-muted/30">
             <Lock className="h-5 w-5 text-muted-foreground shrink-0" />
             <div className="text-sm">
               <p className="font-medium">Business profile required</p>
@@ -187,7 +187,7 @@ export const ApplyForRoleCard: React.FC = () => {
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogRole(null)} disabled={submitting}>Cancel</Button>
             <Button onClick={submit} disabled={submitting}>
-              {submitting ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <Send className="h-4 w-4 mr-1.5" />}
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               Submit application
             </Button>
           </DialogFooter>
@@ -210,7 +210,7 @@ interface RoleApplyTileProps {
 
 const RoleApplyTile: React.FC<RoleApplyTileProps> = ({ icon, title, description, pending, rejected, onApply, disabled }) => {
   return (
-    <div className="p-4 rounded-xl border bg-card flex flex-col gap-3">
+    <div className="p-4 rounded-md border bg-card flex flex-col gap-3">
       <div className="flex items-start gap-3">
         <div className="text-primary mt-0.5 shrink-0">{icon}</div>
         <div className="flex-1">
@@ -224,19 +224,19 @@ const RoleApplyTile: React.FC<RoleApplyTileProps> = ({ icon, title, description,
         </Badge>
       ) : rejected ? (
         <div className="space-y-2">
-          <Badge variant="destructive" className="self-start gap-1.5">
+          <Badge variant="error" className="self-start gap-1.5">
             <XCircle className="h-3 w-3" />Last application rejected
           </Badge>
           {rejected.admin_note && (
             <p className="text-xs text-muted-foreground italic line-clamp-2">{rejected.admin_note}</p>
           )}
           <Button size="sm" variant="outline" onClick={onApply} disabled={disabled} className="self-start">
-            <Send className="h-3.5 w-3.5 mr-1.5" />Re-apply
+            <Send className="h-3.5 w-3.5" />Re-apply
           </Button>
         </div>
       ) : (
         <Button size="sm" variant="outline" onClick={onApply} disabled={disabled} className="self-start">
-          <Send className="h-3.5 w-3.5 mr-1.5" />Apply
+          <Send className="h-3.5 w-3.5" />Apply
         </Button>
       )}
     </div>

@@ -7,18 +7,18 @@ export type InboundStatus = 'new' | 'unconfirmed' | 'classified' | 'received' | 
 export const INBOUND_OUTCOME: Record<string, { label: string; tone: string }> = {
   // "Billed" reads as something that was sent OUT. What actually happened is that the document
   // became an expense you owe — say that, in the same word the tab and the menu use.
-  classified: { label: 'In Expenses', tone: 'text-emerald-600 dark:text-emerald-400' },
-  received: { label: 'Stocked', tone: 'text-emerald-600 dark:text-emerald-400' },
+  classified: { label: 'In Expenses', tone: 'text-foreground' },
+  received: { label: 'Stocked', tone: 'text-foreground' },
   // #415: 60 of 100 boards arrived. Distinct from `received` on purpose -- one word for both
   // is how the outstanding 40 stopped being tracked anywhere.
-  partially_received: { label: 'Part Stocked', tone: 'text-amber-800 dark:text-amber-300' },
-  ordered: { label: 'Ordered', tone: 'text-emerald-600 dark:text-emerald-400' },
+  partially_received: { label: 'Part Stocked', tone: 'text-primary' },
+  ordered: { label: 'Ordered', tone: 'text-foreground' },
   dismissed: { label: 'Dismissed', tone: 'text-muted-foreground line-through' },
-  unconfirmed: { label: 'To Confirm', tone: 'text-amber-800 dark:text-amber-300' },
+  unconfirmed: { label: 'To Confirm', tone: 'text-primary' },
   // AADE voided the document. Written as a light/dark PAIR because `red-400` is chosen for
   // plum-black and renders far too pale on the light themes' cream.
-  cancelled: { label: 'Cancelled at AADE', tone: 'text-red-700 dark:text-red-400' },
-  duplicate: { label: 'Duplicate at AADE', tone: 'text-red-700 dark:text-red-400' },
+  cancelled: { label: 'Cancelled at AADE', tone: 'text-[hsl(var(--text-failed))]' },
+  duplicate: { label: 'Duplicate at AADE', tone: 'text-[hsl(var(--text-failed))]' },
 };
 
 /**

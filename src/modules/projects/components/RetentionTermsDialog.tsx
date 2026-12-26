@@ -90,12 +90,12 @@ export const RetentionTermsDialog: React.FC<{
               <div className="space-y-1">
                 <Label htmlFor={`${uid}-percent`} className="text-xs">Retention %</Label>
                 <Input id={`${uid}-percent`} inputMode="decimal" value={percent} onChange={(e) => setPercent(e.target.value)} />
-                <p className="text-[11px] text-muted-foreground">Deducted from every valuation.</p>
+                <p className="text-xs text-muted-foreground">Deducted from every valuation.</p>
               </div>
               <div className="space-y-1">
                 <Label htmlFor={`${uid}-cap`} className="text-xs">Capped at % of Contract</Label>
                 <Input id={`${uid}-cap`} inputMode="decimal" value={cap} onChange={(e) => setCap(e.target.value)} />
-                <p className="text-[11px] text-muted-foreground">Deduction stops once this is held.</p>
+                <p className="text-xs text-muted-foreground">Deduction stops once this is held.</p>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -106,7 +106,7 @@ export const RetentionTermsDialog: React.FC<{
               <div className="space-y-1">
                 <Label htmlFor={`${uid}-pc`} className="text-xs">Practical Completion</Label>
                 <Input id={`${uid}-pc`} type="date" value={pc} onChange={(e) => setPc(e.target.value)} />
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   The two standard releases are dated from this — half on the day, half at the end
                   of the defects period.
                 </p>

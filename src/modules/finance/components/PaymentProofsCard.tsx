@@ -46,8 +46,8 @@ function proofBadge(p: InvoicePaymentProof): { label: string; tone: Tone } {
 }
 
 const ResultIcon: React.FC<{ result: string }> = ({ result }) => {
-  if (result === 'ok') return <Check className="h-3.5 w-3.5 shrink-0 text-success" />;
-  if (result === 'warn') return <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning" />;
+  if (result === 'ok') return <Check className="h-3.5 w-3.5 shrink-0 text-foreground" />;
+  if (result === 'warn') return <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-primary" />;
   if (result === 'fail') return <X className="h-3.5 w-3.5 shrink-0 text-destructive" />;
   return <Minus className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />;
 };
@@ -116,7 +116,7 @@ const ConfirmProofDialog: React.FC<{
           <div className="space-y-1">
             <Label className="text-xs">Amount received ({currency})</Label>
             <MoneyInput className="h-9 text-right text-sm" value={amount} onValueChange={setAmount} />
-            <p className="text-[11px] text-muted-foreground">Outstanding: {formatMoney(outstanding, currency)}</p>
+            <p className="text-xs text-muted-foreground">Outstanding: {formatMoney(outstanding, currency)}</p>
           </div>
           <div className="space-y-1">
             <Label htmlFor={`${uid}-paid-on`} className="text-xs">Date Received</Label>
@@ -188,7 +188,7 @@ export const PaymentProofsCard: React.FC<{
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3">
+      <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Landmark className="h-4 w-4 text-primary" /> Bank transfer receipts
         </CardTitle>

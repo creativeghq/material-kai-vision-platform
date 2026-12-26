@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import { Eraser } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 
 const WIDTH = 600;
@@ -46,7 +47,7 @@ export const SignaturePad: React.FC<{ onChange: (png: Blob | null) => void }> = 
         className="w-full touch-none rounded-sm border border-hairline bg-white"
         onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end}
       />
-      <Button type="button" size="sm" variant="ghost" onClick={clear}>Clear signature</Button>
+      <Button type="button" size="sm" variant="ghost" onClick={clear}><Eraser className="h-4 w-4" />Clear signature</Button>
     </div>
   );
 };

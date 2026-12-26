@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CATEGORY_VOCAB } from '@/lib/categoryVocab.generated';
 import { useSearchParams } from 'react-router-dom';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
+import { Tabs, TabsContent } from '@/components/core/ui/tabs';
+import { HubSectionTabs } from '@/components/core/hub/HubSectionTabs';
 import {
   BarChart,
   Bar,
@@ -50,6 +51,7 @@ const MARKET_TABS = [
   { value: 'buyers', label: 'Buyers', icon: Users },
   { value: 'activity', label: 'Activity', icon: Activity },
 ] as const;
+const MARKET_GROUPS = MARKET_TABS.map(({ value, label, icon }) => ({ items: [{ id: value, label, icon }] }));
 
 export const MarketTrendsTab: React.FC = () => {
   const [timeRange, setTimeRange] = useState<number>(12);
@@ -398,10 +400,10 @@ export const MarketTrendsTab: React.FC = () => {
       const funnelTop = Math.max(viewCount, funnelSaves, 1);
       const pct = (n: number) => `${Math.round((n / funnelTop) * 100)}%`;
       const funnelArr = [
-        ...(viewCount > 0 ? [{ stage: 'Material Views', count: viewCount, rate: '100%', color: 'bg-violet-500' }] : []),
-        { stage: 'Moodboard Saves', count: funnelSaves, rate: viewCount > 0 ? pct(funnelSaves) : '—', color: 'bg-blue-500' },
-        { stage: 'Quoted Lines', count: funnelQuoted, rate: viewCount > 0 ? pct(funnelQuoted) : '—', color: 'bg-cyan-500' },
-        { stage: 'Quotes Accepted', count: funnelAccepted, rate: viewCount > 0 ? pct(funnelAccepted) : '—', color: 'bg-green-500' },
+        ...(viewCount > 0 ? [{ stage: 'Material Views', count: viewCount, rate: '100%', color: 'bg-primary' }] : []),
+        { stage: 'Moodboard Saves', count: funnelSaves, rate: viewCount > 0 ? pct(funnelSaves) : '—', color: 'bg-primary' },
+        { stage: 'Quoted Lines', count: funnelQuoted, rate: viewCount > 0 ? pct(funnelQuoted) : '—', color: 'bg-primary' },
+        { stage: 'Quotes Accepted', count: funnelAccepted, rate: viewCount > 0 ? pct(funnelAccepted) : '—', color: 'bg-primary' },
       ];
       setEngagementFunnel(funnelArr.filter(f => f.count > 0));
     } catch (e) { console.error('Engagement funnel load failed:', e); }
@@ -505,16 +507,16 @@ export const MarketTrendsTab: React.FC = () => {
           value={kpis.topCategoryKey ? (platformCategories.find((c) => c.key === kpis.topCategoryKey)?.label ?? prettifyKey(kpis.topCategoryKey)) : '—'}
           sub={kpis.topCategoryKey ? `${kpis.topCategorySaves} saves` : 'No moodboard saves in this period'}
           icon={Star}
-          color="text-amber-800 dark:text-amber-400"
+          color="text-primary"
         />
-        <KpiCard label="Total Category Saves" help="Products added to moodboards platform-wide in the selected time range, limited to the chosen category. Reads at most the latest 1,000 saves." value={kpis.totalCategorySaves} icon={Eye} color="text-cyan-600" />
+        <KpiCard label="Total Category Saves" help="Products added to moodboards platform-wide in the selected time range, limited to the chosen category. Reads at most the latest 1,000 saves." value={kpis.totalCategorySaves} icon={Eye} color="text-foreground" />
         <KpiCard
           label="Top Buyer Type"
           help="The professional type (from user profiles) whose members saved the most products to moodboards in the selected time range."
           value={kpis.topBuyerType}
           sub={kpis.topBuyerType === '—' ? 'No moodboard saves in this period' : undefined}
           icon={Users}
-          color="text-green-800 dark:text-green-400"
+          color="text-[hsl(var(--delta-good))]"
         />
       </div>
 
@@ -524,16 +526,9 @@ export const MarketTrendsTab: React.FC = () => {
           address them. Same split the CRM company's Market tab got. `?tab=` so the App Launcher can
           deep-link a sub-area and a reader can send a URL that lands where they mean.
           NOTE: every query still runs on arrival — these tabs divide the READING, not the loading. */}
-      <Tabs value={tab} onValueChange={setTab} className="space-y-5">
-        <TabsList className="section-rail flex h-auto w-full flex-row flex-wrap gap-1 bg-transparent p-0">
-          {MARKET_TABS.map((t) => (
-            <TabsTrigger key={t.value} value={t.value} className="gap-2">
-              <t.icon className="h-4 w-4 shrink-0" />
-              {t.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        <TabsContent value="demand" className="space-y-5 mt-0">
+      <HubSectionTabs groups={MARKET_GROUPS} activeId={tab} onSelect={setTab} aria-label="Market trends sections" />
+      <Tabs value={tab}>
+        <TabsContent value="demand" className="mt-0 space-y-5">
       {/* ──── Where the Market is Going ──────────────────────── */}
       {materialGrowthRates.length > 0 && (
         <>
@@ -545,24 +540,24 @@ export const MarketTrendsTab: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
 
             {/* Material growth rates */}
-            <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6 lg:col-span-1">
+            <div className="dashboard-card p-6 lg:col-span-1">
               <div className="mb-4">
                 <h3 className="text-sm font-semibold text-primary flex items-center gap-2"><TrendingUp className="h-4 w-4" /> Rising & Declining Materials</h3>
                 <p className="text-xs text-muted-foreground">Save velocity change — this 4 weeks vs prior 4 weeks</p>
               </div>
               <div className="overflow-hidden -mx-6 -mb-6 mt-2">
-                <div className="divide-y divide-border/30">
+                <div className="divide-y divide-hairline">
                   {materialGrowthRates.slice(0, 8).map((row, i) => (
-                    <div key={i} className="flex items-center justify-between px-4 py-2.5 hover:bg-muted/30 transition-colors">
+                    <div key={i} className="flex items-center justify-between px-4 py-2.5 hover:bg-surface-hover transition-colors">
                       <div className="min-w-0 flex-1 mr-3">
                         <div className="text-xs font-medium truncate">{row.name}</div>
                         <LifecycleBadge stage={row.lifecycle} />
                       </div>
                       <div className="text-right shrink-0">
-                        <div className={`text-sm font-bold tabular-nums ${row.growthPct > 0 ? 'text-green-800 dark:text-green-400' : row.growthPct < 0 ? 'text-red-700 dark:text-red-400' : 'text-muted-foreground'}`}>
+                        <div className={`text-sm font-bold tabular-nums ${row.growthPct > 0 ? 'text-[hsl(var(--delta-good))]' : row.growthPct < 0 ? 'text-[hsl(var(--text-failed))]' : 'text-muted-foreground'}`}>
                           {row.growthPct > 0 ? '+' : ''}{row.growthPct}%
                         </div>
-                        <div className="text-[11px] text-muted-foreground">{row.thisWeek} saves</div>
+                        <div className="text-xs text-muted-foreground">{row.thisWeek} saves</div>
                       </div>
                     </div>
                   ))}
@@ -571,15 +566,15 @@ export const MarketTrendsTab: React.FC = () => {
             </div>
 
             {/* Room type trends */}
-            <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+            <div className="dashboard-card p-6">
               <div className="mb-4">
                 <h3 className="text-sm font-semibold text-primary flex items-center gap-2"><Eye className="h-4 w-4" /> 3D Room Type Trends</h3>
                 <p className="text-xs text-muted-foreground">Which spaces buyers are designing most actively</p>
               </div>
               <div className="overflow-hidden -mx-6 -mb-6 mt-2">
-                <div className="divide-y divide-border/30">
+                <div className="divide-y divide-hairline">
                   {roomTypeTrends.slice(0, 6).map((row, i) => (
-                    <div key={i} className="flex items-center gap-3 px-4 py-2.5 hover:bg-muted/30 transition-colors">
+                    <div key={i} className="flex items-center gap-3 px-4 py-2.5 hover:bg-surface-hover transition-colors">
                       <div className="flex-1 min-w-0">
                         <div className="text-xs font-medium">{row.roomType}</div>
                         <div className="mt-1 h-1.5 rounded-full bg-muted/50 overflow-hidden">
@@ -589,7 +584,7 @@ export const MarketTrendsTab: React.FC = () => {
                           />
                         </div>
                       </div>
-                      <div className={`text-sm font-bold tabular-nums shrink-0 ${row.growthPct > 0 ? 'text-green-800 dark:text-green-400' : row.growthPct < 0 ? 'text-red-700 dark:text-red-400' : 'text-muted-foreground'}`}>
+                      <div className={`text-sm font-bold tabular-nums shrink-0 ${row.growthPct > 0 ? 'text-[hsl(var(--delta-good))]' : row.growthPct < 0 ? 'text-[hsl(var(--text-failed))]' : 'text-muted-foreground'}`}>
                         {row.growthPct > 0 ? '+' : ''}{row.growthPct}%
                       </div>
                     </div>
@@ -599,20 +594,20 @@ export const MarketTrendsTab: React.FC = () => {
             </div>
 
             {/* Buyer segment growth */}
-            <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+            <div className="dashboard-card p-6">
               <div className="mb-4">
                 <h3 className="text-sm font-semibold text-primary flex items-center gap-2"><Users className="h-4 w-4" /> Buyer Segment Growth</h3>
                 <p className="text-xs text-muted-foreground">New registrations by professional type — which buyers are arriving fastest</p>
               </div>
               <div className="overflow-hidden -mx-6 -mb-6 mt-2">
-                <div className="divide-y divide-border/30">
+                <div className="divide-y divide-hairline">
                   {segmentGrowth.slice(0, 6).map((row, i) => (
-                    <div key={i} className="flex items-center gap-3 px-4 py-2.5 hover:bg-muted/30 transition-colors">
+                    <div key={i} className="flex items-center gap-3 px-4 py-2.5 hover:bg-surface-hover transition-colors">
                       <div className="flex-1 min-w-0">
                         <div className="text-xs font-medium">{formatProfType(row.type)}</div>
-                        <div className="text-[11px] text-muted-foreground">{row.thisWeek} new this period</div>
+                        <div className="text-xs text-muted-foreground">{row.thisWeek} new this period</div>
                       </div>
-                      <div className={`text-sm font-bold tabular-nums shrink-0 ${row.growthPct > 0 ? 'text-green-800 dark:text-green-400' : row.growthPct === 0 ? 'text-muted-foreground' : 'text-red-700 dark:text-red-400'}`}>
+                      <div className={`text-sm font-bold tabular-nums shrink-0 ${row.growthPct > 0 ? 'text-[hsl(var(--delta-good))]' : row.growthPct === 0 ? 'text-muted-foreground' : 'text-[hsl(var(--text-failed))]'}`}>
                         {row.growthPct > 0 ? '+' : ''}{row.growthPct}%
                       </div>
                     </div>
@@ -632,7 +627,7 @@ export const MarketTrendsTab: React.FC = () => {
       />
 
       {/* Trending Material Attributes */}
-      <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+      <div className="dashboard-card p-6">
         <div className="mb-4">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div>
@@ -689,11 +684,11 @@ export const MarketTrendsTab: React.FC = () => {
             desc="Projected save velocity based on current growth rate — clipped at ±40%/week to avoid outlier distortion"
             icon={TrendingUp}
           />
-          <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+          <div className="dashboard-card p-6">
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="text-[11px] font-semibold text-muted-foreground [&_th]:border-b [&_th]:border-hairline">
+                  <tr className="text-xs font-semibold text-muted-foreground [&_th]:border-b [&_th]:border-hairline">
                     <th className="text-left py-2 pr-4 whitespace-nowrap">Material</th>
                     <th className="text-right py-2 px-3 whitespace-nowrap">Now</th>
                     <th className="text-right py-2 px-3 whitespace-nowrap">W+1</th>
@@ -713,11 +708,11 @@ export const MarketTrendsTab: React.FC = () => {
                         <td className="py-2.5 pr-4 font-medium"><div className="truncate max-w-[10rem]" title={row.name}>{row.name}</div></td>
                         <td className="py-2.5 px-3 text-right tabular-nums text-muted-foreground">{row.thisWeek}</td>
                         {fc.map((v, j) => (
-                          <td key={j} className={`${j === 1 || j === 2 ? 'hidden sm:table-cell ' : ''}py-2.5 px-3 text-right tabular-nums font-semibold ${up ? 'text-green-800 dark:text-green-400' : down ? 'text-red-700 dark:text-red-400' : 'text-foreground'}`}>{v}</td>
+                          <td key={j} className={`${j === 1 || j === 2 ? 'hidden sm:table-cell ' : ''}py-2.5 px-3 text-right tabular-nums font-semibold ${up ? 'text-[hsl(var(--delta-good))]' : down ? 'text-[hsl(var(--text-failed))]' : 'text-foreground'}`}>{v}</td>
                         ))}
                         <td className="py-2.5 pl-3 text-right">
-                          {up   ? <ChevronUp   className="h-4 w-4 text-green-800 dark:text-green-400 ml-auto" />
-                          : down ? <ChevronDown className="h-4 w-4 text-red-700 dark:text-red-400 ml-auto" />
+                          {up   ? <ChevronUp   className="h-4 w-4 text-[hsl(var(--delta-good))] ml-auto" />
+                          : down ? <ChevronDown className="h-4 w-4 text-[hsl(var(--text-failed))] ml-auto" />
                           :        <Minus       className="h-4 w-4 text-muted-foreground ml-auto" />}
                         </td>
                       </tr>
@@ -726,7 +721,7 @@ export const MarketTrendsTab: React.FC = () => {
                 </tbody>
               </table>
             </div>
-            <p className="text-[11px] text-muted-foreground mt-4 italic">
+            <p className="text-xs text-muted-foreground mt-4 italic">
               Forecast uses linear compound growth. Assumes market conditions remain stable. Treat as directional guidance only.
             </p>
           </div>
@@ -741,7 +736,7 @@ export const MarketTrendsTab: React.FC = () => {
             desc="Monthly moodboard save volume — current year vs prior year. Reveals demand cycles and seasonal peaks."
             icon={Calendar}
           />
-          <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+          <div className="dashboard-card p-6">
             <div className="flex items-center gap-4 mb-4">
               <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <span className="inline-block h-2.5 w-2.5 rounded-sm bg-primary/70" />
@@ -780,7 +775,7 @@ export const MarketTrendsTab: React.FC = () => {
         </>
       )}
         </TabsContent>
-        <TabsContent value="discovery" className="space-y-5 mt-0">
+        <TabsContent value="discovery" className="mt-0 space-y-5">
       {/* ── Discovery Channel per Product ── */}
       {discoveryByProduct.length > 0 && (
         <>
@@ -789,7 +784,7 @@ export const MarketTrendsTab: React.FC = () => {
             desc={'How buyers are discovering top materials — search-led vs AI-led vs 3D scene exploration'}
             icon={Search}
           />
-          <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+          <div className="dashboard-card p-6">
             <div className="mb-4">
               <h3 className="text-sm font-semibold text-primary flex items-center gap-2"><Search className="h-4 w-4" /> Discovery Source Breakdown — Top Products</h3>
               <p className="text-xs text-muted-foreground">Each row shows what % of saves + quote interactions came from each channel</p>
@@ -798,11 +793,11 @@ export const MarketTrendsTab: React.FC = () => {
               <div className="overflow-auto max-h-[360px]">
                 <table className="w-full text-xs">
                   <thead className="sticky top-0 z-10 bg-surface-sunken [&_th]:border-b [&_th]:border-hairline">
-                    <tr className="text-[11px] font-semibold text-muted-foreground">
+                    <tr className="text-xs font-semibold text-muted-foreground">
                       <th className="text-left px-4 py-2.5 whitespace-nowrap">Product</th>
-                      <th className="text-right px-2 py-2.5 whitespace-nowrap text-blue-700 dark:text-blue-400">Search</th>
-                      <th className="text-right px-2 py-2.5 whitespace-nowrap text-violet-700 dark:text-violet-400">AI Agent</th>
-                      <th className="text-right px-2 py-2.5 whitespace-nowrap text-amber-800 dark:text-amber-400">3D Scene</th>
+                      <th className="text-right px-2 py-2.5 whitespace-nowrap text-foreground">Search</th>
+                      <th className="text-right px-2 py-2.5 whitespace-nowrap text-foreground">AI Agent</th>
+                      <th className="text-right px-2 py-2.5 whitespace-nowrap text-primary">3D Scene</th>
                       <th className="hidden md:table-cell text-right px-2 py-2.5 whitespace-nowrap text-muted-foreground">Manual</th>
                       <th className="hidden md:table-cell text-right px-4 py-2.5 whitespace-nowrap text-muted-foreground">Page</th>
                     </tr>
@@ -812,12 +807,12 @@ export const MarketTrendsTab: React.FC = () => {
                       const total = row.search + row.agent + row.threeD + row.manual + row.page || 1;
                       const dom = Math.max(row.search, row.agent, row.threeD);
                       const domLabel = dom === row.search ? 'Search' : dom === row.agent ? 'AI Agent' : '3D Scene';
-                      const domColor = dom === row.search ? 'text-blue-700 dark:text-blue-400' : dom === row.agent ? 'text-violet-700 dark:text-violet-400' : 'text-amber-800 dark:text-amber-400';
+                      const domColor = dom === row.search ? 'text-foreground' : dom === row.agent ? 'text-foreground' : 'text-primary';
                       return (
                         <tr key={i} className="border-b border-hairline last:border-0 hover:bg-surface-hover transition-colors">
                           <td className="px-4 py-2.5">
                             <div className="font-medium break-words">{row.name}</div>
-                            <div className={`text-[11px] ${domColor}`}>dominant: {domLabel}</div>
+                            <div className={`text-xs ${domColor}`}>dominant: {domLabel}</div>
                           </td>
                           <td className="px-2 py-2.5 text-right tabular-nums">{row.search > 0 ? `${Math.round((row.search / total) * 100)}%` : '—'}</td>
                           <td className="px-2 py-2.5 text-right tabular-nums">{row.agent > 0 ? `${Math.round((row.agent / total) * 100)}%` : '—'}</td>
@@ -844,9 +839,9 @@ export const MarketTrendsTab: React.FC = () => {
             icon={Search}
           />
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3">
+            <div className="rounded-xl border border-hairline bg-card px-4 py-3">
               <p className="text-xs text-muted-foreground mb-1">Total Unmet Demands</p>
-              <p className="text-2xl font-bold text-amber-800 dark:text-amber-400">{zeroResultDemands.length}</p>
+              <p className="text-2xl font-bold text-primary">{zeroResultDemands.length}</p>
               <p className="text-xs text-muted-foreground mt-1">active gaps with no current supply</p>
             </div>
             <div className="rounded-xl border border-border/50 bg-card px-4 py-3">
@@ -854,13 +849,13 @@ export const MarketTrendsTab: React.FC = () => {
               <p className="text-sm font-semibold truncate">{zeroResultDemands[0]?.term ?? '—'}</p>
               <p className="text-xs text-muted-foreground mt-1">{zeroResultDemands[0]?.count ?? 0} searches, zero results</p>
             </div>
-            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-4 py-3">
+            <div className="rounded-xl border border-hairline bg-card px-4 py-3">
               <p className="text-xs text-muted-foreground mb-1">Opportunity Signal</p>
-              <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-400">First-mover advantage</p>
+              <p className="text-sm font-semibold text-foreground">First-mover advantage</p>
               <p className="text-xs text-muted-foreground mt-1">No supplier currently serves these searches</p>
             </div>
           </div>
-          <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+          <div className="dashboard-card p-6">
             <div className="mb-4">
               <h3 className="text-sm font-semibold text-primary flex items-center gap-2"><Search className="h-4 w-4" /> What Buyers Want but Cannot Find</h3>
               <p className="text-xs text-muted-foreground mt-0.5">
@@ -871,7 +866,7 @@ export const MarketTrendsTab: React.FC = () => {
               <div className="overflow-auto max-h-[320px]">
                 <table className="w-full text-xs">
                   <thead className="sticky top-0 z-10 bg-surface-sunken [&_th]:border-b [&_th]:border-hairline">
-                    <tr className="text-[11px] font-semibold text-muted-foreground">
+                    <tr className="text-xs font-semibold text-muted-foreground">
                       <th className="text-left px-4 py-2.5 whitespace-nowrap">#</th>
                       <th className="text-left px-3 py-2.5 whitespace-nowrap">Buyer Search Term</th>
                       <th className="text-right px-3 py-2.5 whitespace-nowrap">Searches</th>
@@ -889,7 +884,7 @@ export const MarketTrendsTab: React.FC = () => {
                           <td className="px-3 py-2.5">
                             <span className="font-medium break-words">{row.term}</span>
                           </td>
-                          <td className="px-3 py-2.5 text-right tabular-nums font-semibold text-amber-800 dark:text-amber-400">{row.count}</td>
+                          <td className="px-3 py-2.5 text-right tabular-nums font-semibold text-primary">{row.count}</td>
                           <td className="px-3 py-2.5">
                             {urgency === 'high'
                               ? <Badge variant="error">High</Badge>
@@ -910,7 +905,7 @@ export const MarketTrendsTab: React.FC = () => {
       )}
 
         </TabsContent>
-        <TabsContent value="buyers" className="space-y-5 mt-0">
+        <TabsContent value="buyers" className="mt-0 space-y-5">
       {/* ──── Buyer Profile Intelligence ──── */}
       <SectionHeader
         title="Buyer Profile Intelligence"
@@ -919,7 +914,7 @@ export const MarketTrendsTab: React.FC = () => {
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+        <div className="dashboard-card p-6">
           <div className="mb-4">
             <h3 className="text-sm font-semibold text-primary flex items-center gap-2"><Users className="h-4 w-4" /> Platform Activity by Professional Type</h3>
           </div>
@@ -943,7 +938,7 @@ export const MarketTrendsTab: React.FC = () => {
           </div>
         </div>
 
-        <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+        <div className="dashboard-card p-6">
           <div className="mb-4">
             <h3 className="text-sm font-semibold text-primary flex items-center gap-2"><Users className="h-4 w-4" /> Platform Buyer Segment Breakdown</h3>
           </div>
@@ -952,7 +947,7 @@ export const MarketTrendsTab: React.FC = () => {
               <div className="overflow-auto max-h-[280px]">
                 <table className="w-full text-sm">
                   <thead className="sticky top-0 z-10 bg-surface-sunken [&_th]:border-b [&_th]:border-hairline">
-                    <tr className="text-[11px] font-semibold text-muted-foreground">
+                    <tr className="text-xs font-semibold text-muted-foreground">
                       <th className="text-left py-2.5 pr-3 whitespace-nowrap">Buyer Type</th>
                       <th className="text-right py-2.5 pr-3 whitespace-nowrap">Saves</th>
                       <th className="text-right py-2.5 whitespace-nowrap">Quote Lines</th>
@@ -987,7 +982,7 @@ export const MarketTrendsTab: React.FC = () => {
           value={lifecycle && lifecycle !== 'error' && lifecycle.medianDays != null ? `${lifecycle.medianDays}d` : '—'}
           sub={!lifecycle ? 'Loading…' : lifecycle === 'error' ? 'Could not load' : lifecycle.savedPairs === 0 ? 'No moodboard saves in this period' : lifecycle.quotedPairs === 0 ? 'No saved product has been quoted yet' : `Across ${lifecycle.quotedPairs} saved-then-quoted products`}
           icon={TrendingUp}
-          color="text-cyan-600"
+          color="text-foreground"
         />
         <KpiCard
           label="Save-To-Quote Conversion"
@@ -995,7 +990,7 @@ export const MarketTrendsTab: React.FC = () => {
           value={lifecycle && lifecycle !== 'error' && lifecycle.conversionPct != null ? `${lifecycle.conversionPct}%` : '—'}
           sub={!lifecycle ? 'Loading…' : lifecycle === 'error' ? 'Could not load' : lifecycle.savedPairs === 0 ? 'No moodboard saves in this period' : `${lifecycle.quotedPairs} of ${lifecycle.savedPairs} saved products quoted`}
           icon={Award}
-          color="text-green-800 dark:text-green-400"
+          color="text-[hsl(var(--delta-good))]"
         />
       </div>
 
@@ -1007,7 +1002,7 @@ export const MarketTrendsTab: React.FC = () => {
             desc={'Platform-wide buyer journey from material interest to confirmed purchase'}
             icon={TrendingUp}
           />
-          <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+          <div className="dashboard-card p-6">
             <div className="mb-4">
               <h3 className="text-sm font-semibold text-primary flex items-center gap-2"><TrendingUp className="h-4 w-4" /> From Interest to Conversion</h3>
               <p className="text-xs text-muted-foreground">Each stage shows drop-off — where buyers disengage in the purchase journey</p>
@@ -1023,7 +1018,7 @@ export const MarketTrendsTab: React.FC = () => {
                         <span className="font-medium">{stage.stage}</span>
                         <div className="flex items-center gap-3">
                           <span className="text-muted-foreground tabular-nums">{formatNumber(stage.count)}</span>
-                          <span className={`font-semibold px-1.5 py-0.5 rounded text-white text-[11px] ${stage.color}`}>{stage.rate}</span>
+                          <span className={`font-semibold px-1.5 py-0.5 rounded text-white text-xs ${stage.color}`}>{stage.rate}</span>
                         </div>
                       </div>
                       <div className="h-2 rounded-full bg-muted/40 overflow-hidden">
@@ -1039,7 +1034,7 @@ export const MarketTrendsTab: React.FC = () => {
       )}
 
         </TabsContent>
-        <TabsContent value="activity" className="space-y-5 mt-0">
+        <TabsContent value="activity" className="mt-0 space-y-5">
       {/* ──── Moodboard Activity ───────────────────────── */}
       <SectionHeader
         title="Moodboard Activity"
@@ -1047,7 +1042,7 @@ export const MarketTrendsTab: React.FC = () => {
         icon={Layers}
       />
 
-      <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+      <div className="dashboard-card p-6">
         <div className="mb-4">
           <h3 className="text-sm font-semibold text-primary flex items-center gap-2">
             <Layers className="h-4 w-4" />
@@ -1060,7 +1055,7 @@ export const MarketTrendsTab: React.FC = () => {
             <div className="overflow-auto max-h-[360px]">
               <table className="w-full text-xs">
                 <thead className="sticky top-0 z-10 bg-surface-sunken [&_th]:border-b [&_th]:border-hairline">
-                  <tr className="text-[11px] font-semibold text-muted-foreground">
+                  <tr className="text-xs font-semibold text-muted-foreground">
                     <th className="text-left px-4 py-2.5 whitespace-nowrap">#</th>
                     <th className="text-left px-3 py-2.5 whitespace-nowrap">Product</th>
                     <th className="hidden sm:table-cell text-left px-3 py-2.5 whitespace-nowrap">Category</th>
@@ -1080,12 +1075,12 @@ export const MarketTrendsTab: React.FC = () => {
                       <td className="hidden sm:table-cell px-3 py-2 text-xs text-muted-foreground">{row.category}</td>
                       <td className="hidden md:table-cell px-3 py-2">
                         {row.materialType && (
-                          <span className="text-[10px] font-medium text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded">
+                          <span className="text-xs font-medium text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded">
                             {row.materialType.replace(/_/g, ' ')}
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-2 text-right tabular-nums font-bold text-violet-700 dark:text-violet-400">{row.boardCount}</td>
+                      <td className="px-4 py-2 text-right tabular-nums font-bold text-foreground">{row.boardCount}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1103,7 +1098,7 @@ export const MarketTrendsTab: React.FC = () => {
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+        <div className="dashboard-card p-6">
           <div className="mb-4">
             <h3 className="text-sm font-semibold text-primary flex items-center gap-2">
               <Target className="h-4 w-4" />
@@ -1116,7 +1111,7 @@ export const MarketTrendsTab: React.FC = () => {
               <div className="overflow-auto max-h-[320px]">
                 <table className="w-full text-xs">
                   <thead className="sticky top-0 z-10 bg-surface-sunken [&_th]:border-b [&_th]:border-hairline">
-                    <tr className="text-[11px] font-semibold text-muted-foreground">
+                    <tr className="text-xs font-semibold text-muted-foreground">
                       <th className="text-left px-4 py-2.5 whitespace-nowrap">#</th>
                       <th className="text-left px-3 py-2.5 whitespace-nowrap">Product</th>
                       <th className="hidden sm:table-cell text-left px-3 py-2.5 whitespace-nowrap">Category</th>
@@ -1136,7 +1131,7 @@ export const MarketTrendsTab: React.FC = () => {
                         <td className="hidden sm:table-cell px-3 py-2 text-xs text-muted-foreground">{row.category}</td>
                         <td className="hidden md:table-cell px-3 py-2">
                           {row.materialType && (
-                            <span className="text-[10px] font-medium text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded">
+                            <span className="text-xs font-medium text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded">
                               {row.materialType.replace(/_/g, ' ')}
                             </span>
                           )}
@@ -1151,7 +1146,7 @@ export const MarketTrendsTab: React.FC = () => {
           </div>
         </div>
 
-        <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+        <div className="dashboard-card p-6">
           <div className="mb-4">
             <h3 className="text-sm font-semibold text-primary flex items-center gap-2"><Search className="h-4 w-4" /> How Buyers Found Quoted Products</h3>
             <p className="text-xs text-muted-foreground mt-1">Attribution — which touchpoint led to the quote request</p>
@@ -1180,8 +1175,8 @@ export const MarketTrendsTab: React.FC = () => {
             icon={Layers}
           />
           <div className="grid grid-cols-2 gap-3 mb-4">
-            <KpiCard label="Completed 3D Generations" help="Completed 3D generations created in the selected time range, platform-wide. Reads at most 500. The category filter does not apply — a generation does not record which products it used." value={vrKpis.totalGenerations} icon={Activity} color="text-violet-600" />
-            <KpiCard label="Top Room Type" help="The room type that appears most often among completed 3D generations in the selected time range; generations with no room type are not counted." value={vrKpis.topRoomType} sub={vrKpis.topRoomType === '—' ? 'No generation recorded a room type' : undefined} icon={Globe} color="text-amber-800 dark:text-amber-400" />
+            <KpiCard label="Completed 3D Generations" help="Completed 3D generations created in the selected time range, platform-wide. Reads at most 500. The category filter does not apply — a generation does not record which products it used." value={vrKpis.totalGenerations} icon={Activity} color="text-foreground" />
+            <KpiCard label="Top Room Type" help="The room type that appears most often among completed 3D generations in the selected time range; generations with no room type are not counted." value={vrKpis.topRoomType} sub={vrKpis.topRoomType === '—' ? 'No generation recorded a room type' : undefined} icon={Globe} color="text-primary" />
           </div>
         </>
       )}
@@ -1194,7 +1189,7 @@ export const MarketTrendsTab: React.FC = () => {
             desc={'Products most frequently co-quoted together — reveals buyer project composition'}
             icon={Award}
           />
-          <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+          <div className="dashboard-card p-6">
             <div className="mb-4">
               <h3 className="text-sm font-semibold text-primary flex items-center gap-2">
                 <Award className="h-4 w-4" />
@@ -1206,7 +1201,7 @@ export const MarketTrendsTab: React.FC = () => {
               <div className="overflow-auto max-h-[280px]">
                 <table className="w-full text-xs">
                   <thead className="sticky top-0 z-10 bg-surface-sunken [&_th]:border-b [&_th]:border-hairline">
-                    <tr className="text-[11px] font-semibold text-muted-foreground">
+                    <tr className="text-xs font-semibold text-muted-foreground">
                       <th className="text-left px-4 py-2.5 whitespace-nowrap">#</th>
                       <th className="text-left px-3 py-2.5 whitespace-nowrap">Product A</th>
                       <th className="text-left px-3 py-2.5 whitespace-nowrap">Product B</th>

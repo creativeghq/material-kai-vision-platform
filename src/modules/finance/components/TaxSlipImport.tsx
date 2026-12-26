@@ -199,7 +199,7 @@ export const TaxSlipImport: React.FC<{
             <div className="space-y-5">
               {(fields.taxpayer_matches === false || fields.instalments_foot === false || fields.confidence < 0.6) && (
                 <div className="flex gap-2 rounded-sm border border-hairline bg-surface-sunken p-3 text-xs">
-                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-300" />
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                   <div className="space-y-1">
                     {fields.taxpayer_matches === false && <p>The slip is for ΑΦΜ {fields.taxpayer_vat}, not this business.</p>}
                     {fields.instalments_foot === false && <p>The instalments do not add up to the total printed.</p>}

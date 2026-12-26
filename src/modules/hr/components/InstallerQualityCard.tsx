@@ -18,7 +18,7 @@ import {
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { HubSortButton, useHubTable, type HubTableField } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
-import { todayLocalISO } from '@/utils/datetime';
+import { formatDate, todayLocalISO } from '@/utils/datetime';
 import {
   warrantyClaimService, reworkRateIsTrustworthy, certificationState, CERTIFICATION_STATE_LABEL,
   type ReworkRate, type WorkerCertification,
@@ -101,7 +101,7 @@ export const InstallerQualityCard: React.FC<{ workspaceId: string; canManage?: b
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-3 text-xs">
+      <CardContent className="space-y-3 text-sm">
         {loading && (
           <p className="flex items-center gap-2 text-muted-foreground">
             <Loader2 className="h-3.5 w-3.5 animate-spin" /> Reading the numbers…
@@ -121,14 +121,14 @@ export const InstallerQualityCard: React.FC<{ workspaceId: string; canManage?: b
               className={`space-y-1 rounded-md border p-2 ${
                 reworkRateIsTrustworthy(rate)
                   ? 'border-hairline bg-surface-sunken text-muted-foreground'
-                  : 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+                  : 'border-hairline bg-[hsl(var(--accent-soft))] text-foreground'
               }`}
             >
               <div className="flex flex-wrap items-center gap-2 font-medium">
                 {reworkRateIsTrustworthy(rate)
                   ? <CheckCircle2 className="h-3.5 w-3.5" />
                   : <AlertTriangle className="h-3.5 w-3.5" />}
-                <span className="tabular-nums">{rate.from} → {rate.to}</span>
+                <span className="tabular-nums">{formatDate(rate.from)} to {formatDate(rate.to)}</span>
                 {rate.unattributed_workmanship_claims > 0 && (
                   <Badge variant="warning">
                     {rate.unattributed_workmanship_claims} unattributed
@@ -184,7 +184,7 @@ export const InstallerQualityCard: React.FC<{ workspaceId: string; canManage?: b
                   <span className="font-medium">{c.kind}</span>
                   {c.reference && <span className="text-muted-foreground">{c.reference}</span>}
                   <span className="tabular-nums text-muted-foreground">
-                    {c.expires_on ? `expires ${c.expires_on}` : 'no expiry recorded'}
+                    {c.expires_on ? `expires ${formatDate(c.expires_on)}` : 'no expiry recorded'}
                   </span>
                 </p>
               );
@@ -208,8 +208,8 @@ export const InstallerQualityCard: React.FC<{ workspaceId: string; canManage?: b
                   <Input id="cert-exp" type="date" className="mt-1 h-8 w-40 text-xs" value={draft.expiresOn}
                     onChange={(e) => setDraft((d) => ({ ...d, expiresOn: e.target.value }))} />
                 </div>
-                <Button size="sm" onClick={save} disabled={busy || !draft.kind.trim()}>
-                  <Save className="mr-1 h-3 w-3" /> Record
+                <Button size="sm" variant="outline" onClick={save} disabled={busy || !draft.kind.trim()}>
+                  <Save className="h-3 w-3" /> Record
                 </Button>
               </div>
             )}

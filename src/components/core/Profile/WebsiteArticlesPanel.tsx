@@ -287,7 +287,7 @@ export const WebsiteArticlesPanel: React.FC<{ website: UserWebsite }> = ({ websi
                           >
                             {freshnessById.get(a.id)!.age_days}d
                             {freshnessById.get(a.id)!.is_due && (
-                              <span className="block text-[11px] font-normal">{dueReasonText(freshnessById.get(a.id)!)}</span>
+                              <span className="block text-xs font-normal">{dueReasonText(freshnessById.get(a.id)!)}</span>
                             )}
                           </span>
                         )

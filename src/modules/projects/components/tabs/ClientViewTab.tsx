@@ -44,8 +44,8 @@ type ProjectQuote = { id: string; name: string | null; quote_number: string | nu
 
 const STATUS_TONE: Record<string, string> = {
   draft: 'bg-muted text-muted-foreground border-border',
-  generating: 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30',
-  completed: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30',
+  generating: 'bg-tile text-muted-foreground border-hairline',
+  completed: 'bg-tile text-foreground border-hairline',
   failed: 'bg-destructive/15 text-destructive border-destructive/30',
 };
 
@@ -324,7 +324,7 @@ export const ClientViewTab: React.FC<ClientViewTabProps> = ({ projectId, project
 
       {/* Editor */}
       {editorOpen && (
-        <Card className="dashboard-card">
+        <Card>
           <CardContent className="p-5 space-y-5">
             <div className="flex items-center justify-between">
               <h4 className="font-semibold">{form.id ? 'Edit Client View' : 'New Client View'}</h4>
@@ -433,7 +433,7 @@ export const ClientViewTab: React.FC<ClientViewTabProps> = ({ projectId, project
                   {(() => {
                     const sel = quotes.find((q) => q.id === form.quoteId);
                     if (sel && sel.status && sel.status !== 'accepted') {
-                      return <p className="text-[11px] text-amber-800 dark:text-amber-400">This quote is <strong>{sel.status}</strong>, not accepted — its pricing will be shown to the client as-is.</p>;
+                      return <p className="text-xs text-primary">This quote is <strong>{sel.status}</strong>, not accepted — its pricing will be shown to the client as-is.</p>;
                     }
                     return null;
                   })()}
@@ -477,7 +477,7 @@ export const ClientViewTab: React.FC<ClientViewTabProps> = ({ projectId, project
 
       {/* Existing views */}
       {views.length === 0 && !editorOpen ? (
-        <Card className="dashboard-card">
+        <Card>
           <CardContent className="p-0">
             <HubEmptyState
               icon={Presentation}
@@ -562,7 +562,7 @@ export const ClientViewTab: React.FC<ClientViewTabProps> = ({ projectId, project
                       ) : fb.map((f) => (
                         <div key={f.id} className="text-sm flex items-start gap-2">
                           {f.status === 'approved'
-                            ? <Check className="h-4 w-4 text-emerald-700 dark:text-emerald-400 mt-0.5" />
+                            ? <Check className="h-4 w-4 text-foreground mt-0.5" />
                             : <MessageSquare className="h-4 w-4 text-muted-foreground mt-0.5" />}
                           <div>
                             <span className="font-medium">{f.author_name || 'Client'}</span>

@@ -1,5 +1,5 @@
 import { useId, useCallback, useEffect, useState } from 'react';
-import { Plus, Loader2, Trash2, Network, Pencil } from 'lucide-react';
+import { Plus, Loader2, Trash2, Network, Pencil, Check, X } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -52,12 +52,12 @@ export function DepartmentsSection({ workspaceId, canManage }: { workspaceId: st
 
   return (
     <div className="space-y-4">
-      <SectionHeader title="Departments" subtitle={`${departments.length} departments`} actions={canManage && workspaceId ? <AddDepartmentDialog workspaceId={workspaceId} onDone={load} /> : undefined} />
+      <SectionHeader icon={Network} title="Departments" subtitle={`${departments.length} departments`} actions={canManage && workspaceId ? <AddDepartmentDialog workspaceId={workspaceId} onDone={load} /> : undefined} />
       <Card>
         <CardContent className="p-0">
           {departments.length > 8 && <HubToolbar search={t.search} onSearchChange={t.setSearch} searchPlaceholder="Search departments" />}
           {departments.length > 0 && t.rows.length === 0 ? (
-            <EmptyState icon={Network} variant="filtered" title="No departments match your search" action={<Button size="sm" variant="outline" onClick={t.reset}>Clear filters</Button>} />
+            <EmptyState icon={Network} variant="filtered" title="No departments match your search" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-4 w-4" />Clear filters</Button>} />
           ) : departments.length === 0 ? (
             <EmptyState
               icon={Network}
@@ -148,8 +148,8 @@ function EditDepartmentDialog({ workspaceId, department, onClose, onDone }: { wo
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button onClick={submit} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Save</Button>
+          <Button variant="outline" onClick={onClose} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
+          <Button onClick={submit} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Save</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -174,7 +174,7 @@ function AddDepartmentDialog({ workspaceId, onDone }: { workspaceId: string; onD
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4 mr-2" />New department</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />New department</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>New Department</DialogTitle></DialogHeader>
         <div className="space-y-3">
@@ -182,8 +182,8 @@ function AddDepartmentDialog({ workspaceId, onDone }: { workspaceId: string; onD
           <div className="space-y-1"><Label htmlFor={`${uid}-description`}>Description</Label><Textarea id={`${uid}-description`} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>
-          <Button onClick={submit} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Create</Button>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
+          <Button onClick={submit} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Create</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

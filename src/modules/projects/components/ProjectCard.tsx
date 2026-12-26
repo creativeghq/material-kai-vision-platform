@@ -46,9 +46,9 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project: p, cover }) =
   return (
     <Link
       to={`/projects/${p.id}`}
-      className="group block h-full rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      className="group block h-full rounded-[var(--radius-panel)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     >
-      <article className="panel-interactive flex h-full flex-col overflow-hidden rounded-md border border-hairline bg-card">
+      <article className="dashboard-card panel-interactive flex p-0 h-full flex-col overflow-hidden">
         {/* Cover */}
         <div className="relative aspect-[16/9] w-full overflow-hidden bg-surface-sunken">
           <img
@@ -56,38 +56,30 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project: p, cover }) =
             alt=""
             loading="lazy"
             decoding="async"
-            className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+            className="h-full w-full object-cover"
           />
-          <div className="absolute inset-x-2 top-2 flex items-start justify-between gap-2">
-            <Badge variant={PROJECT_STATUS_BADGE[p.status]} className="text-[11px]">
-              {PROJECT_STATUS_LABELS[p.status]}
-            </Badge>
-            {shared && (
-              <Badge
-                variant="neutral"
-                className="text-[11px]"
-                title={p.owner_name ? `Owned by ${p.owner_name}` : 'Shared with you'}
-              >
-                Shared
-              </Badge>
-            )}
-          </div>
         </div>
 
         {/* Body */}
-        <div className="flex flex-1 flex-col gap-1.5 p-4">
+        <div className="flex flex-1 flex-col gap-1.5 p-5">
+          <div className="flex items-center justify-between gap-2">
+            <Badge variant={PROJECT_STATUS_BADGE[p.status]}>{PROJECT_STATUS_LABELS[p.status]}</Badge>
+            {shared && (
+              <Badge variant="neutral" title={p.owner_name ? `Owned by ${p.owner_name}` : 'Shared with you'}>Shared</Badge>
+            )}
+          </div>
           {(p.category?.label || shared) && (
-            <p className="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+            <p className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
               {p.category?.label && <span className="truncate">{p.category.label}</span>}
               {p.category?.label && shared && <span aria-hidden="true">·</span>}
               {shared && <span className="truncate font-normal">Owned by {p.owner_name ?? 'someone else'}</span>}
             </p>
           )}
-          <h3 className="line-clamp-2 font-sans text-sm font-semibold leading-snug text-foreground transition-colors group-hover:text-primary">
+          <h3 className="line-clamp-2 text-lg font-medium leading-snug text-foreground">
             {p.name}
           </h3>
           {client.label && (
-            <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+            <p className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
               {client.kind === 'company'
                 ? <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 : <UserIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
@@ -98,7 +90,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project: p, cover }) =
           <div className="mt-auto pt-2">
             {budget > 0 ? (
               <>
-                <div className="flex items-baseline justify-between gap-2 text-[11px] tabular-nums">
+                <div className="flex items-baseline justify-between gap-2 text-sm tabular-nums">
                   <span className="font-medium text-foreground">{actual === null ? '—' : formatMoney(actual, p.budget_currency)}</span>
                   <span className={cn('text-muted-foreground', overBudget && 'font-semibold text-destructive')}>
                     {pct === null ? '—' : `${pct}%`} of {formatMoney(budget, p.budget_currency)}
@@ -111,13 +103,13 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project: p, cover }) =
                 />
               </>
             ) : (
-              <p className="text-[11px] text-muted-foreground">No budget set</p>
+              <p className="text-sm text-muted-foreground">No budget set</p>
             )}
           </div>
         </div>
 
         {/* Footer */}
-        <footer className="flex items-center gap-3 border-t border-hairline bg-surface-sunken px-4 py-2 text-[11px] text-muted-foreground tabular-nums">
+        <footer className="flex items-center gap-3 border-t border-hairline bg-surface-sunken px-5 py-2.5 text-sm text-muted-foreground tabular-nums">
           <span className="inline-flex items-center gap-1" title="Moodboards">
             <Palette className="h-3.5 w-3.5" aria-hidden="true" />
             {p.moodboard_count}

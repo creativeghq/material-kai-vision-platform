@@ -1,12 +1,12 @@
 import React from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Warehouse as WarehouseIcon, ScanLine, LayoutDashboard, Boxes, ArrowLeftRight, ClipboardList, TrendingUp, Ship, Truck, Coins, MapPin, Layers, FolderOpen, BadgePercent, Hourglass, FileSignature, AlertTriangle, Route, PackageCheck, ScrollText } from 'lucide-react';
-import { HubSubViews } from '@/components/core/hub';
+import { HubEmptyState, HubSectionTabs, HubSubViews, type HubSectionGroup } from '@/components/core/hub';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { WorkspaceQuotaBadge } from '@/components/core/WorkspaceQuotaBadge';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/core/ui/tabs';
+import { Tabs, TabsContent } from '@/components/core/ui/tabs';
 import { Skeleton } from '@/components/core/ui/skeleton';
 import { Button } from '@/components/core/ui/button';
 import { WarehousePanel } from '@/modules/finance/components/WarehousePanel';
@@ -29,10 +29,20 @@ import { StockAgeingPanel } from '../components/StockAgeingPanel';
 import { ApografiPanel } from '../components/ApografiPanel';
 import { LocationsPanel } from '../components/LocationsPanel';
 
-// Warehouse module page (module slug stays 'stock' internally). Extracted from the Finance "Warehouse"
-// tab into a first-class entitlement-gated module. Plain Radix tabs (no forceMount) so only the active
-// panel renders — mirrors FinancePage; each tab loads its own data on open.
-const TABS = ['overview', 'inventory', 'locations', 'valuation', 'resupply', 'inbound', 'dispatch', 'movements', 'counts'];
+const STOCK_SECTIONS: HubSectionGroup[] = [
+  { items: [
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'inventory', label: 'Inventory', icon: Boxes },
+    { id: 'locations', label: 'Locations', icon: MapPin },
+    { id: 'valuation', label: 'Valuation', icon: Coins },
+    { id: 'resupply', label: 'Resupply', icon: TrendingUp },
+    { id: 'inbound', label: 'Inbound', icon: Ship },
+    { id: 'dispatch', label: 'Dispatch', icon: Truck },
+    { id: 'movements', label: 'Movements', icon: ArrowLeftRight },
+    { id: 'counts', label: 'Stock Counts', icon: ClipboardList },
+  ] },
+];
+const TABS = STOCK_SECTIONS.flatMap((g) => g.items.map((i) => i.id));
 
 export default function StockPage() {
   const { activeWorkspaceId, loading: wsLoading } = useWorkspace();
@@ -50,6 +60,16 @@ export default function StockPage() {
 
   const ws = activeWorkspaceId ?? '';
 
+  const onOverview = tab === 'overview';
+  const extras = (
+    <>
+      <WorkspaceQuotaBadge table="products" quotaKey="max_materials" label="materials" notEq={{ column: 'item_type', value: 'service' }} />
+      {can('movement.record') && (
+        <Button size="sm" variant="outline" asChild><Link to="/warehouse/scan"><ScanLine className="h-4 w-4" />Scan</Link></Button>
+      )}
+    </>
+  );
+
   if (wsLoading) return <div className="p-6"><Skeleton className="h-64 w-full" /></div>;
 
   // The nav link is hidden for non-warehouse users, but direct navigation could still land here.
@@ -58,56 +78,40 @@ export default function StockPage() {
       <div className="min-h-screen">
         <PageHeader icon={WarehouseIcon} title="Warehouse" subtitle="Inventory management" />
         <div className="p-6">
-          <div className="dashboard-card p-8 text-center text-sm text-muted-foreground">
-            You don’t have access to the Warehouse for this workspace. Ask a workspace owner or admin.
-          </div>
+          <HubEmptyState
+            icon={WarehouseIcon}
+            title="You don’t have access to the Warehouse for this workspace"
+            description="Ask a workspace owner or admin."
+          />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen">
-      <PageHeader
-        icon={WarehouseIcon} title="Warehouse" subtitle="Inventory, movements, dispatch, resupply & stocktake"
-        actions={can('movement.record') ? (
-          <Button size="sm" variant="outline" asChild><Link to="/warehouse/scan"><ScanLine className="mr-1 h-4 w-4" />Scan</Link></Button>
-        ) : undefined}
-      />
+    <Tabs value={tab} onValueChange={setTab} className={onOverview ? 'page-flush' : 'min-h-screen'}>
+      <div className={onOverview ? 'page-gutter pt-3' : 'px-4 pt-3 sm:px-6'}>
+        <HubSectionTabs
+          aria-label="Warehouse sections"
+          groups={STOCK_SECTIONS}
+          activeId={tab}
+          onSelect={setTab}
+          trailing={<div className="hidden items-center gap-3 lg:flex">{extras}</div>}
+        />
+        <div className="mt-3 flex flex-wrap items-center gap-3 lg:hidden">{extras}</div>
+      </div>
 
-      <div className="p-3 sm:p-6">
-        {/* Materials plan cap ("X / Y materials") — services don't count, matching enforce_material_quota. */}
-        <div className="mb-3 flex justify-end">
-          <WorkspaceQuotaBadge table="products" quotaKey="max_materials" label="materials" notEq={{ column: 'item_type', value: 'service' }} />
-        </div>
-        <Tabs value={tab} onValueChange={setTab} orientation="vertical" className="flex flex-col gap-4 lg:flex-row lg:items-start">
-          <TabsList className="section-rail flex h-auto w-full shrink-0 flex-row flex-wrap gap-1 bg-transparent p-0 lg:w-56 lg:flex-col lg:flex-nowrap">
-            <TabsTrigger value="overview" className="w-full justify-start"><LayoutDashboard className="h-4 w-4 mr-2" /> Overview</TabsTrigger>
-            <TabsTrigger value="inventory" className="w-full justify-start"><Boxes className="h-4 w-4 mr-2" /> Inventory</TabsTrigger>
-            <TabsTrigger value="locations" className="w-full justify-start"><MapPin className="h-4 w-4 mr-2" /> Locations</TabsTrigger>
-            <TabsTrigger value="valuation" className="w-full justify-start"><Coins className="h-4 w-4 mr-2" /> Valuation</TabsTrigger>
-            <TabsTrigger value="resupply" className="w-full justify-start"><TrendingUp className="h-4 w-4 mr-2" /> Resupply</TabsTrigger>
-            <TabsTrigger value="inbound" className="w-full justify-start"><Ship className="h-4 w-4 mr-2" /> Inbound</TabsTrigger>
-            <TabsTrigger value="dispatch" className="w-full justify-start"><Truck className="h-4 w-4 mr-2" /> Dispatch</TabsTrigger>
-            <TabsTrigger value="movements" className="w-full justify-start"><ArrowLeftRight className="h-4 w-4 mr-2" /> Movements</TabsTrigger>
-            <TabsTrigger value="counts" className="w-full justify-start"><ClipboardList className="h-4 w-4 mr-2" /> Stock Counts</TabsTrigger>
-          </TabsList>
+      {onOverview ? <StockOverviewSection workspaceId={ws} onNavigate={setTab} /> : (<>
+        <PageHeader icon={WarehouseIcon} title="Warehouse" subtitle="Inventory, movements, dispatch, resupply & stocktake" />
 
-          <div className="min-w-0 flex-1 space-y-4">
-            <TabsContent value="overview" className="mt-0 space-y-4">
-              <StockOverviewSection workspaceId={ws} onNavigate={setTab} />
-            </TabsContent>
-            <TabsContent value="inventory" className="mt-0 space-y-4">
+          <div className="min-w-0 space-y-7 px-4 pb-8 sm:px-6">
+            <TabsContent value="inventory" className="mt-0 space-y-6">
               <WarehousePanel workspaceId={ws} />
             </TabsContent>
-            {/* #428 -- everything below the building: bins, their barcodes, and the rules
-                that direct stock into them. */}
-            <TabsContent value="locations" className="mt-0 space-y-4">
+            <TabsContent value="locations" className="mt-0 space-y-6">
               <LocationsPanel workspaceId={ws} />
             </TabsContent>
-            {/* #421 -- stock was a quantity and not a value, so neither the balance sheet
-                nor a gross margin could be derived from it. */}
-            <TabsContent value="valuation" className="mt-0 space-y-4">
+            <TabsContent value="valuation" className="mt-0 space-y-6">
               <HubSubViews
                 aria-label="Valuation views"
                 views={[
@@ -119,7 +123,7 @@ export default function StockPage() {
                 ]}
               />
             </TabsContent>
-            <TabsContent value="resupply" className="mt-0 space-y-4">
+            <TabsContent value="resupply" className="mt-0 space-y-6">
               <HubSubViews
                 aria-label="Resupply views"
                 views={[
@@ -128,7 +132,7 @@ export default function StockPage() {
                 ]}
               />
             </TabsContent>
-            <TabsContent value="inbound" className="mt-0 space-y-4">
+            <TabsContent value="inbound" className="mt-0 space-y-6">
               <HubSubViews
                 aria-label="Inbound views"
                 views={[
@@ -138,7 +142,7 @@ export default function StockPage() {
                 ]}
               />
             </TabsContent>
-            <TabsContent value="dispatch" className="mt-0 space-y-4">
+            <TabsContent value="dispatch" className="mt-0 space-y-6">
               <HubSubViews
                 aria-label="Dispatch views"
                 views={[
@@ -148,10 +152,10 @@ export default function StockPage() {
                 ]}
               />
             </TabsContent>
-            <TabsContent value="movements" className="mt-0 space-y-4">
+            <TabsContent value="movements" className="mt-0 space-y-6">
               <MovementsSection workspaceId={ws} />
             </TabsContent>
-            <TabsContent value="counts" className="mt-0 space-y-4">
+            <TabsContent value="counts" className="mt-0 space-y-6">
               <HubSubViews
                 aria-label="Stock count views"
                 views={[
@@ -161,8 +165,7 @@ export default function StockPage() {
               />
             </TabsContent>
           </div>
-        </Tabs>
-      </div>
-    </div>
+      </>)}
+    </Tabs>
   );
 }

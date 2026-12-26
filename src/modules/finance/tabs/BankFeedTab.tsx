@@ -576,7 +576,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3">
+      <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <CardTitle className="flex items-center gap-2 text-base"><Landmark className="h-4 w-4" /> Bank Feed</CardTitle>
@@ -707,12 +707,12 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                 <TableRow key={r.id} className="cursor-pointer" onClick={() => setDetail(r)}>
                   <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
                     {r.booked_at ? formatDate(r.booked_at) : '—'}
-                    <div className="text-[11px]">{PROVIDER_LABEL[r.provider as PaymentProviderSlug] ?? (r.provider === 'statement' ? 'Statement' : r.provider)}</div>
+                    <div className="text-xs">{PROVIDER_LABEL[r.provider as PaymentProviderSlug] ?? (r.provider === 'statement' ? 'Statement' : r.provider)}</div>
                   </TableCell>
                   <TableCell className="max-w-64">
                     <div className="flex items-center gap-1.5">
                       {r.direction === 'in'
-                        ? <ArrowDownLeft className="h-3.5 w-3.5 shrink-0 text-success" />
+                        ? <ArrowDownLeft className="h-3.5 w-3.5 shrink-0 text-foreground" />
                         : <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
                       <span className="truncate font-medium">{party}</span>
                     </div>
@@ -730,7 +730,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-xs">
                     <div className="font-medium">{insights.get(r.id)?.nature_label ?? typeLabel(r.type)}</div>
-                    {insights.get(r.id) && <div className="text-[11px] text-muted-foreground">{typeLabel(r.type)}</div>}
+                    {insights.get(r.id) && <div className="text-xs text-muted-foreground">{typeLabel(r.type)}</div>}
                   </TableCell>
                   <TableCell className="max-w-56">
                     <div className="truncate text-xs" title={r.reference ?? undefined}>{r.reference ?? '—'}</div>
@@ -790,7 +790,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                       })()}
                     </div>
                   </TableCell>
-                  <TableCell className={`whitespace-nowrap text-right font-medium tabular-nums ${r.direction === 'in' ? 'text-success' : ''}`}>
+                  <TableCell className={`whitespace-nowrap text-right font-medium tabular-nums ${r.direction === 'in' ? 'text-foreground' : ''}`}>
                     {r.direction === 'in' ? '+' : '−'}{Number(r.amount).toFixed(2)} {r.currency}
                   </TableCell>
                   <TableCell onClick={(e) => e.stopPropagation()}>
@@ -859,18 +859,18 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
           </Table>
         )}
         {!loading && insightsFailed && (
-          <p className="border-t border-border/60 px-5 py-2 text-xs text-amber-800 dark:text-amber-300">
+          <p className="border-t border-hairline px-5 py-2 text-xs text-primary">
             Suggested matches could not be worked out, so no line below is offering one. That is not a statement that nothing matches.
           </p>
         )}
         {!loading && docCandidatesFailed && (
-          <p className="border-t border-border/60 px-5 py-2 text-xs text-amber-800 dark:text-amber-300">
+          <p className="border-t border-hairline px-5 py-2 text-xs text-primary">
             Received documents could not be matched to the outgoing lines, so no line below is offering to book one.
             That is not a statement that none of them match.
           </p>
         )}
         {!loading && hintsFailed && (
-          <p className="border-t border-border/60 px-5 py-2 text-xs text-amber-800 dark:text-amber-300">
+          <p className="border-t border-hairline px-5 py-2 text-xs text-primary">
             The open planned payments could not be read, so no line below is offering to close one.
             That is not a statement that none of them match.
           </p>
@@ -1047,7 +1047,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                                 <div className="min-w-0">
                                   <div className="truncate text-sm font-medium">{sg.label}</div>
                                   {sg.detail && <div className="truncate text-xs text-muted-foreground">{sg.detail}</div>}
-                                  {sg.reasons.length > 0 && <div className="text-[11px] text-muted-foreground">{sg.reasons.join(' · ')}</div>}
+                                  {sg.reasons.length > 0 && <div className="text-xs text-muted-foreground">{sg.reasons.join(' · ')}</div>}
                                 </div>
                                 <div className="flex shrink-0 flex-col items-end gap-1">
                                   <span className="text-xs tabular-nums">{formatMoney(Number(sg.amount), sg.currency)}</span>

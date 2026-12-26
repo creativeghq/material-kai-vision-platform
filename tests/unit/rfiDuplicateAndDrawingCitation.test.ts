@@ -85,11 +85,10 @@ describe('the drawing citation', () => {
     expect(TAB).toContain('superseded since');
   });
 
-  it('the superseded warning is a light/dark pair, not one set of classes', () => {
-    // `text-amber-400` alone is pale by design and measures ~1.2:1 on the light themes' cream.
-    const warnings = TAB.match(/text-amber-\d00[^"']*/g) ?? [];
-    expect(warnings.length).toBeGreaterThan(0);
-    for (const w of warnings) expect(w).toContain('dark:text-amber-');
+  it('the superseded warning uses a theme colour, not a single-theme shade', () => {
+    const at = TAB.indexOf('superseded since');
+    expect(TAB.slice(at - 300, at)).toMatch(/text-primary/);
+    expect(TAB).not.toMatch(/text-amber-\d00/);
   });
 
   it('reads the sheet with the request, not once per row', () => {

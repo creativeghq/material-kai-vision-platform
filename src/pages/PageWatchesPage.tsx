@@ -122,9 +122,7 @@ function meaningfulChanges(c: PageWatchChange): { before?: string; after?: strin
  * A unified diff, coloured per line.
  *
  * Rendered as TEXT nodes inside a <pre>, never as an HTML string — this is scraped
- * third-party content (invariant 11). The light shades are the measured-safe ends of the
- * ramp (`emerald-700` / `red-700`): the cream light themes render the 400–600 band below
- * WCAG AA, which is what src/utils/statusTone.ts exists to record.
+ * third-party content (invariant 11).
  */
 const DiffBlock: React.FC<{ text: string }> = ({ text }) => (
   <pre className="mt-2 max-h-72 overflow-auto rounded-sm border border-hairline bg-surface-sunken p-3 text-xs leading-relaxed">
@@ -133,8 +131,8 @@ const DiffBlock: React.FC<{ text: string }> = ({ text }) => (
         key={i}
         className={cn(
           'whitespace-pre-wrap break-words',
-          line.startsWith('+') && !line.startsWith('+++') && 'text-emerald-700 dark:text-emerald-400',
-          line.startsWith('-') && !line.startsWith('---') && 'text-red-700 dark:text-red-400',
+          line.startsWith('+') && !line.startsWith('+++') && 'text-[hsl(var(--delta-good))]',
+          line.startsWith('-') && !line.startsWith('---') && 'text-[hsl(var(--text-failed))]',
           line.startsWith('@@') && 'text-muted-foreground',
         )}
       >
@@ -614,7 +612,7 @@ export default function PageWatchesPage() {
         )}
 
         {/* ── The list: toolbar and table are ONE object ──────────────────────────── */}
-        <div className="overflow-hidden rounded-md border border-hairline bg-card">
+        <div className="overflow-hidden rounded-[var(--radius-panel)] border border-hairline bg-card">
           <HubToolbar
             search={search}
             onSearchChange={setSearch}
@@ -703,12 +701,12 @@ export default function PageWatchesPage() {
                     : `${rows.length} of ${watches.length} watched pages`}
                 </span>
                 {pendingTotal > 0 && (
-                  <span className="text-amber-800 dark:text-amber-400">
+                  <span className="text-primary">
                     · {pendingTotal} change{pendingTotal === 1 ? '' : 's'} to review
                   </span>
                 )}
                 {troubleTotal > 0 && (
-                  <span className="text-red-700 dark:text-red-400">· {troubleTotal} not running</span>
+                  <span className="text-[hsl(var(--text-failed))]">· {troubleTotal} not running</span>
                 )}
               </>
             }
@@ -926,7 +924,7 @@ export default function PageWatchesPage() {
                       </p>
                     ))}
 
-                    {c.error && <p className="mt-1 text-sm text-red-700 dark:text-red-400">{c.error}</p>}
+                    {c.error && <p className="mt-1 text-sm text-[hsl(var(--text-failed))]">{c.error}</p>}
                     {c.diff_text && <DiffBlock text={c.diff_text} />}
                   </div>
                 );

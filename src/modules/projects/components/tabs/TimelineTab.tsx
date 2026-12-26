@@ -1,74 +1,55 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import {
-  Loader2,
-  Activity,
-  CheckCircle2,
-  Circle,
-  Plus,
-  Trash2,
-  GitBranch,
-  Palette,
-  FileText,
-  Home,
-  Wallet,
-  Calendar,
-  Tag,
-  FolderKanban,
-  MessageSquare,
-  MessageCircle,
-  ClipboardCheck,
-  AlertTriangle,
-} from 'lucide-react';
+import { Activity, Circle, FilterX, Loader2, AlertTriangle, Calendar, CheckCircle2, ClipboardCheck, FileText, FolderKanban, GitBranch, Home, MessageCircle, MessageSquare, Palette, Plus, Tag, Trash2, Wallet, type LucideIcon } from 'lucide-react';
 
-import { Card, CardContent } from '@/components/core/ui/card';
+import { Card } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
-import { HubEmptyState } from '@/components/core/hub';
+import { HubEmptyState, HubIconTile } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { FilterBar, useFilters } from '@/components/core/filters';
 import { buildTimelineFilters, timelineCategoryOf } from './timelineFilters';
 import type { ProjectEvent } from '../../services/projectsService';
-import { listProjectActivity } from '../../services/projectActivityService';
+import { Link } from 'react-router-dom';
 import { projectSectionPath } from '../../projectSections';
-import { humanizeLabel } from '@/utils/humanize';
-import { formatMoney as formatMoneyValue } from '@/utils/decimal';
 import { formatDate } from '@/utils/datetime';
+import { formatMoney as formatMoneyValue } from '@/utils/decimal';
+import { humanizeLabel } from '@/utils/humanize';
+import { listProjectActivity } from '../../services/projectActivityService';
 
 interface TimelineTabProps {
   projectId: string;
 }
 
-const EVENT_ICON: Record<string, React.ReactNode> = {
-  'project.created': <FolderKanban className="h-3.5 w-3.5 text-primary" />,
-  'project.status_changed': <Tag className="h-3.5 w-3.5 text-blue-600 dark:text-blue-300" />,
-  'project.budget_changed': <Wallet className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" />,
-  'project.deadline_changed': <Calendar className="h-3.5 w-3.5 text-amber-800 dark:text-amber-300" />,
-  'room.added': <Home className="h-3.5 w-3.5 text-primary" />,
-  'room.removed': <Home className="h-3.5 w-3.5 text-muted-foreground" />,
-  'moodboard.attached': <Palette className="h-3.5 w-3.5 text-primary" />,
-  'moodboard.detached': <Palette className="h-3.5 w-3.5 text-muted-foreground" />,
-  'quote.attached': <FileText className="h-3.5 w-3.5 text-primary" />,
-  'quote.detached': <FileText className="h-3.5 w-3.5 text-muted-foreground" />,
-  'quote.status_changed': <FileText className="h-3.5 w-3.5 text-blue-600 dark:text-blue-300" />,
-  'quote.revised': <GitBranch className="h-3.5 w-3.5 text-primary" />,
-  'task.created': <Plus className="h-3.5 w-3.5 text-muted-foreground" />,
-  'task.completed': <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" />,
-  'task.deleted': <Trash2 className="h-3.5 w-3.5 text-destructive" />,
-  'subtask.created': <Plus className="h-3.5 w-3.5 text-muted-foreground" />,
-  'subtask.completed': <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" />,
-  'subtask.deleted': <Trash2 className="h-3.5 w-3.5 text-destructive" />,
-  'request.raised': <MessageSquare className="h-3.5 w-3.5 text-primary" />,
-  'request.closed': <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" />,
-  'request.client_message': <MessageCircle className="h-3.5 w-3.5 text-blue-600 dark:text-blue-300" />,
-  'inspection.created': <ClipboardCheck className="h-3.5 w-3.5 text-primary" />,
-  'inspection.signed_off': <ClipboardCheck className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" />,
-  'snag.raised': <AlertTriangle className="h-3.5 w-3.5 text-amber-800 dark:text-amber-300" />,
-  'snag.resolved': <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" />,
+const EVENT_ICON: Record<string, LucideIcon> = {
+  'project.created': FolderKanban,
+  'project.status_changed': Tag,
+  'project.budget_changed': Wallet,
+  'project.deadline_changed': Calendar,
+  'room.added': Home,
+  'room.removed': Home,
+  'moodboard.attached': Palette,
+  'moodboard.detached': Palette,
+  'quote.attached': FileText,
+  'quote.detached': FileText,
+  'quote.status_changed': FileText,
+  'quote.revised': GitBranch,
+  'task.created': Plus,
+  'task.completed': CheckCircle2,
+  'task.deleted': Trash2,
+  'subtask.created': Plus,
+  'subtask.completed': CheckCircle2,
+  'subtask.deleted': Trash2,
+  'request.raised': MessageSquare,
+  'request.closed': CheckCircle2,
+  'request.client_message': MessageCircle,
+  'inspection.created': ClipboardCheck,
+  'inspection.signed_off': ClipboardCheck,
+  'snag.raised': AlertTriangle,
+  'snag.resolved': CheckCircle2,
 };
 
 const requestName = (p: Record<string, any>) => `${p.reference ? `${p.reference} · ` : ''}"${p.title}"`;
 
-const describe = (e: ProjectEvent): string => {
+const describeProjectEvent = (e: ProjectEvent): string => {
   const p = e.payload || {};
   switch (e.event_type) {
     case 'project.created': return `Project created — "${p.name}"`;
@@ -114,20 +95,45 @@ const linkOf = (projectId: string, e: ProjectEvent): string | null => {
 /** Timeline payloads are untyped JSON, so coerce before handing to the canonical formatter. */
 const formatMoney = (v: any, currency: any) => formatMoneyValue(v == null ? null : Number(v), currency || 'EUR');
 
-const formatTime = (iso: string) => {
+const dayOf = (iso: string) => {
   const d = new Date(iso);
-  const today = new Date();
-  const sameDay = d.toDateString() === today.toDateString();
-  if (sameDay) return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-  return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  return d.toDateString() === new Date().toDateString()
+    ? 'Today'
+    : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 };
+const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+/** What happened on a project: icon, day, event. */
+export const ProjectActivityList: React.FC<{ projectId: string; events: ProjectEvent[] }> = ({ projectId, events }) => (
+  <ul>
+    {events.map((e) => {
+      const href = linkOf(projectId, e);
+      const category = timelineCategoryOf(e.event_type);
+      const day = dayOf(e.occurred_at);
+      return (
+        <li key={e.id} className="grid grid-cols-[36px_minmax(0,1fr)] items-center gap-3.5 border-b border-hairline py-3 sm:grid-cols-[36px_104px_minmax(0,1fr)]">
+          <HubIconTile icon={EVENT_ICON[e.event_type] ?? Circle} />
+          <span className={`hidden text-sm sm:block ${day === 'Today' ? 'font-medium text-foreground' : 'text-muted-foreground'}`}>{day}</span>
+          <span className="min-w-0">
+            {href
+              ? <Link to={href} className="block break-words text-base hover:underline">{describeProjectEvent(e)}</Link>
+              : <span className="block break-words text-base">{describeProjectEvent(e)}</span>}
+            <span className="block text-sm text-muted-foreground">
+              <span className="sm:hidden">{day}, </span>{timeOf(e.occurred_at)}{category ? ` · ${category}` : ''}
+            </span>
+          </span>
+        </li>
+      );
+    })}
+  </ul>
+);
 
 export const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
   const { toast } = useToast();
   const [events, setEvents] = useState<ProjectEvent[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const filterGroups = useMemo(() => buildTimelineFilters(events, describe), [events]);
+  const filterGroups = useMemo(() => buildTimelineFilters(events, describeProjectEvent), [events]);
   const { values: filterValues, setValues: setFilterValues, filtered: visible, previewCount, reset: resetFilters } =
     useFilters<ProjectEvent>(events, filterGroups);
 
@@ -160,7 +166,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
         </div>
       ) : visible.length === 0 ? (
-        <Card className="dashboard-card p-0">
+        <Card className="p-0">
           {events.length === 0 ? (
             <HubEmptyState
               icon={Activity}
@@ -173,36 +179,12 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
               icon={Activity}
               title="No events match the active filter"
               description="Widen the search or clear a filter to see the rest."
-              action={<Button variant="outline" onClick={resetFilters}>Clear filters</Button>}
+              action={<Button variant="outline" onClick={resetFilters}><FilterX className="h-4 w-4" />Clear filters</Button>}
             />
           )}
         </Card>
       ) : (
-        <Card className="dashboard-card">
-          <CardContent className="p-0">
-            <ul className="divide-y divide-hairline">
-              {visible.map(e => {
-                const href = linkOf(projectId, e);
-                const category = timelineCategoryOf(e.event_type);
-                return (
-                  <li key={e.id} className="p-3 sm:p-4 flex items-start gap-3 hover:bg-muted/40 transition-colors">
-                    <div className="mt-0.5 shrink-0">
-                      {EVENT_ICON[e.event_type] || <Circle className="h-3.5 w-3.5 text-muted-foreground" />}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      {href
-                        ? <Link to={href} className="text-sm hover:text-primary hover:underline break-words">{describe(e)}</Link>
-                        : <p className="text-sm break-words">{describe(e)}</p>}
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        {formatTime(e.occurred_at)}{category ? ` · ${category}` : ''}
-                      </p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </CardContent>
-        </Card>
+        <ProjectActivityList projectId={projectId} events={visible} />
       )}
     </div>
   );

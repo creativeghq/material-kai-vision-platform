@@ -49,7 +49,7 @@ export const PartyInboundDocsCard: React.FC<{
     if (hideWhenEmpty) return null;
     return (
       <Card>
-        <CardHeader className="border-b border-border/60 px-5 py-3">
+        <CardHeader>
           <CardTitle className="flex items-center gap-2"><InboxIcon className="h-4 w-4" /> Invoices</CardTitle>
         </CardHeader>
         <CardContent className="p-6 text-center text-sm text-muted-foreground">
@@ -66,7 +66,7 @@ export const PartyInboundDocsCard: React.FC<{
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3 flex-row items-center justify-between gap-3 space-y-0">
+      <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
         <div className="min-w-0">
           <CardTitle className="flex items-center gap-2"><InboxIcon className="h-4 w-4" /> Invoices</CardTitle>
           <p className="mt-0.5 text-xs text-muted-foreground">

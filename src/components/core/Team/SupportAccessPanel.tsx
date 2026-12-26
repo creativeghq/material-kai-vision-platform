@@ -158,7 +158,7 @@ export const SupportAccessPanel: React.FC<Props> = ({ workspaceId, members, onCh
                 size="sm" variant="outline"
                 onClick={() => { void navigator.clipboard.writeText(issued.pin); toast({ title: 'Copied' }); }}
               >
-                <Copy className="h-4 w-4 mr-2" /> Copy PIN
+                <Copy className="h-4 w-4" /> Copy PIN
               </Button>
             </div>
           ) : (
@@ -194,7 +194,7 @@ export const SupportAccessPanel: React.FC<Props> = ({ workspaceId, members, onCh
               <>
                 <Button variant="outline" onClick={closeDialog}>Cancel</Button>
                 <Button onClick={issuePin} disabled={busy === 'approve'}>
-                  {busy === 'approve' && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                  {busy === 'approve' && <Loader2 className="h-4 w-4 animate-spin" />}
                   Create PIN
                 </Button>
               </>

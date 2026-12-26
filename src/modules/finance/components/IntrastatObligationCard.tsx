@@ -117,7 +117,7 @@ export const IntrastatObligationCard: React.FC<Props> = ({
               obligationIsUnknown(v) || isObliged(v)
                 ? 'border-destructive/40 bg-destructive/10 text-destructive'
                 : intrastatNeedsAttention(v)
-                  ? 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+                  ? 'border-primary/40 bg-[hsl(var(--accent-soft))] text-primary'
                   : 'border-hairline bg-surface-sunken text-muted-foreground'
             }`}
           >
@@ -160,14 +160,14 @@ export const IntrastatObligationCard: React.FC<Props> = ({
             <Button size="sm" onClick={save} disabled={busy}>
               <Save className="mr-1 h-3 w-3" /> Record threshold
             </Button>
-            <p className="w-full text-[11px] text-muted-foreground">{THRESHOLD_SOURCE_NOTE}</p>
+            <p className="w-full text-xs text-muted-foreground">{THRESHOLD_SOURCE_NOTE}</p>
           </div>
         )}
 
         {!loading && !failed && thresholds.length > 0 && (
           <div className="mt-2 border-t border-hairline pt-2">
-            <p className="mb-1 text-[11px] font-medium">Thresholds on record</p>
-            <ul className="space-y-0.5 text-[11px] text-muted-foreground">
+            <p className="mb-1 text-xs font-medium">Thresholds on record</p>
+            <ul className="space-y-0.5 text-xs text-muted-foreground">
               {thresholds.map((t) => (
                 <li key={t.id} className="flex flex-wrap items-baseline gap-2">
                   <span className="tabular-nums font-medium">
@@ -187,7 +187,7 @@ export const IntrastatObligationCard: React.FC<Props> = ({
         )}
 
         {!loading && !failed && (
-          <ul className="space-y-0.5 text-[11px] text-muted-foreground">
+          <ul className="space-y-0.5 text-xs text-muted-foreground">
             {RELATED_OBLIGATIONS.map((r) => <li key={r}>{r}</li>)}
           </ul>
         )}

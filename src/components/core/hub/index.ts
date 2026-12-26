@@ -20,8 +20,6 @@ export { LinkedRecordsPanel } from './LinkedRecordsPanel';
 export { HubStatTile, HubStatGrid } from './HubStatTile';
 export type { HubStatDelta } from './HubStatTile';
 
-export { HubSideNav, HubRailSectionLabel } from './HubSideNav';
-export type { HubNavItem, HubNavGroup } from './HubSideNav';
 
 export { HubTabNav } from './HubTabNav';
 export type { HubTabItem } from './HubTabNav';
@@ -48,3 +46,4 @@ export { HubMaterialImage, HubMaterialWall, HubMaterialSlabs } from './HubMateri
 export type { HubWallTile, HubSlab } from './HubMaterial';
 export { HubLowerBand } from './HubPageBands';
 export { HubNotice } from './HubNotice';
+export { HubSectionTabs, type HubSectionGroup, type HubSectionItem } from './HubSectionTabs';

@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
-import { Loader2, AlertTriangle } from 'lucide-react';
+import { Loader2, AlertTriangle, X } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
@@ -97,8 +97,8 @@ export function ErganiFilingDialog({
           <div className="space-y-3">
             <p className="text-xs text-muted-foreground">{description}</p>
             {unfilled.length > 0 && (
-              <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3">
-                <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2 rounded-xs border border-hairline bg-surface-sunken p-3">
+                <AlertTriangle className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                 <div className="text-xs min-w-0">
                   <p className="font-medium">{unfilled.length} field{unfilled.length === 1 ? '' : 's'} could not be filled automatically.</p>
                   <p className="text-muted-foreground mt-1">
@@ -116,9 +116,9 @@ export function ErganiFilingDialog({
           </div>
         )}
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={filing}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={filing}><X className="h-4 w-4" />Cancel</Button>
           <Button onClick={file} disabled={filing || loading || !doc.trim()}>
-            {filing && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}File to Ergani
+            {filing && <Loader2 className="h-4 w-4 animate-spin" />}File to Ergani
           </Button>
         </DialogFooter>
       </DialogContent>

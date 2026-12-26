@@ -197,10 +197,10 @@ export const WorkspaceKeysTab: React.FC = () => {
               description="Tax credentials, the checkout providers buyers pay through, and your own bank connection."
             />
             {/* Subgrouped so the six cards scan as three questions: taxes? checkout? bank? */}
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Tax & e-Invoicing</p>
+            <p className="text-xs font-medium text-muted-foreground">Tax & e-Invoicing</p>
             <AadeCredentialsCard workspaceId={activeWorkspaceId} />
             <InboundSetupCard workspaceId={activeWorkspaceId} />
-            <p className="pt-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Checkout Providers — how buyers pay you</p>
+            <p className="pt-2 text-xs font-medium text-muted-foreground">Checkout Providers — how buyers pay you</p>
             <VivaConfigCard workspaceId={activeWorkspaceId} />
             <RevolutMerchantSettingsPanel />
             {/*
@@ -212,7 +212,7 @@ export const WorkspaceKeysTab: React.FC = () => {
               * there either.
               */}
             <PaymentRoutingCard workspaceId={activeWorkspaceId} />
-            <p className="pt-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Banking — your own account, feed & payouts</p>
+            <p className="pt-2 text-xs font-medium text-muted-foreground">Banking — your own account, feed & payouts</p>
             <RevolutConfigCard workspaceId={activeWorkspaceId} />
           </>
         );
@@ -276,15 +276,15 @@ export const WorkspaceKeysTab: React.FC = () => {
                   description="Instagram, Facebook, LinkedIn, TikTok and more (via Zernio)."
                   to="/profile?tab=social-accounts"
                   status={conn.social > 0
-                    ? <Badge className="bg-emerald-500/15 text-emerald-500 border-emerald-500/30">{conn.social} connected</Badge>
-                    : <Badge variant="secondary">None</Badge>}
+                    ? <Badge variant="success">{conn.social} connected</Badge>
+                    : <Badge variant="neutral">None</Badge>}
                 />
                 <ConnectionRow
                   icon={MessageCircle}
                   title="WhatsApp"
                   description="Send & receive WhatsApp messages (via Zernio)."
                   to="/messaging"
-                  status={<Badge variant="secondary">Via Zernio</Badge>}
+                  status={<Badge variant="info">Via Zernio</Badge>}
                 />
               </CardContent>
             </Card>

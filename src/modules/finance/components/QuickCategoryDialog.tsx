@@ -98,7 +98,7 @@ export const QuickCategoryDialog: React.FC<{
         ) : relevant.length === 0 ? (
           <p className="text-xs text-muted-foreground py-2">No {label} categories yet. Add your first above.</p>
         ) : (
-          <div className="max-h-72 overflow-auto rounded-md border border-border/60 divide-y divide-border/50">
+          <div className="max-h-72 overflow-auto rounded-md border border-hairline divide-y divide-hairline">
             {relevant.map((c) => (
               <div key={c.id} className="flex items-center gap-2 px-3 py-2">
                 {editId === c.id ? (
@@ -108,13 +108,13 @@ export const QuickCategoryDialog: React.FC<{
                       onChange={(e) => setEditName(e.target.value)}
                       onKeyDown={(e) => { if (e.key === 'Enter') void saveRename(c.id); if (e.key === 'Escape') setEditId(null); }}
                     />
-                    <button type="button" className="text-emerald-500 hover:text-emerald-400" onClick={() => saveRename(c.id)} title="Save"><Check className="h-4 w-4" /></button>
+                    <button type="button" className="text-foreground hover:text-primary" onClick={() => saveRename(c.id)} title="Save"><Check className="h-4 w-4" /></button>
                     <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => setEditId(null)} title="Cancel"><X className="h-4 w-4" /></button>
                   </>
                 ) : (
                   <>
                     <span className="flex-1 text-sm truncate">{c.name}</span>
-                    {c.kind === 'both' && <span className="text-[9px] text-muted-foreground">(both)</span>}
+                    {c.kind === 'both' && <span className="text-xs text-muted-foreground">(both)</span>}
                     <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => { setEditId(c.id); setEditName(c.name); }} title="Rename"><Pencil className="h-3.5 w-3.5" /></button>
                     <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(c.id)} title="Remove"><Trash2 className="h-3.5 w-3.5" /></button>
                   </>

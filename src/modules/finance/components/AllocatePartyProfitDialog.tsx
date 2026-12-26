@@ -132,13 +132,13 @@ export const AllocatePartyProfitDialog: React.FC<{
         {loading ? (
           <div className="py-8 text-center"><Loader2 className="h-4 w-4 animate-spin inline" /></div>
         ) : loadError ? (
-          <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
+          <div className="rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))] px-3 py-2 text-xs text-primary">
             {loadError}
           </div>
         ) : (
         <div className="space-y-3">
           {/* The same three numbers as the per-order dialog, at party scope. */}
-          <div className="rounded-md border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-sm space-y-1">
+          <div className="rounded-md border border-hairline bg-tile px-3 py-2 text-sm space-y-1">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Margin on their orders</span>
               <span className="tabular-nums">{formatMoney(position?.margin ?? 0, currency)}</span>
@@ -149,16 +149,16 @@ export const AllocatePartyProfitDialog: React.FC<{
                 <span className="tabular-nums">−{formatMoney(position?.allocated ?? 0, currency)}</span>
               </div>
             )}
-            <div className="flex items-center justify-between border-t border-emerald-500/30 pt-1 font-semibold">
+            <div className="flex items-center justify-between border-t border-hairline pt-1 font-semibold">
               <span>Left to take</span>
-              <span className="tabular-nums text-emerald-600 dark:text-emerald-400">{formatMoney(available, currency)}</span>
+              <span className="tabular-nums text-foreground">{formatMoney(available, currency)}</span>
             </div>
             {/* Which orders it will come off, in the order it will fill them. Without this the
                 operator is approving a spread they cannot see. */}
             {(position?.orders.length ?? 0) > 0 && (
-              <div className="border-t border-emerald-500/30 pt-1 space-y-0.5">
+              <div className="border-t border-hairline pt-1 space-y-0.5">
                 {position!.orders.map((o) => (
-                  <div key={o.order_id} className="flex items-center justify-between text-[11px] text-muted-foreground">
+                  <div key={o.order_id} className="flex items-center justify-between text-xs text-muted-foreground">
                     <span className="truncate">{o.order_number ?? o.order_id.slice(0, 8)}</span>
                     <span className="tabular-nums">{formatMoney(o.available, currency)}</span>
                   </div>
@@ -177,7 +177,7 @@ export const AllocatePartyProfitDialog: React.FC<{
               placeholder="0.00"
               className="text-right tabular-nums"
             />
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Taken off the oldest order first. Whatever is left stays on the orders.
             </p>
           </div>
@@ -198,13 +198,13 @@ export const AllocatePartyProfitDialog: React.FC<{
               placeholder="Why you are taking it now — optional." className="text-sm" />
           </div>
 
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             The cash does not move and nothing is issued to anyone. The orders&rsquo; revenue and cost are
             already in your P&amp;L and already net to this figure — this records that you have taken it.
             Each order&rsquo;s share is reversible on its own.
 
           </p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {/* Where the money actually leaves. Without this the dialog implies the cash has moved,
                 which is the single thing it does not do. */}
             To take it out of the bank, record a money-out payment in the <strong>Profit split</strong>{' '}

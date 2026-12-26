@@ -74,7 +74,7 @@ const PickTile: React.FC<{
         <Check className="h-3.5 w-3.5" aria-hidden="true" />
       </span>
     )}
-    <span className="absolute inset-x-0 bottom-0 truncate bg-card/90 px-2 py-1 text-[11px] font-medium text-foreground">
+    <span className="absolute inset-x-0 bottom-0 truncate bg-card/90 px-2 py-1 text-xs font-medium text-foreground">
       {label}
     </span>
   </button>

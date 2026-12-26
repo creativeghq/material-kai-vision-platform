@@ -5,7 +5,6 @@ import {
   type LucideIcon,
   FolderKanban,
   Loader2,
-  ChevronLeft,
   Archive,
   Home,
   Palette,
@@ -53,9 +52,8 @@ import {
 import {
   Tabs,
   TabsContent,
-  TabsList,
-  TabsTrigger,
 } from '@/components/core/ui/tabs';
+import { HubSectionTabs } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import {
   projectsService,
@@ -95,21 +93,10 @@ import { SaveAsTemplateDialog } from '@/components/features/templates/SaveAsTemp
 import { PROJECT_STATUS_BADGE, PROJECT_STATUS_LABELS } from '../projectStatus';
 import { projectCoverSrc } from '../components/ProjectCard';
 import { resolveProjectCover } from '../utils/projectCover';
-import { projectCoverInput } from '../utils/projectPresentation';
+import { projectCoverInput, projectSummary } from '../utils/projectPresentation';
+import { ProjectDescription } from '../components/ProjectDescription';
 
-/**
- * `PROJECT_TABS` (../projectSections) is every section this page can render, and the same file
- * holds each section's title, so a button elsewhere that links here reads exactly what the tab
- * reads. `availableTabs` below filters it by the SAME conditions the contents are written with,
- * so a `?tab=` naming a section this viewer cannot see falls back to Overview instead of rendering
- * a blank panel — the trap `PropertyWorkbench.availableTabs` exists to close, on the page that had
- * no equivalent.
- */
-
-/**
- * The strip shows the STAGES of a job and the selected stage opens its sections in a rail. Which
- * sections exist is the project's kind (or its own list), widened by any section holding records.
- */
+/** The tabs are the STAGES of a job; the chosen stage opens its own sections in the switch beneath. */
 type ProjectStage = 'overview' | 'design' | 'specification' | 'commercial' | 'delivery' | 'client';
 const TAB_GROUPS: ReadonlyArray<{ id: ProjectStage; label: string; icon: LucideIcon; tabs: readonly ProjectTab[] }> = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, tabs: ['overview', 'timeline', 'assessment'] },
@@ -163,6 +150,7 @@ export const ProjectDetailPage: React.FC = () => {
   const [setup, setSetup] = useState<ProjectSetup | null>(null);
   /** Which sections hold records is UNKNOWN after a failed read, so every section stays offered. */
   const [setupFailed, setSetupFailed] = useState(false);
+  const [coverHost, setCoverHost] = useState<HTMLElement | null>(null);
   const withData = React.useMemo<ReadonlySet<string>>(() => new Set(setup?.sections_with_data ?? []), [setup]);
 
   // Three viewers: the owner, a teammate (project_members), and a client (project_collaborators,
@@ -207,11 +195,10 @@ export const ProjectDetailPage: React.FC = () => {
   // that is where you were, not to Quotes every time.
   const lastSection = useRef<Partial<Record<ProjectStage, ProjectTab>>>({});
   useEffect(() => { lastSection.current[stage.id] = tab; }, [stage.id, tab]);
-  const selectStage = (id: string) => {
-    const next = stages.find((g) => g.id === id);
-    if (!next) return;
-    const remembered = lastSection.current[next.id];
-    setTab(remembered && next.tabs.includes(remembered) ? remembered : next.tabs[0]);
+  const openSection = (id: string) => {
+    const next = stages.find((g) => g.tabs[0] === id);
+    const remembered = next && next.id !== stage.id ? lastSection.current[next.id] : undefined;
+    setTab(remembered && next?.tabs.includes(remembered) ? remembered : id);
   };
 
   const loadSetup = useCallback(() => {
@@ -313,20 +300,16 @@ export const ProjectDetailPage: React.FC = () => {
   // The two counts the strip carries. `0` renders nothing — an empty count is noise.
   const sectionCount = (t: ProjectTab): number =>
     t === 'moodboards' ? project.moodboard_count : t === 'quotes' ? project.accepted_quote_count : 0;
-  const countBadge = (t: ProjectTab) => {
-    const n = sectionCount(t);
-    return n > 0 ? <Badge variant="outline" className="ml-1 text-xs h-5">{n}</Badge> : null;
-  };
-
   const cover = resolveProjectCover(projectCoverInput(project), coverCandidate);
 
   return (
     <div className="min-h-screen bg-background">
       <PageHeader
         icon={FolderKanban}
-        thumbnailUrl={projectCoverSrc(cover, 200)}
+        thumbnailUrl={tab === 'overview' ? undefined : projectCoverSrc(cover, 200)}
         title={project.name}
-        subtitle={tab === 'overview' ? undefined : project.description || undefined}
+        breadcrumbs={[{ label: 'All Projects', to: '/projects' }, { label: project.name }]}
+        subtitle={projectSummary(project)}
         actions={
           <>
             {myMembership && (
@@ -342,22 +325,16 @@ export const ProjectDetailPage: React.FC = () => {
             <Badge variant={PROJECT_STATUS_BADGE[project.status]} className="hidden sm:inline-flex">
               {PROJECT_STATUS_LABELS[project.status]}
             </Badge>
-            {isTeam && (
-              <Button variant="outline" size="sm" onClick={() => navigate('/projects')}>
-                <ChevronLeft className="h-4 w-4 mr-1" />
-                All projects
-              </Button>
-            )}
             {isManager && (
-              <Button size="sm" onClick={() => setShowInvite(true)}>
-                <UserPlus className="h-4 w-4 mr-1" />
+              <Button onClick={() => setShowInvite(true)}>
+                <UserPlus className="h-4 w-4" />
                 Invite client
               </Button>
             )}
             {isTeam && (
               <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" aria-label="More actions">
+                  <Button variant="outline" size="icon" aria-label="More actions">
                     <MoreHorizontal className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
@@ -395,49 +372,23 @@ export const ProjectDetailPage: React.FC = () => {
         }
       />
 
-      <main className="px-4 sm:px-6 py-6">
+      <main className="space-y-6 px-4 pb-8 pt-1 sm:px-6">
+        {tab === 'overview' && <div ref={setCoverHost} />}
+        {tab === 'overview' && project.description && <ProjectDescription text={project.description} />}
         {/* Stage strip: one line at every width — it scrolls on a narrow screen rather than wrapping. */}
-        <Tabs value={stage.id} onValueChange={selectStage}>
-          <TabsList
-            aria-label="Project stages"
-            className="w-full justify-start gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            {stages.map((g) => {
-              // A stage with one visible section IS that section.
-              const solo = g.tabs.length === 1 ? g.tabs[0] : null;
-              const Icon = solo ? TAB_ICONS[solo] : g.icon;
-              return (
-                <TabsTrigger key={g.id} value={g.id} className="flex items-center gap-2">
-                  <Icon className="h-3.5 w-3.5" />
-                  {solo ? PROJECT_SECTION_LABELS[solo] : g.label}
-                  {solo && countBadge(solo)}
-                </TabsTrigger>
-              );
-            })}
-          </TabsList>
-
-          <TabsContent value={stage.id} className="mt-0">
-            {/* Section rail: the stage's own sections beside the content. `?tab=` names one of these. */}
-            <Tabs value={tab} onValueChange={setTab} orientation="vertical" className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-start">
-              {stage.tabs.length > 1 && (
-                <TabsList aria-label={`${stage.label} sections`} className="section-rail flex h-auto w-full shrink-0 flex-row flex-wrap gap-1 bg-transparent p-0 lg:w-56 lg:flex-col lg:flex-nowrap">
-                  {stage.tabs.map((t) => {
-                    const Icon = TAB_ICONS[t];
-                    return (
-                      <TabsTrigger key={t} value={t} className="w-full justify-start">
-                        <Icon className="h-4 w-4 mr-2" />
-                        {PROJECT_SECTION_LABELS[t]}
-                        {countBadge(t)}
-                      </TabsTrigger>
-                    );
-                  })}
-                </TabsList>
-              )}
-
-              <div className="min-w-0 flex-1">
-
+        <HubSectionTabs
+          aria-label="Project sections"
+          groups={stages.map((g) => ({
+            label: g.label,
+            icon: g.icon,
+            items: g.tabs.map((t) => ({ id: t, label: PROJECT_SECTION_LABELS[t], icon: TAB_ICONS[t], count: sectionCount(t) })),
+          }))}
+          activeId={tab}
+          onSelect={openSection}
+        />
+        <Tabs value={tab} onValueChange={setTab}>
           <TabsContent value="overview"><OverviewTab project={project} isOwner={isTeam} canEditProject={isManager} canFinance={canFinance} onOpenSection={setTab} coverCandidate={coverCandidate}
-            setup={isManager ? setup : null} onInvite={() => setShowInvite(true)}
+            coverHost={coverHost} setup={isManager ? setup : null} onInvite={() => setShowInvite(true)}
             team={isTeam ? {
               members,
               canManage: isManager,
@@ -475,9 +426,6 @@ export const ProjectDetailPage: React.FC = () => {
             />
           </TabsContent>
           <TabsContent value="requests"><RequestsTab projectId={project.id} isOwner={isTeam} collabRole={collabRole} focusRequestId={sp.get('request')} showUpdates={false} /></TabsContent>
-              </div>
-            </Tabs>
-          </TabsContent>
         </Tabs>
       </main>
 

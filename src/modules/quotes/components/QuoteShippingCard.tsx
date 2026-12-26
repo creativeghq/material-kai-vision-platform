@@ -62,10 +62,10 @@ export const QuoteShippingCard: React.FC<{ quoteId: string; editable: boolean; o
   };
 
   return (
-    <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+    <div className="dashboard-card p-6">
       <div className="mb-4 flex items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold flex items-center gap-2 text-primary"><Ship className="h-4 w-4" /> Shipping</h3>
+          <h3 className="flex items-center gap-2 text-lg font-medium tracking-tight [&>svg]:text-primary"><Ship className="h-4 w-4" /> Shipping</h3>
           <p className="text-xs text-muted-foreground mt-0.5">Get a freight cost (compares 100+ forwarders) and add it to the quote.</p>
         </div>
         {editable && (
@@ -88,9 +88,9 @@ export const QuoteShippingCard: React.FC<{ quoteId: string; editable: boolean; o
             <div key={q.id} className="rounded-lg border border-border/60">
               <div className="flex items-center justify-between px-3 py-2 border-b border-border/50 bg-muted/10">
                 <div className="text-sm font-medium">{q.origin} → {q.destination} <span className="text-xs text-muted-foreground uppercase">· {q.mode}{q.container_type ? ` · ${q.container_type}` : ''}</span></div>
-                {q.status === 'pending' && <span className="text-xs text-amber-500">Awaiting operator</span>}
-                {q.status === 'declined' && <span className="text-xs text-muted-foreground">Declined</span>}
-                {q.status === 'quoted' && <Badge variant="outline" className="border-emerald-500/50 text-emerald-500">{q.offer_count} offer{q.offer_count === 1 ? '' : 's'}</Badge>}
+                {q.status === 'pending' && <Badge variant="warning">Awaiting Operator</Badge>}
+                {q.status === 'declined' && <Badge variant="neutral">Declined</Badge>}
+                {q.status === 'quoted' && <Badge variant="success">{q.offer_count} offer{q.offer_count === 1 ? '' : 's'}</Badge>}
               </div>
               {q.status === 'quoted' ? (
                 <div className="table-scroll">
@@ -103,7 +103,7 @@ export const QuoteShippingCard: React.FC<{ quoteId: string; editable: boolean; o
                         <td className="px-3 py-2 text-right">
                           {editable && (
                             <Button size="sm" variant="outline" className="h-7 text-xs" disabled={adding === `${q.id}:${i}`} onClick={() => addOfferAsLine(q, o, `${q.id}:${i}`)}>
-                              {adding === `${q.id}:${i}` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Plus className="h-3.5 w-3.5 mr-1" /> Add to quote</>}
+                              {adding === `${q.id}:${i}` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Plus className="h-3.5 w-3.5" /> Add to quote</>}
                             </Button>
                           )}
                         </td>

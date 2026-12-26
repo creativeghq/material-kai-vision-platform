@@ -6,7 +6,6 @@ import { marketplacePricingService } from '@/services/marketplacePricingService'
 
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
-import { statusTone } from '@/utils/statusTone';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { Textarea } from '@/components/core/ui/textarea';
 import { Input } from '@/components/core/ui/input';
@@ -14,6 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { parseDecimal, parseDecimalOr, round2 } from '@/utils/decimal';
 import { supabase } from '@/integrations/supabase/client';
 import { quotesService, quoteLinesLocked, quoteCanBeAmended, QuoteWithItems, Upsell, QuoteUpsell, TimelineStep, QuoteTimeline, QuoteItemWithProduct } from '../services/QuotesService';
+import { QuoteSlab } from '../components/QuoteSlab';
 import { QuoteAmendmentsCard } from '../components/QuoteAmendmentsCard';
 import { AddressUnitSelect } from '@/modules/crm/components/AddressUnitSelect';
 import { ProjectLinkField } from '@/modules/finance/components/ProjectLinkField';
@@ -728,7 +728,7 @@ export const QuoteDetailPage: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen">
-        <GlobalAdminHeader icon={FileText} title="Quote Details" description="Loading..." badge="Admin" />
+        <GlobalAdminHeader icon={FileText} title="Quote Details" description="Loading..." />
         <div className="flex items-center justify-center h-64">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
@@ -739,10 +739,10 @@ export const QuoteDetailPage: React.FC = () => {
   if (!quote) {
     return (
       <div className="min-h-screen">
-        <GlobalAdminHeader icon={FileText} title="Quote Not Found" badge="Admin" />
+        <GlobalAdminHeader icon={FileText} title="Quote Not Found" />
         <div className="p-3 sm:p-6">
           <Button onClick={() => navigate(QUOTES_BASE)}>
-            <ArrowLeft className="h-4 w-4 mr-2" />
+            <ArrowLeft className="h-4 w-4" />
             Back to quotes
           </Button>
         </div>
@@ -834,8 +834,8 @@ export const QuoteDetailPage: React.FC = () => {
       {editableStatus && !quoteDocs.preInvoice && (
         <Button size="sm" onClick={handleCreateDraftInvoice} disabled={creatingInvoice || !allItemsHavePrices} title={unpricedReason}>
           {creatingInvoice
-            ? <><Loader2 className="h-4 w-4 mr-1 animate-spin" /> Creating...</>
-            : <><Receipt className="h-4 w-4 mr-1" /> Create draft invoice</>}
+            ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating...</>
+            : <><Receipt className="h-4 w-4" /> Create draft invoice</>}
         </Button>
       )}
       <IssueInvoiceButton quoteId={quote.id} quoteStatus={quote.status} />
@@ -1040,11 +1040,11 @@ export const QuoteDetailPage: React.FC = () => {
         </>
       )}
     >
+        <QuoteSlab items={quote.items || []} currency={quote.currency} />
         <CustomFieldsGateNotice recordType="quote" recordId={quote.id} watch={quote.status} className="mb-4" />
         <RelatedPartyFields companyId={quote.customer_company_id} contactId={quote.customer_contact_id} className="mb-4" />
-        {/* Tabs */}
         <Tabs defaultValue="items" className="w-full mt-2">
-          <TabsList className="w-full h-auto flex-wrap justify-start gap-2 bg-transparent p-0">
+          <TabsList className="h-auto w-full flex-nowrap justify-start overflow-x-auto bg-transparent p-0">
             <TabsTrigger value="items" className="flex items-center gap-2">
               <Boxes className="h-4 w-4" />
               Items ({itemCount})
@@ -1101,7 +1101,7 @@ export const QuoteDetailPage: React.FC = () => {
                 </div>
                 {canAmend && (
                   <Button size="sm" variant="secondary" onClick={() => void startAmendment()} disabled={addingAmendment}>
-                    {addingAmendment ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Plus className="h-4 w-4 mr-1" />}
+                    {addingAmendment ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                     Add amendment
                   </Button>
                 )}
@@ -1164,16 +1164,16 @@ export const QuoteDetailPage: React.FC = () => {
           <TabsContent value="pricing" className="space-y-5 mt-5">
             <QuoteEconomicsTiles quoteId={quote.id} refreshKey={quote} />
 
-            <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+            <div className="dashboard-card p-6">
               <div className="mb-5">
-                <h3 className="text-sm font-semibold flex items-center gap-2 text-primary">
+                <h3 className="flex items-center gap-2 text-lg font-medium tracking-tight [&>svg]:text-primary">
                   <DollarSign className="h-4 w-4" /> Set Item Prices
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">Set a unit price for each item. Line totals and the grand total are calculated automatically.</p>
                 {showCost && (quote.items || []).length > 0 && (
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <Button size="sm" variant="outline" onClick={() => void handleFindBuyPrices()} disabled={findingBuy}>
-                      {findingBuy ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Sparkles className="h-4 w-4 mr-1" />}
+                      {findingBuy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                       Find buy prices
                     </Button>
                     <span className="text-xs text-muted-foreground">
@@ -1192,17 +1192,17 @@ export const QuoteDetailPage: React.FC = () => {
                       <table className="w-full">
                         <thead className="sticky top-0 bg-muted/50 border-b border-border/50">
                           <tr>
-                            <th className="text-left text-xs font-medium text-muted-foreground p-3">Product</th>
-                            <th className="text-center text-xs font-medium text-muted-foreground p-3 w-16">Qty</th>
-                            <th className="text-left text-xs font-medium text-muted-foreground p-3 w-32">{inclVat ? 'Unit Price (Incl. VAT)' : 'Unit Price'}</th>
-                            {showCost && <th className="text-left text-xs font-medium text-muted-foreground p-3">Buy Price</th>}
-                            <th className="text-left text-xs font-medium text-muted-foreground p-3 w-24">Discount</th>
-                            <th className="text-right text-xs font-medium text-muted-foreground p-3 w-28">Final Price</th>
-                            <th className="text-right text-xs font-medium text-muted-foreground p-3 w-28">Line Total</th>
+                            <th className="text-left p-3 text-sm font-semibold">Product</th>
+                            <th className="text-center p-3 text-sm font-semibold w-16">Qty</th>
+                            <th className="text-left p-3 text-sm font-semibold w-32">{inclVat ? 'Unit Price (Incl. VAT)' : 'Unit Price'}</th>
+                            {showCost && <th className="text-left p-3 text-sm font-semibold">Buy Price</th>}
+                            <th className="text-left p-3 text-sm font-semibold w-24">Discount</th>
+                            <th className="text-right p-3 text-sm font-semibold w-28">Final Price</th>
+                            <th className="text-right p-3 text-sm font-semibold w-28">Line Total</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {(quote.items || []).map((item, idx) => {
+                          {(quote.items || []).map((item) => {
                             const unitPrice = parseDecimalOr(itemPrices[item.id], 0);
                             const discountPct = inclVat ? 0 : parseDecimalOr(itemDiscounts[item.id], 0);
                             const effectivePrice = getItemEffectivePrice(item.id);
@@ -1214,7 +1214,7 @@ export const QuoteDetailPage: React.FC = () => {
                               : (item.product?.name || 'Unknown');
 
                             return (
-                              <tr key={item.id} className={idx % 2 === 1 ? 'bg-muted/20' : ''}>
+                              <tr key={item.id} className="border-b border-hairline last:border-0">
                                 <td className="p-3">
                                   <div className="font-medium text-sm">{productName}</div>
                                   <div className="flex gap-2 mt-0.5">
@@ -1289,7 +1289,7 @@ export const QuoteDetailPage: React.FC = () => {
                                   {hasDiscount ? (
                                     <div>
                                       <span className="text-xs text-muted-foreground line-through">€{unitPrice.toFixed(2)}</span>
-                                      <div className="font-semibold text-primary">€{effectivePrice.toFixed(2)}</div>
+                                      <div className="font-medium tabular-nums">€{effectivePrice.toFixed(2)}</div>
                                     </div>
                                   ) : unitPrice > 0 ? (
                                     <span className="font-medium">€{unitPrice.toFixed(2)}</span>
@@ -1321,7 +1321,7 @@ export const QuoteDetailPage: React.FC = () => {
                             Paid upfront (cash){cashPct > 0 ? ` − ${cashPct}%` : ''}
                           </label>
                           {pricingCashDiscount > 0 && (
-                            <span className="font-medium text-primary">− €{pricingCashDiscount.toFixed(2)}</span>
+                            <span className="font-medium tabular-nums">− €{pricingCashDiscount.toFixed(2)}</span>
                           )}
                         </div>
                         {paidUpfront && cashPct === 0 && (
@@ -1368,9 +1368,9 @@ export const QuoteDetailPage: React.FC = () => {
                     <div className="mt-6 flex justify-end">
                       <Button onClick={handleSavePrices} disabled={savingPrices}>
                         {savingPrices ? (
-                          <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Saving...</>
+                          <><Loader2 className="h-4 w-4 animate-spin" /> Saving...</>
                         ) : (
-                          <><Save className="h-4 w-4 mr-2" /> Save Prices</>
+                          <><Save className="h-4 w-4" /> Save Prices</>
                         )}
                       </Button>
                     </div>
@@ -1390,9 +1390,9 @@ export const QuoteDetailPage: React.FC = () => {
               views={[
                 { id: 'extras', label: 'Extras', icon: Gift, content: (<>
             {!linesLocked && (
-            <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+            <div className="dashboard-card p-6">
               <div className="mb-5">
-                <h3 className="text-sm font-semibold flex items-center gap-2 text-primary">
+                <h3 className="flex items-center gap-2 text-lg font-medium tracking-tight [&>svg]:text-primary">
                   <Gift className="h-4 w-4" /> Add Extra
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
@@ -1463,7 +1463,7 @@ export const QuoteDetailPage: React.FC = () => {
                   {upsellIncluded ? 'Included — charged on this quote' : 'Optional — the customer accepts or declines it'}
                 </label>
                 <Button onClick={handleAddUpsellFromDropdown} disabled={!selectedUpsellId || addingUpsell}>
-                  {addingUpsell ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
+                  {addingUpsell ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                   Add extra
                 </Button>
                 {selectedUpsellId === NEW_EXTRA && (
@@ -1472,9 +1472,9 @@ export const QuoteDetailPage: React.FC = () => {
               </div>
             </div>
             )}
-            <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+            <div className="dashboard-card p-6">
               <div className="flex items-center justify-between mb-5">
-                <h3 className="text-sm font-semibold flex items-center gap-2 text-primary">
+                <h3 className="flex items-center gap-2 text-lg font-medium tracking-tight [&>svg]:text-primary">
                   <Gift className="h-4 w-4" /> Extras on This Quote
                 </h3>
                 <span className="text-sm font-semibold tabular-nums">
@@ -1579,9 +1579,9 @@ export const QuoteDetailPage: React.FC = () => {
               className="space-y-5"
               views={[
                 { id: 'timeline', label: 'Timeline', icon: Milestone, content: (<>
-            <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+            <div className="dashboard-card p-6">
               <div className="flex items-center justify-between mb-5">
-                <h3 className="text-sm font-semibold flex items-center gap-2 text-primary">
+                <h3 className="flex items-center gap-2 text-lg font-medium tracking-tight [&>svg]:text-primary">
                   <Milestone className="h-4 w-4" /> Project Timeline
                 </h3>
                 <Badge variant="secondary">{quoteTimeline.length} steps</Badge>
@@ -1592,13 +1592,11 @@ export const QuoteDetailPage: React.FC = () => {
                     <Loader2 className="h-8 w-8 animate-spin" />
                   </div>
                 ) : quoteTimeline.length === 0 ? (
-                  <div className="text-center py-8">
-                    <GitBranch className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
-                    <p className="text-muted-foreground mb-2">No timeline steps assigned</p>
-                    <p className="text-muted-foreground/70 text-sm">
-                      Use the dropdown above to add individual steps or initialize all steps at once
-                    </p>
-                  </div>
+                  <HubEmptyState
+                    icon={GitBranch}
+                    title="No timeline steps assigned"
+                    description="Use the dropdown above to add individual steps or initialize all steps at once"
+                  />
                 ) : (
                   <div className="space-y-4">
                     {quoteTimeline.map((item, index) => {
@@ -1608,9 +1606,9 @@ export const QuoteDetailPage: React.FC = () => {
                       const getStatusIcon = (status: string) => {
                         switch (status) {
                           case 'completed':
-                            return <CheckCircle className="h-5 w-5 text-green-500" />;
+                            return <CheckCircle className="h-5 w-5 text-[hsl(var(--success))]" />;
                           case 'in_progress':
-                            return <PlayCircle className="h-5 w-5 text-blue-500" />;
+                            return <PlayCircle className="h-5 w-5 text-primary" />;
                           case 'skipped':
                             return <SkipForward className="h-5 w-5 text-muted-foreground" />;
                           default:
@@ -1643,9 +1641,7 @@ export const QuoteDetailPage: React.FC = () => {
                                   </Badge>
                                 )}
                               </div>
-                              <span className={`text-xs capitalize ${statusTone(item.status)}`}>
-                                {item.status.replace('_', ' ')}
-                              </span>
+                              <Badge variant={item.status === 'completed' ? 'success' : item.status === 'in_progress' ? 'warning' : 'neutral'}>{humanizeLabel(item.status)}</Badge>
                             </div>
                             {step.description && (
                               <p className="text-sm text-muted-foreground mb-3">{step.description}</p>
@@ -1678,6 +1674,7 @@ export const QuoteDetailPage: React.FC = () => {
                                   onClick={() => handleUpdateTimelineNote(item.id, editingTimelineNotes[item.id])}
                                   className="mt-2"
                                 >
+                                  <Save className="h-4 w-4" />
                                   Save Note
                                 </Button>
                               )}
@@ -1694,6 +1691,7 @@ export const QuoteDetailPage: React.FC = () => {
                                 <Button size="sm" variant="ghost" className="h-7"
                                   disabled={updatingTimelineStep === item.id}
                                   onClick={() => void handleUpdateTimelineStatus(item.id, 'skipped')}>
+                                  <SkipForward className="h-4 w-4" />
                                   Skip step
                                 </Button>
                               </div>
@@ -1735,9 +1733,9 @@ export const QuoteDetailPage: React.FC = () => {
                 )}
               </div>
             </div>
-            <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+            <div className="dashboard-card p-6">
               <div className="mb-5">
-                <h3 className="text-sm font-semibold flex items-center gap-2 text-primary">
+                <h3 className="flex items-center gap-2 text-lg font-medium tracking-tight [&>svg]:text-primary">
                   <ListChecks className="h-4 w-4" /> Add Timeline Entry
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">Add a step to the timeline, optionally linked to a specific product</p>
@@ -1807,9 +1805,9 @@ export const QuoteDetailPage: React.FC = () => {
                   className="mt-4"
                 >
                   {addingTimeline ? (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    <Plus className="h-4 w-4 mr-2" />
+                    <Plus className="h-4 w-4" />
                   )}
                   Add to Timeline
                 </Button>
@@ -1822,9 +1820,9 @@ export const QuoteDetailPage: React.FC = () => {
                     className="mt-4 ml-2"
                   >
                     {loadingTimeline ? (
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
-                      <GitBranch className="h-4 w-4 mr-2" />
+                      <GitBranch className="h-4 w-4" />
                     )}
                     Initialize All Steps
                   </Button>
@@ -1833,8 +1831,8 @@ export const QuoteDetailPage: React.FC = () => {
             </div>
                 </>) },
                 { id: 'deliveries', label: 'Expected Deliveries', icon: CalendarClock, hidden: !(quote.items || []).some((item: any) => item.delivery_date), content: (
-              <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
-                <h3 className="text-sm font-semibold flex items-center gap-2 text-primary mb-4">
+              <div className="dashboard-card p-6">
+                <h3 className="flex items-center gap-2 text-lg font-medium tracking-tight [&>svg]:text-primary mb-4">
                   <Truck className="h-4 w-4" /> Expected Deliveries
                 </h3>
                 <div className="space-y-2">

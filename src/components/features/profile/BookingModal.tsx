@@ -96,7 +96,7 @@ export const BookingModal: React.FC<{
         </DialogHeader>
 
         {/* Date/time summary */}
-        <div className="flex items-center gap-4 rounded-xl bg-primary/5 border border-primary/10 px-4 py-3 text-sm">
+        <div className="flex items-center gap-4 rounded-md bg-primary/5 border border-primary/10 px-4 py-3 text-sm">
           <span className="flex items-center gap-1.5 text-primary">
             <Calendar className="h-4 w-4" />
             {date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}

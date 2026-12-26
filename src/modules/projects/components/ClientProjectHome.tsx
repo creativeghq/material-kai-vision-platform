@@ -1,13 +1,13 @@
 /** What a client (or a guest architect / subcontractor) sees of a project: one page, not the team's workspace. */
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowRight, CalendarDays, Eye, FolderKanban, Inbox } from 'lucide-react';
+import { ArrowRight, Bell, CalendarDays, FileText, FolderKanban, FolderOpen, Inbox, ListTodo, Palette } from 'lucide-react';
 
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
-import { HubTabNav, type HubTabItem } from '@/components/core/hub';
+import { HubNotice, HubTabNav, type HubTabItem } from '@/components/core/hub';
 import { formatDate } from '@/utils/datetime';
 import type { CollaboratorRole, ProjectWithClient } from '../services/projectsService';
 import { projectRequestsService, type ProjectRequestWithMessages } from '../services/projectRequestsService';
@@ -47,12 +47,12 @@ export const ClientProjectHome: React.FC<{
   }, [project.id, raw]);
 
   const items = useMemo<HubTabItem[]>(() => [
-    { id: 'updates', label: 'Updates' },
-    { id: 'requests', label: 'Requests', count: waiting?.length ?? 0 },
-    { id: 'design', label: 'Design' },
-    ...(collabRole === 'client' ? [{ id: 'quotes', label: 'Quotes' }] : []),
-    { id: 'documents', label: 'Documents' },
-    { id: 'progress', label: 'Progress' },
+    { id: 'updates', label: 'Updates', icon: Bell },
+    { id: 'requests', label: 'Requests', icon: Inbox, count: waiting?.length ?? 0 },
+    { id: 'design', label: 'Design', icon: Palette },
+    ...(collabRole === 'client' ? [{ id: 'quotes', label: 'Quotes', icon: FileText }] : []),
+    { id: 'documents', label: 'Documents', icon: FolderOpen },
+    { id: 'progress', label: 'Progress', icon: ListTodo },
   ], [collabRole, waiting]);
 
   // Team links (`?tab=requests&request=…`) land on the matching guest section.
@@ -75,51 +75,48 @@ export const ClientProjectHome: React.FC<{
       <PageHeader
         icon={FolderKanban}
         title={project.name}
-        subtitle={project.description || undefined}
+        subtitle={project.description || 'Shared with you'}
         actions={
           <>
-            <Badge variant="info" className="hidden sm:inline-flex"><Eye className="h-3 w-3 mr-1" />Shared with you</Badge>
+            <Badge variant="info" className="hidden sm:inline-flex">Shared with you</Badge>
             <Badge variant={PROJECT_STATUS_BADGE[project.status]} className="hidden sm:inline-flex">
               {PROJECT_STATUS_LABELS[project.status]}
             </Badge>
           </>
         }
       />
-      <main className="space-y-4 px-4 py-6 sm:px-6">
+      <main className="space-y-6 px-4 pb-8 pt-1 sm:px-6">
         <HubTabNav items={items} activeId={section} onSelect={go} aria-label="Project sections" />
 
         {section === 'updates' && (
-          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
-            <div className="min-w-0 lg:col-span-2"><ClientTimelinePanel projectId={project.id} /></div>
+          <div className="columns-ruled items-start lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
+            <div className="min-w-0"><ClientTimelinePanel projectId={project.id} /></div>
             <div className="min-w-0 space-y-4">
-              <Card className="dashboard-card">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 font-medium"><Inbox className="h-4 w-4 text-primary" />Waiting on You</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2 text-sm">
-                  {waiting === null ? (
-                    <p className="text-muted-foreground">Requests could not be loaded.</p>
-                  ) : waiting.length === 0 ? (
-                    <p className="text-muted-foreground">Nothing needs your answer right now.</p>
-                  ) : (
-                    <>
-                      <ul className="space-y-1.5">
-                        {waiting.slice(0, 5).map((r) => (
-                          <li key={r.id} className="truncate">
-                            {r.reference && <span className="mr-1.5 text-xs text-muted-foreground">{r.reference}</span>}
-                            {r.title}
-                          </li>
-                        ))}
-                      </ul>
-                      <Button size="sm" variant="outline" onClick={() => go('requests')}>
-                        Open requests<ArrowRight className="ml-1 h-3.5 w-3.5" />
-                      </Button>
-                    </>
-                  )}
-                </CardContent>
-              </Card>
-              <Card className="dashboard-card">
-                <CardHeader><CardTitle className="font-medium">Details</CardTitle></CardHeader>
+              {waiting !== null && waiting.length > 0 ? (
+                <HubNotice
+                  icon={Inbox}
+                  label="Waiting on You"
+                  title={`${waiting.length} ${waiting.length === 1 ? 'request needs' : 'requests need'} your answer.`}
+                  action={<Button onClick={() => go('requests')}><ArrowRight className="h-4 w-4" />Open requests</Button>}
+                >
+                  <ul className="space-y-1">
+                    {waiting.slice(0, 5).map((r) => (
+                      <li key={r.id} className="truncate">{r.reference ? `${r.reference} ` : ''}{r.title}</li>
+                    ))}
+                  </ul>
+                </HubNotice>
+              ) : (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2.5"><Inbox className="h-5 w-5 text-primary" />Waiting on You</CardTitle>
+                  </CardHeader>
+                  <CardContent className="text-sm text-muted-foreground">
+                    {waiting === null ? 'Requests could not be loaded.' : 'Nothing needs your answer right now.'}
+                  </CardContent>
+                </Card>
+              )}
+              <Card>
+                <CardHeader><CardTitle className="flex items-center gap-2.5"><CalendarDays className="h-5 w-5 text-primary" />Details</CardTitle></CardHeader>
                 <CardContent className="space-y-2 text-sm">
                   {owner && <p><span className="text-muted-foreground">Client: </span>{owner}</p>}
                   <p className="flex items-center gap-1.5">

@@ -55,10 +55,10 @@ describe('a cancelled inbound document', () => {
       expect(inboundOutcomes({ status: 'dismissed' }).map((o) => o.label)).toEqual(['Dismissed']);
     });
 
-    it('writes its tone as a light/dark pair, never a single dark-mode shade', () => {
+    it('writes its tone as a theme token, never a single-theme shade', () => {
       const tone = inboundOutcomes({ status: 'new', cancelled_by_mark: 'x' })[0].tone;
-      expect(tone).toMatch(/(^|\s)text-[a-z]+-(7|8|9)00(\s|$)/);
-      expect(tone).toMatch(/dark:text-/);
+      expect(tone).toMatch(/text-\[hsl\(var\(--/);
+      expect(tone).not.toMatch(/text-[a-z]+-\d00/);
     });
   });
 

@@ -93,7 +93,7 @@ export const ReceptionReportCard: React.FC<{ purchaseOrderId: string }> = ({ pur
                 — {line.received} of {line.ordered} received, {claimedQuantity(line)} spoken for
               </span>
             </p>
-            <div className="table-scroll">
+            <div className="table-scroll relative">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -123,14 +123,14 @@ export const ReceptionReportCard: React.FC<{ purchaseOrderId: string }> = ({ pur
                             size="sm" variant="ghost" disabled={busy}
                             onClick={() => assign(c.sales_item_id, null)}
                           >
-                            <Undo2 className="mr-1 h-3 w-3" /> Release
+                            <Undo2 className="h-4 w-4" /> Release
                           </Button>
                         ) : (
                           <Button
                             size="sm" variant="ghost" disabled={busy}
                             onClick={() => assign(c.sales_item_id, line.purchase_item_id)}
                           >
-                            <Check className="mr-1 h-3 w-3" /> Assign
+                            <Check className="h-4 w-4" /> Assign
                           </Button>
                         )}
                       </TableCell>

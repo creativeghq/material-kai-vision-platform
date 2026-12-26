@@ -139,7 +139,7 @@ const CopyButton: React.FC<{ value: string; label: string }> = ({ value, label }
         }).catch(() => {});
       }}
     >
-      {copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
+      {copied ? <Check className="h-3.5 w-3.5 text-foreground" /> : <Copy className="h-3.5 w-3.5" />}
     </Button>
   );
 };
@@ -304,7 +304,7 @@ const ProofUploadPanel: React.FC<{
 
         {sent && (
           <div className="flex items-start gap-2 rounded-md border border-hairline bg-surface-sunken p-3 text-sm">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-foreground" />
             <span>Thank you — we received your receipt and are checking it. Your order is marked paid once the transfer reaches our bank.</span>
           </div>
         )}
@@ -342,7 +342,7 @@ const ProofUploadPanel: React.FC<{
               <>
                 <UploadCloud className="h-6 w-6 text-muted-foreground" />
                 <span className="text-sm">Drag the file here or <span className="text-primary underline">browse</span></span>
-                <span className="text-[11px] text-muted-foreground">JPG, PNG, PDF — up to 5 MB</span>
+                <span className="text-xs text-muted-foreground">JPG, PNG, PDF — up to 5 MB</span>
               </>
             )}
           </label>
@@ -460,7 +460,7 @@ export const PublicPaymentPanel: React.FC<{
             into the <strong className="text-foreground">reference</strong> field. You don&apos;t need an IBAN.
           </p>
           <div className="rounded-md border border-hairline bg-surface-sunken p-4 text-center">
-            <p className="text-[11px] font-semibold text-muted-foreground">Payment code</p>
+            <p className="text-xs font-semibold text-muted-foreground">Payment code</p>
             <p className="mt-1 font-mono text-lg font-semibold tracking-wider break-all">{bankRef.rf_code}</p>
             <Button
               variant="outline"
@@ -524,7 +524,7 @@ export const PublicPaymentPanel: React.FC<{
               </div>
             </div>
             {info.min_amount > 0 && info.min_amount < info.amount_due - 0.005 && (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Minimum payable now: {formatMoney(info.min_amount, info.currency)}.
               </p>
             )}
@@ -541,7 +541,7 @@ export const PublicPaymentPanel: React.FC<{
                       {methodIcon(o.method)}
                       {o.label}
                     </span>
-                    <span className="mt-0.5 block text-[11px] font-normal text-muted-foreground">{o.hint}</span>
+                    <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{o.hint}</span>
                   </button>
                 ))}
               </div>
@@ -574,7 +574,7 @@ export const PublicPaymentPanel: React.FC<{
                   ? `Get a code for ${formatMoney(chosenAmount() ?? 0, info.currency)}`
                   : `Pay ${formatMoney(chosenAmount() ?? 0, info.currency)}`}
               </Button>
-              <p className="text-[11px] text-muted-foreground text-center">
+              <p className="text-xs text-muted-foreground text-center">
                 {selected?.method === 'bank_reference'
                   ? `Secure payment via ${selected.label.split('—')[1]?.trim() || 'bank transfer'}. You'll get a code to use in your banking app.`
                   : `Secure payment via ${selected?.label.split('—')[1]?.trim() || 'our provider'}. You'll be redirected to complete it.`}

@@ -79,10 +79,10 @@ export const InboundSetupCard: React.FC<{ workspaceId: string }> = ({ workspaceI
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3">
+      <CardHeader>
         <CardTitle className="flex items-center gap-2"><Inbox className="h-4 w-4" /> myDATA Inbox (Received Documents)</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3 p-5">
+      <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">
           Enter your <strong>myDATA REST API</strong> credentials — a <strong>User ID</strong> and a <strong>Subscription Key</strong> you get by registering an application in the AADE myDATA REST API portal (<a href="https://www1.aade.gr/saadeapps2/bookkeeper-web/" target="_blank" rel="noreferrer" className="text-primary underline">bookkeeper-web</a> → Registration → REST API). These are <strong>not</strong> the Special Access Codes used for VAT/registry lookups (those are username+password). Once enabled, documents suppliers issue to you appear under <strong>Documents → Expenses</strong>, ready to turn into supplier bills or warehouse intake.
         </p>
@@ -97,11 +97,11 @@ export const InboundSetupCard: React.FC<{ workspaceId: string }> = ({ workspaceI
           <Label htmlFor={`${uid}-key`} className="text-xs">Subscription Key <span className="text-muted-foreground">(<code>Ocp-Apim-Subscription-Key</code>)</span></Label>
           <Input id={`${uid}-key`} type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder={hasKey ? '•••••••• (configured — leave blank to keep)' : 'your myDATA REST API subscription key'} />
         </div>
-        <div className="flex items-center justify-between rounded-md border border-border/60 p-3">
+        <div className="flex items-center justify-between rounded-md border border-hairline p-3">
           <div className="text-sm">Enabled</div>
           <Switch checked={enabled} onCheckedChange={setEnabled} />
         </div>
-        <div className="flex items-start justify-between gap-3 rounded-md border border-border/60 p-3">
+        <div className="flex items-start justify-between gap-3 rounded-md border border-hairline p-3">
           <div className="min-w-0 text-sm">
             Add received documents to Expenses automatically
             <p className="mt-0.5 text-xs text-muted-foreground">
@@ -115,7 +115,7 @@ export const InboundSetupCard: React.FC<{ workspaceId: string }> = ({ workspaceI
           </div>
           <Switch checked={autoConvert} onCheckedChange={setAutoConvert} />
         </div>
-        <div className="flex items-start justify-between gap-3 rounded-md border border-border/60 p-3">
+        <div className="flex items-start justify-between gap-3 rounded-md border border-hairline p-3">
           <div className="min-w-0 text-sm">
             Ask ΑΑΔΕ for the supplier names ΓΕΜΗ doesn't have
             <p className="mt-0.5 text-xs text-muted-foreground">
@@ -129,7 +129,7 @@ export const InboundSetupCard: React.FC<{ workspaceId: string }> = ({ workspaceI
           </div>
           <Switch checked={aadeNames} onCheckedChange={setAadeNames} />
         </div>
-        <div className="flex items-start justify-between gap-3 rounded-md border border-border/60 p-3">
+        <div className="flex items-start justify-between gap-3 rounded-md border border-hairline p-3">
           <div className="min-w-0 text-sm">
             File emailed supplier invoices automatically
             <p className="mt-0.5 text-xs text-muted-foreground">

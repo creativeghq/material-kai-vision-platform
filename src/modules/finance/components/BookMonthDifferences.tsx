@@ -39,7 +39,7 @@ export const BookMonthDifferences: React.FC<{
     return () => { cancelled = true; };
   }, [workspaceId, month, direction]);
 
-  if (failed) return <p className="px-3 py-2 text-xs text-amber-800 dark:text-amber-300">The documents could not be loaded. The cause is unknown, not absent.</p>;
+  if (failed) return <p className="px-3 py-2 text-xs text-primary">The documents could not be loaded. The cause is unknown, not absent.</p>;
   if (rows === null) return <div className="flex justify-center py-3"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>;
 
   const explained = rows.reduce((s, r) => s + (r.effect ?? 0), 0);
@@ -89,7 +89,7 @@ export const BookMonthDifferences: React.FC<{
         </div>
       )}
       {residual !== null && Math.abs(residual) > 1 && (
-        <p className="text-xs text-amber-800 dark:text-amber-300">
+        <p className="text-xs text-primary">
           {formatMoney(residual, 'EUR')} of the difference is not explained by any single document. AADE books some
           amounts differently from the document itself (non-deductible VAT, classification splits).
         </p>

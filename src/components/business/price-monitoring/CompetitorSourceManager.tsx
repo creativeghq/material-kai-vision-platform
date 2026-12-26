@@ -105,7 +105,7 @@ export const CompetitorSourceManager: React.FC<CompetitorSourceManagerProps> = (
               onChange={(e) => setSourceUrl(e.target.value)}
               required
             />
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-muted-foreground">
               Enter the full URL of the product page on the competitor's website
             </p>
           </div>

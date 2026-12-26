@@ -51,7 +51,7 @@ export const CreditControlNotice: React.FC<{
 
   if (loading && !verdict) {
     return (
-      <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Loader2 className="h-3 w-3 animate-spin" /> Checking credit control…
       </p>
     );
@@ -59,7 +59,7 @@ export const CreditControlNotice: React.FC<{
 
   if (failed) {
     return (
-      <p className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
+      <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
         <Info className="mt-0.5 h-3 w-3 shrink-0" />
         Credit control could not be checked just now. The write is still gated server-side.
       </p>
@@ -74,7 +74,7 @@ export const CreditControlNotice: React.FC<{
       className={`flex items-start gap-2 rounded-md border p-2 text-xs ${
         stops
           ? 'border-destructive/40 bg-destructive/10 text-destructive'
-          : 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+          : 'border-primary/40 bg-[hsl(var(--accent-soft))] text-primary'
       }`}
     >
       {stops ? <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />

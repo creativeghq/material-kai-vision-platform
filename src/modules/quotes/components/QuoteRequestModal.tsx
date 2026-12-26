@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Calendar, FileText, Package, DollarSign, Check, Loader2, GitBranch, AlertCircle, Timer } from 'lucide-react';
+import { X, Calendar, FileText, Package, Check, Loader2, GitBranch, AlertCircle, Timer } from 'lucide-react';
 
 import {
   Dialog,
@@ -14,7 +14,7 @@ import { Alert, AlertDescription } from '@/components/core/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { quotesService, QuoteWithItems, Upsell, QuoteUpsell } from '../services/QuotesService';
 import { ProjectTimelineModal } from './ProjectTimelineModal';
-import { humanizeLabel } from '@/utils/humanize';
+import { QuoteStatusBadge } from '@/lib/quoteStatus';
 import { formatMoney } from '@/utils/decimal';
 
 interface QuoteRequestModalProps {
@@ -131,16 +131,6 @@ export const QuoteRequestModal: React.FC<QuoteRequestModalProps> = ({
     });
   };
 
-  const getStatusColor = (status: string) => {
-    const colors = {
-      pending: 'bg-[hsl(var(--badge-pending-bg))] text-[hsl(var(--badge-pending-text))] border-[hsl(var(--badge-pending-border))]',
-      updated: 'bg-[hsl(var(--badge-updated-bg))] text-[hsl(var(--badge-updated-text))] border-[hsl(var(--badge-updated-border))]',
-      approved: 'bg-[hsl(var(--badge-approved-bg))] text-[hsl(var(--badge-approved-text))] border-[hsl(var(--badge-approved-border))]',
-      rejected: 'bg-[hsl(var(--badge-rejected-bg))] text-[hsl(var(--badge-rejected-text))] border-[hsl(var(--badge-rejected-border))]',
-    };
-    return colors[status as keyof typeof colors] || colors.pending;
-  };
-
   return (
     <Dialog open={true} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-2xl">
@@ -155,25 +145,21 @@ export const QuoteRequestModal: React.FC<QuoteRequestModalProps> = ({
                 )}
               </DialogDescription>
             </div>
-            <Badge variant="secondary" className={getStatusColor(quote.status)}>
-              {humanizeLabel(quote.status)}
-            </Badge>
+            <QuoteStatusBadge status={quote.status} />
           </div>
         </DialogHeader>
 
         <div className="space-y-6 mt-4">
-          {/* Pending Upsells Warning */}
           {pendingUpsellsCount > 0 && quote.status !== 'accepted' && quoteUpsells.length > 0 && (
-            <Alert className="border-amber-300 bg-amber-50">
-              <AlertCircle className="h-4 w-4 text-amber-600" />
-              <AlertDescription className="text-amber-800">
+            <Alert className="bg-[hsl(var(--accent-soft))] shadow-none">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
                 You have {pendingUpsellsCount} extra{pendingUpsellsCount !== 1 ? 's' : ''} pending decision.
                 Please accept or reject all extras before accepting the quote.
               </AlertDescription>
             </Alert>
           )}
-          {/* Summary */}
-          <div className="dashboard-card rounded-2xl p-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="dashboard-card grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
                 <Package className="h-4 w-4 text-primary" />
@@ -214,33 +200,31 @@ export const QuoteRequestModal: React.FC<QuoteRequestModalProps> = ({
             )}
           </div>
 
-          {/* Notes */}
           {quote.notes && (
-            <div className="dashboard-card rounded-2xl p-4">
-              <h3 className="text-sm font-semibold text-primary mb-2">Notes</h3>
+            <div className="dashboard-card">
+              <h3 className="text-lg font-medium tracking-tight mb-2">Notes</h3>
               <p className="text-sm text-muted-foreground whitespace-pre-wrap">{quote.notes}</p>
             </div>
           )}
 
-          {/* Extras/Upsells Section */}
           {quoteUpsells.length > 0 && (
-            <div className="dashboard-card rounded-2xl p-4">
+            <div className="dashboard-card">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-sm font-semibold text-primary">
+                <h3 className="text-lg font-medium tracking-tight">
                   Additional Extras
                   <span className="text-sm font-normal text-muted-foreground ml-2">
                     ({quoteUpsells.length} item{quoteUpsells.length !== 1 ? 's' : ''})
                   </span>
                 </h3>
                 {quote.status === 'accepted' && (
-                  <Badge className="bg-blue-100 text-blue-700 border-blue-300">
+                  <Badge variant="neutral">
                     Locked
                   </Badge>
                 )}
               </div>
               {loadingUpsells ? (
                 <div className="flex items-center justify-center py-8">
-                  <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
+                  <Loader2 className="h-6 w-6 animate-spin text-primary" />
                 </div>
               ) : (
                 <>
@@ -258,42 +242,31 @@ export const QuoteRequestModal: React.FC<QuoteRequestModalProps> = ({
                       return (
                         <div
                           key={quoteUpsell.id}
-                          className={`p-4 border rounded-lg transition-all ${
-                            isAccepted
-                              ? 'border-green-300 bg-green-50'
-                              : isRejected
-                              ? 'border-red-300 bg-red-50'
-                              : isPending
-                              ? 'border-amber-300 bg-amber-50'
-                              : 'border-hairline bg-card'
-                          }`}
+                          className={`rounded-lg border p-4 ${isPending ? 'border-primary' : 'border-hairline'}`}
                         >
                           <div className="flex items-start justify-between">
-                            <div className="flex-1">
+                            <div >
                               <div className="flex items-center gap-2 mb-1">
                                 <Package className="h-4 w-4 text-muted-foreground" />
                                 <h4 className="font-medium">{upsell.name}</h4>
                                 {isAccepted && (
-                                  <span className="text-xs text-emerald-600 dark:text-emerald-400">Accepted</span>
+                                  <Badge variant="success">Accepted</Badge>
                                 )}
                                 {isRejected && (
-                                  <span className="text-xs text-red-500 dark:text-red-400">Rejected</span>
+                                  <Badge variant="error">Rejected</Badge>
                                 )}
                                 {isPending && !isLocked && (
-                                  <span className="text-xs text-amber-600 dark:text-amber-400">Pending Decision</span>
+                                  <Badge variant="warning">Pending Decision</Badge>
                                 )}
                               </div>
                               {upsell.description && (
                                 <p className="text-sm text-muted-foreground mb-2">{upsell.description}</p>
                               )}
-                              <div className="flex items-center gap-1 text-green-600 font-semibold">
-                                <DollarSign className="h-4 w-4" />
-                                {formatMoney(upsell.price, 'EUR')}
-                              </div>
+                              <div className="font-medium tabular-nums">{formatMoney(upsell.price, 'EUR')}</div>
                             </div>
                             <div className="flex items-center gap-2 ml-4">
                               {isUpdating ? (
-                                <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
+                                <Loader2 className="h-5 w-5 animate-spin text-primary" />
                               ) : isLocked ? (
                                 <span className="text-sm text-muted-foreground italic">Locked</span>
                               ) : (
@@ -303,9 +276,8 @@ export const QuoteRequestModal: React.FC<QuoteRequestModalProps> = ({
                                     variant={isAccepted ? 'default' : 'outline'}
                                     onClick={() => handleAcceptUpsell(quoteUpsell.id, true)}
                                     disabled={isAccepted}
-                                    className={isAccepted ? 'bg-green-600 hover:bg-green-700' : ''}
                                   >
-                                    <Check className="h-4 w-4 mr-1" />
+                                    <Check className="h-4 w-4" />
                                     Accept
                                   </Button>
                                   <Button
@@ -314,7 +286,7 @@ export const QuoteRequestModal: React.FC<QuoteRequestModalProps> = ({
                                     onClick={() => handleAcceptUpsell(quoteUpsell.id, false)}
                                     disabled={isRejected}
                                   >
-                                    <X className="h-4 w-4 mr-1" />
+                                    <X className="h-4 w-4" />
                                     Reject
                                   </Button>
                                 </>
@@ -326,12 +298,11 @@ export const QuoteRequestModal: React.FC<QuoteRequestModalProps> = ({
                     })}
                   </div>
 
-                  {/* Extras Total */}
                   {quoteUpsells.some(qu => qu.customer_accepted === true) && (
                     <div className="mt-4 pt-4 border-t border-border">
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-muted-foreground">Accepted Extras Total:</span>
-                        <span className="font-semibold text-green-600">
+                        <span className="font-medium tabular-nums">
                           {formatMoney(
                             quoteUpsells
                               .filter(qu => qu.customer_accepted === true)
@@ -350,21 +321,19 @@ export const QuoteRequestModal: React.FC<QuoteRequestModalProps> = ({
             </div>
           )}
 
-          {/* Actions */}
-          <div className="flex gap-3 pt-4">
+          <div className="flex flex-wrap justify-end gap-2 pt-4">
             <Button
               onClick={onClose}
               variant="outline"
-              className="flex-1"
             >
+              <X className="h-4 w-4" />
               Close
             </Button>
             {quote.status === 'accepted' && (
               <Button
                 onClick={() => setShowTimelineModal(true)}
-                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
               >
-                <GitBranch className="h-4 w-4 mr-2" />
+                <GitBranch className="h-4 w-4" />
                 View timeline
               </Button>
             )}
@@ -372,16 +341,15 @@ export const QuoteRequestModal: React.FC<QuoteRequestModalProps> = ({
               <Button
                 onClick={handleAcceptQuote}
                 disabled={acceptingQuote}
-                className="flex-1 bg-green-600 hover:bg-green-700 text-white"
               >
                 {acceptingQuote ? (
                   <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                     Accepting...
                   </>
                 ) : (
                   <>
-                    <Check className="h-4 w-4 mr-2" />
+                    <Check className="h-4 w-4" />
                     Accept Quote
                   </>
                 )}
@@ -391,7 +359,6 @@ export const QuoteRequestModal: React.FC<QuoteRequestModalProps> = ({
         </div>
       </DialogContent>
 
-      {/* Timeline Modal */}
       {showTimelineModal && (
         <ProjectTimelineModal
           quoteId={quote.id}

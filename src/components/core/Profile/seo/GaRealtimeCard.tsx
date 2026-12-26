@@ -61,7 +61,7 @@ export const GaRealtimeCard: React.FC<{ websiteId: string }> = ({ websiteId }) =
       </CardHeader>
       <CardContent>
         {error ? (
-          <div className="flex items-start gap-2 rounded-sm border border-[hsl(var(--warning)/0.25)] bg-[hsl(var(--warning-bg))] px-3 py-2 text-xs leading-snug text-amber-800 dark:text-amber-300">
+          <div className="flex items-start gap-2 rounded-sm border border-[hsl(var(--warning)/0.25)] bg-[hsl(var(--warning-bg))] px-3 py-2 text-xs leading-snug text-primary">
             <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </div>
@@ -74,11 +74,11 @@ export const GaRealtimeCard: React.FC<{ websiteId: string }> = ({ websiteId }) =
               <p className="text-xs text-muted-foreground">on the site</p>
             </div>
             <div>
-              <p className="mb-1 text-[11px] font-semibold text-muted-foreground">Pages</p>
+              <p className="mb-1 text-xs font-semibold text-muted-foreground">Pages</p>
               {list(data.pages, (v) => v)}
             </div>
             <div>
-              <p className="mb-1 text-[11px] font-semibold text-muted-foreground">Countries</p>
+              <p className="mb-1 text-xs font-semibold text-muted-foreground">Countries</p>
               {list(data.countries, (v) => (
                 <span className="flex items-center gap-1.5">
                   <span aria-hidden="true">{countryFlag(v)}</span>
@@ -87,7 +87,7 @@ export const GaRealtimeCard: React.FC<{ websiteId: string }> = ({ websiteId }) =
               ))}
             </div>
             <div>
-              <p className="mb-1 text-[11px] font-semibold text-muted-foreground">Devices</p>
+              <p className="mb-1 text-xs font-semibold text-muted-foreground">Devices</p>
               {list(data.devices, (v) => <span className="capitalize">{v}</span>)}
             </div>
           </div>

@@ -8,7 +8,7 @@
  */
 import { useId, useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Clock, LogIn, LogOut, Loader2, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Clock, LogIn, LogOut, Loader2, CheckCircle2, AlertTriangle, ArrowRight, Check } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -87,14 +87,14 @@ export default function ClockInKioskPage() {
         {phase === 'loading' && <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>}
 
         {phase === 'disabled' && (
-          <div className="rounded-2xl border border-border/60 bg-card p-8 text-center">
-            <AlertTriangle className="h-8 w-8 mx-auto text-amber-500 mb-3" />
+          <div className="rounded-[1.5rem] border border-hairline bg-card p-8 text-center">
+            <AlertTriangle className="h-8 w-8 mx-auto text-primary mb-3" />
             <p className="text-sm text-muted-foreground">The clock-in kiosk is not enabled for this workspace.</p>
           </div>
         )}
 
         {phase === 'entry' && (
-          <div className="rounded-2xl border border-border/60 bg-card p-6 space-y-4">
+          <div className="rounded-[1.5rem] border border-hairline bg-card p-6 space-y-4">
             <h1 className="text-lg font-semibold text-center">Enter your VAT number</h1>
             <div className="space-y-2">
               <Label htmlFor={`${uid}-vat`} className="text-xs">VAT number</Label>
@@ -112,7 +112,7 @@ export default function ClockInKioskPage() {
             )}
             {error && <p className="text-sm text-destructive text-center">{error}</p>}
             <Button onClick={() => lookup()} disabled={busy} className="w-full h-14 text-base">
-              {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Continue'}
+              {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <><ArrowRight className="h-5 w-5" />Continue</>}
             </Button>
             <QrScanButton
               prompt="Point the camera at your work-card QR"
@@ -122,7 +122,7 @@ export default function ClockInKioskPage() {
         )}
 
         {phase === 'confirm' && emp && (
-          <div className="rounded-2xl border border-border/60 bg-card p-6 space-y-5 text-center">
+          <div className="rounded-[1.5rem] border border-hairline bg-card p-6 space-y-5 text-center">
             <div>
               <p className="text-xs text-muted-foreground">Welcome</p>
               <h1 className="text-2xl font-semibold">{emp.name}</h1>
@@ -131,23 +131,23 @@ export default function ClockInKioskPage() {
             {error && <p className="text-sm text-destructive">{error}</p>}
             <Button onClick={() => doClock(emp.clocked_in ? 'departure' : 'arrival')} disabled={busy}
               variant={emp.clocked_in ? 'destructive' : 'default'} className="w-full h-16 text-lg">
-              {busy ? <Loader2 className="h-6 w-6 animate-spin" /> : emp.clocked_in ? <><LogOut className="h-6 w-6 mr-2" />Clock out</> : <><LogIn className="h-6 w-6 mr-2" />Clock in</>}
+              {busy ? <Loader2 className="h-6 w-6 animate-spin" /> : emp.clocked_in ? <><LogOut className="h-6 w-6" />Clock out</> : <><LogIn className="h-6 w-6" />Clock in</>}
             </Button>
             <button onClick={reset} className="text-xs text-muted-foreground underline">Not you? Start over</button>
           </div>
         )}
 
         {phase === 'done' && result && (
-          <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-8 text-center space-y-2">
-            <CheckCircle2 className="h-10 w-10 mx-auto text-emerald-500" />
+          <div className="rounded-[1.5rem] border border-hairline bg-card p-8 text-center space-y-2">
+            <CheckCircle2 className="h-10 w-10 mx-auto text-primary" />
             <h1 className="text-xl font-semibold">{result.clocked_in ? 'Clocked in' : 'Clocked out'}</h1>
             <p className="text-sm text-muted-foreground">{result.name}</p>
-            {result.is_late && <p className="text-sm text-amber-500">Marked late</p>}
-            <Button onClick={reset} variant="outline" className="mt-2">Done</Button>
+            {result.is_late && <p className="text-sm text-primary">Marked late</p>}
+            <Button onClick={reset} variant="outline" className="mt-2"><Check className="h-4 w-4" />Done</Button>
           </div>
         )}
       </div>
-      <p className="mt-8 text-[11px] text-muted-foreground">Powered by MaterialsHub</p>
+      <p className="mt-8 text-xs text-muted-foreground">Powered by MaterialsHub</p>
     </div>
   );
 }

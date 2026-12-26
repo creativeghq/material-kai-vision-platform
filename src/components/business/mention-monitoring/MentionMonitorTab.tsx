@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { HubStatGrid, HubStatTile } from '@/components/core/hub/HubStatTile';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { Switch } from '@/components/core/ui/switch';
@@ -71,11 +72,7 @@ const OPPORTUNITY_LABELS: Record<string, string> = {
   sentiment_response: 'Needs a response',
 };
 
-const SENTIMENT_BADGE: Record<string, string> = {
-  positive: 'bg-green-500/20 text-green-300 border-green-500/40',
-  neutral: 'bg-gray-500/20 text-gray-300 border-gray-500/40',
-  negative: 'bg-red-500/20 text-red-300 border-red-500/40',
-};
+const SENTIMENT_BADGE: Record<string, 'neutral' | 'error'> = { positive: 'neutral', neutral: 'neutral', negative: 'error' };
 
 const OUTLET_ICON: Record<string, React.ReactNode> = {
   news: <Newspaper className="h-3 w-3" />,
@@ -507,46 +504,39 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
       {enabled && tracked && (
         <>
           {/* KPI strip */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <Card className="dashboard-card"><CardContent className="p-4">
-              <div className="text-xs text-muted-foreground">Published, Last 7 Days</div>
-              <div className="text-2xl font-medium" title={reasonOf(countsRead) ? `Could not count: ${reasonOf(countsRead)}` : undefined}>
-                {counts ? counts.mentions_7d : '—'}
-              </div>
-            </CardContent></Card>
-            <Card className="dashboard-card"><CardContent className="p-4">
-              <div className="text-xs text-muted-foreground">Published, Last 30 Days</div>
-              <div className="text-2xl font-medium" title={reasonOf(countsRead) ? `Could not count: ${reasonOf(countsRead)}` : undefined}>
-                {counts ? counts.mentions_30d : '—'}
-              </div>
-              {failed(countsRead) && <div className="mt-1 text-[11px] text-muted-foreground">Count unavailable — not zero.</div>}
-              {counts && counts.undated_30d > 0 && (
-                <div className="mt-1 text-[11px] text-muted-foreground">
-                  +{counts.undated_30d} found with no publish date
-                </div>
+          <HubStatGrid>
+            <HubStatTile
+              label="Published, Last 7 Days"
+              value={counts ? counts.mentions_7d : '—'}
+              help="Mentions with a publish date in the last seven days."
+              note={failed(countsRead) ? `Count unavailable, not zero${reasonOf(countsRead) ? `: ${reasonOf(countsRead)}` : ''}` : undefined}
+            />
+            <HubStatTile
+              label="Published, Last 30 Days"
+              value={counts ? counts.mentions_30d : '—'}
+              help="Mentions with a publish date in the last thirty days."
+              note={failed(countsRead)
+                ? `Count unavailable, not zero${reasonOf(countsRead) ? `: ${reasonOf(countsRead)}` : ''}`
+                : counts && counts.undated_30d > 0 ? `+${counts.undated_30d} found with no publish date` : undefined}
+            />
+            <HubStatTile
+              label="Sentiment Average"
+              help="Average sentiment of the current mentions, from -1 (negative) to 1 (positive)."
+              value={(
+                <span className="inline-flex items-center gap-1.5">
+                  {tracked.current_sentiment_avg?.toFixed(2) ?? '—'}
+                  {(tracked.current_sentiment_avg ?? 0) > 0.1 ? <TrendingUp className="h-4 w-4 text-[hsl(var(--delta-good))]" />
+                    : (tracked.current_sentiment_avg ?? 0) < -0.1 ? <TrendingDown className="h-4 w-4 text-[hsl(var(--text-failed))]" /> : null}
+                </span>
               )}
-            </CardContent></Card>
-            <Card className="dashboard-card"><CardContent className="p-4">
-              <div className="text-xs text-muted-foreground">Sentiment avg</div>
-              <div className="text-2xl font-medium flex items-center gap-1">
-                {tracked.current_sentiment_avg !== null && tracked.current_sentiment_avg !== undefined
-                  ? tracked.current_sentiment_avg.toFixed(2) : '—'}
-                {(tracked.current_sentiment_avg ?? 0) > 0.1 ? <TrendingUp className="h-4 w-4 text-green-500" />
-                  : (tracked.current_sentiment_avg ?? 0) < -0.1 ? <TrendingDown className="h-4 w-4 text-red-500" /> : null}
-              </div>
-            </CardContent></Card>
-            <Card className="dashboard-card"><CardContent className="p-4">
-              <div className="text-xs text-muted-foreground">Top outlet</div>
-              <div className="text-sm font-medium truncate">
-                {tracked.current_top_outlets?.[0]?.domain || '—'}
-              </div>
-              <div className="text-xs text-muted-foreground">
-                {tracked.current_top_outlets?.[0]?.count
-                  ? `${tracked.current_top_outlets[0].count} mentions`
-                  : null}
-              </div>
-            </CardContent></Card>
-          </div>
+            />
+            <HubStatTile
+              label="Top Outlet"
+              help="The site that mentioned this subject most often."
+              value={<span className="block truncate text-xl leading-normal">{tracked.current_top_outlets?.[0]?.domain || '—'}</span>}
+              note={tracked.current_top_outlets?.[0]?.count ? `${tracked.current_top_outlets[0].count} mentions` : undefined}
+            />
+          </HubStatGrid>
 
           {/* Alert preferences */}
           <Card className="dashboard-card">
@@ -606,17 +596,17 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-2 mb-1">
-                                <Badge variant="outline" className="text-[10px] px-1.5 py-0 flex items-center gap-1">
+                                <Badge variant="outline" className="text-xs px-1.5 py-0 flex items-center gap-1">
                                   {OUTLET_ICON[row.outlet_type] || OUTLET_ICON.other}
                                   {row.outlet_type}
                                 </Badge>
                                 {row.sentiment && (
-                                  <Badge className={`text-[10px] ${SENTIMENT_BADGE[row.sentiment]}`}>
+                                  <Badge variant={SENTIMENT_BADGE[row.sentiment] ?? 'neutral'}>
                                     {row.sentiment}
                                   </Badge>
                                 )}
                                 {row.is_anomaly && (
-                                  <Badge className="text-[10px] bg-yellow-500/20 text-yellow-300 border-yellow-500/40">
+                                  <Badge variant="warning">
                                     anomaly
                                   </Badge>
                                 )}
@@ -638,14 +628,14 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                                 <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{row.excerpt}</p>
                               )}
                               {row.match_note && (
-                                <p className="text-[10px] text-muted-foreground mt-1 italic">{row.match_note}</p>
+                                <p className="text-xs text-muted-foreground mt-1 italic">{row.match_note}</p>
                               )}
                             </div>
                             {admin && (
                               <div className="flex items-center gap-0.5 shrink-0">
                                 {row.relevance !== 'mismatch' && (
                                   <Button
-                                    size="sm" variant="ghost" className="h-7 px-2 text-[11px]"
+                                    size="sm" variant="ghost" className="h-7 px-2 text-xs"
                                     onClick={() => handleCorrect(row, 'mismatch')}
                                     title="Mark as wrong match"
                                     aria-label="Mark as wrong match"
@@ -655,7 +645,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                                 )}
                                 {row.relevance !== 'exact' && (
                                   <Button
-                                    size="sm" variant="ghost" className="h-7 px-2 text-[11px]"
+                                    size="sm" variant="ghost" className="h-7 px-2 text-xs"
                                     disabled={busyUrl === row.url}
                                     onClick={() => handlePromote(row)}
                                     title="Promote to exact match"
@@ -666,7 +656,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                                 )}
                                 <Button
                                   size="sm" variant="ghost"
-                                  className="h-7 px-2 text-[11px] hover:text-destructive"
+                                  className="h-7 px-2 text-xs hover:text-destructive"
                                   disabled={busyUrl === row.url}
                                   onClick={() => handleExclude(row)}
                                   title={row.outlet_domain
@@ -703,7 +693,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                       <div className="flex items-center gap-2">
                         <Ban className="h-4 w-4 text-muted-foreground" />
                         <CardTitle className="font-medium">Excluded Sources</CardTitle>
-                        <Badge variant="outline" className="text-[10px]">{exclusions.length}</Badge>
+                        <Badge variant="outline" className="text-xs">{exclusions.length}</Badge>
                       </div>
                       <span className="text-xs text-muted-foreground">
                         {showExclusions ? 'Hide' : 'Show'}
@@ -720,17 +710,17 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                                 {ex.domain || ex.url}
                               </div>
                               {ex.domain && ex.url && (
-                                <div className="text-[10px] text-muted-foreground truncate">{ex.url}</div>
+                                <div className="text-xs text-muted-foreground truncate">{ex.url}</div>
                               )}
                               {ex.reason && (
-                                <div className="text-[10px] text-muted-foreground italic mt-0.5">{ex.reason}</div>
+                                <div className="text-xs text-muted-foreground italic mt-0.5">{ex.reason}</div>
                               )}
-                              <div className="text-[10px] text-muted-foreground mt-0.5">
+                              <div className="text-xs text-muted-foreground mt-0.5">
                                 Excluded {formatDate(ex.excluded_at)}
                               </div>
                             </div>
                             <Button
-                              size="sm" variant="ghost" className="h-6 px-2 text-[10px] gap-1"
+                              size="sm" variant="ghost" className="h-6 px-2 text-xs gap-1"
                               onClick={() => handleRestore(ex)}
                             >
                               <RefreshCw className="h-3 w-3" />
@@ -739,7 +729,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                           </div>
                         ))}
                       </div>
-                      <div className="px-6 py-3 text-[10px] text-muted-foreground border-t bg-muted/20">
+                      <div className="px-6 py-3 text-xs text-muted-foreground border-t bg-muted/20">
                         Excluded URLs and domains never appear in this subject&rsquo;s feed, outlet
                         counts or alerts. Other subjects tracking the same outlet are unaffected.
                       </div>
@@ -814,7 +804,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                             {((llm.share_of_voice || 0) * 100).toFixed(0)}%
                           </div>
                           {sovDelta !== null && (
-                            <div className={`text-[11px] tabular-nums ${sovDelta >= 0 ? 'text-success' : 'text-destructive'}`}>
+                            <div className={`text-xs tabular-nums ${sovDelta >= 0 ? 'text-success' : 'text-destructive'}`}>
                               {sovDelta >= 0 ? '+' : ''}{(sovDelta * 100).toFixed(0)} pts vs {llmTrend?.days}d ago
                             </div>
                           )}
@@ -822,7 +812,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                             // The backend withheld the delta because the probe tier moved
                             // inside the window. Saying WHY beats a bare dash, which reads
                             // as "no data" — a different fact.
-                            <div className="text-[11px] text-muted-foreground">
+                            <div className="text-xs text-muted-foreground">
                               not comparable — probe models changed
                             </div>
                           )}
@@ -834,7 +824,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                           </div>
                           {rankDelta !== null && rankDelta !== 0 && (
                             // A SMALLER rank number is better, so a negative delta is good news.
-                            <div className={`text-[11px] tabular-nums ${rankDelta < 0 ? 'text-success' : 'text-destructive'}`}>
+                            <div className={`text-xs tabular-nums ${rankDelta < 0 ? 'text-success' : 'text-destructive'}`}>
                               {rankDelta < 0 ? '▲' : '▼'} {Math.abs(rankDelta).toFixed(1)} ranks
                             </div>
                           )}
@@ -846,7 +836,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                               ? '—'
                               : `${llm.sentiment.score > 0 ? '+' : ''}${llm.sentiment.score.toFixed(2)}`}
                           </div>
-                          <div className="text-[11px] text-muted-foreground">
+                          <div className="text-xs text-muted-foreground">
                             {llm.sentiment?.score == null
                               // Never mentioned is not the same fact as "the verdict was neutral".
                               ? 'never mentioned'
@@ -861,7 +851,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                               ? '—'
                               : (llm.citations?.ghost_citations ?? 0)}
                           </div>
-                          <div className="text-[11px] text-muted-foreground">
+                          <div className="text-xs text-muted-foreground">
                             {llm.citations?.undecidable_no_homepage_domain && !llm.citations?.brand_cited
                               ? 'set a homepage domain'
                               : 'cited, never named'}
@@ -870,7 +860,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                       </div>
 
                       {llmTrend?.model_set_changed && (
-                        <div className="text-[11px] text-warning flex items-start gap-1">
+                        <div className="text-xs text-warning flex items-start gap-1">
                           <AlertCircle className="h-3 w-3 mt-0.5 shrink-0" />
                           <span>
                             The probe model set changed inside this window, so the line is two
@@ -917,7 +907,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                             </ResponsiveContainer>
                           </div>
                           {llmTrend.truncated && (
-                            <div className="text-[11px] text-muted-foreground">
+                            <div className="text-xs text-muted-foreground">
                               Window capped — older runs are not shown.
                             </div>
                           )}
@@ -975,7 +965,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                               <div className="text-lg font-medium tabular-nums">
                                 {Math.round(aio.totals.present_rate * 100)}%
                               </div>
-                              <div className="text-[11px] text-muted-foreground">
+                              <div className="text-xs text-muted-foreground">
                                 {/* Denominator is CHECKS, not days — a subject nobody
                                     refreshed has no opinion about Google. */}
                                 of {aio.totals.checks} check{aio.totals.checks === 1 ? '' : 's'}
@@ -986,7 +976,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                               <div className="text-lg font-medium tabular-nums">
                                 {aio.totals.brand_named}
                               </div>
-                              <div className="text-[11px] text-muted-foreground">
+                              <div className="text-xs text-muted-foreground">
                                 of {aio.totals.ai_overview_appeared} shown
                               </div>
                             </div>
@@ -995,13 +985,13 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                               <div className="text-lg font-medium tabular-nums">
                                 {aio.totals.ghost_citations}
                               </div>
-                              <div className="text-[11px] text-muted-foreground">ghost citations</div>
+                              <div className="text-xs text-muted-foreground">ghost citations</div>
                             </div>
                           </div>
                           {aio.totals.top_cited_domains.length > 0 && (
                             <div className="flex flex-wrap gap-1 mt-2">
                               {aio.totals.top_cited_domains.slice(0, 8).map(([domain, count]) => (
-                                <Badge key={domain} variant="outline" className="text-[10px]">
+                                <Badge key={domain} variant="outline" className="text-xs">
                                   {domain} · {count}
                                 </Badge>
                               ))}
@@ -1025,13 +1015,13 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                           </div>
                           <div className="flex flex-wrap gap-1">
                             {llm.citations.top_cited_domains.slice(0, 10).map(([domain, count]) => (
-                              <Badge key={domain} variant="outline" className="text-[10px]">
+                              <Badge key={domain} variant="outline" className="text-xs">
                                 {domain} · {count}
                               </Badge>
                             ))}
                           </div>
                           {!!llm.citations.ghost_citations && (
-                            <div className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1">
+                            <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
                               <Ghost className="h-3 w-3" />
                               {llm.citations.ghost_citations} answer(s) used your page as a source without
                               naming you — the citation is earned, the mention is not.
@@ -1077,7 +1067,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                             ))}
                           </ul>
                           {sov?.truncated && (
-                            <div className="text-[11px] text-muted-foreground mt-1">
+                            <div className="text-xs text-muted-foreground mt-1">
                               Window capped — older runs are not counted.
                             </div>
                           )}
@@ -1127,7 +1117,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <Badge variant="outline" className="text-[10px]">
+                                <Badge variant="outline" className="text-xs">
                                   {OPPORTUNITY_LABELS[o.type] || o.type}
                                 </Badge>
                                 <span className="text-sm font-medium">{o.title}</span>

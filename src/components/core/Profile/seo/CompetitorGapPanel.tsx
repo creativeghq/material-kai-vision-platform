@@ -57,7 +57,7 @@ export const CompetitorGapPanel: React.FC<{ websiteId: string }> = ({ websiteId 
                     <TableRow key={g.keyword!}>
                       <TableCell className="max-w-[320px]">
                         <div className="truncate font-medium">{g.keyword}</div>
-                        <div className="truncate text-[11px] text-muted-foreground">{g.competitor_domains.join(', ')}</div>
+                        <div className="truncate text-xs text-muted-foreground">{g.competitor_domains.join(', ')}</div>
                       </TableCell>
                       <TableCell className="text-right tabular-nums">{g.competitors}</TableCell>
                       <TableCell className="text-right tabular-nums">{g.best_position ?? '—'}</TableCell>

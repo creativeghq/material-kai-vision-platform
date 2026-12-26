@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Mail, Loader2 } from 'lucide-react';
+import { Mail, Loader2, BarChart3, UserPlus } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent } from '@/components/core/ui/card';
+import { HubEmptyState } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { realEstateService, type ListingPerformance, type ListingViewPoint, type VendorReport } from '../services/realEstateService';
 import { formatDate, localISODateOffset } from '@/utils/datetime';
@@ -12,10 +13,10 @@ import { formatDate, localISODateOffset } from '@/utils/datetime';
  */
 
 const Tile: React.FC<{ label: string; value: React.ReactNode; hint?: string }> = ({ label, value, hint }) => (
-  <div className="rounded-xl border bg-card px-3 py-2.5">
-    <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</div>
-    <div className="mt-0.5 text-xl font-semibold tabular-nums">{value}</div>
-    {hint && <div className="text-[11px] text-muted-foreground">{hint}</div>}
+  <div className="rounded-[var(--radius-panel)] border border-hairline bg-card p-5">
+    <div className="text-sm text-muted-foreground">{label}</div>
+    <div className="mt-2 text-[1.875rem] font-medium leading-none tracking-tight tabular-nums">{value}</div>
+    {hint && <div className="mt-2 text-sm text-muted-foreground">{hint}</div>}
   </div>
 );
 
@@ -54,7 +55,7 @@ const Sparkline: React.FC<{ points: { day: string; views: number }[] }> = ({ poi
         )}
       </svg>
       {hp && (
-        <div className="pointer-events-none absolute -top-1 left-0 rounded-md border bg-popover px-2 py-1 text-[11px] shadow-sm">
+        <div className="pointer-events-none absolute -top-1 left-0 rounded-xs border border-hairline bg-popover px-2 py-1 text-sm shadow-overlay">
           <span className="font-medium tabular-nums">{hp.views}</span> view{hp.views === 1 ? '' : 's'} · {formatDate(hp.day)}
         </div>
       )}
@@ -108,8 +109,8 @@ export const ListingPerformancePanel: React.FC<{ ws: string | null; propertyId: 
     return out;
   }, [series]);
 
-  if (perf === undefined) return <div className="dashboard-card p-8 text-center text-sm text-muted-foreground">Loading…</div>;
-  if (perf === null) return <div className="dashboard-card p-10 text-center text-sm text-muted-foreground">No performance data yet.</div>;
+  if (perf === undefined) return <div className="py-16 text-center text-base text-muted-foreground">Loading…</div>;
+  if (perf === null) return <HubEmptyState icon={BarChart3} title="No performance data yet" description="Views, leads and viewings are counted once the listing is published." />;
 
   const sources = Object.entries(perf.lead_sources ?? {}).sort((a, b) => b[1] - a[1]);
   const maxSource = Math.max(1, ...sources.map(([, n]) => n));
@@ -129,13 +130,13 @@ export const ListingPerformancePanel: React.FC<{ ws: string | null; propertyId: 
         />
       </div>
 
-      <Card><CardContent className="p-4">
-        <div className="mb-1 text-sm font-semibold">Daily views — last 90 days</div>
+      <Card><CardContent className="p-6">
+        <h2 className="mb-3 flex items-center gap-2.5 text-[length:var(--text-section-title)] font-medium tracking-tight"><BarChart3 aria-hidden="true" className="h-5 w-5 text-[hsl(var(--accent-text))]" />Daily views, last 90 days</h2>
         <Sparkline points={points} />
       </CardContent></Card>
 
-      <Card><CardContent className="p-4">
-        <div className="mb-2 text-sm font-semibold">Where the leads came from</div>
+      <Card><CardContent className="p-6">
+        <h2 className="mb-3 flex items-center gap-2.5 text-[length:var(--text-section-title)] font-medium tracking-tight"><UserPlus aria-hidden="true" className="h-5 w-5 text-[hsl(var(--accent-text))]" />Where the leads came from</h2>
         {sources.length === 0 ? (
           <div className="py-4 text-center text-sm text-muted-foreground">No leads yet.</div>
         ) : (
@@ -143,8 +144,8 @@ export const ListingPerformancePanel: React.FC<{ ws: string | null; propertyId: 
             {sources.map(([source, n]) => (
               <div key={source} className="flex items-center gap-3 text-sm">
                 <span className="w-32 shrink-0 capitalize text-muted-foreground">{source.replace(/_/g, ' ')}</span>
-                <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                  <div className="h-full rounded-full" style={{ width: `${(n / maxSource) * 100}%`, background: 'hsl(var(--primary))' }} />
+                <div className="h-2 flex-1 overflow-hidden rounded-[3px] bg-[hsl(var(--track))]">
+                  <div className="h-full rounded-[3px]" style={{ width: `${(n / maxSource) * 100}%`, background: 'hsl(var(--primary))' }} />
                 </div>
                 <span className="w-8 text-right tabular-nums">{n}</span>
               </div>
@@ -156,11 +157,11 @@ export const ListingPerformancePanel: React.FC<{ ws: string | null; propertyId: 
       {/* The vendor report — what the seller is told, and the button that tells them. Shown as a
           preview first: an agent should never send a client a number they haven't seen. */}
       {vendor && (
-        <Card><CardContent className="p-4">
+        <Card><CardContent className="p-6">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <div className="text-sm font-semibold">Vendor report</div>
-              <div className="text-xs text-muted-foreground">
+              <h2 className="mb-3 flex items-center gap-2.5 text-[length:var(--text-section-title)] font-medium tracking-tight"><Mail aria-hidden="true" className="h-5 w-5 text-[hsl(var(--accent-text))]" />Vendor report</h2>
+              <div className="text-sm text-muted-foreground">
                 {vendor.vendor?.email
                   ? <>Goes to {vendor.vendor.name || vendor.vendor.email} · sent automatically every Monday</>
                   : <>No vendor contact with an email on this listing — set one to enable the weekly report.</>}
@@ -168,22 +169,22 @@ export const ListingPerformancePanel: React.FC<{ ws: string | null; propertyId: 
             </div>
             {canManage && vendor.vendor?.email && (
               <Button size="sm" variant="outline" disabled={sending} onClick={sendReport}>
-                {sending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Mail className="mr-1 h-4 w-4" />} Send now
+                {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}Send now
               </Button>
             )}
           </div>
           {vendor.recommendation && (
-            <p className="mt-3 rounded-lg border bg-muted/40 p-3 text-sm">{vendor.recommendation}</p>
+            <p className="mt-3 rounded-xs border border-hairline bg-surface-sunken p-3 text-sm">{vendor.recommendation}</p>
           )}
           {vendor.market.suggestion && (
-            <p className="mt-2 text-xs text-muted-foreground">
+            <p className="mt-2 text-sm text-muted-foreground">
               Based on {vendor.market.comps_count} comparable local propert{vendor.market.comps_count === 1 ? 'y' : 'ies'}
               {vendor.market.avg_days_on_market != null ? `, which took an average of ${vendor.market.avg_days_on_market} days to sell` : ''}.
             </p>
           )}
           {vendor.feedback.length > 0 && (
             <div className="mt-3">
-              <div className="mb-1 text-xs font-medium text-muted-foreground">Viewer feedback included</div>
+              <div className="mb-1 text-sm font-medium text-muted-foreground">Viewer feedback included</div>
               <div className="space-y-1">
                 {vendor.feedback.slice(0, 3).map((f, i) => (
                   <div key={i} className="text-sm text-muted-foreground">“{f.feedback.slice(0, 160)}”</div>

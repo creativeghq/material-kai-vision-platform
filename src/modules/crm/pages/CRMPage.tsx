@@ -26,7 +26,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { getErrorMessage } from '@/core/errors/utils';
 import { GlobalAdminHeader } from '@/components/Admin/GlobalAdminHeader';
 import { WorkspaceQuotaBadge } from '@/components/core/WorkspaceQuotaBadge';
-import { AdminStatCard } from '@/components/Admin/AdminStatCard';
+import { formatNumber } from '@/utils/decimal';
 import { contactsAPI, companiesAPI, type CrmListFilters } from '@/services/crm.service';
 import { crmCategoriesService, isHandAssignableKind, type CrmCategorySummary } from '@/services/crmCategoriesService';
 import { supabase } from '@/integrations/supabase/client';
@@ -539,7 +539,7 @@ export const CRMManagement: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      <GlobalAdminHeader icon={Users} title="CRM Management" description="Manage customer contacts, companies and deals" badge="Admin" />
+      <GlobalAdminHeader icon={Users} title="CRM Management" description="Manage customer contacts, companies and deals" />
       <AddPartyModal
         open={showAddParty}
         onOpenChange={setShowAddParty}
@@ -547,20 +547,8 @@ export const CRMManagement: React.FC = () => {
       />
 
       <div className="p-3 sm:p-6 space-y-6">
-        {(activeTab === 'contacts' || activeTab === 'companies') && (<>
-        <div className="flex justify-end">
-          <WorkspaceQuotaBadge table="crm_contacts" quotaKey="max_contacts" label="contacts" />
-        </div>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {/* Totals come from the API's exact count — the arrays hold one page now. */}
-          <AdminStatCard title="Total Contacts" value={contactsTotal} icon={Building2} description="CRM contacts" help="Contacts matching the current search and filters, counted across every page of the table." variant="glass" />
-          <AdminStatCard title="Total Companies" value={companiesTotal} icon={Building2} description="CRM companies" help="Companies matching the current search and filters, counted across every page of the table." variant="glass" />
-        </div>
-        </>)}
-
         <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
-          <TabsList className="w-full h-auto flex-wrap justify-start gap-2 p-2">
+          <TabsList className="h-auto w-full flex-wrap justify-start gap-2 bg-transparent p-0">
             <TabsTrigger value="pipeline"><Kanban className="h-4 w-4 mr-2" />Pipeline</TabsTrigger>
             <TabsTrigger value="leads"><UserPlus className="h-4 w-4 mr-2" />Leads</TabsTrigger>
             <TabsTrigger value="users"><Users className="h-4 w-4 mr-2" />Users</TabsTrigger>
@@ -605,21 +593,26 @@ export const CRMManagement: React.FC = () => {
 
           <TabsContent value="contacts" className="space-y-4 mt-6">
             <Card>
-              <CardHeader>
-                <CardTitle>CRM Contacts</CardTitle>
-                <CardDescription>Manage non-user contacts and relationships</CardDescription>
+              <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+                <div className="space-y-1.5">
+                  <CardTitle>CRM Contacts</CardTitle>
+                  <CardDescription>
+                    <span className="tabular-nums">{formatNumber(contactsTotal)}</span> matching. Manage non-user contacts and relationships.
+                  </CardDescription>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <WorkspaceQuotaBadge table="crm_contacts" quotaKey="max_contacts" label="contacts" />
+                  <Button size="sm" onClick={() => setShowAddParty(true)}><Plus className="h-4 w-4" />Add contact</Button>
+                </div>
               </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex flex-wrap items-center gap-2">
+              <CardContent className="space-y-3 pb-0">
+                <div className="flex flex-wrap items-center gap-2 -mx-[var(--panel-pad)] border-y border-hairline bg-surface-sunken px-[var(--panel-pad)] py-2.5">
                   <FilterBar
                     groups={contactGroups} values={contactValues} onChange={onContactFilters}
                     title="Filter contacts" searchPlaceholder="Search contacts…" className="flex-1"
                   />
                   {contactCf.picker}
                   <FindDuplicatesButton recordType="contact" onMerged={() => void loadContacts()} />
-                  <Button size="sm" onClick={() => setShowAddParty(true)}>
-                    <Plus className="h-4 w-4 mr-2" /> Add contact
-                  </Button>
                 </div>
                 {filterError && (
                   <div role="alert" className="flex flex-wrap items-center gap-2 rounded-sm border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -648,7 +641,7 @@ export const CRMManagement: React.FC = () => {
                       ]} />
                   </CrmBulkBar>
                 )}
-                <div className="rounded-md border border-hairline">
+                <div className="!mt-0 -mx-[var(--panel-pad)] overflow-hidden rounded-b-[var(--radius-panel)]">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -712,7 +705,7 @@ export const CRMManagement: React.FC = () => {
                           <TableCell className="hidden text-sm text-muted-foreground xl:table-cell">{professionalTypeLabel(contact.profession) || contact.profession || <HubCellEmpty />}</TableCell>
                           {contactCf.columns.map((d) => <TableCell key={d.id} className={contactCf.isNumeric(d) ? 'text-right tabular-nums' : 'max-w-[16rem]'}>{contactCf.cell(contact, d)}</TableCell>)}
                           <TableCell className="text-right">
-                            {canDeleteParties && <Button variant="ghost" size="sm" aria-label="Delete contact" onClick={() => handleDeleteContact(contact.id)}><Trash2 className="h-4 w-4 text-red-500" /></Button>}
+                            {canDeleteParties && <Button variant="ghost" size="sm" aria-label="Delete contact" onClick={() => handleDeleteContact(contact.id)}><Trash2 className="h-4 w-4" /></Button>}
                           </TableCell>
                         </TableRow>
                       ))}
@@ -731,21 +724,26 @@ export const CRMManagement: React.FC = () => {
           {/* Companies Tab */}
           <TabsContent value="companies" className="space-y-4 mt-6">
             <Card>
-              <CardHeader>
-                <CardTitle>CRM Companies</CardTitle>
-                <CardDescription>Manage company accounts and business relationships</CardDescription>
+              <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+                <div className="space-y-1.5">
+                  <CardTitle>CRM Companies</CardTitle>
+                  <CardDescription>
+                    <span className="tabular-nums">{formatNumber(companiesTotal)}</span> matching. Manage company accounts and business relationships.
+                  </CardDescription>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <WorkspaceQuotaBadge table="crm_contacts" quotaKey="max_contacts" label="contacts" />
+                  <Button size="sm" onClick={() => setShowAddParty(true)}><Plus className="h-4 w-4" />Add company</Button>
+                </div>
               </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex flex-wrap items-center gap-2">
+              <CardContent className="space-y-3 pb-0">
+                <div className="flex flex-wrap items-center gap-2 -mx-[var(--panel-pad)] border-y border-hairline bg-surface-sunken px-[var(--panel-pad)] py-2.5">
                   <FilterBar
                     groups={companyGroups} values={companyValues} onChange={onCompanyFilters}
                     title="Filter companies" searchPlaceholder="Search companies…" className="flex-1"
                   />
                   {companyCf.picker}
                   <FindDuplicatesButton recordType="company" onMerged={() => void loadCompanies()} />
-                  <Button size="sm" onClick={() => setShowAddParty(true)}>
-                    <Plus className="h-4 w-4 mr-2" /> Add company
-                  </Button>
                 </div>
                 {filterError && (
                   <div role="alert" className="flex flex-wrap items-center gap-2 rounded-sm border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -778,7 +776,7 @@ export const CRMManagement: React.FC = () => {
                       ]} />
                   </CrmBulkBar>
                 )}
-                <div className="rounded-md border border-hairline">
+                <div className="!mt-0 -mx-[var(--panel-pad)] overflow-hidden rounded-b-[var(--radius-panel)]">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -842,7 +840,7 @@ export const CRMManagement: React.FC = () => {
                           <TableCell className="hidden text-sm text-muted-foreground sm:table-cell">{professionalTypeLabel(company.profession) || company.profession || company.industry || <HubCellEmpty />}</TableCell>
                           {companyCf.columns.map((d) => <TableCell key={d.id} className={companyCf.isNumeric(d) ? 'text-right tabular-nums' : 'max-w-[16rem]'}>{companyCf.cell(company, d)}</TableCell>)}
                           <TableCell className="text-right">
-                            {canDeleteParties && <Button variant="ghost" size="sm" aria-label="Delete company" onClick={() => handleDeleteCompany(company.id)}><Trash2 className="h-4 w-4 text-red-500" /></Button>}
+                            {canDeleteParties && <Button variant="ghost" size="sm" aria-label="Delete company" onClick={() => handleDeleteCompany(company.id)}><Trash2 className="h-4 w-4" /></Button>}
                           </TableCell>
                         </TableRow>
                       ))}

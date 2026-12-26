@@ -4,9 +4,11 @@ import { ArrowRight, Check, Clock, FilePlus2, FileText, ShoppingCart, Truck } fr
 
 import { Button } from '@/components/core/ui/button';
 import {
-  HubEmptyState, HubIconTile, HubMaterialWall, HubSection, HubStageBar,
+  HubEmptyState, HubIconTile, HubMaterialWall, HubMosaicNumber, HubStageBar,
 } from '@/components/core/hub';
 import { FINANCE_BASE } from '@/modules/finance/routes';
+import { financeService, type OrderProfitPosition } from '@/modules/finance/services/financeService';
+import { cn } from '@/lib/utils';
 import { formatDate } from '@/utils/datetime';
 import { formatMoney } from '@/utils/decimal';
 import { quotesLink, ordersLink } from './officeLinks';
@@ -87,25 +89,45 @@ const Decisions: React.FC<{ list: OrderDecision[]; loading: boolean }> = ({ list
   );
 };
 
-const orderTitle = (o: OrderBoardRow) => o.party_name || o.what || (o.order_number ? `Order ${o.order_number}` : 'Order');
+/** The customer when the order has one, otherwise its number. Never the name of a material. */
+const orderTitle = (o: OrderBoardRow) => o.party_name || (o.order_number ? `Order ${o.order_number}` : 'Order');
 
-const SelectedOrder: React.FC<{ o: OrderBoardRow }> = ({ o }) => {
-  const next = STAGES[o.stage];
-  const line = [
-    o.what && o.what !== orderTitle(o) ? o.what : null,
-    o.payment_status === 'paid' ? 'Paid in full' : o.outstanding != null ? `${whole(o.outstanding, o.currency)} still to be paid` : null,
-    o.next_on ? `Delivery ${formatDate(o.next_on)}` : null,
-  ].filter(Boolean).join(' · ');
+const Fact: React.FC<{ label: string; value: React.ReactNode; strong?: boolean }> = ({ label, value, strong }) => (
+  <div className="min-w-0">
+    <dt className="text-sm text-muted-foreground">{label}</dt>
+    <dd className={cn('mt-0.5 text-lg font-medium tabular-nums', strong && 'text-primary')}>{value}</dd>
+  </div>
+);
+
+const SelectedOrder: React.FC<{ o: OrderBoardRow; profit: OrderProfitPosition | null }> = ({ o, profit }) => {
+  const known = profit !== null && profit.cogs > 0;
+  const paid = o.total != null && o.outstanding != null ? Math.max(o.total - o.outstanding, 0) : null;
   return (
-    <div aria-live="polite" className="flex flex-wrap items-center gap-x-7 gap-y-4 rounded-[1.25rem] border border-hairline bg-card px-5 py-4">
-      <div className="flex min-w-0 flex-[1_1_15rem] items-center gap-3.5">
-        <HubIconTile icon={o.stage >= 4 ? Truck : ShoppingCart} />
-        <div className="min-w-0">
-          <Link to={orderUrl(o.order_id)} className="block truncate text-[1.0625rem] font-medium hover:text-[hsl(var(--accent-text))] hover:underline">{orderTitle(o)}</Link>
-          <p className="line-clamp-2 text-sm text-muted-foreground">{line || (next ? `Next: ${next.toLowerCase()}` : '')}</p>
+    <div aria-live="polite" className="rounded-[1.25rem] border border-hairline bg-card p-5">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="flex min-w-0 flex-[1_1_18rem] items-start gap-3.5">
+          <HubIconTile icon={o.stage >= 4 ? Truck : ShoppingCart} />
+          <div className="min-w-0">
+            <h3 className="text-lg font-medium leading-snug">
+              {o.order_number ? `Order ${o.order_number}` : 'Order'}{o.party_name ? ` for ${o.party_name}` : ''}
+            </h3>
+            <p className="line-clamp-2 text-sm text-muted-foreground">
+              {[o.what, o.party_name ? null : 'No customer set on this order'].filter(Boolean).join(' · ')}
+            </p>
+          </div>
         </div>
+        <Button asChild variant="outline"><Link to={orderUrl(o.order_id)}><ArrowRight className="h-4 w-4" />Open order</Link></Button>
       </div>
-      <HubStageBar stages={STAGES} done={o.stage} className="w-full flex-[2_1_24rem]" />
+      <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-hairline pt-4 sm:grid-cols-3 2xl:grid-cols-6">
+        <Fact label="Order Total" value={whole(o.total, o.currency)} />
+        <Fact label="Paid" value={paid == null ? '—' : whole(paid, o.currency)} />
+        <Fact label="Still to Pay" value={o.outstanding == null ? '—' : whole(o.outstanding, o.currency)} strong={(o.outstanding ?? 0) > 0} />
+        <Fact label="Cost" value={known ? whole(profit.cogs, profit.currency) : '—'} />
+        <Fact label="Earnings" value={known ? whole(profit.margin, profit.currency) : '—'} />
+        <Fact label="Next Delivery" value={o.next_on ? formatDate(o.next_on) : '—'} />
+      </dl>
+      {profit !== null && !known && <p className="mt-3 text-sm text-muted-foreground">Earnings show once the cost of this order is recorded.</p>}
+      <HubStageBar stages={STAGES} done={o.stage} className="mt-5 w-full" />
     </div>
   );
 };
@@ -116,31 +138,47 @@ export const TodayPanel: React.FC<{ person: string; board: ReturnType<typeof use
   const decisions = useOrderDecisions();
   const [selected, setSelected] = React.useState<string | null>(null);
   const orders = board.data ?? [];
+  const ids = orders.map((o) => o.order_id).join(',');
+  const [profits, setProfits] = React.useState<Map<string, OrderProfitPosition>>(new Map());
+  React.useEffect(() => {
+    if (!ids) return;
+    let alive = true;
+    financeService.orderProfitPositions(ids.split(','))
+      .then((m) => { if (alive) setProfits(m); })
+      .catch((err) => console.error('[dashboard] order earnings failed:', err));
+    return () => { alive = false; };
+  }, [ids]);
   const current = orders.find((o) => o.order_id === selected) ?? orders[0];
   const head = orders[0];
 
   return (
     <div className="flex flex-wrap items-stretch gap-x-10 gap-y-8">
-      <div className="flex min-w-0 flex-[1_1_20rem] flex-col justify-between gap-6">
+      <div className="flex min-w-0 flex-[1_1_20rem] flex-col gap-6">
         <div>
           <p className="text-base text-muted-foreground">
             {new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
           </p>
-          <h1 className="page-head mt-2.5 min-h-[2.1em] text-balance text-[clamp(2.125rem,3.5vw,3.125rem)] font-medium leading-[1.04] tracking-[-0.035em]">
+          <h1 className="page-head mt-2.5 text-balance text-[length:var(--text-page-title)] font-medium leading-[1.12] tracking-[-0.035em]">
             {decisions.loading ? '' : dayHeadline(decisions.data, person)}
           </h1>
         </div>
         <Decisions list={decisions.data ?? []} loading={decisions.loading} />
       </div>
 
-      <HubSection
-        icon={Truck}
-        className="flex-[2.1_1_36rem]"
-        title={head
-          ? head.mixed_currency ? `${head.open_count} orders on the move` : `${whole(head.open_total, head.currency)} of material on the move`
-          : 'Material on the move'}
-        note={orders.length > 1 ? 'Slab size follows order value' : undefined}
-      >
+      <section aria-label="Material on the move" className="stage min-w-0 flex-[2.1_1_36rem] p-5 sm:p-[1.625rem]">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+          <div className="min-w-0">
+            <h2 className="flex items-center gap-2.5 text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">
+              <Truck className="h-5 w-5 text-primary" aria-hidden="true" />Material on the Move
+            </h2>
+            {head && (
+              <p className="mt-1.5 text-sm text-muted-foreground">
+                {head.open_count} open {head.open_count === 1 ? 'order' : 'orders'}{orders.length > 1 ? ' · the more it is worth, the bigger the slab' : ''}
+              </p>
+            )}
+          </div>
+          {head && !head.mixed_currency && <HubMosaicNumber value={whole(head.open_total, head.currency)} />}
+        </div>
         {board.loading ? (
           <div className="h-[477px] animate-pulse rounded-xs bg-card" />
         ) : board.data === null ? (
@@ -170,7 +208,7 @@ export const TodayPanel: React.FC<{ person: string; board: ReturnType<typeof use
                 extra: <HubStageBar compact stages={STAGES} done={o.stage} />,
               }))}
             />
-            {current && <SelectedOrder o={current} />}
+            {current && <SelectedOrder o={current} profit={profits.get(current.order_id) ?? null} />}
             {head.open_count > orders.length && (
               <Link to={ordersLink()} className="inline-flex items-center gap-1.5 text-sm text-[hsl(var(--accent-text))] hover:underline">
                 See all {head.open_count} open orders<ArrowRight className="h-4 w-4" />
@@ -178,7 +216,7 @@ export const TodayPanel: React.FC<{ person: string; board: ReturnType<typeof use
             )}
           </div>
         )}
-      </HubSection>
+      </section>
     </div>
   );
 };

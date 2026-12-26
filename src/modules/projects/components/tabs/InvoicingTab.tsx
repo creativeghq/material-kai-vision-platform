@@ -10,13 +10,14 @@ import { Label } from '@/components/core/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { humanizeLabel } from '@/utils/humanize';
-import { statusTone } from '@/utils/statusTone';
+import { Badge } from '@/components/core/ui/badge';
+import { moneyStatusVariant } from '../../utils/moneyStatus';
 import { useToast } from '@/hooks/use-toast';
 import { OrdersPanel } from '@/modules/finance/components/OrdersPanel';
 import { projectsService, type ProjectFinanceSummary, type QuoteBillingProgress } from '../../services/projectsService';
 import { goToSectionLabel, projectSectionPath } from '../../projectSections';
 import { formatDate } from '@/utils/datetime';
-import { HubEmptyState, HubStatGrid, HubStatTile, HubSubViews } from '@/components/core/hub';
+import { HubEmptyState, HubIconTile, HubStatGrid, HubStatTile, HubSubViews } from '@/components/core/hub';
 import { ApplicationsCard } from '../ApplicationsCard';
 import { AttachFinanceDialog } from '../AttachFinanceDialog';
 
@@ -120,7 +121,7 @@ export const InvoicingTab: React.FC<{
   if (loading) return <div className="flex items-center justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
   if (failed) {
     return (
-      <Card className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm text-amber-800 dark:text-amber-300">
+      <Card className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm text-primary">
         Invoices could not be loaded. What is billed and owed is unknown, not zero.
         <Button size="sm" variant="outline" onClick={() => void load()}>Retry</Button>
       </Card>
@@ -131,12 +132,12 @@ export const InvoicingTab: React.FC<{
   const mixed = (summary?.currencies.length ?? 0) > 1;
   const attachButton = (
     <Button size="sm" variant="outline" onClick={() => setAttaching(true)}>
-      <Paperclip className="h-3.5 w-3.5 mr-1" /> Attach an invoice
+      <Paperclip className="h-4 w-4" />Attach an invoice
     </Button>
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {summary && (
         <HubStatGrid>
           <HubStatTile label="Invoiced" value={mixed ? 'Mixed Currencies' : money(summary.totals.receivable_total, currency)} help="Issued invoices on this project." />
@@ -150,13 +151,13 @@ export const InvoicingTab: React.FC<{
           { id: 'invoices', label: 'Invoices', icon: Receipt, content: (
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0 flex-wrap">
-          <CardTitle className="flex items-center gap-2"><Receipt className="h-4 w-4" /> Invoices</CardTitle>
+          <CardTitle className="flex items-center gap-2.5"><Receipt className="h-5 w-5 text-primary" /> Invoices</CardTitle>
           {(invoices.length > 0 || acceptedQuotes.length > 0) && (
             <div className="flex gap-2">
               {attachButton}
               <Button size="sm" onClick={openNew} disabled={acceptedQuotes.length === 0}
                 title={acceptedQuotes.length === 0 ? 'An invoice starts from an accepted quote' : undefined}>
-                <Plus className="h-3.5 w-3.5 mr-1" /> New invoice
+                <Plus className="h-4 w-4" />New invoice
               </Button>
             </div>
           )}
@@ -171,7 +172,7 @@ export const InvoicingTab: React.FC<{
                 : 'Invoice an accepted quote in full, or by percentage as the job runs.'}
               action={acceptedQuotes.length === 0 ? (
                 <>
-                  <Button variant="outline" size="sm" onClick={() => navigate(projectSectionPath(projectId, 'quotes'))}>{goToSectionLabel('quotes')}</Button>
+                  <Button variant="outline" size="sm" onClick={() => navigate(projectSectionPath(projectId, 'quotes'))}><ArrowRight className="h-4 w-4" />{goToSectionLabel('quotes')}</Button>
                   {attachButton}
                 </>
               ) : undefined}
@@ -179,19 +180,19 @@ export const InvoicingTab: React.FC<{
           ) : (
             <div className="divide-y divide-hairline">
               {invoices.map((inv) => (
-                <div key={inv.id} className="flex items-center gap-1 pr-2 hover:bg-muted/40 transition-colors">
+                <div key={inv.id} className="flex items-center gap-1 pr-2 hover:bg-surface-hover transition-colors">
                   <button onClick={() => navigate(`/finance/invoices/${inv.id}`)} className="min-w-0 flex-1 text-left p-4 flex items-center gap-3">
-                    <FileText className="h-4 w-4 text-primary shrink-0" />
+                    <HubIconTile icon={FileText} />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <p className="font-medium truncate">{inv.internal_number ?? 'Draft'}</p>
-                        <span className="text-[10px] text-muted-foreground capitalize">{inv.invoice_kind}{inv.progress_pct ? ` ${inv.progress_pct}%` : ''}</span>
+                        <p className="truncate text-base">{inv.internal_number ?? 'Draft'}</p>
+                        <span className="text-sm text-muted-foreground capitalize">{inv.invoice_kind}{inv.progress_pct ? ` ${inv.progress_pct}%` : ''}</span>
                       </div>
-                      <p className="text-xs text-muted-foreground">{inv.issued_at ? formatDate(inv.issued_at) : 'Not issued yet'}</p>
+                      <p className="text-sm text-muted-foreground">{inv.issued_at ? formatDate(inv.issued_at) : 'Not issued yet'}</p>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="font-medium tabular-nums">{money(inv.total, inv.currency)}</p>
-                      <span className={`mt-1 inline-block text-[10px] capitalize ${statusTone(inv.status)}`}>{humanizeLabel(inv.status)}</span>
+                      <p className="text-base tabular-nums">{money(inv.total, inv.currency)}</p>
+                      <Badge variant={moneyStatusVariant(inv.status)}>{humanizeLabel(inv.status)}</Badge>
                     </div>
                     <ArrowRight className="h-4 w-4 text-muted-foreground" />
                   </button>
@@ -263,7 +264,7 @@ export const InvoicingTab: React.FC<{
               <div className="space-y-1">
                 <Label htmlFor={`${uid}-percent`}>Percent of the Quote</Label>
                 <Input id={`${uid}-percent`} type="number" min="1" max={remaining} value={percent} onChange={(e) => setPercent(e.target.value)} />
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Every line is billed at this percentage, preserving the itemisation.
                   {remaining < 100 ? ` At most ${remaining}% is left on this quote.` : ''}
                 </p>

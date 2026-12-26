@@ -157,7 +157,7 @@ export default function ChangelogPage() {
             <Sparkles className="h-3.5 w-3.5 text-primary" />
             Product updates
           </Badge>
-          <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight mb-4">
+          <h1 className="font-display text-[length:var(--text-page-title)] font-semibold tracking-tight mb-4">
             Changelog
           </h1>
           <p className="text-lg text-muted-foreground max-w-2xl">

@@ -42,9 +42,9 @@ export const VanRunsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
         <div>
-          <CardTitle className="flex items-center gap-2"><Truck className="h-4 w-4" /> Van Runs</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Truck className="h-5 w-5 text-primary" /> Van Runs</CardTitle>
           <CardDescription>Issued delivery notes by day and vehicle. The driver scans one group QR to load or deliver them all.</CardDescription>
         </div>
         <Button size="icon" variant="ghost" aria-label="Reload" onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
@@ -56,7 +56,7 @@ export const VanRunsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
           <HubEmptyState
             icon={Truck} title="No van is waiting"
             description="A delivery note appears here once it is issued and sent to myDATA. Create one from an order."
-            action={<Button size="sm" variant="outline" asChild><Link to={financeTabUrl(FINANCE_TAB.deliveryNotes)}>Open delivery notes</Link></Button>}
+            action={<Button size="sm" variant="outline" asChild><Link to={financeTabUrl(FINANCE_TAB.deliveryNotes)}><Truck className="h-4 w-4" />Open delivery notes</Link></Button>}
           />
         ) : (
           <Table>
@@ -86,7 +86,7 @@ export const VanRunsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                       size="sm" variant="outline" disabled={!!busy || r.movements.length < 2} onClick={() => void group(r)}
                       title={r.movements.length < 2 ? 'One note needs no group: the driver scans its own QR' : undefined}
                     >
-                      {busy === r.key ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <QrCode className="mr-1 h-4 w-4" />}Group QR
+                      {busy === r.key ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}Group QR
                     </Button>
                   </TableCell>
                 </TableRow>

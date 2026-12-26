@@ -125,7 +125,7 @@ export const BrandAmbassadorsPanel: React.FC<Props> = ({ workspaceId, mode, comp
             {byCategory.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {byCategory.map((c) => (
-                  <Badge key={c.key} variant="neutral" className="text-[11px]">
+                  <Badge key={c.key} variant="neutral" className="text-xs">
                     {c.label}<span className="ml-1 opacity-60 tabular-nums">{c.count}</span>
                   </Badge>
                 ))}
@@ -156,10 +156,10 @@ export const BrandAmbassadorsPanel: React.FC<Props> = ({ workspaceId, mode, comp
                       </p>
                     </div>
                     <div className="text-right shrink-0 space-y-1">
-                      <Badge variant="neutral" className="text-[11px]">
+                      <Badge variant="neutral" className="text-xs">
                         {relationshipDef(r.relationship).label}
                       </Badge>
-                      <p className="text-[11px] text-muted-foreground tabular-nums flex items-center justify-end gap-1">
+                      <p className="text-xs text-muted-foreground tabular-nums flex items-center justify-end gap-1">
                         <Eye className="h-3 w-3" />{r.ambassador_profile_views}
                       </p>
                     </div>
@@ -169,13 +169,13 @@ export const BrandAmbassadorsPanel: React.FC<Props> = ({ workspaceId, mode, comp
                     {r.category_keys.length === 0 ? (
                       <span className="text-xs text-muted-foreground">No category set on their side yet.</span>
                     ) : r.category_keys.map((k) => (
-                      <Badge key={k} variant="neutral" className="text-[11px]">{categoryDisplayName(k)}</Badge>
+                      <Badge key={k} variant="neutral" className="text-xs">{categoryDisplayName(k)}</Badge>
                     ))}
                   </div>
 
                   {r.headline && <p className="text-sm text-muted-foreground">“{r.headline}”</p>}
 
-                  <p className="text-[11px] text-muted-foreground flex flex-wrap items-center gap-3">
+                  <p className="text-xs text-muted-foreground flex flex-wrap items-center gap-3">
                     {r.ambassador_location && (
                       <span className="inline-flex items-center gap-1">
                         <MapPin className="h-3 w-3" />{r.ambassador_location}

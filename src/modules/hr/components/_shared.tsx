@@ -2,10 +2,9 @@
 import React from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { SectionHeader as SharedSectionHeader } from '@/components/shared/SectionHeader';
-import { HubEmptyState } from '@/components/core/hub';
-import { InfoHint } from '@/components/core/ui/info-hint';
+import { HubEmptyState, HubStatTile } from '@/components/core/hub';
 import { formatMoney } from '@/utils/decimal';
-import { statusTone } from '@/utils/statusTone';
+import { statusBadgeVariant } from '@/utils/recordDisplay';
 
 /**
  * Currency formatter for the HR sections — now a thin adapter over the canonical `formatMoney`
@@ -25,27 +24,12 @@ export function hrMoney(
   return formatMoney(n, currency, { decimals: opts.minDecimals ?? 2 });
 }
 
-/** Stat tile — a glass dashboard-card div (NOT a shadcn Card, which kills the glass effect). */
-export function HrStat({ icon: Icon, label, value, hint, help }: { icon?: LucideIcon; label: string; value: React.ReactNode; hint?: string; help: string }) {
-  return (
-    <div className="dashboard-card rounded-2xl border-0 shadow-sm p-5">
-      <div className="flex items-center justify-between">
-        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">{label}<InfoHint text={help} label={label} /></span>
-        {Icon && <Icon className="h-4 w-4 text-primary" />}
-      </div>
-      <div className="mt-2 text-2xl font-semibold tracking-tight">{value}</div>
-      {hint && <div className="mt-1 text-xs text-muted-foreground">{hint}</div>}
-    </div>
-  );
+export function HrStat({ label, value, hint, help }: { label: string; value: React.ReactNode; hint?: string; help: string }) {
+  return <HubStatTile label={label} value={value} note={hint} help={help} />;
 }
 
-/**
- * Section header row — delegates to the platform-canonical SectionHeader so HR sections
- * match every other tab/page (18px title). Kept as a local re-export so the ~10 HR call
- * sites don't need to change their import.
- */
-export function SectionHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: React.ReactNode }) {
-  return <SharedSectionHeader title={title} subtitle={subtitle} actions={actions} />;
+export function SectionHeader({ icon, title, subtitle, actions }: { icon: LucideIcon; title: string; subtitle?: string; actions?: React.ReactNode }) {
+  return <SharedSectionHeader icon={icon} title={title} subtitle={subtitle} actions={actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>} />;
 }
 
 /** Read a File as base64 (no data: prefix) — HR uploads go through hr-api (service role), since the
@@ -59,16 +43,9 @@ export function fileToBase64(file: File): Promise<string> {
   });
 }
 
-/**
- * Ergani filing status as a plain colored word. `submitted` means "filed with the Ministry", which
- * is the good outcome — but the platform-wide `statusTone` has no opinion on that word (it is
- * "handed off, awaiting" nearly everywhere else), so the good tone is applied here rather than
- * widening the shared helper for one module's vocabulary.
- */
 export const FILING_STATUS_LABELS: Record<string, string> = { draft: 'Draft', submitted: 'Filed', failed: 'Failed' };
-export function filingTone(status: string): string {
-  return status === 'submitted' ? 'text-emerald-600 dark:text-emerald-400' : statusTone(status);
-}
+/** `submitted` means "filed with the Ministry" here, which is the good outcome. */
+export const filingVariant = (status: string) => (status === 'submitted' ? 'success' : statusBadgeVariant(status));
 
 /**
  * HR's empty state — now a thin adapter over the platform `HubEmptyState` rather than a second

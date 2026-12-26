@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Package, BookOpen, Users, Factory, ArrowRight, FileText, Building2, X } from 'lucide-react';
+import { Package, BookOpen, Users, Factory, ArrowRight, FileText, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Dialog, DialogContent, DialogTitle } from '@/components/core/ui/dialog';
 import { Badge } from '@/components/core/ui/badge';
@@ -368,7 +368,7 @@ function FactoryDetailModal({
                 className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border-4 border-white shadow-xl flex items-center justify-center shrink-0 -mt-8 sm:-mt-10"
                 style={{ background: 'var(--brand-gradient)' }}
               >
-                <Building2 className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
+                <Factory className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
               </div>
               <div className="flex-1 min-w-0 pt-3">
                 <h2 className="text-lg font-semibold tracking-tight truncate">{factory.name}</h2>
@@ -487,7 +487,7 @@ function FactoriesWidget() {
             className="flex items-center gap-2 min-w-0 hover:opacity-80 transition-opacity text-left w-full"
           >
             <div className="w-8 h-8 rounded-lg bg-tile flex items-center justify-center shrink-0">
-              <Building2 className="h-3.5 w-3.5 text-primary" />
+              <Factory className="h-4 w-4 text-foreground" />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium truncate leading-tight">{f.name}</p>
@@ -511,7 +511,7 @@ function FactoriesWidget() {
 
 // ── Export ────────────────────────────────────────────────────────────────────
 const _LatestWidgets: React.FC = () => (
-  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
+  <div className="columns-ruled border-t border-hairline pt-10 sm:grid-cols-2 2xl:grid-cols-4">
     <MaterialsWidget />
     <KnowledgeWidget />
     <ProfilesWidget />

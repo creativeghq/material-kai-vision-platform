@@ -24,7 +24,7 @@ export interface PageHeaderCrumb {
 }
 
 interface PageHeaderProps {
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; 'aria-hidden'?: React.AriaAttributes['aria-hidden'] }>;
   /**
    * A picture standing in for the icon — a project's cover, a product's photo. Rendered in the
    * same 32px square so the band keeps its height; the icon stays the fallback while it loads
@@ -51,8 +51,8 @@ export function PageBreadcrumbs({ crumbs }: { crumbs?: PageHeaderCrumb[] }) {
   return (
     <>
       {(
-        <Breadcrumb className="mb-1.5">
-          <BreadcrumbList className="gap-1 text-xs sm:gap-1.5">
+        <Breadcrumb>
+          <BreadcrumbList className="gap-1 text-sm sm:gap-1.5">
             {crumbs.map((crumb, i) => (
               <React.Fragment key={`${crumb.label}-${i}`}>
                 {i > 0 && <BreadcrumbSeparator className="opacity-60" />}
@@ -85,25 +85,24 @@ export function PageHeader({
   children,
 }: PageHeaderProps) {
   const trail = useAdminBreadcrumbs(breadcrumbs, title);
+  const hasTrail = !!trail && trail.length > 0;
   return (
     <section className="page-head px-4 pt-5 sm:px-6 sm:pt-7">
-      <PageBreadcrumbs crumbs={trail} />
-
       {/* The title wraps rather than truncating; actions drop under it when there is no room beside it. */}
-      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 pb-5">
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 pb-7">
         <div className="flex min-w-0 flex-[1_1_20rem] items-start gap-4">
-          {thumbnailUrl ? (
+          {thumbnailUrl && (
             <img src={thumbnailUrl} alt="" className="h-14 w-14 shrink-0 rounded-xs bg-tile object-cover sm:h-[4.5rem] sm:w-[4.5rem]" />
-          ) : (
-            <span aria-hidden="true" className="hidden h-[calc(var(--text-page-title)*1.05)] shrink-0 items-center text-[hsl(var(--accent-text))] sm:flex">
-              <Icon className="h-7 w-7" />
-            </span>
           )}
           <div className="min-w-0">
-            <h1 className="max-w-[22em] text-balance break-words text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.03em] text-foreground">
+            <div className="mb-2.5 flex items-center gap-2 text-base leading-snug text-muted-foreground">
+              <Icon className="h-[18px] w-[18px] shrink-0 text-primary" aria-hidden="true" />
+              {hasTrail ? <PageBreadcrumbs crumbs={trail} /> : subtitle && <div className="min-w-0">{subtitle}</div>}
+            </div>
+            <h1 className="max-w-[22em] text-balance break-words text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em] text-foreground">
               {title}
             </h1>
-            {subtitle && <div className="mt-2.5 max-w-[42em] text-base leading-snug text-muted-foreground sm:text-[1.0625rem]">{subtitle}</div>}
+            {hasTrail && subtitle && <div className="mt-3 max-w-[34em] text-base leading-[1.4] sm:text-[1.1875rem]">{subtitle}</div>}
           </div>
         </div>
 

@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { formatDate as formatDateValue } from '@/utils/datetime';
-import { FileText, Loader2, Eye, Plus, CheckCircle, XCircle, Clock, Trash2 } from 'lucide-react';
+import { FileText, Loader2, Eye, Plus, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@/components/core/ui/button';
-import { statusTone } from '@/utils/statusTone';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { HubEmptyState } from '@/components/core/hub';
+import { QuoteStatusBadge } from '@/lib/quoteStatus';
 import {
   Table,
   TableBody,
@@ -92,37 +94,6 @@ export const QuoteRequestsPage: React.FC = () => {
     }
   };
 
-  const getStatusBadge = (status: string) => {
-    const statusConfig = {
-      pending: {
-        color: 'bg-[hsl(var(--badge-pending-bg))] text-[hsl(var(--badge-pending-text))] border-[hsl(var(--badge-pending-border))]',
-        icon: Clock,
-      },
-      updated: {
-        color: 'bg-[hsl(var(--badge-updated-bg))] text-[hsl(var(--badge-updated-text))] border-[hsl(var(--badge-updated-border))]',
-        icon: FileText,
-      },
-      approved: {
-        color: 'bg-[hsl(var(--badge-approved-bg))] text-[hsl(var(--badge-approved-text))] border-[hsl(var(--badge-approved-border))]',
-        icon: CheckCircle,
-      },
-      rejected: {
-        color: 'bg-[hsl(var(--badge-rejected-bg))] text-[hsl(var(--badge-rejected-text))] border-[hsl(var(--badge-rejected-border))]',
-        icon: XCircle,
-      },
-    };
-
-    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.pending;
-    const Icon = config.icon;
-
-    return (
-      <span className={`inline-flex items-center text-xs capitalize ${statusTone(status)}`}>
-        <Icon className="h-3 w-3 mr-1" />
-        {status}
-      </span>
-    );
-  };
-
   const formatDate = (dateString: string) => formatDateValue(dateString);
 
 
@@ -136,46 +107,24 @@ export const QuoteRequestsPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="bg-card" style={{ paddingTop: 'var(--space-xl)', paddingBottom: 'var(--space-xl)' }}>
-        <div className="page-container">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold flex items-center gap-3">
-                <FileText className="h-8 w-8 text-primary" />
-                Quote Requests
-              </h1>
-              <p className="text-muted-foreground mt-2">
-                Manage your material quote requests
-              </p>
-            </div>
-            <Button
-              onClick={() => setShowCreateModal(true)}
-              className="bg-primary hover:bg-primary/90 text-primary-foreground"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              New quote request
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Quote Requests Table */}
-      <div className="page-container" style={{ marginTop: 'var(--space-xl)' }}>
+      <PageHeader
+        icon={FileText}
+        title="Quote Requests"
+        subtitle="Manage your material quote requests"
+        actions={<Button onClick={() => setShowCreateModal(true)}><Plus className="h-4 w-4" />New quote request</Button>}
+      />
+      <div className="p-3 sm:p-6">
         {quoteRequests.length === 0 ? (
-          <div className="dashboard-card rounded-2xl border-0 shadow-sm flex flex-col items-center justify-center py-14 text-center">
-            <FileText className="h-12 w-12 text-muted-foreground/30 mb-3" />
-            <p className="text-sm text-muted-foreground mb-4">No quote requests yet</p>
-            <Button onClick={() => setShowCreateModal(true)} className="gap-1.5">
-              <Plus className="h-4 w-4" />
-              Create your first quote request
-            </Button>
-          </div>
+          <HubEmptyState
+            icon={FileText}
+            title="No quote requests yet"
+            action={<Button onClick={() => setShowCreateModal(true)}><Plus className="h-4 w-4" />Create your first quote request</Button>}
+          />
         ) : (
-          <div className="dashboard-card rounded-2xl border-0 shadow-sm overflow-hidden">
+          <div className="dashboard-card overflow-hidden p-0">
             <div className="flex items-center justify-between px-5 py-4 border-b border-border/60">
               <div>
-                <h3 className="text-sm font-semibold text-primary flex items-center gap-2">
+                <h3 className="flex items-center gap-2 text-lg font-medium tracking-tight [&>svg]:text-primary">
                   <FileText className="h-4 w-4" /> All Quote Requests
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
@@ -187,12 +136,12 @@ export const QuoteRequestsPage: React.FC = () => {
                 <Table>
                   <TableHeader>
                     <TableRow className="border-border">
-                      <TableHead className="text-muted-foreground">ID</TableHead>
-                      <TableHead className="text-muted-foreground">Status</TableHead>
-                      <TableHead className="text-muted-foreground">Items</TableHead>
-                      <TableHead className="text-muted-foreground">Name</TableHead>
-                      <TableHead className="text-muted-foreground">Created</TableHead>
-                      <TableHead className="text-muted-foreground text-right">Actions</TableHead>
+                      <TableHead>ID</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Items</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Created</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -201,7 +150,7 @@ export const QuoteRequestsPage: React.FC = () => {
                         <TableCell className="text-card-foreground font-mono text-sm">
                           {quote.id.substring(0, 8)}...
                         </TableCell>
-                        <TableCell>{getStatusBadge(quote.status)}</TableCell>
+                        <TableCell><QuoteStatusBadge status={quote.status} /></TableCell>
                         <TableCell className="text-card-foreground">
                           {quote.items?.length || 0} items
                         </TableCell>
@@ -217,18 +166,17 @@ export const QuoteRequestsPage: React.FC = () => {
                               onClick={() => handleViewQuote(quote.id)}
                               variant="outline"
                               size="sm"
-                              className="border-border text-primary hover:bg-accent"
                             >
-                              <Eye className="h-4 w-4 mr-1" />
+                              <Eye className="h-4 w-4" />
                               View
                             </Button>
                             <Button
                               onClick={() => handleDeleteQuote(quote.id)}
                               variant="outline"
                               size="sm"
-                              className="border-border text-destructive hover:bg-destructive/10"
+                              className="text-destructive hover:bg-destructive/10"
                             >
-                              <Trash2 className="h-4 w-4 mr-1" />
+                              <Trash2 className="h-4 w-4" />
                               Delete
                             </Button>
                           </div>

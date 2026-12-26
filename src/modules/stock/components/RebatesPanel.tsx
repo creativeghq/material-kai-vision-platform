@@ -86,8 +86,8 @@ export const RebatesPanel: React.FC<{ workspaceId: string }> = ({ workspaceId })
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Percent className="h-4 w-4 text-primary" /> Supplier rebates
+        <CardTitle className="flex items-center gap-2">
+          <Percent className="h-5 w-5 text-primary" /> Supplier rebates
         </CardTitle>
         <CardDescription>
           True margin is not knowable until the claim settles. A band crossed in November re-rates
@@ -124,7 +124,7 @@ export const RebatesPanel: React.FC<{ workspaceId: string }> = ({ workspaceId })
           // The claim for THIS period: an older period's claim must not stand in for the current one.
           const claim = claims.find((c) => c.agreement_id === a.id && c.period_start === a.period_start && c.period_end === a.period_end);
           return (
-            <div key={a.id} className="space-y-1 rounded-md border border-hairline p-2 text-xs">
+            <div key={a.id} className="space-y-1 rounded-sm border border-hairline p-4 text-xs">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium">{a.name}</span>
                 <span className="text-muted-foreground">{a.supplier?.name ?? '—'}</span>
@@ -142,7 +142,7 @@ export const RebatesPanel: React.FC<{ workspaceId: string }> = ({ workspaceId })
                 <p className="text-destructive">The accrual could not be read ({positionErrors[a.id]}) — not a statement that nothing has accrued.</p>
               )}
               {claimsFailed && (
-                <p className="text-[11px] text-amber-700 dark:text-amber-400">Claims could not be read, so whether this period is already claimed is unknown.</p>
+                <p className="text-xs text-primary">Claims could not be read, so whether this period is already claimed is unknown.</p>
               )}
               {p && (
                 <p className={rebateNeedsAttention(p) ? 'text-destructive' : 'text-muted-foreground'}>
@@ -157,7 +157,7 @@ export const RebatesPanel: React.FC<{ workspaceId: string }> = ({ workspaceId })
               )}
               {p?.status === 'accruing' && !claim && (
                 <Button size="sm" variant="outline" onClick={() => raiseClaim(a)} disabled={busy}>
-                  <Check className="mr-1 h-3 w-3" /> Raise the claim
+                  <Check className="h-4 w-4" /> Raise the claim
                 </Button>
               )}
             </div>
@@ -165,7 +165,7 @@ export const RebatesPanel: React.FC<{ workspaceId: string }> = ({ workspaceId })
         })}
 
         {claims.length > 0 && (
-          <div className="table-scroll">
+          <div className="table-scroll relative">
             <Table>
               <TableHeader>
                 <TableRow>

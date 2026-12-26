@@ -115,10 +115,10 @@ export const VERDICT_BADGE: Record<AnswerVerdict, 'success' | 'info' | 'neutral'
 
 /** Verdict bar segments. Tinted — four saturated fills read as four buttons. */
 export const VERDICT_FILL: Record<AnswerVerdict, string> = {
-  cited: 'bg-emerald-600 dark:bg-emerald-400',
+  cited: 'bg-primary',
   named: 'bg-primary/60',
   absent: 'bg-muted-foreground/25',
-  failed: 'bg-amber-600/50 dark:bg-amber-400/40',
+  failed: 'bg-[hsl(var(--error)/0.45)]',
   not_run: 'bg-muted',
 };
 

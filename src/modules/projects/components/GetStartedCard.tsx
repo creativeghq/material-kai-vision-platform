@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { ArrowRight, CheckCircle2, Circle, Loader2, Rocket } from 'lucide-react';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { HubListRow, HubSection } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -60,35 +60,29 @@ export const GetStartedCard: React.FC<{
   if (done === steps.length) return null;
 
   return (
-    <Card className="dashboard-card">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0">
-        <CardTitle className="flex items-center gap-2 font-medium"><Rocket className="h-4 w-4 text-primary" />Get Started</CardTitle>
-        <span className="text-xs tabular-nums text-muted-foreground">{done} of {steps.length} done</span>
-      </CardHeader>
-      <CardContent className="p-0">
-        <ul className="divide-y divide-hairline">
-          {steps.map((s) => (
-            <li key={s.id} className="flex items-center gap-3 px-5 py-2.5 text-sm">
-              {s.done
-                ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-label="Done" />
-                : <Circle className="h-4 w-4 shrink-0 text-muted-foreground" aria-label="To do" />}
-              <span className={s.done ? 'flex-1 text-muted-foreground line-through' : 'flex-1'}>{s.label}</span>
-              {!s.done && (
-                <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={s.run}>
-                  {s.action}<ArrowRight className="ml-1 h-3.5 w-3.5" />
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
-      </CardContent>
+    <HubSection icon={Rocket} title="Get Started" note={`${done} of ${steps.length} done`}>
+      {steps.filter((s) => !s.done).map((s) => (
+        <HubListRow
+          key={s.id}
+          icon={Circle}
+          attention
+          title={s.label}
+          end={<Button size="sm" variant="outline" onClick={s.run}><ArrowRight className="h-4 w-4" />{s.action}</Button>}
+        />
+      ))}
+      {done > 0 && (
+        <p className="flex gap-2 pt-3 text-sm text-muted-foreground">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          Done: {steps.filter((s) => s.done).map((s) => s.label).join(', ')}
+        </p>
+      )}
       <SetClientDialog
         open={pickingClient}
         onOpenChange={setPickingClient}
         projectId={project.id}
         onSaved={onClientSet}
       />
-    </Card>
+    </HubSection>
   );
 };
 

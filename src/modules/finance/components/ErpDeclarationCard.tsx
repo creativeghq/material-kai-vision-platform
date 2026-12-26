@@ -113,7 +113,7 @@ export const ErpDeclarationCard: React.FC<{ workspaceId: string }> = ({ workspac
                 position.status === 'overdue'
                   ? 'border-destructive/40 bg-destructive/10 text-destructive'
                   : declarationNeedsAttention(position)
-                    ? 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+                    ? 'border-primary/40 bg-[hsl(var(--accent-soft))] text-primary'
                     : 'border-hairline bg-surface-sunken text-muted-foreground'
               }`}
             >
@@ -152,7 +152,7 @@ export const ErpDeclarationCard: React.FC<{ workspaceId: string }> = ({ workspac
                     : <Badge variant="warning">not filed</Badge>}
                   {d.covers_iris && <Badge variant="info">IRIS</Badge>}
                 </div>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {d.models.length === 0
                     ? 'No POS model declared against it. The decision asks for each model PER provider, so an empty list is an incomplete filing.'
                     : d.models.map((m) => `${m.nsp_name} · ${m.pos_model}`).join(' — ')}

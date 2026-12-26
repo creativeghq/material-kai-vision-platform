@@ -70,10 +70,10 @@ function MonitoringBanner({
   return (
     <div className="rounded-sm border border-[hsl(var(--warning)/0.25)] bg-[hsl(var(--warning-bg))] p-3">
       <div className="flex items-start gap-2">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
         <div className="min-w-0 flex-1 space-y-2">
-          <p className="text-xs leading-snug text-amber-800 dark:text-amber-300">{state.diagnosis}</p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs leading-snug text-primary">{state.diagnosis}</p>
+          <p className="text-xs text-muted-foreground">
             {state.subjects_active} of {state.subjects_total} subjects active ·{' '}
             {state.subjects_due_eligible} eligible for tonight&rsquo;s run
             {state.site_host ? <> · site is {state.site_host}</> : null}
@@ -98,7 +98,7 @@ function MonitoringBanner({
               </Button>
             )}
             {canTurnOn && !state.own_brand_subject_id && (
-              <span className="self-center text-[11px] text-muted-foreground">
+              <span className="self-center text-xs text-muted-foreground">
                 Switch individual subjects on in Mention Monitoring.
               </span>
             )}
@@ -113,13 +113,13 @@ const Stat: React.FC<{ label: string; value: string | null; reason?: string | nu
   label, value, reason, help,
 }) => (
   <div className="min-w-0" title={help}>
-    <p className="text-[11px] text-muted-foreground">{label}</p>
+    <p className="text-xs text-muted-foreground">{label}</p>
     {value != null ? (
       <p className="text-lg font-semibold tabular-nums text-foreground">{value}</p>
     ) : (
       <>
-        <p className="text-lg font-semibold text-amber-800 dark:text-amber-300">Unknown</p>
-        {reason && <p className="text-[11px] leading-snug text-muted-foreground">{reason}</p>}
+        <p className="text-lg font-semibold text-primary">Unknown</p>
+        {reason && <p className="text-xs leading-snug text-muted-foreground">{reason}</p>}
       </>
     )}
   </div>
@@ -134,7 +134,7 @@ const RivalList: React.FC<{ rivals: AiRival[]; empty: string }> = ({ rivals, emp
     <ol className="space-y-2">
       {rivals.map((r, i) => (
         <li key={r.domain ?? r.name} className="flex items-center gap-3">
-          <span className="w-4 shrink-0 text-right text-[11px] tabular-nums text-muted-foreground">{i + 1}</span>
+          <span className="w-4 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{i + 1}</span>
           <span className="w-44 shrink-0 truncate text-xs text-foreground" title={r.domain ?? r.name}>
             {r.domain ?? r.name}
           </span>
@@ -142,7 +142,7 @@ const RivalList: React.FC<{ rivals: AiRival[]; empty: string }> = ({ rivals, emp
             <div className="h-full bg-primary/60" style={{ width: `${(r.answers / top) * 100}%` }} />
           </div>
           <span className="w-8 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{r.answers}</span>
-          <span className="hidden w-28 shrink-0 truncate text-[11px] text-muted-foreground sm:block">
+          <span className="hidden w-28 shrink-0 truncate text-xs text-muted-foreground sm:block">
             {r.engines.map(modelLabel).join(', ')}
           </span>
         </li>
@@ -472,13 +472,13 @@ export const WebsiteAiVisibilityPanel: React.FC<{
             >
               {PROBE_TIERS.map((t) => <option key={t} value={t}>{PROBE_TIER_LABEL[t]}</option>)}
             </select>
-            <p className="mt-1 text-[11px] text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               DataForSEO asks ChatGPT, Claude, Gemini and Perplexity through one account and searches from the first
               country above. The cheap tier calls each vendor directly and needs four funded keys. Switching breaks the
               trend: runs before and after were answered by different models.
             </p>
           </div>
-          <label className="flex items-start gap-2 text-[11px] text-muted-foreground">
+          <label className="flex items-start gap-2 text-xs text-muted-foreground">
             <input
               type="checkbox"
               className="mt-0.5"
@@ -707,11 +707,11 @@ export const WebsiteAiVisibilityPanel: React.FC<{
                             />
                           ))}
                         </span>
-                        <span className="w-36 text-[11px] tabular-nums text-muted-foreground sm:text-right">
+                        <span className="w-36 text-xs tabular-nums text-muted-foreground sm:text-right">
                           {answered === 0
                             ? 'no answer'
                             : cited > 0
-                              ? <span className="font-semibold text-emerald-700 dark:text-emerald-400">cited by {cited} of {answered}</span>
+                              ? <span className="font-semibold text-[hsl(var(--delta-good))]">cited by {cited} of {answered}</span>
                               : named > 0
                                 ? <span className="font-medium text-foreground">named by {named} of {answered}</span>
                                 : `left out by ${answered} of ${answered}`}
@@ -722,9 +722,9 @@ export const WebsiteAiVisibilityPanel: React.FC<{
                     {qOpen && (
                     <div className="divide-y divide-hairline border-t border-hairline bg-surface-sunken/40">
                       <div className="flex flex-wrap items-center gap-2 px-3 py-1.5">
-                        <p className="min-w-0 flex-1 text-[11px] text-muted-foreground" title={q.template_key}>{q.subject} · asked {timeAgo(q.asked_at)}</p>
+                        <p className="min-w-0 flex-1 text-xs text-muted-foreground" title={q.template_key}>{q.subject} · asked {timeAgo(q.asked_at)}</p>
                         {assignedPages.get(questionNorm(q.prompt_text)) ? (
-                          <span className="truncate text-[11px] text-muted-foreground">On {assignedPages.get(questionNorm(q.prompt_text))}</span>
+                          <span className="truncate text-xs text-muted-foreground">On {assignedPages.get(questionNorm(q.prompt_text))}</span>
                         ) : (
                           <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => putOnPage(q.prompt_text, 'probe')}>
                             <FilePlus2 className="mr-1 h-3.5 w-3.5" />Put on a page
@@ -751,13 +751,13 @@ export const WebsiteAiVisibilityPanel: React.FC<{
                                 {verdict === 'named' && a?.position != null ? ` · #${a.position}` : ''}
                               </Badge>
                               {a && !a.error && a.cited_urls.length > 0 && (
-                                <span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">
+                                <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
                                   sources: {a.cited_urls.slice(0, 4).map(displayHost).join(', ')}
                                   {a.cited_urls.length > 4 ? ` +${a.cited_urls.length - 4}` : ''}
                                 </span>
                               )}
                               {a && !a.error && a.cited_urls.length === 0 && a.competitors.length > 0 && (
-                                <span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground" title={a.competitors.join(', ')}>
+                                <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground" title={a.competitors.join(', ')}>
                                   named: {a.competitors.slice(0, 5).join(', ')}
                                   {a.competitors.length > 5 ? ` +${a.competitors.length - 5}` : ''}
                                 </span>
@@ -765,7 +765,7 @@ export const WebsiteAiVisibilityPanel: React.FC<{
                               {a && !a.error && a.answer && (
                                 <button
                                   type="button"
-                                  className="ml-auto shrink-0 text-[11px] text-primary hover:underline"
+                                  className="ml-auto shrink-0 text-xs text-primary hover:underline"
                                   onClick={() => setOpenAnswer((s) => ({ ...s, [key]: !open }))}
                                 >
                                   {open ? 'Hide answer' : 'Show answer'}
@@ -774,11 +774,11 @@ export const WebsiteAiVisibilityPanel: React.FC<{
                             </div>
                             {a && !a.error && open && (
                               <div className="mt-2 border-t border-hairline pt-2">
-                                <p className="whitespace-pre-wrap text-[11px] leading-relaxed text-foreground">
+                                <p className="whitespace-pre-wrap text-xs leading-relaxed text-foreground">
                                   {a.answer}{a.answer_truncated ? ' …' : ''}
                                 </p>
                                 {a.cited_urls.length > 0 && (
-                                  <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                                  <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
                                     {a.cited_urls.slice(0, 8).map((u, i) => (
                                       <a key={i} href={safeHref(u)} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
                                         {displayHost(u)}
@@ -892,13 +892,13 @@ export const WebsiteAiVisibilityPanel: React.FC<{
             />
           )}
           {noSources && report?.note && (
-            <div className="flex items-start gap-2 rounded-sm border border-[hsl(var(--warning)/0.25)] bg-[hsl(var(--warning-bg))] px-3 py-2 text-xs leading-snug text-amber-800 dark:text-amber-300">
+            <div className="flex items-start gap-2 rounded-sm border border-[hsl(var(--warning)/0.25)] bg-[hsl(var(--warning-bg))] px-3 py-2 text-xs leading-snug text-primary">
               <Quote className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{report.note}</span>
             </div>
           )}
           {failedShare >= 10 && (
-            <div className="flex items-start gap-2 rounded-sm border border-[hsl(var(--warning)/0.25)] bg-[hsl(var(--warning-bg))] px-3 py-2 text-xs leading-snug text-amber-800 dark:text-amber-300">
+            <div className="flex items-start gap-2 rounded-sm border border-[hsl(var(--warning)/0.25)] bg-[hsl(var(--warning-bg))] px-3 py-2 text-xs leading-snug text-primary">
               <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>
                 {compact(latestFailed)} of {compact(latestChecks)} questions ({failedShare}%) got no answer on their
@@ -919,7 +919,7 @@ export const WebsiteAiVisibilityPanel: React.FC<{
                   </Badge>
                 ))}
                 {missing.length > 0 && (
-                  <span className="self-center text-[11px] text-muted-foreground">
+                  <span className="self-center text-xs text-muted-foreground">
                     A missing key drops the assistant from the run entirely. Add it under Admin → Platform Secrets.
                   </span>
                 )}
@@ -927,7 +927,7 @@ export const WebsiteAiVisibilityPanel: React.FC<{
             );
           })()}
           {(tier === 'dataforseo' || tier === 'scraper') && (state?.own_brand_country_codes ?? []).length === 0 && (
-            <p className="flex items-start gap-1 text-[11px] leading-snug text-amber-800 dark:text-amber-300">
+            <p className="flex items-start gap-1 text-xs leading-snug text-primary">
               <AlertTriangle className="mt-px h-3 w-3 shrink-0" aria-hidden="true" />
               <span>
                 No country is set on the tracked subject, so DataForSEO searches from the United States. Set one under
@@ -966,13 +966,13 @@ export const WebsiteAiVisibilityPanel: React.FC<{
             const pts = data.trend.filter((w) => w.v != null);
             return (
               <div>
-                <p className="mb-1 text-[11px] text-muted-foreground">
+                <p className="mb-1 text-xs text-muted-foreground">
                   Named rate, week by week{pts.length > 0 ? ` · ${pts[0].date} → ${pts[pts.length - 1].date}` : ''}
                 </p>
                 {pts.length >= 2 ? (
                   <Sparkline points={pts.map((w) => Number(w.v))} className="h-10 w-full" ariaLabel="Weekly named rate" />
                 ) : (
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {data.trend.length > pts.length
                       ? `${data.trend.length - pts.length} week(s) had questions but no answer, so they have no rate. `
                       : ''}
@@ -983,7 +983,7 @@ export const WebsiteAiVisibilityPanel: React.FC<{
             );
           })()}
           <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 border-t border-hairline pt-3">
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               How they talk about you{sentimentTotal > 0 ? ` · ${sentimentTotal} mentions` : ''}
             </p>
             {sentimentTotal === 0 ? (
@@ -1033,7 +1033,7 @@ export const WebsiteAiVisibilityPanel: React.FC<{
                     <TableCell className="text-right tabular-nums">{s.mentioned}</TableCell>
                     <TableCell className="text-right">
                       {s.share_of_voice == null ? (
-                        <span className={cn('text-xs font-medium', 'text-amber-800 dark:text-amber-300')}>
+                        <span className={cn('text-xs font-medium', 'text-primary')}>
                           Unknown
                         </span>
                       ) : (
@@ -1110,7 +1110,7 @@ export const WebsiteAiVisibilityPanel: React.FC<{
               }
             />
             {data.competitors.length > 0 && (
-              <p className="mt-3 border-t border-hairline pt-2 text-[11px] text-muted-foreground">
+              <p className="mt-3 border-t border-hairline pt-2 text-xs text-muted-foreground">
                 Named in any answer, including ones that named you:{' '}
                 {data.competitors.slice(0, 10).map((c) => `${c.name} (${c.mentions})`).join(', ')}
               </p>
@@ -1154,7 +1154,7 @@ export const WebsiteAiVisibilityPanel: React.FC<{
                     <TableCell className="text-right tabular-nums">{q.mentioned}</TableCell>
                     <TableCell className="text-right">
                       {q.share_of_voice == null ? (
-                        <span className="text-xs font-medium text-amber-800 dark:text-amber-300" title="Every call for this question failed">
+                        <span className="text-xs font-medium text-primary" title="Every call for this question failed">
                           Unknown
                         </span>
                       ) : (

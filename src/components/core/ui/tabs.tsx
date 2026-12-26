@@ -26,16 +26,7 @@ const TabsList = React.forwardRef<
       ref={setRefs}
       data-overflow={overflow}
       className={cn(
-        // A tab strip is a NAVIGATION rule, so it renders as one: no container
-        // fill, no padding box, a hairline running the full width with the
-        // triggers sitting on it. The active indicator is a 2px accent segment
-        // of that same rule (see index.css) — which is why the list needs the
-        // border and the trigger needs the height, not the other way round.
-        'inline-flex h-9 w-full items-center justify-start gap-1 border-b border-hairline text-muted-foreground',
-        // A VERTICAL rail (Finance's section nav) gets the rule on its trailing
-        // edge instead, and no fixed height — a 36px-tall stack of 19 sections
-        // is not a thing. Radix stamps data-orientation on the list itself.
-        'lg:data-[orientation=vertical]:h-auto lg:data-[orientation=vertical]:flex-col lg:data-[orientation=vertical]:items-stretch lg:data-[orientation=vertical]:gap-0 lg:data-[orientation=vertical]:border-b-0 lg:data-[orientation=vertical]:border-r',
+        'inline-flex h-11 w-full items-center justify-start border-b border-hairline text-muted-foreground',
         className,
       )}
       {...props}
@@ -51,12 +42,8 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      // UNDERLINE tabs. The colours, the indicator and the active weight are
-      // all in index.css, keyed off `[role="tab"]`, so the same treatment
-      // reaches every tab-shaped nav in the platform — Radix Tabs here, the
-      // Finance vertical rail, and the hand-rolled strips that never imported
-      // this file. What lives here is only the box: size, padding, focus.
-      'relative inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-sm ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50 md:min-h-0',
+      // Colour, size and the active line come from index.css, keyed off [role="tab"].
+      'relative inline-flex shrink-0 items-center justify-center gap-[7px] whitespace-nowrap [&>svg]:!mx-0 ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50',
       className,
     )}
     {...props}

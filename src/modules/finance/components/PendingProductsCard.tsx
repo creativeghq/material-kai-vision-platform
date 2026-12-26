@@ -517,11 +517,11 @@ export const PendingProductsCard: React.FC<{
   };
 
   const header = (
-    <CardHeader className="border-b border-hairline px-5 py-3 flex-row flex-wrap items-center gap-2 space-y-0">
+    <CardHeader className="flex-row flex-wrap items-center gap-2 space-y-0">
       <PackagePlus className={`h-4 w-4 ${totals.lines > 0 ? 'text-[hsl(var(--warning))]' : 'text-muted-foreground'}`} />
       {!bare && <CardTitle>From Supplier Invoices</CardTitle>}
       {totals.lines > 0 && (
-        <Badge variant="warning" className="text-[10px] tabular-nums">
+        <Badge variant="warning" className="text-xs tabular-nums">
           {totals.lines} line{totals.lines === 1 ? '' : 's'} · {groups.length} supplier{groups.length === 1 ? '' : 's'}
         </Badge>
       )}
@@ -531,7 +531,7 @@ export const PendingProductsCard: React.FC<{
             <Ban className="h-3.5 w-3.5 mr-1" /> Ignored ({ignored.length})
           </Button>
         )}
-        <span className="text-[11px] text-muted-foreground">Intake</span>
+        <span className="text-xs text-muted-foreground">Intake</span>
         <Select value={mode} onValueChange={(v) => saveMode(v as IntakeMode)}>
           <SelectTrigger className="h-7 w-[190px] text-xs"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -611,7 +611,7 @@ export const PendingProductsCard: React.FC<{
           )}
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-muted-foreground">Receive into</span>
+          <span className="text-xs text-muted-foreground">Receive into</span>
           <Select value={targetWarehouse} onValueChange={setTargetWarehouse}>
             <SelectTrigger className="h-8 w-40 text-xs"><SelectValue placeholder="Default" /></SelectTrigger>
             <SelectContent>
@@ -620,12 +620,12 @@ export const PendingProductsCard: React.FC<{
               ))}
             </SelectContent>
           </Select>
-          <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-muted-foreground">
+          <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
             <Checkbox className="h-3.5 w-3.5" checked={addToCatalog} onCheckedChange={(v) => setAddToCatalog(v === true)} />
             Sellable
           </label>
           <Select value={stockMode} onValueChange={(v) => setStockMode(v as StockMode)}>
-            <SelectTrigger className="h-7 w-56 text-[11px]" aria-label="Stock mode">
+            <SelectTrigger className="h-7 w-56 text-xs" aria-label="Stock mode">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -639,9 +639,9 @@ export const PendingProductsCard: React.FC<{
 
       {/* ONTOLOGY GAPS — the terms this queue uses that resolve to nothing. */}
       {ontologyGaps.length > 0 && (
-        <div className="border-b border-hairline bg-amber-500/5 px-4 py-2.5">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
-            <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+        <div className="border-b border-hairline bg-[hsl(var(--accent-soft))] px-4 py-2.5">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+            <AlertTriangle className="h-3.5 w-3.5 text-primary" />
             <span className="font-medium text-foreground/90">
               {ontologyGaps.length} name{ontologyGaps.length === 1 ? '' : 's'} in this queue match nothing in CRM
             </span>
@@ -652,21 +652,21 @@ export const PendingProductsCard: React.FC<{
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {ontologyGaps.slice(0, 6).map((g) => (
               <span key={g.binding_id}
-                className="inline-flex items-center gap-1 rounded-sm border border-hairline bg-card px-1.5 py-0.5 text-[11px]"
+                className="inline-flex items-center gap-1 rounded-sm border border-hairline bg-card px-1.5 py-0.5 text-xs"
                 title={`${g.concept_type === 'manufacturer' ? 'Manufacturer' : 'Supplier'} · ${g.occurrences} queued line${g.occurrences === 1 ? '' : 's'}`}>
                 <span className="max-w-[220px] truncate">{g.raw_term}</span>
                 <span className="tabular-nums text-muted-foreground">{g.occurrences}</span>
                 {/* A model's guess is shown AS a guess. `candidate` is not `confirmed`. */}
                 {g.status === 'candidate' && g.target_label && (
-                  <span className="text-amber-700 dark:text-amber-400">→ {g.target_label}?</span>
+                  <span className="text-primary">→ {g.target_label}?</span>
                 )}
               </span>
             ))}
             {ontologyGaps.length > 6 && (
-              <span className="text-[11px] text-muted-foreground">+{ontologyGaps.length - 6} more</span>
+              <span className="text-xs text-muted-foreground">+{ontologyGaps.length - 6} more</span>
             )}
             {/* An empty surface must offer the way out of being empty; so must a blocked one. */}
-            <Button size="sm" variant="outline" className="ml-auto h-6 rounded-sm text-[11px]"
+            <Button size="sm" variant="outline" className="ml-auto h-6 rounded-sm text-xs"
               onClick={() => setGapsOpen(true)}>
               Resolve names
             </Button>
@@ -714,11 +714,11 @@ export const PendingProductsCard: React.FC<{
                 title="Filter suppliers"
               />
               {filteredGroups.length !== groups.length && (
-                <span className="text-[11px] tabular-nums text-muted-foreground">{filteredGroups.length}/{groups.length} suppliers</span>
+                <span className="text-xs tabular-nums text-muted-foreground">{filteredGroups.length}/{groups.length} suppliers</span>
               )}
               {picked.length > 0 && (
                 <div className="ml-auto flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] tabular-nums text-foreground">
+                  <span className="text-xs tabular-nums text-foreground">
                     {bulkProgress
                       ? `${bulkProgress.action === 'approve' ? 'Adding' : 'Dismissing'} ${bulkProgress.done} / ${bulkProgress.total}…`
                       : `${picked.length} supplier${picked.length === 1 ? '' : 's'} · ${pickedLines} line${pickedLines === 1 ? '' : 's'} selected`}
@@ -773,14 +773,14 @@ export const PendingProductsCard: React.FC<{
                             no record of the counterparty — which is what leaves multi-supplier
                             sourcing with nothing to compare (#332 step 3). */}
                         {!g.supplier_attributed && (
-                          <Badge variant="warning" className="shrink-0 text-[10px]">Not in CRM</Badge>
+                          <Badge variant="warning" className="shrink-0 text-xs">Not in CRM</Badge>
                         )}
                         {g.matched_count > 0 && (
-                          <Badge variant="info" className="shrink-0 text-[10px] tabular-nums">{g.matched_count} top-up</Badge>
+                          <Badge variant="info" className="shrink-0 text-xs tabular-nums">{g.matched_count} top-up</Badge>
                         )}
                       </button>
 
-                      <div className="flex shrink-0 items-center gap-3 text-[11px] tabular-nums text-muted-foreground">
+                      <div className="flex shrink-0 items-center gap-3 text-xs tabular-nums text-muted-foreground">
                         <span>{g.line_count} line{g.line_count === 1 ? '' : 's'}</span>
                         <span>{g.doc_count} invoice{g.doc_count === 1 ? '' : 's'}</span>
                         <span className="text-foreground">{formatMoney(g.total_cost, g.currency)}</span>
@@ -839,7 +839,7 @@ export const PendingProductsCard: React.FC<{
       </CardContent>
 
       {totals.unattributed > 0 && !search && (
-        <div className="border-t border-hairline px-4 py-2 text-[11px] text-muted-foreground">
+        <div className="border-t border-hairline px-4 py-2 text-xs text-muted-foreground">
           {totals.unattributed} supplier{totals.unattributed === 1 ? '' : 's'} in this queue {totals.unattributed === 1 ? 'is' : 'are'} not
           a CRM company — their cost will be recorded without a counterparty. Add them under CRM → Companies first if you want
           supplier-level pricing and comparison.
@@ -920,7 +920,7 @@ export const SupplierIntakeLauncher: React.FC<{ workspaceId: string; warehouses:
             <span className="truncate text-xs text-muted-foreground">Nothing waiting to review</span>
           ) : (
             <span className="flex min-w-0 items-center gap-2 text-xs tabular-nums text-muted-foreground">
-              <Badge variant="warning" className="text-[10px] tabular-nums">
+              <Badge variant="warning" className="text-xs tabular-nums">
                 {summary.lines} line{summary.lines === 1 ? '' : 's'} · {summary.suppliers} supplier{summary.suppliers === 1 ? '' : 's'}
               </Badge>
               {summary.cost && <span className="truncate">{summary.cost}{summary.otherCurrencies ? ' + other currencies' : ''}</span>}
@@ -1257,13 +1257,13 @@ const IntakeLineList: React.FC<{
     <div className="border-t border-hairline bg-surface-sunken">
       {/* Selection bar */}
       <div className="flex flex-wrap items-center gap-2 border-b border-hairline px-4 py-1.5">
-        <label className="flex cursor-pointer items-center gap-2 text-[11px] text-muted-foreground">
+        <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
           <Checkbox className="h-3.5 w-3.5" checked={allOnPageSelected} onCheckedChange={toggleAll} />
           Select page
         </label>
         {selected.size > 0 ? (
           <>
-            <span className="text-[11px] tabular-nums text-foreground">{selected.size} selected</span>
+            <span className="text-xs tabular-nums text-foreground">{selected.size} selected</span>
             <div className="ml-auto flex items-center gap-1">
               <Button size="sm" variant="outline" className="h-7 text-xs" disabled={bulkBusy}
                 onClick={() => runBulkSelected('approve')}>
@@ -1277,13 +1277,13 @@ const IntakeLineList: React.FC<{
             </div>
           </>
         ) : (
-          <span className="ml-auto text-[11px] tabular-nums text-muted-foreground">{total} line{total === 1 ? '' : 's'} queued</span>
+          <span className="ml-auto text-xs tabular-nums text-muted-foreground">{total} line{total === 1 ? '' : 's'} queued</span>
         )}
       </div>
 
       {/* The two money fields are not two views of the same number, and the difference decides
           whether this product is priced by your rules or by a figure typed here once. */}
-      <p className="border-b border-hairline px-4 py-2 text-[11px] leading-relaxed text-muted-foreground">
+      <p className="border-b border-hairline px-4 py-2 text-xs leading-relaxed text-muted-foreground">
         <strong className="text-foreground">Unit cost</strong> is what the supplier charged — it writes the product’s
         cost and this supplier’s price list, and it is what every margin is measured against.{' '}
         <strong className="text-foreground">Sale price</strong> is what you charge. Leave it blank and every quote and
@@ -1296,7 +1296,7 @@ const IntakeLineList: React.FC<{
           <div key={g.key} className="space-y-2">
             {/* Which invoice these arrived on. In search mode the issuer matters too, because
                 consecutive results can come from different suppliers. */}
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-[11px] text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-xs text-muted-foreground">
               <FileText className="h-3.5 w-3.5" />
               {search && g.doc?.issuer_name && <span className="font-medium text-foreground/80">{g.doc.issuer_name}</span>}
               <span className="font-mono">{[g.doc?.series, g.doc?.aa].filter(Boolean).join(' ') || 'No document'}</span>
@@ -1355,13 +1355,13 @@ const IntakeLineList: React.FC<{
                   {/* Title block — the anchor that says "this is one product". */}
                   <div className="flex items-start gap-2">
                     <Checkbox className="mt-1 h-3.5 w-3.5 shrink-0" checked={selected.has(l.id)} onCheckedChange={() => toggleOne(l.id)} />
-                    <span className="mt-0.5 inline-flex h-5 min-w-[1.25rem] shrink-0 items-center justify-center rounded-sm bg-surface-sunken px-1 text-[10px] font-semibold tabular-nums text-muted-foreground">
+                    <span className="mt-0.5 inline-flex h-5 min-w-[1.25rem] shrink-0 items-center justify-center rounded-sm bg-surface-sunken px-1 text-xs font-semibold tabular-nums text-muted-foreground">
                       {n}
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-medium">{e.name || l.name}</div>
                       {l.raw_description && (
-                        <div className="truncate font-mono text-[10px] text-muted-foreground" title={l.raw_description}>
+                        <div className="truncate font-mono text-xs text-muted-foreground" title={l.raw_description}>
                           {l.raw_description}
                         </div>
                       )}
@@ -1401,7 +1401,7 @@ const IntakeLineList: React.FC<{
                       </div>
                     </div>
                     {/* What approving will actually DO. */}
-                    <Badge variant={matched ? 'info' : 'neutral'} className="shrink-0 text-[10px]"
+                    <Badge variant={matched ? 'info' : 'neutral'} className="shrink-0 text-xs"
                       title={willUpdateName ?? l.match_reason ?? undefined}>
                       {matched ? (willUpdateName ? `Updates ${willUpdateName}` : 'Updates existing') : 'New product'}
                     </Badge>
@@ -1426,14 +1426,14 @@ const IntakeLineList: React.FC<{
 
                   <div className="grid grid-cols-1 gap-2 md:grid-cols-[120px_150px_1fr_auto]">
                     <div className="space-y-0.5">
-                      <label htmlFor={`intake-cost-${l.id}`} className="text-[10px] text-muted-foreground">Unit cost (paid)</label>
+                      <label htmlFor={`intake-cost-${l.id}`} className="text-xs text-muted-foreground">Unit cost (paid)</label>
                       <Input id={`intake-cost-${l.id}`} className="h-8 text-right text-sm tabular-nums" type="text" inputMode="decimal"
                         value={e.unit_cost}
                         onChange={(ev) => { setEdit(l.id, { unit_cost: ev.target.value }); repriceOne(l.id, { unit_cost: ev.target.value }); }}
                         placeholder="0.00" />
                     </div>
                     <div className="space-y-0.5">
-                      <label htmlFor={`intake-price-${l.id}`} className="text-[10px] text-muted-foreground">
+                      <label htmlFor={`intake-price-${l.id}`} className="text-xs text-muted-foreground">
                         Sale price {pinned ? <span className="text-[hsl(var(--warning))]">· pinned</span> : '· auto'}
                       </label>
                       <Input id={`intake-price-${l.id}`} className="h-8 text-right text-sm tabular-nums" type="text" inputMode="decimal"
@@ -1441,7 +1441,7 @@ const IntakeLineList: React.FC<{
                         placeholder={autoPrice != null ? `auto ${formatMoney(autoPrice, l.currency)}` : 'set price'} />
                     </div>
                     <div className="space-y-0.5">
-                      <label htmlFor={`intake-cat-${l.id}`} className="text-[10px] text-muted-foreground">Finance category</label>
+                      <label htmlFor={`intake-cat-${l.id}`} className="text-xs text-muted-foreground">Finance category</label>
                       <Select value={e.category_id || '__none'} onValueChange={(v) => setEdit(l.id, { category_id: v === '__none' ? '' : v })}>
                         <SelectTrigger id={`intake-cat-${l.id}`} className="h-8 text-xs"><SelectValue placeholder="None" /></SelectTrigger>
                         <SelectContent>
@@ -1473,7 +1473,7 @@ const IntakeLineList: React.FC<{
                       stated net exactly (100.48 over 4.1 is 24.5073…, and 24.51 × 4.1 is
                       100.491) — and neither number was on screen, so an edited cost or quantity
                       silently moved what the warehouse recorded away from what was paid. */}
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     <span className="tabular-nums">
                       {e.quantity || '—'} {unitSuffix(e.unit) || e.unit} × {formatMoney(costShown, l.currency)}
                       {' = '}
@@ -1492,7 +1492,7 @@ const IntakeLineList: React.FC<{
                   </div>
 
                   {unitIssue && (
-                    <div className="flex items-start gap-1.5 text-[11px] text-[hsl(var(--warning))]">
+                    <div className="flex items-start gap-1.5 text-xs text-[hsl(var(--warning))]">
                       <AlertTriangle className="mt-px h-3 w-3 shrink-0" />
                       <span>
                         {unitIssue}
@@ -1502,7 +1502,7 @@ const IntakeLineList: React.FC<{
                   )}
 
                   {!priced.ok && (
-                    <div className="flex items-start gap-1.5 text-[11px] text-destructive">
+                    <div className="flex items-start gap-1.5 text-xs text-destructive">
                       <AlertTriangle className="mt-px h-3 w-3 shrink-0" />
                       <span>
                         The price is marked as VAT-inclusive but no VAT category is set, so there is no rate to
@@ -1515,7 +1515,7 @@ const IntakeLineList: React.FC<{
                   {/* WHICH rule produced the suggestion. Without this a cost-equals-price row is
                       indistinguishable from a deliberate 0% margin. */}
                   {!pinned && (
-                    <div className={`flex items-start gap-1.5 text-[11px] ${why.tone === 'warn' ? 'text-[hsl(var(--warning))]' : 'text-muted-foreground'}`}>
+                    <div className={`flex items-start gap-1.5 text-xs ${why.tone === 'warn' ? 'text-[hsl(var(--warning))]' : 'text-muted-foreground'}`}>
                       {why.tone === 'warn' && <AlertTriangle className="mt-px h-3 w-3 shrink-0" />}
                       <span>{why.text}</span>
                     </div>
@@ -1527,13 +1527,13 @@ const IntakeLineList: React.FC<{
                     <div className="space-y-1.5 rounded-sm border border-hairline bg-surface-sunken px-3 py-2">
                       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
                         <div className="space-y-0.5">
-                          <label htmlFor={`mk-${l.id}`} className="text-[10px] text-muted-foreground">Markup %</label>
+                          <label htmlFor={`mk-${l.id}`} className="text-xs text-muted-foreground">Markup %</label>
                           <Input id={`mk-${l.id}`} className="h-8 text-right text-xs tabular-nums" type="text" inputMode="decimal"
                             value={e.markup_pct} onChange={(ev) => applyMarkup(l.id, ev.target.value)}
                             placeholder={markup != null ? `auto ${markup}%` : '0'} />
                         </div>
                         <div className="space-y-0.5">
-                          <label htmlFor={`vat-${l.id}`} className="text-[10px] text-muted-foreground">Sale VAT</label>
+                          <label htmlFor={`vat-${l.id}`} className="text-xs text-muted-foreground">Sale VAT</label>
                           <Select value={e.mydata_vat_category || '__none'}
                             onValueChange={(vv) => setEdit(l.id, { mydata_vat_category: vv === '__none' ? '' : vv })}>
                             <SelectTrigger id={`vat-${l.id}`} className="h-8 text-xs"><SelectValue placeholder="—" /></SelectTrigger>
@@ -1546,12 +1546,12 @@ const IntakeLineList: React.FC<{
                           </Select>
                         </div>
                         <div className="space-y-0.5">
-                          <label htmlFor={`disc-${l.id}`} className="text-[10px] text-muted-foreground">Catalog discount %</label>
+                          <label htmlFor={`disc-${l.id}`} className="text-xs text-muted-foreground">Catalog discount %</label>
                           <Input id={`disc-${l.id}`} className="h-8 text-right text-xs tabular-nums" type="text" inputMode="decimal"
                             value={e.discount_percent} onChange={(ev) => setEdit(l.id, { discount_percent: ev.target.value })}
                             placeholder="0" />
                         </div>
-                        <label className="flex cursor-pointer items-end gap-1.5 pb-1.5 text-[11px] text-muted-foreground">
+                        <label className="flex cursor-pointer items-end gap-1.5 pb-1.5 text-xs text-muted-foreground">
                           <Checkbox className="h-3.5 w-3.5" checked={e.prices_include_vat}
                             onCheckedChange={(vv) => setEdit(l.id, { prices_include_vat: vv === true })} />
                           Price I typed includes VAT
@@ -1560,11 +1560,11 @@ const IntakeLineList: React.FC<{
                       {/* What will actually be stored, and what it earns. list_price is ex-VAT
                           everywhere in the platform, so a gross figure has to be netted BEFORE
                           it is written or every quote built on it is 24% wrong. */}
-                      <div className="text-[11px] text-muted-foreground">
+                      <div className="text-xs text-muted-foreground">
                         Stored as <span className="font-medium text-foreground tabular-nums">{formatMoney(netPrice, l.currency)}</span> ex-VAT
                         {e.prices_include_vat && vatPct != null && <> (netted from the {vatPct}% gross you typed)</>}
                         {margin != null && (
-                          <> · margin <span className={`font-medium tabular-nums ${margin < 0 ? 'text-destructive' : 'text-foreground'}`}>
+                          <> · margin <span className={`font-medium tabular-nums ${margin < 0 ? 'text-primary' : 'text-foreground'}`}>
                             {formatMoney(margin, l.currency)}{marginPct != null ? ` (${marginPct}%)` : ''}
                           </span></>
                         )}
@@ -1577,7 +1577,7 @@ const IntakeLineList: React.FC<{
                       matcher stores one best guess; two plausible candidates, or one at 0.48 a
                       human would recognise instantly, are exactly the cases it cannot show. */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button size="sm" variant="ghost" className="h-7 px-2 text-[11px]"
+                    <Button size="sm" variant="ghost" className="h-7 px-2 text-xs"
                       disabled={candBusy === l.id} onClick={() => findSimilar(l)}>
                       {candBusy === l.id
                         ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
@@ -1585,7 +1585,7 @@ const IntakeLineList: React.FC<{
                       {cands ? `Similar products (${cands.length})` : 'Check for an existing product'}
                     </Button>
                     {pick !== undefined && (
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         {pick ? 'will update the product below' : 'will create a new product'}
                         {' · '}
                         <button type="button" className="underline underline-offset-2"
@@ -1608,15 +1608,15 @@ const IntakeLineList: React.FC<{
                             <Link2 className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
                             <div className="min-w-0 flex-1">
                               <div className="truncate text-xs font-medium">{c.name}</div>
-                              <div className="truncate text-[10px] text-muted-foreground">
+                              <div className="truncate text-xs text-muted-foreground">
                                 {c.reason}
                                 {c.sku && <> · <span className="font-mono">{c.sku}</span></>}
                                 {c.qty_on_hand > 0 && <> · {c.qty_on_hand} on hand</>}
                                 {c.cost != null && <> · cost {formatMoney(c.cost, c.cost_currency ?? l.currency)}</>}
                               </div>
                             </div>
-                            {c.same_supplier && <Badge variant="success" className="shrink-0 text-[10px]">same supplier</Badge>}
-                            <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
+                            {c.same_supplier && <Badge variant="success" className="shrink-0 text-xs">same supplier</Badge>}
+                            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                               {Math.round(Number(c.score) * 100)}%
                             </span>
                           </button>
@@ -1631,7 +1631,7 @@ const IntakeLineList: React.FC<{
                   )}
 
                   {!l.supplier_attributed && (
-                    <div className="text-[11px] text-[hsl(var(--warning))]">
+                    <div className="text-xs text-[hsl(var(--warning))]">
                       Supplier is not a CRM company — cost is recorded without a counterparty, and no supplier pricing rule can apply.
                     </div>
                   )}
@@ -1643,7 +1643,7 @@ const IntakeLineList: React.FC<{
                       change it. Offered here rather than as a trip to another module, because this
                       is where the consequence is being reported. */}
                   {maker && !brandAttributed && (
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[hsl(var(--warning))]">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[hsl(var(--warning))]">
                       <span>
                         <strong className="font-medium">{maker}</strong> is not a CRM company, so no brand pricing
                         rule can apply to this product — and the brand is the first rung the ladder tries.
@@ -1657,7 +1657,7 @@ const IntakeLineList: React.FC<{
 
                   {detailsOpen && (
                     <div className="space-y-2 rounded-sm border border-hairline bg-surface-sunken px-3 py-2.5">
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         Everything here is written onto the product when you add it. Blank means “leave whatever is
                         already there” — nothing below overwrites an existing product’s values.
                       </p>
@@ -1668,7 +1668,7 @@ const IntakeLineList: React.FC<{
                         <DetailField label="Supplier Item Code" id={`sup-${l.id}`} value={e.supplier_product_code}
                           onChange={(v) => setEdit(l.id, { supplier_product_code: v })} placeholder="their code" />
                         <div className="space-y-0.5">
-                          <label htmlFor={`mat-${l.id}`} className="text-[10px] text-muted-foreground">Material category</label>
+                          <label htmlFor={`mat-${l.id}`} className="text-xs text-muted-foreground">Material category</label>
                           <Select value={e.material_category || '__none'}
                             onValueChange={(v) => {
                               const next = v === '__none' ? '' : v;
@@ -1701,7 +1701,7 @@ const IntakeLineList: React.FC<{
                         <div className="space-y-0.5">
                           {/* TaricCombobox puts `id` on its trigger button, so this really is an
                               associated label even though the control is a combobox, not an input. */}
-                          <label htmlFor={`taric-${l.id}`} className="text-[10px] text-muted-foreground">TARIC code</label>
+                          <label htmlFor={`taric-${l.id}`} className="text-xs text-muted-foreground">TARIC code</label>
                           <TaricCombobox id={`taric-${l.id}`} value={e.taric_code} onChange={(v) => setEdit(l.id, { taric_code: v })}
                             triggerClassName="w-full h-8 text-xs" />
                         </div>
@@ -1709,7 +1709,7 @@ const IntakeLineList: React.FC<{
                           onChange={(v) => setEdit(l.id, { cpv_code: v })} placeholder="procurement" />
 
                         <div className="space-y-0.5">
-                          <label htmlFor={`vc-${l.id}`} className="text-[10px] text-muted-foreground">
+                          <label htmlFor={`vc-${l.id}`} className="text-xs text-muted-foreground">
                             VAT category{l.mydata_vat_category != null ? ' · from the invoice' : ''}
                           </label>
                           <Select value={e.mydata_vat_category || '__none'}
@@ -1780,7 +1780,7 @@ const IntakeLineList: React.FC<{
  */
 const Detected: React.FC<{ label: string; title: string; stated?: boolean }> = ({ label, title, stated }) => (
   <span title={title}
-    className={`inline-flex items-center rounded-sm border px-1.5 py-px text-[10px] ${
+    className={`inline-flex items-center rounded-sm border px-1.5 py-px text-xs ${
       stated
         ? 'border-primary/30 bg-primary/[0.06] text-foreground'
         : 'border-hairline bg-surface-sunken text-muted-foreground'
@@ -1795,7 +1795,7 @@ const DetailField: React.FC<{
   placeholder?: string; numeric?: boolean;
 }> = ({ label, id, value, onChange, placeholder, numeric }) => (
   <div className="space-y-0.5">
-    <label htmlFor={id} className="text-[10px] text-muted-foreground">{label}</label>
+    <label htmlFor={id} className="text-xs text-muted-foreground">{label}</label>
     <Input
       id={id} className={`h-8 text-xs${numeric ? ' text-right tabular-nums' : ''}`}
       type="text" inputMode={numeric ? 'decimal' : undefined}
@@ -1845,7 +1845,7 @@ const IgnoredIssuersDialog: React.FC<{
               <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm">{i.issuer_name || i.issuer_key}</div>
-                <div className="font-mono text-[10px] text-muted-foreground">{i.issuer_key}</div>
+                <div className="font-mono text-xs text-muted-foreground">{i.issuer_key}</div>
               </div>
               <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={busy === i.issuer_key}
                 onClick={() => restore(i)}>

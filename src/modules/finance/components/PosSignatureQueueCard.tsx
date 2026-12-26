@@ -112,7 +112,7 @@ export const PosSignatureQueueCard: React.FC<{ workspaceId: string }> = ({ works
                 queue.status === 'expired_unmatched' || queue.status === 'unflagged'
                   ? 'border-destructive/40 bg-destructive/10 text-destructive'
                   : signatureQueueNeedsAttention(queue)
-                    ? 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+                    ? 'border-primary/40 bg-[hsl(var(--accent-soft))] text-primary'
                     : 'border-hairline bg-surface-sunken text-muted-foreground'
               }`}
             >
@@ -184,7 +184,7 @@ export const PosSignatureQueueCard: React.FC<{ workspaceId: string }> = ({ works
                             {SIGNATURE_VERDICT_LABEL[r.verdict]}
                           </Badge>
                           {needsUnderIssuanceFlag(r) && (
-                            <span className="text-amber-800 dark:text-amber-300">
+                            <span className="text-primary">
                               must be transmitted «Υπό Έκδοση»
                             </span>
                           )}

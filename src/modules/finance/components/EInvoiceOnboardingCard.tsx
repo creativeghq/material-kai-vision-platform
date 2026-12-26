@@ -210,7 +210,7 @@ export const EInvoiceOnboardingCard = forwardRef<EInvoiceOnboardingHandle, Props
 
   return (
     <Card>
-      <CardHeader className="border-b border-hairline px-5 py-3">
+      <CardHeader>
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div className="min-w-0">
             <CardTitle className="flex items-center gap-2">
@@ -230,7 +230,7 @@ export const EInvoiceOnboardingCard = forwardRef<EInvoiceOnboardingHandle, Props
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-5 p-5">
+      <CardContent className="space-y-5">
         {sent && data.is_sandbox && (
           <p className="rounded-sm border border-[hsl(var(--warning)/0.35)] bg-[hsl(var(--warning-bg))] px-3 py-2 text-xs text-[hsl(var(--warning))]">
             This is a <strong>sandbox</strong> registration. It proves the flow works; it does not let
@@ -296,7 +296,7 @@ export const EInvoiceOnboardingCard = forwardRef<EInvoiceOnboardingHandle, Props
                   </label>
                 ))}
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 B2G is a separate arrangement and is not handled here.
               </p>
             </div>
@@ -351,7 +351,7 @@ export const EInvoiceOnboardingCard = forwardRef<EInvoiceOnboardingHandle, Props
                 {submitError}
               </p>
             )}
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Sending this creates a real contract at Novus with its own number. Send it once.
             </p>
           </div>
@@ -425,7 +425,7 @@ export const EInvoiceOnboardingCard = forwardRef<EInvoiceOnboardingHandle, Props
 
         {sent && data.overall !== 'active' && (
           <div className="flex items-center justify-between gap-3 border-t border-hairline pt-3">
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               Request {data.request_id}
               {data.last_synced_at && ` · checked ${formatDate(data.last_synced_at)}`}
             </span>
@@ -487,7 +487,7 @@ const StepRow: React.FC<{
         {step.substeps && (
           <div className="flex flex-wrap gap-1.5 mt-2">
             {Object.entries(step.substeps).map(([k, v]) => (
-              <span key={k} className="inline-flex items-center gap-1 rounded-sm border border-hairline px-2 py-0.5 text-[11px] text-muted-foreground">
+              <span key={k} className="inline-flex items-center gap-1 rounded-sm border border-hairline px-2 py-0.5 text-xs text-muted-foreground">
                 {v === 'DONE' ? <Check className="h-3 w-3 text-[hsl(var(--success))]" />
                   : v === 'FAILED' ? <XCircle className="h-3 w-3 text-[hsl(var(--error))]" />
                     : <Clock className="h-3 w-3" />}
@@ -527,7 +527,7 @@ const StepRow: React.FC<{
         </div>
 
         {acked && step.confirmed_by !== 'novus' && (
-          <p className="text-[11px] text-muted-foreground mt-1.5 flex items-center gap-1">
+          <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
             <AlertTriangle className="h-3 w-3" />
             Marked done here on {formatDate(step.acknowledged_at!)} — self-reported, not confirmed by Novus.
           </p>

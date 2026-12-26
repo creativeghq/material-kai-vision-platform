@@ -110,18 +110,18 @@ export const DocumentSetupCard: React.FC<{ workspaceId: string }> = ({ workspace
 
   return (
     <Card className="lg:col-span-2">
-      <CardHeader className="border-b border-hairline px-5 py-3">
+      <CardHeader>
         <CardTitle>Document Types &amp; Series</CardTitle>
       </CardHeader>
       <CardContent className="p-0">
         <div className="table-scroll">
         <table className="w-full text-sm">
-          <thead className="sticky top-0 z-10 bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+          <thead className="sticky top-0 z-10 bg-surface-sunken text-xs font-semibold text-muted-foreground">
             <tr className="border-b border-hairline">
-              <th className="px-4 py-2 text-left w-8"><span className="sr-only">Actions</span></th>
-              <th className="px-4 py-2 text-left">Code</th>
-              <th className="px-4 py-2 text-left">Document Type</th>
-              <th className="px-4 py-2 text-center">Issue</th>
+              <th className="px-4 py-3 text-left w-8"><span className="sr-only">Actions</span></th>
+              <th className="px-4 py-3 text-left">Code</th>
+              <th className="px-4 py-3 text-left">Document Type</th>
+              <th className="px-4 py-3 text-center">Issue</th>
             </tr>
           </thead>
           <tbody>
@@ -133,13 +133,13 @@ export const DocumentSetupCard: React.FC<{ workspaceId: string }> = ({ workspace
               return (
                 <React.Fragment key={t.code}>
                   <tr className="border-b border-hairline hover:bg-surface-hover">
-                    <td className="px-4 py-2">
+                    <td className="px-4 py-3">
                       <button type="button" onClick={() => setExpanded(isOpen ? null : t.code)} className="text-muted-foreground hover:text-foreground"
                         aria-label={isOpen ? `Hide ${t.code} settings` : `Show ${t.code} settings`} aria-expanded={isOpen}>{isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</button>
                     </td>
-                    <td className="px-4 py-2 font-mono text-xs whitespace-nowrap">{t.code}</td>
-                    <td className="px-4 py-2 break-words">{t.description}</td>
-                    <td className="px-4 py-2 text-center"><Switch checked={on} onCheckedChange={(v) => toggle(t.code, v)} /></td>
+                    <td className="px-4 py-3 font-mono text-xs whitespace-nowrap">{t.code}</td>
+                    <td className="px-4 py-3 break-words">{t.description}</td>
+                    <td className="px-4 py-3 text-center"><Switch checked={on} onCheckedChange={(v) => toggle(t.code, v)} /></td>
                   </tr>
                   {isOpen && (
                     <tr className="border-b border-hairline bg-surface-sunken"><td></td><td colSpan={3} className="px-4 py-3 space-y-3">
@@ -185,8 +185,8 @@ export const DocumentSetupCard: React.FC<{ workspaceId: string }> = ({ workspace
                         {typeSeries.map((s) => (
                           <div key={s.id} className="flex flex-wrap items-center gap-2 text-sm">
                             <Badge variant="outline" className="font-mono">{s.series}</Badge>
-                            {branches.length > 1 && <Badge variant="secondary" className="text-[10px]">{branchLabel(s.branch_id)}</Badge>}
-                            <Badge variant={s.sales_channel ? 'info' : 'neutral'} className="text-[10px]">{s.sales_channel ? SALES_CHANNEL_LABEL[s.sales_channel as SalesChannel] ?? s.sales_channel : 'All Sales'}</Badge>
+                            {branches.length > 1 && <Badge variant="secondary" className="text-xs">{branchLabel(s.branch_id)}</Badge>}
+                            <Badge variant={s.sales_channel ? 'info' : 'neutral'} className="text-xs">{s.sales_channel ? SALES_CHANNEL_LABEL[s.sales_channel as SalesChannel] ?? s.sales_channel : 'All Sales'}</Badge>
                             <span className="text-xs text-muted-foreground">Next #</span>
                             <Input
                               className="h-7 w-24 text-xs"
@@ -196,7 +196,7 @@ export const DocumentSetupCard: React.FC<{ workspaceId: string }> = ({ workspace
                             />
                             <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => saveNextNumber(s)}>Save</Button>
                             <button type="button" onClick={() => toggleSeriesActive(s)}>
-                              <Badge variant={s.is_active ? 'default' : 'secondary'} className="text-[10px] cursor-pointer">{s.is_active ? 'active' : 'inactive'}</Badge>
+                              <Badge variant={s.is_active ? 'default' : 'secondary'} className="text-xs cursor-pointer">{s.is_active ? 'active' : 'inactive'}</Badge>
                             </button>
                             <Button size="sm" variant="ghost" className="h-7 px-1" onClick={() => removeSeries(s.id)}><Trash2 className="h-3.5 w-3.5 text-destructive" /></Button>
                           </div>
@@ -205,16 +205,16 @@ export const DocumentSetupCard: React.FC<{ workspaceId: string }> = ({ workspace
                         {addingFor === t.code && (
                           <div className="flex flex-wrap items-end gap-2 rounded-md border border-hairline p-2">
                             <div className="space-y-1">
-                              <span className="text-[10px] text-muted-foreground">Series</span>
+                              <span className="text-xs text-muted-foreground">Series</span>
                               <Input className="h-7 w-28 text-xs" value={newSeries} onChange={(e) => setNewSeries(e.target.value)} placeholder="INV-" />
                             </div>
                             <div className="space-y-1">
-                              <span className="text-[10px] text-muted-foreground">Start from #</span>
+                              <span className="text-xs text-muted-foreground">Start from #</span>
                               <Input className="h-7 w-24 text-xs" type="number" min="1" value={newStart} onChange={(e) => setNewStart(e.target.value)} />
                             </div>
                             {branches.length > 1 && (
                               <div className="space-y-1">
-                                <span className="text-[10px] text-muted-foreground">Establishment</span>
+                                <span className="text-xs text-muted-foreground">Establishment</span>
                                 <Select value={newBranchId} onValueChange={setNewBranchId}>
                                   <SelectTrigger className="h-7 w-44 text-xs"><SelectValue placeholder="HQ" /></SelectTrigger>
                                   <SelectContent>
@@ -224,7 +224,7 @@ export const DocumentSetupCard: React.FC<{ workspaceId: string }> = ({ workspace
                               </div>
                             )}
                             <div className="space-y-1">
-                              <span className="text-[10px] text-muted-foreground">Applies to</span>
+                              <span className="text-xs text-muted-foreground">Applies to</span>
                               <Select value={newChannel || 'all'} onValueChange={(v) => setNewChannel(v === 'all' ? '' : v)}>
                                 <SelectTrigger className="h-7 w-52 text-xs"><SelectValue placeholder="All Sales" /></SelectTrigger>
                                 <SelectContent>
@@ -237,7 +237,7 @@ export const DocumentSetupCard: React.FC<{ workspaceId: string }> = ({ workspace
                             <Button size="sm" variant="ghost" className="h-7" onClick={() => setAddingFor(null)}>Cancel</Button>
                           </div>
                         )}
-                        <p className="text-[11px] text-muted-foreground">Set the start number to continue from your previous software (e.g. last invoice was 1450 → start at 1451). A range for a channel is used only by that channel&apos;s documents; everything else keeps the “All sales” range.</p>
+                        <p className="text-xs text-muted-foreground">Set the start number to continue from your previous software (e.g. last invoice was 1450 → start at 1451). A range for a channel is used only by that channel&apos;s documents; everything else keeps the “All sales” range.</p>
                       </div>
                     </td></tr>
                   )}

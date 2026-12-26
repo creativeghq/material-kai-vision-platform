@@ -121,7 +121,7 @@ export const TakeoffTab: React.FC<{ projectId: string }> = ({ projectId }) => {
             <div className="table-scroll">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+                  <tr className="bg-surface-sunken text-xs font-semibold text-muted-foreground">
                     <th className="px-5 py-2 text-left">Drawing</th>
                     <th className="px-3 py-2 text-left">Status</th>
                     <th className="px-3 py-2 text-right">Pages</th>
@@ -137,8 +137,8 @@ export const TakeoffTab: React.FC<{ projectId: string }> = ({ projectId }) => {
                       onClick={() => setSelected(d.revision_id)}>
                       <td className="px-5 py-2">
                         <span className="font-medium">{d.label}</span>
-                        <span className="ml-2 text-[11px] text-muted-foreground">Rev {d.rev_label}</span>
-                        {d.takeoff_at && <span className="ml-2 text-[11px] text-muted-foreground">{formatDate(d.takeoff_at)}</span>}
+                        <span className="ml-2 text-xs text-muted-foreground">Rev {d.rev_label}</span>
+                        {d.takeoff_at && <span className="ml-2 text-xs text-muted-foreground">{formatDate(d.takeoff_at)}</span>}
                       </td>
                       <td className="px-3 py-2">{statusBadge(d)}</td>
                       <td className="px-3 py-2 text-right tabular-nums text-xs text-muted-foreground">

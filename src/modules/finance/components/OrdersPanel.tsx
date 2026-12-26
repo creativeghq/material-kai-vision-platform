@@ -394,19 +394,14 @@ export const OrdersPanel: React.FC<{
 
   return (
     <div className="space-y-4">
-      {/* What the order book is waiting on, derived. Above the list because a filter cannot tell
-          you that three orders have been confirmed and uninvoiced for eleven weeks. Scoped to the
-          whole workspace, so it is hidden on a party-scoped mount (a company or project record)
-          where a workspace-wide queue would be out of place. */}
+      {/* Workspace-wide, so hidden on a company, contact or project record. */}
       {!companyId && !contactId && !projectId && <OrderWorklistPanel workspaceId={workspaceId} />}
       <Card>
-        <CardHeader className="border-b border-border/60 px-5 py-3 flex-row items-center justify-between gap-3 flex-wrap space-y-0">
+        <CardHeader className="flex-row items-center justify-between gap-3 flex-wrap space-y-0">
           <CardTitle className="flex items-center gap-2">
             <ShoppingCart className="h-4 w-4" /> {fixedType === 'purchase' ? 'Purchase Orders' : fixedType === 'sales' ? 'Sales orders' : 'Orders'}
           </CardTitle>
           <div className="flex items-center gap-2 flex-wrap">
-            {/* Filters only matter on the global Finance list. Inside a single party the list is
-                short and already scoped — the dropdowns are just noise there. */}
             {!embedded && (
               <FilterBar
                 groups={orderGroups}
@@ -442,7 +437,7 @@ export const OrdersPanel: React.FC<{
                   <>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => openCreate('sales', true)}>
-                      <FileClock className="h-3.5 w-3.5 mr-2" /> Pre-order <span className="ml-1 text-[10px] text-muted-foreground">(draft)</span>
+                      <FileClock className="h-3.5 w-3.5 mr-2" /> Pre-order <span className="ml-1 text-xs text-muted-foreground">(draft)</span>
                     </DropdownMenuItem>
                   </>
                 )}
@@ -482,16 +477,16 @@ export const OrdersPanel: React.FC<{
             <div className="table-scroll">
             <table className="w-full text-sm">
               <thead className="text-xs text-muted-foreground">
-                <tr className="border-b border-border/60">
-                  <th className="px-4 py-2 text-left">Order</th>
-                  <th className="px-4 py-2 text-left">Party</th>
-                  {!fixedType && <th className="px-4 py-2 text-left">Type</th>}
-                  <th className="px-4 py-2 text-left">{fixedType === 'purchase' ? 'Delivery' : 'Status'}</th>
-                  {fixedType === 'purchase' && <th className="px-4 py-2 text-left">Billed</th>}
-                  <th className="px-4 py-2 text-left">Payment</th>
-                  <th className="px-4 py-2 text-right">Total</th>
-                  <th className="px-4 py-2 text-right" title="Still to collect (sales) or pay (purchase) — total minus settled">Outstanding</th>
-                  <th className="px-4 py-2 text-right">Created</th>
+                <tr className="border-b border-hairline">
+                  <th className="px-4 py-3 text-left">Order</th>
+                  <th className="px-4 py-3 text-left">Party</th>
+                  {!fixedType && <th className="px-4 py-3 text-left">Type</th>}
+                  <th className="px-4 py-3 text-left">{fixedType === 'purchase' ? 'Delivery' : 'Status'}</th>
+                  {fixedType === 'purchase' && <th className="px-4 py-3 text-left">Billed</th>}
+                  <th className="px-4 py-3 text-left">Payment</th>
+                  <th className="px-4 py-3 text-right">Total</th>
+                  <th className="px-4 py-3 text-right" title="Still to collect (sales) or pay (purchase) — total minus settled">Outstanding</th>
+                  <th className="px-4 py-3 text-right">Created</th>
                   {orderCf.columns.map((d) => <th key={d.id} className={`px-4 py-2 ${orderCf.isNumeric(d) ? 'text-right' : 'text-left'}`}>{d.label}</th>)}
                 </tr>
               </thead>
@@ -499,27 +494,27 @@ export const OrdersPanel: React.FC<{
                 {rows.map((r) => (
                   <tr
                     key={r.id}
-                    className="border-b border-border/30 hover:bg-muted/30 cursor-pointer"
+                    className="border-b border-hairline hover:bg-muted/30 cursor-pointer"
                     // Row onClick is a MOUSE CONVENIENCE only — the keyboard/AT path is the button on the
                     // primary cell. A <tr> cannot be made focusable correctly: tabIndex + role="button" on a
                     // row is invalid ARIA and yields a focus stop with no name.
                     onClick={() => setOpenId(r.id)}
                   >
-                    <td className="px-4 py-2 font-mono text-xs">
+                    <td className="px-4 py-3 font-mono text-xs">
                       <button type="button" onClick={(e) => { e.stopPropagation(); setOpenId(r.id); }} className="text-left hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">{r.order_number ?? r.id.slice(0, 8)}</button>
                     </td>
-                    <td className="px-4 py-2">{r.party_name ?? '—'}</td>
-                    {!fixedType && <td className="px-4 py-2">
+                    <td className="px-4 py-3">{r.party_name ?? '—'}</td>
+                    {!fixedType && <td className="px-4 py-3">
                       <div className="flex items-center gap-1.5">
                         <span className="text-xs capitalize text-muted-foreground">{r.order_type}</span>
                         {r.order_type === 'purchase' && r.three_way_match_status && (r.three_way_match_status === 'variance' || r.three_way_match_status === 'awaiting_bill') && (
-                          <span className={`inline-flex items-center rounded-full border px-1.5 py-0 text-[9px] font-medium ${MATCH_META[r.three_way_match_status].cls}`} title="3-way match status">
+                          <span className={`inline-flex items-center rounded-full border px-1.5 py-0 text-xs font-medium ${MATCH_META[r.three_way_match_status].cls}`} title="3-way match status">
                             {MATCH_META[r.three_way_match_status].label}
                           </span>
                         )}
                       </div>
                     </td>}
-                    <td className="px-4 py-2">
+                    <td className="px-4 py-3">
                       <span className={`text-xs ${statusTone(r.status)}`}>
                         {fixedType === 'purchase' && progress?.get(r.id)
                           ? DELIVERY_STAGE_LABEL[progress.get(r.id)!.delivery_stage]
@@ -527,7 +522,7 @@ export const OrdersPanel: React.FC<{
                       </span>
                     </td>
                     {fixedType === 'purchase' && (
-                      <td className="px-4 py-2 text-xs text-muted-foreground tabular-nums">
+                      <td className="px-4 py-3 text-xs text-muted-foreground tabular-nums">
                         {(() => {
                           const p = progress?.get(r.id);
                           if (!p) return '—';
@@ -539,13 +534,13 @@ export const OrdersPanel: React.FC<{
                     )}
                     {/* The DERIVED payment status, not the cached orders.payment_status column —
                         the derived one was already in hand and discarded. */}
-                    <td className="px-4 py-2 text-xs text-muted-foreground">
+                    <td className="px-4 py-3 text-xs text-muted-foreground">
                       {balancesFailed
                         ? <span title="Settlement could not be loaded">—</span>
                         : ORDER_PAYMENT_LABEL[(balanceById.get(r.id)?.payment_status ?? r.payment_status) as keyof typeof ORDER_PAYMENT_LABEL]}
                     </td>
-                    <td className="px-4 py-2 text-right tabular-nums">{formatMoney(Number(r.total), r.currency)}</td>
-                    <td className="px-4 py-2 text-right tabular-nums">
+                    <td className="px-4 py-3 text-right tabular-nums">{formatMoney(Number(r.total), r.currency)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">
                       {(() => {
                         // Unknown is not settled (F2), a cancelled order is not debt (F24), and a
                         // NEGATIVE outstanding is an over-payment that get_order_settlements
@@ -562,13 +557,13 @@ export const OrdersPanel: React.FC<{
                           return <span className="text-xs text-muted-foreground" title="Cancelled — not collectable">—</span>;
                         }
                         if (o < -0.005) {
-                          return <span className="text-xs font-medium text-purple-600 dark:text-purple-400" title="More has been settled than this order is worth">Overpaid {formatMoney(Math.abs(o), r.currency)}</span>;
+                          return <span className="text-xs font-medium text-muted-foreground" title="More has been settled than this order is worth">Overpaid {formatMoney(Math.abs(o), r.currency)}</span>;
                         }
-                        if (o <= 0.005) return <span className="text-xs text-emerald-600">Settled</span>;
-                        return <span className={r.order_type === 'sales' ? 'text-amber-600 dark:text-amber-400 font-medium' : 'text-red-400 font-medium'}>{formatMoney(o, r.currency)}</span>;
+                        if (o <= 0.005) return <span className="text-xs text-foreground">Settled</span>;
+                        return <span className={r.order_type === 'sales' ? 'text-primary font-medium' : 'text-[hsl(var(--text-failed))] font-medium'}>{formatMoney(o, r.currency)}</span>;
                       })()}
                     </td>
-                    <td className="px-4 py-2 text-right text-xs text-muted-foreground">{formatDate(r.created_at)}</td>
+                    <td className="px-4 py-3 text-right text-xs text-muted-foreground">{formatDate(r.created_at)}</td>
                     {orderCf.columns.map((d) => <td key={d.id} className={`px-4 py-2 ${orderCf.isNumeric(d) ? 'text-right tabular-nums' : 'max-w-[16rem]'}`}>{orderCf.cell(r, d)}</td>)}
                   </tr>
                 ))}
@@ -1320,7 +1315,7 @@ export const NewOrderModal: React.FC<{
           <FormGrid>
           <FormField label={isSales ? 'Customer' : 'Supplier'} htmlFor="neworder-party" className="sm:col-span-2">
             {party ? (
-              <div className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2">
+              <div className="flex items-center justify-between rounded-md border border-hairline px-3 py-2">
                 <span className="text-sm">{party.name}{party.sub ? <span className="text-xs text-muted-foreground"> · {party.sub}</span> : null}</span>
                 {/* Locked to this party when created from inside its page — no re-search needed. */}
                 {!lockedCompanyId && !lockedContactId && <Button size="sm" variant="ghost" onClick={() => setParty(null)}>Change</Button>}
@@ -1330,11 +1325,11 @@ export const NewOrderModal: React.FC<{
                 <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                 <Input id="neworder-party" className="pl-7" placeholder={`Search ${isSales ? 'customers' : 'suppliers'} by name, VAT or email…`} value={partySearch} onChange={(e) => setPartySearch(e.target.value)} />
                 {partyOpts.length > 0 && (
-                  <div className="absolute z-10 mt-1 w-full rounded-md border border-border/60 bg-popover shadow">
+                  <div className="absolute z-10 mt-1 w-full rounded-md border border-hairline bg-popover shadow">
                     {partyOpts.map((o) => (
                       <button key={`${o.type}:${o.id}`} type="button" className="block w-full px-3 py-2 text-left text-sm hover:bg-muted" onClick={() => { setParty(o); setPartySearch(''); setPartyOpts([]); }}>
                         <div>{o.name}</div>
-                        {o.sub && <div className="text-[10px] text-muted-foreground">{o.sub}</div>}
+                        {o.sub && <div className="text-xs text-muted-foreground">{o.sub}</div>}
                       </button>
                     ))}
                   </div>
@@ -1365,7 +1360,7 @@ export const NewOrderModal: React.FC<{
               allowProperty={realEstate}
               label="What is this for? (optional)"
               hint={attachingToOrder ? (
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Nothing new is created: this document becomes an expense on that order. Its own
                   lines and totals stay exactly as the supplier stated them.
                 </p>
@@ -1400,7 +1395,7 @@ export const NewOrderModal: React.FC<{
               {/* A PURCHASE pre-order ages in Payables, not Receivables — this named Receivables
                   regardless of order type; the detail version already gets it right. */}
               {preset.draft && expectedDate && (
-                <p className="text-[11px] text-amber-600">Pre-orders age in {orderType === 'purchase' ? 'Payables' : 'Receivables'} only after a deposit is recorded.</p>
+                <p className="text-xs text-primary">Pre-orders age in {orderType === 'purchase' ? 'Payables' : 'Receivables'} only after a deposit is recorded.</p>
               )}
             </FormField>
           </FormGrid>
@@ -1410,13 +1405,13 @@ export const NewOrderModal: React.FC<{
               order's prices one click away. Shown only when the two actually differ — an unchanged
               catalog would otherwise offer a choice with no difference behind it. */}
           {repricedLines.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 rounded-md border border-border/60 bg-muted/20 px-3 py-2">
+            <div className="flex flex-wrap items-center gap-2 rounded-md border border-hairline bg-muted/20 px-3 py-2">
               <span className="text-xs font-medium">Prices</span>
               <div className="flex items-center gap-1">
                 <Button type="button" size="sm" variant={pricingMode === 'today' ? 'default' : 'outline'} className="h-7 text-xs" onClick={() => applyPricingMode('today')}>Today’s</Button>
                 <Button type="button" size="sm" variant={pricingMode === 'original' ? 'default' : 'outline'} className="h-7 text-xs" onClick={() => applyPricingMode('original')}>As originally ordered</Button>
               </div>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {repricedLines.length} line(s) priced differently today
                 {repricedLines.slice(0, 2).map((l) => ` · ${l.description}: ${formatMoney(Number(l.original_unit_price), currency)} → ${formatMoney(Number(l.unit_price ?? 0), currency)}`).join('')}
                 {repricedLines.length > 2 ? ` · +${repricedLines.length - 2} more` : ''}
@@ -1432,9 +1427,9 @@ export const NewOrderModal: React.FC<{
                   <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={addLine}><Plus className="h-3.5 w-3.5 mr-1" /> New product</Button>
                 </div>
               )}
-            <div className="rounded-md border border-border/60 overflow-x-auto">
+            <div className="rounded-md border border-hairline overflow-x-auto">
               {/* Sales shows a separate Cost column (for margin); a purchase order's price IS the cost. */}
-              <div className={`grid ${isSales ? 'grid-cols-[1fr_52px_62px_82px_82px_88px_84px_24px]' : 'grid-cols-[1fr_52px_62px_82px_88px_84px_24px]'} gap-2 bg-muted/40 px-2 py-1.5 text-[11px] font-medium text-muted-foreground min-w-[640px]`}>
+              <div className={`grid ${isSales ? 'grid-cols-[1fr_52px_62px_82px_82px_88px_84px_24px]' : 'grid-cols-[1fr_52px_62px_82px_88px_84px_24px]'} gap-2 bg-muted/40 px-2 py-1.5 text-xs font-medium text-muted-foreground min-w-[640px]`}>
                 <span>Product</span><span className="text-right">Qty</span><span>Unit</span><span className="text-right">{isSales ? 'Unit Price' : 'Cost/unit'}</span>{isSales && <span className="text-right">Cost/unit</span>}<span className="text-right">VAT</span><span className="text-right">Line total</span><span />
               </div>
               {items.map((l, i) => {
@@ -1442,14 +1437,14 @@ export const NewOrderModal: React.FC<{
                 const short = isSales && l.product_id && l.available != null && Number(l.quantity) > l.available;
                 return (
                 <React.Fragment key={i}>
-                <div className={`grid ${isSales ? 'grid-cols-[1fr_52px_62px_82px_82px_88px_84px_24px]' : 'grid-cols-[1fr_52px_62px_82px_88px_84px_24px]'} items-center gap-2 border-t border-border/40 px-2 py-1.5 min-w-[640px]`}>
+                <div className={`grid ${isSales ? 'grid-cols-[1fr_52px_62px_82px_82px_88px_84px_24px]' : 'grid-cols-[1fr_52px_62px_82px_88px_84px_24px]'} items-center gap-2 border-t border-hairline px-2 py-1.5 min-w-[640px]`}>
                   <div className="relative">
                     {locked ? (
                       <div className="py-0.5">
                         {/* The supplier's own wording — shown, never edited. */}
                         <div className="truncate text-sm" title={l.description}>{l.description}</div>
                         {l.product_id ? (
-                          <button type="button" className="text-[10px] text-emerald-600 hover:underline"
+                          <button type="button" className="text-xs text-foreground hover:underline"
                             onClick={() => { setItem(i, { product_id: null }); setLinkedNames((m) => { const n = { ...m }; delete n[i]; return n; }); }}>
                             → {linkedNames[i] ?? 'linked to catalog'} · unlink
                           </button>
@@ -1461,7 +1456,7 @@ export const NewOrderModal: React.FC<{
                         ) : (
                           // Without a product this line cannot be stocked, so the gap is stated
                           // here rather than discovered as a silent no-op at receiving time.
-                          <button type="button" className="text-[10px] text-amber-600 hover:underline"
+                          <button type="button" className="text-xs text-primary hover:underline"
                             onClick={() => { setActiveLine(i); setLinkSearch(''); }}>
                             not in catalog — link a product to stock it
                           </button>
@@ -1480,7 +1475,7 @@ export const NewOrderModal: React.FC<{
                         move stock for it, with no error anywhere. So the link is stated, and
                         breaking it is a choice someone makes on purpose. */}
                     {l.product_id && (
-                      <button type="button" className="mt-0.5 text-[10px] text-emerald-600 hover:underline"
+                      <button type="button" className="mt-0.5 text-xs text-foreground hover:underline"
                         onClick={() => { setItem(i, { product_id: null }); setLinkedNames((m) => { const n = { ...m }; delete n[i]; return n; }); }}>
                         → {linkedNames[i] ?? 'linked to catalog'} · unlink
                       </button>
@@ -1500,25 +1495,25 @@ export const NewOrderModal: React.FC<{
                         was frozen from them. Editing them here would change what the customer was
                         quoted without re-pricing it. */}
                     {configuredOptionsLabel(l.configured_options) && (
-                      <div className="mt-0.5 text-[10px] text-muted-foreground">
+                      <div className="mt-0.5 text-xs text-muted-foreground">
                         Configured · {configuredOptionsLabel(l.configured_options)}
                       </div>
                     )}
                     </>
                     )}
                     {activeLine === i && lineProdOpts.length > 0 && (
-                      <div className="absolute z-20 mt-1 w-full rounded-md border border-border/60 bg-popover shadow">
+                      <div className="absolute z-20 mt-1 w-full rounded-md border border-hairline bg-popover shadow">
                         {lineProdOpts.map((p) => (
                           <button key={p.id} type="button" className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-muted" onClick={() => pickProduct(i, p)}>
                             <span className="truncate">
                               {p.name}
                               {/* Widened past this party's own catalog because they had no match. */}
                               {p.outsideCatalog && (
-                                <span className="ml-2 text-[10px] text-muted-foreground">not in their catalog</span>
+                                <span className="ml-2 text-xs text-muted-foreground">not in their catalog</span>
                               )}
                             </span>
                             {p.free != null && (
-                              <span className={`shrink-0 text-[11px] tabular-nums ${p.free > 0 ? 'text-emerald-600' : 'text-muted-foreground'}`}>
+                              <span className={`shrink-0 text-xs tabular-nums ${p.free > 0 ? 'text-foreground' : 'text-muted-foreground'}`}>
                                 {p.free > 0 ? `${p.free} free` : 'out of stock'}
                               </span>
                             )}
@@ -1559,7 +1554,7 @@ export const NewOrderModal: React.FC<{
                   )}
                 </div>
                 {short && (
-                  <div className="px-2 pb-1.5 -mt-0.5 text-[11px] text-amber-600 flex items-center gap-1 min-w-[640px]">
+                  <div className="px-2 pb-1.5 -mt-0.5 text-xs text-primary flex items-center gap-1 min-w-[640px]">
                     <PackageCheck className="h-3 w-3" /> Only {l.available} in stock — ordering {Number(l.quantity)}. You can still proceed (back-order); a purchase order restocks it.
                   </div>
                 )}
@@ -1568,7 +1563,7 @@ export const NewOrderModal: React.FC<{
                     did it — `discount_source` is what the resolver already returns for exactly
                     this question. */}
                 {(l.price_source === 'quantity_break' || l.price_source === 'quantity_break_price') && (
-                  <div className="px-2 pb-1.5 -mt-0.5 text-[11px] text-emerald-600 min-w-[640px]">
+                  <div className="px-2 pb-1.5 -mt-0.5 text-xs text-foreground min-w-[640px]">
                     Quantity price applied at {Number(l.quantity)} {UNIT_OPTIONS.find((u) => u.code === l.unit_code)?.label ?? l.unit_code}.
                   </div>
                 )}
@@ -1577,12 +1572,12 @@ export const NewOrderModal: React.FC<{
               })}
             </div>
             {locked ? (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 These are the supplier&apos;s lines and figures, exactly as the document states them — they can&apos;t be
                 edited here. Link each one to a catalog product so the goods can enter the warehouse.
               </p>
             ) : (
-              <p className="text-[11px] text-muted-foreground">{isSales ? 'Pick a catalog product to auto-fill the customer’s price, cost & unit (this customer’s discount is applied). Editable.' : 'A purchase order’s unit price is what we pay the supplier (= our cost). Pick a catalog product to auto-fill it.'} Catalog lines link to the warehouse — delivery moves stock.</p>
+              <p className="text-xs text-muted-foreground">{isSales ? 'Pick a catalog product to auto-fill the customer’s price, cost & unit (this customer’s discount is applied). Editable.' : 'A purchase order’s unit price is what we pay the supplier (= our cost). Pick a catalog product to auto-fill it.'} Catalog lines link to the warehouse — delivery moves stock.</p>
             )}
           </FormSection>
 
@@ -1593,7 +1588,7 @@ export const NewOrderModal: React.FC<{
               Hidden when the document is a cost OF another order — freight, customs and an
               installer bring no goods, and that order's own stock arrived with its own document. */}
           {!isSales && locked && !attachingToOrder && (
-            <div className="space-y-2 rounded-md border border-border/60 p-3">
+            <div className="space-y-2 rounded-md border border-hairline p-3">
               <label htmlFor="orderspanel-receive-now" className="flex items-center gap-2 text-sm">
                 <Checkbox id="orderspanel-receive-now" className="h-3.5 w-3.5 rounded" checked={receiveNow} onCheckedChange={(v) => setReceiveNow(v === true)} />
                 <span className="font-medium">Receive these goods into the warehouse now</span>
@@ -1613,12 +1608,12 @@ export const NewOrderModal: React.FC<{
               {receiveNow && (() => {
                 const unlinked = items.filter((l) => !l.product_id).length;
                 return unlinked > 0 ? (
-                  <p className="text-[11px] text-amber-600">
+                  <p className="text-xs text-primary">
                     {unlinked} of {items.length} line(s) have no catalog product and will NOT be stocked. Link them above,
                     or receive them later from the order.
                   </p>
                 ) : (
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     All {items.length} line(s) are linked and will be added to stock.
                   </p>
                 );
@@ -1633,12 +1628,12 @@ export const NewOrderModal: React.FC<{
               expense with no order behind it. OFF leaves an open payable in AP, which is what
               "Record payment" on the expense is then for. */}
           {!isSales && locked && prefill?.inboundDocumentId && (
-            <div className="space-y-2 rounded-md border border-border/60 p-3">
+            <div className="space-y-2 rounded-md border border-hairline p-3">
               <label className="flex items-center gap-2 text-sm">
                 <Checkbox className="h-3.5 w-3.5 rounded" checked={paidNow} onCheckedChange={(v) => setPaidNow(v === true)} />
                 <span className="font-medium">Mark as paid</span>
               </label>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {paidNow
                   ? `Books ${formatMoney(grossTotal, currency)} out of the account below and settles the expense.`
                   : 'Leaves it as an open payable in AP until you record the payment.'}
@@ -1685,19 +1680,19 @@ export const NewOrderModal: React.FC<{
                   </Select>
                   <MoneyInput className="h-8 w-28 text-right text-sm px-2" placeholder="0" value={discountValue === '' ? null : (parseDecimal(discountValue) ?? null)} onValueChange={(v) => setDiscountValue(v == null ? '' : String(v))} />
                   {effDiscountPct > 0 && (
-                    <span className="text-[11px] text-muted-foreground">≈ {effDiscountPct.toFixed(effDiscountPct < 10 ? 1 : 0)}% off</span>
+                    <span className="text-xs text-muted-foreground">≈ {effDiscountPct.toFixed(effDiscountPct < 10 ? 1 : 0)}% off</span>
                   )}
                 </div>
               </FormField>
             ) : <div />}
             <div className="flex flex-col items-end gap-0.5 text-sm">
               {discountAmount > 0 && (
-                <div className="flex justify-between gap-8 w-56"><span className="text-muted-foreground">Discount</span><span className="tabular-nums text-emerald-600">−{formatMoney(discountAmount)}</span></div>
+                <div className="flex justify-between gap-8 w-56"><span className="text-muted-foreground">Discount</span><span className="tabular-nums text-foreground">−{formatMoney(discountAmount)}</span></div>
               )}
               <div className="flex justify-between gap-8 w-56"><span className="text-muted-foreground">Net</span><span className="tabular-nums">{formatMoney(netTotal)}</span></div>
               <div className="flex justify-between gap-8 w-56"><span className="text-muted-foreground">VAT</span><span className="tabular-nums">{formatMoney(vatTotal)}</span></div>
-              <div className="flex justify-between gap-8 w-56 font-semibold border-t border-border/60 pt-0.5"><span>Total</span><span className="tabular-nums">{formatMoney(grossTotal)}</span></div>
-              {marginTotal != null && <div className="flex justify-between gap-8 w-56"><span className="text-muted-foreground">Margin</span><span className={`tabular-nums ${marginTotal >= 0 ? 'text-emerald-500' : 'text-destructive'}`}>{formatMoney(marginTotal)}</span></div>}
+              <div className="flex justify-between gap-8 w-56 font-semibold border-t border-hairline pt-0.5"><span>Total</span><span className="tabular-nums">{formatMoney(grossTotal)}</span></div>
+              {marginTotal != null && <div className="flex justify-between gap-8 w-56"><span className="text-muted-foreground">Margin</span><span className={`tabular-nums ${marginTotal >= 0 ? 'text-foreground' : 'text-destructive'}`}>{formatMoney(marginTotal)}</span></div>}
             </div>
           </div>
           {/* #435 -- margin is an AUTHORITY, not a figure. The floor belongs to the
@@ -1736,9 +1731,9 @@ export const NewOrderModal: React.FC<{
 // 3-way match verdict → badge label + tone. Shared by the PO list row and detail panel.
 const MATCH_META: Record<ThreeWayMatchStatus, { label: string; cls: string }> = {
   no_lines:         { label: 'No lines',         cls: 'text-muted-foreground border-border' },
-  awaiting_receipt: { label: 'Awaiting Receipt', cls: 'text-sky-600 border-sky-500/40' },
-  awaiting_bill:    { label: 'Awaiting Bill',    cls: 'text-amber-600 border-amber-500/40' },
-  matched:          { label: 'Matched',          cls: 'text-emerald-600 border-emerald-500/40' },
+  awaiting_receipt: { label: 'Awaiting Receipt', cls: 'text-muted-foreground border-hairline' },
+  awaiting_bill:    { label: 'Awaiting Bill',    cls: 'text-primary border-primary/40' },
+  matched:          { label: 'Matched',          cls: 'text-foreground border-hairline' },
   variance:         { label: 'Variance',         cls: 'text-destructive border-destructive/40' },
 };
 
@@ -1765,7 +1760,7 @@ export const orderPartyRef = (o: Pick<Order, 'order_type' | 'customer_company_id
  *  to end every time. Headings ONLY: no entry carries a second explanatory line, because a menu is
  *  a list of verbs and what an action means belongs in the panel it opens (or its tooltip). */
 const MenuGroup: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <DropdownMenuLabel className="text-[10px] uppercase tracking-wide text-muted-foreground">{children}</DropdownMenuLabel>
+  <DropdownMenuLabel className="text-xs uppercase tracking-wide text-muted-foreground">{children}</DropdownMenuLabel>
 );
 
 /** Exported so the dedicated order page (`/finance/orders/:orderId`) renders the SAME detail
@@ -2984,7 +2979,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
               : `Τιμολόγιο (1.1). ${salesDocumentKindReason(buyerIdentity)}`}>
             <FileText className="h-3.5 w-3.5 mr-2" />
             <span className="flex-1">Invoice <span className="text-muted-foreground">· τιμολόγιο</span></span>
-            {salesDocKind === 'invoice' && <CheckCircle2 className="h-3 w-3 text-emerald-500" />}
+            {salesDocKind === 'invoice' && <CheckCircle2 className="h-3 w-3 text-foreground" />}
           </DropdownMenuItem>
           <DropdownMenuItem
             disabled={saving}
@@ -2994,7 +2989,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
               : `ΑΛΠ (11.1). ${salesDocumentKindReason(buyerIdentity)}`}>
             <Receipt className="h-3.5 w-3.5 mr-2" />
             <span className="flex-1">Retail receipt <span className="text-muted-foreground">· ΑΛΠ</span></span>
-            {salesDocKind === 'receipt' && <CheckCircle2 className="h-3 w-3 text-emerald-500" />}
+            {salesDocKind === 'receipt' && <CheckCircle2 className="h-3 w-3 text-foreground" />}
           </DropdownMenuItem>
         </>
       )}
@@ -3008,7 +3003,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
             title={moneyIns.length > 1
               ? 'Proof that money was received. It is issued against ONE payment and this order has taken several — pick the one it covers on the Payments tab.'
               : 'Proof that the money was received. Not a sales document and never transmitted to myDATA.'}>
-            <Banknote className="h-3.5 w-3.5 mr-2 text-emerald-500" />
+            <Banknote className="h-3.5 w-3.5 mr-2 text-foreground" />
             <span className="flex-1">Payment receipt <span className="text-muted-foreground">· εισπράξεως</span></span>
           </DropdownMenuItem>
         </>
@@ -3062,7 +3057,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
           * left to right in a single pass.
           */}
         <DialogHeader className="space-y-0 pr-8 text-left">
-          <div className="flex items-start gap-x-4 border-b border-border/60 pb-4">
+          <div className="flex items-start gap-x-4 border-b border-hairline pb-4">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
               {/* The direction of the trade, said once more in a glyph: a sale goes out of the
                   basket, a purchase arrives as goods. */}
@@ -3158,8 +3153,8 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                         label followed the sales case on both and so read as a lie on a purchase. */}
                     <DropdownMenuItem onClick={() => setPayInOpen({ amount: outstanding > 0.005 ? outstanding : undefined })}>
                       {order.order_type === 'purchase'
-                        ? <ArrowUpRight className="h-3.5 w-3.5 mr-2 text-red-400" />
-                        : <ArrowDownLeft className="h-3.5 w-3.5 mr-2 text-emerald-500" />}
+                        ? <ArrowUpRight className="h-3.5 w-3.5 mr-2 text-[hsl(var(--text-failed))]" />
+                        : <ArrowDownLeft className="h-3.5 w-3.5 mr-2 text-foreground" />}
                       Record payment
                     </DropdownMenuItem>
                     {/*
@@ -3171,7 +3166,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                       * available after the first one exists — hence the label counts.
                       */}
                     <DropdownMenuItem onClick={() => { setExpensePrefill(orderSupplierPrefill()); setExpenseOpen(true); }}>
-                      <ArrowUpRight className="h-3.5 w-3.5 mr-2 text-red-400" />
+                      <ArrowUpRight className="h-3.5 w-3.5 mr-2 text-[hsl(var(--text-failed))]" />
                       Add {(fin?.supplierBills.length ?? 0) > 0 ? 'another expense' : 'expense'}
                     </DropdownMenuItem>
                     {/* The same link, for a cost that is ALREADY booked — the transport invoice that
@@ -3220,7 +3215,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                         )}
                         {canCoverShortfall && (
                           <DropdownMenuItem onClick={coverShortfall}>
-                            <PackagePlus className="h-3.5 w-3.5 mr-2 text-amber-500" /> Cover shortfall from suppliers
+                            <PackagePlus className="h-3.5 w-3.5 mr-2 text-primary" /> Cover shortfall from suppliers
                           </DropdownMenuItem>
                         )}
                         {canOpenDispatch && (
@@ -3287,7 +3282,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
               <DialogDescription className="sr-only">Order form.</DialogDescription>
               {order && (
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-                  <span className={`font-medium ${order.order_type === 'sales' ? 'text-emerald-600 dark:text-emerald-400' : 'text-blue-600 dark:text-blue-400'}`}>
+                  <span className={`font-medium ${order.order_type === 'sales' ? 'text-foreground' : 'text-muted-foreground'}`}>
                     {order.order_type === 'sales' ? 'Sales order' : 'Purchase Order'}
                   </span>
                   {/* Who the order is with, one click from their CRM record — the header named a
@@ -3339,7 +3334,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                   ) : outstanding > 0.005 ? (
                     <>
                       <span aria-hidden>·</span>
-                      <span className={`font-medium tabular-nums ${order.order_type === 'sales' ? 'text-amber-600 dark:text-amber-400' : 'text-red-500 dark:text-red-400'}`}>
+                      <span className={`font-medium tabular-nums ${order.order_type === 'sales' ? 'text-primary' : 'text-[hsl(var(--text-failed))]'}`}>
                         {formatMoney(outstanding, order.currency)}
                         <span className="ml-1 font-normal">{order.order_type === 'sales' ? 'still to collect' : 'still to pay'}</span>
                       </span>
@@ -3358,9 +3353,9 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                   {order.order_type === 'purchase' && (order.paired_order_id || order.supplier_status) && (
                     <span className="text-xs" title={order.supplier_eta ? `Supplier ETA ${order.supplier_eta}` : undefined}>
                       {order.supplier_status === 'shipped'
-                        ? <span className="font-medium text-emerald-600 dark:text-emerald-400">Supplier shipped</span>
+                        ? <span className="font-medium text-foreground">Supplier shipped</span>
                         : order.supplier_status === 'acknowledged'
-                          ? <span className="font-medium text-blue-600 dark:text-blue-400">Supplier acknowledged{order.supplier_eta ? ` · ETA ${order.supplier_eta}` : ''}</span>
+                          ? <span className="font-medium text-muted-foreground">Supplier acknowledged{order.supplier_eta ? ` · ETA ${order.supplier_eta}` : ''}</span>
                           : <span className="text-muted-foreground">Sent in-app · awaiting acknowledgement</span>}
                     </span>
                   )}
@@ -3377,7 +3372,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
         ) : (
           <div className="space-y-4">
             {order.pre_invoice_error && (
-              <div role="alert" className="flex items-start gap-2 rounded-sm border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+              <div role="alert" className="flex items-start gap-2 rounded-sm border border-primary/40 bg-[hsl(var(--accent-soft))] px-3 py-2 text-xs text-primary">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span>
                   <span className="font-medium">The draft pre-invoice was not created.</span>{' '}
@@ -3420,12 +3415,12 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 {(isSalesOrder || fin.received > 0.005) && (
                   <div className="rounded-md border border-border/60 p-2">
                     <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{isSalesOrder ? 'Received' : 'Money back'}</div>
-                    <div className="text-sm font-semibold text-emerald-500">{formatMoney(fin.received, order.currency)}</div>
+                    <div className="text-sm font-semibold text-foreground">{formatMoney(fin.received, order.currency)}</div>
                   </div>
                 )}
                 <div className="rounded-md border border-border/60 p-2">
                   <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{isSalesOrder ? 'Paid to suppliers' : 'Paid to supplier'}</div>
-                  <div className="text-sm font-semibold text-red-400">{formatMoney(fin.paid_out + coverPaid, order.currency)}</div>
+                  <div className="text-sm font-semibold text-[hsl(var(--text-failed))]">{formatMoney(fin.paid_out + coverPaid, order.currency)}</div>
                   {/* Named, not folded in silently: the cash left on a different order and the
                       operator has to be able to find it. */}
                   {coverPaid > 0.005 && (
@@ -3446,7 +3441,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                         last settlement bug read. (The service used to expose a ready-made
                         `profit: received - paid_out` that missed the covering order's cash; it has
                         been deleted rather than renamed, so there is nothing left to render.) */}
-                    <div className={`text-sm font-semibold ${fin.received - fin.paid_out - coverPaid >= 0 ? 'text-emerald-500' : 'text-destructive'}`}>{formatMoney(fin.received - fin.paid_out - coverPaid, order.currency)}</div>
+                    <div className={`text-sm font-semibold ${fin.received - fin.paid_out - coverPaid >= 0 ? 'text-foreground' : 'text-destructive'}`}>{formatMoney(fin.received - fin.paid_out - coverPaid, order.currency)}</div>
                   </div>
                 )}
               </div>
@@ -3458,7 +3453,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 already settled by the time this panel renders. */}
             {/* Classification + expected payment — settable before the order is invoiced so it shows
                 a category and ages in Receivables/Payables (both carry onto the invoice/bill). */}
-            <div className="flex flex-wrap items-end gap-4 rounded-md border border-border/60 bg-muted/20 px-3 py-2">
+            <div className="flex flex-wrap items-end gap-4 rounded-md border border-hairline bg-muted/20 px-3 py-2">
               <div className="space-y-1">
                 <Label htmlFor={`${uid}-category-id`} className="text-xs text-muted-foreground">Category</Label>
                 <Select value={order.category_id ?? 'none'} onValueChange={(v) => void saveMeta({ categoryId: v === 'none' ? null : v })} disabled={saving}>
@@ -3483,9 +3478,9 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
               {/* A pre-order (draft) only surfaces in Receivables/Payables once real cash has moved on
                   it — so an expected date on a deposit-less pre-order won't age yet. Say so. */}
               {order.status === 'draft' && (fin?.received ?? 0) === 0 && (fin?.paid_out ?? 0) === 0 ? (
-                <p className="text-[11px] text-amber-600 max-w-xs">This pre-order appears in Receivables/Payables once a deposit is recorded — until then the expected date won’t age.</p>
+                <p className="text-xs text-primary max-w-xs">This pre-order appears in Receivables/Payables once a deposit is recorded — until then the expected date won’t age.</p>
               ) : (
-                <p className="text-[11px] text-muted-foreground max-w-xs">Un-invoiced orders age in Receivables/Payables against the expected payment date.</p>
+                <p className="text-xs text-muted-foreground max-w-xs">Un-invoiced orders age in Receivables/Payables against the expected payment date.</p>
               )}
             </div>
 
@@ -3494,8 +3489,8 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 exchange that produced the order was unreachable from the order itself — the same
                 write-only-link shape as "Covered by". */}
             {order.source_thread_id && (
-              <div className="rounded-md border border-border/60 bg-muted/20 px-3 py-2">
-                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Raised from</span>
+              <div className="rounded-md border border-hairline bg-muted/20 px-3 py-2">
+                <span className="text-xs uppercase tracking-wide text-muted-foreground">Raised from</span>
                 <div className="mt-1">
                   <Link to={`/inbox?thread=${order.source_thread_id}`} className="text-xs hover:underline">
                     <MessageSquare className="mr-1 inline h-3 w-3 text-muted-foreground" />
@@ -3509,8 +3504,8 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 serve. The header picker SETS it; this states it as a link, because "which sale is
                 this for" is only useful if you can open that sale. Mirrors "Covered by" below. */}
             {order.order_type === 'purchase' && covers && (
-              <div className="rounded-md border border-border/60 bg-muted/20 px-3 py-2">
-                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Bought for</span>
+              <div className="rounded-md border border-hairline bg-muted/20 px-3 py-2">
+                <span className="text-xs uppercase tracking-wide text-muted-foreground">Bought for</span>
                 <div className="mt-1">
                   <Link to={`${financeBase}/orders/${covers.id}`} className="text-xs hover:underline">
                     <span className="font-medium">{covers.order_number ?? covers.id.slice(0, 8)}</span>
@@ -3521,8 +3516,8 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
             )}
 
             {order.order_type === 'purchase' && (order.supplier_reference || order.supplier_document_path) && (
-              <div className="rounded-md border border-border/60 bg-muted/20 px-3 py-2">
-                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Supplier&apos;s document</span>
+              <div className="rounded-md border border-hairline bg-muted/20 px-3 py-2">
+                <span className="text-xs uppercase tracking-wide text-muted-foreground">Supplier&apos;s document</span>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
                   {order.supplier_reference && <span className="font-medium">Proforma {order.supplier_reference}</span>}
                   {order.supplier_document_date && <span className="text-muted-foreground">{formatDate(order.supplier_document_date)}</span>}
@@ -3548,11 +3543,11 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
 
             {!editing ? (
               <>
-                <div className="rounded-md border border-border/60 overflow-x-auto">
+                <div className="rounded-md border border-hairline overflow-x-auto">
                   {/* On a PURCHASE order the price paid IS the cost, so Cost and Cost total repeat
                       Price and Net verbatim and Profit is 0 by construction — three columns that
                       can only ever restate the two beside them. Margin belongs to a sale. */}
-                  <div className={`grid ${isSalesOrder ? 'grid-cols-[minmax(240px,1.7fr)_44px_52px_120px_82px_92px_84px_94px_88px_84px_96px]' : 'grid-cols-[minmax(240px,1.7fr)_44px_52px_120px_82px_92px_84px_96px]'} gap-2 bg-muted/40 px-3 py-1.5 text-[11px] font-medium text-muted-foreground ${isSalesOrder ? 'min-w-[1040px]' : 'min-w-[760px]'}`}>
+                  <div className={`grid ${isSalesOrder ? 'grid-cols-[minmax(240px,1.7fr)_44px_52px_120px_82px_92px_84px_94px_88px_84px_96px]' : 'grid-cols-[minmax(240px,1.7fr)_44px_52px_120px_82px_92px_84px_96px]'} gap-2 bg-muted/40 px-3 py-1.5 text-xs font-medium text-muted-foreground ${isSalesOrder ? 'min-w-[1040px]' : 'min-w-[760px]'}`}>
                     <span>Item</span><span className="text-right">Qty</span><span>Unit</span><span className="text-right">Delivered</span><span className="text-right" title={isSalesOrder ? 'Sell price per unit (excl. VAT)' : 'Cost per unit — what we pay the supplier (excl. VAT)'}>{isSalesOrder ? 'Price' : 'Cost/unit'}</span><span className="text-right" title="Net = price × qty (excl. VAT)">Net</span>{isSalesOrder && <><span className="text-right" title="Cost per unit — what this costs us">Cost</span><span className="text-right" title="Cost total = cost/unit × qty">Cost total</span><span className="text-right" title="Profit = net − cost total (excl. VAT)">Profit</span></>}<span className="text-right" title="VAT amount on this line">VAT</span><span className="text-right" title="Total = net + VAT">Total</span>
                   </div>
                   {items.map((it) => {
@@ -3562,7 +3557,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                     const lineCost = it.unit_cost != null ? Number(it.unit_cost) * Number(it.quantity) : null;
                     const lineProfit = lineCost != null ? Number(it.net_value) - lineCost : null;
                     const del = Number(it.quantity_delivered); const q = Number(it.quantity);
-                    const delTone = del >= q && q > 0 ? 'text-emerald-600' : del > 0 ? 'text-amber-600' : 'text-muted-foreground';
+                    const delTone = del >= q && q > 0 ? 'text-foreground' : del > 0 ? 'text-primary' : 'text-muted-foreground';
                     // What this line's supplier is still owed, AFTER a covering purchase order is
                     // taken into account. `?? 1` keeps the button for a supplier the rollup does not
                     // know about — an unknown is not a settlement.
@@ -3620,7 +3615,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                       lineDetails.push({ text: `Supplier cost settled on ${linePaidOnPo.order_number ?? 'the covering purchase order'}.` });
                     }
                     return (
-                    <div key={it.id} className={`grid ${isSalesOrder ? 'grid-cols-[minmax(240px,1.7fr)_44px_52px_120px_82px_92px_84px_94px_88px_84px_96px]' : 'grid-cols-[minmax(240px,1.7fr)_44px_52px_120px_82px_92px_84px_96px]'} gap-2 border-t border-border/40 px-3 py-1.5 text-sm items-center ${isSalesOrder ? 'min-w-[1040px]' : 'min-w-[760px]'}`}>
+                    <div key={it.id} className={`grid ${isSalesOrder ? 'grid-cols-[minmax(240px,1.7fr)_44px_52px_120px_82px_92px_84px_94px_88px_84px_96px]' : 'grid-cols-[minmax(240px,1.7fr)_44px_52px_120px_82px_92px_84px_96px]'} gap-2 border-t border-hairline px-3 py-1.5 text-sm items-center ${isSalesOrder ? 'min-w-[1040px]' : 'min-w-[760px]'}`}>
                       <span className="min-w-0 flex items-start gap-1.5">
                         {/*
                           * Everything the line used to say in a strip of chips under its
@@ -3635,7 +3630,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                               className="relative mt-0.5 shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground">
                               <MoreVertical className="h-3.5 w-3.5" />
                               {lineNeedsAttention && (
-                                <span className="absolute right-0 top-0 h-1.5 w-1.5 rounded-full bg-amber-500" />
+                                <span className="absolute right-0 top-0 h-1.5 w-1.5 rounded-full bg-primary" />
                               )}
                             </button>
                           </DropdownMenuTrigger>
@@ -3686,12 +3681,12 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                             {lineDetails.length > 0 && (
                               <>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuLabel className="text-[10px] uppercase tracking-wide text-amber-500">
+                                <DropdownMenuLabel className="text-xs uppercase tracking-wide text-primary">
                                   Details
                                 </DropdownMenuLabel>
                                 <div className="px-2 pb-1.5 space-y-1">
                                   {lineDetails.map((d, di) => (
-                                    <p key={di} className={`text-[11px] leading-snug ${d.warn ? 'text-amber-600' : 'text-muted-foreground'}`}>
+                                    <p key={di} className={`text-xs leading-snug ${d.warn ? 'text-primary' : 'text-muted-foreground'}`}>
                                       {d.text}
                                     </p>
                                   ))}
@@ -3709,7 +3704,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                               suppliers across lines; on a PURCHASE order every line comes from the
                               order's own supplier, already chosen when the order was raised. */}
                           {order.order_type === 'sales' && (
-                            <button type="button" className="text-[10px] text-muted-foreground hover:text-foreground inline-flex items-center gap-0.5" onClick={() => setSupplierPick({ itemId: it.id, productId: it.product_id ?? null, label: it.description, currentId: it.supplier_company_id ?? null })}>
+                            <button type="button" className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-0.5" onClick={() => setSupplierPick({ itemId: it.id, productId: it.product_id ?? null, label: it.description, currentId: it.supplier_company_id ?? null })}>
                               {supName ? <><Building2 className="h-2.5 w-2.5" /> {supName}</> : <><Plus className="h-2.5 w-2.5" /> supplier</>}
                             </button>
                           )}
@@ -3736,7 +3731,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                           className={`h-6 w-9 text-right text-xs px-0.5 tabular-nums border-0 shadow-none bg-transparent rounded hover:bg-muted/60 focus-visible:bg-muted focus-visible:ring-1 ${delTone} ${deliveryLocked ? 'opacity-50' : ''}`}
                           type="number" step="1" min="0" defaultValue={del} disabled={saving || deliveryLocked}
                           onBlur={(e) => { const v = Number(e.target.value); if (Number.isFinite(v) && v !== del) void setLineDelivered(it.id, v); }} />
-                        <span className="text-[10px] text-muted-foreground">/ {q}</span>
+                        <span className="text-xs text-muted-foreground">/ {q}</span>
                         {!deliveryLocked && (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild><button type="button" className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"><ChevronDown className="h-3 w-3" /></button></DropdownMenuTrigger>
@@ -3762,10 +3757,10 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                         <>
                           <span className="text-right tabular-nums text-muted-foreground" title="Cost per Unit">{it.unit_cost != null ? formatMoney(Number(it.unit_cost), order.currency) : '—'}</span>
                           <span className="text-right tabular-nums text-muted-foreground" title="Cost total (cost/unit × qty) — what this line costs us">{lineCost != null ? formatMoney(lineCost, order.currency) : '—'}</span>
-                          <span className={`text-right tabular-nums ${lineProfit == null ? 'text-muted-foreground' : lineProfit >= 0 ? 'text-emerald-600' : 'text-destructive'}`} title="Profit on this line (excl. VAT) + margin % of net">
+                          <span className={`text-right tabular-nums ${lineProfit == null ? 'text-muted-foreground' : lineProfit >= 0 ? 'text-foreground' : 'text-destructive'}`} title="Profit on this line (excl. VAT) + margin % of net">
                             {lineProfit != null ? formatMoney(lineProfit, order.currency) : '—'}
                             {lineProfit != null && Number(it.net_value) > 0 && (
-                              <span className="block text-[9px] text-muted-foreground">{Math.round((lineProfit / Number(it.net_value)) * 100)}%</span>
+                              <span className="block text-xs text-muted-foreground">{Math.round((lineProfit / Number(it.net_value)) * 100)}%</span>
                             )}
                           </span>
                         </>
@@ -3780,41 +3775,41 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                     (once), not as a per-line column. */}
                 <div className="flex flex-col items-end gap-0.5 text-sm">
                   {discountTotal > 0 && (
-                    <div className="flex justify-between gap-8 w-60"><span className="text-muted-foreground">Discount (off list)</span><span className="tabular-nums text-emerald-600">−{formatMoney(discountTotal, order.currency)}</span></div>
+                    <div className="flex justify-between gap-8 w-60"><span className="text-muted-foreground">Discount (off list)</span><span className="tabular-nums text-foreground">−{formatMoney(discountTotal, order.currency)}</span></div>
                   )}
                   {orderDiscountAmount > 0.005 && (
-                    <div className="flex justify-between gap-8 w-60"><span className="text-muted-foreground">Discount{order.discount_type === 'percent' ? ` (${Number(order.discount_value)}%)` : ''}</span><span className="tabular-nums text-emerald-600">−{formatMoney(orderDiscountAmount, order.currency)}</span></div>
+                    <div className="flex justify-between gap-8 w-60"><span className="text-muted-foreground">Discount{order.discount_type === 'percent' ? ` (${Number(order.discount_value)}%)` : ''}</span><span className="tabular-nums text-foreground">−{formatMoney(orderDiscountAmount, order.currency)}</span></div>
                   )}
                   <div className="flex justify-between gap-8 w-60"><span className="text-muted-foreground">Net (excl. VAT)</span><span className="tabular-nums">{formatMoney(Number(order.subtotal_net), order.currency)}</span></div>
                   <div className="flex justify-between gap-8 w-60"><span className="text-muted-foreground">VAT</span><span className="tabular-nums">{formatMoney(Number(order.vat_amount), order.currency)}</span></div>
-                  <div className="flex justify-between gap-8 w-60 font-semibold border-t border-border/60 pt-0.5"><span>Total (incl. VAT)</span><span className="tabular-nums">{formatMoney(Number(order.total), order.currency)}</span></div>
+                  <div className="flex justify-between gap-8 w-60 font-semibold border-t border-hairline pt-0.5"><span>Total (incl. VAT)</span><span className="tabular-nums">{formatMoney(Number(order.total), order.currency)}</span></div>
                   {isSalesOrder && orderMargin != null && (
-                    <div className="flex justify-between gap-8 w-60 font-medium"><span className="text-muted-foreground">Profit (excl. VAT)</span><span className={`tabular-nums ${orderMargin >= 0 ? 'text-emerald-500' : 'text-destructive'}`}>{formatMoney(orderMargin, order.currency)}{Number(order.subtotal_net) > 0 && <span className="ml-1.5 text-[10px] text-muted-foreground">{Math.round((orderMargin / Number(order.subtotal_net)) * 100)}%</span>}</span></div>
+                    <div className="flex justify-between gap-8 w-60 font-medium"><span className="text-muted-foreground">Profit (excl. VAT)</span><span className={`tabular-nums ${orderMargin >= 0 ? 'text-foreground' : 'text-destructive'}`}>{formatMoney(orderMargin, order.currency)}{Number(order.subtotal_net) > 0 && <span className="ml-1.5 text-xs text-muted-foreground">{Math.round((orderMargin / Number(order.subtotal_net)) * 100)}%</span>}</span></div>
                   )}
                 </div>
 
               </>
             ) : (
-              <div className="rounded-md border border-border/60">
+              <div className="rounded-md border border-hairline">
                 {/* A PURCHASE order's price IS its cost — the two are the same figure, and saving
                     writes unit_price into both. Showing a separate editable Cost column here meant
                     typing into a box whose value was silently overwritten on save. Sales orders
                     keep both, because there the sell price and what we paid genuinely differ. */}
-                <div className={`grid ${order.order_type === 'sales' ? 'grid-cols-[1fr_52px_60px_80px_80px_84px_24px]' : 'grid-cols-[1fr_52px_60px_80px_84px_24px]'} gap-2 bg-muted/40 px-2 py-1.5 text-[11px] font-medium text-muted-foreground`}>
+                <div className={`grid ${order.order_type === 'sales' ? 'grid-cols-[1fr_52px_60px_80px_80px_84px_24px]' : 'grid-cols-[1fr_52px_60px_80px_84px_24px]'} gap-2 bg-muted/40 px-2 py-1.5 text-xs font-medium text-muted-foreground`}>
                   <span>Product</span><span className="text-right">Qty</span><span>Unit</span><span className="text-right">{order.order_type === 'sales' ? 'Price' : 'Cost/unit'}</span>{order.order_type === 'sales' && <span className="text-right">Cost</span>}<span className="text-right">VAT</span><span />
                 </div>
                 {editItems.map((l, i) => {
                   const short = order.order_type === 'sales' && l.product_id && l.available != null && (Number(l.quantity) || 0) > l.available;
                   return (
                   <React.Fragment key={i}>
-                  <div className={`grid ${order.order_type === 'sales' ? 'grid-cols-[1fr_52px_60px_80px_80px_84px_24px]' : 'grid-cols-[1fr_52px_60px_80px_84px_24px]'} items-center gap-2 border-t border-border/40 px-2 py-1.5`}>
+                  <div className={`grid ${order.order_type === 'sales' ? 'grid-cols-[1fr_52px_60px_80px_80px_84px_24px]' : 'grid-cols-[1fr_52px_60px_80px_84px_24px]'} items-center gap-2 border-t border-hairline px-2 py-1.5`}>
                     {/* Same rule as the new-order form: editing the wording renames the line, it
                         does not unlink the catalog product. A line with no product_id cannot be
                         received or dispatched, and losing it to a keystroke was invisible. */}
                     <div>
                       <Input className="h-8 text-sm" value={l.description} onChange={(e) => setEditItem(i, { description: e.target.value })} placeholder="Product…" />
                       {l.product_id && (
-                        <button type="button" className="mt-0.5 text-[10px] text-emerald-600 hover:underline"
+                        <button type="button" className="mt-0.5 text-xs text-foreground hover:underline"
                           onClick={() => setEditItem(i, { product_id: null, available: null })}>
                           → {productNames.get(l.product_id) ?? 'linked to catalog'} · unlink
                         </button>
@@ -3835,7 +3830,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                           folding in the customer's standing discount. On a purchase order the
                           figure is what the supplier charges us, which this cannot know. */}
                       {order.order_type === 'sales' && (
-                        <button type="button" className="mt-0.5 ml-2 text-[10px] text-primary hover:underline"
+                        <button type="button" className="mt-0.5 ml-2 text-xs text-primary hover:underline"
                           onClick={() => setPriceLookupLine(i)}>
                           price from KB
                         </button>
@@ -3857,14 +3852,14 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                     <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => setEditItems((ls) => ls.length > 1 ? ls.filter((_, idx) => idx !== i) : ls)}><Trash2 className="h-3.5 w-3.5" /></button>
                   </div>
                   {short && (
-                    <div className="px-2 pb-1.5 -mt-0.5 text-[11px] text-amber-600 flex items-center gap-1">
+                    <div className="px-2 pb-1.5 -mt-0.5 text-xs text-primary flex items-center gap-1">
                       <PackageCheck className="h-3 w-3" /> Only {l.available} in stock — ordering {Number(l.quantity)}.
                     </div>
                   )}
                   </React.Fragment>
                   );
                 })}
-                <div className="flex items-center justify-between px-2 py-1.5 border-t border-border/40">
+                <div className="flex items-center justify-between px-2 py-1.5 border-t border-hairline">
                   <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setEditItems((ls) => [...ls, blankLine()])}><Plus className="h-3.5 w-3.5 mr-1" /> New product</Button>
                   {/* #347 phase 5.3 / defect 11 — the SAME drawer the quote line uses, with the
                       same explicit human confirm. The KB price chain never auto-fills: it
@@ -3924,12 +3919,12 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 The figures come from `get_order_profit_positions`, the same derivation the RPC caps
                 against, so what is offered here and what is allowed cannot drift apart. */}
             {isSalesOrder && profitPos && (profitPos.available > 0.005 || profitAllocs.length > 0) && (
-              <div className="rounded-md border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 space-y-1.5">
+              <div className="rounded-md border border-hairline bg-tile px-3 py-2 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <TrendingUp className="h-4 w-4 text-emerald-500 shrink-0" />
+                  <TrendingUp className="h-4 w-4 text-foreground shrink-0" />
                   <span className="text-xs">
                     This order made{' '}
-                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                    <span className="font-semibold text-foreground">
                       {formatMoney(profitPos.margin, order.currency)}
                     </span>
                     {/* The derivation, inline. Without it the figure is an assertion, and the
@@ -3950,7 +3945,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                     )}
                   </span>
                   {profitPos.available > 0.005 && (
-                    <Button size="sm" variant="outline" className="ml-auto h-7 text-[11px]" onClick={() => setAllocateOpen(true)}>
+                    <Button size="sm" variant="outline" className="ml-auto h-7 text-xs" onClick={() => setAllocateOpen(true)}>
                       Allocate as profit
                     </Button>
                   )}
@@ -3964,7 +3959,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                   <button
                     type="button"
                     onClick={() => setActiveTab('expenses')}
-                    className="flex w-full items-center gap-1.5 rounded-sm border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-left text-[11px] text-amber-700 hover:bg-amber-500/15 dark:text-amber-400"
+                    className="flex w-full items-center gap-1.5 rounded-sm border border-primary/40 bg-[hsl(var(--accent-soft))] px-2 py-1 text-left text-xs text-primary hover:bg-primary/15"
                   >
                     <AlertTriangle className="h-3 w-3 shrink-0" />
                     <span>
@@ -3976,7 +3971,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 {/* The trail, with the undo beside it. Without this an allocation is a number that
                     changed for reasons the next person cannot see. */}
                 {profitAllocs.map((a) => (
-                  <div key={a.id} className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                  <div key={a.id} className="flex items-center gap-2 text-xs text-muted-foreground">
                     <span className="tabular-nums font-medium text-foreground">{formatMoney(Number(a.amount), a.currency)}</span>
                     <span>taken {formatDate(a.allocated_on)}</span>
                     {a.notes && <span className="truncate">· {a.notes}</span>}
@@ -4002,17 +3997,17 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
               const hasGap = outstanding > 0.005 || supplierOwed > 0.005 || supExposureFailed;
               if (!hasGap) return null;
               return (
-                <div className="rounded-md border border-border/60 bg-muted/20 p-3 text-xs space-y-1">
+                <div className="rounded-md border border-hairline bg-muted/20 p-3 text-xs space-y-1">
                   <div className="font-medium text-muted-foreground mb-1.5">Earned vs Collected</div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Margin earned (net)</span><span className={`tabular-nums ${orderMargin >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}`}>{formatMoney(orderMargin, order.currency)}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Margin earned (net)</span><span className={`tabular-nums ${orderMargin >= 0 ? 'text-foreground' : 'text-destructive'}`}>{formatMoney(orderMargin, order.currency)}</span></div>
                   {outstanding > 0.005 && (
-                    <div className="flex justify-between"><span className="text-muted-foreground">— customer still to pay</span><span className="tabular-nums text-amber-600 dark:text-amber-400">{formatMoney(outstanding, order.currency)}</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">— customer still to pay</span><span className="tabular-nums text-primary">{formatMoney(outstanding, order.currency)}</span></div>
                   )}
                   {supExposureFailed && (
                     <div className="flex justify-between"><span className="text-muted-foreground">— you still owe suppliers</span><span className="tabular-nums text-muted-foreground">—</span></div>
                   )}
                   {!supExposureFailed && supplierOwed > 0.005 && (
-                    <div className="flex justify-between"><span className="text-muted-foreground">— you still owe suppliers</span><span className="tabular-nums text-red-400">{formatMoney(supplierOwed, order.currency)}</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">— you still owe suppliers</span><span className="tabular-nums text-[hsl(var(--text-failed))]">{formatMoney(supplierOwed, order.currency)}</span></div>
                   )}
                   {/* THE SAME NETTING AS THE TILE ABOVE (#351 A4). The tile beside it nets
                       `coverPaid` and so does this. Rendering the un-netted figure here once put
@@ -4022,12 +4017,12 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                     /* Say it (#351 A3). A covering order whose settlement could not be read is
                        excluded from `coverPaid`, so this figure is a best case — and a best case
                        presented as a fact is how the last settlement bug read. */
-                    <div className="text-[11px] text-amber-600 dark:text-amber-400">
+                    <div className="text-xs text-primary">
                       One covering purchase order&apos;s settlement could not be read — the figure below may be higher than the real one.
                     </div>
                   )}
-                  <div className="flex justify-between border-t border-border/50 pt-1 font-medium"><span>Cash in bank now</span><span className={`tabular-nums ${fin.received - fin.paid_out - coverPaid >= 0 ? 'text-emerald-500' : 'text-destructive'}`}>{formatMoney(fin.received - fin.paid_out - coverPaid, order.currency)}</span></div>
-                  <p className="text-[10px] text-muted-foreground pt-0.5">Profit is earned when you sell; cash is what's actually landed. The difference is unpaid balances plus VAT you're holding for the tax office — not lost money.</p>
+                  <div className="flex justify-between border-t border-hairline pt-1 font-medium"><span>Cash in bank now</span><span className={`tabular-nums ${fin.received - fin.paid_out - coverPaid >= 0 ? 'text-foreground' : 'text-destructive'}`}>{formatMoney(fin.received - fin.paid_out - coverPaid, order.currency)}</span></div>
+                  <p className="text-xs text-muted-foreground pt-0.5">Profit is earned when you sell; cash is what's actually landed. The difference is unpaid balances plus VAT you're holding for the tax office — not lost money.</p>
                 </div>
               );
             })()}
@@ -4036,7 +4031,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 outside every panel, so it repeated itself under Invoices, Payments and everything
                 else — a field belonging to the record reading as one belonging to whichever tab you
                 were on. Captured when the order is placed; prints on the invoice and the receipt. */}
-            <div className="space-y-1 rounded-md border border-border/60 bg-muted/20 px-3 py-2">
+            <div className="space-y-1 rounded-md border border-hairline bg-muted/20 px-3 py-2">
               <Label htmlFor={`${uid}-notes`} className="text-xs text-muted-foreground">Order Note</Label>
               <Textarea id={`${uid}-notes`}
                 key={order.id}
@@ -4061,23 +4056,23 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 nobody anything, while a line with a cost and no supplier is a payable we cannot
                 attribute — and that one is fixable right there on the line. */}
             {order.order_type === 'sales' && (
-              <div className="rounded-md border border-border/60">
-                <div className="flex items-center justify-between gap-2 border-b border-border/60 px-3 py-1 text-[11px] font-medium text-muted-foreground">
+              <div className="rounded-md border border-hairline">
+                <div className="flex items-center justify-between gap-2 border-b border-hairline px-3 py-1 text-xs font-medium text-muted-foreground">
                   <span>Suppliers on this order — what we owe</span>
                   {/* The rollup is derived from the LINES, so there is nothing to add here directly.
                       What an operator actually wants at this point is to book the cost — the same
                       expense form the per-supplier Pay button opens, with nothing pre-filled. */}
-                  <Button size="sm" variant="ghost" className="h-6 text-[11px]" onClick={() => { setExpensePrefill(orderSupplierPrefill()); setExpenseOpen(true); }}>
-                    <ArrowUpRight className="h-3 w-3 mr-1 text-red-400" /> Add supplier cost
+                  <Button size="sm" variant="ghost" className="h-6 text-xs" onClick={() => { setExpensePrefill(orderSupplierPrefill()); setExpenseOpen(true); }}>
+                    <ArrowUpRight className="h-3 w-3 mr-1 text-[hsl(var(--text-failed))]" /> Add supplier cost
                   </Button>
                 </div>
                 {supExposureFailed && (
-                  <p className="px-3 py-2 text-[11px] text-destructive">
+                  <p className="px-3 py-2 text-xs text-destructive">
                     What we owe suppliers on this order could not be read. This is not a statement that nothing is owed.
                   </p>
                 )}
                 {!supExposureFailed && supExposure.length === 0 && (
-                  <p className="px-3 py-2 text-[11px] text-muted-foreground">
+                  <p className="px-3 py-2 text-xs text-muted-foreground">
                     {items.some((it) => it.unit_cost != null && Number(it.unit_cost) > 0 && !it.supplier_company_id)
                       ? 'No supplier is set on the lines that carry a cost, so what we owe cannot be attributed. Set one from the line above.'
                       : 'No line on this order carries a cost, so there is nothing owed to a supplier.'}
@@ -4090,17 +4085,17 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                   // second payable for one delivery.
                   const { po } = supplierOwedAfterCover(s);
                   return (
-                  <div key={s.supplier_company_id} className="flex items-center justify-between gap-2 border-t border-border/40 px-3 py-1.5 text-sm first:border-t-0">
+                  <div key={s.supplier_company_id} className="flex items-center justify-between gap-2 border-t border-hairline px-3 py-1.5 text-sm first:border-t-0">
                     <span className="inline-flex items-center gap-1.5"><Building2 className="h-3.5 w-3.5 text-muted-foreground" /> {s.name}</span>
                     <span className="flex items-center gap-3 tabular-nums">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         {s.has_vat
                           ? `cost ${formatMoney(s.cost_net, order.currency)} + ${formatMoney(s.cost - s.cost_net, order.currency)} VAT = ${formatMoney(s.cost, order.currency)} · paid ${formatMoney(s.paid, order.currency)}`
                           : `cost ${formatMoney(s.cost, order.currency)} · paid ${formatMoney(s.paid, order.currency)}`}
                       </span>
                       {po ? (
-                        <Link to={`${financeBase}/orders/${po.id}`} className="text-[11px] hover:underline">
-                          <span className={po.outstanding > 0.005 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-500'}>
+                        <Link to={`${financeBase}/orders/${po.id}`} className="text-xs hover:underline">
+                          <span className={po.outstanding > 0.005 ? 'text-primary' : 'text-foreground'}>
                             {po.outstanding > 0.005
                               ? `${formatMoney(po.outstanding, po.currency)} owed on ${po.order_number ?? 'the purchase order'}`
                               : `paid on ${po.order_number ?? 'the purchase order'}`}
@@ -4108,7 +4103,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                         </Link>
                       ) : (
                         <>
-                          <span className={s.owed > 0.005 ? 'text-red-400 font-medium' : 'text-emerald-500'}>
+                          <span className={s.owed > 0.005 ? 'text-primary font-medium' : 'text-foreground'}>
                             {s.owed > 0.005 ? `owe ${formatMoney(s.owed, order.currency)}` : s.owed < -0.005 ? `overpaid ${formatMoney(-s.owed, order.currency)}` : 'settled'}
                           </span>
                           {s.owed > 0.005 && (
@@ -4131,8 +4126,8 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
             {/* Attached invoices. An order with none is the ordinary state, not a fault — the
                 document is issued when the goods get one — so the empty line says that plainly
                 rather than leaving a blank panel that reads as a failure to load. */}
-            <div className="rounded-md border border-border/60">
-              <div className="flex items-center justify-between gap-2 border-b border-border/60 px-3 py-1 text-[11px] font-medium text-muted-foreground">
+            <div className="rounded-md border border-hairline">
+              <div className="flex items-center justify-between gap-2 border-b border-hairline px-3 py-1 text-xs font-medium text-muted-foreground">
                 <span>Invoices{fin && fin.invoices.length > 0 ? ` (${fin.invoices.length})` : ''}</span>
                 {/* Same guard as the Actions menu: an order already invoiced must not raise a second
                     document from the same lines. Nothing is offered on a purchase — a purchase is
@@ -4141,7 +4136,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 {(((fin?.invoices.length ?? 0) === 0 && order.order_type === 'sales') || latestMoneyIn) && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button size="sm" variant="ghost" className="h-6 text-[11px]" disabled={saving}>
+                      <Button size="sm" variant="ghost" className="h-6 text-xs" disabled={saving}>
                         <FileText className="h-3 w-3 mr-1" /> Create document <ChevronDown className="h-3 w-3 ml-1" />
                       </Button>
                     </DropdownMenuTrigger>
@@ -4150,7 +4145,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 )}
               </div>
               {!fin || fin.invoices.length === 0 ? (
-                <p className="flex flex-wrap items-center gap-x-1 gap-y-0.5 px-3 py-2 text-[11px] text-muted-foreground">
+                <p className="flex flex-wrap items-center gap-x-1 gap-y-0.5 px-3 py-2 text-xs text-muted-foreground">
                   {order.order_type === 'sales' ? (
                     'Nothing has been invoiced to the customer yet.'
                   ) : (
@@ -4163,16 +4158,16 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                   )}
                 </p>
               ) : fin.invoices.map((iv) => (
-                <div key={iv.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border/40 px-3 py-1.5 text-sm first:border-t-0">
+                <div key={iv.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline px-3 py-1.5 text-sm first:border-t-0">
                   <span className="text-xs">
                     <Link to={`${financeBase}/invoices/${iv.id}`} className="font-medium text-primary hover:underline">{iv.internal_number ?? 'Open Invoice'}</Link>
                     <span className="text-muted-foreground"> · {humanizeLabel(iv.status)}</span>
                   </span>
                   <span className="flex items-center gap-2">
-                    <span className="tabular-nums">{formatMoney(Number(iv.total), iv.currency)} <span className="text-[10px] text-muted-foreground">due {formatMoney(Number(iv.amount_due), iv.currency)}</span></span>
+                    <span className="tabular-nums">{formatMoney(Number(iv.total), iv.currency)} <span className="text-xs text-muted-foreground">due {formatMoney(Number(iv.amount_due), iv.currency)}</span></span>
                     {order.store_order_id && iv.status !== 'draft' && (
                       <Button
-                        size="sm" variant="ghost" className="h-6 text-[11px]"
+                        size="sm" variant="ghost" className="h-6 text-xs"
                         disabled={sendingBack === iv.id}
                         onClick={() => sendBackToStore(iv.id)}
                       >
@@ -4196,20 +4191,20 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
               * only as an expense leaves the margin overstated by its whole amount.
               */}
             {costFindings.length > 0 && (
-              <div className="rounded-md border border-amber-500/40 bg-amber-500/5">
-                <div className="flex items-center gap-1.5 border-b border-amber-500/30 px-3 py-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+              <div className="rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))]">
+                <div className="flex items-center gap-1.5 border-b border-primary/40 px-3 py-1.5 text-xs font-medium text-primary">
                   <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                   Costs to check ({costFindings.length})
                 </div>
                 {costFindings.map((f, i) => (
-                  <div key={`${f.kind}-${i}`} className="border-t border-amber-500/20 px-3 py-2 text-xs first:border-t-0">
+                  <div key={`${f.kind}-${i}`} className="border-t border-primary/40 px-3 py-2 text-xs first:border-t-0">
                     <div className="flex items-baseline justify-between gap-3">
                       <span className="font-medium">
                         {f.kind === 'duplicate_expense' && 'Possible duplicate expense'}
                         {f.kind === 'cost_outside_margin' && 'Cost the margin does not include'}
                         {f.kind === 'line_without_cost' && 'Lines with no cost'}
                       </span>
-                      <span className="tabular-nums shrink-0 text-amber-700 dark:text-amber-400">
+                      <span className="tabular-nums shrink-0 text-primary">
                         {f.kind === 'line_without_cost'
                           ? `${formatMoney(f.revenue, order.currency)} of revenue`
                           : formatMoney(f.amount, order.currency)}
@@ -4224,7 +4219,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                           const b = fin?.supplierBills.find((x) => x.id === id);
                           return (
                             <button key={id} type="button"
-                              className="font-mono text-[11px] underline text-muted-foreground hover:text-foreground"
+                              className="font-mono text-xs underline text-muted-foreground hover:text-foreground"
                               onClick={() => setPaymentsExpenseId(id)}>
                               {b?.supplier_bill_number ?? id.slice(0, 8)}
                               {b ? ` · ${humanizeLabel(b.status)}` : ''}
@@ -4247,12 +4242,12 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
               * money sits, paid, on the other order.
               */}
             {coverSuggestions.length > 0 && (
-              <div className="rounded-md border border-border/60">
-                <div className="border-b border-border/60 px-3 py-1.5 text-[11px] font-medium text-muted-foreground">
+              <div className="rounded-md border border-hairline">
+                <div className="border-b border-hairline px-3 py-1.5 text-xs font-medium text-muted-foreground">
                   Bought for this sale? — purchase orders from the same suppliers, covering nothing
                 </div>
                 {coverSuggestions.map((po) => (
-                  <div key={po.id} className="flex flex-wrap items-center gap-2 border-t border-border/40 px-3 py-1.5 text-sm first:border-t-0">
+                  <div key={po.id} className="flex flex-wrap items-center gap-2 border-t border-hairline px-3 py-1.5 text-sm first:border-t-0">
                     <span className="min-w-0">
                       <Link to={`${financeBase}/orders/${po.id}`} className="font-medium hover:underline">
                         {po.order_number ?? po.id.slice(0, 8)}
@@ -4261,12 +4256,12 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                       {/* The two figures side by side ARE the judgement: a purchase whose total
                           matches what this sale's lines say those goods cost is almost certainly
                           the same trade, and one that does not is almost certainly not. */}
-                      <span className="block text-[11px] text-muted-foreground">
+                      <span className="block text-xs text-muted-foreground">
                         {formatMoney(po.total, po.currency)} bought · {formatMoney(po.line_cost, order.currency)} is what this sale says those goods cost
                       </span>
                     </span>
                     <Button
-                      size="sm" variant="outline" className="ml-auto h-7 text-[11px]"
+                      size="sm" variant="outline" className="ml-auto h-7 text-xs"
                       disabled={saving}
                       onClick={async () => {
                         setSaving(true);
@@ -4297,26 +4292,26 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 (The purchase-side mirror, "Bought for", stays up in the header: the sale a purchase
                 serves is the demand behind it, not a cost on it.) */}
             {order.order_type === 'sales' && (order.status !== 'cancelled' || coveredBy.length > 0) && (
-              <div className="rounded-md border border-border/60">
-                <div className="flex items-center justify-between gap-2 border-b border-border/60 px-3 py-1 text-[11px] font-medium text-muted-foreground">
+              <div className="rounded-md border border-hairline">
+                <div className="flex items-center justify-between gap-2 border-b border-hairline px-3 py-1 text-xs font-medium text-muted-foreground">
                   <span>Suppliers on this job — purchase orders raised for this sale</span>
                   {order.status !== 'cancelled' && (
-                    <Button size="sm" variant="ghost" className="h-6 text-[11px]" onClick={() => setProformaOpen(true)}>
+                    <Button size="sm" variant="ghost" className="h-6 text-xs" onClick={() => setProformaOpen(true)}>
                       <Plus className="h-3 w-3 mr-1" /> Add supplier proforma
                     </Button>
                   )}
                 </div>
                 {coveredBy.length === 0 && (
-                  <p className="px-3 py-2 text-[11px] text-muted-foreground">
+                  <p className="px-3 py-2 text-xs text-muted-foreground">
                     No supplier is recorded for this sale yet. Add each supplier&apos;s proforma to pay it from here or from the bank feed; its invoice attaches to it when it arrives.
                   </p>
                 )}
                 {coveredBy.map((po) => (
                   <Link key={po.id} to={`${financeBase}/orders/${po.id}`}
-                    className="flex items-center justify-between gap-2 border-t border-border/40 px-3 py-1.5 text-sm first:border-t-0 hover:bg-muted/40">
+                    className="flex items-center justify-between gap-2 border-t border-hairline px-3 py-1.5 text-sm first:border-t-0 hover:bg-muted/40">
                     <span className="min-w-0">
                       <span className="font-mono text-xs">{po.order_number ?? po.id.slice(0, 8)} · {humanizeLabel(po.status)}</span>
-                      <span className="block truncate text-[11px] text-muted-foreground">
+                      <span className="block truncate text-xs text-muted-foreground">
                         {po.supplier_name ?? 'No supplier'}{po.supplier_reference ? ` · proforma ${po.supplier_reference}` : ''}
                       </span>
                     </span>
@@ -4329,7 +4324,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                         : po.has_invoice
                           ? <Badge variant="success">Invoiced</Badge>
                           : <Badge variant="warning">Awaiting Invoice</Badge>}
-                      <span className={`text-[11px] ${po.outstanding > 0.005 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-500'}`}>
+                      <span className={`text-xs ${po.outstanding > 0.005 ? 'text-primary' : 'text-foreground'}`}>
                         {po.outstanding > 0.005 ? `${formatMoney(po.outstanding, po.currency)} still owed` : 'paid'}
                       </span>
                       <span className="tabular-nums">{formatMoney(Number(po.total), po.currency)}</span>
@@ -4347,23 +4342,23 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
             {/* Rendered even before `fin` resolves: the tab is always offered, and a tab that opens
                 onto nothing at all reads as broken. Attaching an expense does not need the rollup. */}
             {(
-              <div className="rounded-md border border-border/60">
-                <div className="flex items-center justify-between gap-2 border-b border-border/60 px-3 py-1 text-[11px] font-medium text-muted-foreground">
+              <div className="rounded-md border border-hairline">
+                <div className="flex items-center justify-between gap-2 border-b border-hairline px-3 py-1 text-xs font-medium text-muted-foreground">
                   <span>Expenses on this order{fin && fin.supplierBills.length > 0 ? ` (${fin.supplierBills.length})` : ''}</span>
                   {/* An order holds MANY expenses (`supplier_bills.order_id` is not unique), so both
                       stay available after the first one: "Add" books a new cost, "Attach" claims one
                       already sitting in Payables — the transport invoice that landed a week late. */}
                   <span className="flex items-center gap-1">
-                    <Button size="sm" variant="ghost" className="h-6 text-[11px]" onClick={() => { setExpensePrefill(orderSupplierPrefill()); setExpenseOpen(true); }}>
-                      <ArrowUpRight className="h-3 w-3 mr-1 text-red-400" /> Add {(fin?.supplierBills.length ?? 0) > 0 ? 'another' : 'expense'}
+                    <Button size="sm" variant="ghost" className="h-6 text-xs" onClick={() => { setExpensePrefill(orderSupplierPrefill()); setExpenseOpen(true); }}>
+                      <ArrowUpRight className="h-3 w-3 mr-1 text-[hsl(var(--text-failed))]" /> Add {(fin?.supplierBills.length ?? 0) > 0 ? 'another' : 'expense'}
                     </Button>
-                    <Button size="sm" variant="ghost" className="h-6 text-[11px]" onClick={() => setLinkExpenseOpen(true)}>
+                    <Button size="sm" variant="ghost" className="h-6 text-xs" onClick={() => setLinkExpenseOpen(true)}>
                       <Link2 className="h-3 w-3 mr-1" /> Attach existing
                     </Button>
                   </span>
                 </div>
                 {!fin || fin.supplierBills.length === 0 ? (
-                  <p className="px-3 py-2 text-[11px] text-muted-foreground">
+                  <p className="px-3 py-2 text-xs text-muted-foreground">
                     {/* "No cost is booked against this order" was false whenever a purchase order
                         covered the sale: the cost was booked, on that order, and saying otherwise
                         while the block directly above listed it made the panel argue with itself. */}
@@ -4372,7 +4367,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                       : 'No cost is booked against this order yet.'}
                   </p>
                 ) : fin.supplierBills.map((b) => (
-                  <div key={b.id} className="flex items-center justify-between gap-2 border-t border-border/40 px-3 py-1.5 text-sm first:border-t-0">
+                  <div key={b.id} className="flex items-center justify-between gap-2 border-t border-hairline px-3 py-1.5 text-sm first:border-t-0">
                     {/* The row opens the expense's settlement ledger — what has been paid against
                         it, and the two ways to add to it. It used to be inert text, so an expense
                         listed here could not be reached from the one screen that named it. */}
@@ -4385,13 +4380,13 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                       {b.supplier_bill_number ?? b.id.slice(0, 8)} · {humanizeLabel(b.status)}
                     </button>
                     <span className="flex items-center gap-2">
-                      <span className="tabular-nums">{formatMoney(Number(b.total), b.currency)} <span className="text-[10px] text-muted-foreground">due {formatMoney(Number(b.amount_due), b.currency)}</span></span>
+                      <span className="tabular-nums">{formatMoney(Number(b.total), b.currency)} <span className="text-xs text-muted-foreground">due {formatMoney(Number(b.amount_due), b.currency)}</span></span>
                       {/* Nothing still due means nothing to pay: absent, not inert. */}
                       {Number(b.amount_due) > 0.005 && (
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="h-6 px-1.5 text-[11px] text-muted-foreground hover:text-foreground"
+                          className="h-6 px-1.5 text-xs text-muted-foreground hover:text-foreground"
                           title="Pay this expense — bank transfer, Revolut, or just record it"
                           onClick={() => setPayInOpen({ amount: Number(b.amount_due), expenseId: b.id })}
                         >
@@ -4401,7 +4396,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="h-6 px-1.5 text-[11px] text-muted-foreground hover:text-foreground"
+                        className="h-6 px-1.5 text-xs text-muted-foreground hover:text-foreground"
                         title="Detach from this order — the expense itself is kept"
                         disabled={saving}
                         onClick={async () => {
@@ -4431,32 +4426,32 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 order — it is the difference between unpaid and unknown — so the tab states it
                 instead of disappearing. */}
             {(!fin || (fin.payments.length === 0 && fin.creditApplied.length === 0 && fin.creditBlocks.length === 0)) && (
-              <div className="rounded-md border border-border/60">
-                <div className="flex items-center justify-between gap-2 border-b border-border/60 px-3 py-1 text-[11px] font-medium text-muted-foreground">
+              <div className="rounded-md border border-hairline">
+                <div className="flex items-center justify-between gap-2 border-b border-hairline px-3 py-1 text-xs font-medium text-muted-foreground">
                   <span>Payments &amp; expenses</span>
                   {/* The order's own settlement, seeded with what is still outstanding — a sale is
                       settled by the customer paying us, a purchase by us paying the supplier, and
                       the same dialog records both. */}
-                  <Button size="sm" variant="ghost" className="h-6 text-[11px]" onClick={() => setPayInOpen({ amount: outstanding > 0.005 ? outstanding : undefined })}>
+                  <Button size="sm" variant="ghost" className="h-6 text-xs" onClick={() => setPayInOpen({ amount: outstanding > 0.005 ? outstanding : undefined })}>
                     {order.order_type === 'purchase'
-                      ? <ArrowUpRight className="h-3 w-3 mr-1 text-red-400" />
-                      : <ArrowDownLeft className="h-3 w-3 mr-1 text-emerald-500" />}
+                      ? <ArrowUpRight className="h-3 w-3 mr-1 text-[hsl(var(--text-failed))]" />
+                      : <ArrowDownLeft className="h-3 w-3 mr-1 text-foreground" />}
                     Record payment
                   </Button>
                 </div>
-                <p className="px-3 py-2 text-[11px] text-muted-foreground">
+                <p className="px-3 py-2 text-xs text-muted-foreground">
                   No cash has moved on this order yet — nothing received, nothing paid out.
                 </p>
               </div>
             )}
             {fin && (fin.payments.length > 0 || fin.creditApplied.length > 0 || fin.creditBlocks.length > 0) && (
-              <div className="rounded-md border border-border/60">
-                <div className="flex items-center justify-between gap-2 border-b border-border/60 px-3 py-1 text-[11px] font-medium text-muted-foreground">
+              <div className="rounded-md border border-hairline">
+                <div className="flex items-center justify-between gap-2 border-b border-hairline px-3 py-1 text-xs font-medium text-muted-foreground">
                   <span>Payments &amp; expenses</span>
-                  <Button size="sm" variant="ghost" className="h-6 text-[11px]" onClick={() => setPayInOpen({ amount: outstanding > 0.005 ? outstanding : undefined })}>
+                  <Button size="sm" variant="ghost" className="h-6 text-xs" onClick={() => setPayInOpen({ amount: outstanding > 0.005 ? outstanding : undefined })}>
                     {order.order_type === 'purchase'
-                      ? <ArrowUpRight className="h-3 w-3 mr-1 text-red-400" />
-                      : <ArrowDownLeft className="h-3 w-3 mr-1 text-emerald-500" />}
+                      ? <ArrowUpRight className="h-3 w-3 mr-1 text-[hsl(var(--text-failed))]" />
+                      : <ArrowDownLeft className="h-3 w-3 mr-1 text-foreground" />}
                     Record payment
                   </Button>
                 </div>
@@ -4467,23 +4462,23 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                     because "Applied from account credit · €328.00" on its own gives the reader no
                     way to find the €1,173.00 that is actually sitting in the bank. */}
                 {fin.creditApplied.map((c) => (
-                  <div key={c.allocation_id} className="flex items-start justify-between gap-2 border-t border-border/40 px-3 py-1.5 text-sm first:border-t-0">
+                  <div key={c.allocation_id} className="flex items-start justify-between gap-2 border-t border-hairline px-3 py-1.5 text-sm first:border-t-0">
                     <span className="min-w-0">
                       <span className="block truncate">
                         Applied from account credit
                         {c.counterparty_name && <span className="text-muted-foreground">{c.direction === 'in' ? ' · from ' : ' · to '}<span className="text-foreground/80">{c.counterparty_name}</span></span>}
                       </span>
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         {formatDate(c.paid_at)} · {c.direction === 'in' ? 'Payment' : 'Expense'} · account credit
                         {c.payment_amount > c.amount + 0.005 && <> · part of {formatMoney(c.payment_amount, c.currency)}</>}
                       </span>
                     </span>
                     <span className="flex items-center gap-2 shrink-0">
-                      <span className={`tabular-nums ${c.direction === 'in' ? 'text-emerald-500' : 'text-red-400'}`}>{formatMoney(c.amount, c.currency)}</span>
+                      <span className={`tabular-nums ${c.direction === 'in' ? 'text-foreground' : 'text-[hsl(var(--text-failed))]'}`}>{formatMoney(c.amount, c.currency)}</span>
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="h-6 px-1.5 text-[11px] text-muted-foreground hover:text-foreground"
+                        className="h-6 px-1.5 text-xs text-muted-foreground hover:text-foreground"
                         title="Un-apply — the money goes back to their account credit and stays there"
                         disabled={saving}
                         onClick={async () => {
@@ -4510,7 +4505,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                     with its way out. A held-back credit that nothing mentions is money the operator
                     cannot explain the absence of. */}
                 {fin.creditBlocks.map((b) => (
-                  <div key={b.id} className="flex items-start justify-between gap-2 border-t border-border/40 bg-muted/20 px-3 py-1.5 text-[11px] text-muted-foreground">
+                  <div key={b.id} className="flex items-start justify-between gap-2 border-t border-hairline bg-muted/20 px-3 py-1.5 text-xs text-muted-foreground">
                     <span className="min-w-0">
                       Held back from this order — the {formatMoney(b.amount, b.currency)} payment of {formatDate(b.paid_at)}
                       {b.counterparty_name && <> from <span className="text-foreground/80">{b.counterparty_name}</span></>} stays on account.
@@ -4540,7 +4535,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                   // Who the cash moved between: money-in came FROM the customer, money-out went TO the supplier.
                   const who = p.counterparty_name;
                   return (
-                  <div key={p.id} className="flex items-start justify-between gap-2 border-t border-border/40 px-3 py-1.5 text-sm first:border-t-0">
+                  <div key={p.id} className="flex items-start justify-between gap-2 border-t border-hairline px-3 py-1.5 text-sm first:border-t-0">
                     <span className="min-w-0">
                       <span className="block truncate">
                         {p.reference || <span className="text-muted-foreground italic">No reason</span>}
@@ -4550,14 +4545,14 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                       </span>
                       {/* Account only — the method is derived from it, so printing both said
                           "Postbank BG · Bank Payment" and taught the reader nothing twice. */}
-                      <span className="text-[11px] text-muted-foreground">{formatDate(p.paid_at)} · {p.direction === 'in' ? 'Payment' : 'Expense'}{acctName ? ` · ${acctName}` : ''}</span>
+                      <span className="text-xs text-muted-foreground">{formatDate(p.paid_at)} · {p.direction === 'in' ? 'Payment' : 'Expense'}{acctName ? ` · ${acctName}` : ''}</span>
                       {/*
                         * What the cash actually settled. An expense opens its settlement ledger —
                         * the Expenses tab beside this one lists the same bill, and the two used to
                         * be unconnectable: cash that named no cost, next to a cost that named no
                         * cash.
                         */}
-                      <span className="block text-[11px] text-muted-foreground">
+                      <span className="block text-xs text-muted-foreground">
                         {p.settles.length === 0
                           ? (p.settled_on_order > 0.005
                             ? <span className="italic">against this order · no expense document</span>
@@ -4587,10 +4582,10 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                       </span>
                     </span>
                     <span className="flex items-center gap-2 shrink-0">
-                      <span className={`tabular-nums ${p.direction === 'in' ? 'text-emerald-500' : 'text-red-400'}`}>{formatMoney(Number(p.amount), p.currency)}</span>
+                      <span className={`tabular-nums ${p.direction === 'in' ? 'text-foreground' : 'text-[hsl(var(--text-failed))]'}`}>{formatMoney(Number(p.amount), p.currency)}</span>
                       {/* Payment receipt (απόδειξη είσπραξης) — proof of money received, NOT a tax doc,
                           never sent to myDATA. Email it / copy a link / download the PDF. */}
-                      <PaymentReceiptActions paymentId={p.id} direction={p.direction} className="border-r border-border/40 pr-1.5 mr-0.5" />
+                      <PaymentReceiptActions paymentId={p.id} direction={p.direction} className="border-r border-hairline pr-1.5 mr-0.5" />
                       {/* Edit (modal) + Greek-law-correct delete/return — the SAME component used on the
                           party payments list, so editing a payment looks identical everywhere. */}
                       <PaymentRowActions
@@ -4607,13 +4602,13 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
 
             {/* Audit trail of payment edits/deletes (finance-manager-readable). Collapsed by default. */}
             {payAuditFailed && (
-              <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
+              <div className="rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))] px-3 py-2 text-xs text-primary">
                 Payment history unavailable — the audit log could not be read. This is <strong>not</strong> a statement that nothing was edited.
               </div>
             )}
             {payAudit.length > 0 && (
-              <div className="rounded-md border border-border/60">
-                <button type="button" className="flex w-full items-center justify-between px-3 py-1.5 text-[11px] font-medium text-muted-foreground hover:text-foreground" onClick={() => setShowPayAudit((v) => !v)}>
+              <div className="rounded-md border border-hairline">
+                <button type="button" className="flex w-full items-center justify-between px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground" onClick={() => setShowPayAudit((v) => !v)}>
                   <span>Payment history ({payAudit.length})</span>
                   <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showPayAudit ? 'rotate-180' : ''}`} />
                 </button>
@@ -4621,8 +4616,8 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                   const oldAmt = Number(a.old_row?.amount); const newAmt = a.new_row ? Number(a.new_row.amount) : null;
                   const dir = (a.new_row?.direction ?? a.old_row?.direction) === 'in' ? 'In' : 'Out';
                   return (
-                    <div key={a.id} className="border-t border-border/40 px-3 py-1.5 text-[11px] text-muted-foreground">
-                      <span className={a.action === 'delete' ? 'text-red-400 font-medium' : 'text-amber-500 font-medium'}>{a.action === 'delete' ? 'Deleted' : 'Edited'}</span>
+                    <div key={a.id} className="border-t border-hairline px-3 py-1.5 text-xs text-muted-foreground">
+                      <span className={a.action === 'delete' ? 'text-[hsl(var(--text-failed))] font-medium' : 'text-primary font-medium'}>{a.action === 'delete' ? 'Deleted' : 'Edited'}</span>
                       {' '}{dir} ·{' '}
                       {a.action === 'update' && newAmt != null && oldAmt !== newAmt
                         ? <>{formatMoney(oldAmt, order.currency)} → {formatMoney(newAmt, order.currency)}</>
@@ -4634,7 +4629,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
               </div>
             )}
 
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Payments / Expenses above are real cash on this order (money received from the customer / paid out). Marking a line
               delivered records picking progress and auto-advances the status — it does <strong>not</strong> move warehouse stock.
               Stock moves when the goods get their fiscal document: issue the invoice, or a Δελτίο Αποστολής from the Dispatch board.
@@ -4648,9 +4643,9 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 `no_lines` is not "matched": there is nothing to compare, and letting that render as
                 a blank tab would read like a verdict that everything agrees. */}
             {order.order_type === 'purchase' && (!match || match.match_status === 'no_lines') && (
-              <div className="rounded-md border border-border/60 p-3 space-y-2">
+              <div className="rounded-md border border-hairline p-3 space-y-2">
                 <span className="text-xs font-semibold">3-way match</span>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Nothing to compare yet. The check needs lines on the order with a cost — then it
                   weighs what you <strong>ordered</strong> against what actually <strong>arrived</strong>{' '}
                   and what the supplier <strong>billed</strong>.
@@ -4659,14 +4654,14 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                     supplier's own bill the match sits at "awaiting bill" indefinitely, and a
                     purchase raised by hand rather than from the Inbox has no other way in. */}
                 <span className="flex items-center gap-1">
-                  <Button size="sm" variant="ghost" className="h-6 text-[11px]" onClick={() => { setExpensePrefill(orderSupplierPrefill()); setExpenseOpen(true); }}>
-                    <ArrowUpRight className="h-3 w-3 mr-1 text-red-400" /> Record the supplier’s bill
+                  <Button size="sm" variant="ghost" className="h-6 text-xs" onClick={() => { setExpensePrefill(orderSupplierPrefill()); setExpenseOpen(true); }}>
+                    <ArrowUpRight className="h-3 w-3 mr-1 text-[hsl(var(--text-failed))]" /> Record the supplier’s bill
                   </Button>
                   {/* Same status gate the Actions menu applies — a fulfilled or cancelled order has
                       nothing left to receive, and offering it here would be a button that only ever
                       reports back that it did nothing. */}
                   {order.status !== 'fulfilled' && order.status !== 'cancelled' && (
-                    <Button size="sm" variant="ghost" className="h-6 text-[11px]" disabled={saving} onClick={receiveWarehouse}>
+                    <Button size="sm" variant="ghost" className="h-6 text-xs" disabled={saving} onClick={receiveWarehouse}>
                       <PackageCheck className="h-3 w-3 mr-1" /> Receive the goods
                     </Button>
                   )}
@@ -4674,15 +4669,15 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
               </div>
             )}
             {order.order_type === 'purchase' && match && match.match_status !== 'no_lines' && (
-              <div className="rounded-md border border-border/60 p-3 space-y-2">
+              <div className="rounded-md border border-hairline p-3 space-y-2">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-semibold">3-way match</span>
-                  <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${MATCH_META[match.match_status].cls}`}>
+                  <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${MATCH_META[match.match_status].cls}`}>
                     {MATCH_META[match.match_status].label}
                   </span>
-                  <span className="ml-auto text-[10px] text-muted-foreground">PO cost × goods received × supplier bill</span>
+                  <span className="ml-auto text-xs text-muted-foreground">PO cost × goods received × supplier bill</span>
                 </div>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   The safety check before you pay this supplier: what you <strong>ordered</strong>, what actually{' '}
                   <strong>arrived</strong>, and what they <strong>billed</strong> you should all say the same thing.
                   The order is what you owe — the billed figure only differs once the supplier's own invoice
@@ -4703,7 +4698,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                   </div>
                 </div>
                 {match.variances.length > 0 && (
-                  <ul className="space-y-0.5 text-[11px] text-destructive">
+                  <ul className="space-y-0.5 text-xs text-destructive">
                     {match.variances.map((v, i) => (
                       <li key={i} className="flex items-center gap-1">
                         <AlertTriangle className="h-3 w-3 shrink-0" />
@@ -4716,7 +4711,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 )}
                 {/* Each state says what to DO next, not just what it is — the badge alone left the
                     operator guessing which of the three documents was still missing. */}
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {match.match_status === 'awaiting_receipt'
                     ? 'Nothing delivered yet. Mark the lines delivered above as the goods arrive.'
                     : match.match_status === 'awaiting_bill'
@@ -5227,12 +5222,12 @@ const VatExemptionDialog: React.FC<{
           {suggestion && (
             <div className={`rounded-md border px-3 py-2 text-xs ${
               suggestion.confidence === 'high'
-                ? 'border-border/60 bg-muted/20'
-                : 'border-amber-500/40 bg-amber-500/5'}`}>
+                ? 'border-hairline bg-muted/20'
+                : 'border-primary/40 bg-[hsl(var(--accent-soft))]'}`}>
               <div className="flex items-center gap-1.5 font-medium">
                 {suggestion.confidence === 'high'
-                  ? <CheckCircle2 className="h-3 w-3 text-emerald-500" />
-                  : <AlertTriangle className="h-3 w-3 text-amber-500" />}
+                  ? <CheckCircle2 className="h-3 w-3 text-foreground" />
+                  : <AlertTriangle className="h-3 w-3 text-primary" />}
                 {suggestion.code != null
                   ? <span>Suggested: cause {suggestion.code}</span>
                   : <span>No exemption suggested</span>}
@@ -5242,9 +5237,9 @@ const VatExemptionDialog: React.FC<{
               </div>
               {suggestion.label && <p className="mt-0.5 text-muted-foreground">{suggestion.label}</p>}
               <p className="mt-1 text-muted-foreground">{suggestion.rationale}</p>
-              {suggestion.caveat && <p className="mt-1 text-amber-600 dark:text-amber-400">{suggestion.caveat}</p>}
+              {suggestion.caveat && <p className="mt-1 text-primary">{suggestion.caveat}</p>}
               {suggestion.code != null && String(suggestion.code) !== code && (
-                <Button size="sm" variant="outline" className="mt-2 h-7 text-[11px]" disabled={busy}
+                <Button size="sm" variant="outline" className="mt-2 h-7 text-xs" disabled={busy}
                   onClick={() => setCode(String(suggestion.code))}>
                   Use cause {suggestion.code}
                 </Button>
@@ -5252,7 +5247,7 @@ const VatExemptionDialog: React.FC<{
             </div>
           )}
           {inheritedFromParty != null && current == null && (
-            <p className="rounded-md border border-border/60 bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
+            <p className="rounded-md border border-hairline bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
               This line already inherits <span className="font-medium text-foreground">cause {inheritedFromParty}</span> from
               the customer’s record. Set one here only to override it for this line.
             </p>
@@ -5354,7 +5349,7 @@ const LineStockDialog: React.FC<{
         </DialogHeader>
         <div className="space-y-3">
           {currentProductId && (
-            <div className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2 text-sm">
+            <div className="flex items-center justify-between rounded-md border border-hairline px-3 py-2 text-sm">
               <span className="inline-flex items-center gap-2 min-w-0">
                 <Package className="h-4 w-4 shrink-0" />
                 <span className="truncate">{currentProductName ?? 'Linked to catalog'}</span>
@@ -5369,7 +5364,7 @@ const LineStockDialog: React.FC<{
               onChange={(e) => setTerm(e.target.value)} />
           </div>
           {opts.length > 0 && (
-            <div className="rounded-md border border-border/60 divide-y divide-border/40">
+            <div className="rounded-md border border-hairline divide-y divide-hairline">
               {opts.map((o) => (
                 <button key={o.id} type="button" className="block w-full px-3 py-2 text-left text-sm hover:bg-muted" disabled={busy}
                   onClick={() => onApply({ productId: o.id, updateWarehouse: true }, `Linked to “${o.name}”.`)}>{o.name}</button>
@@ -5382,9 +5377,9 @@ const LineStockDialog: React.FC<{
               Create “{term.trim()}” as a new product
             </Button>
           )}
-          <div className="rounded-md border border-border/60 p-3 space-y-1.5">
+          <div className="rounded-md border border-hairline p-3 space-y-1.5">
             <p className="text-xs font-medium">Not stock at all?</p>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Hire, labour, transport, a one-off charge — nothing enters the warehouse. Receiving will mark the line
               delivered and leave stock untouched.
             </p>
@@ -5428,7 +5423,7 @@ const SupplierPickerDialog: React.FC<{
         <DialogHeader><DialogTitle>Supplier for “{label}”</DialogTitle><DialogDescription className="sr-only">Order form.</DialogDescription></DialogHeader>
         <div className="space-y-2">
           {currentName && (
-            <div className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2 text-sm">
+            <div className="flex items-center justify-between rounded-md border border-hairline px-3 py-2 text-sm">
               <span className="inline-flex items-center gap-2"><Building2 className="h-4 w-4" /> {currentName}</span>
               <Button size="sm" variant="ghost" onClick={() => onPick(null)}>Clear</Button>
             </div>
@@ -5438,13 +5433,13 @@ const SupplierPickerDialog: React.FC<{
             <Input className="pl-7" placeholder="Search supplier companies…" value={term} onChange={(e) => setTerm(e.target.value)} />
           </div>
           {opts.length > 0 && (
-            <div className="rounded-md border border-border/60 divide-y divide-border/40">
+            <div className="rounded-md border border-hairline divide-y divide-hairline">
               {opts.map((o) => (
                 <button key={o.id} type="button" className="block w-full px-3 py-2 text-left text-sm hover:bg-muted" onClick={() => onPick(o.id)}>{o.name}</button>
               ))}
             </div>
           )}
-          <p className="text-[11px] text-muted-foreground">Only CRM companies marked as suppliers appear. Set the role on the company if it’s missing.</p>
+          <p className="text-xs text-muted-foreground">Only CRM companies marked as suppliers appear. Set the role on the company if it’s missing.</p>
         </div>
         <DialogFooter><Button variant="outline" onClick={onClose}>Cancel</Button></DialogFooter>
       </DialogContent>

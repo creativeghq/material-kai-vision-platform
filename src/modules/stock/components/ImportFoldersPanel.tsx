@@ -6,7 +6,7 @@
  * that flatters the cheap lines. A basis that cannot be measured is refused, not swapped.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, AlertTriangle, Ship, Plus, Save } from 'lucide-react';
+import { Loader2, AlertTriangle, Ship, Plus, Save, ArrowRight, X } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
@@ -144,8 +144,8 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
     <Card>
       <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
         <div>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Ship className="h-4 w-4 text-primary" /> Import folders
+          <CardTitle className="flex items-center gap-2">
+            <Ship className="h-5 w-5 text-primary" /> Import folders
           </CardTitle>
           <CardDescription>
             The container is what the on-costs attach to — one container often holds several orders,
@@ -177,7 +177,7 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
         )}
 
         {folders.length > 0 && (
-          <div className="table-scroll">
+          <div className="table-scroll relative">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -198,7 +198,7 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
                     <TableCell className="tabular-nums">{f.arrived_on ?? '—'}</TableCell>
                     <TableCell><Badge variant="neutral">{f.status}</Badge></TableCell>
                     <TableCell className="text-right">
-                      <Button size="sm" variant="ghost" onClick={() => openFolder(f.id)}>Open</Button>
+                      <Button size="sm" variant="ghost" onClick={() => openFolder(f.id)}><ArrowRight className="h-4 w-4" />Open</Button>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -207,25 +207,25 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
           </div>
         )}
 
-        <div className="flex flex-wrap items-end gap-2 rounded-md border border-hairline p-2">
+        <div className="flex flex-wrap items-end gap-2 rounded-sm border border-hairline p-4">
           <div>
             <Label htmlFor="folder-ref" className="text-xs">New folder reference</Label>
             <Input
-              id="folder-ref" className="mt-1 h-8 w-48 text-xs" value={newRef}
+              id="folder-ref" className="mt-1 h-9 w-48 text-sm" value={newRef}
               onChange={(e) => setNewRef(e.target.value)} placeholder="CNT-2026-01"
             />
           </div>
           <div>
             <Label htmlFor="folder-basis" className="text-xs">Apportion By</Label>
             <Select value={newBasis} onValueChange={(v) => setNewBasis(v as AllocationBasis)}>
-              <SelectTrigger id="folder-basis" className="mt-1 h-8 w-64 text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="folder-basis" className="mt-1 h-9 w-64 text-sm"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {BASES.map((b) => <SelectItem key={b} value={b}>{BASIS_LABEL[b]}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
-          <Button size="sm" onClick={create} disabled={busy || !newRef.trim()}>
-            <Plus className="mr-1 h-3 w-3" /> Create
+          <Button onClick={create} disabled={busy || !newRef.trim()}>
+            <Plus className="h-4 w-4" /> Create
           </Button>
         </div>
 
@@ -233,13 +233,13 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
           <div className="space-y-3 rounded-md border border-hairline p-3">
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-medium">{openFolderRow?.reference ?? 'Import folder'}{openFolderRow?.container_number ? ` · ${openFolderRow.container_number}` : ''}</p>
-              <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => { setOpenId(null); setFolderError(null); }}>Close</Button>
+              <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => { setOpenId(null); setFolderError(null); }}><X className="h-4 w-4" />Close</Button>
             </div>
             {folderError && (
               <p className="text-xs text-destructive">This folder&rsquo;s costs could not be read ({folderError}) — not a statement that it has none.</p>
             )}
             {ordersFailed && (
-              <p className="text-xs text-amber-700 dark:text-amber-400">Purchase orders could not be read, so none can be attached right now.</p>
+              <p className="text-xs text-primary">Purchase orders could not be read, so none can be attached right now.</p>
             )}
             {allocation && (
               <div
@@ -247,7 +247,7 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
                   allocationRefused(allocation)
                     ? 'border-destructive/40 bg-destructive/10 text-destructive'
                     : allocationIsForecast(allocation)
-                      ? 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+                      ? 'border-hairline bg-surface-sunken text-primary'
                       : 'border-hairline bg-surface-sunken text-muted-foreground'
                 }`}
               >
@@ -266,7 +266,7 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
               <div>
                 <Label htmlFor="attach-order" className="text-xs">Purchase order in this container</Label>
                 <Select value={attachId} onValueChange={setAttachId}>
-                  <SelectTrigger id="attach-order" className="mt-1 h-8 w-56 text-xs">
+                  <SelectTrigger id="attach-order" className="mt-1 h-9 w-56 text-sm">
                     <SelectValue placeholder="Choose an order" />
                   </SelectTrigger>
                   <SelectContent>
@@ -278,8 +278,8 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
                   </SelectContent>
                 </Select>
               </div>
-              <Button size="sm" variant="outline" onClick={attach} disabled={busy || !attachId}>
-                <Plus className="mr-1 h-3 w-3" /> Attach
+              <Button variant="outline" onClick={attach} disabled={busy || !attachId}>
+                <Plus className="h-4 w-4" /> Attach
               </Button>
             </div>
 
@@ -287,7 +287,7 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
               <div>
                 <Label htmlFor="cost-kind" className="text-xs">Cost</Label>
                 <Select value={cost.kind} onValueChange={(v) => setCost((c) => ({ ...c, kind: v }))}>
-                  <SelectTrigger id="cost-kind" className="mt-1 h-8 w-40 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="cost-kind" className="mt-1 h-9 w-40 text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {KINDS.map((k) => <SelectItem key={k} value={k}>{k}</SelectItem>)}
                   </SelectContent>
@@ -299,7 +299,7 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
                   value={cost.stage}
                   onValueChange={(v) => setCost((c) => ({ ...c, stage: v as 'forecast' | 'actual' }))}
                 >
-                  <SelectTrigger id="cost-stage" className="mt-1 h-8 w-36 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="cost-stage" className="mt-1 h-9 w-36 text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="forecast">Forecast</SelectItem>
                     <SelectItem value="actual">Actual Invoice</SelectItem>
@@ -309,17 +309,17 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
               <div>
                 <Label htmlFor="cost-amount" className="text-xs">Amount</Label>
                 <Input
-                  id="cost-amount" type="number" className="mt-1 h-8 w-32 text-xs"
+                  id="cost-amount" type="number" className="mt-1 h-9 w-32 text-sm"
                   value={cost.amount} onChange={(e) => setCost((c) => ({ ...c, amount: e.target.value }))}
                 />
               </div>
-              <Button size="sm" onClick={addCost} disabled={busy || !cost.amount.trim()}>
-                <Save className="mr-1 h-3 w-3" /> Add
+              <Button onClick={addCost} disabled={busy || !cost.amount.trim()}>
+                <Save className="h-4 w-4" /> Add
               </Button>
             </div>
 
             {costs.length > 0 && (
-              <ul className="space-y-0.5 text-[11px] text-muted-foreground">
+              <ul className="space-y-0.5 text-xs text-muted-foreground">
                 {costs.map((c) => (
                   <li key={c.id} className="tabular-nums">
                     {COST_STAGE_LABEL[c.stage] ?? c.stage} · {titleWord(c.kind)} · {formatMoney(c.amount, c.currency)}
@@ -330,7 +330,7 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
             )}
 
             {(allocation?.allocation?.length ?? 0) > 0 && (
-              <div className="table-scroll">
+              <div className="table-scroll relative">
                 <Table>
                   <TableHeader>
                     <TableRow>

@@ -41,7 +41,7 @@ export const PresencePlatforms: React.FC<{ platforms: PresenceVerdict[] }> = ({ 
             </ul>
           )}
           {p.status !== 'collector_failed' && p.errors.length > 0 && (
-            <p className="text-[11px] text-muted-foreground">Not searched: {p.errors.join('; ')}</p>
+            <p className="text-xs text-muted-foreground">Not searched: {p.errors.join('; ')}</p>
           )}
         </div>
       );

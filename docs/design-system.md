@@ -15,7 +15,8 @@ status: active
 
 ## 0. What is fixed
 
-The look applies to the whole app, in **light and dark**. Pages are being rebuilt on it one by one (#703).
+The look applies to the whole app, in **light and dark**. It is taken, measurement by measurement, from the approved
+drawing of the Dashboard and seven more pages (#703).
 
 ### What a redesign may not touch
 
@@ -54,9 +55,9 @@ The look applies to the whole app, in **light and dark**. Pages are being rebuil
 ## 1. Colour
 
 Two themes, `html.dark` (the default) and `html.light`, owned by `ThemeContext` and saved per user. Every
-surface must work in both. There is one accent, orange, and no choice of accent.
+surface must work in both. There is one accent, a dark copper brown taken from the public website, and no choice of accent.
 
-**One accent, and it means something.** Orange marks what to press, where you are, and what needs you.
+**One accent, and it means something.** It marks what to press, where you are, and what needs you.
 Everything else is neutral. A second bright colour on a screen is a mistake, with one exception: red for
 an error, a failure or a delete.
 
@@ -71,7 +72,10 @@ an error, a failure or a delete.
 | `--tile` | `60 2% 17%` | `37 33% 90%` | Icon tiles, plain tags, the track of a joined switch. |
 | `--table-head` | `60 3% 18%` | `36 33% 82%` | The header band of every table. |
 | `--hairline` | `60 2% 21%` | `37 27% 83%` | **Every** rule and border. |
-| `--primary` | `15 63% 60%` | `15 63% 44%` | The accent. |
+| `--primary` | `20 52% 44%` | `20 55% 33%` | The accent as a **fill**, with white text on it. |
+| `--accent-text` | `24 60% 67%` | `20 58% 29%` | The accent as **text or an icon**. `text-primary` resolves to it, so write `text-primary`. |
+| `--accent-soft` | `22 37% 15%` | `26 48% 89%` | A soft accent ground. |
+| `--track` | see CSS | see CSS | Border of an outline button, empty part of a bar, rule under a table header. |
 | `--foreground` | `45 12% 93%` | `29 37% 12%` | Text. |
 | `--muted-foreground` | `48 4% 62%` | `31 16% 36%` | Captions, secondary text. |
 
@@ -100,7 +104,7 @@ Each names one part of one component:
 
 ```
 page      bg-background       flat, no gradient, no texture
-panel     bg-card             + border-hairline + --radius-panel (20px)
+panel     bg-card             + border-hairline + --radius-panel (24px)
 sunken    bg-surface-sunken   inside a panel: toolbar, footer
 ```
 
@@ -121,7 +125,7 @@ is itself pressable gets `panel-interactive`.
 | `--radius-md` | 10px | small boxes inside a panel (`rounded-md`, `rounded-lg`) |
 | `--radius-lg` | 14px | dropdown, popover |
 | `--radius-xl` | 18px | dialog, sheet |
-| `--radius-panel` | 20px | panel, table container, stat tile |
+| `--radius-panel` | 24px | panel, table container, stat tile |
 | `rounded-full` | | avatars, dots, status pips, and nothing else |
 
 A hand-written panel uses `rounded-[var(--radius-panel)]`, or better, `<Card>`.
@@ -150,12 +154,12 @@ when they look like one. A stored value shown on screen goes through `labelizeVa
 
 | Role | Token | Size | Weight |
 |---|---|---|---|
-| Page title | `--text-page-title` | 26–38px, by screen width | 500, `PageHeader` only, one per screen |
-| Section | `--text-section-title` | 21px | 500, `SectionHeader`, always with an icon |
-| Panel title | `--text-panel-title` | 19px | 500, `CardTitle`, do not override its size |
+| Page title | `--text-page-title` | 22–26px, by screen width | 500, tracking -0.035em, one per screen, no icon beside it |
+| Section | `--text-section-title` | 19px | 500, `SectionHeader`, always with an icon |
+| Panel title | `--text-panel-title` | 21px | 500, `CardTitle`, do not override its size |
 | Body | `text-sm` | 15px | 400 |
 | Caption, label | `text-xs` | 13px | 400–600 |
-| Tag | `--text-tag` | 14px | 500 |
+| Tag | `--text-tag` | 15px | 400 |
 | Table header | `--text-table-head` | 14px | 600, **never uppercase** |
 
 Weight is the hierarchy. There is no global weight override; do not add one. **An active state never
@@ -165,11 +169,17 @@ changes weight** in a horizontal row, because a heavier label pushes everything 
 
 ## 4. Spacing and density
 
-Page padding 24px (12px on a phone), grid gap 16px, panel padding 24px (18px on a phone), table
-cell 16px × 14px, table header 46px tall.
+| What | Size |
+|---|---|
+| Page side padding | `--page-gutter`: 16px on a phone, growing with the screen to 44px |
+| Between sections of a page | 28–30px |
+| Between panels in a row | 16–22px |
+| Panel padding | 26px (18px on a phone); a small panel 16–20px |
+| List row | at least 52px tall, 58px when it has two lines |
+| Table cell | 13px × 16px; header cell 14px × 16px |
 
-**Control height is 36px** (`h-9`): button, input, select. `sm` is 32px, inside a table row. `lg` is 40px,
-for a page's single main action.
+**Control height is 38px**: button, menu item. `sm` is 34px, inside a table row or a panel. `lg` is 44px, for the
+JARVIS bar and a phone.
 
 ---
 
@@ -182,8 +192,7 @@ for a page's single main action.
 | Variant | Use |
 |---|---|
 | `default` | The **one** main action on a screen. Solid accent. |
-| `secondary` | Its partner. Accent outline. |
-| `outline` | Everything else. |
+| `secondary`, `outline` | Everything else. Neutral outline, no fill, normal text colour. |
 | `ghost` | Icon buttons, row and toolbar actions. |
 | `destructive` | Delete or void. Solid, and rare. |
 | `link` | Inline text action. |
@@ -202,7 +211,7 @@ no box, no fill, no border.
 | Variant | Mark | Meaning |
 |---|---|---|
 | `success`, `info` | neutral | Fine, nothing to do. |
-| `warning`, `medium` | orange | Needs you. |
+| `warning`, `medium` | accent | Needs you. |
 | `error`, `high` | red, red text | Failed, rejected, lost. |
 | `neutral`, `low` | neutral, muted text | Quiet: draft, archived. |
 | `secondary`, `outline` | none, soft tile | A category or a count, not a status. |
@@ -221,9 +230,10 @@ Neutral outline when unchecked, accent fill when checked, and a **dash, not a ti
 
 ### Tabs
 
-**Underline, platform-wide**, from `index.css` on `[role="tab"]`: accent line, normal text colour. Tabs and
-side rails share **one light weight and one size** (`--text-sm`, 300), active or not. Never a filled pill, which is what a button looks like. A vertical list gets the
-marker on its leading edge.
+**Underline, platform-wide**, from `index.css` on `[role="tab"]` and `.section-tab`: icon, label, 28px apart, no side
+padding, 44px tall, and a 3px accent line exactly as wide as the label. Every tab has **one light weight and one
+size**, active or not; the active one takes the normal text colour. Never a filled pill, which is what a button
+looks like. A row too long for the screen scrolls sideways with a fade at the edge.
 
 ### Table
 
@@ -249,48 +259,39 @@ scrollbar and no swipe to recover them. On a phone the column that goes is usual
 
 Guarded by [tests/unit/responsiveTableOverflow.test.ts](../tests/unit/responsiveTableOverflow.test.ts).
 
-### Joined switch (`HubSegmented`)
+### Joined switch (`HubSegmented`, `.segment-strip` + `.segment`)
 
-One control for two to five views of the **same** list, and for a short set of filters. Not a tab (which
-changes the section) and not a button. A soft track with the selected part filled in the text colour, so
-it never competes with the orange button beside it. It sits next to what it scopes, and each part takes an
-icon when the words alone are slow to tell apart.
+One control for a few views of the **same** list, a short set of filters, or the sections of a group. A soft track
+(12px corners, 3px padding) with 34px parts; the selected part is filled in the text colour, so it never competes
+with the accent button beside it. It sits next to what it scopes.
 
-### Section rail
+### On/off switch
 
-A settings/section rail is a COLUMN on `lg`+ and a horizontal strip below it. Both `HubSideNav` and a
-vertical Radix `TabsList` carry **`.section-rail`**, which is the whole mobile behaviour: one
-swipeable row of content-width chips, group captions hidden, the active chip scrolled into view, and
-a fade on whichever edge still has sections on it (`useStripAffordance` stamps `data-overflow`).
+Square, 46×26 with a 20px knob. Accent when on, track colour when off.
 
-Without it a rail on a phone is 11–19 full-width rows stacked above the page, so the section the
-reader selected renders below the fold and the page reads as empty — which is exactly how it was
-reported. `flex-wrap` is the same bug with fewer rows.
+### Section tabs (`HubSectionTabs`)
 
-The collapse breakpoint is `lg`, in the CSS **and** in the utilities. A rail that goes `sm:flex-col`
-spends 640–1023px with the media query forcing a row and the utilities asking for a column.
+**A page has no left sidebar.** Its sections are one row of icon tabs under the heading, so the content always has
+the full width. A page with many sections groups them: each **group is one tab**, and the sections of the open
+group sit in a joined switch right under the row.
 
-**One rail per screen.** A rail is *the page's* section nav, so a second one beside it gives the
-reader two columns of navigation that each claim to say where they are — and the page header
-describes only the outer one. Profile → Websites opened a site's 23-section rail next to the
-profile's own fourteen, under a band reading "My Profile · Manage your account, credits, and
-billing". The fix is never a third nav:
+```tsx
+<HubSectionTabs
+  aria-label="Finance sections"
+  groups={[
+    { items: [{ id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard }] },          // its own tab
+    { label: 'Documents', icon: Files, items: [{ id: 'orders', label: 'Orders' }, …] },   // one tab, opens a strip
+  ]}
+  activeId={tab}
+  onSelect={setTab}
+/>
+```
 
-- A drill-down into a **record** becomes its own page. A website is `/websites/:id`, with the domain
-  in the `PageHeader` and breadcrumbs back
-  to the list. The rail it carries is then the only one on screen.
-- A **settings section** with a handful of panes uses `HubTabNav`, the horizontal underline strip.
-  Schedule (3) and Social Accounts (up to 11) went that way.
-
-Flattening a grouped rail into a strip drops the group captions, so any label that relied on its
-caption to be unambiguous has to say its own subject: Social Accounts has two analytics panes, and
-one of them is now "WhatsApp analytics".
-
-A horizontal tab strip above a rail is *not* this bug — the CRM record pages put their sub-rails in
-mutually exclusive `TabsContent` panes, so one is ever on screen. Guarded by the "a rail never
-contains another rail" case in
-[tests/unit/responsiveTableOverflow.test.ts](../tests/unit/responsiveTableOverflow.test.ts), whose
-exemption list is shrink-only with a reason per entry.
+- Items with `to` are real links and the route decides which is active; otherwise pass `activeId` + `onSelect`.
+- Every section keeps its name, order, permission and `?tab=` link when it moves into a group.
+- **One row of section tabs per screen.** A record opened from a section is its own page (`/websites/:id`).
+- A section's own views are a joined switch (`HubSegmented` / `HubSubViews`), never a second tab row that looks
+  the same as the first.
 
 ---
 
@@ -301,7 +302,7 @@ An icon is there so a reader can recognise a row before reading it.
 - **Section titles** carry an accent icon (`SectionHeader icon`, or the icon in a `CardTitle`).
 - **Rows in a list or feed** carry a neutral icon in a soft tile: 36px, `bg-tile`, no border, so it cannot
   be mistaken for a button. The icon says what KIND of thing the row is.
-- **Orange in a row only when it needs you.**
+- **The accent in a row only when it needs you.**
 - **One thing, one icon, everywhere.** Before picking one, look at how the same thing is drawn in
   `nav-items.ts`, `searchKinds.ts` and the activity feed, and reuse it.
 - `lucide-react` only, 16–18px in rows and buttons, 20px in titles. No emoji.
@@ -327,7 +328,7 @@ that a record page has three columns with three different jobs. Those rules live
 | `HubPanel` | A rail panel, optionally collapsible. 12px semibold header — a record page carries 8–12 of these. |
 | `HubProperty` / `HubPropertyList` | Stored fields. Stacked by default: a side-by-side pair in a 300px rail truncates every email address. |
 | `HubStatTile` / `HubStatGrid` | KPI tile with a meaning-coloured delta; auto-fitting grid (no orphan tile on the last row). |
-| `HubSideNav` | The settings / section rail. Active row = tint + leading accent bar. Below `lg` it is a horizontal strip, not a column — see §5, Section rail. |
+| `HubSectionTabs` | A page's sections: icon tabs, with a grouped tab's own sections beneath. See §5. |
 | `HubTabNav` | Underline tabs for routes and saved views. Route tabs are real `<a>`s — middle-click and ⌘-click are how people use a tab strip. |
 | `HubSegmented` | Two or three views of the SAME list — customer side vs supplier side, all vs mine, EN vs GR. **Squared, and the selected segment's radius matches the track's.** |
 | `HubEmptyState` | Two variants, because "you have none" and "your filters excluded all 4,000" need opposite offers. **Always pass `action`** — see §6b. |
@@ -429,25 +430,61 @@ allowlist is shrink-only with a reason per entry.
 
 ## 6d. The page frame
 
-Every screen in the app follows the same frame. The pages below are the reference; every other page copies its
-closest one: lists copy Quotes, records copy the CRM company, money screens copy Finance, analytics copy the
-Website page, settings copy Profile.
+Every screen in the app follows the same frame, top to bottom:
 
-| Part | Component | Rule |
+```
+top menu        logo · grouped menu in the middle · alerts, avatar                        74px, no line under it
+page heading    small caption · title · one sentence            actions bottom right
+section tabs    icon tabs, with a joined switch under a grouped tab
+the content     full width
+lower band      the secondary half, darker ground, can be hidden
+JARVIS bar      one line, on every page except Agent Hub and Inbox
+```
+
+| Part | Component | Measurements and rule |
 |---|---|---|
-| Page heading | `PageHeader` (`GlobalAdminHeader` wraps it) | Large title, no band, no rule. Actions sit bottom right |
-| Spoken headline | the page's own `h1` with class `page-head` around it | A sentence made from real figures ("Three decisions, then the day is yours."). Never a sample number |
-| Big number | `HubMosaicNumber` | One per page, for the figure the page is about |
-| Section | `HubSection` + `HubListRow` | Icon, heading, rows separated by a hairline. No box around it |
-| Icon in front of a row | `HubIconTile` | `attention` tone only when the row needs somebody |
-| Stages | `HubStageBar` | Done stages in the accent, the rest in the track colour |
-| Two sides of a balance | `HubSplitBar` | |
-| Material pictures | `HubMaterialWall`, `HubMaterialSlabs`, `HubMaterialImage` | The size follows the money; a missing picture gets the empty tile, never a stock photo |
-| Something JARVIS noticed | `HubNotice` | One per screen |
-| Secondary half of a page | `HubLowerBand` | Darker band the person can hide; the choice is remembered |
-| Closing bar | `AskJarvisBar` | Mounted once in `Layout`; shows on every page with a page heading, never on Agent Hub or Inbox |
+| Page heading | `PageHeader` (`GlobalAdminHeader` wraps it) | Caption 16px muted above, title 22–26px, sentence 19px under it, at most 34 characters-em wide. No band, no rule, no icon beside the title |
+| Spoken headline | the page's own `h1` inside `page-head` | A sentence made from real figures ("Three decisions, then the day is yours."). Never a sample number |
+| Big number | `HubMosaicNumber` | One per page, for the figure the page is about. 8px squares, 2px apart |
+| Section | `HubSection` + `HubListRow` | 20px accent icon, 19px heading, rows separated by a hairline. No box around it |
+| Icon in front of a row | `HubIconTile` | 36px, 10px corners, 18px icon. `attention` tone only when the row needs somebody |
+| Stages | `HubStageBar` | 12px tall, 4px apart. Done stages in the accent, the rest in the track colour |
+| Two sides of a balance | `HubSplitBar` | 22px tall, 3px corners |
+| Material pictures | `HubMaterialWall`, `HubMaterialSlabs`, `HubMaterialImage` | 4px corners. The size follows the money; a missing picture gets the empty tile, never a stock photo. Label: dark, 3px corners, on the picture |
+| Something JARVIS noticed | `HubNotice` | Dark in both themes, 24px corners. One per screen |
+| Columns side by side | `columns-ruled` | 56px apart with a hairline down the middle, so each column reads as its own block |
+| Secondary half of a page | `HubLowerBand` | Its sections use `columns-ruled`; the choice to hide it is remembered |
+| Closing bar | `AskJarvisBar` | Mounted once in `Layout` |
 
 A part of the drawing with no data behind it is left out, never filled with an example.
+
+### The reference pages
+
+Every other page copies its closest one.
+
+**Dashboard.** Left: date, headline, the first decision as a card, the next ones as rows. Right: open orders as a
+wall of materials sized by value, and the selected order with its stages. Then the start buttons. Lower band: what
+came in, bank, latest records.
+
+**Money screens copy Finance.** Tabs · headline and the big number · what-if switches · thirteen weeks of cash as a
+chart beside the selected week · lower band with Waiting for You, Who Owes Whom, Tax and myDATA · Open Documents as
+a table with a joined switch above it and a total row under it.
+
+**Lists copy Quotes.** Headline with the one main button · the records in play as slabs, 430px tall, taller when
+worth more, soonest to expire first · beside them the selected one as a card with its history and one button · tabs
+· the table, first column a picture and a two-line name.
+
+**Records copy the CRM company.** Caption, name, one-sentence summary, buttons · the running order cut into its
+payments · tabs · activity on the left (icon, date, what happened) · on the right what JARVIS noticed and how
+reliably they pay.
+
+**Analytics copy the Website page.** Headline and two 34px figures · tabs · pages as a wall sized by visits, beside
+the dark AI panel · things to fix beside the searches table.
+
+**Settings and account copy Profile.** Cover picture, name, one line, facts, buttons · services as tiles · tabs ·
+bookable hours beside reviews · panels of rows.
+
+**Agent Hub and Inbox** keep their own layout (§0) and take only the parts: colours, type, buttons, rows, pictures.
 
 ---
 
@@ -494,20 +531,18 @@ PageHeader
 
 ## 8. Navigation
 
-**The top menu, the Apps launcher and the phone bar are locked in structure** (§0). The active item is
-filled in the text colour with inverted text, at the **same weight and size** as the rest, so the row does
-not shift from page to page. The bar is opaque and 48px tall.
-
-Side rails (`HubSideNav`, `.sidebar-item`) mark the active row with a tint and a 3px leading accent bar.
+**The top menu, the Apps launcher and the phone bar are locked in structure** (§0). On a desktop the bar is 74px tall
+on the page's own ground, with no line under it. The menu sits in the middle in one bordered group: 13px corners,
+38px items with an icon. The active item is filled in the text colour with inverted text, at the **same weight and
+size** as the rest, so the row does not shift from page to page. Search is the last item of the group and opens the search box in the
+middle of the screen. The avatar is round and accent coloured; its menu holds Prices (shown or hidden) and
+Workspaces, which opens a dialog to change workspace, add one or manage the network.
 
 **The operator HQ (`/admin/*`).** Every admin route renders inside `AdminLayout`
-(`src/components/Admin/HQ/AdminShell.tsx`): `Layout` plus one HQ rail built from `ADMIN_NAV`
-(`adminNav.ts`) — the single list of operator destinations, read by both the rail and the Overview's
-Explore cards. The rail is the screen's only rail, so a page's own sections are **top tabs**:
-`HqTabbedPage` (tabs in `?tab=`, only the active pane mounts) or `HubTabNav`. `/admin` is the
-attention-first Overview, fed by `admin_hq_attention()` (one SQL read, shared with the rail's counts).
-Guarded by the "no page routed inside the admin HQ shell brings a rail of its own" case in
-[tests/unit/responsiveTableOverflow.test.ts](../tests/unit/responsiveTableOverflow.test.ts).
+(`src/components/Admin/HQ/AdminShell.tsx`): `Layout` plus one row of section tabs built from `ADMIN_NAV`
+(`adminNav.ts`), the single list of operator destinations, read by both the tabs and the Overview's Explore cards.
+A page's own sections are `HqTabbedPage` (tabs in `?tab=`, only the active pane mounts) or `HubTabNav`. `/admin` is
+the attention-first Overview, fed by `admin_hq_attention()` (one SQL read, shared with the tabs' counts).
 
 ---
 
@@ -528,7 +563,7 @@ Guarded by the "no page routed inside the admin HQ shell brings a rail of its ow
 - ❌ blur, translucent panels, shadow on a resting card, hover lift
 
 **Colour**
-- ✅ tokens; orange only for action, place and "needs you"
+- ✅ tokens; the accent only for action, place and "needs you"
 - ❌ green for "fine", blue for "info", hex values, off-scale opacity
 
 **Shape**
@@ -536,7 +571,8 @@ Guarded by the "no page routed inside the admin HQ shell brings a rail of its ow
 - ❌ a pill button, tab or tag; a tag with a border; a stretched button
 
 **Tabs and menu**
-- ✅ underline for tabs, same weight in every state
+- ✅ underline for tabs, same weight in every state; a page's sections as `HubSectionTabs`
+- ❌ a left sidebar inside a page
 - ❌ a filled tab; an active item that is bolder than its neighbours
 
 **Tables**
@@ -558,7 +594,7 @@ always.
 
 ## 10. New page checklist
 
-1. `<PageHeader icon title subtitle breadcrumbs actions />`, one per page. A record page uses
+1. Copy the closest reference page (§6d). `<PageHeader icon title subtitle breadcrumbs actions />`, one per page. A record page uses
    `<HubRecordPage>`, which renders it. Enforced by `tests/unit/pageShell.test.ts`.
 2. Pick an archetype from §7 and use its `hub/` components.
 3. Every colour from a token.

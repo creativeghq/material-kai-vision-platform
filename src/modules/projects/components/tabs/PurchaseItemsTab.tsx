@@ -204,7 +204,7 @@ export const PurchaseItemsTab: React.FC<{
           />
         </Card>
       ) : (
-        <Card className="dashboard-card"><CardContent className="p-0"><div className="divide-y divide-hairline">
+        <Card><CardContent className="p-0"><div className="divide-y divide-hairline">
           {rows.map((it) => {
             const TypeIcon = TYPE_ICONS[it.item_type] || Package;
             return (
@@ -230,18 +230,18 @@ export const PurchaseItemsTab: React.FC<{
                 <div className="flex-1 min-w-[180px]">
                   <div className="flex items-center gap-2">
                     <p className="font-medium truncate">{it.name}</p>
-                    <span className="text-[10px] text-muted-foreground capitalize">{TYPE_LABELS[it.item_type] || it.item_type}</span>
+                    <span className="text-xs text-muted-foreground capitalize">{TYPE_LABELS[it.item_type] || it.item_type}</span>
                   </div>
                   <p className="text-xs text-muted-foreground">{specSummary(it) || 'No spec yet'}</p>
                   {it.order_id && (
-                    <Link to={`${FINANCE_BASE}/orders/${it.order_id}`} className="text-[11px] text-primary hover:underline">
+                    <Link to={`${FINANCE_BASE}/orders/${it.order_id}`} className="text-xs text-primary hover:underline">
                       {humanizeLabel(it.status)} on a purchase order →
                     </Link>
                   )}
                 </div>
 
                 <div className="text-right w-[120px]">
-                  <p className="text-[10px] text-muted-foreground">{canFinance ? 'Qty × Unit' : 'Qty'}</p>
+                  <p className="text-xs text-muted-foreground">{canFinance ? 'Qty × Unit' : 'Qty'}</p>
                   <p className="text-sm tabular-nums">{canFinance ? `${it.quantity} × ${money(it.unit_cost, it.currency)}` : it.quantity}</p>
                 </div>
 
@@ -452,7 +452,7 @@ const PurchaseItemDialog: React.FC<{
                 </div>
               )}
               {!imageUrl && (
-                <p className="text-[11px] text-muted-foreground">No photo — after saving, use the ✨ button on the row to generate one from the spec.</p>
+                <p className="text-xs text-muted-foreground">No photo — after saving, use the ✨ button on the row to generate one from the spec.</p>
               )}
             </FormField>
           </FormSection>

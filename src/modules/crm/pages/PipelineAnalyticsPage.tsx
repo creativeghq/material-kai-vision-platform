@@ -275,7 +275,7 @@ export default function PipelineAnalyticsPage() {
 
         {!loading && failed.size > 0 && (
           <Card>
-            <CardContent className="py-4 text-sm text-amber-800 dark:text-amber-400">
+            <CardContent className="py-4 text-sm text-primary">
               Some figures could not be loaded ({[...failed].join(', ')}). They show as — and are unknown, not zero.{' '}
               <Button size="sm" variant="outline" className="ml-2" onClick={() => void load()}>Retry</Button>
             </CardContent>
@@ -376,7 +376,7 @@ export default function PipelineAnalyticsPage() {
                         <div key={r.stage_key} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
                           <div className="min-w-0">
                             <p className="truncate font-semibold">{r.label}</p>
-                            <p className="text-[11px] text-muted-foreground">
+                            <p className="text-xs text-muted-foreground">
                               {r.current_open} open
                               {r.lost_here > 0 && <> · {r.lost_here} lost here</>}
                             </p>
@@ -403,7 +403,7 @@ export default function PipelineAnalyticsPage() {
               <Card>
                 <CardContent>
                   {outcomesFailed ? (
-                    <p className="py-6 text-center text-sm text-amber-800 dark:text-amber-400">Outcomes could not be loaded.</p>
+                    <p className="py-6 text-center text-sm text-primary">Outcomes could not be loaded.</p>
                   ) : monthly.length === 0 ? (
                     <HubEmptyState
                       icon={TrendingUp}
@@ -447,7 +447,7 @@ export default function PipelineAnalyticsPage() {
               <Card>
                 <CardContent>
                   {failed.has('velocity') ? (
-                    <p className="py-6 text-center text-sm text-amber-800 dark:text-amber-400">Stage timing could not be loaded.</p>
+                    <p className="py-6 text-center text-sm text-primary">Stage timing could not be loaded.</p>
                   ) : velocityChart.length === 0 ? (
                     <HubEmptyState
                       icon={Info}
@@ -473,7 +473,7 @@ export default function PipelineAnalyticsPage() {
                         </BarChart>
                       </ResponsiveContainer>
                       {thinVelocity.length > 0 && (
-                        <p className="mt-2 text-[11px] text-muted-foreground">
+                        <p className="mt-2 text-xs text-muted-foreground">
                           Not shown, too few observations to average:{' '}
                           {thinVelocity.map((v) => `${v.label} (${v.sample_size})`).join(', ')}.
                         </p>
@@ -488,7 +488,7 @@ export default function PipelineAnalyticsPage() {
             <section>
               <SectionHeader title="By Owner" subtitle="All-time, every currency on its own row: who is carrying what, and how much of it closes." />
               {failed.has('owners') ? (
-                <Card><CardContent className="py-6 text-center text-sm text-amber-800 dark:text-amber-400">Owner figures could not be loaded.</CardContent></Card>
+                <Card><CardContent className="py-6 text-center text-sm text-primary">Owner figures could not be loaded.</CardContent></Card>
               ) : (
               <HubDataTable
                 rows={ownerTable.rows}

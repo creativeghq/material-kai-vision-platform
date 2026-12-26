@@ -192,18 +192,18 @@ export const ReturnToSupplierDialog: React.FC<{
                     />
                     <div className="min-w-0">
                       <div className="truncate text-xs font-medium" title={l.description}>{l.description}</div>
-                      <div className="text-[11px] text-muted-foreground tabular-nums">
+                      <div className="text-xs text-muted-foreground tabular-nums">
                         #{l.line_number}{l.item_code ? ` · ${l.item_code}` : ''}
                         {' · '}invoiced {l.invoiced ?? '—'}{l.returned ? ` · already returned ${l.returned}` : ''}
                       </div>
                       {otherUnit && (
-                        <div className="mt-1 text-[11px] text-amber-800 dark:text-amber-300">
+                        <div className="mt-1 text-xs text-primary">
                           Received into {otherUnit.name}, counted in {unitSuffix(otherUnit.unit)} — the invoice is in {unitSuffix(docUnit)}, so
                           this return cannot take it out of stock. Adjust that item in Warehouse after issuing.
                         </div>
                       )}
                       {l.stock.length === 0 && warehouseFailed && (
-                        <div className="mt-1 text-[11px] text-destructive">Could not load the warehouse, so no stock item can be picked for this line.</div>
+                        <div className="mt-1 text-xs text-destructive">Could not load the warehouse, so no stock item can be picked for this line.</div>
                       )}
                     </div>
                     <div className="col-start-2 flex flex-wrap items-center gap-1 sm:col-start-3">

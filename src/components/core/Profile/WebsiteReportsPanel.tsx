@@ -178,7 +178,7 @@ export const WebsiteReportsPanel: React.FC<{ website: UserWebsite }> = ({ websit
                   />
                   <span className="min-w-0">
                     <span className="block text-xs font-medium text-foreground">{s.label}</span>
-                    <span className="block text-[11px] leading-snug text-muted-foreground">{s.note}</span>
+                    <span className="block text-xs leading-snug text-muted-foreground">{s.note}</span>
                   </span>
                 </label>
               ))}
@@ -227,18 +227,18 @@ export const WebsiteReportsPanel: React.FC<{ website: UserWebsite }> = ({ websit
                     </div>
                   </div>
 
-                  <p className="mt-1 text-[11px] text-muted-foreground">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {r.sections.map((k) => SECTIONS.find((s) => s.key === k)?.label ?? k).join(' · ')}
                   </p>
 
-                  <p className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                     <CalendarClock className="h-3 w-3" aria-hidden="true" />
                     {r.last_sent_at ? <>last built {timeAgo(r.last_sent_at)}</> : <>never built</>}
                     {r.cadence !== 'none' && r.next_due_at ? <> · next {formatDate(r.next_due_at)}</> : null}
                   </p>
 
                   {lastFailed && history[0]?.error && (
-                    <p className="mt-1.5 flex items-start gap-1.5 text-[11px] leading-snug text-amber-800 dark:text-amber-300">
+                    <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-snug text-primary">
                       <AlertTriangle className="mt-px h-3 w-3 shrink-0" aria-hidden="true" />
                       {history[0].error}
                     </p>

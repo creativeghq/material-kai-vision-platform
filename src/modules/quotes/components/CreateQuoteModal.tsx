@@ -195,7 +195,7 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
             disabled={processing}
             onClick={() => setTemplatePickerOpen(true)}
           >
-            <Layers className="h-4 w-4 mr-2" /> Start from a template
+            <Layers className="h-4 w-4" /> Start from a template
           </Button>
 
           <div>
@@ -260,12 +260,12 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
             >
               {processing ? (
                 <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                   Creating...
                 </>
               ) : (
                 <>
-                  <Plus className="h-4 w-4 mr-2" />
+                  <Plus className="h-4 w-4" />
                   Create Quote
                 </>
               )}

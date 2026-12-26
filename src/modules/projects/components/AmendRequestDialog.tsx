@@ -125,7 +125,7 @@ export const AmendRequestDialog: React.FC<{
                   </optgroup>
                 ))}
               </select>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Re-pointing the citation is noted in the thread — an answer already given may be
                 about the other sheet.
               </p>

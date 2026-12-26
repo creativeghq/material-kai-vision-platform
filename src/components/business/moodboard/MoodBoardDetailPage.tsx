@@ -520,7 +520,7 @@ export const MoodBoardDetailPage: React.FC = () => {
         {/* Hero content — bottom aligned */}
         <div className="relative pt-28 sm:pt-0 sm:absolute sm:bottom-0 sm:left-0 sm:right-0 px-4 sm:px-8 pb-4 sm:pb-7">
           {/* Title + description */}
-          <h1 className="text-2xl sm:text-4xl font-light text-white mb-1 tracking-tight drop-shadow-lg">
+          <h1 className="text-[length:var(--text-page-title)] font-light text-white mb-1 tracking-tight drop-shadow-lg">
             {moodboard.title}
           </h1>
           {moodboard.description && (

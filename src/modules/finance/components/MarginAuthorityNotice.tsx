@@ -67,7 +67,7 @@ export const MarginAuthorityNotice: React.FC<{
 
   if (loading && verdicts.length === 0) {
     return (
-      <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Loader2 className="h-3 w-3 animate-spin" /> Checking margin authority…
       </p>
     );
@@ -75,7 +75,7 @@ export const MarginAuthorityNotice: React.FC<{
 
   if (failed) {
     return (
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Margin authority could not be checked just now. The write is still gated server-side.
       </p>
     );
@@ -88,10 +88,10 @@ export const MarginAuthorityNotice: React.FC<{
       {verdicts.map(({ line, v }) => (
         <p
           key={line.key}
-          className={`flex items-start gap-1.5 rounded-md border p-2 text-[11px] ${
+          className={`flex items-start gap-1.5 rounded-md border p-2 text-xs ${
             verdictStops(v.decision)
               ? 'border-destructive/40 bg-destructive/10 text-destructive'
-              : 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+              : 'border-primary/40 bg-[hsl(var(--accent-soft))] text-primary'
           }`}
         >
           <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />

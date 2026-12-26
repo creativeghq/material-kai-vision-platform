@@ -114,7 +114,7 @@ export const LineWorkQueueCard: React.FC<{ workspaceId: string }> = ({ workspace
                         </TableCell>
                         <TableCell className="tabular-nums">
                           {lineIsUndated(r)
-                            ? <span className="text-amber-800 dark:text-amber-300">nothing promised</span>
+                            ? <span className="text-primary">nothing promised</span>
                             : r.due_on}
                         </TableCell>
                       </TableRow>
@@ -129,7 +129,7 @@ export const LineWorkQueueCard: React.FC<{ workspaceId: string }> = ({ workspace
         {/* Demand we never captured, from the two directions it arrives: a customer who asked
             and left, and a customer who simply stopped. Neither leaves a defective row. */}
         {lost.length > 0 && (
-          <div className="space-y-1 rounded-md border border-hairline bg-surface-sunken p-2 text-[11px] text-muted-foreground">
+          <div className="space-y-1 rounded-md border border-hairline bg-surface-sunken p-2 text-xs text-muted-foreground">
             <p className="font-medium">Asked for and walked away without</p>
             <ul className="space-y-0.5">
               {lost.slice(0, 8).map((l) => (
@@ -144,7 +144,7 @@ export const LineWorkQueueCard: React.FC<{ workspaceId: string }> = ({ workspace
         )}
 
         {decline.length > 0 && (
-          <div className="space-y-1 rounded-md border border-amber-500/40 bg-amber-500/5 p-2 text-[11px] text-amber-800 dark:text-amber-300">
+          <div className="space-y-1 rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))] p-2 text-xs text-primary">
             <p className="flex items-center gap-1.5 font-medium">
               <TrendingDown className="h-3 w-3" /> Customers whose spend has fallen away
             </p>

@@ -139,7 +139,7 @@ export const WebsiteFamilyRulesPanel: React.FC<{ websiteId: string; onSaved?: ()
           <Button size="sm" onClick={save} disabled={busy !== null || !dirty || !!invalid}>
             {busy === 'save' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Save className="mr-1 h-4 w-4" />} Save
           </Button>
-          {invalid && <span className="self-center text-xs text-amber-800 dark:text-amber-300">Every family needs a name and at least one rule.</span>}
+          {invalid && <span className="self-center text-xs text-primary">Every family needs a name and at least one rule.</span>}
         </CardContent>
       </Card>
 
@@ -155,7 +155,7 @@ export const WebsiteFamilyRulesPanel: React.FC<{ websiteId: string; onSaved?: ()
               <div key={s.name + s.patterns[0]} className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-hairline p-2">
                 <div className="min-w-0">
                   <p className="text-sm font-medium">{s.name} <span className="text-xs font-normal text-muted-foreground">· {s.pages.toLocaleString()} pages</span></p>
-                  <p className="truncate text-[11px] text-muted-foreground">
+                  <p className="truncate text-xs text-muted-foreground">
                     {s.reason} · {s.patterns.slice(0, 3).join(', ')}{s.patterns.length > 3 ? ` +${s.patterns.length - 3}` : ''}
                     {s.page_types?.length ? ` · type ${s.page_types.join(', ')}` : ''}
                   </p>
@@ -254,7 +254,7 @@ export const WebsiteFamilyRulesPanel: React.FC<{ websiteId: string; onSaved?: ()
               {facts.sitemaps.length === 0 ? <p className="text-xs text-muted-foreground">Recorded on the next crawl.</p> : facts.sitemaps.slice(0, 20).map((m) => (
                 <p key={m.sitemap} className="flex justify-between gap-2 text-xs"><code className="truncate">{m.sitemap.replace(/^https?:\/\/[^/]+/, '')}</code><span className="tabular-nums text-muted-foreground">{m.pages.toLocaleString()}</span></p>
               ))}
-              {facts.sitemaps.length > 20 && <p className="text-[11px] text-muted-foreground">+{facts.sitemaps.length - 20} more</p>}
+              {facts.sitemaps.length > 20 && <p className="text-xs text-muted-foreground">+{facts.sitemaps.length - 20} more</p>}
             </div>
           </CardContent>
         </Card>
@@ -274,7 +274,7 @@ export const WebsiteFamilyRulesPanel: React.FC<{ websiteId: string; onSaved?: ()
             ))}
             <p className="flex justify-between gap-2 text-muted-foreground"><span>Other</span><span className="tabular-nums">{preview.other.pages.toLocaleString()}</span></p>
             {preview.other.sample.length > 0 && (
-              <p className="pt-1 text-[11px] text-muted-foreground">Other includes, for example: {preview.other.sample.join(' · ')}</p>
+              <p className="pt-1 text-xs text-muted-foreground">Other includes, for example: {preview.other.sample.join(' · ')}</p>
             )}
           </CardContent>
         </Card>

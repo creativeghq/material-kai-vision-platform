@@ -2,15 +2,15 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
-import { ArrowLeft, Loader2, Trophy, XCircle, Building2, User, Home, FolderKanban, Percent, CalendarClock, FileText, Bell, Users, ListChecks, StickyNote } from 'lucide-react';
-import { HubSubViews } from '@/components/core/hub';
+import { Clock, Kanban, Loader2, RotateCcw, Trophy, XCircle, Building2, User, Home, FolderKanban, Percent, CalendarClock, FileText, Bell, Users, ListChecks, StickyNote } from 'lucide-react';
+import { HubPanel, HubPropertyList, HubRecordPage, HubStageBar } from '@/components/core/hub';
 import { CustomFieldsPanel } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { formatMoney } from '@/utils/decimal';
 import { formatDate } from '@/utils/datetime';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
-import { Badge } from '@/components/core/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
+import { RecordSections } from '../components/RecordSections';
 import { useToast } from '@/hooks/use-toast';
 import { getErrorMessage } from '@/core/errors/utils';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -99,27 +99,30 @@ export const DealDetailPage: React.FC = () => {
   };
 
   const money = (n: number | null) => formatMoney(n, deal.currency || 'EUR', { decimals: 0, fallback: '—' });
+  const ladder = stages.filter((s) => !s.is_lost);
   const stageLabel = stages.find((s) => s.key === deal.stage)?.label ?? deal.stage;
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="ghost" size="sm" onClick={() => navigate('/crm?tab=pipeline')}>
-          <ArrowLeft className="mr-1.5 h-4 w-4" /> Pipeline
-        </Button>
-        <h1 className="font-sans text-xl">{label}</h1>
-        {type && <Badge className="border-0 bg-muted text-[11px]">{type.label}</Badge>}
-        {deal.status === 'won' && <span className="text-xs font-medium text-emerald-600">Won</span>}
-        {deal.status === 'lost' && <span className="text-xs font-medium text-muted-foreground">Lost{deal.lost_reason ? ` · ${deal.lost_reason}` : ''}</span>}
-      </div>
+  const subtitle = [
+    type?.label,
+    deal.status === 'won' ? 'Won' : deal.status === 'lost' ? `Lost${deal.lost_reason ? `: ${deal.lost_reason}` : ''}` : stageLabel,
+    deal.value != null ? money(deal.value) : null,
+  ].filter(Boolean).join(', ');
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-        <div className="space-y-4">
+  return (
+    <HubRecordPage
+      icon={Kanban}
+      title={label}
+      subtitle={subtitle}
+      breadcrumbs={[{ label: 'CRM', to: '/crm' }, { label: 'Pipeline', to: '/crm?tab=pipeline' }, { label }]}
+      left={null}
+    >
+      <div className="space-y-7">
           <Card>
-            <CardHeader className="border-b border-border/60 px-5 py-3">
-              <CardTitle className="text-base">Stage</CardTitle>
+            <CardHeader>
+              <CardTitle>Stage</CardTitle>
             </CardHeader>
-            <CardContent className="p-4">
+            <CardContent className="space-y-4">
+              <HubStageBar stages={ladder.map((s) => s.label)} done={deal.status === 'lost' ? 0 : ladder.findIndex((s) => s.key === deal.stage) + 1} />
               {deal.status === 'open' ? (
                 <div className="flex flex-wrap items-center gap-2">
                   <Select
@@ -133,22 +136,48 @@ export const DealDetailPage: React.FC = () => {
                     <SelectContent>{stages.map((s) => <SelectItem key={s.id} value={s.key} className="text-sm">{s.label}</SelectItem>)}</SelectContent>
                   </Select>
                   <span className="text-xs text-muted-foreground">
-                    {stages.findIndex((s) => s.key === deal.stage) + 1} of {stages.length}
+                    {ladder.findIndex((s) => s.key === deal.stage) + 1} of {ladder.length}
                   </span>
                 </div>
               ) : (
                 <div className="flex items-center gap-2 text-sm">
-                  {deal.status === 'won' ? <Trophy className="h-4 w-4 text-emerald-600" /> : <XCircle className="h-4 w-4 text-muted-foreground" />}
+                  {deal.status === 'won' ? <Trophy className="h-4 w-4 text-primary" /> : <XCircle className="h-4 w-4 text-muted-foreground" />}
                   <span>{stageLabel}</span>
-                  <Button size="sm" variant="ghost" className="ml-auto text-xs" disabled={busy}
+                  <Button size="sm" variant="ghost" className="ml-auto" disabled={busy}
                     onClick={() => act(() => dealsService.updateDeal(deal.id, { status: 'open', lost_reason: null }))}>
-                    Reopen
+                    <RotateCcw className="h-4 w-4" />Reopen
                   </Button>
                 </div>
               )}
             </CardContent>
           </Card>
 
+          <RecordSections
+            aria-label="Deal sections"
+            aside={<>
+          <HubPanel title="Details">
+            <HubPropertyList>
+              <Row icon={User} label="Contact" value={deal.contact?.name}
+                onClick={deal.contact_id ? () => navigate(`/crm/contacts/${deal.contact_id}`) : undefined} />
+              <Row icon={Building2} label="Company" value={deal.company?.name}
+                onClick={deal.company_id ? () => navigate(`/crm/companies/${deal.company_id}`) : undefined} />
+              {deal.property_id && (
+                <Row icon={Home} label="Property" value={deal.property?.title ?? 'Listing'}
+                  onClick={() => navigate(`/properties/${deal.property_id}`)} />
+              )}
+              {deal.project_id && (
+                <Row icon={FolderKanban} label="Project" value="Open project"
+                  onClick={() => navigate(`/projects/${deal.project_id}`)} />
+              )}
+              <Row label="Value" value={money(deal.value)} />
+              <Row icon={Percent} label="Probability" value={deal.probability != null ? `${deal.probability}%` : 'From stage'} />
+              <Row icon={CalendarClock} label="Expected Close" value={deal.expected_close_date ? formatDate(deal.expected_close_date) : '—'} />
+            </HubPropertyList>
+          </HubPanel>
+          <CustomFieldsGateNotice recordType="deal" recordId={deal.id} watch={[deal.status, deal.stage]} />
+            </>}
+            views={[
+              { id: 'activity', label: 'Activity', icon: Clock, content: (<>
           {activeWorkspaceId && (
             <CrmRecordActivity
               target={{ kind: 'deal', id: deal.id }}
@@ -167,35 +196,7 @@ export const DealDetailPage: React.FC = () => {
                 : undefined}
             />
           )}
-        </div>
-
-        <div className="space-y-4">
-          <Card>
-            <CardHeader className="border-b border-border/60 px-5 py-3"><CardTitle className="text-base">Details</CardTitle></CardHeader>
-            <CardContent className="space-y-2.5 p-4 text-sm">
-              <Row icon={User} label="Contact" value={deal.contact?.name}
-                onClick={deal.contact_id ? () => navigate(`/crm/contacts/${deal.contact_id}`) : undefined} />
-              <Row icon={Building2} label="Company" value={deal.company?.name}
-                onClick={deal.company_id ? () => navigate(`/crm/companies/${deal.company_id}`) : undefined} />
-              {deal.property_id && (
-                <Row icon={Home} label="Property" value={deal.property?.title ?? 'Listing'}
-                  onClick={() => navigate(`/properties/${deal.property_id}`)} />
-              )}
-              {deal.project_id && (
-                <Row icon={FolderKanban} label="Project" value="Open project"
-                  onClick={() => navigate(`/projects/${deal.project_id}`)} />
-              )}
-              <Row label="Value" value={money(deal.value)} />
-              <Row icon={Percent} label="Probability" value={deal.probability != null ? `${deal.probability}%` : 'From stage'} />
-              <Row icon={CalendarClock} label="Expected Close" value={deal.expected_close_date ? formatDate(deal.expected_close_date) : '—'} />
-            </CardContent>
-          </Card>
-
-          <CustomFieldsGateNotice recordType="deal" recordId={deal.id} watch={[deal.status, deal.stage]} />
-
-          <HubSubViews
-            aria-label="Deal sections"
-            views={[
+              </>) },
               { id: 'documents', label: 'Documents', icon: FileText, content: (
                 <DealDocumentsCard
                   dealId={deal.id}
@@ -217,21 +218,20 @@ export const DealDetailPage: React.FC = () => {
               ) },
             ]}
           />
-        </div>
       </div>
-    </div>
+    </HubRecordPage>
   );
 };
 
 const Row: React.FC<{ icon?: React.ElementType; label: string; value?: string | null; onClick?: () => void }> = ({ icon: Icon, label, value, onClick }) => (
-  <div className="flex items-center gap-2">
-    {Icon && <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
-    <span className="w-28 shrink-0 text-xs text-muted-foreground">{label}</span>
-    {onClick && value ? (
-      <button type="button" onClick={onClick} className="min-w-0 flex-1 truncate text-left hover:underline">{value}</button>
-    ) : (
-      <span className="min-w-0 flex-1 truncate">{value || '—'}</span>
-    )}
+  <div className="flex items-center gap-2.5 py-2.5 text-sm">
+    {Icon ? <Icon className="h-4 w-4 shrink-0 text-muted-foreground" /> : <span className="w-4 shrink-0" />}
+    <dt className="w-28 shrink-0 text-muted-foreground">{label}</dt>
+    <dd className="min-w-0 flex-1 truncate text-right">
+      {onClick && value ? (
+        <button type="button" onClick={onClick} className="max-w-full truncate text-primary hover:underline">{value}</button>
+      ) : (value || '—')}
+    </dd>
   </div>
 );
 

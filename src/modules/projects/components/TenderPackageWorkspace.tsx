@@ -230,7 +230,7 @@ export const TenderPackageWorkspace: React.FC<Props> = ({
                   {humanizeLabel(b.status)}
                 </Badge>
                 {b.sent_at && (
-                  <span className="text-[11px] text-muted-foreground">enquiry sent</span>
+                  <span className="text-xs text-muted-foreground">enquiry sent</span>
                 )}
                 {!locked && (
                   <div className="flex gap-1">
@@ -330,7 +330,7 @@ const BidAnalysisSection: React.FC<{
       <div className="table-scroll">
         <table className="w-full text-sm">
           <thead>
-            <tr className="bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+            <tr className="bg-surface-sunken text-xs font-semibold text-muted-foreground">
               <th className="px-3 py-1.5 text-left">Subcontractor</th>
               <th className="px-3 py-1.5 text-right">As Submitted</th>
               <th className="px-3 py-1.5 text-right">Not priced</th>
@@ -351,9 +351,9 @@ const BidAnalysisSection: React.FC<{
                   {b.lines_unpriced === 0 ? (
                     <span className="text-muted-foreground">&mdash;</span>
                   ) : (
-                    <span className="text-amber-800 dark:text-amber-400">
+                    <span className="text-primary">
                       +{formatMoney(b.unpriced_value ?? 0, currency)}
-                      <span className="ml-1 text-[11px]">
+                      <span className="ml-1 text-xs">
                         ({b.lines_unpriced} line{b.lines_unpriced === 1 ? '' : 's'})
                       </span>
                     </span>
@@ -395,7 +395,7 @@ const BidAnalysisSection: React.FC<{
           {clarifications.map((c) => (
             <div key={c.bidId} className="rounded-sm border border-hairline bg-surface-sunken p-3">
               <div className="flex flex-wrap items-center gap-2">
-                <AlertTriangle className="h-3.5 w-3.5 text-amber-800 dark:text-amber-400" />
+                <AlertTriangle className="h-3.5 w-3.5 text-primary" />
                 <span className="text-sm font-medium">{c.companyName ?? 'Unnamed'}</span>
                 <span className="text-xs text-muted-foreground">{c.items.length} to ask</span>
                 <Button
@@ -619,7 +619,7 @@ const BidRateGrid: React.FC<{
           ))}
         </div>
       )}
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Rates are against the quantities frozen when this subcontractor was invited. A blank line
         stays unpriced rather than becoming a zero — the comparison marks it as an omission.
       </p>

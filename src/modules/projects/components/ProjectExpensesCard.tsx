@@ -19,7 +19,7 @@ import { todayLocalISO } from '@/utils/datetime';
 const money = (n: number | null | undefined, c: string | null | undefined) => formatMoney(n, c ?? 'EUR');
 
 const approvalTone = (s: string) =>
-  s === 'approved' ? 'text-emerald-700 dark:text-emerald-400' : s === 'rejected' ? 'text-destructive' : 'text-amber-800 dark:text-amber-400';
+  s === 'approved' ? 'text-foreground' : s === 'rejected' ? 'text-destructive' : 'text-primary';
 
 export const ProjectExpensesCard: React.FC<{
   projectId: string;
@@ -66,7 +66,7 @@ export const ProjectExpensesCard: React.FC<{
   };
 
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader className="border-b border-hairline px-5 py-3 flex-row items-center justify-between space-y-0 gap-3 flex-wrap">
         <div>
           <CardTitle className="flex items-center gap-2 text-sm font-medium">
@@ -95,7 +95,7 @@ export const ProjectExpensesCard: React.FC<{
         {loading ? (
           <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>
         ) : failed ? (
-          <div className="space-y-2 p-5 text-sm text-amber-800 dark:text-amber-300">
+          <div className="space-y-2 p-5 text-sm text-primary">
             <p>The expenses on this project could not be loaded. They are unknown, not none.</p>
             <Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>
           </div>
@@ -113,12 +113,12 @@ export const ProjectExpensesCard: React.FC<{
                 <div className="w-20 shrink-0 text-xs text-muted-foreground">{i.expense_date}</div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm">{i.description || humanizeLabel(i.category || 'expense')}</p>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {i.vendor ? `${i.vendor} · ` : ''}{humanizeLabel(i.category || '')}
                     {i.billable && <> · rebillable</>}
                   </p>
                 </div>
-                <span className={`shrink-0 text-[11px] ${approvalTone(i.approval_status)}`}>
+                <span className={`shrink-0 text-xs ${approvalTone(i.approval_status)}`}>
                   {i.commitment === 'planned' ? 'Planned · ' : ''}{humanizeLabel(i.approval_status)}
                 </span>
                 <span className="w-24 shrink-0 text-right tabular-nums">{money(Number(i.amount), i.currency)}</span>
@@ -221,7 +221,7 @@ const AddProjectExpenseDialog: React.FC<{
             <Checkbox checked={billable} onCheckedChange={(v) => setBillable(!!v)} />
             Rebillable to the client
           </label>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Counts towards this project&apos;s cost once approved in Expenses — whether or not it is
             rebillable.
           </p>
@@ -279,7 +279,7 @@ const LinkExpenseDialog: React.FC<{
                 <div className="w-20 shrink-0 text-xs text-muted-foreground">{c.expense_date}</div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm">{c.description || humanizeLabel(c.category || 'expense')}</p>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {c.vendor ? `${c.vendor} · ` : ''}{c.commitment === 'planned' ? 'Planned · ' : ''}{humanizeLabel(c.approval_status)}
                   </p>
                 </div>

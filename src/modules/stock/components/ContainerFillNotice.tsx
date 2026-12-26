@@ -59,7 +59,7 @@ export const ContainerFillNotice: React.FC<{
         loadIsOverweight(fill)
           ? 'border-destructive/40 bg-destructive/10 text-destructive'
           : loadIsAFloor(fill)
-            ? 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+            ? 'border-hairline bg-surface-sunken text-primary'
             : 'border-hairline bg-surface-sunken text-muted-foreground'
       }`}
     >
@@ -87,7 +87,7 @@ export const ContainerFillNotice: React.FC<{
       </div>
       {types.length > 0 && (
         <Select value={container} onValueChange={setContainer}>
-          <SelectTrigger className="h-8 w-40 text-xs" aria-label="Container type"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-40 text-sm" aria-label="Container type"><SelectValue /></SelectTrigger>
           <SelectContent>
             {types.map((t) => <SelectItem key={t.code} value={t.code}>{t.name}</SelectItem>)}
           </SelectContent>

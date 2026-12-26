@@ -63,7 +63,7 @@ export const InboundLinkedDetailPanel: React.FC<{
     } finally { setBusy(null); }
   };
 
-  if (error) return <p className="px-4 py-3 text-xs text-red-700 dark:text-red-300">{error}</p>;
+  if (error) return <p className="px-4 py-3 text-xs text-[hsl(var(--text-failed))]">{error}</p>;
   if (!self || !blocks) {
     return (
       <div className="flex items-center gap-2 px-4 py-3 text-xs text-muted-foreground">
@@ -91,9 +91,9 @@ export const InboundLinkedDetailPanel: React.FC<{
                 <Truck className="h-3.5 w-3.5 text-muted-foreground" />
                 {selfIsNote ? `Invoiced on ${documentLabel(edge)}` : `Delivered on ${nd.label || nd.mark}`}
               </span>
-              {nd.dispatch_date && <span className="text-[11px] text-muted-foreground">Dispatched {formatDate(nd.dispatch_date)}</span>}
-              {nd.vehicle_number && <span className="font-mono text-[11px] text-muted-foreground">{nd.vehicle_number}</span>}
-              <span className="text-[11px] text-muted-foreground">
+              {nd.dispatch_date && <span className="text-xs text-muted-foreground">Dispatched {formatDate(nd.dispatch_date)}</span>}
+              {nd.vehicle_number && <span className="font-mono text-xs text-muted-foreground">{nd.vehicle_number}</span>}
+              <span className="text-xs text-muted-foreground">
                 {INBOUND_LINK_SOURCE_LABEL[edge.link_source]}
                 {edge.confirmed_at ? ` · ${formatDate(edge.confirmed_at)}` : ''}
               </span>
@@ -117,7 +117,7 @@ export const InboundLinkedDetailPanel: React.FC<{
             </div>
             <div className="table-scroll">
               <table className="w-full text-xs">
-                <thead className="bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+                <thead className="bg-surface-sunken text-xs font-semibold text-muted-foreground">
                   <tr>
                     <th className="px-3 py-1.5 text-left">Code</th>
                     <th className="px-3 py-1.5 text-left">Description</th>
@@ -132,7 +132,7 @@ export const InboundLinkedDetailPanel: React.FC<{
                     const unit = unitFromMydataCode(l.measurement_unit);
                     return (
                       <tr key={i} className="border-t border-hairline">
-                        <td className="px-3 py-1.5 font-mono text-[11px]">{l.item_code ?? '—'}</td>
+                        <td className="px-3 py-1.5 font-mono text-xs">{l.item_code ?? '—'}</td>
                         <td className="px-3 py-1.5">{l.item_description ?? '—'}</td>
                         <td className="px-3 py-1.5 text-right tabular-nums">
                           {l.quantity ?? '—'}{unit ? ` ${unitSuffix(unit)}` : ''}

@@ -37,8 +37,8 @@ export const StockPoolsPanel: React.FC<{ workspaceId: string }> = ({ workspaceId
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Layers className="h-4 w-4 text-primary" /> Lots, tones and calibres
+        <CardTitle className="flex items-center gap-2">
+          <Layers className="h-5 w-5 text-primary" /> Lots, tones and calibres
         </CardTitle>
         <CardDescription>
           Stock below the SKU. Available is the largest single pool here, never the total — a job
@@ -67,7 +67,7 @@ export const StockPoolsPanel: React.FC<{ workspaceId: string }> = ({ workspaceId
         )}
 
         {pools.length > 0 && (
-          <div className="table-scroll">
+          <div className="table-scroll relative">
             <Table>
               <TableHeader>
                 <TableRow>

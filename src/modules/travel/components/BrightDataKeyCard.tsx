@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, Plane } from 'lucide-react';
+import { Loader2, Plane, Unlink } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -40,10 +40,10 @@ export const BrightDataKeyCard: React.FC<{ workspaceId: string }> = ({ workspace
 
   const connected = !!cred?.enabled;
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Plane className="h-4 w-4 text-primary" /> Bright Data (flight search)
+        <CardTitle className="flex items-center gap-2.5">
+          <Plane className="h-5 w-5 text-[hsl(var(--accent-text))]" />Bright Data (flight search)
           {connected ? <Badge variant="success">Connected {cred?.key_hint}</Badge> : <Badge variant="neutral">Optional</Badge>}
         </CardTitle>
         <CardDescription>
@@ -64,9 +64,9 @@ export const BrightDataKeyCard: React.FC<{ workspaceId: string }> = ({ workspace
             </div>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" onClick={() => void save()} disabled={busy || key.trim().length < 16}>
-                {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />} {connected ? 'Replace' : 'Connect'}
+                {busy && <Loader2 className="h-4 w-4 animate-spin" />}{connected ? 'Replace' : 'Connect'}
               </Button>
-              {connected && <Button size="sm" variant="outline" onClick={() => void save(true)} disabled={busy}>Disconnect</Button>}
+              {connected && <Button size="sm" variant="outline" onClick={() => void save(true)} disabled={busy}><Unlink className="h-4 w-4" />Disconnect</Button>}
             </div>
           </>
         )}

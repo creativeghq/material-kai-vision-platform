@@ -73,7 +73,7 @@ export const TaskCalendar: React.FC<{
         <h3 className="text-sm font-semibold">{monthLabel}</h3>
         <span className="text-xs text-muted-foreground">
           {undated > 0 ? `${undated} ${undated === 1 ? 'task has' : 'tasks have'} no date` : ''}
-          {visitsFailed && <span className="ml-2 text-amber-800 dark:text-amber-300">Visits could not be loaded</span>}
+          {visitsFailed && <span className="ml-2 text-primary">Visits could not be loaded</span>}
         </span>
         <div className="ml-auto flex items-center gap-1">
           <Button variant="ghost" size="sm" onClick={() => shift(-1)} aria-label="Previous month"><ChevronLeft className="h-4 w-4" /></Button>
@@ -84,7 +84,7 @@ export const TaskCalendar: React.FC<{
       <div className="table-scroll">
         <div className="grid min-w-[640px] grid-cols-7">
           {WEEKDAYS.map((w) => (
-            <div key={w} className="border-b border-hairline px-2 py-1.5 text-[11px] font-semibold text-muted-foreground">{w}</div>
+            <div key={w} className="border-b border-hairline px-2 py-1.5 text-xs font-semibold text-muted-foreground">{w}</div>
           ))}
           {cells.map((d) => {
             const iso = toLocalISODate(d);
@@ -97,7 +97,7 @@ export const TaskCalendar: React.FC<{
                 className={cn('min-h-[92px] border-b border-r border-hairline p-1.5', !inMonth && 'bg-surface-sunken/60')}
               >
                 <div className={cn(
-                  'mb-1 text-[11px] tabular-nums',
+                  'mb-1 text-xs tabular-nums',
                   inMonth ? 'text-foreground' : 'text-muted-foreground',
                   iso === today && 'font-semibold text-primary',
                 )}
@@ -108,7 +108,7 @@ export const TaskCalendar: React.FC<{
                   {(visitsByDay.get(iso) ?? []).map(({ v, at }) => (
                     <div
                       key={`${v.kind}:${v.id}`}
-                      className="truncate rounded-sm border border-dashed border-primary/40 px-1.5 py-0.5 text-[11px] text-primary"
+                      className="truncate rounded-sm border border-dashed border-primary/40 px-1.5 py-0.5 text-xs text-primary"
                       title={`${v.title} · ${formatTime(at)}`}
                     >
                       {formatTime(at)} {v.title}
@@ -119,7 +119,7 @@ export const TaskCalendar: React.FC<{
                       key={t.id}
                       type="button"
                       onClick={() => onOpen(t.id)}
-                      className={cn('block w-full truncate rounded-sm border px-1.5 py-0.5 text-left text-[11px]', CHIP_TONE[TASK_STATUS_BADGE[t.status]])}
+                      className={cn('block w-full truncate rounded-sm border px-1.5 py-0.5 text-left text-xs', CHIP_TONE[TASK_STATUS_BADGE[t.status]])}
                       title={t.title}
                     >
                       {t.is_milestone ? '◆ ' : ''}{t.title}
@@ -133,7 +133,7 @@ export const TaskCalendar: React.FC<{
                         if (next.has(iso)) next.delete(iso); else next.add(iso);
                         return next;
                       })}
-                      className="text-[11px] text-muted-foreground hover:text-foreground"
+                      className="text-xs text-muted-foreground hover:text-foreground"
                     >
                       {expandedDays.has(iso) ? 'Show less' : `+${items.length - 3} more`}
                     </button>

@@ -98,15 +98,15 @@ export const ReleaseCreditDialog: React.FC<{
         </DialogHeader>
 
         <div className="space-y-3">
-          <div className="flex items-center justify-between rounded-md border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-sm">
+          <div className="flex items-center justify-between rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))] px-3 py-2 text-sm">
             <span className="text-muted-foreground">On account now</span>
-            <span className="font-semibold text-amber-500 tabular-nums">{formatMoney(available, currency)}</span>
+            <span className="font-semibold text-primary tabular-nums">{formatMoney(available, currency)}</span>
           </div>
 
           <div className="space-y-1">
             <Label htmlFor={`${uid}-amount`} className="text-xs">Amount to Release</Label>
             <Input id={`${uid}-amount`} type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
-            <p className="text-[11px] text-muted-foreground">Release part of it and the rest stays on their account.</p>
+            <p className="text-xs text-muted-foreground">Release part of it and the rest stays on their account.</p>
           </div>
 
           <div className="space-y-1">
@@ -117,7 +117,7 @@ export const ReleaseCreditDialog: React.FC<{
                 {incomeCats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
               </SelectContent>
             </Select>
-            <p className="text-[11px] text-muted-foreground">Where it lands in the P&amp;L.</p>
+            <p className="text-xs text-muted-foreground">Where it lands in the P&amp;L.</p>
           </div>
 
           <div className="space-y-1">
@@ -125,7 +125,7 @@ export const ReleaseCreditDialog: React.FC<{
             <Textarea id={`${uid}-notes`} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Why this balance is being kept — for whoever reads the books later." />
           </div>
 
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             No cash moves, no document is issued and nothing is sent to myDATA. If the customer is owed
             this money back, refund it from their Payments list instead.
           </p>

@@ -6,10 +6,12 @@
  * `get_order_worklist` — this file formats them and never decides one.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { AlertTriangle, ChevronRight, EyeOff, Undo2 } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AlarmClock, AlertTriangle, ChevronDown, ChevronUp, EyeOff, ShoppingCart, Undo2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { Card, CardContent } from '@/components/core/ui/card';
+import { HubIconTile, HubListRow, HubSection } from '@/components/core/hub';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -49,6 +51,7 @@ const TONE: Record<string, 'error' | 'warning' | 'neutral'> = {
 
 export const OrderWorklistPanel: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { toast } = useToast();
+  const navigate = useNavigate();
   // The RPCs gate on is_workspace_finance_manager (owner/admin). isAccountant was the wrong
   // twin: it offered Hide to sales and warehouse, who get refused, and hid it from nobody else.
   const { isWorkspaceManager } = usePermissions();
@@ -112,8 +115,8 @@ export const OrderWorklistPanel: React.FC<{ workspaceId: string }> = ({ workspac
   if (error) {
     return (
       <Card>
-        <CardContent className="flex items-center gap-2 p-3 text-sm text-muted-foreground">
-          <AlertTriangle className="h-4 w-4 text-amber-800 dark:text-amber-300" />
+        <CardContent className="flex items-center gap-2 p-5 text-sm text-muted-foreground">
+          <AlertTriangle className="h-4 w-4 text-primary" />
           Could not read the order work list: {error}
         </CardContent>
       </Card>
@@ -126,113 +129,108 @@ export const OrderWorklistPanel: React.FC<{ workspaceId: string }> = ({ workspac
   const attention = rows.filter((r) => r.severity === 'attention');
   const shown = open ? rows : rows.slice(0, 5);
 
-  return (
-    <Card className="dashboard-card">
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-base">
-          Needs action
-          {attention.length > 0 && (
-            <Badge variant="error" className="text-[10px]">{attention.length} urgent</Badge>
-          )}
-        </CardTitle>
-        <CardDescription>
-          {rows.length} order{rows.length === 1 ? '' : 's'} waiting on something. Orders with nothing
-          outstanding are not listed.
-          {hidden.length > 0 && (
-            <>
-              {' '}
-              <button
-                type="button"
-                className="font-medium text-primary hover:underline"
-                onClick={() => setShowHidden((v) => !v)}
-              >
-                {hidden.length} hidden
-              </button>
-              {' '}by you.
-            </>
-          )}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-1.5">
-        {shown.map((r) => (
-          <div key={r.order_id} className="flex items-stretch gap-1">
-            <Link
-              to={`${FINANCE_BASE}/orders/${r.order_id}`}
-              className="flex min-w-0 flex-1 items-start justify-between gap-3 rounded-sm border border-hairline px-3 py-2 hover:bg-surface-hover"
-            >
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs">{r.order_number ?? '—'}</span>
-                  <Badge variant={TONE[r.severity] ?? 'neutral'} className="text-[10px]">
-                    {r.next_action}
-                  </Badge>
-                  <span className="text-xs text-muted-foreground">{r.age_days}d</span>
-                </div>
-                <div className="mt-0.5 truncate text-xs text-muted-foreground">
-                  {r.customer_name} — {r.detail}
-                </div>
-              </div>
-              <div className="flex shrink-0 items-center gap-1 text-xs tabular-nums">
-                {formatMoney(r.total, r.currency || 'EUR')}
-                <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
-              </div>
-            </Link>
-            {!readOnly && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-auto shrink-0 px-2 text-muted-foreground hover:text-foreground"
-                disabled={busy === r.order_id}
-                title="Hide from this list — you are not going to invoice this one"
-                aria-label={`Hide ${r.order_number ?? 'this order'} from Needs action`}
-                onClick={() => void dismiss(r)}
-              >
-                <EyeOff className="h-3.5 w-3.5" />
-              </Button>
-            )}
-          </div>
-        ))}
-        {rows.length > 5 && (
-          <Button variant="ghost" size="sm" className="w-full" onClick={() => setOpen((v) => !v)}>
-            {open ? 'Show less' : `Show all ${rows.length}`}
-          </Button>
-        )}
+  const orderUrl = (id: string) => `${FINANCE_BASE}/orders/${id}`;
 
-        {showHidden && hidden.length > 0 && (
-          <div className="mt-2 space-y-1.5 border-t border-hairline pt-2">
-            <p className="text-[11px] text-muted-foreground">
-              Hidden from this list. The orders themselves are untouched and still in the order book.
-            </p>
-            {hidden.map((h) => (
-              <div key={h.order_id} className="flex items-center justify-between gap-3 rounded-sm border border-hairline px-3 py-1.5">
-                <div className="min-w-0">
-                  <Link to={`${FINANCE_BASE}/orders/${h.order_id}`} className="font-mono text-xs text-primary hover:underline">
-                    {h.order_number ?? '—'}
-                  </Link>
-                  <span className="ml-2 text-[11px] text-muted-foreground">
-                    {h.customer_name} · hidden {formatDate(h.dismissed_at)}
-                  </span>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <span className="text-xs tabular-nums">{formatMoney(h.total, h.currency || 'EUR')}</span>
+  return (
+    <HubSection
+      icon={AlarmClock}
+      title="Needs Action"
+      note={attention.length > 0 ? `${rows.length} waiting, ${attention.length} urgent` : `${rows.length} waiting`}
+      actions={hidden.length > 0 && (
+        <Button variant="ghost" size="sm" aria-expanded={showHidden} onClick={() => setShowHidden((v) => !v)}>
+          <EyeOff className="h-4 w-4" />{showHidden ? 'Close hidden' : `${hidden.length} hidden`}
+        </Button>
+      )}
+    >
+      {rows.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nothing is waiting, apart from what you have hidden.</p>
+      ) : (
+        <div className="overflow-hidden rounded-[var(--radius-panel)] border border-hairline bg-card">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>What to Do</TableHead>
+                <TableHead className="hidden md:table-cell">Customer</TableHead>
+                <TableHead className="hidden lg:table-cell">Order</TableHead>
+                <TableHead className="hidden sm:table-cell">Waiting</TableHead>
+                <TableHead className="text-right">Value</TableHead>
+                {!readOnly && <TableHead className="w-12"><span className="sr-only">Hide</span></TableHead>}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {shown.map((r) => (
+                <TableRow key={r.order_id} className="cursor-pointer" onClick={() => navigate(orderUrl(r.order_id))}>
+                  <TableCell>
+                    <div className="flex min-w-0 items-center gap-3.5">
+                      <HubIconTile icon={r.severity === 'attention' ? AlertTriangle : ShoppingCart} tone={r.severity === 'attention' ? 'attention' : 'neutral'} />
+                      <div className="min-w-0">
+                        <Link to={orderUrl(r.order_id)} onClick={(e) => e.stopPropagation()} className="font-medium hover:text-primary hover:underline">
+                          {r.next_action ?? 'Open the order'}
+                        </Link>
+                        <p className="text-sm text-muted-foreground">
+                          <span className="md:hidden">{r.customer_name ?? '—'} · </span>{r.detail ?? '—'}
+                        </p>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell">{r.customer_name ?? '—'}</TableCell>
+                  <TableCell className="hidden whitespace-nowrap lg:table-cell">{r.order_number ?? '—'}</TableCell>
+                  <TableCell className="hidden whitespace-nowrap sm:table-cell">
+                    <Badge variant={TONE[r.severity] ?? 'neutral'}>{r.age_days} {r.age_days === 1 ? 'day' : 'days'}</Badge>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-right font-medium tabular-nums">{formatMoney(r.total, r.currency || 'EUR')}</TableCell>
                   {!readOnly && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 px-2 text-xs"
-                      disabled={busy === h.order_id}
-                      onClick={() => void restore(h)}
-                    >
-                      <Undo2 className="mr-1 h-3.5 w-3.5" /> Restore
+                    <TableCell className="text-right">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        disabled={busy === r.order_id}
+                        title="Hide from this list. The order itself is untouched."
+                        aria-label={`Hide ${r.order_number ?? 'this order'} from Needs Action`}
+                        onClick={(e) => { e.stopPropagation(); void dismiss(r); }}
+                      >
+                        <EyeOff className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
+                  )}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {rows.length > 5 && (
+            <div className="border-t border-hairline px-4 py-2">
+              <Button variant="ghost" size="sm" onClick={() => setOpen((v) => !v)}>
+                {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}{open ? 'Show fewer' : `Show all ${rows.length}`}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {showHidden && hidden.length > 0 && (
+        <div className="mt-5">
+          <p className="text-sm text-muted-foreground">Hidden from this list. The orders themselves are untouched.</p>
+          {hidden.map((h) => (
+            <HubListRow
+              key={h.order_id}
+              icon={EyeOff}
+              title={<Link to={orderUrl(h.order_id)} className="hover:text-primary hover:underline">{h.customer_name ?? h.order_number ?? '—'}</Link>}
+              detail={`${h.order_number ?? '—'} · hidden ${formatDate(h.dismissed_at)}`}
+              end={(
+                <span className="flex items-center gap-3">
+                  <span className="tabular-nums">{formatMoney(h.total, h.currency || 'EUR')}</span>
+                  {!readOnly && (
+                    <Button variant="outline" size="sm" disabled={busy === h.order_id} onClick={() => void restore(h)}>
+                      <Undo2 className="h-4 w-4" />Restore
                     </Button>
                   )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+                </span>
+              )}
+            />
+          ))}
+        </div>
+      )}
+    </HubSection>
   );
 };
 

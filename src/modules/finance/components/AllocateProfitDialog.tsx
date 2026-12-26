@@ -105,7 +105,7 @@ export const AllocateProfitDialog: React.FC<{
         <div className="space-y-3">
           {/* The three numbers the decision rests on, in the order the trade happened. Shown rather
               than summarised: "€420 available" alone leaves the operator checking it elsewhere. */}
-          <div className="rounded-md border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-sm space-y-1">
+          <div className="rounded-md border border-hairline bg-tile px-3 py-2 text-sm space-y-1">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Revenue (net)</span>
               <span className="tabular-nums">{formatMoney(position?.revenue_net ?? 0, currency)}</span>
@@ -120,9 +120,9 @@ export const AllocateProfitDialog: React.FC<{
                 <span className="tabular-nums">−{formatMoney(position?.allocated ?? 0, currency)}</span>
               </div>
             )}
-            <div className="flex items-center justify-between border-t border-emerald-500/30 pt-1 font-semibold">
+            <div className="flex items-center justify-between border-t border-hairline pt-1 font-semibold">
               <span>Left to take</span>
-              <span className="tabular-nums text-emerald-600 dark:text-emerald-400">{formatMoney(available, currency)}</span>
+              <span className="tabular-nums text-foreground">{formatMoney(available, currency)}</span>
             </div>
           </div>
 
@@ -136,7 +136,7 @@ export const AllocateProfitDialog: React.FC<{
               placeholder="0.00"
               className="text-right tabular-nums"
             />
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Take all of it, or part — whatever is left stays on the order.
             </p>
           </div>
@@ -157,13 +157,13 @@ export const AllocateProfitDialog: React.FC<{
               placeholder="Why you are taking it now — optional." className="text-sm" />
           </div>
 
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             The cash does not move and nothing is issued to anyone. The order&rsquo;s revenue and cost are
             already in your P&amp;L and already net to this figure — this records that you have taken it.
             Reversible.
 
           </p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {/* Where the money actually leaves. Without this the dialog implies the cash has moved,
                 which is the single thing it does not do. */}
             To take it out of the bank, record a money-out payment in the <strong>Profit split</strong>{' '}

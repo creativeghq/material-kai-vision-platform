@@ -257,7 +257,7 @@ export const NewCreditNoteDialog: React.FC<{
               </SelectContent>
             </Select>
             {invoice && (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {String((invoice as any).document_type ?? '').startsWith('11.')
                   ? 'Retail credit note (11.4) — a retail receipt is reversed by 11.4, not by a credit invoice.'
                   : (invoice as any).fiscal_mark
@@ -268,7 +268,7 @@ export const NewCreditNoteDialog: React.FC<{
             {/* What is LEFT to credit, stated (#351 B4). `amount_credited` is the platform's one
                 derivation of it; this only formats it. */}
             {invoice && creditedTotal > 0 && (
-              <p className="text-[11px] text-amber-700 dark:text-amber-300">
+              <p className="text-xs text-primary">
                 {formatMoney(creditedTotal, cur)} of {formatMoney(Number(invoice.total), cur)} has already been credited
                 on this invoice &mdash; {formatMoney(round2(Math.max(0, Number(invoice.total) - creditedTotal)), cur)} left.
               </p>
@@ -282,8 +282,8 @@ export const NewCreditNoteDialog: React.FC<{
             ) : hasItems ? (
               <div className="space-y-1">
                 <span className="text-sm font-semibold leading-none text-foreground">Lines to Credit</span>
-                <div className="rounded-md border border-border/60">
-                  <div className="grid grid-cols-[24px_1fr_70px_56px_84px_84px] gap-2 bg-muted/40 px-2 py-1.5 text-[11px] font-medium text-muted-foreground">
+                <div className="rounded-md border border-hairline">
+                  <div className="grid grid-cols-[24px_1fr_70px_56px_84px_84px] gap-2 bg-muted/40 px-2 py-1.5 text-xs font-medium text-muted-foreground">
                     <span /><span>Description</span><span className="text-right">Invoiced</span><span className="text-right">Credit</span><span className="text-right">VAT</span><span className="text-right">Net</span>
                   </div>
                   {items.map((it) => {
@@ -294,12 +294,12 @@ export const NewCreditNoteDialog: React.FC<{
                     const ratio = it.quantity > 0 ? Math.min(cq, remaining) / it.quantity : 1;
                     const lineNet = round2(Number(it.net_value) * (st.include ? ratio : 0));
                     return (
-                      <div key={it.id} className="grid grid-cols-[24px_1fr_70px_56px_84px_84px] items-center gap-2 border-t border-border/40 px-2 py-1.5 text-sm">
+                      <div key={it.id} className="grid grid-cols-[24px_1fr_70px_56px_84px_84px] items-center gap-2 border-t border-hairline px-2 py-1.5 text-sm">
                         <Checkbox checked={st.include} disabled={remaining <= 0} onCheckedChange={(v) => setLine(it.id, { include: v === true })} />
                         <span className="truncate">
                           {it.description}
                           {alreadyQty > 0 && (
-                            <span className="ml-1 text-[11px] text-muted-foreground">
+                            <span className="ml-1 text-xs text-muted-foreground">
                               &middot; {alreadyQty} already credited{remaining <= 0 ? ' (nothing left)' : ''}
                             </span>
                           )}

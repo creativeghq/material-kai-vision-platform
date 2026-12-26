@@ -250,7 +250,7 @@ export const InboundDocActionsMenu: React.FC<Props> = ({ doc, workspaceId, busy,
           )}
 
           <DropdownMenuSeparator />
-          <DropdownMenuLabel className="text-[10px] uppercase text-muted-foreground">Add to platform</DropdownMenuLabel>
+          <DropdownMenuLabel className="text-xs uppercase text-muted-foreground">Add to platform</DropdownMenuLabel>
           {inCrm ? (
             // State, not an action. This menu is "things you can do to this document"; opening a
             // CRM record is neither, and navigating away mid-triage loses the operator's place.
@@ -293,7 +293,7 @@ export const InboundDocActionsMenu: React.FC<Props> = ({ doc, workspaceId, busy,
           </DropdownMenuItem>
 
           <DropdownMenuSeparator />
-          <DropdownMenuLabel className="text-[10px] uppercase text-muted-foreground">Money</DropdownMenuLabel>
+          <DropdownMenuLabel className="text-xs uppercase text-muted-foreground">Money</DropdownMenuLabel>
           {/* ONE way in. You cannot buy from a supplier and hold only an expense — the purchase
               happened, so the order is the record of it and the expense hangs off that. This used
               to be two items ("Add to Expenses — not paid" wrote a bare bill; "Create the order

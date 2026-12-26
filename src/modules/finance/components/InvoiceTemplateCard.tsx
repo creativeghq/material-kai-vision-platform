@@ -103,10 +103,10 @@ export function InvoiceTemplateCard({ workspaceId }: { workspaceId: string }) {
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3">
+      <CardHeader>
         <CardTitle className="flex items-center gap-2"><FileText className="h-4 w-4" /> Invoice design template</CardTitle>
       </CardHeader>
-      <CardContent className="p-5 space-y-5">
+      <CardContent className="space-y-5">
         <div className="space-y-1.5 max-w-md">
           <Label htmlFor={`${uid}-template-id`} className="text-xs">Template</Label>
           <Select value={templateId} onValueChange={onPickTemplate}>
@@ -134,12 +134,12 @@ export function InvoiceTemplateCard({ workspaceId }: { workspaceId: string }) {
                   type="color"
                   value={colors[role]}
                   onChange={(e) => setColor(role, e.target.value)}
-                  className="h-8 w-9 rounded border border-border/50 bg-transparent cursor-pointer shrink-0"
+                  className="h-8 w-9 rounded border border-hairline bg-transparent cursor-pointer shrink-0"
                   aria-label={COLOR_ROLE_LABELS[role]}
                 />
                 <div className="min-w-0">
                   <div className="text-xs font-medium truncate">{COLOR_ROLE_LABELS[role]}</div>
-                  <div className="text-[10px] text-muted-foreground font-mono uppercase">{colors[role]}</div>
+                  <div className="text-xs text-muted-foreground font-mono uppercase">{colors[role]}</div>
                 </div>
               </div>
             ))}
@@ -154,21 +154,21 @@ export function InvoiceTemplateCard({ workspaceId }: { workspaceId: string }) {
             onChange={(e) => setDefaultNotes(e.target.value)}
             placeholder="e.g. Payment due within 30 days. Goods remain our property until paid in full."
           />
-          <p className="text-[11px] text-muted-foreground">Pre-fills the Notes field on every new invoice (you can still edit it per invoice). Printed at the bottom of the invoice.</p>
+          <p className="text-xs text-muted-foreground">Pre-fills the Notes field on every new invoice (you can still edit it per invoice). Printed at the bottom of the invoice.</p>
         </div>
 
         <div className="space-y-3">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <Label htmlFor={`${uid}-show-pay-link`} className="text-xs">Show "Pay / View online" link + QR</Label>
-              <p className="text-[11px] text-muted-foreground">Prints a scannable QR + link to the hosted payment page on payable invoices (PDF and email).</p>
+              <p className="text-xs text-muted-foreground">Prints a scannable QR + link to the hosted payment page on payable invoices (PDF and email).</p>
             </div>
             <Switch id={`${uid}-show-pay-link`} checked={showPayLink} onCheckedChange={setShowPayLink} />
           </div>
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <Label htmlFor={`${uid}-show-prev-balance`} className="text-xs">Show customer's previous balance</Label>
-              <p className="text-[11px] text-muted-foreground">Prints the carry-forward (previous balance / credit) and total outstanding below the invoice total.</p>
+              <p className="text-xs text-muted-foreground">Prints the carry-forward (previous balance / credit) and total outstanding below the invoice total.</p>
             </div>
             <Switch id={`${uid}-show-prev-balance`} checked={showPrevBalance} onCheckedChange={setShowPrevBalance} />
           </div>

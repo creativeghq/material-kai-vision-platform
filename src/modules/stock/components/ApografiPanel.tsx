@@ -85,8 +85,8 @@ export const ApografiPanel: React.FC<{ workspaceId: string }> = ({ workspaceId }
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <ScrollText className="h-4 w-4 text-primary" /> Απογραφή
+        <CardTitle className="flex items-center gap-2">
+          <ScrollText className="h-5 w-5 text-primary" /> Απογραφή
         </CardTitle>
         <CardDescription>
           A legal record and a myDATA submission. The count date and the reference date are separate
@@ -133,23 +133,23 @@ export const ApografiPanel: React.FC<{ workspaceId: string }> = ({ workspaceId }
           </ul>
         )}
 
-        <div className="flex flex-wrap items-end gap-2 rounded-md border border-hairline p-2">
+        <div className="flex flex-wrap items-end gap-2 rounded-sm border border-hairline p-4">
           <div>
             <Label htmlFor="apo-counted" className="text-xs">Counted On</Label>
             <Input
-              id="apo-counted" type="date" className="mt-1 h-8 w-40 text-xs" value={draft.countedOn}
+              id="apo-counted" type="date" className="mt-1 h-9 w-40 text-sm" value={draft.countedOn}
               onChange={(e) => setDraft((d) => ({ ...d, countedOn: e.target.value }))}
             />
           </div>
           <div>
             <Label htmlFor="apo-ref" className="text-xs">Reference Date</Label>
             <Input
-              id="apo-ref" type="date" className="mt-1 h-8 w-40 text-xs" value={draft.referenceDate}
+              id="apo-ref" type="date" className="mt-1 h-9 w-40 text-sm" value={draft.referenceDate}
               onChange={(e) => setDraft((d) => ({ ...d, referenceDate: e.target.value }))}
             />
           </div>
-          <Button size="sm" onClick={create} disabled={busy}>
-            <Plus className="mr-1 h-3 w-3" /> Open stocktake
+          <Button onClick={create} disabled={busy}>
+            <Plus className="h-4 w-4" /> Open stocktake
           </Button>
         </div>
 
@@ -157,7 +157,7 @@ export const ApografiPanel: React.FC<{ workspaceId: string }> = ({ workspaceId }
           <p
             className={`rounded-md border p-2 text-xs ${
               rollForwardIncomplete(roll)
-                ? 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+                ? 'border-hairline bg-surface-sunken text-primary'
                 : 'border-hairline bg-surface-sunken text-muted-foreground'
             }`}
           >
@@ -166,7 +166,7 @@ export const ApografiPanel: React.FC<{ workspaceId: string }> = ({ workspaceId }
         )}
 
         {lines.length > 0 && (
-          <div className="table-scroll">
+          <div className="table-scroll relative">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -187,7 +187,7 @@ export const ApografiPanel: React.FC<{ workspaceId: string }> = ({ workspaceId }
                     <TableCell className="text-right tabular-nums">
                       {l.quantity} {l.unit}
                       {l.secondary_quantity != null && (
-                        <span className="block text-[11px] text-muted-foreground">
+                        <span className="block text-xs text-muted-foreground">
                           {l.secondary_quantity} {l.secondary_unit}
                         </span>
                       )}

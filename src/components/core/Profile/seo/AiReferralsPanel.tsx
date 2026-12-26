@@ -11,7 +11,7 @@ import type { AiReferrals } from './aiCitations';
 
 const Figure: React.FC<{ label: string; value: string | null; help: string }> = ({ label, value, help }) => (
   <div className="min-w-0" title={help}>
-    <p className="text-[11px] text-muted-foreground">{label}</p>
+    <p className="text-xs text-muted-foreground">{label}</p>
     <p className="text-lg font-semibold tabular-nums text-foreground">{value ?? '—'}</p>
   </div>
 );
@@ -73,7 +73,7 @@ export const AiReferralsPanel: React.FC<{ websiteId: string }> = ({ websiteId })
               <Figure label="Key Events" value={compact(Number(data.ai_conversions))} help="Conversions (key events) from AI-referred sessions." />
             </div>
             {data.site_engaged_rate != null && data.ai_engaged_rate != null && (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Site-wide engaged rate is {data.site_engaged_rate}%, so an assistant&rsquo;s visitor is
                 {data.ai_engaged_rate >= data.site_engaged_rate ? ' more' : ' less'} engaged than the average one.
               </p>
@@ -86,7 +86,7 @@ export const AiReferralsPanel: React.FC<{ websiteId: string }> = ({ websiteId })
             ) : (
               <div className="table-scroll">
                 <table className="w-full text-sm">
-                  <thead className="sticky top-0 bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+                  <thead className="sticky top-0 bg-surface-sunken text-xs font-semibold text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 text-left">Assistant</th>
                       <th className="px-3 py-2 text-right">Sessions</th>
@@ -102,7 +102,7 @@ export const AiReferralsPanel: React.FC<{ websiteId: string }> = ({ websiteId })
                         <td className="px-3 py-2 text-right text-xs tabular-nums">{compact(p.sessions)}</td>
                         <td className="px-3 py-2 text-right text-xs tabular-nums">{p.engaged_rate != null ? `${p.engaged_rate}%` : '—'}</td>
                         <td className="px-3 py-2 text-right text-xs tabular-nums">{compact(Number(p.conversions))}</td>
-                        <td className="px-3 py-2 text-[11px] text-muted-foreground">
+                        <td className="px-3 py-2 text-xs text-muted-foreground">
                           {p.sources.map((s) => `${s.source} / ${s.medium}`).join(', ')}
                         </td>
                       </tr>

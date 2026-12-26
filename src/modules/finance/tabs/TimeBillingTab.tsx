@@ -239,10 +239,10 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
       {view === 'unbilled' && (
       <>
       <Card>
-        <CardHeader className="border-b border-border/60 px-5 py-3">
+        <CardHeader>
           <CardTitle className="flex items-center gap-2"><Clock className="h-4 w-4" /> Log time</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 p-5">
+        <CardContent className="space-y-4">
           <FormField label="What did you do?">
             <Input value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="e.g. On-site measurement & consultation"
               onKeyDown={(e) => { if (e.key === 'Enter' && !saving) void logEntry(); }} />
@@ -259,7 +259,7 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
                   <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                   <Input className="h-9 pl-8 text-sm" placeholder="Search customer…" value={search} onChange={(e) => setSearch(e.target.value)} />
                   {options.length > 0 && (
-                    <div className="absolute z-10 mt-1 w-full rounded-md border border-border/60 bg-popover shadow-overlay">
+                    <div className="absolute z-10 mt-1 w-full rounded-md border border-hairline bg-popover shadow-overlay">
                       {options.map((o) => (
                         <button key={`${o.type}-${o.id}`} type="button" className="block w-full px-3 py-2 text-left text-sm hover:bg-muted" onClick={() => { setCustomer(o); setSearch(''); setOptions([]); }}>{o.label}</button>
                       ))}
@@ -310,7 +310,7 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
 
       {/* Unbilled + bill action */}
       <Card>
-        <CardHeader className="border-b border-border/60 px-5 py-3 flex-row items-center justify-between space-y-0 gap-3 flex-wrap">
+        <CardHeader className="flex-row items-center justify-between space-y-0 gap-3 flex-wrap">
           <CardTitle>Unbilled Time</CardTitle>
           <div className="flex items-center gap-3 text-xs">
             {selectedRows.length > 0 && (
@@ -342,8 +342,8 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
             />
           ) : (
             <>
-            <div className="divide-y divide-border/40">
-              {mixedCustomers && <p className="px-4 py-1.5 text-[11px] text-amber-500">Selected entries span multiple customers — invoice one customer at a time.</p>}
+            <div className="divide-y divide-hairline">
+              {mixedCustomers && <p className="px-4 py-1.5 text-xs text-primary">Selected entries span multiple customers — invoice one customer at a time.</p>}
               {paginate(unbilledView, unbilledPage).map((e) => (
                 <label key={e.id} className="flex cursor-pointer items-center gap-3 px-4 py-2 text-sm hover:bg-muted/30">
                   <Checkbox checked={selected.has(e.id)} onCheckedChange={() => toggle(e.id)} />
@@ -351,7 +351,7 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
                   <div className="min-w-0 flex-1 truncate">
                     {e.description}
                     {e.project_id && (
-                      <span className="ml-2 text-[11px] text-muted-foreground">
+                      <span className="ml-2 text-xs text-muted-foreground">
                         · {projectNameById[e.project_id] ?? 'Project'}
                       </span>
                     )}
@@ -376,16 +376,16 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
 
       {view === 'reports' && (
       <Card>
-        <CardHeader className="border-b border-border/60 px-5 py-3 flex-row items-center justify-between space-y-0 flex-wrap gap-2">
+        <CardHeader className="flex-row items-center justify-between space-y-0 flex-wrap gap-2">
           <CardTitle className="flex items-center gap-2"><BarChart3 className="h-4 w-4" /> Time reports</CardTitle>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-md border border-border/60 p-0.5">
+            <div className="flex rounded-md border border-hairline p-0.5">
               <button type="button" onClick={() => setRepView('user')} className={`flex items-center gap-1 rounded px-2 py-1 text-xs ${repView === 'user' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}><Users className="h-3.5 w-3.5" /> By user</button>
               <button type="button" onClick={() => setRepView('contact')} className={`flex items-center gap-1 rounded px-2 py-1 text-xs ${repView === 'contact' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}><Contact className="h-3.5 w-3.5" /> By contact</button>
             </div>
-            <input type="date" value={repFrom} max={repTo} onChange={(e) => setRepFrom(e.target.value)} className="h-8 rounded-md border border-border/60 bg-background px-2 text-xs" />
+            <input type="date" value={repFrom} max={repTo} onChange={(e) => setRepFrom(e.target.value)} className="h-8 rounded-md border border-hairline bg-background px-2 text-xs" />
             <span className="text-xs text-muted-foreground">→</span>
-            <input type="date" value={repTo} min={repFrom} onChange={(e) => setRepTo(e.target.value)} className="h-8 rounded-md border border-border/60 bg-background px-2 text-xs" />
+            <input type="date" value={repTo} min={repFrom} onChange={(e) => setRepTo(e.target.value)} className="h-8 rounded-md border border-hairline bg-background px-2 text-xs" />
           </div>
         </CardHeader>
         <CardContent className="p-0">
@@ -398,24 +398,24 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
               <div className="table-scroll">
               <table className="w-full text-sm">
                 <thead className="text-xs text-muted-foreground">
-                  <tr className="border-b border-border/60">
-                    <th className="px-4 py-2 text-left">User</th>
-                    <th className="px-4 py-2 text-right">Entries</th>
-                    <th className="px-4 py-2 text-right">Hours</th>
-                    <th className="px-4 py-2 text-right">Billable h</th>
-                    <th className="px-4 py-2 text-right">Value</th>
-                    <th className="px-4 py-2 text-right">Billed</th>
+                  <tr className="border-b border-hairline">
+                    <th className="px-4 py-3 text-left">User</th>
+                    <th className="px-4 py-3 text-right">Entries</th>
+                    <th className="px-4 py-3 text-right">Hours</th>
+                    <th className="px-4 py-3 text-right">Billable h</th>
+                    <th className="px-4 py-3 text-right">Value</th>
+                    <th className="px-4 py-3 text-right">Billed</th>
                   </tr>
                 </thead>
                 <tbody>
                   {report!.byUser.map((r) => (
-                    <tr key={r.user_id ?? 'none'} className="border-b border-border/30">
-                      <td className="px-4 py-2">{r.name}</td>
-                      <td className="px-4 py-2 text-right tabular-nums">{r.entries}</td>
-                      <td className="px-4 py-2 text-right tabular-nums font-medium">{r.hours}h</td>
-                      <td className="px-4 py-2 text-right tabular-nums text-muted-foreground">{r.billable_hours}h</td>
-                      <td className="px-4 py-2 text-right tabular-nums">{formatMoney(r.value)}</td>
-                      <td className="px-4 py-2 text-right tabular-nums text-muted-foreground">{formatMoney(r.billed_value)}</td>
+                    <tr key={r.user_id ?? 'none'} className="border-b border-hairline">
+                      <td className="px-4 py-3">{r.name}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{r.entries}</td>
+                      <td className="px-4 py-3 text-right tabular-nums font-medium">{r.hours}h</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{r.billable_hours}h</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{formatMoney(r.value)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{formatMoney(r.billed_value)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -429,24 +429,24 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
               <div className="table-scroll">
               <table className="w-full text-sm">
                 <thead className="text-xs text-muted-foreground">
-                  <tr className="border-b border-border/60">
-                    <th className="px-4 py-2 text-left">Contact</th>
-                    <th className="px-4 py-2 text-right">Entries</th>
-                    <th className="px-4 py-2 text-right">Hours</th>
-                    <th className="px-4 py-2 text-right">Value</th>
-                    <th className="px-4 py-2 text-right">Billed</th>
-                    <th className="px-4 py-2 text-right">Unbilled</th>
+                  <tr className="border-b border-hairline">
+                    <th className="px-4 py-3 text-left">Contact</th>
+                    <th className="px-4 py-3 text-right">Entries</th>
+                    <th className="px-4 py-3 text-right">Hours</th>
+                    <th className="px-4 py-3 text-right">Value</th>
+                    <th className="px-4 py-3 text-right">Billed</th>
+                    <th className="px-4 py-3 text-right">Unbilled</th>
                   </tr>
                 </thead>
                 <tbody>
                   {report!.byContact.map((r) => (
-                    <tr key={r.key} className="border-b border-border/30">
-                      <td className="px-4 py-2">{r.name}</td>
-                      <td className="px-4 py-2 text-right tabular-nums">{r.entries}</td>
-                      <td className="px-4 py-2 text-right tabular-nums font-medium">{r.hours}h</td>
-                      <td className="px-4 py-2 text-right tabular-nums">{formatMoney(r.value)}</td>
-                      <td className="px-4 py-2 text-right tabular-nums text-muted-foreground">{formatMoney(r.billed_value)}</td>
-                      <td className="px-4 py-2 text-right tabular-nums text-amber-500">{formatMoney(r.unbilled_value)}</td>
+                    <tr key={r.key} className="border-b border-hairline">
+                      <td className="px-4 py-3">{r.name}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{r.entries}</td>
+                      <td className="px-4 py-3 text-right tabular-nums font-medium">{r.hours}h</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{formatMoney(r.value)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{formatMoney(r.billed_value)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-primary">{formatMoney(r.unbilled_value)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -463,14 +463,14 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
         <HubEmptyState icon={CheckCircle2} title="Nothing billed yet" description="Time entries move here once they are billed onto an invoice." />
       ) : (
         <Card>
-          <CardHeader className="border-b border-border/60 px-5 py-3"><CardTitle className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-500" /> Billed</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-foreground" /> Billed</CardTitle></CardHeader>
           <CardContent className="p-0">
-            <div className="divide-y divide-border/40">
+            <div className="divide-y divide-hairline">
               {paginate(billed, billedPage).map((e) => (
                 <div key={e.id} className="flex items-center gap-3 px-4 py-2 text-sm">
                   <div className="w-20 text-xs text-muted-foreground">{e.work_date}</div>
                   <div className="min-w-0 flex-1 truncate text-muted-foreground">{e.description}</div>
-                  <span className="text-[10px] capitalize text-muted-foreground">billed</span>
+                  <span className="text-xs capitalize text-muted-foreground">billed</span>
                   <div className="w-16 text-right text-xs">{hoursOf(e.minutes)}h</div>
                   <div className="w-20 text-right tabular-nums">{formatMoney(hoursOf(e.minutes) * Number(e.hourly_rate))}</div>
                   <PnlExclusionToggle kind="time_entry" id={e.id} compact checked={(e as any).exclude_from_pnl === true} />

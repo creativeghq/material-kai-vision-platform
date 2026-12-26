@@ -1,6 +1,6 @@
 import React, { useId, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Loader2, Plus, ClipboardList, CheckCircle2, XCircle, ClipboardCheck, Snowflake } from 'lucide-react';
+import { Loader2, Plus, ClipboardList, CheckCircle2, XCircle, ClipboardCheck, Snowflake, RotateCw, X } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -21,15 +21,15 @@ import { buildStockCountFilters } from './stockCountFilters';
 import { formatDate } from '@/utils/datetime';
 import { HubEmptyState } from '@/components/core/hub';
 
-const STATUS_META: Record<string, { cls: string; label: string }> = {
-  draft: { cls: 'text-amber-600 dark:text-amber-400', label: 'Draft' },
-  posted: { cls: 'text-emerald-600 dark:text-emerald-400', label: 'Posted' },
-  cancelled: { cls: 'text-muted-foreground', label: 'Cancelled' },
+const STATUS_META: Record<string, { tone: 'warning' | 'success' | 'neutral'; label: string }> = {
+  draft: { tone: 'warning', label: 'Draft' },
+  posted: { tone: 'success', label: 'Posted' },
+  cancelled: { tone: 'neutral', label: 'Cancelled' },
 };
 
 /** Count-sheet header strip: progress, and the switch that unblinds the sheet. */
 const CountProgress: React.FC<{ counted: number; total: number; reveal: boolean; onToggle: () => void }> = ({ counted, total, reveal, onToggle }) => (
-  <div className="flex items-center justify-between gap-2 border-b border-border/60 px-3 py-1.5 text-[11px] text-muted-foreground">
+  <div className="flex items-center justify-between gap-2 border-b border-hairline px-3 py-1.5 text-xs text-muted-foreground">
     <span className="tabular-nums">{counted} of {total} counted</span>
     <button type="button" className="text-primary hover:underline" onClick={onToggle}>
       {reveal ? 'Hide system quantities' : 'Show system quantities'}
@@ -38,7 +38,7 @@ const CountProgress: React.FC<{ counted: number; total: number; reveal: boolean;
 );
 
 const VarianceCell: React.FC<{ v: number | null }> = ({ v }) => (
-  <td className={`px-3 py-2 text-right tabular-nums ${v == null || v === 0 ? 'text-muted-foreground' : v > 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-destructive'}`}>
+  <td className={`px-3 py-2 text-right tabular-nums ${v == null || v === 0 ? 'text-muted-foreground' : v > 0 ? 'text-foreground' : 'text-destructive'}`}>
     {v == null ? '—' : v > 0 ? `+${v}` : v}
   </td>
 );
@@ -79,8 +79,8 @@ export const StockCountsSection: React.FC<{ workspaceId: string }> = ({ workspac
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3 flex flex-row flex-wrap items-center justify-between gap-2">
-        <CardTitle className="flex items-center gap-2"><ClipboardList className="h-4 w-4" /> Stock Counts (Stocktake)</CardTitle>
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+        <CardTitle className="flex items-center gap-2"><ClipboardList className="h-5 w-5 text-primary" /> Stock Counts (Stocktake)</CardTitle>
         <div className="flex flex-wrap items-center gap-2">
           {counts.length > 0 && (
             <FilterBar
@@ -105,7 +105,7 @@ export const StockCountsSection: React.FC<{ workspaceId: string }> = ({ workspac
               icon={ClipboardList}
               title="No stock counts match your filters"
               description="Widen the filter to see the counts you have already run."
-              action={<Button size="sm" variant="outline" onClick={resetFilters}>Clear filters</Button>}
+              action={<Button size="sm" variant="outline" onClick={resetFilters}><RotateCw className="h-4 w-4" />Clear filters</Button>}
             />
           ) : (
             <HubEmptyState
@@ -116,30 +116,31 @@ export const StockCountsSection: React.FC<{ workspaceId: string }> = ({ workspac
             />
           )
         ) : (
-          <div className="table-scroll">
+          <div className="table-scroll relative">
           <table className="w-full text-sm">
-            <thead className="text-xs text-muted-foreground">
-              <tr className="border-b border-border/60">
-                <th className="px-4 py-2 text-left">Created</th>
-                <th className="px-4 py-2 text-left">Warehouse</th>
-                <th className="px-4 py-2 text-left">Status</th>
-                <th className="px-4 py-2 text-left">Note</th>
-                <th className="px-4 py-2 text-right">Adjusted</th>
-                <th className="px-4 py-2"><span className="sr-only">Actions</span></th>
+            <thead className="text-sm font-semibold text-muted-foreground">
+              <tr className="border-b border-hairline">
+                <th className="px-4 py-[0.8125rem] text-left">Created</th>
+                <th className="px-4 py-[0.8125rem] text-left">Warehouse</th>
+                <th className="px-4 py-[0.8125rem] text-left">Status</th>
+                <th className="px-4 py-[0.8125rem] text-left">Note</th>
+                <th className="px-4 py-[0.8125rem] text-right">Adjusted</th>
+                <th className="px-4 py-[0.8125rem]"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
               {paginate(filtered, page).map((c) => {
                 const meta = STATUS_META[c.status] ?? STATUS_META.draft;
                 return (
-                  <tr key={c.id} className="border-b border-border/30">
-                    <td className="px-4 py-2 whitespace-nowrap text-xs text-muted-foreground">{formatDate(c.created_at)}</td>
-                    <td className="px-4 py-2">{c.warehouse?.name ?? '—'}</td>
-                    <td className="px-4 py-2"><span className={`text-sm ${meta.cls}`}>{meta.label}</span></td>
-                    <td className="px-4 py-2 text-muted-foreground truncate max-w-[16rem]">{c.note ?? '—'}</td>
-                    <td className="px-4 py-2 text-right text-muted-foreground">{c.adjusted_lines ?? '—'}</td>
-                    <td className="px-4 py-2 text-right">
+                  <tr key={c.id} className="border-b border-hairline">
+                    <td className="px-4 py-[0.8125rem] whitespace-nowrap text-xs text-muted-foreground">{formatDate(c.created_at)}</td>
+                    <td className="px-4 py-[0.8125rem]">{c.warehouse?.name ?? '—'}</td>
+                    <td className="px-4 py-[0.8125rem]"><Badge variant={meta.tone}>{meta.label}</Badge></td>
+                    <td className="px-4 py-[0.8125rem] text-muted-foreground truncate max-w-[16rem]">{c.note ?? '—'}</td>
+                    <td className="px-4 py-[0.8125rem] text-right text-muted-foreground">{c.adjusted_lines ?? '—'}</td>
+                    <td className="px-4 py-[0.8125rem] text-right">
                       <Button size="sm" variant="ghost" onClick={() => setOpenCountId(c.id)}>
+                        <ClipboardList className="h-4 w-4" />
                         {c.status === 'draft' ? 'Open' : 'View'}
                       </Button>
                     </td>
@@ -380,24 +381,24 @@ const CountSheetDialog: React.FC<{ countId: string | null; workspaceId: string; 
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ClipboardCheck className="h-4 w-4" /> Count sheet
-            {count && <Badge variant="outline" className={STATUS_META[count.status]?.cls}>{STATUS_META[count.status]?.label}</Badge>}
+            {count && <Badge variant={STATUS_META[count.status]?.tone}>{STATUS_META[count.status]?.label}</Badge>}
           </DialogTitle>
         </DialogHeader>
         {loading ? (
           <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         ) : (
-          <div className="rounded-md border border-border/60">
+          <div className="rounded-md border border-hairline">
             {!readOnly && lines.length > 0 && (
               <CountProgress counted={lines.length - uncounted} total={lines.length} reveal={reveal} onToggle={() => setReveal((r) => !r)} />
             )}
             <div className="table-scroll max-h-[60vh] overflow-y-auto">
             <table className="w-full text-sm">
-              <thead className="text-xs text-muted-foreground sticky top-0 bg-background">
-                <tr className="border-b border-border/60">
-                  <th className="px-3 py-2 text-left">Item</th>
-                  {!blind && <th className="px-3 py-2 text-right">System</th>}
-                  <th className="px-3 py-2 text-right">Counted</th>
-                  {!blind && <th className="px-3 py-2 text-right">Variance</th>}
+              <thead className="text-sm font-semibold text-muted-foreground sticky top-0 bg-background">
+                <tr className="border-b border-hairline">
+                  <th className="px-4 py-[0.8125rem] text-left">Item</th>
+                  {!blind && <th className="px-4 py-[0.8125rem] text-right">System</th>}
+                  <th className="px-4 py-[0.8125rem] text-right">Counted</th>
+                  {!blind && <th className="px-4 py-[0.8125rem] text-right">Variance</th>}
                 </tr>
               </thead>
               <tbody>
@@ -405,13 +406,13 @@ const CountSheetDialog: React.FC<{ countId: string | null; workspaceId: string; 
                 {lines.map((l) => {
                   const v = variance(l);
                   return (
-                    <tr key={l.id} className="border-b border-border/30">
-                      <td className="px-3 py-2">
+                    <tr key={l.id} className="border-b border-hairline">
+                      <td className="px-4 py-[0.8125rem]">
                         {l.name} <span className="text-xs text-muted-foreground">/ {l.unit}</span>
-                        {l.sku && <div className="font-mono text-[11px] text-muted-foreground">{l.sku}</div>}
+                        {l.sku && <div className="font-mono text-xs text-muted-foreground">{l.sku}</div>}
                       </td>
-                      {!blind && <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{l.system_qty}</td>}
-                      <td className="px-3 py-2 text-right">
+                      {!blind && <td className="px-4 py-[0.8125rem] text-right tabular-nums text-muted-foreground">{l.system_qty}</td>}
+                      <td className="px-4 py-[0.8125rem] text-right">
                         {readOnly ? (l.counted_qty ?? '—') : (
                           <Input
                             type="text" inputMode="decimal" value={drafts[l.id] ?? ''}
@@ -434,7 +435,7 @@ const CountSheetDialog: React.FC<{ countId: string | null; workspaceId: string; 
           <p
             className={`rounded-md border p-2 text-xs ${
               countNeedsFreezing(drift) || countHasDrifted(drift)
-                ? 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+                ? 'border-hairline bg-surface-sunken text-primary'
                 : 'border-hairline bg-surface-sunken text-muted-foreground'
             }`}
           >
@@ -446,14 +447,14 @@ const CountSheetDialog: React.FC<{ countId: string | null; workspaceId: string; 
             <>
               {countNeedsFreezing(drift) && (
                 <Button variant="outline" onClick={freeze} disabled={busy}>
-                  <Snowflake className="h-4 w-4 mr-1" /> Freeze before counting
+                  <Snowflake className="h-4 w-4" /> Freeze before counting
                 </Button>
               )}
-              <Button variant="ghost" className="text-destructive" onClick={cancel} disabled={busy}><XCircle className="h-4 w-4 mr-1" /> Cancel count</Button>
-              <Button onClick={post} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><CheckCircle2 className="h-4 w-4 mr-1" /> Post count</>}</Button>
+              <Button variant="ghost" className="text-destructive" onClick={cancel} disabled={busy}><XCircle className="h-4 w-4" /> Cancel count</Button>
+              <Button onClick={post} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><CheckCircle2 className="h-4 w-4" /> Post count</>}</Button>
             </>
           )}
-          {readOnly && <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>}
+          {readOnly && <Button variant="outline" onClick={() => onOpenChange(false)}><X className="h-4 w-4" />Close</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>

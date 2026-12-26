@@ -75,13 +75,13 @@ export const PosTerminalsCard: React.FC<{ workspaceId: string }> = ({ workspaceI
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3 flex-row items-center justify-between space-y-0">
+      <CardHeader className="flex-row items-center justify-between space-y-0">
         <CardTitle className="flex items-center gap-2"><CreditCard className="h-4 w-4" /> EFT-POS Terminals</CardTitle>
         <Button size="sm" variant="outline" onClick={() => setAdding((v) => !v)}>
           <Plus className="h-3.5 w-3.5 mr-1" /> Add terminal
         </Button>
       </CardHeader>
-      <CardContent className="space-y-3 p-5">
+      <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">
           Card &amp; IRIS payments on a registered terminal are digitally signed (Law 5155/2023) and
           transmitted to myDATA only after the terminal charge clears. Pick the provider (NSP) that matches
@@ -95,15 +95,15 @@ export const PosTerminalsCard: React.FC<{ workspaceId: string }> = ({ workspaceI
         ) : (
           <div className="space-y-1">
             {rows.map((t) => (
-              <div key={t.id} className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2 text-sm">
+              <div key={t.id} className="flex items-center justify-between rounded-md border border-hairline px-3 py-2 text-sm">
                 <div className="flex items-center gap-2 min-w-0">
-                  <Badge variant="outline" className="text-[10px]">{nspName(t.pos_nsp_id)}</Badge>
+                  <Badge variant="outline" className="text-xs">{nspName(t.pos_nsp_id)}</Badge>
                   <span className="font-medium truncate">{t.label}</span>
                   <span className="text-xs text-muted-foreground font-mono truncate">{t.terminal_id}</span>
-                  {branches.length > 1 && <span className="text-[10px] text-muted-foreground">#{t.branch_code}</span>}
+                  {branches.length > 1 && <span className="text-xs text-muted-foreground">#{t.branch_code}</span>}
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
-                  <button type="button" className="text-[11px] text-muted-foreground hover:text-foreground" onClick={() => toggle(t)}>
+                  <button type="button" className="text-xs text-muted-foreground hover:text-foreground" onClick={() => toggle(t)}>
                     {t.is_active ? 'Active' : 'Inactive'}
                   </button>
                   <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(t)}><Trash2 className="h-3.5 w-3.5" /></button>
@@ -114,7 +114,7 @@ export const PosTerminalsCard: React.FC<{ workspaceId: string }> = ({ workspaceI
         )}
 
         {adding && (
-          <div className="grid grid-cols-2 gap-2 rounded-md border border-border/60 p-3">
+          <div className="grid grid-cols-2 gap-2 rounded-md border border-hairline p-3">
             <div className="space-y-1 col-span-2">
               <Label htmlFor={`${uid}-label`} className="text-xs">Label</Label>
               <Input id={`${uid}-label`} className="h-8 text-xs" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="e.g. Front counter — Viva" />

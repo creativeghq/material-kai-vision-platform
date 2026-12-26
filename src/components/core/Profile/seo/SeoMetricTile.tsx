@@ -37,24 +37,24 @@ export const SeoMetricTile: React.FC<{
 
   if (!present) {
     return (
-      <div className={cn('rounded-md border border-hairline bg-card p-3.5', className)}>
+      <div className={cn('rounded-[var(--radius-panel)] border border-hairline bg-card p-5', className)}>
         <div className="flex items-start justify-between gap-2">
-          <p className="text-xs font-semibold text-muted-foreground">{descriptor.label}</p>
+          <p className="text-sm text-muted-foreground">{descriptor.label}</p>
           <InfoHint text={descriptor.help} label={descriptor.label} />
         </div>
 
         <p
           className={cn(
-            'mt-1 text-2xl font-semibold leading-none tracking-tight',
-            presentation.tone === 'warning' ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground',
+            'mt-2 text-2xl font-medium leading-none tracking-tight',
+            presentation.tone === 'warning' ? 'text-primary' : 'text-muted-foreground',
           )}
         >
           {presentation.placeholder}
         </p>
 
-        <p className="mt-1.5 flex items-start gap-1 text-[11px] leading-snug text-muted-foreground">
+        <p className="mt-2.5 flex items-start gap-1.5 text-sm leading-snug text-muted-foreground">
           {presentation.tone === 'warning' && (
-            <AlertTriangle className="mt-px h-3 w-3 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+            <AlertTriangle className="mt-px h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
           )}
           <span>{metric?.note || presentation.explain}</span>
         </p>

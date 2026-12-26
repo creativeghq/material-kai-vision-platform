@@ -59,10 +59,10 @@ export const PropertyProjectsCard: React.FC<{ propertyId: string }> = ({ propert
   return (
     <Card>
       <CardHeader className="border-b border-hairline px-5 py-3">
-        <CardTitle className="flex items-center gap-2 text-sm">
-          <HardHat className="h-4 w-4 text-muted-foreground" /> Work at this property
+        <CardTitle className="flex items-center gap-2.5">
+          <HardHat className="h-5 w-5 text-[hsl(var(--accent-text))]" />Work at this property
         </CardTitle>
-        <p className="pt-1 text-[11px] text-muted-foreground">
+        <p className="pt-1 text-sm text-muted-foreground">
           Budget is the figure entered on the job. Actual revenue and cost are derived on the
           project itself.
         </p>
@@ -84,7 +84,7 @@ export const PropertyProjectsCard: React.FC<{ propertyId: string }> = ({ propert
                 </span>
               )}
               {(p.accepted_quote_count ?? 0) > 0 && (
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-sm text-muted-foreground">
                   {p.accepted_quote_count} accepted quote{p.accepted_quote_count === 1 ? '' : 's'}
                 </span>
               )}

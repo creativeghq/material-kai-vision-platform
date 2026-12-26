@@ -248,7 +248,7 @@ export const InvitePartyDialog: React.FC<Props> = ({
           )}
 
           {teamWarning && (
-            <p className="flex items-start gap-2 rounded-sm border border-hairline bg-surface-sunken p-3 text-xs text-amber-800 dark:text-amber-300">
+            <p className="flex items-start gap-2 rounded-sm border border-hairline bg-surface-sunken p-3 text-xs text-primary">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
               <span>
                 {party.name || 'This contact'} belongs to {party.companyName || 'another business'}. A

@@ -185,7 +185,7 @@ export const SupportAccessGate: React.FC = () => {
                 </p>
                 {pinError && <p className="text-xs text-destructive">{pinError}</p>}
                 <Button type="submit" disabled={busy || pin.length !== 6} className="w-full">
-                  {busy && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                  {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                   Enter workspace
                 </Button>
               </form>
@@ -195,7 +195,7 @@ export const SupportAccessGate: React.FC = () => {
               <>
                 {pinError && <p className="text-xs text-destructive">{pinError}</p>}
                 <Button className="w-full" disabled={busy} onClick={() => request(current.workspace_id)}>
-                  {busy && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                  {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                   Request Approval to Enter Workspace
                 </Button>
               </>
@@ -221,7 +221,7 @@ export const SupportAccessGate: React.FC = () => {
       <div className="fixed bottom-20 right-4 z-40 flex flex-col items-end gap-2 lg:bottom-4">
         {reopenable.map((r) => (
           <Button key={r.workspace_id} size="sm" variant="outline" className="bg-card" onClick={() => reopen(r.workspace_id)}>
-            <KeyRound className="h-4 w-4 mr-2" /> Request access to {r.workspace_name}
+            <KeyRound className="h-4 w-4" /> Request access to {r.workspace_name}
           </Button>
         ))}
       </div>

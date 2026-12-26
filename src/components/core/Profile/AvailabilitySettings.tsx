@@ -150,7 +150,7 @@ export function AvailabilitySettings() {
   ];
 
   return (
-    <Card className="rounded-2xl">
+    <Card>
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">
@@ -245,7 +245,7 @@ export function AvailabilitySettings() {
             </div>
 
             {/* Right: time range editor or placeholder */}
-            <div className="border rounded-xl p-4 flex flex-col min-h-[260px]">
+            <div className="border rounded-md p-4 flex flex-col min-h-[260px]">
               {editingDate ? (
                 <TimeRangeEditor
                   dateKey={editingDate}
@@ -365,7 +365,7 @@ function TimeRangeEditor({
       </button>
 
       {ranges.length > 0 && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Clients can book 1-hour slots within these windows.
         </p>
       )}

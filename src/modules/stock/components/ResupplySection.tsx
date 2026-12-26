@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, Sparkles, ShoppingCart, TrendingUp, TrendingDown, Minus, AlertTriangle, Clock } from 'lucide-react';
+import { Loader2, Sparkles, ShoppingCart, TrendingUp, TrendingDown, Minus, AlertTriangle, Clock, RotateCw } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -9,7 +9,7 @@ import { stockService, type ForecastCandidate } from '../services/stockService';
 import { ContainerFillNotice } from '@/modules/stock/components/ContainerFillNotice';
 
 const TrendBadge: React.FC<{ t: ForecastCandidate['trend'] }> = ({ t }) => {
-  if (t === 'accelerating') return <span className="inline-flex items-center text-xs text-amber-600 dark:text-amber-400"><TrendingUp className="h-3 w-3 mr-1" />rising</span>;
+  if (t === 'accelerating') return <span className="inline-flex items-center text-xs text-primary"><TrendingUp className="h-3 w-3 mr-1" />rising</span>;
   if (t === 'slowing') return <span className="inline-flex items-center text-xs text-muted-foreground"><TrendingDown className="h-3 w-3 mr-1" />slowing</span>;
   return <span className="inline-flex items-center text-xs text-muted-foreground"><Minus className="h-3 w-3 mr-1" />steady</span>;
 };
@@ -116,19 +116,19 @@ export const ResupplySection: React.FC<{ workspaceId: string }> = ({ workspaceId
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3 flex flex-row items-center justify-between gap-2">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <CardTitle className="flex items-center gap-2"><TrendingUp className="h-4 w-4" /> Resupply forecast</CardTitle>
+          <CardTitle className="flex items-center gap-2"><TrendingUp className="h-5 w-5 text-primary" /> Resupply forecast</CardTitle>
           <p className="text-xs text-muted-foreground mt-0.5">Consumption velocity → days of cover vs supplier lead time. Items that will run out before a reorder lands are flagged.</p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {flagged.length > 0 && (
             <Button size="sm" variant="outline" disabled={bulkBusy || loading} onClick={reorderAll}>
-              {bulkBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><ShoppingCart className="h-4 w-4 mr-1" /> Reorder all flagged ({flagged.length})</>}
+              {bulkBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><ShoppingCart className="h-4 w-4" /> Reorder all flagged ({flagged.length})</>}
             </Button>
           )}
           <Button size="sm" disabled={aiBusy || loading || rows.length === 0} onClick={runAi}>
-            {aiBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Sparkles className="h-4 w-4 mr-1" /> AI forecast (5 cr)</>}
+            {aiBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Sparkles className="h-4 w-4" /> AI forecast (5 cr)</>}
           </Button>
         </div>
       </CardHeader>
@@ -154,52 +154,52 @@ export const ResupplySection: React.FC<{ workspaceId: string }> = ({ workspaceId
         ) : loadError ? (
           <div className="px-4 py-8 text-center text-sm text-destructive">
             The forecast could not be read ({loadError}) — this is not a statement that nothing needs restocking.{' '}
-            <Button size="sm" variant="outline" className="ml-2 h-7 text-xs" onClick={() => void load()}>Retry</Button>
+            <Button size="sm" variant="outline" className="ml-2 h-7 text-xs" onClick={() => void load()}><RotateCw className="h-4 w-4" />Retry</Button>
           </div>
         ) : rows.length === 0 ? (
           <div className="px-4 py-8 text-center text-sm text-muted-foreground">
             Not enough movement history yet. Once items start selling/issuing, the forecast ranks what to restock first.
           </div>
         ) : (
-          <div className="table-scroll">
+          <div className="table-scroll relative">
           <table className="w-full text-sm">
-            <thead className="text-xs text-muted-foreground">
-              <tr className="border-b border-border/60">
-                {aiRan && <th className="px-3 py-2 text-left">#</th>}
-                <th className="px-4 py-2 text-left">Item</th>
-                <th className="px-4 py-2 text-right">Vel/day</th>
-                <th className="px-4 py-2 text-right">Days Cover</th>
-                <th className="px-4 py-2 text-left">Trend</th>
-                <th className="px-4 py-2 text-right">Lead</th>
-                {aiRan && <th className="px-4 py-2 text-left">Recommendation</th>}
-                <th className="px-4 py-2"><span className="sr-only">Actions</span></th>
+            <thead className="text-sm font-semibold text-muted-foreground">
+              <tr className="border-b border-hairline">
+                {aiRan && <th className="px-4 py-[0.8125rem] text-left">#</th>}
+                <th className="px-4 py-[0.8125rem] text-left">Item</th>
+                <th className="px-4 py-[0.8125rem] text-right">Vel/day</th>
+                <th className="px-4 py-[0.8125rem] text-right">Days Cover</th>
+                <th className="px-4 py-[0.8125rem] text-left">Trend</th>
+                <th className="px-4 py-[0.8125rem] text-right">Lead</th>
+                {aiRan && <th className="px-4 py-[0.8125rem] text-left">Recommendation</th>}
+                <th className="px-4 py-[0.8125rem]"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
               {paginate(rows, page).map((c) => (
-                <tr key={c.warehouse_item_id} className="border-b border-border/30 align-top">
-                  {aiRan && <td className="px-3 py-2 font-medium">{c.priority ?? '—'}</td>}
-                  <td className="px-4 py-2 font-medium">
+                <tr key={c.warehouse_item_id} className="border-b border-hairline align-top">
+                  {aiRan && <td className="px-4 py-[0.8125rem] font-medium">{c.priority ?? '—'}</td>}
+                  <td className="px-4 py-[0.8125rem] font-medium">
                     {c.name} <span className="text-xs text-muted-foreground">/ {c.unit}</span>
                     {c.stockout_before_reorder && (
                       <span className="ml-2 inline-flex items-center text-xs text-destructive"><AlertTriangle className="h-3 w-3 mr-1" />stockout risk</span>
                     )}
-                    {c.sku && <div className="font-mono text-[11px] text-muted-foreground">{c.sku}</div>}
+                    {c.sku && <div className="font-mono text-xs text-muted-foreground">{c.sku}</div>}
                   </td>
-                  <td className="px-4 py-2 text-right">{c.velocity_per_day}</td>
-                  <td className="px-4 py-2 text-right">{c.days_of_cover == null ? '∞' : `${c.days_of_cover}d`}</td>
-                  <td className="px-4 py-2"><TrendBadge t={c.trend} /></td>
-                  <td className="px-4 py-2 text-right text-muted-foreground">{c.lead_time_days == null ? '—' : `${c.lead_time_days}d`}</td>
+                  <td className="px-4 py-[0.8125rem] text-right">{c.velocity_per_day}</td>
+                  <td className="px-4 py-[0.8125rem] text-right">{c.days_of_cover == null ? '∞' : `${c.days_of_cover}d`}</td>
+                  <td className="px-4 py-[0.8125rem]"><TrendBadge t={c.trend} /></td>
+                  <td className="px-4 py-[0.8125rem] text-right text-muted-foreground">{c.lead_time_days == null ? '—' : `${c.lead_time_days}d`}</td>
                   {aiRan && (
-                    <td className="px-4 py-2 text-xs text-muted-foreground max-w-[22rem]">
+                    <td className="px-4 py-[0.8125rem] text-xs text-muted-foreground max-w-[22rem]">
                       {c.recommended_order_qty != null && <span className="text-foreground font-medium">Order {c.recommended_order_qty} {c.unit}</span>}
                       {c.order_by_days != null && <span className="ml-1 inline-flex items-center"><Clock className="h-3 w-3 mr-0.5" />within {c.order_by_days}d.</span>}
                       {c.reason && <div>{c.reason}</div>}
                     </td>
                   )}
-                  <td className="px-4 py-2 text-right">
+                  <td className="px-4 py-[0.8125rem] text-right">
                     <Button size="sm" variant="outline" className="h-7 text-xs" disabled={!c.has_supplier || bulkBusy || reordering === c.warehouse_item_id} title={c.has_supplier ? 'Draft a purchase order' : 'No supplier configured for this product'} onClick={() => reorder(c)}>
-                      {reordering === c.warehouse_item_id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><ShoppingCart className="h-3.5 w-3.5 mr-1" /> Reorder</>}
+                      {reordering === c.warehouse_item_id ? <Loader2 className="h-4 w-4 animate-spin" /> : <><ShoppingCart className="h-4 w-4" /> Reorder</>}
                     </Button>
                   </td>
                 </tr>

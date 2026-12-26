@@ -25,9 +25,9 @@ const dayGap = (a: string | null | undefined, b: string | null | undefined): num
 
 type Verdict = 'good' | 'weak' | 'bad';
 const VERDICT_TONE: Record<Verdict, string> = {
-  good: 'text-emerald-800 dark:text-emerald-300',
-  weak: 'text-amber-800 dark:text-amber-300',
-  bad: 'text-red-700 dark:text-red-300',
+  good: 'text-foreground',
+  weak: 'text-primary',
+  bad: 'text-[hsl(var(--text-failed))]',
 };
 
 const CheckItem: React.FC<{ verdict: Verdict; children: React.ReactNode }> = ({ verdict, children }) => (
@@ -44,9 +44,9 @@ const DocColumn: React.FC<{ title: string; d: InboundDocumentDetail }> = ({ titl
   const money = d.money;
   return (
     <div className="rounded-md border border-hairline p-3">
-      <p className="text-[11px] text-muted-foreground">{title}</p>
+      <p className="text-xs text-muted-foreground">{title}</p>
       <p className="font-medium">{doc.label || doc.mark}</p>
-      <MydataTypeLabel code={doc.doc_type} className="text-[11px] text-muted-foreground" />
+      <MydataTypeLabel code={doc.doc_type} className="text-xs text-muted-foreground" />
       <dl className="mt-2 grid grid-cols-[auto,1fr] gap-x-3 gap-y-0.5 text-xs">
         <dt className="text-muted-foreground">Issued</dt><dd>{doc.issue_date ? formatDate(doc.issue_date) : '—'}</dd>
         <dt className="text-muted-foreground">Dispatched</dt><dd>{doc.dispatch_date ? formatDate(doc.dispatch_date) : '—'}</dd>
@@ -128,7 +128,7 @@ export const InboundMatchReviewDialog: React.FC<{
           </DialogDescription>
         </DialogHeader>
 
-        {error && <p className="text-xs text-red-700 dark:text-red-300">{error}</p>}
+        {error && <p className="text-xs text-[hsl(var(--text-failed))]">{error}</p>}
         {!error && (!self || !other) && (
           <div className="flex items-center gap-2 py-6 text-xs text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Loading both documents…
@@ -177,7 +177,7 @@ export const InboundMatchReviewDialog: React.FC<{
             </ul>
 
             <div>
-              <p className="mb-1 text-[11px] text-muted-foreground">
+              <p className="mb-1 text-xs text-muted-foreground">
                 Items on {note.document.label} — what {invoice.document.label} would be billing
                 {invoice.money.total_gross != null && ` for ${formatMoney(Number(invoice.money.total_gross), invoice.document.currency ?? 'EUR')}`}
               </p>
@@ -191,7 +191,7 @@ export const InboundMatchReviewDialog: React.FC<{
                     <li key={i} className="flex items-baseline gap-3 px-3 py-1.5">
                       <span className="min-w-0 flex-1">
                         {l.item_description ?? '—'}
-                        {l.item_code && <span className="ml-2 font-mono text-[10px] text-muted-foreground">{l.item_code}</span>}
+                        {l.item_code && <span className="ml-2 font-mono text-xs text-muted-foreground">{l.item_code}</span>}
                       </span>
                       <span className="shrink-0 tabular-nums">
                         {l.quantity ?? '—'}{unit ? ` ${unitSuffix(unit)}` : ''}

@@ -21,7 +21,7 @@ export const Dashboard: React.FC = () => {
         <StartStrip />
       </div>
       <HubLowerBand showLabel="Show the back office" hideLabel="Hide the back office" storageKey="mk-dashboard-back-office">
-        <div className="space-y-12">
+        <div className="space-y-10">
           <BackOffice orders={board.data} />
           <LatestWidgets />
         </div>

@@ -46,11 +46,11 @@ export const ExpenseKindsTab: React.FC<{ workspaceId: string }> = ({ workspaceId
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader className="border-b border-hairline px-5 py-3">
+        <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <CardTitle className="text-sm">Every expense, by kind — {year}</CardTitle>
-              <p className="pt-1 text-[11px] text-muted-foreground">
+              <p className="pt-1 text-xs text-muted-foreground">
                 Until a document is booked it is in no report, no P&amp;L and no VAT return. Your own
                 entries are the exception — they count from the document, because they can never
                 become a bill.
@@ -74,7 +74,7 @@ export const ExpenseKindsTab: React.FC<{ workspaceId: string }> = ({ workspaceId
 
         {error && (
           <CardContent className="pt-4">
-            <p className="flex items-start gap-2 text-xs text-amber-800 dark:text-amber-300">
+            <p className="flex items-start gap-2 text-xs text-primary">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               The breakdown could not be read — {error}. That is not a statement that nothing arrived.
             </p>
@@ -92,29 +92,29 @@ export const ExpenseKindsTab: React.FC<{ workspaceId: string }> = ({ workspaceId
         {!error && totals && segments.length > 0 && (
           <CardContent className="grid gap-4 pt-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Received</p>
-              <p className="mt-1 text-lg font-semibold tabular-nums">{formatMoney(totals.net, 'EUR')}</p>
-              <p className="text-[11px] text-muted-foreground">{totals.docs.toLocaleString()} documents</p>
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">Received</p>
+              <p className="mt-1.5 text-[1.75rem] font-medium leading-none tracking-tight tabular-nums">{formatMoney(totals.net, 'EUR')}</p>
+              <p className="text-xs text-muted-foreground">{totals.docs.toLocaleString()} documents</p>
             </div>
             <div>
-              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">In the P&amp;L</p>
-              <p className="mt-1 text-lg font-semibold tabular-nums">{formatMoney(totals.inPnlNet, 'EUR')}</p>
-              <p className="text-[11px] text-muted-foreground">booked, plus your own entries</p>
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">In the P&amp;L</p>
+              <p className="mt-1.5 text-[1.75rem] font-medium leading-none tracking-tight tabular-nums">{formatMoney(totals.inPnlNet, 'EUR')}</p>
+              <p className="text-xs text-muted-foreground">booked, plus your own entries</p>
             </div>
             <div>
-              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Waiting on you</p>
-              <p className={`mt-1 text-lg font-semibold tabular-nums ${totals.waitingNet > 0 ? 'text-amber-800 dark:text-amber-300' : ''}`}>
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">Waiting on you</p>
+              <p className={`mt-1.5 text-[1.75rem] font-medium leading-none tracking-tight tabular-nums ${totals.waitingNet > 0 ? 'text-primary' : ''}`}>
                 {formatMoney(totals.waitingNet, 'EUR')}
               </p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {totals.waitingDocs.toLocaleString()} to book
                 {totals.waitingDocs > 0 && <Badge variant="warning" className="ml-2">action</Badge>}
               </p>
             </div>
             <div>
-              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Not an expense</p>
-              <p className="mt-1 text-lg font-semibold tabular-nums">{formatMoney(totals.notExpenseNet, 'EUR')}</p>
-              <p className="text-[11px] text-muted-foreground">credit notes, delivery notes, receipts</p>
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">Not an expense</p>
+              <p className="mt-1.5 text-[1.75rem] font-medium leading-none tracking-tight tabular-nums">{formatMoney(totals.notExpenseNet, 'EUR')}</p>
+              <p className="text-xs text-muted-foreground">credit notes, delivery notes, receipts</p>
             </div>
           </CardContent>
         )}
@@ -123,7 +123,7 @@ export const ExpenseKindsTab: React.FC<{ workspaceId: string }> = ({ workspaceId
       {!error && segments.length > 0 && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Card>
-            <CardHeader className="border-b border-hairline px-5 py-3">
+            <CardHeader>
               <CardTitle className="text-sm">By where it came from</CardTitle>
             </CardHeader>
             <CardContent className="pt-4">
@@ -132,7 +132,7 @@ export const ExpenseKindsTab: React.FC<{ workspaceId: string }> = ({ workspaceId
                   <div key={o.origin}>
                     <p className="text-xs text-muted-foreground">{o.label}</p>
                     <p className="text-base font-semibold tabular-nums">{formatMoney(o.net, 'EUR')}</p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       {o.docs.toLocaleString()} document{o.docs === 1 ? '' : 's'}
                     </p>
                   </div>
@@ -142,7 +142,7 @@ export const ExpenseKindsTab: React.FC<{ workspaceId: string }> = ({ workspaceId
                   <p className="text-base font-semibold tabular-nums">
                     {formatMoney(origins.reduce((s, o) => s + o.net, 0), 'EUR')}
                   </p>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {origins.reduce((s, o) => s + o.docs, 0).toLocaleString()} documents
                   </p>
                 </div>
@@ -151,7 +151,7 @@ export const ExpenseKindsTab: React.FC<{ workspaceId: string }> = ({ workspaceId
           </Card>
 
           <Card>
-            <CardHeader className="border-b border-hairline px-5 py-3">
+            <CardHeader>
               <CardTitle className="text-sm">By VAT Treatment</CardTitle>
             </CardHeader>
             <CardContent className="pt-4">
@@ -160,7 +160,7 @@ export const ExpenseKindsTab: React.FC<{ workspaceId: string }> = ({ workspaceId
                   <div key={t.treatment}>
                     <p className="text-xs text-muted-foreground">{t.label}</p>
                     <p className="text-base font-semibold tabular-nums">{formatMoney(t.net, 'EUR')}</p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       {t.docs.toLocaleString()} document{t.docs === 1 ? '' : 's'}
                     </p>
                   </div>
@@ -173,9 +173,9 @@ export const ExpenseKindsTab: React.FC<{ workspaceId: string }> = ({ workspaceId
 
       {!error && segments.length > 0 && (
         <Card>
-          <CardHeader className="border-b border-hairline px-5 py-3">
+          <CardHeader>
             <CardTitle className="text-sm">Every Segment</CardTitle>
-            <p className="pt-1 text-[11px] text-muted-foreground">
+            <p className="pt-1 text-xs text-muted-foreground">
               One row per kind, VAT treatment and origin. <strong>In books</strong> is what reached
               the P&amp;L; <strong>waiting</strong> is what has not.
             </p>
@@ -184,7 +184,7 @@ export const ExpenseKindsTab: React.FC<{ workspaceId: string }> = ({ workspaceId
             <div className="table-scroll">
               <table className="w-full text-sm">
                 <thead className="bg-surface-sunken">
-                  <tr className="text-left text-[11px] font-semibold text-muted-foreground">
+                  <tr className="text-left text-xs font-semibold text-muted-foreground">
                     <th className="px-3 py-2">Kind</th>
                     <th className="px-3 py-2">VAT</th>
                     <th className="px-3 py-2">From</th>
@@ -203,7 +203,7 @@ export const ExpenseKindsTab: React.FC<{ workspaceId: string }> = ({ workspaceId
                       <tr key={`${r.expense_kind}-${r.vat_treatment}-${r.origin}`}>
                         <td className="px-3 py-2">
                           <span className="block font-medium">{kind.label}</span>
-                          <span className="block text-[11px] text-muted-foreground">{kind.detail}</span>
+                          <span className="block text-xs text-muted-foreground">{kind.detail}</span>
                         </td>
                         <td className="px-3 py-2" title={vat.detail}>{vat.label}</td>
                         <td className="px-3 py-2 text-muted-foreground">{originLabel(r.origin)}</td>
@@ -215,7 +215,7 @@ export const ExpenseKindsTab: React.FC<{ workspaceId: string }> = ({ workspaceId
                         <td className="px-3 py-2 text-right tabular-nums">
                           {!r.in_pnl ? '—' : r.expense_kind === 'entity' ? r.docs : r.booked_docs}
                         </td>
-                        <td className={`px-3 py-2 text-right tabular-nums ${r.waiting_docs > 0 && r.in_pnl ? 'text-amber-800 dark:text-amber-300' : ''}`}>
+                        <td className={`px-3 py-2 text-right tabular-nums ${r.waiting_docs > 0 && r.in_pnl ? 'text-primary' : ''}`}>
                           {!r.in_pnl || r.expense_kind === 'entity' ? '—' : r.waiting_docs}
                         </td>
                       </tr>

@@ -107,7 +107,7 @@ export const StoreProductOverlaysPanel: React.FC<{ workspaceId: string }> = ({ w
       {products === null ? (
         <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
       ) : loadError ? (
-        <p className="text-xs text-amber-800 dark:text-amber-300">
+        <p className="text-xs text-primary">
           {loadError} <Button variant="ghost" size="sm" onClick={load}>Retry</Button>
         </p>
       ) : products.length === 0 ? (
@@ -135,7 +135,7 @@ export const StoreProductOverlaysPanel: React.FC<{ workspaceId: string }> = ({ w
                     : <span className="h-10 w-10 shrink-0 rounded-sm bg-surface-sunken" />}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm">{p.title || p.external_id}</p>
-                    <Badge variant={badge.variant} className="text-[11px]" title={p.cutout_error ?? undefined}>{badge.label}</Badge>
+                    <Badge variant={badge.variant} className="text-xs" title={p.cutout_error ?? undefined}>{badge.label}</Badge>
                   </div>
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <Input aria-label={`Width of ${p.title} in cm`} inputMode="decimal" className="h-8 w-16 tabular-nums" placeholder="W"

@@ -55,32 +55,32 @@ const LinesCard: React.FC<{ lines: (CreditLine & { id?: string })[]; currency: s
         ) : (
           <div className="table-scroll">
             <table className="w-full text-sm">
-              <thead className="border-b border-hairline bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+              <thead className="border-b border-hairline bg-surface-sunken text-xs font-semibold text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-2 text-left">Description</th>
-                  <th className="px-4 py-2 text-right">Quantity</th>
-                  <th className="px-4 py-2 text-right">Net</th>
-                  <th className="px-4 py-2 text-right">VAT</th>
-                  <th className="px-4 py-2 text-right">Total</th>
+                  <th className="px-4 py-3 text-left">Description</th>
+                  <th className="px-4 py-3 text-right">Quantity</th>
+                  <th className="px-4 py-3 text-right">Net</th>
+                  <th className="px-4 py-3 text-right">VAT</th>
+                  <th className="px-4 py-3 text-right">Total</th>
                 </tr>
               </thead>
               <tbody>
                 {lines.map((l, i) => (
                   <tr key={l.id ?? i} className="border-b border-hairline">
-                    <td className="px-4 py-2">{l.description}</td>
-                    <td className="px-4 py-2 text-right tabular-nums">{Number(l.quantity)}{l.unit ? ` ${l.unit}` : ''}</td>
-                    <td className="px-4 py-2 text-right tabular-nums">{formatMoney(Number(l.net_value), currency)}</td>
-                    <td className="px-4 py-2 text-right tabular-nums">{formatMoney(Number(l.vat_amount), currency)}</td>
-                    <td className="px-4 py-2 text-right tabular-nums">{formatMoney(round2(Number(l.net_value) + Number(l.vat_amount)), currency)}</td>
+                    <td className="px-4 py-3">{l.description}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{Number(l.quantity)}{l.unit ? ` ${l.unit}` : ''}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{formatMoney(Number(l.net_value), currency)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{formatMoney(Number(l.vat_amount), currency)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{formatMoney(round2(Number(l.net_value) + Number(l.vat_amount)), currency)}</td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
                 <tr className="bg-surface-sunken text-sm">
-                  <td className="px-4 py-2 font-medium" colSpan={2}>Total</td>
-                  <td className="px-4 py-2 text-right tabular-nums">{formatMoney(net, currency)}</td>
-                  <td className="px-4 py-2 text-right tabular-nums">{formatMoney(vat, currency)}</td>
-                  <td className="px-4 py-2 text-right font-semibold tabular-nums">{formatMoney(round2(net + vat), currency)}</td>
+                  <td className="px-4 py-3 font-medium" colSpan={2}>Total</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{formatMoney(net, currency)}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{formatMoney(vat, currency)}</td>
+                  <td className="px-4 py-3 text-right font-semibold tabular-nums">{formatMoney(round2(net + vat), currency)}</td>
                 </tr>
               </tfoot>
             </table>

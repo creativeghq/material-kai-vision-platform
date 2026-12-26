@@ -184,7 +184,7 @@ export const TenderPackagesCard: React.FC<Props> = ({
               <div className="flex flex-wrap items-center gap-3 border-b border-border/60 bg-surface-sunken px-5 py-2 text-xs text-muted-foreground">
                 {active.due_at && <span>Bids due {formatDate(active.due_at)}</span>}
                 {active.status === 'awarded' ? (
-                  <span className="text-emerald-700 dark:text-emerald-400">
+                  <span className="text-foreground">
                     Awarded — the subcontract is a purchase order on this project.
                   </span>
                 ) : (
@@ -222,7 +222,7 @@ export const TenderPackagesCard: React.FC<Props> = ({
               <div className="table-scroll">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+                    <tr className="bg-surface-sunken text-xs font-semibold text-muted-foreground">
                       <th className="px-5 py-2 text-left">Ref</th>
                       <th className="px-3 py-2 text-left">Description</th>
                       <th className="px-3 py-2 text-right">Qty</th>
@@ -246,12 +246,12 @@ export const TenderPackagesCard: React.FC<Props> = ({
                           return (
                             <td key={b.bid_id}
                               className={`px-3 py-2 text-right tabular-nums ${
-                                c?.is_lowest ? 'font-medium text-emerald-700 dark:text-emerald-400' : ''
+                                c?.is_lowest ? 'font-medium text-foreground' : ''
                               }`}>
                               {c?.amount === null || c?.amount === undefined ? (
                                 // Never shown as zero: an unpriced line is an omission, and a bid
                                 // that wins on what it left out is how a subcontract goes wrong.
-                                <span className="text-amber-800 dark:text-amber-300">not priced</span>
+                                <span className="text-primary">not priced</span>
                               ) : money(c.amount)}
                             </td>
                           );
@@ -266,7 +266,7 @@ export const TenderPackagesCard: React.FC<Props> = ({
                           <td key={b.bid_id} className="px-3 py-2 text-right tabular-nums">
                             {money(bidTotal(b.bid_id))}
                             {missing > 0 && (
-                              <span className="block text-[11px] font-normal text-amber-800 dark:text-amber-300">
+                              <span className="block text-xs font-normal text-primary">
                                 {missing} line{missing === 1 ? '' : 's'} not priced
                               </span>
                             )}
@@ -306,7 +306,7 @@ export const TenderPackagesCard: React.FC<Props> = ({
               </div>
             )}
 
-            <p className="border-t border-border/60 px-5 py-3 text-[11px] text-muted-foreground">
+            <p className="border-t border-border/60 px-5 py-3 text-xs text-muted-foreground">
               The lowest priced rate on each line is highlighted. A line nobody priced is shown as
               unpriced rather than as zero — the cheapest total is not always the cheapest bid.
             </p>

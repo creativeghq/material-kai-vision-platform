@@ -5,7 +5,6 @@ import {
   TrendingUp,
   ArrowDownCircle,
   ArrowUpCircle,
-  Clock,
   AlertCircle,
   Plus,
   Loader2,
@@ -22,10 +21,10 @@ import {
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { InfoHint } from '@/components/core/ui/info-hint';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
+import { Tabs, TabsContent } from '@/components/core/ui/tabs';
 import { BankFeedTab } from '@/modules/finance/tabs/BankFeedTab';
 import { FINANCE_BASE, FINANCE_TAB, AR_FILTER_KEY, AP_FILTER_KEY, financeTabUrl } from '@/modules/finance/routes';
-import { financeRailRows, FINANCE_DOC_SECTIONS } from '@/modules/finance/sections';
+import { financeSectionGroups, FINANCE_DOC_SECTIONS, FINANCE_SECTIONS } from '@/modules/finance/sections';
 import { loadAgingLedger, summarizeAging, aggregateCurrency } from '@/modules/finance/services/agingLedger';
 import { PayViaRevolutDialog } from '@/modules/banking-revolut/components/PayViaRevolutDialog';
 import { callRevolutApi } from '@/modules/banking-revolut/services/revolutConfigService';
@@ -88,10 +87,12 @@ import { InvoiceActionsMenu } from '@/modules/finance/components/InvoiceActionsM
 import DocumentsView from '@/modules/finance/pages/DocumentsPage';
 import { OrdersPanel } from '@/modules/finance/components/OrdersPanel';
 import SupplierPortalPage from '@/pages/SupplierPortalPage';
-import { FileText, FileMinus, Banknote, PackageCheck, ShoppingCart, Pencil, Layers, CheckCircle2, Building2, Inbox, Sparkles, CreditCard, Landmark } from 'lucide-react';
+import { FileText, FileMinus, Banknote, PackageCheck, ShoppingCart, Pencil, Layers, CheckCircle2, Building2, Inbox, Sparkles, CreditCard } from 'lucide-react';
 import { taxObligationsService, type TaxObligations } from '@/modules/finance/services/taxObligationsService';
 import { useUrlTab } from '@/hooks/useUrlTab';
-import { HubEmptyState, HubRailSectionLabel } from '@/components/core/hub';
+import { HubEmptyState, HubLowerBand, HubSectionTabs, HubStatTile } from '@/components/core/hub';
+import { FinanceBooks } from '@/modules/finance/components/today/FinanceBooks';
+import { FinanceCash } from '@/modules/finance/components/today/FinanceCash';
 import { EditSupplierBillDialog } from '@/modules/finance/components/EditSupplierBillDialog';
 import { inboundService } from '@/modules/finance/services/inboundService';
 import type { ExpenseSegmentRow } from '@/modules/finance/expenseSegments';
@@ -177,11 +178,11 @@ function expenseScopePrefill(scope: NewDocScope) {
 /**
  * The «Days» cell of the receivables / payables tables. A bare «—» on every row not yet late
  * said nothing, so a row due later counts down («in 12d»), one due today says so, and a late
- * one counts up in red («5d overdue»). Days are whole UTC days, as the aging buckets use.
+ * one counts up («5d overdue»). Days are whole UTC days, as the aging buckets use.
  */
 const DaysCell: React.FC<{ row: AgingRow }> = ({ row }) => {
   if (row.entry_kind === 'credit') return <>—</>;
-  if (row.days_overdue > 0) return <span className="text-destructive font-medium">{row.days_overdue}d overdue</span>;
+  if (row.days_overdue > 0) return <span className="font-medium text-primary">{row.days_overdue}d overdue</span>;
   const due = row.due_at ?? row.effective_due_at ?? null;
   const m = due ? /^(\d{4})-(\d{2})-(\d{2})/.exec(due) : null;
   if (!m) return <span className="text-muted-foreground">No due date</span>;
@@ -189,7 +190,7 @@ const DaysCell: React.FC<{ row: AgingRow }> = ({ row }) => {
   const days = Math.round(
     (Date.UTC(+m[1], +m[2] - 1, +m[3]) - Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) / 86_400_000,
   );
-  if (days <= 0) return <span className="text-amber-700 dark:text-amber-400">Due today</span>;
+  if (days <= 0) return <span className="text-primary">Due today</span>;
   return <span className="text-muted-foreground" title={`Due ${due}`}>in {days}d</span>;
 };
 
@@ -200,7 +201,7 @@ const FinancePage: React.FC = () => {
   // Operate on the ACTIVE workspace (WorkspaceContext) — replaces the old
   // oldest-membership query so Finance follows the workspace switcher.
   const { activeWorkspaceId, loading: wsLoading } = useWorkspace();
-  const { isAccountant } = usePermissions(); // read-only role hides write actions
+  const { isAccountant, isOperator } = usePermissions(); // read-only role hides write actions
   const workspaceId = activeWorkspaceId;
   const [payRevolutBillId, setPayRevolutBillId] = useState<string | null>(null);
   const [draftAllBusy, setDraftAllBusy] = useState(false);
@@ -323,6 +324,8 @@ const FinancePage: React.FC = () => {
   const [editBillId, setEditBillId] = useState<string | null>(null);
   const [settings, setSettings] = useState<FinanceSettings | null>(null);
   const [settingsSettled, setSettingsSettled] = useState(false);
+  const [tax, setTax] = useState<TaxObligations | null>(null);
+  const [taxFailed, setTaxFailed] = useState(false);
 
   const [categories, setCategories] = useState<FinanceCategory[]>([]);
 
@@ -338,6 +341,7 @@ const FinancePage: React.FC = () => {
 
   // Dashboard-only reads: fetched when the Dashboard is open, once per workspace + period.
   const onDashboard = activeTab === FINANCE_TAB.dashboard;
+  const currentSection = FINANCE_SECTIONS.find((s) => s.value === activeTab);
   const dashFetchedKey = useRef('');
   useEffect(() => {
     if (!workspaceId || !onDashboard) return;
@@ -348,6 +352,15 @@ const FinancePage: React.FC = () => {
     void loadPnl(workspaceId, dashPeriod);
     void loadPipeline(workspaceId, dashPeriod);
   }, [workspaceId, dashPeriod, onDashboard]);
+
+  useEffect(() => {
+    if (!workspaceId || !onDashboard) return;
+    let live = true;
+    taxObligationsService.list(workspaceId, localISODateOffset(-365), localISODateOffset(365), todayLocalISO())
+      .then((d) => { if (live) { setTax(d); setTaxFailed(false); } })
+      .catch(() => { if (live) { setTax(null); setTaxFailed(true); } });
+    return () => { live = false; };
+  }, [workspaceId, onDashboard]);
 
   // Reconcile a deposit → turn the order it was taken on into a receipt/invoice draft.
   const issueFromOrder = async (orderId: string) => {
@@ -627,96 +640,82 @@ const FinancePage: React.FC = () => {
 
   // The one thing the rail knows and the launcher does not. Keyed by `FinanceSection.count`,
   // so a section asking for a count it cannot be given is a type error rather than `undefined`.
+  const jumpOffs = (
+    <>
+      <Button asChild variant="outline" size="sm"><Link to="/pos"><Receipt className="h-4 w-4" />Point of Sale</Link></Button>
+      <Button asChild variant="outline" size="sm"><Link to="/warehouse" title="Stock, dispatch board and loading"><PackageCheck className="h-4 w-4" />Warehouse</Link></Button>
+    </>
+  );
   const RAIL_COUNTS = { ar: ar.length, ap: ap.length, followups: followUps.length };
 
   return (
-    <div className="min-h-screen">
-      <GlobalAdminHeader icon={Wallet} title="Finance" description="Revenue, profit, receivables, payables, and follow-up queue." badge="Finance" />
+    <Tabs value={activeTab} onValueChange={onTabChange} className={onDashboard ? 'page-flush' : 'min-h-screen'}>
+      <div className={onDashboard ? 'page-gutter pt-3' : 'px-4 pt-3 sm:px-6'}>
+        <HubSectionTabs
+          aria-label="Finance"
+          activeId={activeTab}
+          onSelect={onTabChange}
+          groups={financeSectionGroups({ isAccountant }).map((g) => ({
+            ...g,
+            items: g.items.map((s) => ({ id: s.value, label: s.label, icon: s.icon, count: s.count ? RAIL_COUNTS[s.count] : undefined })),
+          }))}
+          trailing={(!isAccountant || isOperator) && (
+            <div className="hidden items-center gap-2 lg:flex">
+              {onDashboard && isOperator && (
+                <Button asChild variant="ghost" size="sm"><Link to="/admin"><Activity className="h-4 w-4" />Admin</Link></Button>
+              )}
+              {!isAccountant && jumpOffs}
+            </div>
+          )}
+        />
+        {!isAccountant && <div className="mt-3 flex flex-wrap gap-2 lg:hidden">{jumpOffs}</div>}
+      </div>
 
-      <div className="p-3 sm:p-6 space-y-6">
-        {error && (
+      {!onDashboard && (
+        <GlobalAdminHeader icon={currentSection?.icon ?? Wallet} title={currentSection?.label ?? 'Finance'} description="Finance" />
+      )}
+
+      {error && (
+        <div className={onDashboard ? 'page-gutter pt-6' : 'px-4 pt-4 sm:px-6'}>
           <Card className="border-destructive/50 bg-destructive/5">
-            <CardContent className="flex items-start gap-2 p-4 text-sm text-destructive">
+            <CardContent className="flex items-start gap-2 text-sm text-destructive">
               <AlertCircle className="h-4 w-4 mt-0.5" />
               <span>{error}</span>
             </CardContent>
           </Card>
-        )}
+        </div>
+      )}
 
-        <Tabs value={activeTab} onValueChange={onTabChange} orientation="vertical" className="flex flex-col gap-4 lg:flex-row lg:items-start">
-          {/* Left column: the two operational jump-offs, then the section rail. */}
-          <div className="w-full shrink-0 lg:w-56">
-            {!isAccountant && (
-              <div className="mb-2 hidden w-full border-b border-hairline pb-2 lg:block">
-                <div className="flex w-full items-center gap-1">
-                  <Link
-                    to="/pos"
-                    title="Point of Sale"
-                    aria-label="Point of Sale"
-                    className="flex h-9 flex-1 items-center justify-center rounded-sm bg-primary/10 text-primary transition-colors hover:bg-primary/20"
-                  >
-                    <Receipt className="h-4 w-4" />
-                  </Link>
-                  <Link
-                    to="/warehouse"
-                    title="Warehouse — stock, dispatch board & loading"
-                    aria-label="Warehouse"
-                    className="flex h-9 flex-1 items-center justify-center rounded-sm bg-primary/10 text-primary transition-colors hover:bg-primary/20"
-                  >
-                    <PackageCheck className="h-4 w-4" />
-                  </Link>
-                </div>
-              </div>
-            )}
-
-            {/* Rendered from `FINANCE_SECTIONS`, which the App Launcher's Finance chips are built
-                from too — see src/modules/finance/sections.ts. Twenty-five sections were written
-                out here and ten of them were written out AGAIN in the launcher; the other fifteen
-                were in the product and in no menu. The counts are the one thing the rail knows and
-                the launcher does not, so they are looked up here rather than stored there. */}
-            <TabsList className="section-rail flex h-auto w-full flex-row flex-wrap gap-1 bg-transparent p-0 lg:flex-col lg:flex-nowrap">
-              {financeRailRows({ isAccountant }).map((row) => (row.kind === 'heading' ? (
-                <HubRailSectionLabel key={`group:${row.label}`}>{row.label}</HubRailSectionLabel>
-              ) : (
-                <TabsTrigger key={row.section.value} value={row.section.value} className="w-full justify-start">
-                  <row.section.icon className="h-4 w-4 mr-2" /> {row.section.label}
-                  {row.section.count ? ` (${RAIL_COUNTS[row.section.count]})` : ''}
-                </TabsTrigger>
-              )))}
-            </TabsList>
-          </div>
-
-          <div className="min-w-0 flex-1 space-y-4">
-          {/* ─────────── AI ASSESSMENT ─────────── */}
-          <TabsContent value="travel" className="space-y-4">
-            <ModuleTabGate moduleSlug="travel" moduleName="Travel" blurb="Plan trips, approve them before anyone books, and see every booking and traveller.">
-              {activeWorkspaceId && <TravelWorkspace workspaceId={activeWorkspaceId} />}
-            </ModuleTabGate>
-          </TabsContent>
-
-          <TabsContent value="assessment" className="space-y-4">
-            <ModuleTabGate
-              moduleSlug="finance-assessment"
-              moduleName="AI Assessment — Finance"
-              blurb="Ask whether the books are healthy and what to fix first."
-            >
-              {activeWorkspaceId && (
-                <AssessmentPanel
-                  subject="finance"
-                  subjectId={activeWorkspaceId}
-                  canRun={!isAccountant}
-                  subjectName="Your books"
-                />
-              )}
-            </ModuleTabGate>
-          </TabsContent>
-
-          {/* ─────────── DASHBOARD ─────────── */}
-          <TabsContent value="dashboard" className="space-y-6">
-            {/* KPI strip */}
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
+      {onDashboard && (<>
+        <div className="page-gutter pb-8 pt-7">
+          <FinanceCash
+            ar={ar}
+            ap={ap}
+            apIncomplete={overlayFailed}
+            balances={bankBalances}
+            balancesFailed={!!bankBalancesError || !!error}
+            tax={tax}
+            taxFailed={taxFailed}
+            loading={loading}
+            onTab={onTabChange}
+          />
+        </div>
+        <HubLowerBand showLabel="Show the books" hideLabel="Hide the books" storageKey="mk-finance-books">
+          <div className="space-y-6">
+            <FinanceBooks
+              workspaceId={workspaceId}
+              ar={ar}
+              ap={ap}
+              apIncomplete={overlayFailed}
+              tax={tax}
+              taxFailed={taxFailed}
+              quotesToChase={followUps.length}
+              canWrite={!isAccountant}
+              onPayBill={setPayExpenseId}
+              onTab={onTabChange}
+            />
+            <div className="grid gap-3 pt-5 sm:grid-cols-2 xl:grid-cols-3">
               <KpiCard
-                icon={BanknoteIcon}
                 label="Cash in Bank"
                 help="Every payment recorded as received minus every payment recorded as made, all time, per currency. It counts only payments entered here, so it is not your bank statement balance."
                 value={formatMoney(cashTotals[0]?.net ?? 0, cashTotals[0]?.currency)}
@@ -726,7 +725,6 @@ const FinancePage: React.FC = () => {
                   : deposits.total > 0 ? `incl. ${formatMoney(deposits.total, deposits.currency)} not yet invoiced` : 'Payments in − out'}
               />
               <KpiCard
-                icon={ArrowDownCircle}
                 label="AR outstanding"
                 help="Money customers still owe on issued invoices, sales orders not yet invoiced and opening balances. Each customer's payments and credit notes are applied to their oldest open items first; documents dated on or before a customer's opening balance are covered by that balance. Customer credit we hold is shown separately, never subtracted."
                 value={formatMoney(kpis.arOutstanding, arMoney.currency)}
@@ -738,39 +736,36 @@ const FinancePage: React.FC = () => {
                   : (kpis.creditHeld > 0 ? `holding ${formatMoney(kpis.creditHeld, arMoney.currency)} customer credit` : 'All on schedule')}
               />
               <KpiCard
-                icon={ArrowUpCircle}
                 label="AP outstanding"
                 help="Money we still owe suppliers on received bills, after payments and supplier credit notes allocated to them, plus purchase orders not yet billed, after payments. Supplier opening balances are not included, and an expense document received through myDATA counts only once it is entered as a supplier bill."
                 value={formatMoney(kpis.apOutstanding, apMoney.currency)}
                 subtext={`${ap.length} open bills and orders`}
               />
               <KpiCard
-                icon={TrendingUp}
                 label="This month revenue (net)"
                 help="Net revenue (before VAT) of the current calendar month so far: invoices issued this month plus sales orders created this month and not yet invoiced. €0.00 means nothing has been sold yet this month. Void and fully credited invoices are excluded, and a partial credit note does not reduce it. Margin is revenue minus recorded line cost."
                 value={formatMoney(kpis.monthRevenue)}
                 subtext={kpis.monthMarginPct != null ? `${formatMoney(kpis.monthMargin)} margin · ${formatPct(kpis.monthMarginPct)}` : '—'}
               />
               <KpiCard
-                icon={Clock}
                 label="DSO"
                 help="Days sales outstanding: what is still owed on issued invoices, divided by net revenue from the first day of the month eleven months ago up to today, times the number of days in that window. Roughly how many days customers take to pay."
                 value={kpis.dso != null ? `${kpis.dso}d` : '—'}
                 subtext={kpis.dso != null ? `${followUps.length} quote(s) need follow-up` : 'No revenue yet'}
               />
-              {workspaceId && <NextTaxPaymentKpi workspaceId={workspaceId} />}
+              <NextTaxPaymentKpi data={tax} failed={taxFailed} onOpen={() => navigate(`${financeTabUrl(FINANCE_TAB.planning)}&pane=taxes`)} />
             </div>
 
             {/* One period control for the whole dashboard. It used to sit inside Sales insights
                 and govern only that, so two blocks could describe different windows. */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-              <h3 className="flex items-center gap-2 text-sm font-semibold">
-                <BarChart3 className="h-4 w-4" /> {DASH_PERIOD_LABEL[dashPeriod]}
-              </h3>
+              <h2 className="flex items-center gap-2.5 text-[length:var(--text-section-title)] font-medium tracking-tight">
+                <BarChart3 className="h-5 w-5 text-primary" /> {DASH_PERIOD_LABEL[dashPeriod]}
+              </h2>
               <div className="flex items-center gap-2">
                 {(insightsLoading || pnlLoading) && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
                 <Select value={dashPeriod} onValueChange={(v) => setDashPeriod(v as typeof dashPeriod)}>
-                  <SelectTrigger className="h-8 w-40 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-9 w-44"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {(['this_month', 'last_month', 'last_quarter', 'ytd'] as const).map((p) => (
                       <SelectItem key={p} value={p}>{DASH_PERIOD_LABEL[p]}</SelectItem>
@@ -832,21 +827,21 @@ const FinancePage: React.FC = () => {
             {dashView === 'flow' && (<>
             {/* AR / AP buckets side-by-side */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <BucketSummary title="Receivables by age" buckets={arBuckets} viewLink="ar" expected={arExpected} credit={kpis.creditHeld} money={arMoney} />
-              <BucketSummary title="Payables by age" buckets={apBuckets} viewLink="ap" expected={apExpected} money={apMoney} />
+              <BucketSummary title="Receivables by age" buckets={arBuckets} viewLink="ar" onOpen={onTabChange} expected={arExpected} credit={kpis.creditHeld} money={arMoney} />
+              <BucketSummary title="Payables by age" buckets={apBuckets} viewLink="ap" onOpen={onTabChange} expected={apExpected} money={apMoney} />
             </div>
 
             {/* Money received but not yet a document — deposits / on-account. Cash we hold that
                 isn't revenue yet (not in P&L / AR). Reconcile each → issue its receipt/invoice. */}
             {deposits.total > 0 && (
               <Card>
-                <CardHeader className="border-b border-border/60 px-5 py-3 flex flex-row items-center justify-between">
+                <CardHeader className="flex flex-row items-center justify-between">
                   <CardTitle className="flex items-center gap-2"><BanknoteIcon className="h-4 w-4" /> Received, not yet invoiced — deposits / on-account</CardTitle>
-                  <span className="text-sm font-semibold text-amber-800 dark:text-amber-400">{formatMoney(deposits.total, deposits.currency)}</span>
+                  <span className="text-sm font-semibold text-primary">{formatMoney(deposits.total, deposits.currency)}</span>
                 </CardHeader>
                 <CardContent className="p-0">
                   <p className="px-5 pt-3 text-xs text-muted-foreground">Cash you've received that isn't a receipt/invoice yet — it's held as a customer deposit (not revenue, not in AR). Issue a document to recognise it.</p>
-                  <ul className="divide-y divide-border/40 mt-2">
+                  <ul className="divide-y divide-hairline mt-2">
                     {paginate(deposits.rows, depositsPage).map((d) => (
                       <li key={d.payment_id} className="flex items-center justify-between gap-3 px-5 py-2.5">
                         <div className="min-w-0">
@@ -854,7 +849,7 @@ const FinancePage: React.FC = () => {
                             {d.party_name ?? 'Unattributed'}
                             {d.order_number && <span className="text-xs text-muted-foreground"> · Order {d.order_number}</span>}
                           </div>
-                          <div className="text-[11px] text-muted-foreground">{formatDate(d.paid_at)}{d.reference ? ` · ${d.reference}` : ''}</div>
+                          <div className="text-xs text-muted-foreground">{formatDate(d.paid_at)}{d.reference ? ` · ${d.reference}` : ''}</div>
                         </div>
                         <div className="flex items-center gap-3">
                           <span className="text-sm font-medium tabular-nums">{formatMoney(d.unallocated, d.currency)}</span>
@@ -892,15 +887,15 @@ const FinancePage: React.FC = () => {
             {/* Next follow-ups + Recent invoices */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               <Card>
-                <CardHeader className="border-b border-border/60 px-5 py-3 flex flex-row items-center justify-between">
+                <CardHeader className="flex flex-row items-center justify-between">
                   <CardTitle className="flex items-center gap-2"><Bell className="h-4 w-4" /> Next follow-ups</CardTitle>
-                  {followUps.length > 5 && <Button size="sm" variant="ghost" onClick={() => document.querySelector<HTMLButtonElement>('[data-value=followups]')?.click()}>View all</Button>}
+                  {followUps.length > 5 && <Button size="sm" variant="ghost" onClick={() => onTabChange(FINANCE_TAB.followUps)}>View all</Button>}
                 </CardHeader>
                 <CardContent className="p-0">
                   {followUps.length === 0 ? (
                     <div className="p-6 text-center text-sm text-muted-foreground">No follow-ups outstanding — nothing to chase right now.</div>
                   ) : (
-                    <ul className="divide-y divide-border/40">
+                    <ul className="divide-y divide-hairline">
                       {followUps.slice(0, 5).map((r) => (
                         <li key={r.id} className="flex items-center justify-between gap-3 px-4 py-3">
                           <div className="min-w-0">
@@ -908,13 +903,13 @@ const FinancePage: React.FC = () => {
                               {r.quote_number ?? r.name ?? r.id.slice(0, 8)}
                             </Link>
                             <div className="text-xs text-muted-foreground">
-                              {r.days_since_activity ?? '—'}d idle · <span className={`ml-1 text-[10px] capitalize ${statusTone(r.status)}`}>{r.status}</span>
+                              {r.days_since_activity ?? '—'}d idle · <span className={`ml-1 text-xs capitalize ${statusTone(r.status)}`}>{r.status}</span>
                             </div>
                           </div>
                           <div className="text-right">
                             <div className="text-sm font-medium">{formatMoney(r.grand_total ?? 0, r.currency ?? 'EUR')}</div>
                             {r.next_scheduled_follow_up && (
-                              <div className="text-[10px] text-muted-foreground">Scheduled {formatDate(r.next_scheduled_follow_up)}</div>
+                              <div className="text-xs text-muted-foreground">Scheduled {formatDate(r.next_scheduled_follow_up)}</div>
                             )}
                           </div>
                         </li>
@@ -925,7 +920,7 @@ const FinancePage: React.FC = () => {
               </Card>
 
               <Card>
-                <CardHeader className="border-b border-border/60 px-5 py-3 flex flex-row items-center justify-between">
+                <CardHeader className="flex flex-row items-center justify-between">
                   <CardTitle className="flex items-center gap-2"><Receipt className="h-4 w-4" /> Recent invoices</CardTitle>
                   {!isAccountant && <Button size="sm" onClick={() => setNewInvoiceOpen(true)}><Plus className="h-3 w-3 mr-1" /> New</Button>}
                 </CardHeader>
@@ -933,7 +928,7 @@ const FinancePage: React.FC = () => {
                   {recentInvoices.length === 0 ? (
                     <div className="p-6 text-center text-sm text-muted-foreground">No invoices yet. Click <strong>New</strong> to create one, or accept a quote and use <em>Issue invoice</em>.</div>
                   ) : (
-                    <ul className="divide-y divide-border/40">
+                    <ul className="divide-y divide-hairline">
                       {recentInvoices.slice(0, 6).map((i) => {
                         const mD = (i as any).fiscal_status === 'accepted' || (i as any).fiscal_status === 'offline';
                         return (
@@ -950,8 +945,8 @@ const FinancePage: React.FC = () => {
                           <div className="flex items-center gap-2">
                             <div className="text-right">
                               <div className="flex items-center justify-end gap-1.5">
-                                {mD && <span title="Transmitted to myDATA" className="text-emerald-800 dark:text-emerald-400 text-xs">mD ✓</span>}
-                                <span className={`text-[10px] capitalize ${statusTone(i.status)}`}>{i.status}</span>
+                                {mD && <span title="Transmitted to myDATA" className="text-foreground text-xs">mD ✓</span>}
+                                <span className={`text-xs capitalize ${statusTone(i.status)}`}>{i.status}</span>
                               </div>
                               <div className="mt-1 text-sm font-medium">{formatMoney(i.amount_due, i.currency)}</div>
                             </div>
@@ -975,8 +970,8 @@ const FinancePage: React.FC = () => {
 
             {/* ─── Sales insights (period-scoped) — top customers, best sellers, orders ─── */}
             <div className="flex items-center justify-between gap-2 pt-2">
-              <h3 className="text-sm font-semibold flex items-center gap-2"><BarChart3 className="h-4 w-4" /> Sales insights</h3>
-              <span className="text-[11px] text-muted-foreground">{DASH_PERIOD_LABEL[dashPeriod]}</span>
+              <h2 className="flex items-center gap-2.5 text-[length:var(--text-section-title)] font-medium tracking-tight"><BarChart3 className="h-5 w-5 text-primary" /> Sales insights</h2>
+              <span className="text-xs text-muted-foreground">{DASH_PERIOD_LABEL[dashPeriod]}</span>
             </div>
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -989,7 +984,35 @@ const FinancePage: React.FC = () => {
               <TopOutstandingCard rows={topOutstanding} onViewAll={() => onTabChange('ar')} />
             </div>
             </>)}
+          </div>
+        </HubLowerBand>
+      </>)}
+      {!onDashboard && (
+      <div className="space-y-4 px-4 pb-6 sm:px-6">
+          {/* ─────────── AI ASSESSMENT ─────────── */}
+          <TabsContent value="travel" className="space-y-4">
+            <ModuleTabGate moduleSlug="travel" moduleName="Travel" blurb="Plan trips, approve them before anyone books, and see every booking and traveller.">
+              {activeWorkspaceId && <TravelWorkspace workspaceId={activeWorkspaceId} />}
+            </ModuleTabGate>
           </TabsContent>
+
+          <TabsContent value="assessment" className="space-y-4">
+            <ModuleTabGate
+              moduleSlug="finance-assessment"
+              moduleName="AI Assessment — Finance"
+              blurb="Ask whether the books are healthy and what to fix first."
+            >
+              {activeWorkspaceId && (
+                <AssessmentPanel
+                  subject="finance"
+                  subjectId={activeWorkspaceId}
+                  canRun={!isAccountant}
+                  subjectName="Your books"
+                />
+              )}
+            </ModuleTabGate>
+          </TabsContent>
+
 
           {/* ─────────── RECEIVABLES ─────────── */}
           <TabsContent value="ar" className="space-y-4">
@@ -1003,7 +1026,7 @@ const FinancePage: React.FC = () => {
             />
 
             {arMoney.mixed && (
-              <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs text-amber-700 dark:text-amber-400">
+              <div className="rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))] px-4 py-2 text-xs text-primary">
                 {arMoney.mixed && (
                   <div>
                     These rows span more than one currency. Totals are shown in {arMoney.currency} and
@@ -1015,7 +1038,7 @@ const FinancePage: React.FC = () => {
             <BucketCards buckets={arBuckets} active={arBucket} onPick={pickArBucket} noun="receivable(s)" money={arMoney} />
 
             <Card>
-              <CardHeader className="border-b border-border/60 px-5 py-3 flex-row items-center justify-between gap-3 flex-wrap space-y-0">
+              <CardHeader className="flex-row items-center justify-between gap-3 flex-wrap space-y-0">
                 <CardTitle className="flex items-center gap-2">
                   <FileText className="h-4 w-4" /> Receivables
                 </CardTitle>
@@ -1040,17 +1063,17 @@ const FinancePage: React.FC = () => {
                 <div className="table-scroll">
                 <table className="w-full text-sm">
                   <thead className="text-xs text-muted-foreground">
-                    <tr className="border-b border-border/60">
-                      <th className="px-4 py-2 text-left">Number</th>
-                      <th className="px-4 py-2 text-left">Customer</th>
-                      <th className="px-4 py-2 text-left">Category</th>
-                      <th className="px-4 py-2 text-left">Bucket</th>
-                      <th className="px-4 py-2 text-right">Total</th>
-                      <th className="px-4 py-2 text-right">Paid</th>
-                      <th className="px-4 py-2 text-right">Due</th>
-                      <th className="px-4 py-2 text-right">Due Date</th>
-                      <th className="px-4 py-2 text-right">Days</th>
-                      <th className="px-4 py-2 w-10"><span className="sr-only">Actions</span></th>
+                    <tr className="border-b border-hairline">
+                      <th className="px-4 py-3 text-left">Number</th>
+                      <th className="px-4 py-3 text-left">Customer</th>
+                      <th className="px-4 py-3 text-left">Category</th>
+                      <th className="px-4 py-3 text-left">Bucket</th>
+                      <th className="px-4 py-3 text-right">Total</th>
+                      <th className="px-4 py-3 text-right">Paid</th>
+                      <th className="px-4 py-3 text-right">Due</th>
+                      <th className="px-4 py-3 text-right">Due Date</th>
+                      <th className="px-4 py-3 text-right">Days</th>
+                      <th className="px-4 py-3 w-10"><span className="sr-only">Actions</span></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1088,17 +1111,17 @@ const FinancePage: React.FC = () => {
                       return (
                       <tr
                         key={`${r.entry_kind}:${r.id}:${r.currency}`}
-                        className={`border-b border-border/30 hover:bg-muted/30 ${onRowClick ? 'cursor-pointer' : ''}`}
+                        className={`border-b border-hairline hover:bg-muted/30 ${onRowClick ? 'cursor-pointer' : ''}`}
                         // Row onClick is a MOUSE CONVENIENCE only — the keyboard/AT path is the button on the
                         // primary cell. A <tr> cannot be made focusable correctly: tabIndex + role="button" on a
                         // row is invalid ARIA and yields a focus stop with no name.
                         onClick={onRowClick}
                       >
-                        <td className="px-4 py-2">
+                        <td className="px-4 py-3">
                           {isOrder ? (
                             <span className="flex items-center gap-2">
                               <span className="text-xs">{r.description}</span>
-                              <span className="text-[10px] text-muted-foreground">· Order, not invoiced</span>
+                              <span className="whitespace-nowrap text-xs text-muted-foreground">· Order, not invoiced</span>
                             </span>
                           ) : isCredit ? (
                             <span className="text-xs" title="Money of theirs we hold, beyond everything they owe — it covers their next order, or is refunded">Customer credit</span>
@@ -1108,27 +1131,27 @@ const FinancePage: React.FC = () => {
                             <span className="font-mono text-xs">{r.internal_number}</span>
                           )}
                         </td>
-                        <td className="px-4 py-2 text-xs">{r.party_name ?? '—'}</td>
-                        <td className="px-4 py-2 text-xs text-muted-foreground" onClick={(e) => isOrder && e.stopPropagation()}>
+                        <td className="px-4 py-3 text-xs">{r.party_name ?? '—'}</td>
+                        <td className="px-4 py-3 text-xs text-muted-foreground" onClick={(e) => isOrder && e.stopPropagation()}>
                           {isOrder ? (
                             <OrderAgingInlineEditor orderId={r.id} categoryId={r.category_id ?? null} categoryName={r.category_name ?? null} expectedDate={r.due_at} categories={incomeCats} onSaved={() => loadAll(workspaceId)}>
                               {r.category_name ?? <span className="text-primary">Set category</span>}
                             </OrderAgingInlineEditor>
                           ) : (r.category_name ?? '—')}
                         </td>
-                        <td className="px-4 py-2">
+                        <td className="px-4 py-3">
                           {isCredit
                             ? <span className="text-xs text-muted-foreground">—</span>
-                            : <span className={`text-xs ${r.age_bucket === '90+' || r.age_bucket === '61-90' ? 'text-red-700 dark:text-red-400' : 'text-muted-foreground'}`}>{ageBucketLabel(r.age_bucket)}</span>}
+                            : <span className={`text-xs ${r.age_bucket === '90+' || r.age_bucket === '61-90' ? 'text-[hsl(var(--text-failed))]' : 'text-muted-foreground'}`}>{ageBucketLabel(r.age_bucket)}</span>}
                         </td>
-                        <td className="px-4 py-2 text-right">{isCredit ? '—' : formatMoney(r.total, r.currency)}</td>
-                        <td className="px-4 py-2 text-right">{isCredit ? '—' : formatMoney(r.amount_paid, r.currency)}</td>
-                        <td className="px-4 py-2 text-right font-medium">
+                        <td className="px-4 py-3 text-right">{isCredit ? '—' : formatMoney(r.total, r.currency)}</td>
+                        <td className="px-4 py-3 text-right">{isCredit ? '—' : formatMoney(r.amount_paid, r.currency)}</td>
+                        <td className="px-4 py-3 text-right font-medium">
                           {isCredit
-                            ? <span className="text-emerald-800 dark:text-emerald-400" title="Not owed to us — money we hold for this customer">{formatMoney(r.amount_due, r.currency)} credit</span>
+                            ? <span className="text-foreground" title="Not owed to us — money we hold for this customer">{formatMoney(r.amount_due, r.currency)} credit</span>
                             : formatMoney(r.amount_due, r.currency)}
                         </td>
-                        <td className="px-4 py-2 text-right" onClick={(e) => isOrder && e.stopPropagation()}>
+                        <td className="px-4 py-3 text-right" onClick={(e) => isOrder && e.stopPropagation()}>
                           {isOrder ? (
                             <OrderAgingInlineEditor orderId={r.id} categoryId={r.category_id ?? null} categoryName={r.category_name ?? null} expectedDate={r.due_at} categories={incomeCats} onSaved={() => loadAll(workspaceId)}>
                               {r.due_at ?? (r.effective_due_at
@@ -1137,8 +1160,8 @@ const FinancePage: React.FC = () => {
                             </OrderAgingInlineEditor>
                           ) : (r.due_at ?? '—')}
                         </td>
-                        <td className="px-4 py-2 text-right"><DaysCell row={r} /></td>
-                        <td className="px-4 py-2 text-right" onClick={(e) => e.stopPropagation()}>
+                        <td className="px-4 py-3 text-right"><DaysCell row={r} /></td>
+                        <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
                           {isOrder ? (
                             <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => openOrder(r.id)}>
                               <ShoppingCart className="h-3.5 w-3.5 mr-1" /> Open order
@@ -1175,7 +1198,7 @@ const FinancePage: React.FC = () => {
 
           <TabsContent value="ap" className="space-y-4">
             {(overlayFailed || apMoney.mixed) && (
-              <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs text-amber-700 dark:text-amber-400">
+              <div className="rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))] px-4 py-2 text-xs text-primary">
                 {overlayFailed && (
                   <div>
                     Confirmed orders that are not yet invoiced could not be loaded, so the totals
@@ -1193,10 +1216,10 @@ const FinancePage: React.FC = () => {
             <BucketCards buckets={apBuckets} active={apBucket} onPick={pickApBucket} noun="bill(s)" money={apMoney} />
 
             <Card>
-              <CardHeader className="border-b border-border/60 px-5 py-3 flex-row items-center justify-between gap-3 flex-wrap space-y-0">
+              <CardHeader className="flex-row items-center justify-between gap-3 flex-wrap space-y-0">
                 <CardTitle className="flex items-center gap-2">
                   <Banknote className="h-4 w-4" /> Payables
-                  <span className="text-[10px] font-normal text-muted-foreground">· money we owe</span>
+                  <span className="text-xs font-normal text-muted-foreground">· money we owe</span>
                 </CardTitle>
                 <div className="flex items-center gap-2 flex-wrap">
                   <FilterBar
@@ -1244,17 +1267,17 @@ const FinancePage: React.FC = () => {
                 <div className="table-scroll">
                 <table className="w-full text-sm">
                   <thead className="text-xs text-muted-foreground">
-                    <tr className="border-b border-border/60">
-                      <th className="px-4 py-2 text-left">Bill #</th>
-                      <th className="px-4 py-2 text-left">Supplier</th>
-                      <th className="px-4 py-2 text-left">Category</th>
-                      <th className="px-4 py-2 text-left">Bucket</th>
-                      <th className="px-4 py-2 text-right">Total</th>
-                      <th className="px-4 py-2 text-right">Paid</th>
-                      <th className="px-4 py-2 text-right">Due</th>
-                      <th className="px-4 py-2 text-right">Due Date</th>
-                      <th className="px-4 py-2 text-right">Days</th>
-                      {!isAccountant && <th className="px-4 py-2 w-24"><span className="sr-only">Actions</span></th>}
+                    <tr className="border-b border-hairline">
+                      <th className="px-4 py-3 text-left">Bill #</th>
+                      <th className="px-4 py-3 text-left">Supplier</th>
+                      <th className="px-4 py-3 text-left">Category</th>
+                      <th className="px-4 py-3 text-left">Bucket</th>
+                      <th className="px-4 py-3 text-right">Total</th>
+                      <th className="px-4 py-3 text-right">Paid</th>
+                      <th className="px-4 py-3 text-right">Due</th>
+                      <th className="px-4 py-3 text-right">Due Date</th>
+                      <th className="px-4 py-3 text-right">Days</th>
+                      {!isAccountant && <th className="px-4 py-3 w-24"><span className="sr-only">Actions</span></th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -1281,17 +1304,17 @@ const FinancePage: React.FC = () => {
                       return (
                       <tr
                         key={r.id}
-                        className={`border-b border-border/30 hover:bg-muted/30 ${isOrder ? 'cursor-pointer' : ''}`}
+                        className={`border-b border-hairline hover:bg-muted/30 ${isOrder ? 'cursor-pointer' : ''}`}
                         // Row onClick is a MOUSE CONVENIENCE only — the keyboard/AT path is the button on the
                         // primary cell. A <tr> cannot be made focusable correctly: tabIndex + role="button" on a
                         // row is invalid ARIA and yields a focus stop with no name.
                         onClick={isOrder ? () => openOrder(r.id) : undefined}
                       >
-                        <td className="px-4 py-2">
+                        <td className="px-4 py-3">
                           {isOrder ? (
                             <span className="flex items-center gap-2">
                               <span className="text-xs">{r.description}</span>
-                              <span className="text-[10px] text-muted-foreground">· Order, not invoiced</span>
+                              <span className="whitespace-nowrap text-xs text-muted-foreground">· Order, not invoiced</span>
                             </span>
                           ) : isAccountant ? (
                             <span className="font-mono text-xs">{r.supplier_bill_number ?? '—'}</span>
@@ -1308,21 +1331,21 @@ const FinancePage: React.FC = () => {
                             </button>
                           )}
                         </td>
-                        <td className="px-4 py-2 text-xs">{r.party_name ?? '—'}</td>
-                        <td className="px-4 py-2 text-xs text-muted-foreground" onClick={(e) => isOrder && e.stopPropagation()}>
+                        <td className="px-4 py-3 text-xs">{r.party_name ?? '—'}</td>
+                        <td className="px-4 py-3 text-xs text-muted-foreground" onClick={(e) => isOrder && e.stopPropagation()}>
                           {isOrder ? (
                             <OrderAgingInlineEditor orderId={r.id} categoryId={r.category_id ?? null} categoryName={r.category_name ?? null} expectedDate={r.due_at} categories={expenseCats} onSaved={() => loadAll(workspaceId)}>
                               {r.category_name ?? <span className="text-primary">Set category</span>}
                             </OrderAgingInlineEditor>
                           ) : (r.category_name ?? '—')}
                         </td>
-                        <td className="px-4 py-2">
-                          <span className={`text-xs ${r.age_bucket === '90+' || r.age_bucket === '61-90' ? 'text-red-700 dark:text-red-400' : 'text-muted-foreground'}`}>{ageBucketLabel(r.age_bucket)}</span>
+                        <td className="px-4 py-3">
+                          <span className={`text-xs ${r.age_bucket === '90+' || r.age_bucket === '61-90' ? 'text-[hsl(var(--text-failed))]' : 'text-muted-foreground'}`}>{ageBucketLabel(r.age_bucket)}</span>
                         </td>
-                        <td className="px-4 py-2 text-right">{formatMoney(r.total, r.currency)}</td>
-                        <td className="px-4 py-2 text-right">{formatMoney(r.amount_paid, r.currency)}</td>
-                        <td className="px-4 py-2 text-right font-medium">{formatMoney(r.amount_due, r.currency)}</td>
-                        <td className="px-4 py-2 text-right" onClick={(e) => isOrder && e.stopPropagation()}>
+                        <td className="px-4 py-3 text-right">{formatMoney(r.total, r.currency)}</td>
+                        <td className="px-4 py-3 text-right">{formatMoney(r.amount_paid, r.currency)}</td>
+                        <td className="px-4 py-3 text-right font-medium">{formatMoney(r.amount_due, r.currency)}</td>
+                        <td className="px-4 py-3 text-right" onClick={(e) => isOrder && e.stopPropagation()}>
                           {isOrder ? (
                             <OrderAgingInlineEditor orderId={r.id} categoryId={r.category_id ?? null} categoryName={r.category_name ?? null} expectedDate={r.due_at} categories={expenseCats} onSaved={() => loadAll(workspaceId)}>
                               {r.due_at ?? (r.effective_due_at
@@ -1331,9 +1354,9 @@ const FinancePage: React.FC = () => {
                             </OrderAgingInlineEditor>
                           ) : (r.due_at ?? '—')}
                         </td>
-                        <td className="px-4 py-2 text-right"><DaysCell row={r} /></td>
+                        <td className="px-4 py-3 text-right"><DaysCell row={r} /></td>
                         {!isAccountant && (
-                          <td className="px-4 py-2 text-right" onClick={(e) => e.stopPropagation()}>
+                          <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
                             {isOrder ? (
                               <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => openOrder(r.id)}>
                                 <ShoppingCart className="h-3.5 w-3.5 mr-1" /> Open order
@@ -1515,7 +1538,7 @@ const FinancePage: React.FC = () => {
           {/* ─────────── FOLLOW-UPS ─────────── */}
           <TabsContent value="followups" className="space-y-4">
             <Card>
-              <CardHeader className="border-b border-border/60 px-5 py-3 flex-row items-center justify-between gap-3 flex-wrap space-y-0">
+              <CardHeader className="flex-row items-center justify-between gap-3 flex-wrap space-y-0">
                 <CardTitle>Quotes Needing a Nudge</CardTitle>
                 {followUps.length > 0 && (
                   <FilterBar groups={followUpGroups} values={fuValues} onChange={setFuValues} previewCount={fuPreview} title="Filter follow-ups" />
@@ -1536,26 +1559,26 @@ const FinancePage: React.FC = () => {
                   <div className="table-scroll">
                   <table className="w-full text-sm">
                     <thead className="text-xs text-muted-foreground">
-                      <tr className="border-b border-border/60">
-                        <th className="px-4 py-2 text-left">Quote</th>
-                        <th className="px-4 py-2 text-left">Status</th>
-                        <th className="px-4 py-2 text-right">Value</th>
-                        <th className="px-4 py-2 text-right">Days Idle</th>
-                        <th className="px-4 py-2 text-right">Next Scheduled</th>
-                        <th className="px-4 py-2 text-right"><span className="sr-only">Actions</span></th>
+                      <tr className="border-b border-hairline">
+                        <th className="px-4 py-3 text-left">Quote</th>
+                        <th className="px-4 py-3 text-left">Status</th>
+                        <th className="px-4 py-3 text-right">Value</th>
+                        <th className="px-4 py-3 text-right">Days Idle</th>
+                        <th className="px-4 py-3 text-right">Next Scheduled</th>
+                        <th className="px-4 py-3 text-right"><span className="sr-only">Actions</span></th>
                       </tr>
                     </thead>
                     <tbody>
                       {paginate(followUpsView, followUpsPage).map((r) => (
-                        <tr key={r.id} className="border-b border-border/30 hover:bg-muted/30">
-                          <td className="px-4 py-2">
+                        <tr key={r.id} className="border-b border-hairline hover:bg-muted/30">
+                          <td className="px-4 py-3">
                             <Link to={`/quotes/${r.id}`} className="text-primary hover:underline">{r.quote_number ?? r.name ?? r.id.slice(0, 8)}</Link>
                           </td>
-                          <td className="px-4 py-2"><span className={`text-xs ${statusTone(r.status)}`}>{r.status}</span></td>
-                          <td className="px-4 py-2 text-right">{formatMoney(r.grand_total ?? 0, r.currency ?? 'EUR')}</td>
-                          <td className="px-4 py-2 text-right">{r.days_since_activity ?? '—'}d</td>
-                          <td className="px-4 py-2 text-right">{r.next_scheduled_follow_up ? formatDate(r.next_scheduled_follow_up) : '—'}</td>
-                          <td className="px-4 py-2 text-right"><Button asChild size="sm" variant="outline"><Link to={`/quotes/${r.id}`}>Open</Link></Button></td>
+                          <td className="px-4 py-3"><span className={`text-xs ${statusTone(r.status)}`}>{r.status}</span></td>
+                          <td className="px-4 py-3 text-right">{formatMoney(r.grand_total ?? 0, r.currency ?? 'EUR')}</td>
+                          <td className="px-4 py-3 text-right">{r.days_since_activity ?? '—'}d</td>
+                          <td className="px-4 py-3 text-right">{r.next_scheduled_follow_up ? formatDate(r.next_scheduled_follow_up) : '—'}</td>
+                          <td className="px-4 py-3 text-right"><Button asChild size="sm" variant="outline"><Link to={`/quotes/${r.id}`}>Open</Link></Button></td>
                         </tr>
                       ))}
                     </tbody>
@@ -1567,9 +1590,8 @@ const FinancePage: React.FC = () => {
               </CardContent>
             </Card>
           </TabsContent>
-          </div>
-        </Tabs>
       </div>
+      )}
 
       {/* Start from an invoice template (#322). The template pre-fills this form; it never
           creates the document, so the customer pick and buyer-risk gate still happen here. */}
@@ -1663,7 +1685,7 @@ const FinancePage: React.FC = () => {
           categories={expenseCats}
         />
       )}
-    </div>
+    </Tabs>
   );
 };
 
@@ -1676,61 +1698,46 @@ const FinancePage: React.FC = () => {
 const MoneySummaryCard: React.FC<{
   label: string; value: string; sub: string; help: string; accent?: 'default' | 'destructive';
 }> = ({ label, value, sub, help, accent }) => (
-  <Card className="dashboard-card border-0">
-    <CardContent className="p-3">
-      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">{label}<InfoHint text={help} label={label} /></div>
-      <div className={`text-lg font-semibold ${accent === 'destructive' ? 'text-destructive' : ''}`}>{value}</div>
-      <div className="text-[10px] text-muted-foreground">{sub}</div>
+  <Card>
+    <CardContent className="p-5">
+      <div className="flex items-center gap-1.5 text-sm text-muted-foreground">{label}<InfoHint text={help} label={label} /></div>
+      <div className={`mt-1.5 text-[1.75rem] font-medium leading-none tracking-tight tabular-nums ${accent === 'destructive' ? 'text-destructive' : ''}`}>{value}</div>
+      <div className="mt-2 text-sm text-muted-foreground">{sub}</div>
     </CardContent>
   </Card>
 );
 
-const NextTaxPaymentKpi: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
-  const [data, setData] = React.useState<TaxObligations | null>(null);
-  const [failed, setFailed] = React.useState(false);
-  React.useEffect(() => {
-    let live = true;
-    const today = todayLocalISO();
-    taxObligationsService.list(workspaceId, localISODateOffset(-365), localISODateOffset(365), today)
-      .then((d) => { if (live) { setData(d); setFailed(false); } })
-      .catch(() => { if (live) setFailed(true); });
-    return () => { live = false; };
-  }, [workspaceId]);
+const NextTaxPaymentKpi: React.FC<{ data: TaxObligations | null; failed: boolean; onOpen: () => void }> = ({ data, failed, onOpen }) => {
   const next = data?.summary.next ?? null;
   return (
-    <Link to={`${financeTabUrl(FINANCE_TAB.planning)}&pane=taxes`} className="block">
-      <KpiCard
-        icon={Landmark}
-        label="Next Tax Payment"
-        help="The most urgent unpaid tax or contribution — VAT instalments, payroll tax and EFKA, income tax — overdue first, then the earliest due date. Opens Taxes & Contributions."
-        value={failed ? 'Unknown' : !data ? '…' : next ? formatMoney(next.amount, next.currency) : 'Nothing due'}
-        accent={data && data.summary.overdue_count > 0 ? 'destructive' : 'default'}
-        subtext={failed ? 'Could not read tax payments' : next
-          ? `${next.title} · ${next.status === 'overdue' ? 'overdue since' : 'by'} ${formatDate(next.due_on)}`
-          : data && data.summary.not_recorded_count > 0 ? `${data.summary.not_recorded_count} VAT return(s) not recorded` : 'All recorded payments settled'}
-      />
-    </Link>
+    <KpiCard
+      label="Next Tax Payment"
+      help="The most urgent unpaid tax or contribution — VAT instalments, payroll tax and EFKA, income tax — overdue first, then the earliest due date. Opens Taxes & Contributions."
+      value={failed ? 'Unknown' : !data ? '…' : next ? formatMoney(next.amount, next.currency) : 'Nothing due'}
+      accent={data && data.summary.overdue_count > 0 ? 'destructive' : 'default'}
+      subtext={failed ? 'Could not read tax payments' : next
+        ? `${next.title} · ${next.status === 'overdue' ? 'overdue since' : 'by'} ${formatDate(next.due_on)}`
+        : data && data.summary.not_recorded_count > 0 ? `${data.summary.not_recorded_count} VAT return(s) not recorded` : 'All recorded payments settled'}
+      onClick={onOpen}
+    />
   );
 };
 
 const KpiCard: React.FC<{
-  icon: React.ComponentType<{ className?: string }>;
   label: string;
   value: string;
   subtext: string;
   help: string;
   accent?: 'default' | 'destructive';
-}> = ({ icon: Icon, label, value, subtext, help, accent }) => (
-  <Card className="dashboard-card border-0">
-    <CardContent className="p-4">
-      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-        <Icon className="h-4 w-4" /> {label}
-        <InfoHint text={help} label={label} className="ml-auto" />
-      </div>
-      <div className={`mt-2 text-2xl font-semibold ${accent === 'destructive' ? 'text-destructive' : ''}`}>{value}</div>
-      <div className="mt-1 text-xs text-muted-foreground">{subtext}</div>
-    </CardContent>
-  </Card>
+  onClick?: () => void;
+}> = ({ label, value, subtext, help, accent, onClick }) => (
+  <HubStatTile
+    label={label}
+    help={help}
+    note={subtext}
+    onClick={onClick}
+    value={accent === 'destructive' ? <span className="text-primary">{value}</span> : value}
+  />
 );
 
 function bucketize(rows: AgingRow[]): Record<AgeBucket, { count: number; total: number }> {
@@ -1769,11 +1776,11 @@ const BucketCards: React.FC<{
     <div className={`grid grid-cols-2 gap-3 ${cards.length > 5 ? 'md:grid-cols-3 lg:grid-cols-6' : 'md:grid-cols-5'}`}>
       {cards.map((b) => (
         <button key={b} type="button" onClick={() => onPick(active === b ? 'all' : b)} className="text-left">
-          <Card className={`dashboard-card border-0 transition ${active === b ? 'ring-2 ring-primary' : 'hover:bg-muted/30'}`}>
-            <CardContent className="p-3">
-              <div className="text-xs text-muted-foreground">{b === 'no_due_date' ? 'No due date / expected' : ageBucketLabel(b)}</div>
-              <div className="text-lg font-semibold">{formatMoney(buckets[b].total, money.currency)}</div>
-              <div className="text-[10px] text-muted-foreground">
+          <Card className={`h-full transition ${active === b ? 'border-primary ring-1 ring-primary' : 'hover:bg-surface-hover'}`}>
+            <CardContent className="p-5">
+              <div className="text-sm text-muted-foreground">{b === 'no_due_date' ? 'No due date / expected' : ageBucketLabel(b)}</div>
+              <div className="mt-1.5 text-xl font-medium leading-none tabular-nums tracking-tight">{formatMoney(buckets[b].total, money.currency)}</div>
+              <div className="mt-2 text-xs text-muted-foreground">
                 {buckets[b].count} {noun}{money.mixed ? ' · mixed currencies' : ''}
               </div>
             </CardContent>
@@ -1788,6 +1795,7 @@ const BucketSummary: React.FC<{
   title: string;
   buckets: Record<AgeBucket, { count: number; total: number }>;
   viewLink: 'ar' | 'ap';
+  onOpen: (tab: string) => void;
   /** Money from confirmed-but-uninvoiced orders (no due date, so it can't age) — shown as a
    *  separate "expected" line so committed revenue/spend isn't invisible here. */
   expected?: number;
@@ -1796,55 +1804,55 @@ const BucketSummary: React.FC<{
   credit?: number;
   /** Currency these totals are denominated in, and whether the underlying rows are mixed. */
   money: { currency: string; mixed: boolean };
-}> = ({ title, buckets, viewLink, expected = 0, credit = 0, money }) => {
+}> = ({ title, buckets, viewLink, onOpen, expected = 0, credit = 0, money }) => {
   // Aged rows (invoices/bills) + uninvoiced orders − credit held = the net position, matching the
   // AR/AP-outstanding KPI. Shown as a footer so the dashboard summary is a complete picture.
   const aged = AGE_BUCKETS.reduce((s, b) => s + buckets[b].total, 0);
   const net = Math.round((aged + expected - credit) * 100) / 100;
   return (
   <Card>
-    <CardHeader className="border-b border-border/60 px-5 py-3 flex flex-row items-center justify-between">
+    <CardHeader className="flex flex-row items-center justify-between">
       <CardTitle>{title}</CardTitle>
-      <Button size="sm" variant="ghost" onClick={() => document.querySelector<HTMLButtonElement>(`[data-value=${viewLink}]`)?.click()}>View all</Button>
+      <Button size="sm" variant="ghost" onClick={() => onOpen(viewLink)}>View all</Button>
     </CardHeader>
     <CardContent className="p-0">
       <div className="table-scroll">
       <table className="w-full text-sm">
         <tbody>
           {AGE_BUCKETS.map((b) => (
-            <tr key={b} className="border-b border-border/30">
-              <td className="px-4 py-2 text-xs text-muted-foreground">{ageBucketLabel(b)}</td>
-              <td className="px-4 py-2 text-right text-xs text-muted-foreground">{buckets[b].count}</td>
+            <tr key={b} className="border-b border-hairline">
+              <td className="px-4 py-3 text-xs text-muted-foreground">{ageBucketLabel(b)}</td>
+              <td className="px-4 py-3 text-right text-xs text-muted-foreground">{buckets[b].count}</td>
               <td className={`px-4 py-2 text-right font-medium ${b === '90+' || b === '61-90' ? 'text-destructive' : ''}`}>{formatMoney(buckets[b].total, money.currency)}</td>
             </tr>
           ))}
           {expected > 0 && (
-            <tr className="border-b border-border/30 bg-muted/20">
-              <td className="px-4 py-2 text-xs text-muted-foreground" title="Confirmed orders not yet invoiced — no due date, so not aged above">Expected (uninvoiced orders)</td>
-              <td className="px-4 py-2" />
-              <td className="px-4 py-2 text-right font-medium text-amber-800 dark:text-amber-400">{formatMoney(expected, money.currency)}</td>
+            <tr className="border-b border-hairline bg-muted/20">
+              <td className="px-4 py-3 text-xs text-muted-foreground" title="Confirmed orders not yet invoiced — no due date, so not aged above">Expected (uninvoiced orders)</td>
+              <td className="px-4 py-3" />
+              <td className="px-4 py-3 text-right font-medium text-primary">{formatMoney(expected, money.currency)}</td>
             </tr>
           )}
           {credit > 0 && (
-            <tr className="border-b border-border/30 bg-muted/20">
-              <td className="px-4 py-2 text-xs text-muted-foreground" title="Customer money we hold — covers what they owe before any new money is due">Customer credit we hold</td>
-              <td className="px-4 py-2" />
-              <td className="px-4 py-2 text-right font-medium text-emerald-700 dark:text-emerald-400">{formatMoney(credit, money.currency)}</td>
+            <tr className="border-b border-hairline bg-muted/20">
+              <td className="px-4 py-3 text-xs text-muted-foreground" title="Customer money we hold — covers what they owe before any new money is due">Customer credit we hold</td>
+              <td className="px-4 py-3" />
+              <td className="px-4 py-3 text-right font-medium text-foreground">{formatMoney(credit, money.currency)}</td>
             </tr>
           )}
           {/* Never a negative headline: when credit held exceeds what is owed, say that in words
               and show the surplus as a positive number. */}
           {net >= 0 ? (
             <tr className="bg-muted/40">
-              <td className="px-4 py-2 text-xs font-semibold">{viewLink === 'ar' ? 'Owed to us after credit' : 'Net payable'}</td>
-              <td className="px-4 py-2" />
-              <td className="px-4 py-2 text-right font-semibold">{formatMoney(net, money.currency)}</td>
+              <td className="px-4 py-3 text-xs font-semibold">{viewLink === 'ar' ? 'Owed to us after credit' : 'Net payable'}</td>
+              <td className="px-4 py-3" />
+              <td className="px-4 py-3 text-right font-semibold">{formatMoney(net, money.currency)}</td>
             </tr>
           ) : (
             <tr className="bg-muted/40">
-              <td className="px-4 py-2 text-xs font-semibold" title="All receivables are covered; this much customer money is left over for their next orders or refunds">Credit left after covering all owed</td>
-              <td className="px-4 py-2" />
-              <td className="px-4 py-2 text-right font-semibold text-emerald-700 dark:text-emerald-400">{formatMoney(-net, money.currency)}</td>
+              <td className="px-4 py-3 text-xs font-semibold" title="All receivables are covered; this much customer money is left over for their next orders or refunds">Credit left after covering all owed</td>
+              <td className="px-4 py-3" />
+              <td className="px-4 py-3 text-right font-semibold text-foreground">{formatMoney(-net, money.currency)}</td>
             </tr>
           )}
         </tbody>
@@ -1870,18 +1878,18 @@ const CashFlowCard: React.FC<{ rows: CashFlowRow[] }> = ({ rows }) => {
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3">
+      <CardHeader>
         <CardTitle className="flex items-center gap-2"><LineChart className="h-4 w-4" /> Cash flow (next 90 days)</CardTitle>
       </CardHeader>
       <CardContent className="p-0">
         <div className="table-scroll">
         <table className="w-full text-sm">
           <thead className="text-xs text-muted-foreground">
-            <tr className="border-b border-border/60">
-              <th className="px-4 py-2 text-left">Month</th>
-              <th className="px-4 py-2 text-right text-emerald-800 dark:text-emerald-400">In</th>
-              <th className="px-4 py-2 text-right text-red-700 dark:text-red-400">Out</th>
-              <th className="px-4 py-2 text-right">Net</th>
+            <tr className="border-b border-hairline">
+              <th className="px-4 py-3 text-left">Month</th>
+              <th className="px-4 py-3 text-right text-foreground">In</th>
+              <th className="px-4 py-3 text-right text-[hsl(var(--text-failed))]">Out</th>
+              <th className="px-4 py-3 text-right">Net</th>
             </tr>
           </thead>
           <tbody>
@@ -1889,11 +1897,11 @@ const CashFlowCard: React.FC<{ rows: CashFlowRow[] }> = ({ rows }) => {
               <tr><td colSpan={4} className="px-4 py-6 text-center text-muted-foreground">No dated invoices or bills in the next 90 days.</td></tr>
             )}
             {grouped.map(([month, cell]) => (
-              <tr key={month} className="border-b border-border/30">
-                <td className="px-4 py-2">{month}</td>
-                <td className="px-4 py-2 text-right text-emerald-800 dark:text-emerald-400">{formatMoney(cell.in)}</td>
-                <td className="px-4 py-2 text-right text-red-700 dark:text-red-400">{formatMoney(cell.out)}</td>
-                <td className={`px-4 py-2 text-right font-medium ${cell.in - cell.out < 0 ? 'text-destructive' : ''}`}>{formatMoney(cell.in - cell.out)}</td>
+              <tr key={month} className="border-b border-hairline">
+                <td className="px-4 py-3">{month}</td>
+                <td className="px-4 py-3 text-right text-foreground">{formatMoney(cell.in)}</td>
+                <td className="px-4 py-3 text-right text-[hsl(var(--text-failed))]">{formatMoney(cell.out)}</td>
+                <td className={`px-4 py-2 text-right font-medium ${cell.in - cell.out < 0 ? 'text-primary' : ''}`}>{formatMoney(cell.in - cell.out)}</td>
               </tr>
             ))}
           </tbody>
@@ -1906,7 +1914,7 @@ const CashFlowCard: React.FC<{ rows: CashFlowRow[] }> = ({ rows }) => {
 
 const PnlCard: React.FC<{ rows: PnlRow[] }> = ({ rows }) => (
   <Card>
-    <CardHeader className="border-b border-border/60 px-5 py-3">
+    <CardHeader>
       {/* NOT a P&L - gross margin. Under the old name the dashboard appeared to have a P&L, so
           nobody looked for the operating expenses that were never in it. */}
       <CardTitle className="flex items-center gap-2"><Activity className="h-4 w-4" /> Gross margin (last 12 months)</CardTitle>
@@ -1923,12 +1931,12 @@ const PnlCard: React.FC<{ rows: PnlRow[] }> = ({ rows }) => (
       <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead className="text-xs text-muted-foreground">
-          <tr className="border-b border-border/60">
-            <th className="px-4 py-2 text-left">Month</th>
-            <th className="px-4 py-2 text-right">Revenue</th>
-            <th className="px-4 py-2 text-right">COGS</th>
-            <th className="px-4 py-2 text-right">Margin</th>
-            <th className="px-4 py-2 text-right">%</th>
+          <tr className="border-b border-hairline">
+            <th className="px-4 py-3 text-left">Month</th>
+            <th className="px-4 py-3 text-right">Revenue</th>
+            <th className="px-4 py-3 text-right">COGS</th>
+            <th className="px-4 py-3 text-right">Margin</th>
+            <th className="px-4 py-3 text-right">%</th>
           </tr>
         </thead>
         <tbody>
@@ -1936,12 +1944,12 @@ const PnlCard: React.FC<{ rows: PnlRow[] }> = ({ rows }) => (
             <tr><td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">No invoices issued yet — nothing to roll up.</td></tr>
           )}
           {rows.map((r) => (
-            <tr key={r.period_month} className="border-b border-border/30">
-              <td className="px-4 py-2">{new Date(r.period_month).toLocaleDateString('en-US', { year: 'numeric', month: 'short' })}</td>
-              <td className="px-4 py-2 text-right">{formatMoney(r.revenue_net)}</td>
-              <td className="px-4 py-2 text-right">{formatMoney(r.cogs)}</td>
-              <td className="px-4 py-2 text-right font-medium">{formatMoney(r.gross_margin)}</td>
-              <td className="px-4 py-2 text-right">{formatPct(r.gross_margin_pct)}</td>
+            <tr key={r.period_month} className="border-b border-hairline">
+              <td className="px-4 py-3">{new Date(r.period_month).toLocaleDateString('en-US', { year: 'numeric', month: 'short' })}</td>
+              <td className="px-4 py-3 text-right">{formatMoney(r.revenue_net)}</td>
+              <td className="px-4 py-3 text-right">{formatMoney(r.cogs)}</td>
+              <td className="px-4 py-3 text-right font-medium">{formatMoney(r.gross_margin)}</td>
+              <td className="px-4 py-3 text-right">{formatPct(r.gross_margin_pct)}</td>
             </tr>
           ))}
         </tbody>
@@ -1961,7 +1969,7 @@ const BankBalancesCard: React.FC<{ rows: BankAccountBalance[]; error?: string | 
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3 flex flex-row items-center justify-between">
+      <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="flex items-center gap-2"><BanknoteIcon className="h-4 w-4" /> Cash by account</CardTitle>
         <Button size="sm" variant="ghost" onClick={onManage}>{active.length === 0 && !error ? 'Add accounts' : 'Manage'}</Button>
       </CardHeader>
@@ -1981,17 +1989,17 @@ const BankBalancesCard: React.FC<{ rows: BankAccountBalance[]; error?: string | 
           <>
             <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
               {active.map((r) => (
-                <div key={r.bank_account_id} className="rounded-md border border-border/60 p-3">
+                <div key={r.bank_account_id} className="rounded-md border border-hairline p-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-medium truncate">{r.name}</span>
-                    {r.is_default && <Badge variant="outline" className="text-[10px]">Default</Badge>}
+                    {r.is_default && <Badge variant="outline" className="text-xs">Default</Badge>}
                   </div>
-                  <div className={`mt-1 text-lg font-semibold tabular-nums ${Number(r.current_balance) < 0 ? 'text-destructive' : ''}`}>{formatMoney(Number(r.current_balance), r.currency)}</div>
-                  <div className="text-[10px] text-muted-foreground tabular-nums">+{formatMoney(Number(r.total_in), r.currency)} in · −{formatMoney(Number(r.total_out), r.currency)} out</div>
+                  <div className={`mt-1 text-lg font-semibold tabular-nums ${Number(r.current_balance) < 0 ? 'text-primary' : ''}`}>{formatMoney(Number(r.current_balance), r.currency)}</div>
+                  <div className="text-xs text-muted-foreground tabular-nums">+{formatMoney(Number(r.total_in), r.currency)} in · −{formatMoney(Number(r.total_out), r.currency)} out</div>
                 </div>
               ))}
             </div>
-            <div className="flex flex-wrap gap-4 border-t border-border/60 px-4 py-2 text-xs">
+            <div className="flex flex-wrap gap-4 border-t border-hairline px-4 py-2 text-xs">
               {Object.entries(totalsByCurrency).map(([cur, total]) => (
                 <span key={cur} className="text-muted-foreground">Total {cur}: <span className="font-semibold text-foreground">{formatMoney(total, cur)}</span></span>
               ))}
@@ -2028,7 +2036,7 @@ const RevenueTrendCard: React.FC<{ rows: PnlRow[] }> = ({ rows }) => {
     if (pct == null) return null;
     const up = pct >= 0;
     return (
-      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ${up ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-400' : 'bg-destructive/15 text-destructive'}`}>
+      <span className={`inline-flex items-center gap-1 px-1 text-xs ${up ? 'text-foreground' : 'text-[hsl(var(--text-failed))]'}`}>
         {up ? '▲' : '▼'} {Math.abs(pct).toFixed(1)}% <span className="text-muted-foreground">{label}</span>
       </span>
     );
@@ -2036,7 +2044,7 @@ const RevenueTrendCard: React.FC<{ rows: PnlRow[] }> = ({ rows }) => {
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3 flex flex-row items-center justify-between">
+      <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="flex items-center gap-2"><TrendingUp className="h-4 w-4" /> Revenue trend</CardTitle>
         {stats && (
           <div className="flex items-center gap-2">
@@ -2046,7 +2054,7 @@ const RevenueTrendCard: React.FC<{ rows: PnlRow[] }> = ({ rows }) => {
           </div>
         )}
       </CardHeader>
-      <CardContent className="p-5">
+      <CardContent>
         {!stats ? (
           <div className="py-6 text-center text-sm text-muted-foreground">No invoices issued yet — nothing to trend.</div>
         ) : (
@@ -2062,7 +2070,7 @@ const RevenueTrendCard: React.FC<{ rows: PnlRow[] }> = ({ rows }) => {
                     style={{ height: `${Math.max(2, (rev / stats.max) * 100)}%` }}
                     title={`${label}: ${formatMoney(rev)}`}
                   />
-                  <span className="text-[9px] text-muted-foreground truncate w-full text-center">{label.split(' ')[0]}</span>
+                  <span className="text-xs text-muted-foreground truncate w-full text-center">{label.split(' ')[0]}</span>
                 </div>
               );
             })}
@@ -2080,7 +2088,7 @@ const InsightCard: React.FC<{
   onViewAll?: () => void; empty: string; isEmpty: boolean; children: React.ReactNode;
 }> = ({ title, icon: Icon, onViewAll, empty, isEmpty, children }) => (
   <Card>
-    <CardHeader className="border-b border-border/60 px-5 py-3 flex flex-row items-center justify-between">
+    <CardHeader className="flex flex-row items-center justify-between">
       <CardTitle className="flex items-center gap-2"><Icon className="h-4 w-4" /> {title}</CardTitle>
       {onViewAll && <Button size="sm" variant="ghost" onClick={onViewAll}>View all</Button>}
     </CardHeader>
@@ -2096,7 +2104,7 @@ const TopCustomersCard: React.FC<{ rows: SalesPerCustomerRow[]; onViewAll?: () =
   const max = top.length ? Number(top[0].revenue_net || 0) : 0;
   return (
     <InsightCard title="Top customers" icon={Award} onViewAll={onViewAll} isEmpty={top.length === 0} empty="No sales in this period yet.">
-      <ul className="divide-y divide-border/40">
+      <ul className="divide-y divide-hairline">
         {top.map((r, i) => (
           <li key={`${r.party_type}-${r.party_id}`} className="px-4 py-2.5">
             <div className="flex items-center justify-between gap-3">
@@ -2106,7 +2114,7 @@ const TopCustomersCard: React.FC<{ rows: SalesPerCustomerRow[]; onViewAll?: () =
               </div>
               <div className="text-right shrink-0">
                 <div className="text-sm font-medium">{formatMoney(Number(r.revenue_net || 0))}</div>
-                <div className="text-[10px] text-muted-foreground">{r.invoice_count ?? 0} inv · {formatMoney(Number(r.gross_margin || 0))} margin</div>
+                <div className="text-xs text-muted-foreground">{r.invoice_count ?? 0} inv · {formatMoney(Number(r.gross_margin || 0))} margin</div>
               </div>
             </div>
             <div className="mt-1.5 h-1 rounded-full bg-muted">
@@ -2127,21 +2135,21 @@ const TopProductsCard: React.FC<{ rows: SalesPerProductRow[]; onViewAll?: () => 
       <div className="table-scroll">
       <table className="w-full text-sm">
         <thead className="text-xs text-muted-foreground">
-          <tr className="border-b border-border/60">
-            <th className="px-4 py-2 text-left">Product</th>
-            <th className="px-4 py-2 text-right">Qty</th>
-            <th className="px-4 py-2 text-right">Revenue</th>
+          <tr className="border-b border-hairline">
+            <th className="px-4 py-3 text-left">Product</th>
+            <th className="px-4 py-3 text-right">Qty</th>
+            <th className="px-4 py-3 text-right">Revenue</th>
           </tr>
         </thead>
         <tbody>
           {top.map((r, i) => (
-            <tr key={r.product_id ?? `${r.product_name}-${i}`} className="border-b border-border/30">
-              <td className="px-4 py-2">
+            <tr key={r.product_id ?? `${r.product_name}-${i}`} className="border-b border-hairline">
+              <td className="px-4 py-3">
                 <div className="truncate text-sm">{r.product_name || '—'}</div>
-                {r.sku && <div className="text-[10px] text-muted-foreground font-mono">{r.sku}</div>}
+                {r.sku && <div className="text-xs text-muted-foreground font-mono">{r.sku}</div>}
               </td>
-              <td className="px-4 py-2 text-right tabular-nums">{Number(r.total_quantity ?? 0)}</td>
-              <td className="px-4 py-2 text-right font-medium tabular-nums">{formatMoney(Number(r.revenue_net || 0))}</td>
+              <td className="px-4 py-3 text-right tabular-nums">{Number(r.total_quantity ?? 0)}</td>
+              <td className="px-4 py-3 text-right font-medium tabular-nums">{formatMoney(Number(r.revenue_net || 0))}</td>
             </tr>
           ))}
         </tbody>
@@ -2165,7 +2173,7 @@ const RecentOrdersCard: React.FC<{
   const recent = useMemo(() => rows.slice(0, RECENT_ORDERS_SHOWN), [rows]);
   return (
     <InsightCard title="Recent Orders" icon={ShoppingCart} onViewAll={onViewAll} isEmpty={recent.length === 0} empty="No sales orders yet.">
-      <ul className="divide-y divide-border/40">
+      <ul className="divide-y divide-hairline">
         {recent.map((o) => (
           <li key={o.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
             <div className="min-w-0">
@@ -2177,7 +2185,7 @@ const RecentOrdersCard: React.FC<{
             <div className="flex items-center gap-2 shrink-0">
               <div className="flex flex-col items-end gap-1">
                 <div className="flex items-center gap-1">
-                  <span className={`text-[10px] ${statusTone(o.status)}`}>{ORDER_STATUS_LABEL[o.status]}</span>
+                  <span className={`text-xs ${statusTone(o.status)}`}>{ORDER_STATUS_LABEL[o.status]}</span>
                   {/* DERIVED, never `OrderListRow.payment_status` (the cached column) — see the
                       same rule in the orders list and the order detail header. */}
                   {(() => {
@@ -2188,7 +2196,7 @@ const RecentOrdersCard: React.FC<{
                       // cached "Paid" on the same row.
                       return (
                         <span
-                          className="text-[10px] text-muted-foreground"
+                          className="text-xs text-muted-foreground"
                           title={balancesUnknown
                             ? 'The settlement could not be read just now — this is unknown, not unpaid.'
                             : 'No settlement position for this order yet.'}
@@ -2197,7 +2205,7 @@ const RecentOrdersCard: React.FC<{
                         </span>
                       );
                     }
-                    return <span className={`text-[10px] ${statusTone(derived)}`}>{ORDER_PAYMENT_LABEL[derived]}</span>;
+                    return <span className={`text-xs ${statusTone(derived)}`}>{ORDER_PAYMENT_LABEL[derived]}</span>;
                   })()}
                 </div>
                 <div className="text-sm font-medium">{formatMoney(Number(o.total || 0), o.currency)}</div>
@@ -2215,7 +2223,7 @@ const TopOutstandingCard: React.FC<{ rows: TopOutstandingRow[]; onViewAll?: () =
   const top = useMemo(() => [...rows].sort((a, b) => Number(b.outstanding || 0) - Number(a.outstanding || 0)).slice(0, 6), [rows]);
   return (
     <InsightCard title="Who owes the most" icon={ArrowDownCircle} onViewAll={onViewAll} isEmpty={top.length === 0} empty="No outstanding balances — all clear.">
-      <ul className="divide-y divide-border/40">
+      <ul className="divide-y divide-hairline">
         {top.map((r) => (
           <li key={`${r.party_type}-${r.party_id}`} className="flex items-center justify-between gap-3 px-4 py-2.5">
             <div className="min-w-0">
@@ -2224,7 +2232,7 @@ const TopOutstandingCard: React.FC<{ rows: TopOutstandingRow[]; onViewAll?: () =
                 {r.open_invoice_count ?? 0} open · {r.max_days_overdue > 0 ? `${r.max_days_overdue}d overdue` : 'on schedule'}
               </div>
             </div>
-            <div className={`text-sm font-medium shrink-0 ${r.max_days_overdue > 0 ? 'text-destructive' : ''}`}>{formatMoney(Number(r.outstanding || 0))}</div>
+            <div className={`text-sm font-medium shrink-0 ${r.max_days_overdue > 0 ? 'text-primary' : ''}`}>{formatMoney(Number(r.outstanding || 0))}</div>
           </li>
         ))}
       </ul>

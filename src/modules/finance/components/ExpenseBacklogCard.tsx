@@ -174,12 +174,12 @@ export const ExpenseBacklogCard: React.FC<Props> = ({ workspaceId, categories, c
 
   return (
     <Card>
-      <CardHeader className="border-b border-hairline px-5 py-3 flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+      <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0">
         <div className="min-w-0">
           <CardTitle className="flex items-center gap-2 text-sm">
             <Inbox className="h-4 w-4 text-muted-foreground" /> Waiting to become expenses
           </CardTitle>
-          <p className="pt-1 text-[11px] text-muted-foreground">
+          <p className="pt-1 text-xs text-muted-foreground">
             Documents suppliers filed against you in myDATA. Until one is booked it is in no
             report, no P&amp;L and no VAT return.
           </p>
@@ -187,14 +187,14 @@ export const ExpenseBacklogCard: React.FC<Props> = ({ workspaceId, categories, c
         {bookable && (
           <div className="shrink-0 text-right">
             <div className="text-lg font-semibold tabular-nums">{formatMoney(bookable.will_book_total, 'EUR')}</div>
-            <div className="text-[11px] text-muted-foreground">{bookable.docs.toLocaleString()} documents</div>
+            <div className="text-xs text-muted-foreground">{bookable.docs.toLocaleString()} documents</div>
           </div>
         )}
       </CardHeader>
 
       <CardContent className="p-0">
         {error && (
-          <div className="flex items-center justify-between gap-3 border-b border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs text-amber-800 dark:text-amber-300">
+          <div className="flex items-center justify-between gap-3 border-b border-primary/40 bg-[hsl(var(--accent-soft))] px-4 py-2 text-xs text-primary">
             <span>Could not read the inbox — <span className="opacity-80">{error}</span>.</span>
             <Button size="sm" variant="outline" onClick={() => void load()}>Retry</Button>
           </div>
@@ -249,14 +249,14 @@ export const ExpenseBacklogCard: React.FC<Props> = ({ workspaceId, categories, c
             ) : (
             <div className="table-scroll">
               <table className="w-full text-sm">
-                <thead className="sticky top-0 z-10 bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+                <thead className="sticky top-0 z-10 bg-surface-sunken text-xs font-semibold text-muted-foreground">
                   <tr className="border-b border-hairline">
                     {sortHead('supplier', 'Supplier')}
                     {sortHead('docs', 'Docs', 'right', 'hidden sm:table-cell')}
                     {sortHead('total', 'Will add', 'right')}
                     {sortHead('period', 'Period', undefined, 'hidden md:table-cell')}
                     {sortHead('category', 'Category')}
-                    {canBook && <th className="px-4 py-2 text-right">Book</th>}
+                    {canBook && <th className="px-4 py-3 text-right">Book</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -266,7 +266,7 @@ export const ExpenseBacklogCard: React.FC<Props> = ({ workspaceId, categories, c
                     const bookable = canBookRow(row, choice);
                     return (
                       <tr key={vat ?? '__no_vat__'} className="border-b border-hairline last:border-0">
-                        <td className="px-4 py-2">
+                        <td className="px-4 py-3">
                           <div className="flex min-w-0 items-center gap-1.5">
                             {row.crm_company_id ? (
                               <HubCellLink to={`/crm/companies/${row.crm_company_id}`} className="block max-w-[16rem] truncate">
@@ -279,17 +279,17 @@ export const ExpenseBacklogCard: React.FC<Props> = ({ workspaceId, categories, c
                             )}
                             {row.crm_company_id && <Building2 className="h-3 w-3 shrink-0 text-muted-foreground" aria-label="In your CRM" />}
                           </div>
-                          <div className="text-[11px] text-muted-foreground">
+                          <div className="text-xs text-muted-foreground">
                             {vat ? `ΑΦΜ ${vat}` : 'Booking is by ΑΦΜ — open these in the inbox'}
                           </div>
                         </td>
                         <td className="hidden px-4 py-2 text-right tabular-nums sm:table-cell">{row.docs.toLocaleString()}</td>
-                        <td className="px-4 py-2 text-right font-medium tabular-nums whitespace-nowrap">{formatMoney(row.will_book_total, 'EUR')}</td>
-                        <td className="hidden px-4 py-2 whitespace-nowrap text-[11px] text-muted-foreground md:table-cell">
+                        <td className="px-4 py-3 text-right font-medium tabular-nums whitespace-nowrap">{formatMoney(row.will_book_total, 'EUR')}</td>
+                        <td className="hidden px-4 py-2 whitespace-nowrap text-xs text-muted-foreground md:table-cell">
                           {row.first_issue_date ? formatDate(row.first_issue_date) : <HubCellEmpty />}
                           {row.last_issue_date && row.last_issue_date !== row.first_issue_date && <> → {formatDate(row.last_issue_date)}</>}
                         </td>
-                        <td className="px-4 py-2">
+                        <td className="px-4 py-3">
                           {row.learned_category_name && row.category_pending === 0 ? (
                             <Badge variant="neutral">{row.learned_category_name}</Badge>
                           ) : canBook && vat && expenseCategories.length > 0 ? (
@@ -308,15 +308,15 @@ export const ExpenseBacklogCard: React.FC<Props> = ({ workspaceId, categories, c
                             </Select>
                           ) : canBook && vat && expenseCategories.length === 0 ? (
                             // A tooltip the screen offers no way to satisfy is worse than none.
-                            <Link to={financeTabUrl(FINANCE_TAB.settings)} className="text-[11px] font-medium text-primary hover:underline">
+                            <Link to={financeTabUrl(FINANCE_TAB.settings)} className="text-xs font-medium text-primary hover:underline">
                               No expense categories yet — add one
                             </Link>
                           ) : (
-                            <span className="text-[11px] text-muted-foreground">Not filed</span>
+                            <span className="text-xs text-muted-foreground">Not filed</span>
                           )}
                         </td>
                         {canBook && (
-                          <td className="px-4 py-2 text-right">
+                          <td className="px-4 py-3 text-right">
                             <Button
                               size="sm"
                               variant="outline"
@@ -345,7 +345,7 @@ export const ExpenseBacklogCard: React.FC<Props> = ({ workspaceId, categories, c
         {/* Without this a document nobody will ever book looks like work outstanding. */}
         {others.length > 0 && (
           <div className="border-t border-hairline px-5 py-3">
-            <div className="text-[11px] font-semibold text-muted-foreground">Not bookable, and why</div>
+            <div className="text-xs font-semibold text-muted-foreground">Not bookable, and why</div>
             <ul className="mt-2 grid gap-2 sm:grid-cols-2">
               {others.map((o) => {
                 const copy = bookingStateCopy(o.booking_state);
@@ -353,11 +353,11 @@ export const ExpenseBacklogCard: React.FC<Props> = ({ workspaceId, categories, c
                   <li key={o.booking_state} className="flex items-baseline justify-between gap-3">
                     <div className="min-w-0">
                       <div className="text-xs font-medium">{copy.label}</div>
-                      <div className="text-[11px] leading-relaxed text-muted-foreground">{copy.detail}</div>
+                      <div className="text-xs leading-relaxed text-muted-foreground">{copy.detail}</div>
                     </div>
                     <div className="shrink-0 text-right">
                       <div className="text-xs tabular-nums">{o.docs.toLocaleString()}</div>
-                      <div className="text-[10px] tabular-nums text-muted-foreground">{formatMoney(o.gross, 'EUR')}</div>
+                      <div className="text-xs tabular-nums text-muted-foreground">{formatMoney(o.gross, 'EUR')}</div>
                     </div>
                   </li>
                 );

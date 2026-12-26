@@ -190,7 +190,7 @@ export const AccessibilityCard: React.FC<{ workspaceId: string }> = ({ workspace
           </label>
 
           {voidClaim && (
-            <p className="flex items-start gap-1.5 rounded-md border border-destructive/40 bg-destructive/10 p-2 text-[11px] text-destructive">
+            <p className="flex items-start gap-1.5 rounded-md border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">
               <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
               Art 14(6) voids the disproportionate-burden defence outright where funding was
               received for the purpose of improving accessibility. These two cannot both be true.
@@ -216,7 +216,7 @@ export const AccessibilityCard: React.FC<{ workspaceId: string }> = ({ workspace
         </div>
 
         {history.length > 0 && (
-          <div className="space-y-1 text-[11px] text-muted-foreground">
+          <div className="space-y-1 text-xs text-muted-foreground">
             <p className="font-medium">Earlier assessments</p>
             {history.map((h) => (
               <p key={h.id} className="tabular-nums">

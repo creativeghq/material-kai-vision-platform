@@ -5,9 +5,9 @@
  * views of revenue and are never added — an invoice normally derives from a quote.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, TrendingUp, TrendingDown, AlertTriangle, Clock } from 'lucide-react';
+import { Loader2, TrendingUp, TrendingDown, AlertTriangle, Clock, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
-import { HubEmptyState } from '@/components/core/hub';
+import { HubEmptyState, HubMosaicNumber, HubSplitBar } from '@/components/core/hub';
 import { LogTimeDialog } from './LogTimeDialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { fetchDisplayProfiles } from '@/services/displayProfilesService';
@@ -20,7 +20,7 @@ const money = (n: number | null | undefined, c: string) => formatMoney(n, c);
 const hoursOf = (minutes: number) => Math.round((minutes / 60) * 100) / 100;
 const hours = (minutes: number) => `${(minutes / 60).toFixed(1)}h`;
 
-const marginTone = (n: number) => (n < 0 ? 'text-destructive' : 'text-emerald-700 dark:text-emerald-400');
+const marginTone = (n: number) => (n < 0 ? 'text-destructive' : 'text-foreground');
 
 const WHY_UNCOSTED: Record<Exclude<ProjectLaborWorker['actual_status'], 'ok'>, string> = {
   not_on_roster: 'not on the HR roster',
@@ -30,9 +30,9 @@ const WHY_UNCOSTED: Record<Exclude<ProjectLaborWorker['actual_status'], 'ok'>, s
 
 const Stat: React.FC<{ label: string; value: string; hint?: string; tone?: string }> = ({ label, value, hint, tone }) => (
   <div className="min-w-0">
-    <p className="text-xs text-muted-foreground">{label}</p>
-    <p className={`mt-1 truncate text-xl font-semibold tabular-nums ${tone ?? ''}`}>{value}</p>
-    {hint && <p className="truncate text-[11px] text-muted-foreground" title={hint}>{hint}</p>}
+    <p className="text-sm text-muted-foreground">{label}</p>
+    <p className={`truncate text-2xl font-medium tracking-tight tabular-nums ${tone ?? ''}`}>{value}</p>
+    {hint && <p className="truncate text-sm text-muted-foreground" title={hint}>{hint}</p>}
   </div>
 );
 
@@ -71,28 +71,28 @@ export const JobCostCard: React.FC<{
 
   const logTime = workspaceId ? (
     <Button size="sm" variant="outline" onClick={() => setLogOpen(true)}>
-      <Clock className="mr-1 h-3.5 w-3.5" /> Log time
+      <Clock className="h-4 w-4" />Log time
     </Button>
   ) : null;
 
   return (
-    <Card className="dashboard-card">
-      <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 border-b border-hairline px-5 py-3">
+    <Card>
+      <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 pb-3">
         <div>
-          <CardTitle className="flex items-center gap-2 text-sm font-medium">
-            <TrendingUp className="h-4 w-4 text-primary" /> Job cost
+          <CardTitle className="flex items-center gap-2.5">
+            <TrendingUp className="h-5 w-5 text-primary" />Job Cost
           </CardTitle>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Margin on what was sold, and the forecast against what the client agreed to. Net of VAT.
           </p>
         </div>
         {logTime}
       </CardHeader>
-      <CardContent className="space-y-5 p-5">
+      <CardContent className="space-y-8">
         {failed ? (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-sm text-amber-800 dark:text-amber-300">Job cost could not be loaded. Its figures are unknown, not zero.</p>
-            <Button size="sm" variant="outline" onClick={() => void load()}>Retry</Button>
+            <p className="text-sm text-primary">Job cost could not be loaded. Its figures are unknown, not zero.</p>
+            <Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw className="h-4 w-4" />Retry</Button>
           </div>
         ) : !pnl ? (
           <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>
@@ -122,34 +122,44 @@ const Body: React.FC<{ pnl: ProjectPnl; userNames: Record<string, string>; logTi
   return (
     <>
       {mixed && (
-        <p className="flex items-start gap-2 text-xs text-amber-800 dark:text-amber-400">
+        <p className="flex items-start gap-2 text-xs text-primary">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           This project mixes {pnl.currencies.join(', ')}. Totals below add different currencies together and are
           indicative only.
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <Stat label="Contracted" value={m(pnl.contracted_revenue)} hint="Accepted quotes" />
-        <Stat
-          label="Revenue"
-          value={m(pnl.revenue)}
-          hint={pnl.order_revenue > 0.005
-            ? (pnl.billed_revenue > 0.005
-              ? `${m(pnl.billed_revenue)} invoiced + ${m(pnl.order_revenue)} on orders`
-              : 'On orders, not yet invoiced')
-            : 'Issued invoices'}
-        />
-        <Stat label="Spent" value={m(pnl.actual_cost)} hint="Bills, labour and expenses" />
-        <Stat
-          label="Margin"
-          value={m(pnl.margin_amount)}
-          tone={marginTone(pnl.margin_amount)}
-          hint={pnl.margin_pct == null ? 'Nothing sold yet' : `${pnl.margin_pct}% of revenue`}
-        />
+      <div className="grid items-end gap-x-14 gap-y-7 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div className="min-w-0">
+          <HubMosaicNumber value={formatMoney(pnl.margin_amount, currency, { decimals: 0, maxDecimals: 0 })} className="max-w-[380px]" />
+          <p className={`mt-3 text-base ${pnl.margin_amount < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
+            Margin, {pnl.margin_pct == null ? 'nothing sold yet' : `${pnl.margin_pct}% of revenue`}
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-4">
+          <Stat label="Contracted" value={m(pnl.contracted_revenue)} hint="Accepted quotes" />
+          <Stat
+            label="Revenue"
+            value={m(pnl.revenue)}
+            hint={pnl.order_revenue > 0.005
+              ? (pnl.billed_revenue > 0.005
+                ? `${m(pnl.billed_revenue)} invoiced + ${m(pnl.order_revenue)} on orders`
+                : 'On orders, not yet invoiced')
+              : 'Issued invoices'}
+          />
+        </div>
       </div>
 
-      <div className="divide-y divide-hairline rounded-sm border border-hairline text-sm">
+      <div>
+        <p className="mb-2.5 text-base">Spent {m(pnl.actual_cost)} <span className="text-muted-foreground">on bills, labour and expenses</span></p>
+        <HubSplitBar parts={[
+          { label: 'Supplier Bills', value: pnl.supplier_cost, display: m(pnl.supplier_cost), tone: 'accent' },
+          { label: 'Labour', value: pnl.labor_cost, display: m(pnl.labor_cost), tone: 'strong' },
+          { label: 'Expenses', value: pnl.expense_cost, display: m(pnl.expense_cost), tone: 'soft' },
+        ]} />
+      </div>
+
+      <div className="divide-y divide-hairline border-t border-hairline text-base">
         <Row label="Supplier Bills" value={m(pnl.supplier_cost)} />
         {pnl.order_cogs > 0 && <Row label="Cost of Goods on Orders" value={m(pnl.order_cogs)} hint="Stock sold on orders not yet invoiced" />}
         <Row label="Labour" value={m(pnl.labor_cost)}
@@ -200,42 +210,42 @@ const Labour: React.FC<{
 
   return (
     <div className="space-y-3">
-      <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+      <p className="flex items-center gap-1.5 text-base text-foreground">
         <Clock className="h-3 w-3" /> Labour by Person
         <span className="ml-auto font-normal tabular-nums">
           {hours(labor.total_minutes)} · {labor.entry_count} {labor.entry_count === 1 ? 'entry' : 'entries'}
         </span>
       </p>
       {labor.by_user.length > 0 && (
-        <div className="divide-y divide-hairline rounded-sm border border-hairline text-sm">
+        <div className="divide-y divide-hairline border-t border-hairline text-base">
           {labor.by_user.map((u) => (
-            <div key={u.user_id ?? 'unassigned'} className="flex items-center gap-3 px-4 py-2">
+            <div key={u.user_id ?? 'unassigned'} className="flex items-center gap-3 py-3">
               <span className="min-w-0 flex-1 truncate">
                 {u.user_id ? (userNames[u.user_id] || u.user_id.slice(0, 8)) : 'Unassigned'}
               </span>
-              <span className="w-16 text-right text-xs text-muted-foreground tabular-nums">{hoursOf(u.minutes)}h</span>
+              <span className="w-16 text-right text-sm text-muted-foreground tabular-nums">{hoursOf(u.minutes)}h</span>
               <span className="w-24 text-right tabular-nums">{m(u.cost)}</span>
             </div>
           ))}
         </div>
       )}
 
-      <div className="grid grid-cols-3 gap-3 rounded-sm border border-hairline bg-surface-sunken px-4 py-3">
+      <div className="grid grid-cols-3 gap-3 border-t border-hairline py-4">
         <div>
-          <p className="text-[11px] text-muted-foreground">At the Typed Rate</p>
-          <p className="text-sm font-semibold tabular-nums">{m(payroll.estimate_cost)}</p>
+          <p className="text-sm text-muted-foreground">At the Typed Rate</p>
+          <p className="text-lg font-medium tabular-nums">{m(payroll.estimate_cost)}</p>
         </div>
         <div>
-          <p className="text-[11px] text-muted-foreground">Payroll Actual</p>
-          <p className="text-sm font-semibold tabular-nums">{payroll.actual_cost == null ? '—' : m(payroll.actual_cost)}</p>
+          <p className="text-sm text-muted-foreground">Payroll Actual</p>
+          <p className="text-lg font-medium tabular-nums">{payroll.actual_cost == null ? '—' : m(payroll.actual_cost)}</p>
         </div>
         <div>
-          <p className="text-[11px] text-muted-foreground">Variance</p>
+          <p className="text-sm text-muted-foreground">Variance</p>
           {payroll.variance == null ? (
             <p className="text-sm text-muted-foreground">Not comparable</p>
           ) : (
-            <p className={`flex items-center gap-1 text-sm font-semibold tabular-nums ${
-              overspend ? 'text-red-700 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-400'
+            <p className={`flex items-center gap-1 text-lg font-medium tabular-nums ${
+              overspend ? 'text-destructive' : 'text-foreground'
             }`}>
               {overspend ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
               {m(Math.abs(payroll.variance))}
@@ -245,7 +255,7 @@ const Labour: React.FC<{
       </div>
 
       {payroll.uncosted_minutes > 0 && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {payroll.costed_minutes === 0
             ? `None of the ${hours(payroll.uncosted_minutes)} logged could be costed against payroll.`
             : `The payroll comparison covers ${hours(payroll.costed_minutes)} of ${hours(payroll.costed_minutes + payroll.uncosted_minutes)}; `
@@ -254,7 +264,7 @@ const Labour: React.FC<{
         </p>
       )}
       {payroll.variance != null && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {overspend
             ? 'The hours cost more than the rate on the entries says. The job margin is optimistic by the difference.'
             : 'The hours cost less than the rate on the entries says.'}
@@ -267,10 +277,10 @@ const Labour: React.FC<{
 const Row: React.FC<{ label: string; value: string; hint?: string; tone?: string; muted?: boolean }> = ({
   label, value, hint, tone, muted,
 }) => (
-  <div className="flex items-center gap-3 px-4 py-2.5">
+  <div className="flex items-center gap-3 py-3">
     <div className="min-w-0 flex-1">
       <p className={muted ? 'text-muted-foreground' : ''}>{label}</p>
-      {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
+      {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
     </div>
     <span className={`tabular-nums ${tone ?? (muted ? 'text-muted-foreground' : '')}`}>{value}</span>
   </div>

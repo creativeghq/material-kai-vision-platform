@@ -61,7 +61,7 @@ export const ChangelogList: React.FC<ChangelogListProps> = ({ highlightSlug }) =
   const grouped = useMemo(() => groupByMonth(entries), [entries]);
 
   return (
-    <Card className="rounded-2xl">
+    <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Megaphone className="h-4 w-4 text-primary" />
@@ -80,7 +80,7 @@ export const ChangelogList: React.FC<ChangelogListProps> = ({ highlightSlug }) =
         ) : (
           grouped.map(group => (
             <div key={group.key} className="space-y-3">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{group.label}</p>
+              <p className="text-xs font-medium text-muted-foreground">{group.label}</p>
               <div className="space-y-3">
                 {group.items.map(entry => {
                   const cat = changelogCategory(entry.category);
@@ -90,17 +90,17 @@ export const ChangelogList: React.FC<ChangelogListProps> = ({ highlightSlug }) =
                     <div
                       key={entry.id}
                       ref={el => { entryRefs.current[entry.slug] = el; }}
-                      className={`rounded-xl border p-4 transition-colors ${isHighlight ? 'bg-primary/5 border-primary/40 ring-1 ring-primary/20' : 'bg-muted/20'}`}
+                      className={`rounded-md border p-4 transition-colors ${isHighlight ? 'bg-primary/5 border-primary/40 ring-1 ring-primary/20' : 'bg-muted/20'}`}
                     >
                       <div className="flex items-start justify-between gap-3 mb-2">
                         <div className="flex items-center gap-2 min-w-0">
                           <h3 className="font-medium text-sm truncate">{entry.title}</h3>
-                          <Badge variant="outline" className={`text-[10px] px-1.5 py-0 gap-1 ${CHANGELOG_CATEGORY_CLASS[cat]}`}>
+                          <Badge variant="outline" className={`text-xs px-1.5 py-0 gap-1 ${CHANGELOG_CATEGORY_CLASS[cat]}`}>
                             <Icon className="h-3 w-3" />
                             {CHANGELOG_CATEGORY_LABEL[cat]}
                           </Badge>
                         </div>
-                        <span className="text-[10px] text-muted-foreground shrink-0">{formatDate(entry.published_at)}</span>
+                        <span className="text-xs text-muted-foreground shrink-0">{formatDate(entry.published_at)}</span>
                       </div>
                       <div className="prose prose-sm dark:prose-invert max-w-none text-sm text-foreground/90">
                         <ReactMarkdown>{entry.body_md}</ReactMarkdown>

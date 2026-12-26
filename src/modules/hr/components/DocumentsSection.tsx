@@ -1,5 +1,5 @@
 import { useId, useCallback, useEffect, useRef, useState } from 'react';
-import { Plus, Loader2, FolderOpen, FileText, Download, Trash2 } from 'lucide-react';
+import { Plus, Loader2, FolderOpen, FileText, Download, Trash2, Check, X } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Label } from '@/components/core/ui/label';
@@ -12,6 +12,7 @@ import { hrService, type HrDocument, type Employee, type DocType, DOC_TYPE_LABEL
 import { SectionHeader, EmptyState, fileToBase64 } from './_shared';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { HUB_FILTER_ALL, HubCellEmpty, HubCellLink, HubFilterSelect, HubResetFilters, HubSortButton, HubToolbar, useHubTable, type HubTableField } from '@/components/core/hub';
+import { formatDate } from '@/utils/datetime';
 
 const DOCUMENT_FIELDS: HubTableField<HrDocument>[] = [
   { id: 'name', sortValue: (d) => d.name, searchText: (d) => d.name },
@@ -63,7 +64,7 @@ export function DocumentsSection({ workspaceId, canManage }: { workspaceId: stri
 
   return (
     <div className="space-y-4">
-      <SectionHeader title="Documents" subtitle={`${docs.length} files`} actions={canManage && workspaceId ? <UploadDialog workspaceId={workspaceId} employees={employees} onDone={load} /> : undefined} />
+      <SectionHeader icon={FolderOpen} title="Documents" subtitle={`${docs.length} files`} actions={canManage && workspaceId ? <UploadDialog workspaceId={workspaceId} employees={employees} onDone={load} /> : undefined} />
       <Card>
         <CardContent className="p-0">
           {docs.length > 8 && (
@@ -79,7 +80,7 @@ export function DocumentsSection({ workspaceId, canManage }: { workspaceId: stri
             />
           )}
           {docs.length > 0 && t.rows.length === 0 ? (
-            <EmptyState icon={FolderOpen} variant="filtered" title="No documents match your filters" action={<Button size="sm" variant="outline" onClick={t.reset}>Clear filters</Button>} />
+            <EmptyState icon={FolderOpen} variant="filtered" title="No documents match your filters" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-4 w-4" />Clear filters</Button>} />
           ) : docs.length === 0 ? (
             <EmptyState
               icon={FolderOpen}
@@ -107,7 +108,7 @@ export function DocumentsSection({ workspaceId, canManage }: { workspaceId: stri
                     </TableCell>
                     <TableCell className="hidden sm:table-cell"><span className="text-sm text-muted-foreground">{DOC_TYPE_LABELS[d.doc_type]}</span></TableCell>
                     <TableCell className="hidden md:table-cell">{d.employee?.contact ? <HubCellLink to={`/crm/contacts/${d.employee.contact.id}`} className="font-normal">{d.employee.contact.name}</HubCellLink> : <HubCellEmpty />}</TableCell>
-                    <TableCell className="hidden md:table-cell whitespace-nowrap text-muted-foreground tabular-nums">{d.created_at?.slice(0, 10) || <HubCellEmpty />}</TableCell>
+                    <TableCell className="hidden md:table-cell whitespace-nowrap text-muted-foreground tabular-nums">{d.created_at ? formatDate(d.created_at) : <HubCellEmpty />}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
                         <Button variant="ghost" size="sm" disabled={busy === d.id} onClick={() => view(d)} title="Download"><Download className="h-4 w-4" /></Button>
@@ -150,7 +151,7 @@ function UploadDialog({ workspaceId, employees, onDone }: { workspaceId: string;
 
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
-      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4 mr-2" />Upload</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />Upload</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Upload Document</DialogTitle></DialogHeader>
         <div className="space-y-3">
@@ -170,11 +171,11 @@ function UploadDialog({ workspaceId, employees, onDone }: { workspaceId: string;
               </Select>
             </div>
           </div>
-          <div className="space-y-1"><Label htmlFor={`${uid}-file`}>File *</Label><input id={`${uid}-file`} ref={fileRef} type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-full file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-primary-foreground file:cursor-pointer" /></div>
+          <div className="space-y-1"><Label htmlFor={`${uid}-file`}>File *</Label><input id={`${uid}-file`} ref={fileRef} type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-sm file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-primary-foreground file:cursor-pointer" /></div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>
-          <Button onClick={submit} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Upload</Button>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
+          <Button onClick={submit} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Upload</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

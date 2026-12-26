@@ -97,7 +97,7 @@ export const WebsiteSchedulesPanel: React.FC<{ website: UserWebsite }> = ({ webs
           Paid data collection runs only on the schedule you set here, and is charged to whoever switched it on, at the real
           provider cost. The figures are the most one run can cost; it is usually less.
         </CardDescription>
-        {error && <p className="text-xs text-amber-700 dark:text-amber-300">{error}</p>}
+        {error && <p className="text-xs text-primary">{error}</p>}
       </CardHeader>
       <CardContent className="p-0">
         {schedules == null ? <Loader2 className="m-4 h-4 w-4 animate-spin text-muted-foreground" /> : (
@@ -135,7 +135,7 @@ export const WebsiteSchedulesPanel: React.FC<{ website: UserWebsite }> = ({ webs
                       <TableCell className="text-right tabular-nums">{e?.per_run_max_credits == null ? '—' : `${formatNumber(e.per_run_max_credits)} cr`}</TableCell>
                       <TableCell className="text-right tabular-nums">
                         {cadence === 'off' ? '—' : (() => { const m = monthly(e?.per_run_max_credits ?? null, cadence); return m == null ? '—' : `${formatNumber(m)} cr`; })()}
-                        {cadence !== 'off' && e?.backlog_max_credits ? <div className="text-[11px] text-muted-foreground">+ up to {formatNumber(e.backlog_max_credits)} cr once, for the unread backlog</div> : null}
+                        {cadence !== 'off' && e?.backlog_max_credits ? <div className="text-xs text-muted-foreground">+ up to {formatNumber(e.backlog_max_credits)} cr once, for the unread backlog</div> : null}
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         {s?.last_run_at ? timeAgo(s.last_run_at) : 'Never'}
@@ -163,7 +163,7 @@ export const WebsiteSchedulesPanel: React.FC<{ website: UserWebsite }> = ({ webs
                     <TableCell className="text-right text-xs text-muted-foreground">Free</TableCell>
                     <TableCell className="text-xs text-muted-foreground">
                       {g.last_run_at ? timeAgo(g.last_run_at) : 'Never'}
-                      {g.last_error && <div className="text-amber-700 dark:text-amber-300">{g.last_error}</div>}
+                      {g.last_error && <div className="text-primary">{g.last_error}</div>}
                     </TableCell>
                   </TableRow>
                 ))}

@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, ArrowDown, ArrowUp, Layers, Loader2 } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowRight, ArrowUp, Layers, Loader2 } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
-import { HubEmptyState, HubSegmented, HubStatGrid, HubStatTile } from '@/components/core/hub';
+import { HubEmptyState, HubSection, HubSegmented, HubStatGrid, HubStatTile } from '@/components/core/hub';
 import type { HubStatDelta } from '@/components/core/hub';
 import { formatDate } from '@/utils/datetime';
 import { safeHref } from '@/utils/safeUrl';
@@ -29,12 +29,12 @@ function pathOf(url: string): string {
 
 function Delta({ now, prev }: { now: number; prev: number }) {
   if (!prev && !now) return null;
-  if (!prev) return <span className="ml-1 text-[11px] text-muted-foreground">new</span>;
+  if (!prev) return <span className="ml-1 text-xs text-muted-foreground">new</span>;
   const d = (now - prev) / prev;
   if (Math.abs(d) < 0.005) return null;
   const Icon = d > 0 ? ArrowUp : ArrowDown;
   return (
-    <span className={`ml-1 inline-flex items-center text-[11px] ${d > 0 ? 'text-[hsl(var(--success))]' : 'text-[hsl(var(--error))]'}`}>
+    <span className={`ml-1 inline-flex items-center text-xs ${d > 0 ? 'text-[hsl(var(--success))]' : 'text-[hsl(var(--error))]'}`}>
       <Icon className="h-3 w-3" aria-hidden="true" />{Math.round(Math.abs(d) * 100)}%
     </span>
   );
@@ -125,7 +125,7 @@ export function FamilyReportView({ report, onOpenRules }: { report: FamilyReport
       <FamilyHeadline report={report} />
       <SourceStrip report={report} />
       {report.sources.leads.status === 'collector_failed' && report.sources.leads.note && (
-        <p className="flex items-start gap-1.5 text-xs text-amber-800 dark:text-amber-300">
+        <p className="flex items-start gap-1.5 text-xs text-primary">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" /> {report.sources.leads.note}
         </p>
       )}
@@ -162,7 +162,7 @@ export function FamilyReportView({ report, onOpenRules }: { report: FamilyReport
                   <TableCell className="font-medium">{f.name}</TableCell>
                   <TableCell className="text-right tabular-nums">{n(f.pages)}</TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {searchOk ? <>{n(f.pages_shown)}{f.pages > 0 && <span className="ml-1 text-[11px] text-muted-foreground">{Math.round((Math.min(f.pages_shown, f.pages) / f.pages) * 100)}%</span>}</> : DASH}
+                    {searchOk ? <>{n(f.pages_shown)}{f.pages > 0 && <span className="ml-1 text-xs text-muted-foreground">{Math.round((Math.min(f.pages_shown, f.pages) / f.pages) * 100)}%</span>}</> : DASH}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{searchOk ? n(f.pages_clicked) : DASH}</TableCell>
                   <TableCell className="text-right tabular-nums">{searchOk ? <>{n(f.clicks)}<Delta now={f.clicks} prev={f.clicks_prev} /></> : DASH}</TableCell>
@@ -171,7 +171,7 @@ export function FamilyReportView({ report, onOpenRules }: { report: FamilyReport
                   <TableCell className="text-right tabular-nums">{searchOk && f.position != null ? f.position.toFixed(1) : DASH}</TableCell>
                   <TableCell className="text-right tabular-nums">{searchOk && f.top10_pages > 0 ? pct(f.top10_ctr) : DASH}</TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {searchOk ? (f.title_candidates ? <>{f.title_candidates}<span className="ml-1 text-[11px] text-muted-foreground">{compact(f.title_candidate_impressions)} impr.</span></> : '0') : DASH}
+                    {searchOk ? (f.title_candidates ? <>{f.title_candidates}<span className="ml-1 text-xs text-muted-foreground">{compact(f.title_candidate_impressions)} impr.</span></> : '0') : DASH}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{imagesOk ? n(f.image_impressions) : DASH}</TableCell>
                   <TableCell className="text-right tabular-nums">{leadsOk ? n(f.leads) : DASH}</TableCell>
@@ -241,7 +241,7 @@ export function FamilyReportView({ report, onOpenRules }: { report: FamilyReport
                 {inspected.map((f) => (
                   <TableRow key={f.name}>
                     <TableCell className="font-medium">{f.name}</TableCell>
-                    <TableCell className="text-right tabular-nums">{compact(f.inspected)}<span className="ml-1 text-[11px] text-muted-foreground">of {compact(f.pages)}</span></TableCell>
+                    <TableCell className="text-right tabular-nums">{compact(f.inspected)}<span className="ml-1 text-xs text-muted-foreground">of {compact(f.pages)}</span></TableCell>
                     {INDEXING_STATES.map((s) => (
                       <TableCell key={s.key} className="text-right tabular-nums">{f.indexing[s.key] ? compact(f.indexing[s.key]) : DASH}</TableCell>
                     ))}
@@ -281,7 +281,7 @@ export function FamilyReportView({ report, onOpenRules }: { report: FamilyReport
                     <TableRow key={c.page}>
                       <TableCell className="max-w-[28rem]">
                         <a href={safeHref(c.page)} target="_blank" rel="noopener noreferrer" className="block truncate text-sm text-primary hover:underline">{pathOf(c.page)}</a>
-                        {c.title && <span className="block truncate text-[11px] text-muted-foreground">{c.title}</span>}
+                        {c.title && <span className="block truncate text-xs text-muted-foreground">{c.title}</span>}
                       </TableCell>
                       <TableCell className="text-xs">{c.family}</TableCell>
                       <TableCell className="text-right tabular-nums">{compact(c.impressions)}</TableCell>
@@ -314,22 +314,22 @@ export const FamiliesOverviewCard: React.FC<{ websiteId: string; onOpen: (view: 
   const top = [...report.families].filter((f) => f.name !== 'Other')
     .sort((a, b) => b.clicks - a.clicks || b.impressions - a.impressions || b.pages - a.pages).slice(0, 6);
   return (
-    <Card className="dashboard-card">
-      <CardHeader className="flex flex-row items-start justify-between gap-3">
-        <div>
-          <CardTitle className="flex items-center gap-2 text-base"><Layers className="h-4 w-4 text-primary" /> Page Families</CardTitle>
-          <CardDescription>
-            {report.has_families
-              ? `Last ${report.period.days} days of Google search per family${searchOk ? '' : ` · ${sourceStatusNote(report.sources.search.status)}`}`
-              : "Group the site's pages to read search, indexing and leads per product type or section."}
-          </CardDescription>
-        </div>
+    <HubSection
+      icon={Layers}
+      title="Page Families"
+      actions={(
         <Button variant="outline" size="sm" onClick={() => onOpen(report.has_families ? 'report' : 'rules')}>
-          {report.has_families ? 'Open report' : 'Set up families'}
+          <ArrowRight className="h-4 w-4" />{report.has_families ? 'Open report' : 'Set up families'}
         </Button>
-      </CardHeader>
+      )}
+    >
+      <p className="-mt-2 mb-4 text-sm text-muted-foreground">
+        {report.has_families
+          ? `Last ${report.period.days} days of Google search per family${searchOk ? '' : ` · ${sourceStatusNote(report.sources.search.status)}`}`
+          : "Group the site's pages to read search, indexing and leads per product type or section."}
+      </p>
       {report.has_families && (
-        <CardContent className="space-y-4">
+        <div className="space-y-4">
           <FamilyHeadline report={report} />
           {searchOk && top.length > 0 && (
             <Table>
@@ -348,16 +348,16 @@ export const FamiliesOverviewCard: React.FC<{ websiteId: string; onOpen: (view: 
                     <TableCell className="font-medium">{f.name}</TableCell>
                     <TableCell className="text-right tabular-nums">{n(f.clicks)}<Delta now={f.clicks} prev={f.clicks_prev} /></TableCell>
                     <TableCell className="text-right"><Trend f={f} /></TableCell>
-                    <TableCell className="text-right tabular-nums">{n(f.pages_shown)}<span className="ml-1 text-[11px] text-muted-foreground">of {n(f.pages)}</span></TableCell>
+                    <TableCell className="text-right tabular-nums">{n(f.pages_shown)}<span className="ml-1 text-xs text-muted-foreground">of {n(f.pages)}</span></TableCell>
                     <TableCell className="text-right tabular-nums">{report.sources.leads.status === 'ok' || report.sources.leads.status === 'no_data' ? n(f.leads) : DASH}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           )}
-        </CardContent>
+        </div>
       )}
-    </Card>
+    </HubSection>
   );
 };
 

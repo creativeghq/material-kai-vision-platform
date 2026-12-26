@@ -1,13 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowUpRight, Copy, ExternalLink, Layers, LayoutTemplate, Loader2, Pencil, Play, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowUpRight, Copy, ExternalLink, Layers, LayoutTemplate, Loader2, Pencil, Play, Plus, Sparkles, Trash2, X } from 'lucide-react';
 
 import { PageHeader } from '@/components/shared/PageHeader';
 import { SectionHeader } from '@/components/shared/SectionHeader';
-import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
-import { Badge } from '@/components/core/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { Input } from '@/components/core/ui/input';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
@@ -26,15 +23,9 @@ import {
   EXTERNAL_TEMPLATE_SOURCES, LIVE_TEMPLATE_TYPES, TEMPLATE_ADAPTERS, getAdapter,
   type LiveTemplateEntityType,
 } from '@/services/templates/registry';
-import { HubEmptyState } from '@/components/core/hub';
+import { HubEmptyState, HubIconTile, HubListRow, HubSectionTabs } from '@/components/core/hub';
 
-/**
- * Rail values that are not an entity type.
- *
- * `?type=` doubles as the tab param rather than growing a second `?tab=` beside it — the App
- * Launcher already deep-links `/templates?type=invoice` (`config/launcher-sections.ts`), so the
- * types ARE the tabs. Neither value may collide with a `LIVE_TEMPLATE_TYPES` key.
- */
+/** `?type=` is the tab param; the App Launcher deep-links `/templates?type=invoice`. */
 const ALL_TAB = 'all';
 /** Everything this workspace saved itself — the starters are the other half of the library. */
 const MINE_TAB = 'mine';
@@ -111,27 +102,17 @@ export const TemplateLibraryPage: React.FC = () => {
   }, [listed]);
   const starterCount = useMemo(() => listed.filter((t) => t.is_platform_starter).length, [listed]);
 
-  /*
-    The rail is a SOURCE split first, a type split second. `mine` is everything this workspace saved,
-    across all types; every other tab is the starter library, optionally narrowed to one type. Own
-    templates used to be repeated under every type tab as well, which put the same card on screen
-    twice and pushed the starters below the fold.
-  */
   const visible = useMemo(() => {
     if (activeTab === MINE_TAB) return listed.filter((t) => !t.is_platform_starter);
     const catalogue = listed.filter((t) => t.is_platform_starter);
     if (activeTab === ALL_TAB || activeTab === LIBRARIES_TAB) return catalogue;
     return catalogue.filter((t) => t.entity_type === activeTab);
   }, [listed, activeTab]);
-  const own = visible.filter((t) => !t.is_platform_starter);
-  const starters = visible.filter((t) => t.is_platform_starter);
-
   const externalSources = useMemo(
     () => EXTERNAL_TEMPLATE_SOURCES.filter((x) => !x.moduleSlug || isModuleAvailable(x.moduleSlug)),
     [isModuleAvailable],
   );
 
-  /** The rail's current entity type, or null when it is on All / Mine / Other libraries. */
   const activeAdapterType = (): LiveTemplateEntityType | null =>
     ((usableTypes as readonly string[]).includes(activeTab) ? activeTab as LiveTemplateEntityType : null);
 
@@ -216,237 +197,164 @@ export const TemplateLibraryPage: React.FC = () => {
     }
   };
 
-  const Tile = ({ tpl }: { tpl: EntityTemplate }) => {
-    const adapter = getAdapter(tpl.entity_type);
-    if (!adapter) return null;
-    const Icon = adapter.icon;
-    let facts: string[] = [];
-    try { facts = adapter.summary(tpl.payload as never); } catch { facts = []; }
-
-    return (
-      <Card className="dashboard-card">
-        <CardContent className="p-4 flex flex-col gap-2 h-full">
-          <div className="flex items-start gap-2">
-            <Icon className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
-            <div className="min-w-0 flex-1">
-              <div className="text-sm font-medium flex items-center gap-2">
-                <span className="truncate">{tpl.title}</span>
-                {tpl.is_platform_starter && <Badge variant="outline" className="text-[10px] h-4">Starter</Badge>}
-              </div>
-              <div className="text-xs text-muted-foreground">{adapter.label}</div>
-              {tpl.description && <div className="text-xs text-muted-foreground line-clamp-2 mt-1">{tpl.description}</div>}
-            </div>
-          </div>
-
-          {facts.length > 0 && (
-            <div className="text-xs text-muted-foreground">{facts.join(' · ')}</div>
-          )}
-          {tpl.usage_count > 0 && (
-            <div className="text-[11px] text-muted-foreground">
-              Used {tpl.usage_count} time{tpl.usage_count === 1 ? '' : 's'}
-              {tpl.last_used_at && ` · last ${formatDate(tpl.last_used_at)}`}
-            </div>
-          )}
-
-          <div className="mt-auto pt-2 flex items-center gap-2">
-            <Button size="sm" disabled={busyId === tpl.id} onClick={() => use(tpl)}>
-              {busyId === tpl.id ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Play className="h-3.5 w-3.5 mr-1" />}
-              Use
-            </Button>
-            {tpl.is_platform_starter ? (
-              <Button variant="outline" size="sm" disabled={busyId === tpl.id} onClick={() => copyToWorkspace(tpl)}>
-                <Copy className="h-3.5 w-3.5 mr-1" /> Copy to edit
-              </Button>
-            ) : (
-              <>
-                <Button variant="outline" size="sm" onClick={() => navigate(`/templates/${tpl.id}`)}>
-                  <Pencil className="h-3.5 w-3.5 mr-1" /> Edit
-                </Button>
-                <Button variant="ghost" size="icon" className="h-8 w-8 ml-auto" onClick={() => remove(tpl)}>
-                  <Trash2 className="h-4 w-4 text-muted-foreground" />
-                </Button>
-              </>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-    );
-  };
+  const rows = (list: EntityTemplate[]) => (
+    <div className="dashboard-card overflow-hidden p-0">
+      <div className="table-scroll">
+        <table className="w-full text-sm">
+          <thead className="border-b border-hairline">
+            <tr>
+              <th className="px-4 py-3 text-left font-semibold sm:px-5">Template</th>
+              <th className="px-3 py-3 text-left font-semibold">Type</th>
+              <th className="px-3 py-3 text-left font-semibold">What Is Inside</th>
+              <th className="px-3 py-3 text-left font-semibold">Used</th>
+              <th className="px-4 py-3 text-right font-semibold sm:px-5">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((tpl) => {
+              const adapter = getAdapter(tpl.entity_type);
+              if (!adapter) return null;
+              let facts: string[] = [];
+              try { facts = adapter.summary(tpl.payload as never); } catch { facts = []; }
+              return (
+                <tr key={tpl.id} className="border-b border-hairline transition-colors last:border-0 hover:bg-surface-hover">
+                  <td className="px-4 py-3 sm:px-5">
+                    <div className="flex min-w-[14rem] items-center gap-3">
+                      <HubIconTile icon={adapter.icon} />
+                      <span className="min-w-0">
+                        <span className="block font-medium">{tpl.title}</span>
+                        {tpl.description && <span className="line-clamp-2 max-w-md text-muted-foreground">{tpl.description}</span>}
+                      </span>
+                    </div>
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">{adapter.label}</td>
+                  <td className="px-3 py-3 text-muted-foreground"><span className="line-clamp-2 min-w-[10rem] max-w-xs">{facts.join(' · ') || '—'}</span></td>
+                  <td className="whitespace-nowrap px-3 py-3 text-muted-foreground tabular-nums">
+                    {tpl.usage_count > 0 ? `${tpl.usage_count} time${tpl.usage_count === 1 ? '' : 's'}` : '—'}
+                    {tpl.usage_count > 0 && tpl.last_used_at && <span className="block">last {formatDate(tpl.last_used_at)}</span>}
+                  </td>
+                  <td className="px-4 py-3 sm:px-5">
+                    <div className="flex items-center justify-end gap-1.5">
+                      <Button size="sm" variant="secondary" disabled={busyId === tpl.id} onClick={() => use(tpl)}>
+                        {busyId === tpl.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}Use
+                      </Button>
+                      {tpl.is_platform_starter ? (
+                        <Button variant="outline" size="sm" disabled={busyId === tpl.id} onClick={() => copyToWorkspace(tpl)}>
+                          <Copy className="h-4 w-4" />Copy to edit
+                        </Button>
+                      ) : (
+                        <>
+                          <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Edit ${tpl.title}`} onClick={() => navigate(`/templates/${tpl.id}`)}>
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive" aria-label={`Delete ${tpl.title}`} onClick={() => remove(tpl)}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
 
   const activeAdapter = activeTab !== ALL_TAB && activeTab !== LIBRARIES_TAB && activeTab !== MINE_TAB
     ? TEMPLATE_ADAPTERS[activeTab as LiveTemplateEntityType]
     : null;
   const mineCount = useMemo(() => listed.filter((t) => !t.is_platform_starter).length, [listed]);
 
-  /*
-    Radix drops every inactive panel, so the two panel bodies are built ONCE from the active tab
-    and handed to whichever <TabsContent> is mounted — not rebuilt per rail entry. Nothing here
-    refetches on a tab switch either: `entityTemplatesService.list` loads the workspace's
-    templates once and the rail only re-filters what is already in memory.
-  */
   const libraryPanel = (
-    <>
+    <section>
       <SectionHeader
         icon={activeAdapter?.icon ?? (activeTab === MINE_TAB ? LayoutTemplate : Layers)}
-        title={activeAdapter?.plural ?? (activeTab === MINE_TAB ? 'My Templates' : 'Starter templates')}
+        title={activeAdapter?.plural ?? (activeTab === MINE_TAB ? 'My Templates' : 'Starter Templates')}
         subtitle={activeAdapter?.description
           ?? (activeTab === MINE_TAB
             ? 'Every template this workspace saved or built, across all types.'
             : 'Platform starters. Copy one into your workspace to edit it.')}
       />
-
       {loading ? (
-        <div className="py-16 flex justify-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
-      ) : (
-        <div className="space-y-6">
-          {/* Your own templates belong to the My Templates view and appear ONLY there. Repeating
-              them under every type tab meant the same card was on screen twice the moment you had
-              saved anything, and pushed the starters — the half you cannot get anywhere else —
-              below the fold. */}
-          {activeTab === MINE_TAB && (
-            <section className="space-y-2">
-              {own.length === 0 ? (
-                <Card className="dashboard-card"><CardContent className="p-8 text-center text-sm text-muted-foreground">
-                  Nothing saved yet. Open any invoice, quote, project or moodboard and
-                  choose <span className="font-medium">Save as template</span>, or start one with <span className="font-medium">Add New</span>.
-                </CardContent></Card>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                  {own.map((t) => <Tile key={t.id} tpl={t} />)}
-                </div>
-              )}
-            </section>
-          )}
-
-          {/* No inner "Starter examples" heading: the panel IS the starters now, and the
-              SectionHeader above already says so. */}
-          {activeTab !== MINE_TAB && (starters.length === 0 ? (
-            <Card className="dashboard-card p-0">
-              <HubEmptyState
-                icon={Layers}
-                title="No starter templates for this type yet"
-                description="Starters are the ready-made examples we ship. You can still build your own — save any existing record as a template and it appears under My templates."
-                action={
-                  <Button size="sm" variant="outline" onClick={() => setTab(MINE_TAB)}>
-                    See my templates
-                  </Button>
-                }
-              />
-            </Card>
+        <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+      ) : visible.length > 0 ? rows(visible) : (
+        <div className="dashboard-card">
+          {activeTab === MINE_TAB ? (
+            <HubEmptyState
+              icon={LayoutTemplate}
+              title="Nothing saved yet"
+              description="Open any invoice, quote, project or moodboard and choose Save as template, or start one here."
+              action={<Button onClick={openCreate}><Plus className="h-4 w-4" />Add new</Button>}
+            />
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-              {starters.map((t) => <Tile key={t.id} tpl={t} />)}
-            </div>
-          ))}
+            <HubEmptyState
+              icon={Layers}
+              title="No starter templates for this type yet"
+              description="Starters are the ready-made examples we ship. You can still build your own — save any existing record as a template and it appears under My Templates."
+              action={<Button variant="outline" onClick={() => setTab(MINE_TAB)}><LayoutTemplate className="h-4 w-4" />See my templates</Button>}
+            />
+          )}
         </div>
       )}
-    </>
+    </section>
   );
 
   const librariesPanel = (
-    <>
+    <section>
       <SectionHeader
         icon={ExternalLink}
         title="Other Template Libraries"
         subtitle="These have their own editors — the links go straight there."
       />
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-        {externalSources.map((s) => {
-          const Icon = s.icon;
-          return (
-            <Card key={s.id} className="dashboard-card cursor-pointer" onClick={() => navigate(s.route)}>
-              <CardContent className="p-4 flex items-start gap-2">
-                <Icon className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-medium flex items-center gap-1">
-                    <span className="truncate">{s.label}</span>
-                    <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                  </div>
-                  <div className="text-xs text-muted-foreground line-clamp-2">{s.description}</div>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
+      <div className="grid grid-cols-1 gap-x-14 md:grid-cols-2">
+        {externalSources.map((s) => (
+          <Link key={s.id} to={s.route} className="group rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <HubListRow
+              icon={s.icon}
+              title={<span className="group-hover:underline">{s.label}</span>}
+              detail={<span className="line-clamp-2 whitespace-normal">{s.description}</span>}
+              end={<ArrowUpRight className="h-4 w-4" />}
+              className="h-full"
+            />
+          </Link>
+        ))}
       </div>
-    </>
+    </section>
   );
-
-  const tabValues: string[] = [MINE_TAB, ALL_TAB, ...usableTypes, LIBRARIES_TAB];
 
   return (
     <div className="min-h-screen bg-background">
       <PageHeader
         icon={Layers}
-        title="Templates"
-        subtitle="Start from something you already built. Save any record as a template, or begin from a platform starter."
+        title={loading || listed.length === 0 ? 'Templates' : `${listed.length} ${listed.length === 1 ? 'template' : 'templates'} to start from.`}
+        subtitle={loading || listed.length === 0 ? 'Start from something you already built. Save any record as a template, or begin from a platform starter.' : 'Templates'}
+        actions={<Button onClick={openCreate}><Plus className="h-4 w-4" />Add new</Button>}
       />
 
-      <main className="px-4 sm:px-6 py-6">
-        <Tabs
-          value={activeTab}
-          onValueChange={setTab}
-          orientation="vertical"
-          className="flex flex-col gap-4 lg:flex-row lg:items-start"
-        >
-          {/* Left column: the two verbs first — create one, or look at the ones you already have —
-              then the type rail. Both used to be buried: "Add New" did not exist at all, and "your
-              templates" was a heading halfway down whichever panel you happened to be on. */}
-          <div className="w-full shrink-0 space-y-2 lg:w-56">
-            <Button size="sm" className="w-full gap-1.5" onClick={openCreate}>
-              <Plus className="h-4 w-4" /> Add New
-            </Button>
-
-            <TabsList className="section-rail flex h-auto w-full shrink-0 flex-row flex-wrap gap-1 bg-transparent p-0 lg:w-full lg:flex-col lg:flex-nowrap">
-            <TabsTrigger value={MINE_TAB} className="w-full justify-start">
-              <LayoutTemplate className="h-4 w-4 mr-2 shrink-0" />
-              <span className="truncate">My Templates</span>
-              {mineCount > 0 && <span className="ml-auto pl-2 text-xs tabular-nums opacity-70">{mineCount}</span>}
-            </TabsTrigger>
-
-            <div className="my-1 h-px w-full bg-border" aria-hidden="true" />
-
-            {/* Labelled for what it holds. It stopped being "All" the moment your own templates
-                moved to their own view, and a tab that says All while showing half the library is
-                worse than one with a narrower name. */}
-            <TabsTrigger value={ALL_TAB} className="w-full justify-start">
-              <Sparkles className="h-4 w-4 mr-2 shrink-0" />
-              <span className="truncate">Starters</span>
-              {starterCount > 0 && <span className="ml-auto pl-2 text-xs tabular-nums opacity-70">{starterCount}</span>}
-            </TabsTrigger>
-
-            {usableTypes.map((t: LiveTemplateEntityType) => {
-              const adapter = TEMPLATE_ADAPTERS[t];
-              const Icon = adapter.icon;
-              const count = countByType.get(t) ?? 0;
-              return (
-                <TabsTrigger key={t} value={t} className="w-full justify-start">
-                  <Icon className="h-4 w-4 mr-2 shrink-0" />
-                  <span className="truncate">{adapter.plural}</span>
-                  {count > 0 && <span className="ml-auto pl-2 text-xs tabular-nums opacity-70">{count}</span>}
-                </TabsTrigger>
-              );
-            })}
-
-            {/* A plain <div> child: `.section-rail > div` hides it below lg, where a rule
-                inside a horizontal chip strip would just be noise. */}
-            <div className="my-1 h-px w-full bg-border" aria-hidden="true" />
-
-            <TabsTrigger value={LIBRARIES_TAB} className="w-full justify-start">
-              <ExternalLink className="h-4 w-4 mr-2 shrink-0" />
-              <span className="truncate">Other libraries</span>
-            </TabsTrigger>
-            </TabsList>
-          </div>
-
-          <div className="min-w-0 flex-1">
-            {tabValues.map((v) => (
-              <TabsContent key={v} value={v} className="mt-0">
-                {v === LIBRARIES_TAB ? librariesPanel : libraryPanel}
-              </TabsContent>
-            ))}
-          </div>
-        </Tabs>
+      <main className="space-y-6 px-4 pb-8 pt-1 sm:px-6">
+        <HubSectionTabs
+          aria-label="Template types"
+          groups={[
+            { items: [{ id: MINE_TAB, label: 'My Templates', icon: LayoutTemplate, count: mineCount }] },
+            {
+              label: 'Starters',
+              icon: Sparkles,
+              items: [
+                { id: ALL_TAB, label: 'All', icon: Sparkles, count: starterCount },
+                ...usableTypes.map((t: LiveTemplateEntityType) => ({
+                  id: t, label: TEMPLATE_ADAPTERS[t].plural, icon: TEMPLATE_ADAPTERS[t].icon, count: countByType.get(t) ?? 0,
+                })),
+              ],
+            },
+            { items: [{ id: LIBRARIES_TAB, label: 'Other Libraries', icon: ExternalLink }] },
+          ]}
+          activeId={activeTab}
+          onSelect={setTab}
+        />
+        {activeTab === LIBRARIES_TAB ? librariesPanel : libraryPanel}
       </main>
 
       <Dialog open={creating} onOpenChange={setCreating}>
@@ -481,7 +389,7 @@ export const TemplateLibraryPage: React.FC = () => {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setCreating(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setCreating(false)}><X className="h-4 w-4" />Cancel</Button>
             <Button className="gap-1.5" disabled={createBusy || !newType || !newTitle.trim()} onClick={create}>
               {createBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Create
             </Button>

@@ -82,7 +82,7 @@ const FEATURE_LABELS: { key: string; label: string; short: string }[] = [
 
 function FeatureBadges({ present, owned }: { present: string[]; owned: string[] }) {
   const shown = FEATURE_LABELS.filter((f) => present.includes(f.key) || owned.includes(f.key));
-  if (shown.length === 0) return <span className="text-[11px] text-muted-foreground">—</span>;
+  if (shown.length === 0) return <span className="text-xs text-muted-foreground">—</span>;
   return (
     <div className="flex flex-wrap gap-1">
       {shown.map((f) => {
@@ -103,11 +103,11 @@ function FeatureBadges({ present, owned }: { present: string[]; owned: string[] 
 
 /** Ordered worst-last so the bar reads left-to-right as "best first". */
 const BANDS: { key: string; label: string; tone: string }[] = [
-  { key: 'top_3', label: 'Top 3', tone: 'bg-[hsl(var(--success))]' },
-  { key: 'top_10', label: '4–10', tone: 'bg-[hsl(var(--success))]/60' },
-  { key: 'top_30', label: '11–30', tone: 'bg-primary' },
-  { key: 'top_100', label: '31–100', tone: 'bg-amber-500' },
-  { key: 'not_ranking', label: 'Not ranking', tone: 'bg-muted-foreground/35' },
+  { key: 'top_3', label: 'Top 3', tone: 'bg-primary' },
+  { key: 'top_10', label: '4–10', tone: 'bg-primary/75' },
+  { key: 'top_30', label: '11–30', tone: 'bg-primary/50' },
+  { key: 'top_100', label: '31–100', tone: 'bg-[hsl(var(--track-strong))]' },
+  { key: 'not_ranking', label: 'Not ranking', tone: 'bg-[hsl(var(--track))]' },
 ];
 
 /**
@@ -171,7 +171,7 @@ const TEXT_SORT_KEYS = ['keyword', 'url'] as const;
 
 function Change({ row }: { row: TrackedKeywordRow }) {
   if (row.error) {
-    return <span className="text-xs text-amber-800 dark:text-amber-300" title={row.error}>unknown</span>;
+    return <span className="text-xs text-primary" title={row.error}>unknown</span>;
   }
   if (row.entered) return <Badge variant="success">entered</Badge>;
   if (row.lost) return <Badge variant="error">lost</Badge>;
@@ -384,7 +384,7 @@ export const WebsiteRankTrackerPanel: React.FC<{ website: UserWebsite }> = ({ we
       {market?.country_code ? (
         <SerpTargetPicker websiteId={website.id} countryCode={market.country_code} value={addTarget} onChange={setAddTarget} />
       ) : (
-        <p className="text-xs text-amber-700 dark:text-amber-300">{market?.note ?? 'Set the website market before tracking keywords.'}</p>
+        <p className="text-xs text-primary">{market?.note ?? 'Set the website market before tracking keywords.'}</p>
       )}
       <Textarea
         value={adding}
@@ -402,7 +402,7 @@ export const WebsiteRankTrackerPanel: React.FC<{ website: UserWebsite }> = ({ we
           Cancel
         </Button>
       </div>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         One per line or comma-separated. Checked in the website's market, on the device above, for the whole country or one city, on the schedule set under Reports → Schedules.
       </p>
     </div>
@@ -443,7 +443,7 @@ export const WebsiteRankTrackerPanel: React.FC<{ website: UserWebsite }> = ({ we
           {data?.note && (
             <div className={`flex items-start gap-2 rounded-sm border px-3 py-2 text-xs leading-snug ${
               data.status === 'collector_failed' || (s?.failed ?? 0) > 0
-                ? 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300'
+                ? 'border-transparent bg-[hsl(var(--accent-soft))] text-primary'
                 : 'border-hairline bg-surface-sunken text-muted-foreground'
             }`}>
               {((s?.failed ?? 0) > 0 || data.status === 'collector_failed') && (
@@ -478,14 +478,14 @@ export const WebsiteRankTrackerPanel: React.FC<{ website: UserWebsite }> = ({ we
                   <p className="mt-0.5 text-2xl font-semibold tabular-nums text-foreground">
                     {s.visibility != null ? `${s.visibility}%` : '—'}
                   </p>
-                  <p className="text-[11px] text-muted-foreground">of tracked keywords in the top 10</p>
+                  <p className="text-xs text-muted-foreground">of tracked keywords in the top 10</p>
                 </div>
                 <div>
                   <p className="text-xs font-semibold text-muted-foreground">Avg. position</p>
                   <p className="mt-0.5 text-2xl font-semibold tabular-nums text-foreground">
                     {s.avg_position != null ? `#${s.avg_position}` : '—'}
                   </p>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     across the {s.ranking} that rank
                   </p>
                 </div>
@@ -494,14 +494,14 @@ export const WebsiteRankTrackerPanel: React.FC<{ website: UserWebsite }> = ({ we
                   <p className="mt-0.5 text-2xl font-semibold tabular-nums text-foreground">
                     {s.ranking}<span className="text-base text-muted-foreground">/{s.answered}</span>
                   </p>
-                  <p className="text-[11px] text-muted-foreground">{s.not_ranking} outside the top 100</p>
+                  <p className="text-xs text-muted-foreground">{s.not_ranking} outside the top 100</p>
                 </div>
                 <div>
                   <p className="text-xs font-semibold text-muted-foreground">Could not check</p>
-                  <p className={`mt-0.5 text-2xl font-semibold tabular-nums ${s.failed > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-foreground'}`}>
+                  <p className={`mt-0.5 text-2xl font-semibold tabular-nums ${s.failed > 0 ? 'text-primary' : 'text-foreground'}`}>
                     {s.failed}
                   </p>
-                  <p className="text-[11px] text-muted-foreground">unknown, not unranked</p>
+                  <p className="text-xs text-muted-foreground">unknown, not unranked</p>
                 </div>
               </div>
 
@@ -520,7 +520,7 @@ export const WebsiteRankTrackerPanel: React.FC<{ website: UserWebsite }> = ({ we
                           <p className="mt-0.5 text-xl font-semibold tabular-nums text-foreground">
                             {v.owned}<span className="text-sm text-muted-foreground">/{v.present}</span>
                           </p>
-                          <p className="text-[11px] text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             {v.present === 0 ? 'on none of your pages' : v.owned === 0 ? `on ${v.present}, none cite you` : 'cite you / on the page'}
                           </p>
                         </div>
@@ -554,7 +554,7 @@ export const WebsiteRankTrackerPanel: React.FC<{ website: UserWebsite }> = ({ we
                     <div key={b.key}>
                       <div className="flex items-center gap-1.5">
                         <span className={`h-2 w-2 rounded-full ${b.tone}`} aria-hidden="true" />
-                        <span className="text-[11px] text-muted-foreground">{b.label}</span>
+                        <span className="text-xs text-muted-foreground">{b.label}</span>
                       </div>
                       <span className="text-sm font-semibold tabular-nums text-foreground">
                         {s.distribution[b.key] ?? 0}
@@ -714,7 +714,7 @@ export const WebsiteRankTrackerPanel: React.FC<{ website: UserWebsite }> = ({ we
                             </Badge>
                           )}
                         </div>
-                        <div className="text-[11px] text-muted-foreground">
+                        <div className="text-xs text-muted-foreground">
                           {r.country_code} · {r.device}
                           {r.location_name ? (
                             <span className="inline-flex items-center gap-0.5">
@@ -731,7 +731,7 @@ export const WebsiteRankTrackerPanel: React.FC<{ website: UserWebsite }> = ({ we
                       </TableCell>
                       <TableCell className="text-right tabular-nums">
                         {r.error
-                          ? <span className="text-xs text-amber-800 dark:text-amber-300">?</span>
+                          ? <span className="text-xs text-primary">?</span>
                           : r.position != null
                             ? <span className="font-semibold">{r.position}</span>
                             : <span className="text-xs text-muted-foreground">not in top {r.depth_checked ?? 100}</span>}
@@ -742,7 +742,7 @@ export const WebsiteRankTrackerPanel: React.FC<{ website: UserWebsite }> = ({ we
                           // Down is good for position, so the sparkline's own
                           // good/bad colouring has to be told which way round it is.
                           ? <Sparkline points={r.series.map((p) => p.v)} upIsGood={false} className="h-6 w-24" />
-                          : <span className="text-[11px] text-muted-foreground">—</span>}
+                          : <span className="text-xs text-muted-foreground">—</span>}
                       </TableCell>
                       <TableCell className="min-w-[140px]">
                         <FeatureBadges present={r.serp_features ?? []} owned={r.owned_features ?? []} />

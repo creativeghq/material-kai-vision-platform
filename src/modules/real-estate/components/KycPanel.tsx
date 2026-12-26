@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ShieldCheck, ShieldAlert, Loader2 } from 'lucide-react';
+import { ShieldCheck, ShieldAlert, Loader2, Check, ShieldOff, X } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { realEstateService, KYC_TYPE_LABELS, type KycStatus, type KycCheck } from '../services/realEstateService';
-import { statusTone } from '@/utils/statusTone';
+import { StateBadge } from './StateBadge';
 import { formatDate } from '@/utils/datetime';
 
 /**
@@ -42,12 +42,12 @@ export const KycPanel: React.FC<{ ws: string | null; contactId: string | null; c
   return (
     <Card>
       <CardHeader className="space-y-0 pb-3">
-        <CardTitle className="flex items-center gap-2 text-base">
+        <CardTitle className="flex items-center gap-2.5">
           {status.satisfied
-            ? <><ShieldCheck className="h-4 w-4 text-emerald-700 dark:text-emerald-500" /> AML checks complete</>
-            : <><ShieldAlert className="h-4 w-4 text-amber-800 dark:text-amber-500" /> AML checks outstanding</>}
+            ? <><ShieldCheck className="h-5 w-5 text-[hsl(var(--accent-text))]" />AML checks complete</>
+            : <><ShieldAlert className="h-5 w-5 text-[hsl(var(--accent-text))]" />AML checks outstanding</>}
         </CardTitle>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           {status.required
             ? status.satisfied
               ? 'This buyer can proceed to an accepted offer.'
@@ -61,27 +61,25 @@ export const KycPanel: React.FC<{ ws: string | null; contactId: string | null; c
           const c = byType.get(t);
           const expired = !!c?.expires_at && new Date(c.expires_at) < new Date();
           return (
-            <div key={t} className="flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2 text-sm">
+            <div key={t} className="flex min-h-[3.25rem] flex-wrap items-center gap-3 border-b border-hairline py-2 text-base">
               <span className="font-medium">{KYC_TYPE_LABELS[t] ?? t}</span>
-              <span className={`text-xs capitalize ${statusTone(expired ? 'expired' : (c?.status ?? 'pending'))}`}>
-                {expired ? 'expired' : (c?.status ?? 'not recorded')}
-              </span>
-              {c?.expires_at && <span className="text-xs text-muted-foreground">expires {formatDate(c.expires_at)}</span>}
+              <StateBadge value={expired ? 'expired' : (c?.status ?? 'not_recorded')} />
+              {c?.expires_at && <span className="text-sm text-muted-foreground">expires {formatDate(c.expires_at)}</span>}
               {canManage && contactId && (
                 <div className="ml-auto flex items-center gap-1">
                   {busy === t
                     ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                     : <>
-                        <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => record(t, 'passed')}>Pass</Button>
-                        <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-destructive" onClick={() => record(t, 'failed')}>Fail</Button>
-                        <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-muted-foreground" onClick={() => record(t, 'waived')}>Waive</Button>
+                        <Button size="sm" variant="ghost" onClick={() => record(t, 'passed')}><Check className="h-4 w-4" />Pass</Button>
+                        <Button size="sm" variant="ghost" className="text-destructive" onClick={() => record(t, 'failed')}><X className="h-4 w-4" />Fail</Button>
+                        <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => record(t, 'waived')}><ShieldOff className="h-4 w-4" />Waive</Button>
                       </>}
                 </div>
               )}
             </div>
           );
         })}
-        {canManage && <p className="text-[11px] text-muted-foreground">A waiver is recorded as a decision with your name on it — an audit needs to see who made it.</p>}
+        {canManage && <p className="text-sm text-muted-foreground">A waiver is recorded as a decision with your name on it — an audit needs to see who made it.</p>}
       </CardContent>
     </Card>
   );

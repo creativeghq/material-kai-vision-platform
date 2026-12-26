@@ -28,11 +28,11 @@ const humanize = (t: string) =>
   t.replace(/[._]/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
 const statusTone: Record<WebhookDelivery['status'], string> = {
-  delivered: 'text-emerald-500',
+  delivered: 'text-[hsl(var(--delta-good))]',
   pending: 'text-muted-foreground',
   delivering: 'text-muted-foreground',
   failed: 'text-destructive',
-  dropped: 'text-amber-500',
+  dropped: 'text-primary',
 };
 
 export const WebhooksTab: React.FC = () => {
@@ -62,8 +62,8 @@ export const WebhooksTab: React.FC = () => {
     setLoading(true);
     try {
       const res = await workspaceWebhooksService.list(activeWorkspaceId);
-      setHooks(res.webhooks);
-      setAvailableEvents(res.available_events);
+      setHooks(res.webhooks ?? []);
+      setAvailableEvents(res.available_events ?? []);
     } catch (err) {
       toast({ title: 'Could not load webhooks', description: (err as Error).message, variant: 'destructive' });
     } finally {
@@ -146,7 +146,7 @@ export const WebhooksTab: React.FC = () => {
     <div className="space-y-6">
       <Card>
         <CardHeader className="border-b border-border/60 px-5 py-3">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <CardTitle className="flex items-center gap-2"><Webhook className="h-4 w-4" /> Outbound webhooks</CardTitle>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -188,7 +188,7 @@ export const WebhooksTab: React.FC = () => {
                       <div className="font-mono text-xs break-all">{h.url}</div>
                       {h.description && <div className="mt-0.5 text-xs text-muted-foreground">{h.description}</div>}
                       {h.disabled_reason && (
-                        <div className="mt-1 flex items-start gap-1.5 text-xs text-amber-500">
+                        <div className="mt-1 flex items-start gap-1.5 text-xs text-primary">
                           <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" /> {h.disabled_reason}
                         </div>
                       )}
@@ -256,7 +256,7 @@ export const WebhooksTab: React.FC = () => {
             <div className="space-y-1">
               <Label htmlFor={`${uid}-url`} className="text-xs">URL</Label>
               <Input id={`${uid}-url`} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/hooks/materialkai" />
-              <p className="text-[11px] text-muted-foreground">Must be https, and must be reachable from the public internet.</p>
+              <p className="text-xs text-muted-foreground">Must be https, and must be reachable from the public internet.</p>
             </div>
             <div className="space-y-1">
               <Label htmlFor={`${uid}-description`} className="text-xs">Description (optional)</Label>
@@ -273,7 +273,7 @@ export const WebhooksTab: React.FC = () => {
                       onChange={(ev) => setSelected((prev) => ev.target.checked ? [...prev, e] : prev.filter((x) => x !== e))}
                     />
                     <span>{humanize(e)}</span>
-                    <span className="ml-auto font-mono text-[10px] text-muted-foreground">{e}</span>
+                    <span className="ml-auto font-mono text-xs text-muted-foreground">{e}</span>
                   </label>
                 ))}
               </div>
@@ -282,7 +282,7 @@ export const WebhooksTab: React.FC = () => {
           <DialogFooter>
             <Button variant="outline" onClick={() => setAddOpen(false)}>Cancel</Button>
             <Button onClick={create} disabled={saving || !url || selected.length === 0}>
-              {saving && <Loader2 className="h-4 w-4 mr-1 animate-spin" />} Create
+              {saving && <Loader2 className="h-4 w-4 animate-spin" />} Create
             </Button>
           </DialogFooter>
         </DialogContent>

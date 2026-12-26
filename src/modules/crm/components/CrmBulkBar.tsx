@@ -71,7 +71,7 @@ export const CrmBulkBar: React.FC<Props> = ({ count, actions, onApply, onDelete,
         ))}
         {children}
         {onDelete && (
-          <Button variant="outline" size="sm" disabled={busy} onClick={confirmDelete} className="text-red-500">
+          <Button variant="outline" size="sm" disabled={busy} onClick={confirmDelete} className="text-destructive">
             <Trash2 className="h-4 w-4 mr-1" /> Delete
           </Button>
         )}

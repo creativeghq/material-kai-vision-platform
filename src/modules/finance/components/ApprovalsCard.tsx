@@ -211,7 +211,7 @@ export const ApprovalsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }
                     <TableCell className="hidden md:table-cell">
                       {p.approver_role ? workspaceRoleLabel(p.approver_role) : <HubCellEmpty />}
                     </TableCell>
-                    <TableCell className="hidden text-[11px] text-muted-foreground lg:table-cell">
+                    <TableCell className="hidden text-xs text-muted-foreground lg:table-cell">
                       {p.min_margin_percent == null && p.max_discount_percent == null
                         && !(p.grace_days != null && p.subject === 'credit_hold') && <HubCellEmpty />}
                       {p.min_margin_percent != null && <div>min margin {p.min_margin_percent}%</div>}
@@ -371,7 +371,7 @@ export const ApprovalsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }
                 </div>
                 {r.request_reason && <p className="text-muted-foreground">{r.request_reason}</p>}
                 {Object.keys(r.context ?? {}).length > 0 && (
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {Object.entries(r.context).filter(([, v]) => v !== null && typeof v !== 'object').map(([k, v]) => `${humanizeLabel(k)}: ${String(v)}`).join(' · ')}
                   </p>
                 )}

@@ -135,7 +135,7 @@ export const PackagingDeclarationCard: React.FC<{ workspaceId: string }> = ({ wo
             <div
               className={`space-y-1 rounded-md border p-2 ${
                 declarationNeedsAttention(declaration)
-                  ? 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+                  ? 'border-primary/40 bg-[hsl(var(--accent-soft))] text-primary'
                   : 'border-hairline bg-surface-sunken text-muted-foreground'
               }`}
             >
@@ -180,11 +180,11 @@ export const PackagingDeclarationCard: React.FC<{ workspaceId: string }> = ({ wo
                       <TableRow key={r.material_code}>
                         <TableCell>
                           <span className="font-medium">{r.label_el}</span>
-                          <span className="block text-[11px] text-muted-foreground">
+                          <span className="block text-xs text-muted-foreground">
                             {r.label_en} · Annex II {r.annex_ii_category}
                           </span>
                           {r.unweighed_components > 0 && (
-                            <span className="block text-[11px] text-amber-800 dark:text-amber-300">
+                            <span className="block text-xs text-primary">
                               {r.unweighed_components} component(s) have no weight, so their kg are missing
                             </span>
                           )}
@@ -203,12 +203,12 @@ export const PackagingDeclarationCard: React.FC<{ workspaceId: string }> = ({ wo
 
             <div className="space-y-2 rounded-md border border-hairline p-2">
               <p className="font-medium">Reusable assets — three counts, not one</p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Pallets bought SECOND-HAND in the year are zero in the first-placed column and still
                 count in the total, so first-placed cannot be derived as total minus prior.
               </p>
               {assets.map((a) => (
-                <p key={a.id} className="tabular-nums text-[11px] text-muted-foreground">
+                <p key={a.id} className="tabular-nums text-xs text-muted-foreground">
                   {a.asset_name} · {a.material_code} · new {a.acquired_new_in_year} · used{' '}
                   {a.acquired_used_in_year} · held {a.held_from_prior_year} → first{' '}
                   {firstPlacedPieces(a)}, total {totalPlacedPieces(a)}, cycles {a.average_cycles ?? '—'}
@@ -260,7 +260,7 @@ export const PackagingDeclarationCard: React.FC<{ workspaceId: string }> = ({ wo
                   <Save className="mr-1 h-3 w-3" /> Record
                 </Button>
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 From {REUSE_TARGET_FROM}, {REUSE_TARGET_PERCENT}% of transport packaging must be
                 reusable. {WRAPS_STAY_IN_THE_POOL}
               </p>
@@ -287,7 +287,7 @@ export const PackagingDeclarationCard: React.FC<{ workspaceId: string }> = ({ wo
               <div
                 className={`space-y-1 rounded-md border p-2 ${
                   esprNeedsAnswer(espr)
-                    ? 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+                    ? 'border-primary/40 bg-[hsl(var(--accent-soft))] text-primary'
                     : 'border-hairline bg-surface-sunken text-muted-foreground'
                 }`}
               >
@@ -322,8 +322,8 @@ export const PackagingDeclarationCard: React.FC<{ workspaceId: string }> = ({ wo
               </div>
             )}
 
-            <p className="text-[11px] text-muted-foreground">{PACKAGING_LEGAL_BASIS}</p>
-            <p className="text-[11px] text-muted-foreground">{AMP_ON_EVERY_DOCUMENT}</p>
+            <p className="text-xs text-muted-foreground">{PACKAGING_LEGAL_BASIS}</p>
+            <p className="text-xs text-muted-foreground">{AMP_ON_EVERY_DOCUMENT}</p>
           </>
         )}
       </CardContent>

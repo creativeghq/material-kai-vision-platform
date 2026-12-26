@@ -120,11 +120,11 @@ export const QuoteAnalyticsPanel: React.FC<Props> = ({
   return (
     <div className="space-y-5">
       {/* Public share link manager */}
-      <Card className="dashboard-card rounded-2xl border-0 shadow-sm">
+      <Card className="dashboard-card">
         <CardContent className="p-6">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h3 className="text-sm font-semibold flex items-center gap-2 text-primary">
+              <h3 className="flex items-center gap-2 text-lg font-medium tracking-tight [&>svg]:text-primary">
                 <Link2 className="h-4 w-4" /> Public share link
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5 max-w-md">
@@ -165,10 +165,10 @@ export const QuoteAnalyticsPanel: React.FC<Props> = ({
       </div>
 
       {/* Activity timeline */}
-      <Card className="dashboard-card rounded-2xl border-0 shadow-sm">
+      <Card className="dashboard-card">
         <CardContent className="p-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold flex items-center gap-2 text-primary">
+            <h3 className="flex items-center gap-2 text-lg font-medium tracking-tight [&>svg]:text-primary">
               <Eye className="h-4 w-4" /> Recent activity
             </h3>
             <Badge variant="secondary">{stats ? `${stats.events} event${stats.events === 1 ? '' : 's'}` : '— events'}</Badge>
@@ -245,8 +245,8 @@ const StatCard: React.FC<{ icon: React.ComponentType<{ className?: string }>; la
 );
 
 const EventIcon: React.FC<{ type: string }> = ({ type }) => {
-  if (type === 'downloaded') return <Download className="h-4 w-4 text-green-500" />;
-  if (type === 'previewed') return <Printer className="h-4 w-4 text-blue-500" />;
+  if (type === 'downloaded') return <Download className="h-4 w-4 text-muted-foreground" />;
+  if (type === 'previewed') return <Printer className="h-4 w-4 text-muted-foreground" />;
   return <Eye className="h-4 w-4 text-muted-foreground" />;
 };
 

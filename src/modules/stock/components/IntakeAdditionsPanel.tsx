@@ -6,7 +6,7 @@
  * is in three tables nobody renders.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, AlertTriangle, PackagePlus, Undo2, Sparkles } from 'lucide-react';
+import { Loader2, AlertTriangle, PackagePlus, Undo2, Sparkles, ChevronDown } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -90,8 +90,8 @@ export const IntakeAdditionsPanel: React.FC<{ workspaceId: string }> = ({ worksp
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <PackagePlus className="h-4 w-4 text-primary" /> Added from intake
+        <CardTitle className="flex items-center gap-2">
+          <PackagePlus className="h-5 w-5 text-primary" /> Added from intake
         </CardTitle>
         <CardDescription>
           Line → product → shelf → movement, for what has been approved. {note}
@@ -100,7 +100,7 @@ export const IntakeAdditionsPanel: React.FC<{ workspaceId: string }> = ({ worksp
 
       <CardContent className="space-y-2 text-xs">
         <Button size="sm" variant="outline" className="h-8" disabled={draining} onClick={enrich}>
-          {draining ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <Sparkles className="mr-1 h-3 w-3" />}
+          {draining ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
           Run enrichment
         </Button>
 
@@ -125,7 +125,7 @@ export const IntakeAdditionsPanel: React.FC<{ workspaceId: string }> = ({ worksp
         )}
 
         {!loading && !failed && rows.length > 0 && (
-          <div className="table-scroll">
+          <div className="table-scroll relative">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -143,7 +143,7 @@ export const IntakeAdditionsPanel: React.FC<{ workspaceId: string }> = ({ worksp
                   <TableRow key={a.pending_item_id}>
                     <TableCell>
                       <span className="font-medium">{a.name}</span>
-                      <span className="block text-[11px] text-muted-foreground tabular-nums">
+                      <span className="block text-xs text-muted-foreground tabular-nums">
                         {a.quantity} {a.unit ?? ''} · {a.unit_cost ?? '—'}
                       </span>
                     </TableCell>
@@ -165,7 +165,7 @@ export const IntakeAdditionsPanel: React.FC<{ workspaceId: string }> = ({ worksp
                           disabled={busy === a.pending_item_id}
                           onClick={() => undo(a)}
                         >
-                          <Undo2 className="mr-1 h-3 w-3" /> Undo
+                          <Undo2 className="h-4 w-4" /> Undo
                         </Button>
                       )}
                     </TableCell>
@@ -177,13 +177,13 @@ export const IntakeAdditionsPanel: React.FC<{ workspaceId: string }> = ({ worksp
         )}
 
         {!loading && !failed && rows.length > 0 && (
-          <p className="text-[11px] text-muted-foreground">{UNDO_KEEPS_THE_PRODUCT}</p>
+          <p className="text-xs text-muted-foreground">{UNDO_KEEPS_THE_PRODUCT}</p>
         )}
         {!loading && !failed && rows.length >= limit && (
-          <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
             <span>Showing the {rows.length} most recent additions{limit >= 500 ? ' — the most this list reads' : ''}.</span>
             {limit < 500 && (
-              <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setLimit((l) => Math.min(500, l + 100))}>Show more</Button>
+              <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setLimit((l) => Math.min(500, l + 100))}><ChevronDown className="h-4 w-4" />Show more</Button>
             )}
           </div>
         )}

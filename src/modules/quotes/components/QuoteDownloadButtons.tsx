@@ -57,19 +57,19 @@ export const QuoteDownloadButtons: React.FC<QuoteDownloadButtonsProps> = ({
   return (
     <div className="flex items-center gap-2">
       <Button variant="outline" size="sm" onClick={handlePreview}>
-        <Eye className="h-4 w-4 mr-2" />
+        <Eye className="h-4 w-4" />
         Preview
       </Button>
 
-      <Button size="sm" onClick={handleDownloadPDF} disabled={generating}>
+      <Button variant="outline" size="sm" onClick={handleDownloadPDF} disabled={generating}>
         {generating ? (
           <>
-            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            <Loader2 className="h-4 w-4 animate-spin" />
             Preparing…
           </>
         ) : (
           <>
-            <Download className="h-4 w-4 mr-2" />
+            <Download className="h-4 w-4" />
             Download PDF
           </>
         )}

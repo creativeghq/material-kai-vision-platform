@@ -79,7 +79,7 @@ export const WebsiteDomainAuditsPanel: React.FC<{ website: UserWebsite }> = ({ w
                   <TableRow key={`${h.source}-${h.captured_at}-${i}`}>
                     <TableCell className="text-muted-foreground">{formatDate(h.captured_at)}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">
-                      {SOURCE_LABEL[h.source] ?? h.source}{h.error ? <span className="ml-1 text-amber-700 dark:text-amber-300">· {h.error}</span> : null}
+                      {SOURCE_LABEL[h.source] ?? h.source}{h.error ? <span className="ml-1 text-primary">· {h.error}</span> : null}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">{h.domain_rank ?? '—'}</TableCell>
                     <TableCell className="text-right tabular-nums">{h.ranking_keywords == null ? '—' : formatNumber(h.ranking_keywords)}</TableCell>

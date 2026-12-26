@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, GitBranch, Loader2, CheckCircle2, Circle, Clock, XCircle } from 'lucide-react';
+import { X, GitBranch, Pencil, Save, Loader2, CheckCircle2, Circle, Clock, XCircle } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
-import { statusTone } from '@/utils/statusTone';
+import { Badge } from '@/components/core/ui/badge';
+import { HubEmptyState } from '@/components/core/hub';
+import { humanizeLabel } from '@/utils/humanize';
 import { Textarea } from '@/components/core/ui/textarea';
 import {
   Select,
@@ -113,21 +115,19 @@ export const ProjectTimelineModal: React.FC<ProjectTimelineModalProps> = ({
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'completed':
-        return <CheckCircle2 className="h-5 w-5 text-green-600" />;
+        return <CheckCircle2 className="h-5 w-5 text-[hsl(var(--success))]" />;
       case 'in_progress':
-        return <Clock className="h-5 w-5 text-blue-600" />;
+        return <Clock className="h-5 w-5 text-primary" />;
       case 'skipped':
-        return <XCircle className="h-5 w-5 text-gray-400" />;
+        return <XCircle className="h-5 w-5 text-muted-foreground" />;
       default:
-        return <Circle className="h-5 w-5 text-gray-300" />;
+        return <Circle className="h-5 w-5 text-muted-foreground" />;
     }
   };
 
   const getStatusBadge = (status: string) => {
     return (
-      <span className={`text-xs font-medium uppercase ${statusTone(status)}`}>
-        {status.replace('_', ' ')}
-      </span>
+      <Badge variant={status === 'completed' ? 'success' : status === 'in_progress' ? 'warning' : 'neutral'}>{humanizeLabel(status)}</Badge>
     );
   };
 
@@ -138,38 +138,29 @@ export const ProjectTimelineModal: React.FC<ProjectTimelineModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Project timeline"
-        className="bg-white h-full w-full max-w-2xl shadow-2xl flex flex-col animate-in slide-in-from-right"
+        className="bg-card h-full w-full max-w-2xl shadow-2xl flex flex-col animate-in slide-in-from-right"
       >
-        {/* Header */}
-        <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-6 flex items-center justify-between">
+        <div className="flex items-center justify-between border-b border-hairline p-6">
           <div>
-            <h2 className="text-2xl font-bold">Project Timeline</h2>
-            <p className="text-blue-100 mt-1">{quoteName}</p>
+            <h2 className="text-2xl font-medium tracking-tight">Project Timeline</h2>
+            <p className="text-muted-foreground mt-1">{quoteName}</p>
           </div>
           <Button
             onClick={onClose}
             variant="ghost"
             size="icon"
-            className="text-white hover:bg-white/20"
           >
             <X className="h-6 w-6" />
           </Button>
         </div>
 
-
-
-
-        {/* Content */}
         <div className="flex-1 overflow-y-auto p-6">
           {loading ? (
             <div className="flex items-center justify-center h-64">
-              <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
           ) : quoteTimeline.length === 0 ? (
-            <div className="text-center py-12">
-              <GitBranch className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <p className="text-gray-600">No timeline initialized for this quote</p>
-            </div>
+            <HubEmptyState icon={GitBranch} title="No timeline initialized for this quote" />
           ) : (
             <div className="space-y-4">
               {quoteTimeline
@@ -187,34 +178,31 @@ export const ProjectTimelineModal: React.FC<ProjectTimelineModalProps> = ({
 
                   return (
                     <div key={timelineEntry.id} className="relative">
-                      {/* Timeline connector line */}
                       {!isLast && (
-                        <div className="absolute left-[10px] top-[40px] bottom-[-16px] w-0.5 bg-gray-200" />
+                        <div className="absolute left-[10px] top-[40px] bottom-[-16px] w-0.5 bg-border" />
                       )}
 
-                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 relative">
+                      <div className="bg-surface-sunken border border-hairline rounded-lg p-4 relative">
                         <div className="flex items-start gap-4">
-                          {/* Status Icon */}
                           <div className="flex-shrink-0 mt-1">
                             {getStatusIcon(timelineEntry.status)}
                           </div>
 
-                          {/* Content */}
                           <div className="flex-1">
                             <div className="flex items-start justify-between mb-2">
                               <div>
-                                <h3 className="font-semibold text-gray-900">{step.name}</h3>
+                                <h3 className="font-semibold text-foreground">{step.name}</h3>
                                 {step.description && (
-                                  <p className="text-sm text-gray-600 mt-1">{step.description}</p>
+                                  <p className="text-sm text-muted-foreground mt-1">{step.description}</p>
                                 )}
                               </div>
                               {getStatusBadge(timelineEntry.status)}
                             </div>
 
                             {isEditing && isAdmin ? (
-                              <div className="space-y-3 mt-4 bg-white p-4 rounded border border-blue-200">
+                              <div className="space-y-3 mt-4 bg-card p-4 rounded border border-hairline">
                                 <div>
-                                  <label htmlFor="projecttimelinemodal-status" className="text-sm font-medium text-gray-700">Status</label>
+                                  <label htmlFor="projecttimelinemodal-status" className="text-sm font-medium text-foreground">Status</label>
                                   <Select value={editStatus} onValueChange={setEditStatus}>
                                     <SelectTrigger id="projecttimelinemodal-status" className="mt-1">
                                       <SelectValue />
@@ -228,7 +216,7 @@ export const ProjectTimelineModal: React.FC<ProjectTimelineModalProps> = ({
                                   </Select>
                                 </div>
                                 <div>
-                                  <label htmlFor="projecttimelinemodal-notes" className="text-sm font-medium text-gray-700">Notes</label>
+                                  <label htmlFor="projecttimelinemodal-notes" className="text-sm font-medium text-foreground">Notes</label>
                                   <Textarea id="projecttimelinemodal-notes"
                                     value={editNotes}
                                     onChange={(e) => setEditNotes(e.target.value)}
@@ -242,15 +230,14 @@ export const ProjectTimelineModal: React.FC<ProjectTimelineModalProps> = ({
                                     onClick={handleSaveStep}
                                     disabled={saving}
                                     size="sm"
-                                    className="bg-blue-600 hover:bg-blue-700 text-white"
                                   >
                                     {saving ? (
                                       <>
-                                        <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                                        <Loader2 className="h-4 w-4 animate-spin" />
                                         Saving...
                                       </>
                                     ) : (
-                                      'Save'
+                                      <><Save className="h-4 w-4" />Save</>
                                     )}
                                   </Button>
                                   <Button
@@ -259,6 +246,7 @@ export const ProjectTimelineModal: React.FC<ProjectTimelineModalProps> = ({
                                     size="sm"
                                     variant="outline"
                                   >
+                                    <X className="h-4 w-4" />
                                     Cancel
                                   </Button>
                                 </div>
@@ -266,12 +254,12 @@ export const ProjectTimelineModal: React.FC<ProjectTimelineModalProps> = ({
                             ) : (
                               <>
                                 {timelineEntry.notes && (
-                                  <div className="mt-3 bg-white p-3 rounded border border-gray-200">
-                                    <p className="text-sm text-gray-700">{timelineEntry.notes}</p>
+                                  <div className="mt-3 bg-card p-3 rounded border border-hairline">
+                                    <p className="text-sm text-foreground">{timelineEntry.notes}</p>
                                   </div>
                                 )}
                                 {timelineEntry.completed_at && (
-                                  <p className="text-xs text-gray-500 mt-2">
+                                  <p className="text-xs text-muted-foreground mt-2">
                                     Completed: {formatDate(timelineEntry.completed_at)}
                                   </p>
                                 )}
@@ -282,6 +270,7 @@ export const ProjectTimelineModal: React.FC<ProjectTimelineModalProps> = ({
                                     variant="outline"
                                     className="mt-3"
                                   >
+                                    <Pencil className="h-4 w-4" />
                                     Edit Step
                                   </Button>
                                 )}

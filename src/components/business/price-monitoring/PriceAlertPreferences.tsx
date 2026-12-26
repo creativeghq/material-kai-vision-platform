@@ -189,7 +189,7 @@ export const PriceAlertPreferences: React.FC<PriceAlertPreferencesProps> = ({ pr
 
         {/* Channels */}
         <div className="space-y-2 pt-2 border-t border-border">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Delivery channels</p>
+          <p className="text-xs font-medium text-muted-foreground">Delivery channels</p>
           <div className="flex flex-col gap-2">
             {channelInfo.map(({ id, label, icon: Icon }) => {
               const checked = prefs.alert_channels.includes(id);
@@ -210,7 +210,7 @@ export const PriceAlertPreferences: React.FC<PriceAlertPreferencesProps> = ({ pr
               );
             })}
           </div>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Anomaly alerts (unusual price readings) always go to the bell, regardless of channel selection.
           </p>
         </div>

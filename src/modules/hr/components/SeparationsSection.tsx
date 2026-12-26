@@ -1,5 +1,5 @@
 import { useId, useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, Loader2, UserMinus, Send, Trash2, Pencil } from 'lucide-react';
+import { Plus, Loader2, UserMinus, Send, Trash2, Pencil, Check, X } from 'lucide-react';
 import { EditSeparationDialog } from './EditSeparationDialog';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -15,9 +15,11 @@ import {
   hrService, type Employee, type Separation, type SeparationType,
   SEPARATION_TYPE_LABELS, SEPARATION_CODES,
 } from '../services/hrService';
-import { SectionHeader, EmptyState, hrMoney, FILING_STATUS_LABELS, filingTone } from './_shared';
+import { SectionHeader, EmptyState, hrMoney, FILING_STATUS_LABELS, filingVariant } from './_shared';
 import { ErganiFilingDialog } from './ErganiFilingDialog';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
+import { Badge } from '@/components/core/ui/badge';
+import { formatDate } from '@/utils/datetime';
 
 const empName = (e: Employee) => e.contact?.name || 'Unnamed';
 const SEPARATION_TYPES = Object.keys(SEPARATION_TYPE_LABELS) as SeparationType[];
@@ -65,7 +67,7 @@ export function SeparationsSection({ workspaceId, canManage }: { workspaceId: st
 
   return (
     <div className="space-y-4">
-      <SectionHeader
+      <SectionHeader icon={UserMinus}
         title="Departures"
         subtitle="Voluntary departure (Ε5), contract termination (Ε6) and fixed-term expiry (Ε7)"
         actions={canManage && workspaceId && employees.length > 0
@@ -95,11 +97,11 @@ export function SeparationsSection({ workspaceId, canManage }: { workspaceId: st
                   <TableRow key={s.id}>
                     <TableCell className="font-medium">{s.employee?.contact?.name || nameById.get(s.employee_id) || '—'}</TableCell>
                     <TableCell className="text-sm">{SEPARATION_TYPE_LABELS[s.separation_type]}</TableCell>
-                    <TableCell>{s.effective_date}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{s.notice_date ?? '—'}</TableCell>
+                    <TableCell className="whitespace-nowrap tabular-nums">{formatDate(s.effective_date)}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{s.notice_date ? formatDate(s.notice_date) : '—'}</TableCell>
                     <TableCell className="text-right tabular-nums">{s.severance_amount == null ? '—' : hrMoney(s.severance_amount, 'EUR')}</TableCell>
                     <TableCell>
-                      <span className={`text-sm ${filingTone(s.status)}`}>{FILING_STATUS_LABELS[s.status] ?? s.status}</span>
+                      <Badge variant={filingVariant(s.status)}>{FILING_STATUS_LABELS[s.status] ?? s.status}</Badge>
                       {s.ergani_protocol && <span className="block text-xs text-muted-foreground font-mono">{s.ergani_protocol}</span>}
                     </TableCell>
                     <TableCell className="text-right">
@@ -178,7 +180,7 @@ function SeparationDialog({ workspaceId, employees, onDone }: { workspaceId: str
 
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
-      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4 mr-2" />Record departure</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />Record departure</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Record Departure</DialogTitle></DialogHeader>
         <div className="space-y-3">
@@ -208,8 +210,8 @@ function SeparationDialog({ workspaceId, employees, onDone }: { workspaceId: str
           </p>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>
-          <Button onClick={save} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Record departure</Button>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
+          <Button onClick={save} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Record departure</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

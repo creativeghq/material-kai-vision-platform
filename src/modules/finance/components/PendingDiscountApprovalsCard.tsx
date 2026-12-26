@@ -75,13 +75,13 @@ export const PendingDiscountApprovalsCard: React.FC<{ workspaceId: string }> = (
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3">
+      <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Inbox className="h-4 w-4" /> Pending discount approvals
-          <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] text-primary">{reqs.length}</span>
+          <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs text-primary">{reqs.length}</span>
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3 p-5">
+      <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">
           Customer discount / level changes proposed by the sales team. Approve to apply to the customer record.
         </p>
@@ -90,10 +90,10 @@ export const PendingDiscountApprovalsCard: React.FC<{ workspaceId: string }> = (
         ) : (
           <div className="space-y-2">
             {reqs.map((r) => (
-              <div key={r.id} className="flex items-center justify-between gap-3 rounded-md border border-border/60 px-3 py-2 text-sm">
+              <div key={r.id} className="flex items-center justify-between gap-3 rounded-md border border-hairline px-3 py-2 text-sm">
                 <div className="min-w-0">
                   <div className="truncate capitalize">{fmtChange(r.before, r.after)}</div>
-                  <div className="text-[11px] text-muted-foreground">{formatDate(r.created_at, { withTime: true })}</div>
+                  <div className="text-xs text-muted-foreground">{formatDate(r.created_at, { withTime: true })}</div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <Button size="sm" variant="outline" className="h-7 gap-1" disabled={busyId === r.id} onClick={() => decide(r, true)}>

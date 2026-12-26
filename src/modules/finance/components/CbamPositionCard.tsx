@@ -76,7 +76,7 @@ export const CbamPositionCard: React.FC<{ workspaceId: string }> = ({ workspaceI
   const tone = cbamNeedsAttention(position)
     ? 'border-destructive/40 bg-destructive/10 text-destructive'
     : cbamIsWatched(position)
-      ? 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+      ? 'border-primary/40 bg-[hsl(var(--accent-soft))] text-primary'
       : 'border-hairline bg-surface-sunken text-muted-foreground';
 
   return (
@@ -189,7 +189,7 @@ export const CbamPositionCard: React.FC<{ workspaceId: string }> = ({ workspaceI
         )}
 
         {scope.length > 0 && (
-          <details className="text-[11px] text-muted-foreground">
+          <details className="text-xs text-muted-foreground">
             <summary className="cursor-pointer">
               What counts as Annex I, and what was checked and ruled out
             </summary>
@@ -205,7 +205,7 @@ export const CbamPositionCard: React.FC<{ workspaceId: string }> = ({ workspaceI
           </details>
         )}
 
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           There is no CBAM API — the Declarants Portal is the unique entry point and takes manual
           upload only. This extract is shaped like its Query goods and emissions screen so the two
           can be tied out; nothing here is transmitted.

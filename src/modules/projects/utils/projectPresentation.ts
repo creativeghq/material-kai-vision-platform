@@ -65,13 +65,9 @@ export function describeDeadline(deadline: string | null | undefined): DeadlineV
   return { label: `Due ${formatDate(deadline)}`, tone: 'normal', days };
 }
 
-/**
- * Text colour per verdict. A light/dark PAIR for the amber step, because a bare `-300` is
- * chosen for plum-black and measures ~1.2:1 on cream (tests/unit/inboxChipContrast.test.ts).
- */
 export const DEADLINE_TONE_CLASS: Record<DeadlineTone, string> = {
   overdue: 'text-destructive',
-  soon: 'text-amber-800 dark:text-amber-300',
+  soon: 'text-primary',
   normal: 'text-muted-foreground',
 };
 
@@ -92,4 +88,26 @@ export function budgetFigures(p: Pick<ProjectWithClient, 'budget_amount' | 'spen
   const actual = p.spend?.spent ?? null;
   const pct = budget > 0 && p.spend?.used_pct != null ? Math.min(100, Math.round(p.spend.used_pct)) : null;
   return { budget, actual, pct, overBudget: p.spend?.over_budget === true };
+}
+
+function opening(status: ProjectWithClient['status'], who: string): string {
+  switch (status) {
+    case 'planning': return `Being planned${who}.`;
+    case 'in_progress': return `In progress${who}.`;
+    case 'on_hold': return `On hold${who}.`;
+    case 'completed': return `Completed${who}.`;
+    default: return `Archived${who}.`;
+  }
+}
+
+/** The project in one or two sentences, from its own record. */
+export function projectSummary(p: ProjectWithClient): string {
+  const client = projectClientLabel(p).label;
+  const done = p.status === 'completed' || p.status === 'archived';
+  const days = daysUntil(p.deadline);
+  const when = days === null || done ? null
+    : days < 0 ? `${Math.abs(days)} ${days === -1 ? 'day' : 'days'} past the deadline.`
+      : days === 0 ? 'The deadline is today.'
+        : `${days} ${days === 1 ? 'day' : 'days'} to the deadline.`;
+  return [opening(p.status, client ? ` for ${client}` : ', no client yet'), when].filter(Boolean).join(' ');
 }

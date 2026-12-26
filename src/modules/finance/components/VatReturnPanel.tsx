@@ -47,7 +47,7 @@ const HOW_IT_WORKS: Array<{ title: string; body: string }> = [
 
 const TONE_CLASS: Record<'ok' | 'warn' | 'unknown', string> = {
   ok: 'text-muted-foreground',
-  warn: 'text-amber-800 dark:text-amber-300',
+  warn: 'text-primary',
   unknown: 'text-muted-foreground',
 };
 
@@ -161,7 +161,7 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
 
   return (
     <Card>
-      <CardHeader className="border-b border-hairline">
+      <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2 text-base">
@@ -207,7 +207,7 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
 
       <CardContent className="space-y-5 pt-5">
         {filingFrequency == null && (
-          <p className="flex items-start gap-2 text-xs text-amber-800 dark:text-amber-300">
+          <p className="flex items-start gap-2 text-xs text-primary">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             Your filing frequency could not be read from Finance → Settings, so monthly periods are
             listed first. Pick a quarter below if you file quarterly.
@@ -260,23 +260,23 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
           <>
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-md border border-hairline bg-surface-sunken p-3">
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Your figure</p>
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">Your figure</p>
                 <p className="mt-1 text-lg font-semibold"><Figure value={snap.ours.payable} /></p>
-                <p className="text-[11px] text-muted-foreground">{vatPayableLabel(snap.ours.payable)}</p>
+                <p className="text-xs text-muted-foreground">{vatPayableLabel(snap.ours.payable)}</p>
               </div>
               <div className="rounded-md border border-hairline bg-surface-sunken p-3">
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">ΑΑΔΕ&apos;s figure (myDATA)</p>
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">ΑΑΔΕ&apos;s figure (myDATA)</p>
                 <p className="mt-1 text-lg font-semibold">
                   <Figure value={snap.aade.payable} status={bothSides ?? undefined} />
                 </p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {bothVerdict?.hasFigures ? vatPayableLabel(snap.aade.payable) : bothVerdict?.detail}
                 </p>
               </div>
               <div className="rounded-md border border-hairline bg-surface-sunken p-3">
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Difference</p>
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">Difference</p>
                 <p className="mt-1 text-lg font-semibold"><Figure value={snap.difference.payable} /></p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {snap.difference.payable == null
                     ? 'Nothing to compare against for these months.'
                     : 'Your figure minus ΑΑΔΕ’s. Zero means the two agree.'}
@@ -367,7 +367,7 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
                 </Table>
               </div>
               {!snap.period.aligned_to_months && (
-                <p className="mt-2 text-xs text-amber-800 dark:text-amber-300">
+                <p className="mt-2 text-xs text-primary">
                   {aadeVerdict('period_not_comparable').detail}
                 </p>
               )}
@@ -443,7 +443,7 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
                         prefillBlocks(verdict)
                           ? 'border-destructive/40 bg-destructive/10 text-destructive'
                           : verdict.status === 'tolerance'
-                            ? 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+                            ? 'border-primary/40 bg-[hsl(var(--accent-soft))] text-primary'
                             : 'border-hairline bg-surface-sunken text-muted-foreground'
                       }`}
                     >
@@ -471,7 +471,7 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
                   )}
 
                   {deviations.length > 0 && (
-                    <div className="space-y-1 text-[11px] text-muted-foreground">
+                    <div className="space-y-1 text-xs text-muted-foreground">
                       <p className="font-medium">Deviations</p>
                       {deviations.map((d) => (
                         <p key={d.id} className="tabular-nums">
@@ -482,7 +482,7 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
                         </p>
                       ))}
                       {undeclared > 0 && (
-                        <p className="text-amber-800 dark:text-amber-300">
+                        <p className="text-primary">
                           {undeclared} of these have not been emitted.{' '}
                           The escape hatch is a transmission, not a note.
                         </p>
@@ -512,12 +512,12 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
                     </div>
                   )}
                   {period.status === 'submitted' && period.submitted_at && (
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Filed {formatDate(period.submitted_at, { withTime: true })}.
                     </p>
                   )}
                   {!isWorkspaceManager && (
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Filing this period is a workspace owner or admin action.
                     </p>
                   )}

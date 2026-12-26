@@ -222,7 +222,7 @@ export const WarrantyClaimsCard: React.FC<{ workspaceId: string; companyId?: str
               key={c.id}
               className={`space-y-1 rounded-md border p-2 ${
                 claimNeedsWork(p)
-                  ? 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+                  ? 'border-primary/40 bg-primary/5 text-primary'
                   : 'border-hairline bg-surface-sunken text-muted-foreground'
               }`}
             >

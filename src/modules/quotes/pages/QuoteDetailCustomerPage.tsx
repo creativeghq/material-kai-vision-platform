@@ -1,21 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Clock, Loader2, CheckCircle, XCircle, FileText, DollarSign, Gift, AlertCircle, Check, X, ShoppingCart, Tag, Boxes, Milestone, RotateCcw, CreditCard, Layers, Files } from 'lucide-react';
+import { ArrowLeft, Clock, Loader2, CheckCircle, XCircle, FileText, Gift, AlertCircle, Check, X, ShoppingCart, Boxes, Milestone, RotateCcw, CreditCard, Layers, Files } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { financeService, formatMoney } from '@/modules/finance/services/financeService';
 
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
-import { statusTone } from '@/utils/statusTone';
+import { humanizeLabel } from '@/utils/humanize';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
-import { Card, CardContent } from '@/components/core/ui/card';
-import { Alert, AlertDescription, AlertTitle } from '@/components/core/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { quotesService, QuoteWithItems, QuoteUpsell, QuoteTimeline, QuoteTotals } from '../services/QuotesService';
 import { AddProductsSheet } from '../components/AddProductsSheet';
 import { QuoteItemsList } from '../components/QuoteItemsList';
+import { QuoteSlab } from '../components/QuoteSlab';
 import { QuoteApprovalsCard } from '../components/QuoteApprovalsCard';
-import { PageHeader } from '@/components/shared/PageHeader';
+import { HubEmptyState, HubPanel, HubProperty, HubPropertyList, HubRecordPage } from '@/components/core/hub';
+import { cn } from '@/lib/utils';
 import { QuoteStatusBadge } from '@/lib/quoteStatus';
 import { QuoteDownloadButtons } from '../components/QuoteDownloadButtons';
 import { QuoteShareButton } from '../components/QuoteShareButton';
@@ -30,10 +30,7 @@ import { customFieldsService } from '@/services/customFieldsService';
 import { useAuth } from '@/contexts/AuthContext';
 import { QuoteDocumentsPanel } from '../components/QuoteDocumentsPanel';
 
-/**
- * Customer-facing Quote Detail Page
- * Full page with tabs for Overview, Items, Extras, Timeline
- */
+/** The quote as its customer sees it. */
 export const QuoteDetailCustomerPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -110,7 +107,6 @@ export const QuoteDetailCustomerPage: React.FC = () => {
     }
   };
 
-  // Handle upsell accept/reject
   const handleUpsellDecision = async (quoteUpsellId: string, accepted: boolean) => {
     try {
       setUpdatingUpsell(quoteUpsellId);
@@ -133,7 +129,6 @@ export const QuoteDetailCustomerPage: React.FC = () => {
     }
   };
 
-  // Handle reset upsell decision
   const handleResetUpsellDecision = async (quoteUpsellId: string) => {
     try {
       setUpdatingUpsell(quoteUpsellId);
@@ -155,7 +150,6 @@ export const QuoteDetailCustomerPage: React.FC = () => {
     }
   };
 
-  // Handle quote submission (finalize draft → submitted)
   const handleSubmitQuote = async () => {
     if (!id) return;
     try {
@@ -178,7 +172,6 @@ export const QuoteDetailCustomerPage: React.FC = () => {
     }
   };
 
-  // Handle quote acceptance
   const handleAcceptQuote = async () => {
     if (!id) return;
     try {
@@ -214,10 +207,10 @@ export const QuoteDetailCustomerPage: React.FC = () => {
 
   const getTimelineStatusIcon = (status: string) => {
     switch (status) {
-      case 'completed': return <CheckCircle className="h-5 w-5 text-green-500" />;
-      case 'in_progress': return <Clock className="h-5 w-5 text-blue-500" />;
-      case 'skipped': return <XCircle className="h-5 w-5 text-gray-400" />;
-      default: return <Clock className="h-5 w-5 text-gray-300" />;
+      case 'completed': return <CheckCircle className="h-5 w-5 text-[hsl(var(--success))]" />;
+      case 'in_progress': return <Clock className="h-5 w-5 text-primary" />;
+      case 'skipped': return <XCircle className="h-5 w-5 text-muted-foreground" />;
+      default: return <Clock className="h-5 w-5 text-muted-foreground" />;
     }
   };
 
@@ -234,17 +227,12 @@ export const QuoteDetailCustomerPage: React.FC = () => {
   if (!quote) {
     return (
       <div className="min-h-screen p-3 sm:p-6">
-        <Button variant="ghost" onClick={() => navigate('/quotes')} className="mb-4">
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to quotes
-        </Button>
-        <Card className="text-center py-12">
-          <CardContent>
-            <ShoppingCart className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <h3 className="text-lg font-semibold mb-2">Quote Not Found</h3>
-            <p className="text-muted-foreground">The requested quote could not be found.</p>
-          </CardContent>
-        </Card>
+        <HubEmptyState
+          icon={ShoppingCart}
+          title="Quote Not Found"
+          description="The requested quote could not be found."
+          action={<Button variant="outline" onClick={() => navigate('/quotes')}><ArrowLeft className="h-4 w-4" />All quotes</Button>}
+        />
       </div>
     );
   }
@@ -257,27 +245,23 @@ export const QuoteDetailCustomerPage: React.FC = () => {
   // the same quote (#358 PQ-6).
   const extrasTotal = totals?.extras_total ?? null;
 
-  // Check for pending upsells (not yet decided)
   const pendingUpsells = quoteUpsells.filter(u => u.customer_accepted === null || u.customer_accepted === undefined);
   const hasUpsells = quoteUpsells.length > 0;
   const allUpsellsDecided = pendingUpsells.length === 0;
   const canAcceptQuote = quote.status === 'quoted' && (!hasUpsells || allUpsellsDecided);
 
+  const title = quote.name || 'Untitled Quote';
+
   return (
-    <div className="min-h-screen">
-      <PageHeader
+    <HubRecordPage
         icon={ShoppingCart}
-        title={quote.name || 'Untitled Quote'}
+        title={title}
         subtitle={`Created ${formatDate(quote.created_at)} · Expires ${formatDate(quote.expires_at)}`}
+        breadcrumbs={[{ label: 'Quotes', to: '/quotes' }, { label: title }]}
         actions={
-          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-            <Button variant="ghost" size="sm" onClick={() => navigate('/quotes')}>
-              <ArrowLeft className="h-4 w-4 mr-2" /> All quotes
-            </Button>
-            <QuoteStatusBadge status={quote.status} />
-            {/* Reuse this quote's shape on the next job (#322). */}
+          <>
             <Button variant="outline" size="sm" onClick={() => setSaveTemplateOpen(true)}>
-              <Layers className="h-4 w-4 mr-2" /> Save as template
+              <Layers className="h-4 w-4" /> Save as template
             </Button>
             {quote.status === 'draft' && (
               <Button
@@ -286,9 +270,9 @@ export const QuoteDetailCustomerPage: React.FC = () => {
                 variant="outline" size="sm"
               >
                 {submittingQuote ? (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <FileText className="h-4 w-4 mr-2" />
+                  <FileText className="h-4 w-4" />
                 )}
                 Submit Quote Request
               </Button>
@@ -297,12 +281,12 @@ export const QuoteDetailCustomerPage: React.FC = () => {
               <Button
                 onClick={handleAcceptQuote}
                 disabled={!canAcceptQuote || acceptingQuote}
-                className="bg-green-500/80 hover:bg-green-500 text-white border border-green-400/30"
+                size="sm"
               >
                 {acceptingQuote ? (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <Check className="h-4 w-4 mr-2" />
+                  <Check className="h-4 w-4" />
                 )}
                 Accept Quote
               </Button>
@@ -327,13 +311,12 @@ export const QuoteDetailCustomerPage: React.FC = () => {
                   }
                 }}
                 disabled={payingNow}
-                className="bg-primary hover:bg-primary/90"
+                size="sm"
               >
-                {payingNow ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CreditCard className="h-4 w-4 mr-2" />}
+                {payingNow ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
                 Pay {formatMoney(openInvoice.amount_due, openInvoice.currency)} by card
               </Button>
             )}
-            {/* Preview & PDF download — available whenever the quote has items */}
             {(quote.items?.length || quote.total_items || 0) > 0 && (
               <>
                 <QuoteShareButton
@@ -350,137 +333,69 @@ export const QuoteDetailCustomerPage: React.FC = () => {
                 />
               </>
             )}
-          </div>
+          </>
         }
+        left={
+          <>
+            <HubPanel title="Details">
+              <HubPropertyList>
+                <HubProperty label="Status" layout="inline"><QuoteStatusBadge status={quote.status} /></HubProperty>
+                <HubProperty label="Items" layout="inline">{itemCount}</HubProperty>
+                <HubProperty label="Extras" layout="inline">
+                  {quoteUpsells.length}
+                  {pendingUpsells.length > 0 && <span className="ml-1 text-primary">({pendingUpsells.length} pending)</span>}
+                </HubProperty>
+                <HubProperty label="Extras Total" layout="inline">
+                  <span className="font-medium tabular-nums">{formatMoney(extrasTotal, quote.currency)}</span>
+                </HubProperty>
+              </HubPropertyList>
+            </HubPanel>
+            {quote.custom_request_text && (
+              <HubPanel title="Custom Request">
+                <p className="whitespace-pre-wrap text-sm text-muted-foreground">{quote.custom_request_text}</p>
+              </HubPanel>
+            )}
+          </>
+        }
+        overlays={
+          <>
+            <AddProductsSheet
+        currency={quote?.currency}
+        open={showAddProducts}
+        onOpenChange={setShowAddProducts}
+        quoteId={quote.id}
+        existingProductIds={quote.items?.map(item => item.product_id) || []}
+        customerCompanyId={(quote as any).customer_company_id}
+        customerContactId={(quote as any).customer_contact_id}
+        onProductsAdded={loadQuoteDetails}
       />
-
-      {/* Stats Row */}
-      <div className="border-b">
-        <div className="page-container py-4">
-          {progress?.order_id && (
-            <div className="mb-4"><QuoteOrderProgressCard progress={progress} /></div>
-          )}
-          {/* Pending Upsells Warning */}
-          {quote.status === 'quoted' && hasUpsells && !allUpsellsDecided && (
-            <Alert variant="destructive" className="border-yellow-500 bg-yellow-50 mb-4">
-              <AlertCircle className="h-4 w-4 text-yellow-600" />
-              <AlertTitle className="text-yellow-800">Action Required</AlertTitle>
-              <AlertDescription className="text-yellow-700">
-                Please accept or reject all {pendingUpsells.length} pending extra(s) before you can accept this quote.
-                Go to the <strong>Extras</strong> tab to review them.
-              </AlertDescription>
-            </Alert>
-          )}
-
-          {/* Quote Information Grid - compact stats with proper card styling */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="dashboard-card p-4" style={{ border: '1px solid hsl(var(--muted-foreground) / 0.2)' }}>
-              <div className="flex items-center gap-3">
-                <div
-                  className="flex items-center justify-center flex-shrink-0"
-                  style={{
-                    width: '2.5rem',
-                    height: '2.5rem',
-                    borderRadius: 'var(--radius-lg)',
-                    backgroundColor: 'hsl(var(--primary) / 0.1)',
-                  }}
-                >
-                  <Tag className="h-5 w-5" style={{ color: 'hsl(var(--primary))' }} />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground mb-1">Status</p>
-                  <QuoteStatusBadge status={quote.status} />
-                </div>
-              </div>
-            </div>
-            <div className="dashboard-card p-4" style={{ border: '1px solid hsl(var(--muted-foreground) / 0.2)' }}>
-              <div className="flex items-center gap-3">
-                <div
-                  className="flex items-center justify-center flex-shrink-0"
-                  style={{
-                    width: '2.5rem',
-                    height: '2.5rem',
-                    borderRadius: 'var(--radius-lg)',
-                    backgroundColor: 'hsl(var(--primary) / 0.1)',
-                  }}
-                >
-                  <Boxes className="h-5 w-5" style={{ color: 'hsl(var(--primary))' }} />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">Items</p>
-                  <p className="text-lg font-semibold">{itemCount}</p>
-                </div>
-              </div>
-            </div>
-            <div className="dashboard-card p-4" style={{ border: '1px solid hsl(var(--muted-foreground) / 0.2)' }}>
-              <div className="flex items-center gap-3">
-                <div
-                  className="flex items-center justify-center flex-shrink-0"
-                  style={{
-                    width: '2.5rem',
-                    height: '2.5rem',
-                    borderRadius: 'var(--radius-lg)',
-                    backgroundColor: 'hsl(var(--primary) / 0.1)',
-                  }}
-                >
-                  <Gift className="h-5 w-5" style={{ color: 'hsl(var(--primary))' }} />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">Extras</p>
-                  <p className="text-lg font-semibold">
-                    {quoteUpsells.length}
-                    {pendingUpsells.length > 0 && (
-                      <span className="text-xs text-yellow-600 ml-1">({pendingUpsells.length} pending)</span>
-                    )}
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="dashboard-card p-4" style={{ border: '1px solid hsl(var(--muted-foreground) / 0.2)' }}>
-              <div className="flex items-center gap-3">
-                <div
-                  className="flex items-center justify-center flex-shrink-0"
-                  style={{
-                    width: '2.5rem',
-                    height: '2.5rem',
-                    borderRadius: 'var(--radius-lg)',
-                    backgroundColor: 'hsl(var(--primary) / 0.1)',
-                  }}
-                >
-                  <DollarSign className="h-5 w-5" style={{ color: 'hsl(var(--primary))' }} />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">Extras Total</p>
-                  <p className="text-lg font-semibold">{formatMoney(extrasTotal, quote.currency)}</p>
-                </div>
-              </div>
+      <SaveAsTemplateDialog
+        entityType="quote"
+        sourceId={quote.id}
+        open={saveTemplateOpen}
+        onOpenChange={setSaveTemplateOpen}
+        defaultTitle={quote.name || undefined}
+      />
+          </>
+        }
+    >
+        {(quote.status === 'quoted' || quote.status === 'accepted') && <QuoteSlab items={quote.items || []} currency={quote.currency} />}
+        {quote.status === 'quoted' && hasUpsells && !allUpsellsDecided && (
+          <div role="alert" className="flex gap-2.5 rounded-lg bg-[hsl(var(--accent-soft))] px-4 py-3.5 text-sm leading-relaxed">
+            <AlertCircle className="mt-0.5 h-[18px] w-[18px] shrink-0 text-primary" />
+            <div>
+              <p className="font-medium">Action Required</p>
+              Please accept or reject all {pendingUpsells.length} pending extra(s) before you can accept this quote.
+              Go to the <strong>Extras</strong> tab to review them.
             </div>
           </div>
-
-          {/* Custom Request (if exists) */}
-          {quote.custom_request_text && (
-            <div className="mt-4 dashboard-card p-4" style={{ border: '1px solid hsl(var(--muted-foreground) / 0.2)' }}>
-              <div className="flex items-center gap-2 mb-2">
-                <FileText className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-                <span className="text-sm font-medium">Custom Request</span>
-              </div>
-              <p className="text-sm text-muted-foreground whitespace-pre-wrap">
-                {quote.custom_request_text}
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="page-container py-6">
-        {/* E-sign audit trail (self-hides when the quote has no approvals) */}
+        )}
+        {progress?.order_id && <QuoteOrderProgressCard progress={progress} />}
         <QuoteApprovalsCard quoteId={quote.id} />
-        {/* Tabs */}
         <CustomFieldFactsCard fields={portalFields} className="mt-2" />
 
         <Tabs defaultValue="items" className="w-full mt-2">
-          <TabsList className="w-full h-auto flex-wrap justify-start gap-2 bg-transparent p-0">
+          <TabsList className="h-auto w-full flex-nowrap justify-start overflow-x-auto bg-transparent p-0">
             <TabsTrigger value="items" className="flex items-center gap-2">
               <Boxes className="h-4 w-4" />
               Items ({itemCount})
@@ -555,9 +470,9 @@ export const QuoteDetailCustomerPage: React.FC = () => {
           </TabsContent>
 
           <TabsContent value="extras" className="mt-5">
-            <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+            <div className="dashboard-card p-6">
               <div className="mb-5">
-                <h3 className="text-sm font-semibold flex items-center gap-2 text-primary">
+                <h3 className="flex items-center gap-2 text-lg font-medium tracking-tight [&>svg]:text-primary">
                   <Gift className="h-4 w-4" /> Extras & Add-ons
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">Review and accept or reject additional services. Accepted extras will be added to your total.</p>
@@ -576,37 +491,26 @@ export const QuoteDetailCustomerPage: React.FC = () => {
                       return (
                         <div
                           key={qu.id}
-                          className={`p-4 border rounded-lg ${
-                            qu.customer_accepted === true
-                              ? 'border-green-300 bg-green-50'
-                              : qu.customer_accepted === false
-                              ? 'border-red-300 bg-red-50'
-                              : 'border-yellow-300 bg-yellow-50'
-                          }`}
+                          className={cn('rounded-lg border p-4', isDecided ? 'border-hairline' : 'border-primary')}
                         >
                           <div className="flex items-start justify-between">
                             <div className="flex-1">
                               <div className="flex items-center gap-2">
                                 <Gift className="h-4 w-4 text-muted-foreground" />
                                 <p className="font-medium">{qu.upsell?.name || 'Unknown Extra'}</p>
-                                {isDecided && (
-                                  <span className={`text-xs ${qu.customer_accepted ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500 dark:text-red-400'}`}>
-                                    {qu.customer_accepted ? 'Accepted' : 'Rejected'}
-                                  </span>
-                                )}
-                                {!isDecided && (
-                                  <span className="text-xs text-amber-600 dark:text-amber-400">Pending Decision</span>
-                                )}
+                                <Badge variant={!isDecided ? 'warning' : qu.customer_accepted ? 'success' : 'error'}>
+                                  {!isDecided ? 'Pending Decision' : qu.customer_accepted ? 'Accepted' : 'Rejected'}
+                                </Badge>
                               </div>
                               {qu.upsell?.description && (
                                 <p className="text-sm text-muted-foreground mt-1 ml-6">{qu.upsell.description}</p>
                               )}
                               <div className="flex items-center gap-4 mt-2 ml-6 text-sm">
-                                <span className="font-semibold text-green-700">€{price.toFixed(2)}</span>
+                                <span className="font-semibold tabular-nums">€{price.toFixed(2)}</span>
                                 {quantity > 1 && <span className="text-muted-foreground">× {quantity}</span>}
                                 {measurement && <span className="text-muted-foreground">{measurement}</span>}
                                 {quantity > 1 && (
-                                  <span className="font-semibold text-green-700">= €{totalPrice.toFixed(2)}</span>
+                                  <span className="font-semibold tabular-nums">= €{totalPrice.toFixed(2)}</span>
                                 )}
                               </div>
                             </div>
@@ -619,7 +523,6 @@ export const QuoteDetailCustomerPage: React.FC = () => {
                                   <Button
                                     size="sm"
                                     variant="outline"
-                                    className="border-muted-foreground/30 text-muted-foreground hover:bg-muted"
                                     onClick={() => handleResetUpsellDecision(qu.id)}
                                     disabled={isUpdating}
                                   >
@@ -627,7 +530,7 @@ export const QuoteDetailCustomerPage: React.FC = () => {
                                       <Loader2 className="h-4 w-4 animate-spin" />
                                     ) : (
                                       <>
-                                        <RotateCcw className="h-4 w-4 mr-1" />
+                                        <RotateCcw className="h-4 w-4" />
                                         Change
                                       </>
                                     )}
@@ -638,7 +541,6 @@ export const QuoteDetailCustomerPage: React.FC = () => {
                                     <Button
                                       size="sm"
                                       variant="outline"
-                                      className="border-red-300 text-red-600 hover:bg-red-100 hover:text-red-700"
                                       onClick={() => handleUpsellDecision(qu.id, false)}
                                       disabled={isUpdating}
                                     >
@@ -646,7 +548,7 @@ export const QuoteDetailCustomerPage: React.FC = () => {
                                         <Loader2 className="h-4 w-4 animate-spin" />
                                       ) : (
                                         <>
-                                          <X className="h-4 w-4 mr-1" />
+                                          <X className="h-4 w-4" />
                                           Reject
                                         </>
                                       )}
@@ -654,7 +556,6 @@ export const QuoteDetailCustomerPage: React.FC = () => {
                                     <Button
                                       size="sm"
                                       variant="outline"
-                                      className="border-green-300 text-green-600 hover:bg-green-100 hover:text-green-700"
                                       onClick={() => handleUpsellDecision(qu.id, true)}
                                       disabled={isUpdating}
                                     >
@@ -662,7 +563,7 @@ export const QuoteDetailCustomerPage: React.FC = () => {
                                         <Loader2 className="h-4 w-4 animate-spin" />
                                       ) : (
                                         <>
-                                          <Check className="h-4 w-4 mr-1" />
+                                          <Check className="h-4 w-4" />
                                           Accept
                                         </>
                                       )}
@@ -680,7 +581,7 @@ export const QuoteDetailCustomerPage: React.FC = () => {
                     <div className="mt-6 pt-4 border-t">
                       <div className="flex justify-between items-center">
                         <span className="text-muted-foreground">Accepted Extras Total:</span>
-                        <span className="text-2xl font-bold text-green-600">{formatMoney(extrasTotal, quote.currency)}</span>
+                        <span className="text-2xl font-medium tabular-nums">{formatMoney(extrasTotal, quote.currency)}</span>
                       </div>
                     </div>
                   </div>
@@ -692,9 +593,9 @@ export const QuoteDetailCustomerPage: React.FC = () => {
           </TabsContent>
 
           <TabsContent value="timeline" className="mt-5">
-            <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+            <div className="dashboard-card p-6">
               <div className="mb-5">
-                <h3 className="text-sm font-semibold flex items-center gap-2 text-primary">
+                <h3 className="flex items-center gap-2 text-lg font-medium tracking-tight [&>svg]:text-primary">
                   <Milestone className="h-4 w-4" /> Project Timeline
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">Track the progress of your quote</p>
@@ -724,9 +625,9 @@ export const QuoteDetailCustomerPage: React.FC = () => {
                         {step.notes && (
                           <p className="text-xs text-foreground mt-1 bg-muted/50 rounded px-2 py-1">{step.notes}</p>
                         )}
-                        <span className={`mt-2 inline-block text-xs capitalize ${statusTone(step.status)}`}>
-                          {step.status.replace('_', ' ')}
-                        </span>
+                        <Badge className="mt-2" variant={step.status === 'completed' ? 'success' : step.status === 'in_progress' ? 'warning' : 'neutral'}>
+                          {humanizeLabel(step.status)}
+                        </Badge>
                       </div>
                     </div>
                   ))}
@@ -745,29 +646,7 @@ export const QuoteDetailCustomerPage: React.FC = () => {
             )}
           </TabsContent>
         </Tabs>
-      </div>
-
-      {/* Add Products Sheet */}
-      <AddProductsSheet
-        currency={quote?.currency}
-        open={showAddProducts}
-        onOpenChange={setShowAddProducts}
-        quoteId={quote.id}
-        existingProductIds={quote.items?.map(item => item.product_id) || []}
-        customerCompanyId={(quote as any).customer_company_id}
-        customerContactId={(quote as any).customer_contact_id}
-        onProductsAdded={loadQuoteDetails}
-      />
-
-      {/* Save this quote's shape for reuse (#322). */}
-      <SaveAsTemplateDialog
-        entityType="quote"
-        sourceId={quote.id}
-        open={saveTemplateOpen}
-        onOpenChange={setSaveTemplateOpen}
-        defaultTitle={quote.name || undefined}
-      />
-    </div>
+    </HubRecordPage>
   );
 };
 

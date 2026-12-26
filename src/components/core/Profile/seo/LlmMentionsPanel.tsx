@@ -26,8 +26,8 @@ const StatusTag: React.FC<{ status: string }> = ({ status }) => {
 
 const Note: React.FC<{ text: string | null | undefined; warn?: boolean }> = ({ text, warn }) =>
   text ? (
-    <p className="flex items-start gap-1 text-[11px] leading-snug text-muted-foreground">
-      {warn && <AlertTriangle className="mt-px h-3 w-3 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />}
+    <p className="flex items-start gap-1 text-xs leading-snug text-muted-foreground">
+      {warn && <AlertTriangle className="mt-px h-3 w-3 shrink-0 text-primary" aria-hidden="true" />}
       <span>{text}</span>
     </p>
   ) : null;
@@ -39,9 +39,9 @@ const Leaderboard: React.FC<{ title: string; rows: LlmLeader[]; empty: string; s
   const shown = all ? rows : rows.slice(0, 8);
   return (
     <div className="min-w-0">
-      <p className="text-[11px] font-semibold text-muted-foreground">{title}</p>
+      <p className="text-xs font-semibold text-muted-foreground">{title}</p>
       {rows.length === 0 ? (
-        <p className="mt-1 text-[11px] text-muted-foreground">{empty}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{empty}</p>
       ) : (
         <>
           <ol className="mt-1 space-y-1">
@@ -52,7 +52,7 @@ const Leaderboard: React.FC<{ title: string; rows: LlmLeader[]; empty: string; s
                   <span className="min-w-0 truncate text-xs text-foreground" title={label}>
                     {strip ? label.replace(/^https?:\/\/(www\.)?/, '') : label}
                   </span>
-                  <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                     {leaderCount(r) ?? '—'}
                     {r.ai_search_volume != null ? ` · vol ${compact(r.ai_search_volume)}` : ''}
                   </span>
@@ -61,7 +61,7 @@ const Leaderboard: React.FC<{ title: string; rows: LlmLeader[]; empty: string; s
             })}
           </ol>
           {rows.length > 8 && (
-            <button type="button" className="mt-1 text-[11px] text-primary hover:underline" onClick={() => setAll((v) => !v)}>
+            <button type="button" className="mt-1 text-xs text-primary hover:underline" onClick={() => setAll((v) => !v)}>
               {all ? 'Show fewer' : `Show all ${rows.length}`}
             </button>
           )}
@@ -79,7 +79,7 @@ const DomainBlock: React.FC<{ t: LlmMentionTarget }> = ({ t }) => {
     <div className="space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-xs font-medium text-foreground">Your domain · <span className="font-normal">{t.target}</span></p>
-        <span className="flex items-center gap-2 text-[11px] text-muted-foreground">
+        <span className="flex items-center gap-2 text-xs text-muted-foreground">
           <StatusTag status={t.status} /> read {timeAgo(t.captured_at)}
         </span>
       </div>
@@ -88,23 +88,23 @@ const DomainBlock: React.FC<{ t: LlmMentionTarget }> = ({ t }) => {
         <>
           <div className="flex flex-wrap items-end gap-6">
             <div>
-              <p className="text-[11px] text-muted-foreground">Mentions in AI answers</p>
+              <p className="text-xs text-muted-foreground">Mentions in AI answers</p>
               <p className="text-2xl font-semibold tabular-nums text-foreground">{m.mentions ?? '—'}</p>
             </div>
             <div>
-              <p className="text-[11px] text-muted-foreground">AI search volume</p>
+              <p className="text-xs text-muted-foreground">AI search volume</p>
               <p className="text-lg font-semibold tabular-nums text-foreground">
                 {m.ai_search_volume != null ? compact(m.ai_search_volume) : '—'}
               </p>
             </div>
             <div className="min-w-[160px] flex-1">
-              <p className="mb-1 text-[11px] text-muted-foreground">
+              <p className="mb-1 text-xs text-muted-foreground">
                 Month by month{series.length > 0 ? ` · ${series[0].date} → ${series[series.length - 1].date}` : ''}
               </p>
               {points.length >= 2 ? (
                 <Sparkline points={points} className="h-10 w-full" ariaLabel="Mentions per month" />
               ) : (
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {points.length === 1 ? `One month on record (${points[0]}); a trend needs two.` : 'No monthly history returned.'}
                 </p>
               )}
@@ -130,7 +130,7 @@ const KeywordBlock: React.FC<{ t: LlmMentionTarget }> = ({ t }) => (
       <p className="text-xs font-medium text-foreground">
         AI answers that name “{t.target}” <span className="font-normal text-muted-foreground">· and what they cite</span>
       </p>
-      <span className="flex items-center gap-2 text-[11px] text-muted-foreground">
+      <span className="flex items-center gap-2 text-xs text-muted-foreground">
         <StatusTag status={t.status} /> read {timeAgo(t.captured_at)}
       </span>
     </div>
@@ -199,7 +199,7 @@ export const LlmMentionsPanel: React.FC<{
               DataForSEO&rsquo;s index of real AI answers — other people&rsquo;s questions, not the ones we ask. A
               separate sample, never merged with our own probes.
             </CardDescription>
-            <p className="mt-1.5 text-[11px] text-muted-foreground">
+            <p className="mt-1.5 text-xs text-muted-foreground">
               {market?.country_code && market?.language_code ? (
                 <>
                   Market <b className="text-foreground">{market.country_code} / {market.language_code}</b>
@@ -207,10 +207,10 @@ export const LlmMentionsPanel: React.FC<{
                   {market.note ? ` — ${market.note}` : ''}
                 </>
               ) : (
-                <span className="text-amber-800 dark:text-amber-300">{market?.note || 'No market is known for this site.'}</span>
+                <span className="text-primary">{market?.note || 'No market is known for this site.'}</span>
               )}
             </p>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {report?.reads ? `Read ${report.reads} time${report.reads === 1 ? '' : 's'} in ${report.window_days} days · last ${timeAgo(report.last_read_at ?? null)}` : 'Never read'}
               {report?.schedule ? ` · ${report.schedule}` : ''}
             </p>

@@ -138,7 +138,7 @@ export const RoomsTab: React.FC<RoomsTabProps> = ({ projectId, budgetCurrency, i
   return (
     <div className="space-y-4">
       {isOwner && (
-      <Card className="dashboard-card">
+      <Card>
         <CardContent className="p-4 space-y-3">
           <span className="font-semibold text-foreground text-sm">Add a room</span>
           <div className="grid grid-cols-1 md:grid-cols-12 gap-2">
@@ -185,7 +185,7 @@ export const RoomsTab: React.FC<RoomsTabProps> = ({ projectId, budgetCurrency, i
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
         </div>
       ) : rooms.length === 0 ? (
-        <Card className="dashboard-card">
+        <Card>
           <CardContent className="p-0">
             <HubEmptyState
               icon={Home}
@@ -230,7 +230,7 @@ export const RoomsTab: React.FC<RoomsTabProps> = ({ projectId, budgetCurrency, i
                         type="button"
                         onClick={() => void startRoomView(r)}
                         disabled={openingViewFor === r.id}
-                        className="inline-flex items-center gap-1 rounded-sm border border-dashed border-hairline px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                        className="inline-flex items-center gap-1 rounded-sm border border-dashed border-hairline px-1.5 py-0.5 text-xs text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                       >
                         {openingViewFor === r.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}New room view
                       </button>
@@ -239,7 +239,7 @@ export const RoomsTab: React.FC<RoomsTabProps> = ({ projectId, budgetCurrency, i
                       <Link
                         key={v.id}
                         to={v.moodboard_id ? `/moodboard/${v.moodboard_id}?tab=room-views&view=${v.id}` : '#'}
-                        className="inline-flex items-center gap-1 rounded-sm border border-hairline px-1.5 py-0.5 text-[11px] hover:bg-surface-hover"
+                        className="inline-flex items-center gap-1 rounded-sm border border-hairline px-1.5 py-0.5 text-xs hover:bg-surface-hover"
                       >
                         <Grid3x3 className="h-3 w-3" />{v.title || 'Room View'}
                       </Link>
@@ -250,7 +250,7 @@ export const RoomsTab: React.FC<RoomsTabProps> = ({ projectId, budgetCurrency, i
                   const summary = roomGeometrySummary(r);
                   return (
                     <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/10">
-                      <span className={`text-xs ${summary.calibrated ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground'}`}>
+                      <span className={`text-xs ${summary.calibrated ? 'text-foreground' : 'text-muted-foreground'}`}>
                         {summary.text}
                       </span>
                       <Button

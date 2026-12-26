@@ -7,7 +7,7 @@
  * filing downstream of a driver's phone.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, AlertTriangle, Camera, Truck, ClipboardCheck, Weight } from 'lucide-react';
+import { Loader2, AlertTriangle, Camera, Truck, ClipboardCheck, Weight, Check } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -148,14 +148,14 @@ export const DeliveryEvidenceCard: React.FC<{
   return (
     <div className="space-y-3">
       {weight && (
-        <p className="flex items-start gap-1.5 rounded-md border border-hairline bg-surface-sunken p-2 text-[11px] text-muted-foreground">
+        <p className="flex items-start gap-1.5 rounded-md border border-hairline bg-surface-sunken p-2 text-xs text-muted-foreground">
           <Weight className="mt-0.5 h-3 w-3 shrink-0" />
           <span>{weight.reason}</span>
         </p>
       )}
 
       {!isPurchase && (
-        <div className="space-y-2 rounded-md border border-hairline p-2">
+        <div className="space-y-2 rounded-sm border border-hairline p-4">
           <p className="flex items-center gap-1.5 text-xs font-medium">
             <Truck className="h-3.5 w-3.5 text-primary" /> Proof of delivery
           </p>
@@ -166,7 +166,7 @@ export const DeliveryEvidenceCard: React.FC<{
                 value={proof.outcome}
                 onValueChange={(v) => setProof((p) => ({ ...p, outcome: v as DeliveryOutcome }))}
               >
-                <SelectTrigger id="pod-outcome" className="mt-1 h-8 w-44 text-xs"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="pod-outcome" className="mt-1 h-9 w-44 text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {OUTCOMES.map((o) => (
                     <SelectItem key={o} value={o}>{DELIVERY_OUTCOME_LABEL[o]}</SelectItem>
@@ -177,28 +177,28 @@ export const DeliveryEvidenceCard: React.FC<{
             <div>
               <Label htmlFor="pod-recipient" className="text-xs">Received By</Label>
               <Input
-                id="pod-recipient" className="mt-1 h-8 w-44 text-xs" value={proof.recipient}
+                id="pod-recipient" className="mt-1 h-9 w-44 text-sm" value={proof.recipient}
                 onChange={(e) => setProof((p) => ({ ...p, recipient: e.target.value }))}
               />
             </div>
             <div>
               <Label htmlFor="pod-notes" className="text-xs">Notes</Label>
               <Input
-                id="pod-notes" className="mt-1 h-8 w-56 text-xs" value={proof.notes}
+                id="pod-notes" className="mt-1 h-9 w-56 text-sm" value={proof.notes}
                 onChange={(e) => setProof((p) => ({ ...p, notes: e.target.value }))}
               />
             </div>
-            <Button size="sm" onClick={recordProof} disabled={busy}>Record</Button>
+            <Button onClick={recordProof} disabled={busy}><Check className="h-4 w-4" />Record</Button>
           </div>
           {outcomeNeedsPhoto(proof.outcome) && (
-            <p className="flex items-start gap-1.5 text-[11px] text-amber-800 dark:text-amber-300">
+            <p className="flex items-start gap-1.5 text-xs text-primary">
               <Camera className="mt-0.5 h-3 w-3 shrink-0" />
               A short or damaged delivery is evidenced by the photograph, not by a note written
               afterwards. Record it, then add the photo on its line below before you leave the site.
             </p>
           )}
           {proofs.length > 0 && (
-            <ul className="space-y-0.5 text-[11px] text-muted-foreground">
+            <ul className="space-y-0.5 text-xs text-muted-foreground">
               {proofs.map((p) => (
                 <li key={p.id} className="tabular-nums">
                   {p.delivered_at.slice(0, 16).replace('T', ' ')} —{' '}
@@ -219,11 +219,11 @@ export const DeliveryEvidenceCard: React.FC<{
       )}
 
       {isPurchase && (
-        <div className="space-y-2 rounded-md border border-hairline p-2">
+        <div className="space-y-2 rounded-sm border border-hairline p-4">
           <p className="flex items-center gap-1.5 text-xs font-medium">
             <ClipboardCheck className="h-3.5 w-3.5 text-primary" /> Goods-receipt inspection
           </p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Breakage on a tile container is the normal case. Rejecting here opens the claim — a
             checkbox recovers nothing.
           </p>
@@ -232,7 +232,7 @@ export const DeliveryEvidenceCard: React.FC<{
               <div key={k}>
                 <Label htmlFor={`insp-${k}`} className="text-xs">{k}</Label>
                 <Input
-                  id={`insp-${k}`} type="number" className="mt-1 h-8 w-24 text-xs"
+                  id={`insp-${k}`} type="number" className="mt-1 h-9 w-24 text-sm"
                   value={insp[k]} onChange={(e) => setInsp((i) => ({ ...i, [k]: e.target.value }))}
                 />
               </div>
@@ -243,7 +243,7 @@ export const DeliveryEvidenceCard: React.FC<{
                 value={insp.disposition}
                 onValueChange={(v) => setInsp((i) => ({ ...i, disposition: v as Disposition }))}
               >
-                <SelectTrigger id="insp-disp" className="mt-1 h-8 w-44 text-xs">
+                <SelectTrigger id="insp-disp" className="mt-1 h-9 w-44 text-sm">
                   <SelectValue placeholder="If anything was rejected" />
                 </SelectTrigger>
                 <SelectContent>
@@ -253,10 +253,10 @@ export const DeliveryEvidenceCard: React.FC<{
                 </SelectContent>
               </Select>
             </div>
-            <Button size="sm" onClick={recordInspection} disabled={busy}>Record</Button>
+            <Button onClick={recordInspection} disabled={busy}><Check className="h-4 w-4" />Record</Button>
           </div>
           {inspections.length > 0 && (
-            <ul className="space-y-0.5 text-[11px] text-muted-foreground">
+            <ul className="space-y-0.5 text-xs text-muted-foreground">
               {inspections.map((i) => {
                 const agree = quantitiesAgree(i);
                 return (
@@ -274,7 +274,7 @@ export const DeliveryEvidenceCard: React.FC<{
             </ul>
           )}
           {claims.length > 0 && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {claims.length} supplier claims raised from these inspections.
             </p>
           )}

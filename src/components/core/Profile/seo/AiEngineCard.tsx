@@ -21,7 +21,7 @@ const Rate: React.FC<{ rate: AiRate; label: string; help: string; big?: boolean 
   return (
     <div>
       <div className="flex items-center gap-1">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
+        <p className="text-xs font-semibold text-muted-foreground">{label}</p>
         <Tooltip>
           <TooltipTrigger asChild>
             <button type="button" aria-label={`About ${label}`} className="shrink-0 rounded-xs text-muted-foreground hover:text-foreground">
@@ -38,16 +38,16 @@ const Rate: React.FC<{ rate: AiRate; label: string; help: string; big?: boolean 
           present
             ? 'text-foreground'
             : presentation.tone === 'warning'
-              ? 'text-amber-700 dark:text-amber-300'
+              ? 'text-primary'
               : 'text-muted-foreground',
         )}
       >
         {present ? `${rate.value}%` : presentation.placeholder}
       </p>
       {!present && (
-        <p className="mt-1 flex items-start gap-1 text-[11px] leading-snug text-muted-foreground">
+        <p className="mt-1 flex items-start gap-1 text-xs leading-snug text-muted-foreground">
           {presentation.tone === 'warning' && (
-            <AlertTriangle className="mt-px h-3 w-3 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+            <AlertTriangle className="mt-px h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
           )}
           <span>{rate.note || presentation.explain}</span>
         </p>
@@ -82,7 +82,7 @@ const VerdictBar: React.FC<{ engine: AiEngine }> = ({ engine }) => {
           </Tooltip>
         ))}
       </div>
-      <p className="mt-1.5 text-[11px] text-muted-foreground">
+      <p className="mt-1.5 text-xs text-muted-foreground">
         {engine.probes === 0
           ? 'Not asked in this window'
           : `${engine.answered} of ${engine.probes} answered`}
@@ -106,8 +106,8 @@ const ProbeError: React.FC<{ engine: AiEngine; sampleError: string }> = ({ engin
   const reason = describeProbeError(sampleError);
   const when = engine.last_error_at ? ` ${timeAgo(engine.last_error_at)}` : '';
   return (
-    <p className="mt-1 flex items-start gap-1 text-[11px] leading-snug text-muted-foreground" title={sampleError}>
-      {!recovered && <AlertTriangle className="mt-px h-3 w-3 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />}
+    <p className="mt-1 flex items-start gap-1 text-xs leading-snug text-muted-foreground" title={sampleError}>
+      {!recovered && <AlertTriangle className="mt-px h-3 w-3 shrink-0 text-primary" aria-hidden="true" />}
       <span className="line-clamp-2">
         {recovered
           ? `${engine.failed} earlier ${engine.failed === 1 ? 'call' : 'calls'} failed${when}: ${reason}. Answering normally since.`
@@ -122,15 +122,15 @@ const Retrieval: React.FC<{ engine: AiEngine }> = ({ engine }) => {
   const r = engine.retrieval;
   if (!r || engine.answered === 0) return null;
   if (r.status !== 'ok') {
-    return <p className="text-[11px] leading-snug text-muted-foreground">{r.note}</p>;
+    return <p className="text-xs leading-snug text-muted-foreground">{r.note}</p>;
   }
   return (
-    <p className="text-[11px] leading-snug text-muted-foreground">
+    <p className="text-xs leading-snug text-muted-foreground">
       Read your site in <span className="font-semibold text-foreground tabular-nums">{r.retrieved}</span> of {r.reported} answers
       {r.retrieved_not_cited > 0 && (
         <>
           {' · '}
-          <span className="font-semibold text-amber-800 dark:text-amber-300 tabular-nums">{r.retrieved_not_cited}</span> without citing it
+          <span className="font-semibold text-primary tabular-nums">{r.retrieved_not_cited}</span> without citing it
         </>
       )}
     </p>
@@ -142,14 +142,14 @@ const Instead: React.FC<{ rivals: AiRival[]; model: string; sourced: boolean }> 
   if (mine.length === 0) return null;
   return (
     <div className="border-t border-hairline pt-2.5">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <p className="text-xs font-semibold text-muted-foreground">
         {sourced ? 'Cites instead' : 'Names instead'}
       </p>
       <ul className="mt-1 space-y-0.5">
         {mine.map((r) => (
           <li key={r.domain ?? r.name} className="flex items-baseline justify-between gap-2">
             <span className="min-w-0 truncate text-xs text-foreground">{r.domain ?? r.name}</span>
-            <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{r.answers}</span>
+            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{r.answers}</span>
           </li>
         ))}
       </ul>
@@ -179,12 +179,12 @@ export const AiEngineCard: React.FC<{
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-foreground">{modelLabel(engine.model)}</p>
-          <p className="truncate text-[11px] text-muted-foreground" title={engine.model}>{engine.model}</p>
+          <p className="truncate text-xs text-muted-foreground" title={engine.model}>{engine.model}</p>
         </div>
         <span
           className={cn(
             'mt-1 h-2 w-2 shrink-0 rounded-full',
-            dead ? 'bg-[hsl(var(--error))]' : engine.browses ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-amber-600 dark:bg-amber-400',
+            dead ? 'bg-[hsl(var(--error))]' : engine.browses ? 'bg-primary' : 'bg-muted-foreground/60',
           )}
           title={dead ? 'Every call failed' : engine.browses ? 'Answers with sources' : 'Answers from memory — no sources'}
           aria-hidden="true"
@@ -212,7 +212,7 @@ export const AiEngineCard: React.FC<{
       />
 
       {engine.last_run_at && (
-        <p className="text-[11px] text-muted-foreground">Last asked {timeAgo(engine.last_run_at)}</p>
+        <p className="text-xs text-muted-foreground">Last asked {timeAgo(engine.last_run_at)}</p>
       )}
     </div>
   );

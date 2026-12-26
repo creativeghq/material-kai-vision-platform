@@ -1,5 +1,5 @@
 import React, { useId, useCallback, useEffect, useState } from 'react';
-import { Route, Plus, Trash2, Loader2 } from 'lucide-react';
+import { Route, Plus, Trash2, Loader2, Save, X } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -61,8 +61,8 @@ export const LeadRoutingCard: React.FC<{ ws: string | null; canManage: boolean }
     <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
         <div>
-          <CardTitle className="flex items-center gap-2 text-base"><Route className="h-4 w-4" /> Lead routing</CardTitle>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <CardTitle className="flex items-center gap-2.5"><Route className="h-5 w-5 text-[hsl(var(--accent-text))]" />Lead routing</CardTitle>
+          <p className="mt-1 text-sm text-muted-foreground">
             New leads are dealt automatically. The first matching rule by priority wins; inside it, leads go round-robin.
             Leave a field blank to match anything.
           </p>
@@ -70,7 +70,7 @@ export const LeadRoutingCard: React.FC<{ ws: string | null; canManage: boolean }
         {canManage && !draft && (
           <Button size="sm" variant="outline"
             onClick={() => setDraft({ name: '', towns: '', regions: '', postcodes: '', agents: '', priority: '100' })}>
-            <Plus /> New rule
+            <Plus className="h-4 w-4" />New rule
           </Button>
         )}
       </CardHeader>
@@ -82,38 +82,38 @@ export const LeadRoutingCard: React.FC<{ ws: string | null; canManage: boolean }
             description="Without a rule, an incoming lead sits unassigned until somebody notices it. A rule sends leads for a town, region or postcode straight to the right agent."
             action={
               <Button
-                size="sm"
+                size="sm" variant="outline"
                 onClick={() => setDraft({ name: '', towns: '', regions: '', postcodes: '', agents: '', priority: '100' })}
               >
-                <Plus /> New rule
+                <Plus className="h-4 w-4" />New rule
               </Button>
             }
           />
         )}
 
         {rules.map((r) => (
-          <div key={r.id} className="flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2 text-sm">
+          <div key={r.id} className="flex min-h-[3.25rem] flex-wrap items-center gap-3 border-b border-hairline py-2 text-base">
             <span className="font-medium">{r.name}</span>
-            <span className="text-xs text-muted-foreground">
+            <span className="text-sm text-muted-foreground">
               {[
                 r.match_towns.length ? `towns: ${r.match_towns.join(', ')}` : null,
                 r.match_regions.length ? `regions: ${r.match_regions.join(', ')}` : null,
                 r.match_postcode_prefixes.length ? `postcodes: ${r.match_postcode_prefixes.join(', ')}*` : null,
               ].filter(Boolean).join(' · ') || 'matches everything'}
             </span>
-            <span className="text-xs text-muted-foreground">{r.agent_user_ids.length} agent{r.agent_user_ids.length === 1 ? '' : 's'}</span>
-            <span className="text-xs text-muted-foreground">priority {r.priority}</span>
+            <span className="text-sm text-muted-foreground">{r.agent_user_ids.length} agent{r.agent_user_ids.length === 1 ? '' : 's'}</span>
+            <span className="text-sm text-muted-foreground">priority {r.priority}</span>
             {canManage && (
               <div className="ml-auto flex items-center gap-2">
                 <Switch checked={r.is_active} onCheckedChange={(v) => toggle(r, v)} />
-                <Button size="sm" variant="ghost" className="h-7 px-2 text-destructive" onClick={() => remove(r)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-destructive" aria-label="Delete rule" title="Delete rule" onClick={() => remove(r)}><Trash2 className="h-4 w-4" /></Button>
               </div>
             )}
           </div>
         ))}
 
         {draft && (
-          <div className="space-y-3 rounded-lg border p-3">
+          <div className="space-y-3 rounded-xs border border-hairline bg-surface-sunken p-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div><Label htmlFor={`${uid}-name`} className="text-xs">Rule Name</Label><Input id={`${uid}-name`} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="South desk" /></div>
               <div><Label htmlFor={`${uid}-priority`} className="text-xs">Priority</Label><Input id={`${uid}-priority`} type="number" value={draft.priority} onChange={(e) => setDraft({ ...draft, priority: e.target.value })} /></div>
@@ -122,12 +122,11 @@ export const LeadRoutingCard: React.FC<{ ws: string | null; canManage: boolean }
               <div><Label htmlFor={`${uid}-postcodes`} className="text-xs">Postcode Prefixes</Label><Input id={`${uid}-postcodes`} value={draft.postcodes} onChange={(e) => setDraft({ ...draft, postcodes: e.target.value })} placeholder="166, 167" /></div>
               <div><Label htmlFor={`${uid}-agents`} className="text-xs">Agent User IDs (Comma-Separated)</Label><Input id={`${uid}-agents`} value={draft.agents} onChange={(e) => setDraft({ ...draft, agents: e.target.value })} placeholder="uuid, uuid" /></div>
             </div>
-            <p className="text-[11px] text-muted-foreground">Every agent must be a member of this workspace — the API rejects anyone who isn’t.</p>
+            <p className="text-sm text-muted-foreground">Every agent must be a member of this workspace — the API rejects anyone who isn’t.</p>
             <div className="flex justify-end gap-2">
-              <Button size="sm" variant="outline" onClick={() => setDraft(null)}>Cancel</Button>
+              <Button size="sm" variant="outline" onClick={() => setDraft(null)}><X className="h-4 w-4" />Cancel</Button>
               <Button size="sm" disabled={busy || !draft.name.trim()} onClick={save}>
-                {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null} Save rule
-              </Button>
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Save rule</Button>
             </div>
           </div>
         )}

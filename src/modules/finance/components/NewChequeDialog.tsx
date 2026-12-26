@@ -119,7 +119,7 @@ export const NewChequeDialog: React.FC<{
                         : bills.map((b) => <SelectItem key={b.id} value={b.id}>{b.supplier_bill_number ?? 'Bill'} — Due: {formatMoney(Number(b.amount_due), b.currency)}</SelectItem>))}
                 </SelectContent>
               </Select>
-              <p className="text-[11px] text-muted-foreground">When you mark this cheque cleared, a payment is booked{targetId ? ' and this document is settled.' : ' (unallocated cash).'}</p>
+              <p className="text-xs text-muted-foreground">When you mark this cheque cleared, a payment is booked{targetId ? ' and this document is settled.' : ' (unallocated cash).'}</p>
             </div>
           </div>
           <div className="space-y-1">

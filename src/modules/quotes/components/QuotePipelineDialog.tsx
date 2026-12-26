@@ -169,7 +169,7 @@ export const QuotePipelineDialog: React.FC<{
             <DialogFooter>
               <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
               <Button onClick={() => void createDeal()} disabled={busy || !typeId || !stageKey}>
-                {busy && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+                {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                 Create deal
               </Button>
             </DialogFooter>

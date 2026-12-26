@@ -171,13 +171,13 @@ export const TileQuantityDialog: React.FC<{
               onChange={(e) => setWastage(e.target.value)}
             />
           </div>
-          <p className="pb-1 text-[11px] text-muted-foreground">
+          <p className="pb-1 text-xs text-muted-foreground">
             Shown on the quote as an uplift, not folded into the quantity.
           </p>
         </div>
 
         {measured.unusable > 0 && (
-          <p className="flex items-start gap-1.5 text-[11px] text-destructive">
+          <p className="flex items-start gap-1.5 text-xs text-destructive">
             <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
             {measured.unusable} of the rooms have no usable measurement, so they count for nothing
             here. That is not the same as them needing no tiles.
@@ -203,7 +203,7 @@ export const TileQuantityDialog: React.FC<{
               </p>
               <p className="mt-0.5 text-muted-foreground">{quantity.reason}</p>
               {quantity.box_m2_estimated && (
-                <p className="mt-0.5 text-amber-800 dark:text-amber-300">The box size is estimated, not printed by the maker — confirm it before ordering.</p>
+                <p className="mt-0.5 text-primary">The box size is estimated, not printed by the maker — confirm it before ordering.</p>
               )}
               {hasVisibleUplift(quantity) && quantity.pack_uplift != null && quantity.pack_uplift > 0 && (
                 <p className="mt-0.5 text-muted-foreground tabular-nums">

@@ -20,7 +20,7 @@ export function daysFromToday(date: string | null | undefined): number | null {
 export const PriorityTag: React.FC<{ priority: string | null | undefined; className?: string }> = ({ priority, className }) => {
   if (!isTaskPriority(priority)) return null;
   return (
-    <Badge variant={TASK_PRIORITY_BADGE[priority]} className={cn('gap-1 text-[11px]', className)}>
+    <Badge variant={TASK_PRIORITY_BADGE[priority]} className={cn('gap-1 text-xs', className)}>
       <Flag className="h-3 w-3" aria-hidden="true" />
       {TASK_PRIORITY_LABEL[priority]}
     </Badge>
@@ -32,7 +32,7 @@ export const DueLabel: React.FC<{ date: string | null; done?: boolean; className
   if (days === null || !date) return null;
   const tone = done ? 'text-muted-foreground'
     : days < 0 ? 'text-destructive'
-    : days <= 3 ? 'text-amber-800 dark:text-amber-300'
+    : days <= 3 ? 'text-primary'
     : 'text-muted-foreground';
   const text = done ? formatDate(date)
     : days < 0 ? `${Math.abs(days)}d overdue`
@@ -50,7 +50,7 @@ export const AssigneeDot: React.FC<{ name: string | null; className?: string }> 
     <span
       title={name}
       className={cn(
-        'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-hairline bg-surface-sunken text-[10px] font-semibold text-foreground',
+        'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-hairline bg-surface-sunken text-xs font-semibold text-foreground',
         className,
       )}
     >

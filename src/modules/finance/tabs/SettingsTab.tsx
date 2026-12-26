@@ -100,7 +100,7 @@ const LEGACY_SECTION_PANE: Record<string, MoneyPane> = { digest: 'statements', p
 
 /** Provider keys (Resend sender, ΑΑΔΕ codes, myDATA Inbox) now live in Profile → Keys. */
 const ProviderKeysNote: React.FC = () => (
-  <div className="flex items-start gap-2 rounded-md border border-border/60 bg-muted/30 p-3 text-xs text-muted-foreground">
+  <div className="flex items-start gap-2 rounded-md border border-hairline bg-muted/30 p-3 text-xs text-muted-foreground">
     <Info className="h-4 w-4 shrink-0 mt-0.5" />
     <span>
       Provider keys — email sender ({ACTIVE_EMAIL_PROVIDER.label}), ΑΑΔΕ Special Access Codes and the myDATA Inbox — are managed in{' '}
@@ -376,9 +376,9 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
           {moneyPane === 'statements' && (
             <>
       <Card>
-        <CardHeader className="border-b border-border/60 px-5 py-3"><CardTitle>Account Statements</CardTitle></CardHeader>
-        <CardContent className="space-y-4 p-5">
-          <div className="flex items-center justify-between rounded-md border border-border/60 p-3">
+        <CardHeader><CardTitle>Account Statements</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between rounded-md border border-hairline p-3">
             <div>
               <div className="text-sm font-medium">Account statements</div>
               <p className="text-xs text-muted-foreground">When enabled, you can email customers and suppliers a PDF statement of their open invoices/bills with the running balance.</p>
@@ -397,7 +397,7 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
           </div>
 
           {/* Automatic per-customer statement schedule (off by default) */}
-          <div className="rounded-md border border-border/60 p-3 space-y-3">
+          <div className="rounded-md border border-hairline p-3 space-y-3">
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-sm font-medium">Automatic customer statements</div>
@@ -484,7 +484,7 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
                     </label>
                   </div>
                 </div>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Statements cover the current calendar year. Runs hourly; each workspace fires once when its scheduled hour + day match.
                   {settings.auto_statement_last_run_at && ` Last run: ${formatDate(settings.auto_statement_last_run_at, { withTime: true })}.`}
                 </p>
@@ -502,10 +502,10 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
       </Card>
 
       <Card>
-        <CardHeader className="border-b border-border/60 px-5 py-3">
+        <CardHeader>
           <CardTitle className="flex items-center gap-2"><ImageIcon className="h-4 w-4" /> Statement PDF design</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 p-5">
+        <CardContent className="space-y-4">
           <p className="text-xs text-muted-foreground">
             Same dimensions as quote PDFs: A4 (595 × 842 pt). The statement table renders on top of these backdrops. PNG or JPG.
           </p>
@@ -541,10 +541,10 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
           )}
           {moneyPane === 'digest' && (
       <Card>
-        <CardHeader className="border-b border-border/60 px-5 py-3">
+        <CardHeader>
           <CardTitle className="flex items-center gap-2"><Mail className="h-4 w-4" /> Finance Digest</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 p-5">
+        <CardContent className="space-y-4">
           <DigestPanel
             settings={settings}
             onPatch={(p) => setSettings({ ...settings, ...p })}
@@ -559,8 +559,8 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
 
         <TabsContent value="general" className="mt-0">
       <Card>
-        <CardHeader className="border-b border-border/60 px-5 py-3"><CardTitle>Module Settings</CardTitle></CardHeader>
-        <CardContent className="space-y-4 p-5">
+        <CardHeader><CardTitle>Module Settings</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label htmlFor={`${uid}-default-payment-terms-days`}>Default Payment Terms (Days)</Label>
@@ -600,7 +600,7 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               How often this business files its VAT return. The VAT Return page opens on your last finished period, and the &ldquo;VAT return ready&rdquo; reminder is sent once per period.
             </p>
           </div>
@@ -609,13 +609,13 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
             <Label htmlFor={`${uid}-default-markup-pct`}>Default Catalog Markup %</Label>
             <MoneyInput id={`${uid}-default-markup-pct`} value={settings.default_markup_pct ?? 0} displayDecimals={null}
               onValueChange={(v) => set('default_markup_pct', v ?? 0)} />
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Blanket sell uplift applied over your cost when you add a catalog product to a quote (you can still edit each line).
             </p>
           </div>
 
           {/* Buyer risk checks enforced at invoice issuance (ΑΑΔΕ status + credit limit). */}
-          <div className="rounded-md border border-border/60 p-3 space-y-3">
+          <div className="rounded-md border border-hairline p-3 space-y-3">
             <div>
               <div className="text-sm font-medium">Buyer risk checks</div>
               <p className="text-xs text-muted-foreground">
@@ -643,12 +643,12 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
                 reads them at :110-111 — but nothing anywhere wrote them, so every workspace
                 was silently pinned to the defaults ('warn' / cost visible). They belong here
                 with the other finance_settings policy flags. (audit #298) */}
-            <div className="pt-2 border-t border-border/60 space-y-3">
+            <div className="pt-2 border-t border-hairline space-y-3">
               <p className="text-xs font-medium">Quote governance</p>
               <label className="flex items-center justify-between gap-3">
                 <span className="text-xs">
                   <strong>Block</strong> saving a quote line that sells below cost
-                  <span className="block text-[11px] text-muted-foreground">On: a lower price is refused, and a discount never takes a price under what we pay. Off: the margin is only shown.</span>
+                  <span className="block text-xs text-muted-foreground">On: a lower price is refused, and a discount never takes a price under what we pay. Off: the margin is only shown.</span>
                 </span>
                 <Switch
                   checked={settings.negative_margin_policy === 'block'}
@@ -658,26 +658,26 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
               <label className="flex items-center justify-between gap-3">
                 <span className="text-xs">
                   Sales reps can see <strong>cost and margin</strong> on quote lines
-                  <span className="block text-[11px] text-muted-foreground">Off hides per-line cost from anyone whose portal is Sales.</span>
+                  <span className="block text-xs text-muted-foreground">Off hides per-line cost from anyone whose portal is Sales.</span>
                 </span>
                 <Switch checked={settings.sales_can_see_cost} onCheckedChange={(v) => set('sales_can_see_cost', v)} />
               </label>
             </div>
 
-            <div className="pt-2 border-t border-border/60 space-y-3">
+            <div className="pt-2 border-t border-hairline space-y-3">
               <p className="text-xs font-medium">Order rules <span className="text-muted-foreground font-normal">— defaults; each customer can override these in CRM</span></p>
               <div className="grid grid-cols-2 gap-3">
                 <label className="space-y-1" htmlFor="finance-default-credit-limit">
-                  <span className="block text-[11px] text-muted-foreground">Default credit / Balance hold (€)</span>
+                  <span className="block text-xs text-muted-foreground">Default credit / Balance hold (€)</span>
                   <MoneyInput id="finance-default-credit-limit" value={settings.default_credit_limit}
                     onValueChange={(v) => set('default_credit_limit', v)}
-                    placeholder="No limit" className="h-8 w-full rounded border border-border/60 bg-background px-2 text-right text-xs" />
+                    placeholder="No limit" className="h-8 w-full rounded border border-hairline bg-background px-2 text-right text-xs" />
                 </label>
                 <label className="space-y-1" htmlFor="finance-min-order-value">
-                  <span className="block text-[11px] text-muted-foreground">Minimum order value (€)</span>
+                  <span className="block text-xs text-muted-foreground">Minimum order value (€)</span>
                   <MoneyInput id="finance-min-order-value" value={settings.min_order_value}
                     onValueChange={(v) => set('min_order_value', v)}
-                    placeholder="No minimum" className="h-8 w-full rounded border border-border/60 bg-background px-2 text-right text-xs" />
+                    placeholder="No minimum" className="h-8 w-full rounded border border-hairline bg-background px-2 text-right text-xs" />
                 </label>
               </div>
               <label className="flex items-center justify-between gap-3">
@@ -688,12 +688,12 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
                 <span className="text-xs"><strong>Block</strong> issuance while the buyer has an <strong>unpaid / overdue</strong> invoice</span>
                 <Switch checked={settings.risk_block_unpaid_invoice} onCheckedChange={(v) => set('risk_block_unpaid_invoice', v)} />
               </label>
-              <p className="text-[11px] text-muted-foreground">A blocked issuance raises an approval request and notifies the responsible sales team via Flows; an approver can release it.</p>
+              <p className="text-xs text-muted-foreground">A blocked issuance raises an approval request and notifies the responsible sales team via Flows; an approver can release it.</p>
             </div>
           </div>
 
           {/* Expense cards — how an approved expense card (trip, monthly, …) posts to the ledger. */}
-          <div className="rounded-md border border-border/60 p-3 space-y-3">
+          <div className="rounded-md border border-hairline p-3 space-y-3">
             <div>
               <div className="text-sm font-medium">Expense cards (team expenses)</div>
               <p className="text-xs text-muted-foreground">
@@ -830,7 +830,7 @@ const DigestPanel: React.FC<DigestPanelProps> = ({ settings, onPatch, onSave, sa
         </div>
       )}
 
-      <div className="flex items-center justify-between rounded-md border border-border/60 p-3">
+      <div className="flex items-center justify-between rounded-md border border-hairline p-3">
         <div>
           <div className="text-sm font-medium">Internal digest emails</div>
           <p className="text-xs text-muted-foreground">
@@ -909,7 +909,7 @@ const DigestPanel: React.FC<DigestPanelProps> = ({ settings, onPatch, onSave, sa
         </Button>
       </div>
 
-      <div className="rounded-md border border-border/60 bg-muted/20 p-3 space-y-2">
+      <div className="rounded-md border border-hairline bg-muted/20 p-3 space-y-2">
         <div className="text-xs font-medium">Preview / Test</div>
         <div className="flex gap-2">
           <Input placeholder="your@email.com" value={testEmail} onChange={(e) => setTestEmail(e.target.value)} />
@@ -918,13 +918,13 @@ const DigestPanel: React.FC<DigestPanelProps> = ({ settings, onPatch, onSave, sa
             Send test
           </Button>
         </div>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Sends the live digest right now to the address you type — without changing recipients or the next-send schedule.
         </p>
       </div>
 
       {settings.digest_last_sent_at && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Last sent: {formatDate(settings.digest_last_sent_at, { withTime: true })}
         </p>
       )}
@@ -938,7 +938,7 @@ const BackdropSlot: React.FC<{
 }> = ({ title, previewUrl, uploading, onPick, onClear }) => (
   <div className="space-y-2">
     <Label>{title}</Label>
-    <div className="overflow-hidden rounded-md border border-border/60 bg-muted/20">
+    <div className="overflow-hidden rounded-md border border-hairline bg-muted/20">
       {previewUrl ? (
         <img src={previewUrl} alt={title} className="block w-full max-h-[280px] object-contain" />
       ) : (

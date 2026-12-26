@@ -211,21 +211,21 @@ export const MyDocumentsTab: React.FC<{ initialWorkspaceId?: string | null }> = 
                   <div className="text-sm font-medium truncate">
                     {q.name || 'Quote'}{q.number ? ` · ${q.number}` : ''}{q.revision_number && q.revision_number > 1 ? ` (rev. ${q.revision_number})` : ''}
                   </div>
-                  <div className="text-[11px] text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     {fmtDate(q.created_at)}{q.total != null ? ` · ${money(q.total, q.currency)}` : ''}
                     {q.expires_at && q.status === 'quoted' ? ` · valid until ${fmtDate(q.expires_at)}` : ''}
                     {showSupplier && supplierName(q.workspace_id) ? ` · ${supplierName(q.workspace_id)}` : ''}
                   </div>
                   {q.progress && (
-                    <div className="text-[11px] text-muted-foreground">
+                    <div className="text-xs text-muted-foreground">
                       Order {q.progress.order_number ?? ''} · {deliveryLabel(q.progress)}
                       {q.progress.payment_status ? ` · ${PAYMENT_STATUS_LABEL[q.progress.payment_status]?.label ?? ''}` : ''}
                     </div>
                   )}
                 </div>
                 {q.progress
-                  ? <span className={`shrink-0 text-[10px] ${statusTone(q.progress.stage)}`}>{quoteProgressStage(q.progress.stage).customerLabel}</span>
-                  : <span className={`shrink-0 text-[10px] ${statusTone(q.status)}`}>{QUOTE_STATUS_LABEL[q.status] ?? q.status}</span>}
+                  ? <span className={`shrink-0 text-xs ${statusTone(q.progress.stage)}`}>{quoteProgressStage(q.progress.stage).customerLabel}</span>
+                  : <span className={`shrink-0 text-xs ${statusTone(q.status)}`}>{QUOTE_STATUS_LABEL[q.status] ?? q.status}</span>}
                 {q.view_url && (
                   <Button size="sm" variant={q.status === 'quoted' ? 'secondary' : 'ghost'} className="h-7 gap-1 shrink-0" asChild>
                     <a href={q.view_url} target="_blank" rel="noreferrer">
@@ -269,12 +269,12 @@ export const MyDocumentsTab: React.FC<{ initialWorkspaceId?: string | null }> = 
                   <div className="text-sm font-medium truncate">
                     {d.kind === 'receipt' ? 'Receipt' : 'Invoice'} {d.number}
                   </div>
-                  <div className="text-[11px] text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     {fmtDate(d.issued_at)} · {money(d.total, d.currency)}
                     {d.amount_due > 0 && d.status !== 'paid' ? ` · ${money(d.amount_due, d.currency)} due` : ''}
                   </div>
                 </div>
-                <span className={`shrink-0 text-[10px] uppercase ${statusTone(d.status)}`}>
+                <span className={`shrink-0 text-xs ${statusTone(d.status)}`}>
                   {d.status.replace('_', ' ')}
                 </span>
                 {d.pay_url && (
@@ -304,7 +304,7 @@ export const MyDocumentsTab: React.FC<{ initialWorkspaceId?: string | null }> = 
                 <Receipt className="h-4 w-4 text-primary shrink-0" />
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium truncate">Receipt {r.number}</div>
-                  <div className="text-[11px] text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     {fmtDate(r.paid_at)} · {money(r.amount, r.currency)}{r.method ? ` · ${r.method.replace('_', ' ')}` : ''}
                   </div>
                 </div>
@@ -327,7 +327,7 @@ export const MyDocumentsTab: React.FC<{ initialWorkspaceId?: string | null }> = 
                 <Undo2 className="h-4 w-4 text-primary shrink-0" />
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium truncate">Credit Note {c.number}</div>
-                  <div className="text-[11px] text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     {fmtDate(c.issued_at)} · {money(c.total, c.currency)}{c.invoice_number ? ` · for invoice ${c.invoice_number}` : ''}
                   </div>
                 </div>
@@ -348,7 +348,7 @@ export const MyDocumentsTab: React.FC<{ initialWorkspaceId?: string | null }> = 
                 <Truck className="h-4 w-4 text-primary shrink-0" />
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium truncate">Delivery Note {d.number}</div>
-                  <div className="text-[11px] text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     {fmtDate(d.issued_at)}{d.transport_date ? ` · delivered ${fmtDate(d.transport_date)}` : ''}
                   </div>
                 </div>
@@ -378,7 +378,7 @@ const DocActions: React.FC<{ viewUrl: string | null; pdfUrl: string | null; onPd
 
 const SummaryCard: React.FC<{ label: string; help: string; value: string; icon: React.ComponentType<{ className?: string }>; danger?: boolean }> = ({ label, help, value, icon: Icon, danger }) => (
   <Card className={`dashboard-card p-3 ${danger ? 'ring-1 ring-destructive/40' : ''}`}>
-    <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-muted-foreground"><Icon className="h-3.5 w-3.5" /> {label}<InfoHint text={help} label={label} /></div>
+    <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className="h-3.5 w-3.5" /> {label}<InfoHint text={help} label={label} /></div>
     <div className={`mt-1 text-xl font-semibold ${danger ? 'text-destructive' : ''}`}>{value}</div>
   </Card>
 );
@@ -445,10 +445,10 @@ const OrderRow: React.FC<{ order: CustomerOrder }> = ({ order }) => {
         <Package className="h-4 w-4 text-primary shrink-0" />
         <div className="flex-1 min-w-0">
           <div className="text-sm font-medium truncate">Order {order.order_number ?? order.id.slice(0, 8)}</div>
-          <div className="text-[11px] text-muted-foreground">{fmtDate(order.created_at)} · {money(order.total, order.currency)}</div>
+          <div className="text-xs text-muted-foreground">{fmtDate(order.created_at)} · {money(order.total, order.currency)}</div>
         </div>
-        <span className={`shrink-0 text-[10px] capitalize ${statusTone(order.status)}`}>{ORDER_STATUS_LABEL[order.status]}</span>
-        <span className={`shrink-0 text-[10px] capitalize ${statusTone(order.payment_status)}`}>{PAYMENT_LABEL[order.payment_status]}</span>
+        <span className={`shrink-0 text-xs capitalize ${statusTone(order.status)}`}>{ORDER_STATUS_LABEL[order.status]}</span>
+        <span className={`shrink-0 text-xs capitalize ${statusTone(order.payment_status)}`}>{PAYMENT_LABEL[order.payment_status]}</span>
       </button>
       {open && (
         <div className="border-t border-border/50 px-3 py-2">
@@ -459,7 +459,7 @@ const OrderRow: React.FC<{ order: CustomerOrder }> = ({ order }) => {
           ) : (
             <div className="table-scroll">
             <table className="w-full text-sm">
-              <thead className="text-[10px] uppercase text-muted-foreground">
+              <thead className="text-xs text-muted-foreground">
                 <tr>
                   <th className="py-1.5 text-left font-medium">Item</th>
                   <th className="py-1.5 text-right font-medium">Qty</th>
@@ -473,7 +473,7 @@ const OrderRow: React.FC<{ order: CustomerOrder }> = ({ order }) => {
                     <td className="py-1.5 pr-2">
                       <div className="truncate">{it.description || 'Item'}</div>
                       {it.quantity_delivered > 0 && it.quantity_delivered < it.quantity && (
-                        <div className="text-[10px] text-amber-400">{it.quantity_delivered} of {it.quantity} delivered</div>
+                        <div className="text-xs text-primary">{it.quantity_delivered} of {it.quantity} delivered</div>
                       )}
                     </td>
                     <td className="py-1.5 text-right tabular-nums">{it.quantity}</td>
@@ -486,7 +486,7 @@ const OrderRow: React.FC<{ order: CustomerOrder }> = ({ order }) => {
             </div>
           )}
           {preview ? (
-            <div className="mt-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs space-y-1">
+            <div className="mt-2 rounded-md border border-hairline bg-[hsl(var(--accent-soft))] p-2.5 text-xs space-y-1">
               <div className="font-medium">Some prices changed since your last order:</div>
               {preview.lines.filter((l) => l.changed).map((l, idx) => (
                 <div key={idx} className="flex items-center justify-between gap-2">
@@ -502,7 +502,7 @@ const OrderRow: React.FC<{ order: CustomerOrder }> = ({ order }) => {
                 <span className="flex items-center gap-2">
                   <Button size="sm" variant="ghost" className="h-7" disabled={reordering} onClick={() => setPreview(null)}>Cancel</Button>
                   <Button size="sm" className="h-7" disabled={reordering} onClick={submitReorder}>
-                    {reordering ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : null}Confirm reorder
+                    {reordering ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}Confirm reorder
                   </Button>
                 </span>
               </div>
@@ -510,7 +510,7 @@ const OrderRow: React.FC<{ order: CustomerOrder }> = ({ order }) => {
           ) : (
             <div className="mt-2 flex justify-end">
               <Button size="sm" variant="outline" disabled={reordering} onClick={orderAgain}>
-                {reordering ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Repeat className="h-3.5 w-3.5 mr-1" />}
+                {reordering ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Repeat className="h-3.5 w-3.5" />}
                 Order again
               </Button>
             </div>

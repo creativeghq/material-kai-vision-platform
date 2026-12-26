@@ -36,7 +36,7 @@ export const HomogeneousStockNotice: React.FC<{
 
   if (loading && !availability) {
     return (
-      <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
+      <p className="flex items-center gap-1 text-xs text-muted-foreground">
         <Loader2 className="h-3 w-3 animate-spin" /> Checking lots…
       </p>
     );
@@ -44,7 +44,7 @@ export const HomogeneousStockNotice: React.FC<{
 
   if (failed) {
     return (
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         The lots could not be checked just now. That is not a statement that this comes from one.
       </p>
     );
@@ -57,12 +57,12 @@ export const HomogeneousStockNotice: React.FC<{
   if (!wouldMixPools(availability)) {
     const where = describePool(availability);
     return where
-      ? <p className="text-[11px] text-muted-foreground">From one pool — {where}.</p>
+      ? <p className="text-xs text-muted-foreground">From one pool — {where}.</p>
       : null;
   }
 
   return (
-    <p className="flex items-start gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/5 p-1.5 text-[11px] text-amber-800 dark:text-amber-300">
+    <p className="flex items-start gap-1.5 rounded-md border border-hairline bg-surface-sunken p-1.5 text-xs text-primary">
       {availability.status === 'only_opened_packs'
         ? <Layers className="mt-0.5 h-3 w-3 shrink-0" />
         : <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />}

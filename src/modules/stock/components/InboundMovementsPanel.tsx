@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ChevronDown, ChevronRight, Loader2, PackageCheck, RefreshCw, Truck } from 'lucide-react';
-import { HubEmptyState } from '@/components/core/hub';
+import { ChevronDown, ChevronRight, Loader2, PackageCheck, RefreshCw, Truck, Ban, List, PackagePlus, Send, Undo2 } from 'lucide-react';
+import { HubEmptyState, HubSegmented } from '@/components/core/hub';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -120,17 +120,16 @@ export const InboundMovementsPanel: React.FC<{ workspaceId: string }> = ({ works
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
         <div>
-          <CardTitle className="flex items-center gap-2"><Truck className="h-4 w-4" /> Supplier Movements</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Truck className="h-5 w-5 text-primary" /> Supplier Movements</CardTitle>
           <CardDescription>
             From 1/1/2027 every supplier movement we receive is confirmed or rejected with AADE. Count the goods,
             answer here or on the phone scanner, then put what arrived in stock.
           </CardDescription>
         </div>
         <div className="flex items-center gap-1">
-          <Button size="sm" variant={scope === 'awaiting' ? 'secondary' : 'ghost'} onClick={() => setScope('awaiting')}>Awaiting</Button>
-          <Button size="sm" variant={scope === 'recent' ? 'secondary' : 'ghost'} onClick={() => setScope('recent')}>Last 60 Days</Button>
+          <HubSegmented aria-label="Which movements" value={scope} onChange={setScope} options={[{ value: 'awaiting', label: 'Awaiting' }, { value: 'recent', label: 'Last 60 Days' }]} />
           <Button size="icon" variant="ghost" onClick={() => void load()} aria-label="Reload"><RefreshCw className="h-4 w-4" /></Button>
         </div>
       </CardHeader>
@@ -146,7 +145,7 @@ export const InboundMovementsPanel: React.FC<{ workspaceId: string }> = ({ works
               ? 'Movements dispatched from 1/1/2027 appear here as they arrive from myDATA.'
               : 'Supplier movement documents arrive with Fetch from myAADE in Finance.'}
             action={scope === 'awaiting'
-              ? <Button size="sm" variant="outline" onClick={() => setScope('recent')}>Show the last 60 days</Button>
+              ? <Button size="sm" variant="outline" onClick={() => setScope('recent')}><List className="h-4 w-4" />Show the last 60 days</Button>
               : undefined}
           />
         ) : (
@@ -209,31 +208,31 @@ export const InboundMovementsPanel: React.FC<{ workspaceId: string }> = ({ works
                         <div className="flex justify-end gap-1">
                           {busy === m.id && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
                           {legActions.includes('file') && (
-                            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => void act(m, 'file', 'collection')}>File collection</Button>
+                            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => void act(m, 'file', 'collection')}><Send className="h-4 w-4" />File collection</Button>
                           )}
                           {legActions.includes('discard') && (
-                            <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => void act(m, 'discard', 'collection')}>Withdraw collection</Button>
+                            <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => void act(m, 'discard', 'collection')}><Undo2 className="h-4 w-4" />Withdraw collection</Button>
                           )}
                           {legActions.includes('check') && (
-                            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => void act(m, 'check', 'collection')}>Check with AADE</Button>
+                            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => void act(m, 'check', 'collection')}><RefreshCw className="h-4 w-4" />Check with AADE</Button>
                           )}
                           {m.receipt.state === 'confirmed' && (
-                            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => setStockFor(m)}>Put in stock</Button>
+                            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => setStockFor(m)}><PackagePlus className="h-4 w-4" />Put in stock</Button>
                           )}
                           {actions.includes('confirm') && (
-                            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => openConfirm(m)}>Confirm receipt</Button>
+                            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => openConfirm(m)}><PackageCheck className="h-4 w-4" />Confirm receipt</Button>
                           )}
                           {actions.includes('reject') && (
-                            <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => { setReason(''); setAsk({ kind: 'reject', movement: m }); }}>Reject</Button>
+                            <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => { setReason(''); setAsk({ kind: 'reject', movement: m }); }}><Ban className="h-4 w-4" />Reject</Button>
                           )}
                           {actions.includes('file') && (
-                            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => void act(m, 'file')}>File with AADE</Button>
+                            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => void act(m, 'file')}><Send className="h-4 w-4" />File with AADE</Button>
                           )}
                           {actions.includes('discard') && (
-                            <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => void act(m, 'discard')}>Withdraw</Button>
+                            <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => void act(m, 'discard')}><Undo2 className="h-4 w-4" />Withdraw</Button>
                           )}
                           {actions.includes('check') && (
-                            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => void act(m, 'check')}>Check with AADE</Button>
+                            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => void act(m, 'check')}><RefreshCw className="h-4 w-4" />Check with AADE</Button>
                           )}
                         </div>
                       </TableCell>
@@ -346,7 +345,7 @@ export const InboundMovementsPanel: React.FC<{ workspaceId: string }> = ({ works
                 || (ask?.kind === 'confirm' && countRows(ask.movement).some((r) => !(r.counted >= 0) || r.damaged < 0 || r.damaged > r.counted))}
               onClick={() => void submit()}
             >
-              {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               {ask?.kind === 'confirm' ? 'File the receipt' : 'File the rejection'}
             </Button>
           </DialogFooter>

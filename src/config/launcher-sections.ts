@@ -299,7 +299,7 @@ export const LAUNCHER_SECTIONS: Record<string, LauncherSection[]> = {
   // rail: that rail is for apps with nothing to expand, computed from these entries rather than
   // listed by hand, so a card gains chips and leaves the rail in one move.
   blueprints: [
-    { label: 'My Blueprints', to: '/blueprints?tab=mine', icon: LayoutTemplate },
+    { label: 'My Blueprints', to: '/blueprints', icon: LayoutTemplate },
   ],
   // Market Trends — the four sub-areas of MarketTrendsTab (its MARKET_TABS array).
   'market-trends': [

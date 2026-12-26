@@ -1,9 +1,11 @@
-/** My Profile's section rail — ONE declaration, read by the page that renders it. */
+/** My Profile's sections — ONE declaration, read by the page that renders it. */
 import {
-  BadgeCheck, CalendarCheck, Coins, CreditCard, FileText, Globe, KeyRound, LayoutGrid,
-  GraduationCap, ReceiptText, Share2, Star, Truck, User, Users, Webhook,
+  BadgeCheck, Building2, CalendarCheck, Coins, CreditCard, FileText, Globe, KeyRound, LayoutGrid,
+  GraduationCap, Plug, ReceiptText, Share2, Star, Truck, User, Users, Webhook,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+
+import type { HubSectionGroup } from '@/components/core/hub/HubSectionTabs';
 
 export type ProfileTabId =
   | 'profile' | 'ambassador' | 'schedule' | 'reviews'
@@ -27,15 +29,11 @@ export interface ProfileSection {
 }
 
 export const PROFILE_SECTION_GROUPS = {
-  account: 'Account & billing',
+  account: 'Account & Billing',
   connections: 'Connections',
   workspace: 'Workspace',
 } as const;
 
-/**
- * Fifteen panes in four runs. Fifteen triggers in one `flex-wrap` row is not a tab strip — it is
- * three lines of pills mixing four unrelated questions. The runs are those questions.
- */
 export const PROFILE_SECTIONS: readonly ProfileSection[] = [
   { value: 'profile', label: 'Profile', icon: User, landing: true },
   { value: 'ambassador', label: 'Ambassador', icon: BadgeCheck },
@@ -61,27 +59,19 @@ export const PROFILE_SECTIONS: readonly ProfileSection[] = [
 export const DEFAULT_PROFILE_TAB: ProfileTabId = 'profile';
 export const PROFILE_TAB_IDS: readonly ProfileTabId[] = PROFILE_SECTIONS.map((s) => s.value);
 
-export type ProfileRailRow =
-  | { kind: 'heading'; label: string }
-  | { kind: 'section'; section: ProfileSection };
-
 export type ProfileGates = Record<ProfileGateId, boolean>;
 
-/**
- * The rail as rendered, with a heading before the first VISIBLE row of each group. Separated from
- * the JSX because the interleave is the part with a case worth pinning: a heading must follow what
- * survives the gates, or it ends up standing over the run above it.
- */
-export function profileRailRows(gates: ProfileGates): ProfileRailRow[] {
-  const rows: ProfileRailRow[] = [];
-  let openGroup: ProfileSection['group'];
-  for (const section of PROFILE_SECTIONS) {
-    if (section.gate && !gates[section.gate]) continue;
-    if (section.group && section.group !== openGroup) {
-      rows.push({ kind: 'heading', label: PROFILE_SECTION_GROUPS[section.group] });
-    }
-    openGroup = section.group;
-    rows.push({ kind: 'section', section });
-  }
-  return rows;
+const GROUP_ICONS: Record<ProfileGroupId, LucideIcon> = { account: CreditCard, connections: Plug, workspace: Building2 };
+
+/** The four tabs with the sections this person may open. A group nothing survives in is dropped. */
+export function profileSectionGroups(gates: ProfileGates): HubSectionGroup[] {
+  const open = PROFILE_SECTIONS.filter((s) => !s.gate || gates[s.gate]);
+  const pick = (group?: ProfileGroupId) => open
+    .filter((s) => s.group === group)
+    .map((s) => ({ id: s.value, label: s.label, icon: s.icon }));
+  return [
+    { label: 'Profile', icon: User, items: pick() },
+    ...(Object.keys(PROFILE_SECTION_GROUPS) as ProfileGroupId[])
+      .map((g) => ({ label: PROFILE_SECTION_GROUPS[g], icon: GROUP_ICONS[g], items: pick(g) })),
+  ].filter((g) => g.items.length > 0);
 }

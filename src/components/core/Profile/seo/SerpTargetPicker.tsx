@@ -90,7 +90,7 @@ export const SerpTargetPicker: React.FC<{
             <CommandInput placeholder="Search a city or region…" />
             <CommandList>
               {error ? (
-                <p className="px-3 py-3 text-xs text-amber-800 dark:text-amber-300">
+                <p className="px-3 py-3 text-xs text-primary">
                   Could not load {countryCode} locations: {error}. Country-level tracking still works.
                 </p>
               ) : !locations ? (
@@ -111,7 +111,7 @@ export const SerpTargetPicker: React.FC<{
                       >
                         <Check className={cn('mr-2 h-3.5 w-3.5', value.location?.location_code === l.location_code ? 'opacity-100' : 'opacity-0')} />
                         <span className="truncate">{shortLocationName(l.location_name)}</span>
-                        <span className="ml-auto pl-2 text-[11px] text-muted-foreground">{l.location_type}</span>
+                        <span className="ml-auto pl-2 text-xs text-muted-foreground">{l.location_type}</span>
                       </CommandItem>
                     ))}
                   </CommandGroup>

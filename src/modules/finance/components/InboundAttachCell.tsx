@@ -22,7 +22,7 @@ export const InboundAttachCell: React.FC<{
   return (
     <div className="mt-1 flex flex-wrap items-center justify-center gap-1">
       {attachments === undefined && (
-        <span className="text-[10px] text-amber-800 dark:text-amber-300" title="The attachments could not be loaded. That does not mean there are none.">
+        <span className="text-xs text-primary" title="The attachments could not be loaded. That does not mean there are none.">
           Attachments unknown
         </span>
       )}
@@ -40,7 +40,7 @@ export const InboundAttachCell: React.FC<{
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-0.5 rounded-sm px-1 text-[10px] text-muted-foreground hover:bg-surface-sunken hover:text-foreground"
+          className="inline-flex items-center gap-0.5 rounded-sm px-1 text-xs text-muted-foreground hover:bg-surface-sunken hover:text-foreground"
           title="Attach an order, a payment or another document"
         >
           <Paperclip className="h-3 w-3" aria-hidden="true" /> Attach

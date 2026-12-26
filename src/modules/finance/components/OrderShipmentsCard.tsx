@@ -129,9 +129,9 @@ export const OrderShipmentsCard: React.FC<{
                     </a>
                   : <span className="font-mono text-xs">{s.tracking_number}</span>
               )}
-              {s.parcels > 1 && <Badge variant="neutral" className="text-[10px]">{s.parcels} parcels</Badge>}
+              {s.parcels > 1 && <Badge variant="neutral" className="text-xs">{s.parcels} parcels</Badge>}
               {readOnly ? (
-                <Badge variant={TONE[s.status]} className="text-[10px]">{SHIPMENT_STATUS_LABEL[s.status]}</Badge>
+                <Badge variant={TONE[s.status]} className="text-xs">{SHIPMENT_STATUS_LABEL[s.status]}</Badge>
               ) : (
                 <Select value={s.status} onValueChange={(v) => setStatus(s, v as ShipmentStatus)}>
                   <SelectTrigger className="h-7 w-44 text-xs"><SelectValue /></SelectTrigger>

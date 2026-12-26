@@ -131,7 +131,6 @@ export const StatusTagsManagement: React.FC = () => {
       <GlobalAdminHeader icon={Tags}
         title="Status Tags Management"
         description="Manage custom status tags for quote requests"
-        badge="Admin"
       />
 
       <div className="p-3 sm:p-6 space-y-6">
@@ -173,21 +172,21 @@ export const StatusTagsManagement: React.FC = () => {
                   <TableRow key={tag.id}>
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-2">
-                        <Tag className="h-4 w-4 text-gray-400" />
+                        <Tag className="h-4 w-4 text-muted-foreground" />
                         {tag.name}
                       </div>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <div
-                          className="w-6 h-6 rounded border border-gray-300"
+                          className="w-6 h-6 rounded border border-hairline"
                           style={{ backgroundColor: tag.color }}
                         />
-                        <span className="text-sm text-gray-600">{tag.color}</span>
+                        <span className="text-sm text-muted-foreground">{tag.color}</span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-gray-700">
-                      {tag.description || <span className="text-gray-400 italic">No description</span>}
+                    <TableCell className="text-foreground">
+                      {tag.description || <span className="text-muted-foreground">No description</span>}
                     </TableCell>
                     <TableCell>
                       <Badge variant={tag.is_system ? 'secondary' : 'outline'}>
@@ -210,7 +209,7 @@ export const StatusTagsManagement: React.FC = () => {
                           disabled={tag.is_system}
                           title={tag.is_system ? 'System tags cannot be deleted' : 'Delete tag'}
                         >
-                          <Trash2 className="h-4 w-4 text-red-600" />
+                          <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </div>
                     </TableCell>
@@ -233,7 +232,7 @@ export const StatusTagsManagement: React.FC = () => {
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <label htmlFor="statustagsmanagementpage-tag-name" className="text-sm font-medium text-gray-700">Tag Name *</label>
+              <label htmlFor="statustagsmanagementpage-tag-name" className="text-sm font-medium text-foreground">Tag Name *</label>
               <Input id="statustagsmanagementpage-tag-name"
                 value={tagName}
                 onChange={(e) => setTagName(e.target.value)}
@@ -242,13 +241,13 @@ export const StatusTagsManagement: React.FC = () => {
               />
             </div>
             <div>
-              <label htmlFor="statustagsmanagementpage-color" className="text-sm font-medium text-gray-700">Color *</label>
+              <label htmlFor="statustagsmanagementpage-color" className="text-sm font-medium text-foreground">Color *</label>
               <div className="flex items-center gap-3 mt-1">
                 <input id="statustagsmanagementpage-color"
                   type="color"
                   value={tagColor}
                   onChange={(e) => setTagColor(e.target.value)}
-                  className="h-10 w-20 rounded border border-gray-300 cursor-pointer"
+                  className="h-10 w-20 rounded border border-hairline cursor-pointer"
                 />
                 <Input
                   value={tagColor}
@@ -259,7 +258,7 @@ export const StatusTagsManagement: React.FC = () => {
               </div>
             </div>
             <div>
-              <label htmlFor="statustagsmanagementpage-description-optional" className="text-sm font-medium text-gray-700">Description (Optional)</label>
+              <label htmlFor="statustagsmanagementpage-description-optional" className="text-sm font-medium text-foreground">Description (Optional)</label>
               <Textarea id="statustagsmanagementpage-description-optional"
                 value={tagDescription}
                 onChange={(e) => setTagDescription(e.target.value)}
@@ -275,16 +274,15 @@ export const StatusTagsManagement: React.FC = () => {
               <Button
                 onClick={handleCreateTag}
                 disabled={saving || !tagName.trim()}
-                className="bg-blue-600 hover:bg-blue-700 text-white"
               >
                 {saving ? (
                   <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                     Saving...
                   </>
                 ) : (
                   <>
-                    <Plus className="h-4 w-4 mr-2" />
+                    <Plus className="h-4 w-4" />
                     {editingTag ? 'Update Tag' : 'Create Tag'}
                   </>
                 )}

@@ -352,11 +352,11 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
 
   return (
     <>
-      <div className="dashboard-card rounded-2xl border-0 shadow-sm overflow-hidden">
+      <div className="dashboard-card overflow-hidden p-0">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-border/60">
           <div>
-            <h3 className="text-sm font-semibold text-primary flex items-center gap-2">
+            <h3 className="flex items-center gap-2 text-lg font-medium tracking-tight [&>svg]:text-primary">
               <Package className="h-4 w-4" />
               Quote Items
             </h3>
@@ -395,20 +395,20 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
             <table className="w-full">
               <thead className="sticky top-0 bg-muted/50 border-b border-border/50">
                 <tr>
-                  <th className="text-left text-xs font-medium text-muted-foreground px-5 py-3 min-w-[220px]">Product</th>
-                  <th className="text-left text-xs font-medium text-muted-foreground px-4 py-3 w-28">Room</th>
-                  <th className="text-left text-xs font-medium text-muted-foreground px-4 py-3 w-20">Unit</th>
+                  <th className="text-left text-sm font-semibold px-5 py-3 min-w-[220px]">Product</th>
+                  <th className="text-left text-sm font-semibold px-4 py-3 w-28">Room</th>
+                  <th className="text-left text-sm font-semibold px-4 py-3 w-20">Unit</th>
                   {showPricing && (
-                    <th className="text-right text-xs font-medium text-muted-foreground px-4 py-3 w-36">
+                    <th className="text-right text-sm font-semibold px-4 py-3 w-36">
                       Price
                       {editPricing && <span className="block text-[10px] font-normal opacity-60">click to edit</span>}
                     </th>
                   )}
-                  <th className="text-center text-xs font-medium text-muted-foreground px-4 py-3 w-28">Qty</th>
+                  <th className="text-center text-sm font-semibold px-4 py-3 w-28">Qty</th>
                   {showPricing && (
-                    <th className="text-right text-xs font-medium text-muted-foreground px-4 py-3 w-28">Total</th>
+                    <th className="text-right text-sm font-semibold px-4 py-3 w-28">Total</th>
                   )}
-                  <th className="text-right text-xs font-medium text-muted-foreground px-5 py-3 w-20">Actions</th>
+                  <th className="text-right text-sm font-semibold px-5 py-3 w-20">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/30">
@@ -529,7 +529,7 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
                                     const free = freeStock.get(item.product_id!) ?? 0;
                                     const short = free < (item.quantity ?? 0);
                                     return (
-                                      <span className={short ? 'text-amber-800 dark:text-amber-300' : 'text-muted-foreground'}>
+                                      <span className={short ? 'text-primary' : 'text-muted-foreground'}>
                                         {free} free{short ? ` · ${item.quantity} quoted` : ''}
                                       </span>
                                     );
@@ -614,7 +614,7 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
                               <Loader2 className="h-3.5 w-3.5 animate-spin ml-auto text-muted-foreground" />
                             ) : callForPrice && !editPricing ? (
                               <span
-                                className={`text-[10px] whitespace-nowrap ${awaitingSupplier ? 'text-amber-600' : 'text-primary/80'}`}
+                                className={`whitespace-nowrap text-xs ${awaitingSupplier ? 'text-primary' : 'text-muted-foreground'}`}
                               >
                                 {awaitingSupplier ? 'Awaiting supplier' : 'Call for price'}
                               </span>

@@ -108,7 +108,7 @@ export const CatalogGrantRequestsCard: React.FC<{ workspaceIds: string[] }> = ({
 
   return (
     <Card>
-      <CardHeader className="border-b border-hairline px-5 py-3">
+      <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <KeyRound className="h-4 w-4" /> Catalog access
         </CardTitle>

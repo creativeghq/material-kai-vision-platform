@@ -104,10 +104,10 @@ export const QuoteRoadFreightCard: React.FC<{
   const origins = estimate?.origins ?? [];
 
   return (
-    <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+    <div className="dashboard-card p-6">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold flex items-center gap-2 text-primary"><Truck className="h-4 w-4" /> Road Transport</h3>
+          <h3 className="flex items-center gap-2 text-lg font-medium tracking-tight [&>svg]:text-primary"><Truck className="h-4 w-4" /> Road Transport</h3>
           <p className="text-xs text-muted-foreground mt-0.5">
             Transport at cost, from the weight of the lines and the carrier's price on file. Added as an extra on this quote.
           </p>
@@ -179,10 +179,10 @@ export const QuoteRoadFreightCard: React.FC<{
                 <p className="text-xs text-muted-foreground">Choose where the goods ship from to price the transport.</p>
               )}
               {STATUS_MESSAGE[estimate.status] && (
-                <p className="text-sm text-amber-800 dark:text-amber-300">{STATUS_MESSAGE[estimate.status]}</p>
+                <p className="text-sm text-primary">{STATUS_MESSAGE[estimate.status]}</p>
               )}
               {estimate.warnings.length > 0 && (
-                <ul className="text-xs text-amber-800 dark:text-amber-300 space-y-0.5">
+                <ul className="text-xs text-primary space-y-0.5">
                   {estimate.warnings.map((w) => <li key={w}>{w}</li>)}
                 </ul>
               )}

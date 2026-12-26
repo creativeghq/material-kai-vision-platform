@@ -35,7 +35,7 @@ function BrandLine({ a, publicMoodboardIds }: { a: Ambassadorship; publicMoodboa
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium text-sm">{a.brand_name}</span>
         {a.is_featured && (
-          <Badge variant="info" className="text-[11px] gap-1"><Star className="h-3 w-3" />Featured</Badge>
+          <Badge variant="info" className="text-xs gap-1"><Star className="h-3 w-3" />Featured</Badge>
         )}
       </div>
       <p className="text-xs text-muted-foreground mt-0.5">
@@ -79,7 +79,7 @@ export const AmbassadorShowcase: React.FC<Props> = ({ ambassadorships, publicMoo
 
       {featured.length > 0 && (
         <div className="mb-5">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mb-2">
+          <p className="text-xs font-semibold text-muted-foreground mb-2">
             Lead brands
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -93,7 +93,7 @@ export const AmbassadorShowcase: React.FC<Props> = ({ ambassadorships, publicMoo
       <div className="space-y-5">
         {groups.map((g) => (
           <div key={g.categoryKey || 'other'}>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mb-2">
+            <p className="text-xs font-semibold text-muted-foreground mb-2">
               {g.label}
             </p>
             <div className="grid gap-3 sm:grid-cols-2">

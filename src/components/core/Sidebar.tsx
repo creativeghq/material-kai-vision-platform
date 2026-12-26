@@ -1,11 +1,12 @@
 import React from 'react';
-import { User, LogOut, Wrench, Eye, EyeOff, LayoutDashboard, Settings, Compass } from 'lucide-react';
+import { User, LogOut, Wrench, Eye, EyeOff, LayoutDashboard, Settings, Compass, Building2 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { UserAvatar } from '@/components/core/ui/UserAvatar';
 import { useDisplayProfile } from '@/hooks/useDisplayProfile';
 import { useShowPrices } from '@/hooks/useShowPrices';
 
 import { useAuth } from '@/contexts/AuthContext';
+import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useFactoryRole } from '@/hooks/useFactoryRole';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -19,30 +20,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/core/ui/dropdown-menu';
-import { WorkspaceSwitcher } from '@/components/core/WorkspaceSwitcher';
+import { WorkspacesDialog, useCanSwitchWorkspace } from '@/components/core/WorkspaceSwitcher';
 import { AppLauncher } from '@/components/core/AppLauncher';
 import { GlobalSearch } from '@/components/core/GlobalSearch';
 
-const NAV_ACTIVE = 'bg-[var(--nav-active)] text-[hsl(var(--nav-active-foreground))] font-light';
-const NAV_IDLE = 'text-[hsl(var(--nav-foreground))] font-light hover:bg-surface-hover hover:text-foreground';
-
-/** Header toggle to hide/show all prices across browse surfaces (demos / material research). */
-const ShowPricesToggle: React.FC = () => {
-  const { showPrices, toggle } = useShowPrices();
-  return (
-    <button
-      type="button"
-      onClick={() => toggle()}
-      title={showPrices ? 'Prices shown — click to hide (demo / research mode)' : 'Prices hidden — click to show'}
-      aria-pressed={!showPrices}
-      aria-label={showPrices ? 'Hide prices' : 'Show prices'}
-      className="flex h-[38px] items-center gap-1.5 rounded-sm px-2.5 text-xs text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
-    >
-      {showPrices ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-      <span className="hidden 2xl:inline">{showPrices ? 'Prices' : 'Prices hidden'}</span>
-    </button>
-  );
-};
+const NAV_ACTIVE = 'bg-[var(--nav-active)] text-[hsl(var(--nav-active-foreground))] font-medium';
+const NAV_IDLE = 'text-[hsl(var(--nav-foreground))] font-medium hover:bg-surface-hover hover:text-foreground';
 
 export const Sidebar: React.FC = () => {
   const location = useLocation();
@@ -52,6 +35,10 @@ export const Sidebar: React.FC = () => {
   const { can, isAccountant, isSalesRep, isRealEstateAgent, isGuest } = usePermissions();
   const { isModuleAvailable } = useEntitlements();
   const isMobile = useIsMobile();
+  const { showPrices, toggle: togglePrices } = useShowPrices();
+  const canSwitchWorkspace = useCanSwitchWorkspace();
+  const { activeWorkspace } = useWorkspace();
+  const [workspacesOpen, setWorkspacesOpen] = React.useState(false);
 
   const profile = useDisplayProfile(user?.id);
   const fullName = profile?.fullName ?? null;
@@ -114,6 +101,20 @@ export const Sidebar: React.FC = () => {
           <Wrench className="mr-3 h-4 w-4" />
           <span className="text-sm">Tools</span>
         </DropdownMenuItem>
+        <DropdownMenuItem onSelect={(e) => { e.preventDefault(); togglePrices(); }} className="py-3">
+          {showPrices ? <Eye className="mr-3 h-4 w-4" /> : <EyeOff className="mr-3 h-4 w-4" />}
+          <span className="flex-1 text-sm">Prices</span>
+          <span className="text-sm text-muted-foreground">{showPrices ? 'Shown' : 'Hidden'}</span>
+        </DropdownMenuItem>
+        {canSwitchWorkspace && (
+          <DropdownMenuItem onClick={() => setWorkspacesOpen(true)} className="py-3">
+            <Building2 className="mr-3 h-4 w-4 shrink-0" />
+            <span className="flex min-w-0 flex-col">
+              <span className="text-sm">Workspaces</span>
+              {activeWorkspace?.name && <span className="truncate text-xs text-muted-foreground">{activeWorkspace.name}</span>}
+            </span>
+          </DropdownMenuItem>
+        )}
         {/* Operator-only: Admin moved off the top nav into the profile menu. */}
         {isPlatformOperator && (
           <DropdownMenuItem onClick={() => navigate('/admin')} className="py-3">
@@ -145,6 +146,8 @@ export const Sidebar: React.FC = () => {
     </Link>
   );
 
+  const workspacesDialog = <WorkspacesDialog open={workspacesOpen} onOpenChange={setWorkspacesOpen} />;
+
   if (isMobile) {
     // No hamburger drawer and no App Launcher here — every destination (universal
     // surfaces + the workspace's entitled apps) lives in the MobileBottomNav, so the
@@ -159,31 +162,31 @@ export const Sidebar: React.FC = () => {
 
           <div className="flex items-center gap-0.5 shrink-0">
             <GlobalSearch variant="icon" />
-            <WorkspaceSwitcher />
             <ModuleHeaderActions />
             {profileMenu}
           </div>
         </div>
         <div className="mobile-topbar-spacer flex-shrink-0" />
+        {workspacesDialog}
       </>
     );
   }
 
   // The menu sits in its own group, centred while there is room beside it.
   return (
-    <header className="page-gutter sticky top-0 z-40 grid h-[4.5rem] shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-5 bg-background">
+    <header className="page-gutter sticky top-0 z-40 grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-3.5 pb-3.5 pt-[22px] xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] bg-background">
       <Link to="/" className="flex items-center" aria-label="Home">
-        <img src="/mh-logo.png" alt="materialshub" className="h-7 w-auto block dark:hidden" />
-        <img src="/mh-logo-white.png" alt="" aria-hidden="true" className="h-7 w-auto hidden dark:block" />
+        <img src="/mh-logo.png" alt="materialshub" className="block h-[26px] w-auto dark:hidden" />
+        <img src="/mh-logo-white.png" alt="" aria-hidden="true" className="hidden h-[26px] w-auto dark:block" />
       </Link>
 
-      <nav aria-label="Main" className="mx-auto flex min-w-0 max-w-full items-center gap-1 overflow-x-auto rounded-[13px] border border-hairline bg-card p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <nav aria-label="Main" className="order-3 col-span-full grid auto-cols-fr grid-flow-col gap-1 rounded-[13px] xl:order-none xl:col-span-1 xl:auto-cols-[112px] border border-hairline bg-card p-1">
         {topNav.map((item) => (
           <Link
             key={item.id}
             to={item.path}
             aria-current={isActive(item.path) ? 'page' : undefined}
-            className={`flex h-[38px] shrink-0 items-center justify-center gap-[7px] whitespace-nowrap rounded-sm px-3.5 text-sm transition-colors duration-100 ${
+            className={`flex h-[38px] shrink-0 items-center justify-center gap-[7px] whitespace-nowrap rounded-sm px-1.5 text-[14px] font-medium leading-none transition-colors duration-100 ${
               isActive(item.path)
                 ? NAV_ACTIVE
                 : NAV_IDLE
@@ -194,15 +197,14 @@ export const Sidebar: React.FC = () => {
           </Link>
         ))}
         <AppLauncher />
+        <GlobalSearch />
       </nav>
 
       <div className="flex shrink-0 items-center justify-end gap-1.5">
-        <GlobalSearch variant="bar" />
-        <ShowPricesToggle />
-        <WorkspaceSwitcher />
         <ModuleHeaderActions />
         {profileMenu}
       </div>
+      {workspacesDialog}
     </header>
   );
 };

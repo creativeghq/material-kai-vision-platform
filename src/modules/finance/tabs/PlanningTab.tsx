@@ -240,27 +240,27 @@ export const PlanningTab: React.FC<Props> = ({ workspaceId }) => {
       />
 
       {/* Totals strip */}
-      <div className="grid grid-cols-3 gap-3">
-        <Card className="dashboard-card border-0"><CardContent className="p-3">
-          <div className="text-xs text-muted-foreground">Expected in</div>
-          <div className="text-lg font-semibold text-emerald-500">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Card><CardContent>
+          <div className="text-sm text-muted-foreground">Expected in</div>
+          <div className="mt-1.5 text-[1.75rem] font-medium leading-tight tracking-tight tabular-nums">
             {totals.length === 0 ? formatMoney(0)
               : totals.map((t) => <div key={t.currency}>{formatMoney(t.inSum, t.currency)}</div>)}
           </div>
         </CardContent></Card>
-        <Card className="dashboard-card border-0"><CardContent className="p-3">
-          <div className="text-xs text-muted-foreground">Planned out</div>
-          <div className="text-lg font-semibold text-red-400">
+        <Card><CardContent>
+          <div className="text-sm text-muted-foreground">Planned out</div>
+          <div className="mt-1.5 text-[1.75rem] font-medium leading-tight tracking-tight tabular-nums">
             {totals.length === 0 ? formatMoney(0)
               : totals.map((t) => <div key={t.currency}>{formatMoney(t.outSum, t.currency)}</div>)}
           </div>
         </CardContent></Card>
-        <Card className="dashboard-card border-0"><CardContent className="p-3">
-          <div className="text-xs text-muted-foreground">Net planned</div>
-          <div className="text-lg font-semibold">
+        <Card><CardContent>
+          <div className="text-sm text-muted-foreground">Net planned</div>
+          <div className="mt-1.5 text-[1.75rem] font-medium leading-tight tracking-tight tabular-nums">
             {totals.length === 0 ? formatMoney(0)
               : totals.map((t) => (
-                <div key={t.currency} className={t.net < 0 ? 'text-destructive' : ''}>{formatMoney(t.net, t.currency)}</div>
+                <div key={t.currency} className={t.net < 0 ? 'text-primary' : ''}>{formatMoney(t.net, t.currency)}</div>
               ))}
           </div>
         </CardContent></Card>
@@ -349,7 +349,7 @@ const Section: React.FC<{
   markingId: string | null; accent?: 'destructive';
 }> = ({ title, rows, onMarkPaid, onCancel, onEdit, onPay, markingId, accent }) => (
   <Card className={accent === 'destructive' ? 'border-destructive/40' : ''}>
-    <CardHeader className="border-b border-border/60 px-5 py-2">
+    <CardHeader>
       <CardTitle className={`font-semibold ${accent === 'destructive' ? 'text-destructive' : ''}`}>{title} · {rows.length}</CardTitle>
     </CardHeader>
     <CardContent className="p-0">
@@ -374,28 +374,28 @@ const FlatTable: React.FC<{
   <div className="table-scroll">
   <table className="w-full text-sm">
     <thead className="text-xs text-muted-foreground">
-      <tr className="border-b border-border/60">
-        <th className="px-4 py-2 text-left">Title</th>
-        <th className="px-4 py-2 text-left">Category</th>
-        <th className="px-4 py-2 text-left">Direction</th>
-        <th className="px-4 py-2 text-right">Amount</th>
-        <th className="px-4 py-2 text-right">Date</th>
-        <th className="px-4 py-2 text-right">Reminder</th>
-        <th className="px-4 py-2 text-right">Status</th>
-        <th className="px-4 py-2 text-right"><span className="sr-only">Actions</span></th>
+      <tr className="border-b border-hairline">
+        <th className="px-4 py-3 text-left">Title</th>
+        <th className="px-4 py-3 text-left">Category</th>
+        <th className="px-4 py-3 text-left">Direction</th>
+        <th className="px-4 py-3 text-right">Amount</th>
+        <th className="px-4 py-3 text-right">Date</th>
+        <th className="px-4 py-3 text-right">Reminder</th>
+        <th className="px-4 py-3 text-right">Status</th>
+        <th className="px-4 py-3 text-right"><span className="sr-only">Actions</span></th>
       </tr>
     </thead>
     <tbody>
       {paginate(rows, page).map((r) => (
-        <tr key={r.id} className="border-b border-border/30 hover:bg-muted/30">
-          <td className="px-4 py-2"><div className="font-medium">{r.title}</div>{r.notes && <div className="text-[10px] text-muted-foreground line-clamp-1">{r.notes}</div>}</td>
-          <td className="px-4 py-2 text-xs text-muted-foreground">{r.category}</td>
-          <td className="px-4 py-2"><span className={`text-xs ${directionTone(r.direction)}`}>{r.direction === 'in' ? 'In' : 'Out'}</span></td>
-          <td className={`px-4 py-2 text-right font-medium ${r.direction === 'out' ? 'text-red-400' : 'text-emerald-500'}`}>{formatMoney(Number(r.amount), r.currency)}</td>
-          <td className="px-4 py-2 text-right">{r.scheduled_for}</td>
-          <td className="px-4 py-2 text-right">{r.reminder_at ? <span className="inline-flex items-center gap-1 text-xs"><Bell className="h-3 w-3" /> {r.reminder_at}</span> : '—'}</td>
-          <td className="px-4 py-2 text-right"><span className={`text-xs ${statusTone(r.status)}`}>{humanizeLabel(r.status)}</span></td>
-          <td className="px-4 py-2 text-right">
+        <tr key={r.id} className="border-b border-hairline hover:bg-muted/30">
+          <td className="px-4 py-3"><div className="font-medium">{r.title}</div>{r.notes && <div className="text-xs text-muted-foreground line-clamp-1">{r.notes}</div>}</td>
+          <td className="px-4 py-3 text-xs text-muted-foreground">{r.category}</td>
+          <td className="px-4 py-3"><span className={`text-xs ${directionTone(r.direction)}`}>{r.direction === 'in' ? 'In' : 'Out'}</span></td>
+          <td className={`px-4 py-2 text-right font-medium ${r.direction === 'out' ? 'text-[hsl(var(--text-failed))]' : 'text-foreground'}`}>{formatMoney(Number(r.amount), r.currency)}</td>
+          <td className="px-4 py-3 text-right">{r.scheduled_for}</td>
+          <td className="px-4 py-3 text-right">{r.reminder_at ? <span className="inline-flex items-center gap-1 text-xs"><Bell className="h-3 w-3" /> {r.reminder_at}</span> : '—'}</td>
+          <td className="px-4 py-3 text-right"><span className={`text-xs ${statusTone(r.status)}`}>{humanizeLabel(r.status)}</span></td>
+          <td className="px-4 py-3 text-right">
             {r.status === 'planned' || r.status === 'overdue' ? (
               <div className="flex justify-end gap-1">
                 <Button size="sm" variant="ghost" onClick={() => onEdit(r)} title="Edit this plan">

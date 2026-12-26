@@ -56,7 +56,7 @@ export const ProjectStockCard: React.FC<{ projectId: string; onOpenSection?: (ta
 
   if (loading) {
     return (
-      <Card className="dashboard-card">
+      <Card>
         <CardContent className="flex items-center justify-center py-10">
           <Loader2 className="h-5 w-5 animate-spin text-primary" />
         </CardContent>
@@ -65,7 +65,7 @@ export const ProjectStockCard: React.FC<{ projectId: string; onOpenSection?: (ta
   }
 
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-sm">
           <Boxes className="h-4 w-4" /> Stock held for this job
@@ -74,7 +74,7 @@ export const ProjectStockCard: React.FC<{ projectId: string; onOpenSection?: (ta
       <CardContent className="pb-4 pt-0">
         {failed ? (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-sm text-amber-800 dark:text-amber-300">Stock holds could not be loaded. They are unknown, not none.</p>
+            <p className="text-sm text-primary">Stock holds could not be loaded. They are unknown, not none.</p>
             <Button size="sm" variant="outline" onClick={() => void load()}>Retry</Button>
           </div>
         ) : rows.length === 0 ? (
@@ -106,7 +106,7 @@ export const ProjectStockCard: React.FC<{ projectId: string; onOpenSection?: (ta
                     </td>
                     <td className="px-2 py-2 text-right tabular-nums">{Number(r.quantity)}</td>
                     <td className="px-2 py-2">
-                      <Badge variant="neutral" className={`text-[10px] ${statusTone(r.status)}`}>{r.status}</Badge>
+                      <Badge variant="neutral" className={`text-xs ${statusTone(r.status)}`}>{r.status}</Badge>
                     </td>
                     {/* An absent date is an em dash, not "today" — `expected_at` is only set for a
                         hold sourced from a purchase order that has not landed yet. */}

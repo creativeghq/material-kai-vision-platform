@@ -4,12 +4,12 @@ import { Loader2 } from 'lucide-react';
 
 /** Article pipeline status → its tone. Amber is "still working", not "wrong". */
 export const STATUS_COLOR: Record<string, string> = {
-  completed: 'text-emerald-600 dark:text-emerald-400',
+  completed: 'text-[hsl(var(--delta-good))]',
   failed: 'text-[hsl(var(--error))]',
-  researching: 'text-amber-600 dark:text-amber-400',
-  writing: 'text-amber-600 dark:text-amber-400',
-  planning: 'text-amber-600 dark:text-amber-400',
-  analyzing: 'text-amber-600 dark:text-amber-400',
+  researching: 'text-primary',
+  writing: 'text-primary',
+  planning: 'text-primary',
+  analyzing: 'text-primary',
 };
 
 /**

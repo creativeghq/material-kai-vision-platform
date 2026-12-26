@@ -32,7 +32,7 @@ function StarPicker({ value, onChange }: { value: number; onChange: (v: number) 
           onClick={() => onChange(i)}
         >
           <Star
-            className={`h-6 w-6 ${i <= (hover || value) ? 'text-amber-400 fill-amber-400' : 'text-muted-foreground/30 fill-muted-foreground/10'}`}
+            className={`h-6 w-6 ${i <= (hover || value) ? 'text-primary fill-primary' : 'text-muted-foreground/30 fill-muted-foreground/10'}`}
           />
         </button>
       ))}
@@ -140,7 +140,7 @@ export const ReviewModal: React.FC<{
 
           {/* Dimension ratings */}
           <div className="space-y-2">
-            <span className="font-semibold text-muted-foreground text-xs uppercase tracking-wide">Detailed Ratings (optional)</span>
+            <span className="font-semibold text-muted-foreground text-xs">Detailed Ratings (optional)</span>
             <div className="grid grid-cols-1 gap-2">
               {DIMENSIONS.map((d) => (
                 <div key={d.key} className="flex items-center justify-between">

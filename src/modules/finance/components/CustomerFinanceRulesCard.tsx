@@ -107,44 +107,44 @@ export const CustomerFinanceRulesCard: React.FC<Target> = ({ companyId, contactI
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3 flex-row items-center justify-between space-y-0">
+      <CardHeader className="flex-row items-center justify-between space-y-0">
         <CardTitle className="flex items-center gap-2"><ShieldCheck className="h-4 w-4" /> Payment Rules</CardTitle>
         <Button size="sm" onClick={save} disabled={saving}>{saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Save'}</Button>
       </CardHeader>
-      <CardContent className="p-5 space-y-4">
+      <CardContent className="space-y-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <label className="space-y-1">
-            <span className="block text-[11px] text-muted-foreground">Credit / Balance hold (€)</span>
+            <span className="block text-xs text-muted-foreground">Credit / Balance hold (€)</span>
             <input type="text" inputMode="decimal" value={creditLimit} onChange={(e) => setCreditLimit(e.target.value)}
-              placeholder={`Default: ${hint(defaults?.credit_limit)}`} className="h-8 w-full rounded border border-border/60 bg-background px-2 text-right text-sm" />
+              placeholder={`Default: ${hint(defaults?.credit_limit)}`} className="h-8 w-full rounded border border-hairline bg-background px-2 text-right text-sm" />
           </label>
           <label className="space-y-1">
-            <span className="block text-[11px] text-muted-foreground">Minimum order value (€)</span>
+            <span className="block text-xs text-muted-foreground">Minimum order value (€)</span>
             <input type="text" inputMode="decimal" value={minOrder} onChange={(e) => setMinOrder(e.target.value)}
-              placeholder={`Default: ${hint(defaults?.min_order_value)}`} className="h-8 w-full rounded border border-border/60 bg-background px-2 text-right text-sm" />
+              placeholder={`Default: ${hint(defaults?.min_order_value)}`} className="h-8 w-full rounded border border-hairline bg-background px-2 text-right text-sm" />
           </label>
           <label className="space-y-1">
-            <span className="block text-[11px] text-muted-foreground">Payment terms (days)</span>
+            <span className="block text-xs text-muted-foreground">Payment terms (days)</span>
             <input type="number" step="1" min="0" value={terms} onChange={(e) => setTerms(e.target.value)}
-              placeholder={`Default: ${hint(defaults?.payment_terms_days, false)}`} className="h-8 w-full rounded border border-border/60 bg-background px-2 text-right text-sm" />
+              placeholder={`Default: ${hint(defaults?.payment_terms_days, false)}`} className="h-8 w-full rounded border border-hairline bg-background px-2 text-right text-sm" />
           </label>
         </div>
-        <p className="text-[11px] text-muted-foreground">Blank = inherit the workspace default from Finance → Settings.</p>
+        <p className="text-xs text-muted-foreground">Blank = inherit the workspace default from Finance → Settings.</p>
 
-        <div className="space-y-2 pt-2 border-t border-border/60">
+        <div className="space-y-2 pt-2 border-t border-hairline">
           <div className="flex items-center gap-2 text-xs font-medium"><Users className="h-3.5 w-3.5" /> Responsible sales team</div>
           {selectedNames.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">{selectedNames.map((n, i) => <Badge key={i} variant="default" className="text-[10px]">{n}</Badge>)}</div>
+            <div className="flex flex-wrap gap-1.5">{selectedNames.map((n, i) => <Badge key={i} variant="default" className="text-xs">{n}</Badge>)}</div>
           )}
           {salesUsers.length === 0 ? (
-            <p className="text-[11px] text-muted-foreground">No sales-eligible members in this workspace yet.</p>
+            <p className="text-xs text-muted-foreground">No sales-eligible members in this workspace yet.</p>
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {salesUsers.map((u) => {
                 const on = team.includes(u.user_id);
                 return (
                   <button key={u.user_id} type="button" onClick={() => toggleMember(u.user_id)}
-                    className={`flex items-center gap-1 border px-2.5 py-1 text-xs transition ${on ? 'border-primary bg-primary/15 text-primary' : 'border-border/60 text-muted-foreground hover:bg-muted/40'}`}>
+                    className={`flex items-center gap-1 border px-2.5 py-1 text-xs transition ${on ? 'border-primary bg-primary/15 text-primary' : 'border-hairline text-muted-foreground hover:bg-muted/40'}`}>
                     {on && <Check className="h-3 w-3" />}{u.name}
                   </button>
                 );

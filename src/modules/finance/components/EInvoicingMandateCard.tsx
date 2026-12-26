@@ -82,7 +82,7 @@ export const EInvoicingMandateCard: React.FC<{ workspaceId: string }> = ({ works
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3">
+      <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <ShieldAlert className="h-4 w-4" /> B2B e-invoicing mandate
         </CardTitle>
@@ -91,7 +91,7 @@ export const EInvoicingMandateCard: React.FC<{ workspaceId: string }> = ({ works
         </p>
       </CardHeader>
 
-      <CardContent className="space-y-4 p-5">
+      <CardContent className="space-y-4">
         {failed && (
           <div className="flex items-center gap-2 rounded-md border border-hairline bg-surface-sunken p-3 text-sm text-muted-foreground">
             <AlertTriangle className="h-4 w-4" />
@@ -102,8 +102,8 @@ export const EInvoicingMandateCard: React.FC<{ workspaceId: string }> = ({ works
         {!failed && position && (
           <>
             {openOutage && (
-              <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3">
-                <div className="flex items-center gap-2 text-sm font-medium text-amber-800 dark:text-amber-300">
+              <div className="rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))] p-3">
+                <div className="flex items-center gap-2 text-sm font-medium text-primary">
                   <Wifi className="h-4 w-4" /> Loss of connection open since {formatDate(openOutage.started_at)}
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -119,7 +119,7 @@ export const EInvoicingMandateCard: React.FC<{ workspaceId: string }> = ({ works
                 position.status === 'declaration_missing' || position.status === 'channel_unrecorded'
                   ? 'border-destructive/40 bg-destructive/10 text-destructive'
                   : mandateNeedsAttention(position)
-                    ? 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+                    ? 'border-primary/40 bg-[hsl(var(--accent-soft))] text-primary'
                     : 'border-hairline bg-surface-sunken text-muted-foreground'
               }`}
             >
@@ -151,7 +151,7 @@ export const EInvoicingMandateCard: React.FC<{ workspaceId: string }> = ({ works
               <p className="font-medium">Δήλωση Έναρξης Ηλεκτρονικής Έκδοσης Στοιχείων</p>
               <p className="text-muted-foreground">{DECLARATION_IS_AN_OPERATOR_ACTION}</p>
               {declarationIsFiled(position) ? (
-                <p className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
+                <p className="flex items-center gap-1.5 text-foreground">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   Filed {formatDate(position.declaration_filed_on as string)}, starting{' '}
                   {formatDate(position.declared_start_date as string)}.
@@ -183,7 +183,7 @@ export const EInvoicingMandateCard: React.FC<{ workspaceId: string }> = ({ works
               <div
                 className={`space-y-1 rounded-md border p-3 text-xs ${
                   inboundNeedsAttention(inbound)
-                    ? 'border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+                    ? 'border-primary/40 bg-[hsl(var(--accent-soft))] text-primary'
                     : 'border-hairline bg-surface-sunken text-muted-foreground'
                 }`}
               >

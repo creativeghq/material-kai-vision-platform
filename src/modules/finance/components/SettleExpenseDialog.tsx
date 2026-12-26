@@ -159,20 +159,20 @@ export const SettleExpenseDialog: React.FC<Props> = ({ workspaceId, doc, open, o
             {/* An empty picker and a picker that could not load look identical, and the second
                 leaves "settled outside" as the only choice — which silently excludes a real cost. */}
             {accountsError && (
-              <p className="flex items-start gap-1.5 text-[11px] text-amber-800 dark:text-amber-300">
+              <p className="flex items-start gap-1.5 text-xs text-primary">
                 <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
                 Your accounts could not be read, so none are offered — this is a failed read, not
                 an empty list. Close this and try again rather than settling it outside the books.
               </p>
             )}
             {!accountsError && usable.length === 0 && accounts.length > 0 && (
-              <p className="text-[11px] text-amber-800 dark:text-amber-300">
+              <p className="text-xs text-primary">
                 None of your accounts are in {currency}, so this cannot be paid from one here.
               </p>
             )}
 
             {/* The consequence before the button: these two answers mean different books. */}
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
+            <p className="text-xs leading-relaxed text-muted-foreground">
               {outside && alreadyBooked
                 ? 'This document is already an expense in your books, so it cannot be excluded from them here. Pick the account it was paid from, or reverse the cost with a supplier credit note.'
                 : outside

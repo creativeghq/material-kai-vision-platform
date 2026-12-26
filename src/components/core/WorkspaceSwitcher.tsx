@@ -1,86 +1,85 @@
 import React, { useId, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Check, ChevronsUpDown, Plus, Loader2, Network } from 'lucide-react';
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
-  DropdownMenuSeparator, DropdownMenuTrigger,
-} from '@/components/core/ui/dropdown-menu';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
+import { Building2, Check, Plus, Loader2, Network } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
-import { Badge } from '@/components/core/ui/badge';
+import { HubIconTile } from '@/components/core/hub/HubIconTile';
 import { useToast } from '@/hooks/use-toast';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useEntitlements } from '@/hooks/useEntitlements';
 import { workspaceManagementService } from '@/services/workspaceManagementService';
 
-export const WorkspaceSwitcher: React.FC = () => {
+/** False for a person with one workspace and nothing to manage: they have nothing to switch. */
+export function useCanSwitchWorkspace(): boolean {
+  const { memberships } = useWorkspace();
+  const { canManageNetwork } = usePermissions();
+  return memberships.length > 1 || canManageNetwork;
+}
+
+/** WORKSPACES: opened from the profile menu. Pick one to work in, add one, or manage the network. */
+export const WorkspacesDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) => void }> = ({ open, onOpenChange }) => {
   const { toast } = useToast();
   const navigate = useNavigate();
-  const {
-    memberships, activeWorkspace, activeWorkspaceId, rank,
-    switchWorkspace, refresh,
-  } = useWorkspace();
-
-  const [createOpen, setCreateOpen] = useState(false);
-
+  const { memberships, activeWorkspaceId, rank, switchWorkspace, refresh } = useWorkspace();
   const { canManageNetwork: canManage } = usePermissions();
   const { planName } = useEntitlements();
-  // Hide entirely for ordinary single-workspace users with nothing to manage.
-  if (memberships.length <= 1 && !canManage) return null;
+  const [createOpen, setCreateOpen] = useState(false);
+  const [filter, setFilter] = useState('');
+
+  const q = filter.trim().toLowerCase();
+  const shown = q ? memberships.filter((m) => m.workspace.name.toLowerCase().includes(q)) : memberships;
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          {/* Mobile: a compact icon button (name/badges/chevron live in the
-              dropdown). Desktop: full label with rank + plan badges. */}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-[38px] px-2 md:max-w-[190px] md:px-2.5"
-            title={activeWorkspace?.name ?? 'Workspace'}
-            aria-label={`Workspace: ${activeWorkspace?.name ?? 'Workspace'}`}
-          >
-            <Building2 className="h-4 w-4 shrink-0" />
-            <span className="hidden truncate font-light xl:inline">{activeWorkspace?.name ?? 'Workspace'}</span>
-            {rank && <Badge variant="outline" className="text-[10px] uppercase hidden 2xl:inline-flex">{rank}</Badge>}
-            <Badge variant="secondary" className="text-[10px] hidden 2xl:inline-flex">{planName}</Badge>
-            <ChevronsUpDown className="h-3.5 w-3.5 opacity-60 shrink-0 hidden xl:inline" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-64">
-          <DropdownMenuLabel className="flex flex-col gap-1.5">
-            <span className="truncate">{activeWorkspace?.name ?? 'Workspace'}</span>
-            <span className="flex items-center gap-1.5 font-normal">
-              {rank && <Badge variant="outline" className="text-[10px] uppercase">{rank}</Badge>}
-              <Badge variant="secondary" className="text-[10px]">{planName}</Badge>
-            </span>
-          </DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          {memberships.map((m) => (
-            <DropdownMenuItem key={m.workspaceId} onClick={() => switchWorkspace(m.workspaceId)} className="gap-2">
-              <Check className={`h-4 w-4 ${m.workspaceId === activeWorkspaceId ? 'opacity-100' : 'opacity-0'}`} />
-              <span className="truncate flex-1">{m.workspace.name}</span>
-              {m.workspace.isRoot && <Badge variant="secondary" className="text-[10px]">Root</Badge>}
-            </DropdownMenuItem>
-          ))}
-          {canManage && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => setCreateOpen(true)} className="gap-2">
-                <Plus className="h-4 w-4" /> New workspace…
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate('/network')} className="gap-2">
-                <Network className="h-4 w-4" /> Manage network
-              </DropdownMenuItem>
-            </>
+      <Dialog open={open} onOpenChange={(v) => { onOpenChange(v); if (!v) setFilter(''); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Workspaces</DialogTitle>
+            <DialogDescription>Choose the workspace you want to work in.</DialogDescription>
+          </DialogHeader>
+          {memberships.length > 6 && (
+            <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Find a workspace" aria-label="Find a workspace" />
           )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+          <ul className="max-h-[50vh] overflow-y-auto">
+            {shown.map((m) => {
+              const current = m.workspaceId === activeWorkspaceId;
+              const facts = [current ? 'You are here' : null, m.workspace.isRoot ? 'Root' : null, current ? planName : null, current ? rank : null].filter(Boolean);
+              return (
+                <li key={m.workspaceId}>
+                  <button
+                    type="button"
+                    aria-current={current ? 'true' : undefined}
+                    onClick={() => { onOpenChange(false); if (!current) switchWorkspace(m.workspaceId); }}
+                    className="flex min-h-[3.5rem] w-full items-center gap-3.5 border-b border-hairline px-1 py-2 text-left transition-colors hover:bg-surface-hover"
+                  >
+                    <HubIconTile icon={Building2} tone={current ? 'attention' : 'neutral'} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-base">{m.workspace.name}</span>
+                      {facts.length > 0 && <span className="block truncate text-sm text-muted-foreground">{facts.join(' · ')}</span>}
+                    </span>
+                    {current && <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />}
+                  </button>
+                </li>
+              );
+            })}
+            {shown.length === 0 && <li className="py-4 text-sm text-muted-foreground">No workspace matches “{filter}”.</li>}
+          </ul>
+          {canManage && (
+            <DialogFooter>
+              <Button variant="outline" onClick={() => { onOpenChange(false); navigate('/network'); }}>
+                <Network className="h-4 w-4" />Manage network
+              </Button>
+              <Button onClick={() => { onOpenChange(false); setCreateOpen(true); }}>
+                <Plus className="h-4 w-4" />New workspace
+              </Button>
+            </DialogFooter>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <CreateWorkspaceDialog
         open={createOpen}

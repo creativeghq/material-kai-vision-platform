@@ -95,7 +95,7 @@ export const MydataSyncDialog: React.FC<{
           {invalid ? (
             <p className="text-xs text-destructive">The &quot;From&quot; date must be on or before the &quot;To&quot; date.</p>
           ) : (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Fetching documents issued {range.from} → {range.to}. Documents already in the Inbox are left untouched.
             </p>
           )}

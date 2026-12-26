@@ -226,12 +226,12 @@ export const ExpenseSuppliersTab: React.FC<{
     )}
     {pane === 'suppliers' && (
     <Card>
-      <CardHeader className="border-b border-hairline px-5 py-3 flex-row items-start justify-between gap-3 flex-wrap space-y-0">
+      <CardHeader className="flex-row items-start justify-between gap-3 flex-wrap space-y-0">
         <div className="min-w-0">
           <CardTitle className="flex items-center gap-2 text-sm">
             <Building2 className="h-4 w-4 text-muted-foreground" /> Expenses by supplier
           </CardTitle>
-          <p className="pt-1 text-[11px] text-muted-foreground">
+          <p className="pt-1 text-xs text-muted-foreground">
             {loading
               ? 'Reading the inbox…'
               : error
@@ -257,7 +257,7 @@ export const ExpenseSuppliersTab: React.FC<{
       <CardContent className="p-0">
         {/* A source that FAILED must not render as a source that is empty. */}
         {error && (
-          <div className="flex items-center justify-between gap-3 border-b border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs text-amber-800 dark:text-amber-300">
+          <div className="flex items-center justify-between gap-3 border-b border-primary/40 bg-[hsl(var(--accent-soft))] px-4 py-2 text-xs text-primary">
             <span>Could not read the supplier list — <span className="opacity-80">{error}</span>.</span>
             <Button size="sm" variant="outline" onClick={() => void load()}>Retry</Button>
           </div>
@@ -272,12 +272,12 @@ export const ExpenseSuppliersTab: React.FC<{
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-surface-sunken">
-                    <th className="px-5 py-2 text-left text-[11px] font-semibold text-muted-foreground">Supplier</th>
-                    <th className="px-3 py-2 text-right text-[11px] font-semibold text-muted-foreground">Docs</th>
-                    <th className="px-3 py-2 text-right text-[11px] font-semibold text-muted-foreground">To File</th>
-                    <th className="px-3 py-2 text-right text-[11px] font-semibold text-muted-foreground">Net</th>
-                    <th className="px-3 py-2 text-left text-[11px] font-semibold text-muted-foreground">Span</th>
-                    {!isAccountant && <th className="px-5 py-2 text-left text-[11px] font-semibold text-muted-foreground">File as</th>}
+                    <th className="px-5 py-2 text-left text-xs font-semibold text-muted-foreground">Supplier</th>
+                    <th className="px-3 py-2 text-right text-xs font-semibold text-muted-foreground">Docs</th>
+                    <th className="px-3 py-2 text-right text-xs font-semibold text-muted-foreground">To File</th>
+                    <th className="px-3 py-2 text-right text-xs font-semibold text-muted-foreground">Net</th>
+                    <th className="px-3 py-2 text-left text-xs font-semibold text-muted-foreground">Span</th>
+                    {!isAccountant && <th className="px-5 py-2 text-left text-xs font-semibold text-muted-foreground">File as</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -338,7 +338,7 @@ export const ExpenseSuppliersTab: React.FC<{
                                   <ExternalLink className="h-3 w-3" />
                                 </Link>
                               ) : isAccountant ? (
-                                <Badge variant="warning" className="text-[10px]">Not in CRM</Badge>
+                                <Badge variant="warning" className="text-xs">Not in CRM</Badge>
                               ) : (
                                 // The warning TAG is the platform's existing word for this state
                                 // (PendingProductsCard says it the same way about the same fact);
@@ -348,7 +348,7 @@ export const ExpenseSuppliersTab: React.FC<{
                                 // one definition either way.
                                 <button
                                   type="button"
-                                  className={cn(badgeVariants({ variant: 'warning' }), 'text-[10px] transition-opacity hover:opacity-80')}
+                                  className={cn(badgeVariants({ variant: 'warning' }), 'text-xs transition-opacity hover:opacity-80')}
                                   onClick={(e) => { e.stopPropagation(); setAddToCrm(r); }}
                                   title="Add this supplier to the platform — checks for a duplicate ΑΦΜ first, then fills their identity from ΑΑΔΕ / ΓΕΜΗ and the web"
                                 >
@@ -366,13 +366,13 @@ export const ExpenseSuppliersTab: React.FC<{
                           </td>
                           <td className="px-3 py-2 text-right text-sm tabular-nums">
                             {r.docs}
-                            <div className="text-[10px] text-muted-foreground">
+                            <div className="text-xs text-muted-foreground">
                               {r.in_books > 0 ? `${r.in_books} in Books` : 'None in Books'}
                             </div>
                           </td>
                           <td className="px-3 py-2 text-right text-sm tabular-nums">
                             {r.unfiled > 0
-                              ? <span className="text-amber-800 dark:text-amber-300">{r.unfiled}</span>
+                              ? <span className="text-primary">{r.unfiled}</span>
                               : <span className="text-muted-foreground">—</span>}
                           </td>
                           <td className="px-3 py-2 text-right text-sm tabular-nums">
@@ -472,11 +472,11 @@ export const ExpenseSuppliersTab: React.FC<{
                   <ExternalLink className="h-3 w-3" />
                 </Link>
               ) : isAccountant ? (
-                <Badge variant="warning" className="text-[10px]">Not in CRM</Badge>
+                <Badge variant="warning" className="text-xs">Not in CRM</Badge>
               ) : (
                 <button
                   type="button"
-                  className={cn(badgeVariants({ variant: 'warning' }), 'text-[10px] transition-opacity hover:opacity-80')}
+                  className={cn(badgeVariants({ variant: 'warning' }), 'text-xs transition-opacity hover:opacity-80')}
                   onClick={() => setAddToCrm(openSupplier)}
                   title="Add this supplier to the platform — checks for a duplicate ΑΦΜ first, then fills their identity from ΑΑΔΕ / ΓΕΜΗ and the web"
                 >

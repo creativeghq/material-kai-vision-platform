@@ -141,7 +141,7 @@ export const VariationsCard: React.FC<Props> = ({
           <div className="table-scroll">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+                <tr className="bg-surface-sunken text-xs font-semibold text-muted-foreground">
                   <th className="px-5 py-2 text-left">Ref</th>
                   <th className="px-3 py-2 text-left">Title</th>
                   <th className="px-3 py-2 text-left">Origin</th>
@@ -159,7 +159,7 @@ export const VariationsCard: React.FC<Props> = ({
                     </td>
                     <td className="px-3 py-2">
                       {v.title}
-                      <span className="ml-2 text-[11px] text-muted-foreground">
+                      <span className="ml-2 text-xs text-muted-foreground">
                         {v.direction === 'client' ? 'to client' : 'to subcontractor'}
                       </span>
                       {v.description && (
@@ -179,7 +179,7 @@ export const VariationsCard: React.FC<Props> = ({
                     <td className="px-3 py-2">
                       <Badge variant={statusVariant(v.status)}>{humanizeLabel(v.status)}</Badge>
                       {v.decided_at && (
-                        <span className="ml-2 text-[11px] text-muted-foreground">
+                        <span className="ml-2 text-xs text-muted-foreground">
                           {formatDate(v.decided_at)}
                         </span>
                       )}
@@ -232,7 +232,7 @@ export const VariationsCard: React.FC<Props> = ({
               Approved to subcontractors <span className="font-medium tabular-nums text-foreground">{money(totals.supplierApproved)}</span>
             </span>
             {totals.pending > 0 && (
-              <span className="text-amber-800 dark:text-amber-300">
+              <span className="text-primary">
                 {totals.pending} not yet decided, so not in the CVR
               </span>
             )}
@@ -323,14 +323,14 @@ const NewVariationDialog: React.FC<{
             <div className="space-y-1">
               <Label className="text-xs">Value ({currency})</Label>
               <Input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} placeholder="0.00" />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Negative for an omission — work taken out.
               </p>
             </div>
             <div className="space-y-1">
               <Label htmlFor={`${uid}-days`} className="text-xs">Extra Days</Label>
               <Input id={`${uid}-days`} inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} placeholder="0" />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 The programme claim, lost if it only lives in an email.
               </p>
             </div>

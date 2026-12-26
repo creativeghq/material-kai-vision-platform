@@ -710,7 +710,7 @@ export const ReceiveToWarehouseDialog: React.FC<{
           <NoGoodsState doc={doc} lineCount={lines.length} />
         ) : (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border/60 bg-muted/30 px-3 py-2 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-hairline bg-muted/30 px-3 py-2 text-xs">
               <div className="flex items-center gap-2">
                 <label className="flex items-center gap-1.5 cursor-pointer" title="Select / deselect every line">
                   <Checkbox
@@ -770,7 +770,7 @@ export const ReceiveToWarehouseDialog: React.FC<{
         )}
 
         {!loading && receivable.length > 0 && totalsByUnit.length > 0 && (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-border/60 bg-muted/20 px-3 py-2 text-xs">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-hairline bg-muted/20 px-3 py-2 text-xs">
             <span className="text-muted-foreground">Receiving</span>
             {totalsByUnit.map((t) => (
               <span key={t.unit}>
@@ -869,7 +869,7 @@ const LineCard: React.FC<{
   }, [items, line.item_description, row.supplierCode]);
 
   return (
-    <div className={`rounded-md border ${row.include ? 'border-border/60' : 'border-border/30 opacity-60'}`}>
+    <div className={`rounded-md border ${row.include ? 'border-hairline' : 'border-hairline opacity-60'}`}>
       {/* Accordion header — one line per product: include it, what it is, where it goes.
           Fixed-width right-hand columns keep every row's controls on the same vertical line
           however long the supplier's description is. */}
@@ -891,7 +891,7 @@ const LineCard: React.FC<{
               #{line.line_number ?? index + 1} · {row.name || line.item_description}
             </span>
           </div>
-          <div className="pl-5 text-[11px] text-muted-foreground truncate">
+          <div className="pl-5 text-xs text-muted-foreground truncate">
             net {formatMoney(line.net_value ?? 0, currency)}
             {row.qty ? ` · ${row.qty} ${suffix}` : ''}
             {cost != null && <> · <span className="text-foreground">{formatMoney(cost, currency)}/{suffix}</span></>}
@@ -910,7 +910,7 @@ const LineCard: React.FC<{
               <SelectItem value="__create">➕ New stock item</SelectItem>
               {rankedItems.length > 0 && (
                 <>
-                  <div className="px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground">Likely match</div>
+                  <div className="px-2 py-1 text-xs uppercase tracking-wide text-muted-foreground">Likely match</div>
                   {rankedItems.map((it) => (
                     <SelectItem key={it.id} value={it.id}>{it.name}{it.sku ? ` (${it.sku})` : ''}</SelectItem>
                   ))}
@@ -918,7 +918,7 @@ const LineCard: React.FC<{
               )}
               {otherItems.length > 0 && (
                 <>
-                  <div className="px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground">All stock</div>
+                  <div className="px-2 py-1 text-xs uppercase tracking-wide text-muted-foreground">All stock</div>
                   {otherItems.map((it) => (
                     <SelectItem key={it.id} value={it.id}>{it.name}{it.sku ? ` (${it.sku})` : ''}</SelectItem>
                   ))}
@@ -928,7 +928,7 @@ const LineCard: React.FC<{
           </Select>
           <Input className="h-8 w-24 text-xs text-right" type="text" inputMode="decimal" placeholder="qty"
             value={row.qty} onChange={(e) => onChange({ qty: e.target.value })} disabled={!row.include} />
-          {row.billedQty != null && <span className="text-xs text-warning">of {row.billedQty} billed</span>}
+          {row.billedQty != null && <span className="text-xs text-primary">of {row.billedQty} billed</span>}
           <TooltipProvider delayDuration={200}>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -948,7 +948,7 @@ const LineCard: React.FC<{
       </div>
 
       {row.expanded && row.include && creating && (
-        <div className="space-y-4 border-t border-border/40 p-3">
+        <div className="space-y-4 border-t border-hairline p-3">
           {/* Ordered by how often an operator touches it: what it is → how big → what it
               costs → how it's classified. Codes and reference fields most items never need
               collapse into "More details", so the common path is four short rows rather than
@@ -1031,7 +1031,7 @@ const LineCard: React.FC<{
           <Section title="Pricing">
             <div className="grid grid-cols-1 gap-x-3 gap-y-2 sm:grid-cols-6">
               <Field label={`Purchase / ${suffix}`}>
-                <div className="h-8 flex items-center rounded-md border border-border/60 bg-muted/40 px-2 text-xs">
+                <div className="h-8 flex items-center rounded-md border border-hairline bg-muted/40 px-2 text-xs">
                   {cost != null ? formatMoney(cost, currency) : '—'}
                 </div>
               </Field>
@@ -1068,7 +1068,7 @@ const LineCard: React.FC<{
                   <Checkbox checked={row.pricesIncludeVat} onCheckedChange={(v) => onChange({ pricesIncludeVat: v === true })} />
                   <span>The sale price I typed includes VAT</span>
                 </label>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   {row.grade && <>Grade {row.grade} · </>}
                   {cost != null && line.quantity != null && <>{line.quantity} {suffix} × {formatMoney(cost, currency)} = {formatMoney(Number(line.net_value ?? 0), currency)} net</>}
                 </span>
@@ -1094,8 +1094,8 @@ const LineCard: React.FC<{
           </Section>
 
           {/* Codes and reference fields most items never need. */}
-          <details className="group rounded-md border border-border/40 px-3 py-2">
-            <summary className="cursor-pointer list-none text-[10px] font-medium uppercase tracking-wider text-muted-foreground hover:text-foreground">
+          <details className="group rounded-md border border-hairline px-3 py-2">
+            <summary className="cursor-pointer list-none text-xs font-medium uppercase tracking-wider text-muted-foreground hover:text-foreground">
               <span className="group-open:hidden">▸ More details — barcode, customs codes, warranty, link, notes</span>
               <span className="hidden group-open:inline">▾ More details</span>
             </summary>
@@ -1138,9 +1138,9 @@ const LineCard: React.FC<{
               <div className="flex flex-wrap items-center gap-2">
                 {row.images.map((img) => (
                   <div key={img.storage_path} className="relative">
-                    <img src={img.storage_url} alt="" className="h-10 w-10 rounded object-cover border border-border/50" />
+                    <img src={img.storage_url} alt="" className="h-10 w-10 rounded object-cover border border-hairline" />
                     <button type="button" title="Remove"
-                      className="absolute -right-1.5 -top-1.5 rounded-full bg-background border border-border/60 p-0.5 text-muted-foreground hover:text-destructive"
+                      className="absolute -right-1.5 -top-1.5 rounded-full bg-background border border-hairline p-0.5 text-muted-foreground hover:text-destructive"
                       onClick={() => onChange({ images: row.images.filter((x) => x.storage_path !== img.storage_path) })}>
                       <X className="h-2.5 w-2.5" />
                     </button>
@@ -1155,28 +1155,28 @@ const LineCard: React.FC<{
                 </Button>
               </div>
               {row.matching ? (
-                <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+                <p className="text-xs text-muted-foreground flex items-center gap-1">
                   <Loader2 className="h-3 w-3 animate-spin" /> Looking for catalog products that look like this…
                 </p>
               ) : row.visualMatches.length > 0 && !row.match ? (
                 <div className="space-y-1">
-                  <p className="text-[10px] text-muted-foreground">Looks like these catalog products:</p>
+                  <p className="text-xs text-muted-foreground">Looks like these catalog products:</p>
                   <div className="flex flex-wrap gap-1.5">
                     {row.visualMatches.slice(0, 4).map((m) => (
                       <button key={m.id} type="button" title={`${m.name} — use as the catalog product`}
-                        className="flex items-center gap-1.5 rounded-full border border-border/60 py-0.5 pl-0.5 pr-2 hover:border-primary"
+                        className="flex items-center gap-1.5 rounded-full border border-hairline py-0.5 pl-0.5 pr-2 hover:border-primary"
                         onClick={() => onChange({ match: m })}>
                         {m.image_url
                           ? <img src={m.image_url} alt="" className="h-5 w-5 rounded-full object-cover" />
                           : <span className="h-5 w-5 rounded-full bg-muted" />}
-                        <span className="max-w-[110px] truncate text-[10px]">{m.name}</span>
-                        {m.score != null && <span className="text-[9px] text-muted-foreground">{Math.round(m.score * 100)}%</span>}
+                        <span className="max-w-[110px] truncate text-xs">{m.name}</span>
+                        {m.score != null && <span className="text-xs text-muted-foreground">{Math.round(m.score * 100)}%</span>}
                       </button>
                     ))}
                   </div>
                 </div>
               ) : (
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Stored on the stock item; the first photo is searched against the catalog.
                 </p>
               )}
@@ -1201,7 +1201,7 @@ const Field: React.FC<{ label: React.ReactNode; children: React.ReactNode; class
 /** A titled block of fields — the ERP form's sections, in the same order. */
 const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <div className="space-y-2">
-    <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{title}</p>
+    <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{title}</p>
     {children}
   </div>
 );
@@ -1272,15 +1272,15 @@ const CatalogMatchPicker: React.FC<{
     return (
       <div className="space-y-1">
         <span className="font-semibold text-xs text-muted-foreground">Catalog Product</span>
-        <div className="flex items-center gap-2 rounded-md border border-border/60 px-2 py-1.5">
+        <div className="flex items-center gap-2 rounded-md border border-hairline px-2 py-1.5">
           {value.image_url
             ? <img src={value.image_url} alt="" className="h-8 w-8 rounded object-cover" />
             : <div className="h-8 w-8 rounded bg-muted" />}
           <div className="min-w-0 flex-1">
             <div className="truncate text-xs font-medium">{value.name}</div>
-            <div className="truncate text-[10px] text-muted-foreground">{value.sku ?? 'no SKU'}</div>
+            <div className="truncate text-xs text-muted-foreground">{value.sku ?? 'no SKU'}</div>
           </div>
-          <Check className="h-3.5 w-3.5 text-emerald-500" />
+          <Check className="h-3.5 w-3.5 text-foreground" />
           <button type="button" className="text-muted-foreground hover:text-destructive" title="Unlink"
             onClick={() => { onChange(null); setOpen(false); }}>
             <X className="h-3.5 w-3.5" />
@@ -1306,9 +1306,9 @@ const CatalogMatchPicker: React.FC<{
               value={term} onChange={(e) => setTerm(e.target.value)} />
             {searching && <Loader2 className="h-3.5 w-3.5 animate-spin absolute right-2 top-2 text-muted-foreground" />}
           </div>
-          <div className="max-h-32 overflow-y-auto rounded-md border border-border/50 divide-y divide-border/40">
+          <div className="max-h-32 overflow-y-auto rounded-md border border-hairline divide-y divide-hairline">
             {results.length === 0 ? (
-              <p className="px-2 py-2 text-[11px] text-muted-foreground">
+              <p className="px-2 py-2 text-xs text-muted-foreground">
                 {searching ? 'Searching…' : 'No catalog product matches — a new one will be created.'}
               </p>
             ) : results.map((p) => (
@@ -1319,7 +1319,7 @@ const CatalogMatchPicker: React.FC<{
                   : <div className="h-7 w-7 rounded bg-muted flex items-center justify-center"><Plus className="h-3 w-3 text-muted-foreground" /></div>}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs">{p.name}</span>
-                  <span className="block truncate text-[10px] text-muted-foreground">{p.sku ?? 'no SKU'}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{p.sku ?? 'no SKU'}</span>
                 </span>
               </button>
             ))}

@@ -90,7 +90,7 @@ export const PaidFromSelect: React.FC<Props> = ({
                     <SelectItem key={a.bank_account_id} value={a.bank_account_id}>
                       <span className="flex w-full items-center justify-between gap-4">
                         <span>{a.name}{a.is_default ? ' (default)' : ''}</span>
-                        <span className={`tabular-nums text-xs ${a.current_balance < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
+                        <span className={`tabular-nums text-xs ${a.current_balance < 0 ? 'text-primary' : 'text-muted-foreground'}`}>
                           {fmt(Number(a.current_balance ?? 0), a.currency)}
                         </span>
                       </span>

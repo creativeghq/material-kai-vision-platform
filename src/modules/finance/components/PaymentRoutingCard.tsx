@@ -64,16 +64,16 @@ export const PaymentRoutingCard: React.FC<{ workspaceId: string }> = ({ workspac
 
   return (
     <Card className="lg:col-span-2">
-      <CardHeader className="border-b border-border/60 px-5 py-3">
+      <CardHeader>
         <CardTitle className="flex items-center gap-2"><CreditCard className="h-4 w-4" /> Payout Routing</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3 p-5">
+      <CardContent className="space-y-3">
         {loading ? (
           <div className="flex justify-center py-4"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         ) : connected ? (
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm">
-              <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+              <CheckCircle2 className="h-4 w-4 text-foreground" />
               Payments for this workspace go directly to your connected Stripe account.
               <Badge variant="secondary">Connect active</Badge>
             </div>

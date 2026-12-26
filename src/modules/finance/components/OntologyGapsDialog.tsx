@@ -95,13 +95,13 @@ const GapRow: React.FC<{
   return (
     <div className="space-y-2 border-b border-hairline px-4 py-3 last:border-0">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <Badge variant="neutral" className="text-[10px]">{TYPE_LABEL[gap.concept_type]}</Badge>
+        <Badge variant="neutral" className="text-xs">{TYPE_LABEL[gap.concept_type]}</Badge>
         <span className="text-sm font-medium">{gap.raw_term}</span>
-        <span className="text-[11px] tabular-nums text-muted-foreground">
+        <span className="text-xs tabular-nums text-muted-foreground">
           {gap.occurrences} queued line{gap.occurrences === 1 ? '' : 's'}
         </span>
         {gap.status === 'candidate' && (
-          <span className="inline-flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-400">
+          <span className="inline-flex items-center gap-1 text-xs text-primary">
             <Sparkles className="h-3 w-3" />
             suggested{gap.confidence != null ? ` · ${Math.round(gap.confidence * 100)}% sure` : ''}
             {/* Drawn as a question mark, on purpose. Nothing here is settled until a human says so. */}
@@ -276,7 +276,7 @@ export const OntologyGapsDialog: React.FC<{
               <SelectItem value="material_category">Categories</SelectItem>
             </SelectContent>
           </Select>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {shown.length} name{shown.length === 1 ? '' : 's'} · {blocked} queued line{blocked === 1 ? '' : 's'} blocked
           </span>
           {/* #406 Phase 3 -- the list was 180 names waiting to be matched entirely by hand. A

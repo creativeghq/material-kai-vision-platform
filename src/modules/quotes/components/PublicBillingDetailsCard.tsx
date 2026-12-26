@@ -138,7 +138,7 @@ export function PublicBillingDetailsCard({
 
         {error && <div className="text-xs text-destructive">{error}</div>}
         <Button className="w-full sm:w-auto" disabled={saving || missing} onClick={submit}>
-          {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+          {saving && <Loader2 className="h-4 w-4 animate-spin" />}
           Continue
         </Button>
       </CardContent>

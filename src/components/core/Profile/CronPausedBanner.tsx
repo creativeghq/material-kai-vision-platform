@@ -48,8 +48,8 @@ export const CronPausedBanner: React.FC = () => {
   const names = paused.map((k) => FEATURE_LABELS[k] ?? k);
 
   return (
-    <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 flex items-start gap-3">
-      <AlertTriangle className="h-5 w-5 text-amber-500 mt-0.5 shrink-0" />
+    <div className="rounded-lg border border-hairline bg-[hsl(var(--accent-soft))] p-4 flex items-start gap-3">
+      <AlertTriangle className="h-5 w-5 text-primary mt-0.5 shrink-0" />
       <div className="text-sm">
         <p className="font-medium">Some scheduled features are paused — out of credits</p>
         <p className="text-muted-foreground mt-1">

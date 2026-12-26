@@ -78,7 +78,7 @@ export const ErganiCredentialsCard: React.FC<{ workspaceId: string }> = ({ works
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3">
+      <CardHeader className="border-b border-hairline px-5 py-3">
         <CardTitle className="flex items-center gap-2"><KeyRound className="h-4 w-4" /> Ergani — Ministry of Labour (HR filings)</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3 p-5">
@@ -108,7 +108,7 @@ export const ErganiCredentialsCard: React.FC<{ workspaceId: string }> = ({ works
             <Input id={`${uid}-branch-aa`} value={branchAa} onChange={(e) => setBranchAa(e.target.value)} placeholder="0" className="font-mono" />
           </div>
         </div>
-        <div className="flex items-center justify-between rounded-md border border-border/60 p-3">
+        <div className="flex items-center justify-between rounded-md border border-hairline p-3">
           <div>
             <div className="text-sm">Environment</div>
             <p className="text-xs text-muted-foreground">{environment === 'production' ? 'Production — filings are legally binding.' : 'Trial — filings stamped "VOID".'}</p>
@@ -119,13 +119,13 @@ export const ErganiCredentialsCard: React.FC<{ workspaceId: string }> = ({ works
             <span className={environment === 'production' ? 'font-medium' : 'text-muted-foreground'}>Production</span>
           </div>
         </div>
-        <div className="flex items-center justify-between rounded-md border border-border/60 p-3">
+        <div className="flex items-center justify-between rounded-md border border-hairline p-3">
           <div className="text-sm">Enabled</div>
           <Switch checked={enabled} onCheckedChange={setEnabled} />
         </div>
         <div>
           <Button size="sm" onClick={save} disabled={saving}>
-            {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />} Save
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save
           </Button>
         </div>
       </CardContent>

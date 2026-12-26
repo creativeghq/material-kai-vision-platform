@@ -14,8 +14,8 @@ import { displayHost, modelLabel, type CitabilityReport, type CitedPageCompariso
 const FIX_BY_KEY = new Map(CITABILITY_DIMENSIONS.map((d) => [d.key, d]));
 
 function scoreTone(score: number): string {
-  if (score >= 70) return 'text-emerald-700 dark:text-emerald-400';
-  if (score >= 40) return 'text-amber-800 dark:text-amber-300';
+  if (score >= 70) return 'text-[hsl(var(--delta-good))]';
+  if (score >= 40) return 'text-primary';
   return 'text-[hsl(var(--error))]';
 }
 
@@ -30,7 +30,7 @@ const ComparisonBlock: React.FC<{ c: CitedPageComparison }> = ({ c }) => {
         .sort((a, b) => ((b.score as number) - (ourByKey.get(b.key) as number)) - ((a.score as number) - (ourByKey.get(a.key) as number)))
     : [];
   return (
-    <div className="rounded-sm border border-hairline bg-card px-2.5 py-2 text-[11px] leading-snug">
+    <div className="rounded-sm border border-hairline bg-card px-2.5 py-2 text-xs leading-snug">
       <p className="text-muted-foreground">
         <span className="font-medium text-foreground">{displayHost(c.rival.url)}</span>{' '}
         {rivalScored
@@ -76,7 +76,7 @@ const QuestionRow: React.FC<{
       <div className="flex flex-wrap items-start justify-between gap-2 bg-surface-sunken px-3 py-2">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium leading-snug text-foreground">{q.prompt_text}</p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {q.cited === 0 && q.named === 0
               ? 'Never named, never cited'
               : q.cited === 0
@@ -101,15 +101,15 @@ const QuestionRow: React.FC<{
       <div className="space-y-2 px-3 py-2">
         {q.rival_urls.length > 0 && (
           <div className="space-y-1.5">
-            <p className="text-[11px] text-muted-foreground">Cited instead:</p>
+            <p className="text-xs text-muted-foreground">Cited instead:</p>
             <ul className="space-y-1">
               {q.rival_urls.slice(0, 5).map((u) => (
                 <li key={u} className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
                     <a href={safeHref(u)} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate text-primary hover:underline">
                       {displayHost(u)}
                     </a>
-                    <Button size="sm" variant="ghost" className="h-6 px-2 text-[11px]" disabled={comparing !== null} onClick={() => onCompare(u)}>
+                    <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" disabled={comparing !== null} onClick={() => onCompare(u)}>
                       {comparing === u ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <GitCompare className="mr-1 h-3 w-3" />}
                       Compare with yours
                     </Button>
@@ -121,25 +121,25 @@ const QuestionRow: React.FC<{
           </div>
         )}
         {q.rival_urls.length === 0 && q.rival_brands.length > 0 && (
-          <p className="text-[11px] text-muted-foreground" title={q.rival_brands.join(', ')}>
+          <p className="text-xs text-muted-foreground" title={q.rival_brands.join(', ')}>
             Named instead: {q.rival_brands.slice(0, 6).join(', ')}
             {q.rival_brands.length > 6 ? ` +${q.rival_brands.length - 6}` : ''}
           </p>
         )}
         {!page && (
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             No page of yours has been checked against this question yet.
           </p>
         )}
         {page && !scored && (
-          <p className="flex items-start gap-1 text-[11px] leading-snug text-amber-800 dark:text-amber-300">
+          <p className="flex items-start gap-1 text-xs leading-snug text-primary">
             <AlertTriangle className="mt-px h-3 w-3 shrink-0" aria-hidden="true" />
             <span>{page.note || presentation.explain}</span>
           </p>
         )}
         {scored && (
           <>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Best match:{' '}
               <a href={safeHref(page!.url)} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
                 {displayHost(page!.url)}{new URL(page!.url).pathname}
@@ -150,7 +150,7 @@ const QuestionRow: React.FC<{
             {gaps.length > 0 ? (
               <ul className="space-y-1">
                 {gaps.map((d) => (
-                  <li key={d!.key} className="flex items-start gap-1.5 text-[11px] leading-snug">
+                  <li key={d!.key} className="flex items-start gap-1.5 text-xs leading-snug">
                     <Wrench className="mt-px h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
                     <span className="text-foreground"><b>{d!.label}.</b>{' '}
                       <span className="text-muted-foreground">{d!.fix}</span>
@@ -159,7 +159,7 @@ const QuestionRow: React.FC<{
                 ))}
               </ul>
             ) : (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 This page is already well shaped for the question — the gap is authority or awareness, not the page.
               </p>
             )}
@@ -203,7 +203,7 @@ export const CitabilityPanel: React.FC<{
           have won it, and what that page is missing. A page is read when you ask for it.
         </CardDescription>
         {report?.pages_note && (
-          <p className="mt-1 text-[11px] text-muted-foreground">{report.pages_note}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{report.pages_note}</p>
         )}
       </CardHeader>
       <CardContent>

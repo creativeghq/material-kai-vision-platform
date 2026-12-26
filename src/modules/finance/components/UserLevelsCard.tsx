@@ -71,10 +71,10 @@ export const UserLevelsCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3">
+      <CardHeader>
         <CardTitle className="flex items-center gap-2"><Users className="h-4 w-4" /> Customer Pricing Levels</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3 p-5">
+      <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">
           The discount each level gets off your retail price (all prices ex-VAT). The <strong>default</strong> level applies to
           customers with no level set. Assign a level per customer in their CRM record.
@@ -85,12 +85,12 @@ export const UserLevelsCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
         ) : (
           <div className="space-y-2">
             {levels.map((l) => (
-              <div key={l.id} className="flex items-center justify-between gap-3 rounded-md border border-border/60 px-3 py-2 text-sm">
+              <div key={l.id} className="flex items-center justify-between gap-3 rounded-md border border-hairline px-3 py-2 text-sm">
                 <div className="flex min-w-0 items-center gap-2">
                   <span className="truncate">{l.label}</span>
                   {l.is_default
-                    ? <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] text-primary">Default</span>
-                    : <button type="button" className="text-[10px] text-muted-foreground hover:text-primary" onClick={() => makeDefault(l)}>Set default</button>}
+                    ? <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs text-primary">Default</span>
+                    : <button type="button" className="text-xs text-muted-foreground hover:text-primary" onClick={() => makeDefault(l)}>Set default</button>}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <Input

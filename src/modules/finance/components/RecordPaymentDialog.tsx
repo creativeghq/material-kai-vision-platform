@@ -693,13 +693,13 @@ export const RecordPaymentDialog: React.FC<{
                 un-choose itself. */}
             <FormField label="Type">
               {payingExpense ? (
-                <div className="flex h-10 items-center rounded-md border border-border/60 bg-muted/40 px-3 text-sm">
+                <div className="flex h-10 items-center rounded-md border border-hairline bg-muted/40 px-3 text-sm">
                   Paying an expense
                 </div>
               ) : side === 'supplier' ? (
                 // A purchase order goes one way: we pay the supplier. There is deliberately no
                 // money-in option here — you do not get paid by someone you are buying from.
-                <div className="flex h-10 items-center rounded-md border border-border/60 bg-muted/40 px-3 text-sm">
+                <div className="flex h-10 items-center rounded-md border border-hairline bg-muted/40 px-3 text-sm">
                   {orderId ? 'Paid to supplier' : 'Paid to supplier (on account)'}
                 </div>
               ) : (
@@ -726,7 +726,7 @@ export const RecordPaymentDialog: React.FC<{
           </FormGrid>
 
           {foreign && (
-            <FormGrid className="rounded-md border border-border/60 p-3">
+            <FormGrid className="rounded-md border border-hairline p-3">
               <FormField
                 label={`Rate → ${settleCurrency}`}
                 hint={`1 ${currency} = X ${settleCurrency}${selectedTarget ? ' — what this settles on the invoice' : ''}`}
@@ -742,7 +742,7 @@ export const RecordPaymentDialog: React.FC<{
 
           <FormSection title="What it settles">
           {kind === 'expense' && (
-            <div className="space-y-2 rounded-md border border-border/60 p-3">
+            <div className="space-y-2 rounded-md border border-hairline p-3">
               <FormField label="Expense Being Paid">
               <Select value={expenseId} onValueChange={pickExpense}>
                 <SelectTrigger><SelectValue placeholder="Pick the expense this payment settles…" /></SelectTrigger>
@@ -760,14 +760,14 @@ export const RecordPaymentDialog: React.FC<{
               </Select>
               </FormField>
               {selectedOption?.expense?.inbox && (
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   From the Inbox — {selectedOption.expense.inbox.issuer_name ?? selectedOption.expense.inbox.issuer_vat ?? 'received document'}
                   {' · '}<span className="font-mono">MARK {selectedOption.expense.inbox.mark}</span>.{' '}
                   {formatMoney(selectedOption.expense.total, selectedOption.expense.currency)} total, {formatMoney(selectedOption.expense.amount_due, selectedOption.expense.currency)} still due.
                 </p>
               )}
               {expenseOptions.length === 0 && (
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Nothing to pay. A new cost is booked with “Add expense”; a received document is booked from Documents → Expenses (Inbox) with “Add to Expenses”.
                 </p>
               )}
@@ -845,7 +845,7 @@ export const RecordPaymentDialog: React.FC<{
                   Having nothing open is a legitimate state (the money is held as credit); having
                   no way to check WHY is the shape this codebase keeps finding. */}
               {pickableInvoices.length === 0 && !(showOrderPicker && orders.length > 0) && (
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {orderId ? 'This order has no invoice yet' : 'Nothing open to settle'} — the money
                   will be held as credit.{' '}
                   <Link to="/finance?tab=invoices" className="underline underline-offset-2 hover:text-foreground">
@@ -853,7 +853,7 @@ export const RecordPaymentDialog: React.FC<{
                   </Link>{' '}if you expected one here.
                 </p>
               )}
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {selectedTarget
                   ? 'Settling this invoice will mark it paid when fully covered.'
                   : pickedOrderId
@@ -866,7 +866,7 @@ export const RecordPaymentDialog: React.FC<{
           )}
 
           {kind === 'received' && (
-            <FormField label="Document to Issue" className="rounded-md border border-border/60 p-3">
+            <FormField label="Document to Issue" className="rounded-md border border-hairline p-3">
               <Select value={issueChoice} onValueChange={(v: any) => setIssueChoice(v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -884,7 +884,7 @@ export const RecordPaymentDialog: React.FC<{
                   )}
                 </SelectContent>
               </Select>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {issuesFiscal
                   ? <>
                       <strong>{salesDocumentKindLabel(pickedFiscalKind!)}</strong> is transmitted to myDATA and cannot be deleted — correcting it needs a credit note.
@@ -903,7 +903,7 @@ export const RecordPaymentDialog: React.FC<{
           )}
 
           {kind === 'refund' && (
-            <div className="space-y-2 rounded-md border border-border/60 p-3">
+            <div className="space-y-2 rounded-md border border-hairline p-3">
               <FormField label="Invoice to Credit">
                 <Select value={invoiceId} onValueChange={pickRefundInvoice}>
                   <SelectTrigger><SelectValue placeholder="Pick the invoice being refunded…" /></SelectTrigger>
@@ -917,7 +917,7 @@ export const RecordPaymentDialog: React.FC<{
                 <span>Issue credit note to myDATA (nets the invoice)</span>
                 <Switch checked={issueCreditNote} onCheckedChange={setIssueCreditNote} />
               </label>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {issueCreditNote
                   ? 'A 5.1 credit note is transmitted against the invoice, then the cash-out is logged.'
                   : 'Only the cash-out is recorded — no credit note is issued.'}
@@ -931,7 +931,7 @@ export const RecordPaymentDialog: React.FC<{
             <label className="flex items-start justify-between gap-3 text-xs cursor-pointer">
               <span>
                 <span className="font-medium">Settled outside our accounts</span>
-                <span className="block text-[11px] text-muted-foreground">
+                <span className="block text-xs text-muted-foreground">
                   The invoice is paid, but the money never reached an account tracked here. It is not counted in Cash in Bank and no receipt is emailed.
                 </span>
               </span>
@@ -953,7 +953,7 @@ export const RecordPaymentDialog: React.FC<{
           {bankAccounts.length === 0 && (
             // Naming the place is linking to it: this sentence is the one moment somebody needs
             // Finance → Settings, and it used to make them go and find it.
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               No accounts yet — money has to land somewhere before it can be tracked.{' '}
               <Link to="/finance?tab=settings" className="underline underline-offset-2 hover:text-foreground">
                 Add a bank or cash account
@@ -978,7 +978,7 @@ export const RecordPaymentDialog: React.FC<{
               <FormField label="Date">
                 <Input type="date" value={paidAt} onChange={(e) => setPaidAt(e.target.value)} />
                 {openingAsOf && paidAt && paidAt <= openingAsOf && (
-                  <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">
+                  <p className="mt-1 text-xs text-primary">
                     This is on or before the opening balance of {formatDate(openingAsOf)}, which already includes it.
                     It will be recorded and shown, but it will not lower the balance again.
                   </p>

@@ -81,20 +81,20 @@ export const PricingRulesCard: React.FC<{ workspaceId: string }> = ({ workspaceI
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3">
+      <CardHeader>
         <CardTitle className="flex items-center gap-2"><Tag className="h-4 w-4" /> Category Markup Rules</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3 p-5">
+      <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">
           Markup turns your <strong>cost</strong> (KB purchase price) into the <strong>retail price</strong>.
           Precedence: <strong>per-product → per-category → default</strong>. Customer level discounts then apply off retail.
         </p>
 
         {/* Default markup — the fallback when no per-category/per-product rule matches */}
-        <div className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2">
+        <div className="flex items-center justify-between rounded-md border border-hairline px-3 py-2">
           <div>
             <div className="text-sm font-medium">Default markup</div>
-            <p className="text-[11px] text-muted-foreground">Applied to any category without its own rule below.</p>
+            <p className="text-xs text-muted-foreground">Applied to any category without its own rule below.</p>
           </div>
           <div className="flex items-center gap-1">
             <Input
@@ -117,7 +117,7 @@ export const PricingRulesCard: React.FC<{ workspaceId: string }> = ({ workspaceI
         ) : (
           <div className="space-y-2">
             {rules.map((r) => (
-              <div key={r.id} className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2 text-sm">
+              <div key={r.id} className="flex items-center justify-between rounded-md border border-hairline px-3 py-2 text-sm">
                 <span className="capitalize">{r.target_id.replace(/_/g, ' ')}</span>
                 <div className="flex items-center gap-3">
                   <span className="font-medium">+{r.markup_pct}%</span>
@@ -153,7 +153,7 @@ export const PricingRulesCard: React.FC<{ workspaceId: string }> = ({ workspaceI
           </Button>
         </div>
         {categories.length === 0 && (
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Categories are read from your catalog products’ material category. Add products (or import a catalog) and they’ll appear here.
           </p>
         )}

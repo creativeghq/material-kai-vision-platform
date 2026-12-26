@@ -144,7 +144,7 @@ export const BankAccountsCard: React.FC<{ workspaceId: string }> = ({ workspaceI
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3 flex-row items-center justify-between space-y-0">
+      <CardHeader className="flex-row items-center justify-between space-y-0">
         <CardTitle className="flex items-center gap-2"><Landmark className="h-4 w-4" /> Accounts</CardTitle>
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
           {Object.entries(totalsByCurrency).map(([cur, total]) => (
@@ -152,7 +152,7 @@ export const BankAccountsCard: React.FC<{ workspaceId: string }> = ({ workspaceI
           ))}
         </div>
       </CardHeader>
-      <CardContent className="space-y-3 p-5">
+      <CardContent className="space-y-3">
         <div className="flex items-start justify-between gap-3">
           <p className="text-xs text-muted-foreground">
             Define where money sits. When you record a payment you pick the account it lands in (or is paid from), and each account's balance updates here — opening balance plus money in, minus money out.
@@ -176,17 +176,17 @@ export const BankAccountsCard: React.FC<{ workspaceId: string }> = ({ workspaceI
             {rows.map((r) => {
               const Meta = KIND_META[r.kind] ?? KIND_META.other;
               return (
-                <div key={r.bank_account_id} className="flex items-center justify-between gap-3 rounded-md border border-border/60 px-3 py-2">
+                <div key={r.bank_account_id} className="flex items-center justify-between gap-3 rounded-md border border-hairline px-3 py-2">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <Meta.icon className="h-4 w-4 text-muted-foreground shrink-0" />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-medium truncate">{r.name}</span>
-                        {r.is_default && <Badge variant="outline" className="text-[10px]">Default</Badge>}
-                        {r.show_on_invoice && <Badge variant="outline" className="text-[10px] border-emerald-500/40 text-emerald-500">On Invoice</Badge>}
-                        {!r.is_active && <span className={`text-[10px] capitalize ${statusTone('inactive')}`}>Inactive</span>}
+                        {r.is_default && <Badge variant="outline" className="text-xs">Default</Badge>}
+                        {r.show_on_invoice && <Badge variant="outline" className="text-xs border-hairline text-foreground">On Invoice</Badge>}
+                        {!r.is_active && <span className={`text-xs capitalize ${statusTone('inactive')}`}>Inactive</span>}
                       </div>
-                      <div className="text-[11px] text-muted-foreground">
+                      <div className="text-xs text-muted-foreground">
                         {Meta.label} · {r.currency}
                         {r.iban ? ` · ${r.iban}` : r.account_ref ? ` · ${r.account_ref}` : ''}
                         {' · '}{r.payment_count} movement{r.payment_count === 1 ? '' : 's'}
@@ -195,8 +195,8 @@ export const BankAccountsCard: React.FC<{ workspaceId: string }> = ({ workspaceI
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
                     <div className="text-right">
-                      <div className={`text-sm font-semibold tabular-nums ${Number(r.current_balance) < 0 ? 'text-destructive' : ''}`}>{formatMoney(Number(r.current_balance), r.currency)}</div>
-                      <div className="text-[10px] text-muted-foreground tabular-nums">+{formatMoney(Number(r.total_in), r.currency)} · −{formatMoney(Number(r.total_out), r.currency)}</div>
+                      <div className={`text-sm font-semibold tabular-nums ${Number(r.current_balance) < 0 ? 'text-primary' : ''}`}>{formatMoney(Number(r.current_balance), r.currency)}</div>
+                      <div className="text-xs text-muted-foreground tabular-nums">+{formatMoney(Number(r.total_in), r.currency)} · −{formatMoney(Number(r.total_out), r.currency)}</div>
                     </div>
                     {!r.is_default && (
                       <button type="button" title="Make default" className="text-muted-foreground hover:text-primary" onClick={() => makeDefault(r.bank_account_id)}>
@@ -271,12 +271,12 @@ export const BankAccountsCard: React.FC<{ workspaceId: string }> = ({ workspaceI
             <FormField label="Notes" optional>
               <Textarea rows={2} className="text-sm" value={form.notes} onChange={(e) => patch('notes', e.target.value)} />
             </FormField>
-            <label className="flex items-center justify-between gap-3 rounded-md border border-border/60 px-3 py-2">
+            <label className="flex items-center justify-between gap-3 rounded-md border border-hairline px-3 py-2">
               <span className="text-xs">Show on invoice <span className="text-muted-foreground">— prints this account's name &amp; IBAN in the payment details on your invoices</span></span>
               <Switch checked={form.showOnInvoice} onCheckedChange={(v) => patch('showOnInvoice', v)} />
             </label>
             {editing?.id && (
-              <label className="flex items-center justify-between gap-3 rounded-md border border-border/60 px-3 py-2">
+              <label className="flex items-center justify-between gap-3 rounded-md border border-hairline px-3 py-2">
                 <span className="text-xs">Active <span className="text-muted-foreground">— inactive accounts are hidden from payment pickers</span></span>
                 <Switch checked={form.isActive} onCheckedChange={(v) => patch('isActive', v)} />
               </label>

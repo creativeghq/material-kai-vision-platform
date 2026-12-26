@@ -33,13 +33,13 @@ export const MovementsInTransitCard: React.FC<{ workspaceId: string }> = ({ work
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
         <div>
-          <CardTitle className="flex items-center gap-2"><Route className="h-4 w-4" /> Movements in Transit</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Route className="h-5 w-5 text-primary" /> Movements in Transit</CardTitle>
           <CardDescription>Our delivery notes of the last 60 days that are not closed with AADE.</CardDescription>
         </div>
         <div className="flex gap-1">
-          <Button size="sm" variant="outline" asChild><Link to="/warehouse/scan"><ScanLine className="mr-1 h-4 w-4" />Scan</Link></Button>
+          <Button size="sm" variant="outline" asChild><Link to="/warehouse/scan"><ScanLine className="h-4 w-4" />Scan</Link></Button>
           <Button size="icon" variant="ghost" aria-label="Reload" onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
         </div>
       </CardHeader>
@@ -51,7 +51,7 @@ export const MovementsInTransitCard: React.FC<{ workspaceId: string }> = ({ work
             icon={Route}
             title="Nothing in transit"
             description="Every movement of the last 60 days is closed and filed, or none has been issued."
-            action={<Button size="sm" variant="outline" asChild><Link to="/warehouse/scan">Open the scanner</Link></Button>}
+            action={<Button size="sm" variant="outline" asChild><Link to="/warehouse/scan"><ScanLine className="h-4 w-4" />Open the scanner</Link></Button>}
           />
         ) : (
           <Table>
@@ -79,7 +79,7 @@ export const MovementsInTransitCard: React.FC<{ workspaceId: string }> = ({ work
                   </TableCell>
                   <TableCell className="text-sm">{nextStepLabel(m.lifecycle)}</TableCell>
                   <TableCell className="text-right">
-                    <Button size="sm" variant="outline" onClick={() => setOpen(m)}>Lifecycle</Button>
+                    <Button size="sm" variant="outline" onClick={() => setOpen(m)}><Route className="h-4 w-4" />Lifecycle</Button>
                   </TableCell>
                 </TableRow>
               ))}

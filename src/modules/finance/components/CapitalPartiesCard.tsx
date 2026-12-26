@@ -90,7 +90,7 @@ export const CapitalPartiesCard: React.FC<{ workspaceId: string }> = ({ workspac
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-3 border-b border-border/60 px-5 py-3">
+      <CardHeader className="flex flex-row items-start justify-between gap-3">
         <div>
           <CardTitle>Owner &amp; Related-Party Capital</CardTitle>
           <CardDescription>
@@ -100,7 +100,7 @@ export const CapitalPartiesCard: React.FC<{ workspaceId: string }> = ({ workspac
         </div>
         {rows.length > 0 && !adding && addButton}
       </CardHeader>
-      <CardContent className="space-y-4 p-5">
+      <CardContent className="space-y-4">
         {adding && (
           <div className="space-y-3 rounded-sm border border-hairline p-3">
             <FormGrid cols={3}>

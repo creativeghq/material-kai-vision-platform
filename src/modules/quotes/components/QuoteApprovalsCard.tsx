@@ -42,9 +42,9 @@ export function QuoteApprovalsCard({ quoteId }: { quoteId: string }) {
   if (!loaded || approvals.length === 0) return null;
 
   return (
-    <div className="dashboard-card p-4 mb-5 border border-emerald-500/30 bg-emerald-500/[0.04]">
+    <div className="dashboard-card">
       <div className="flex items-center gap-2 mb-3">
-        <ShieldCheck className="h-4 w-4 text-emerald-400" />
+        <ShieldCheck className="h-4 w-4 text-[hsl(var(--success))]" />
         <span className="text-sm font-medium">Signed &amp; accepted</span>
         <span className="text-xs text-muted-foreground">· e-signature audit trail</span>
       </div>

@@ -106,7 +106,7 @@ export const DocumentsTab: React.FC<{ projectId: string; isOwner: boolean }> = (
   if (loading) return <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
 
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader className="border-b border-hairline px-5 py-3 flex-row items-center justify-between space-y-0 gap-3 flex-wrap">
         <div>
           <CardTitle className="flex items-center gap-2 text-sm font-medium">
@@ -141,10 +141,10 @@ export const DocumentsTab: React.FC<{ projectId: string; isOwner: boolean }> = (
                         <span className="font-mono text-xs tabular-nums text-muted-foreground">{d.drawing_number}</span>
                       )}
                       <p className="font-medium">{d.title}</p>
-                      {d.discipline && <span className="text-[11px] text-muted-foreground">· {humanizeLabel(d.discipline)}</span>}
+                      {d.discipline && <span className="text-xs text-muted-foreground">· {humanizeLabel(d.discipline)}</span>}
                       {d.current
-                        ? <span className="text-[11px] text-primary">Rev {d.current.rev_label}</span>
-                        : <span className="text-[11px] text-amber-800 dark:text-amber-400">No revision uploaded</span>}
+                        ? <span className="text-xs text-primary">Rev {d.current.rev_label}</span>
+                        : <span className="text-xs text-primary">No revision uploaded</span>}
                       {d.current?.purpose && (
                         <Badge variant={BUILDABLE_PURPOSES.includes(d.current.purpose) ? 'success' : 'warning'}>
                           {humanizeLabel(d.current.purpose)}
@@ -152,7 +152,7 @@ export const DocumentsTab: React.FC<{ projectId: string; isOwner: boolean }> = (
                       )}
                     </div>
                     {(d.current?.issued_at || d.scale) && (
-                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      <p className="mt-0.5 text-xs text-muted-foreground">
                         {d.current?.issued_at && <>Issued {formatDate(d.current.issued_at)}</>}
                         {d.current?.issued_at && d.scale && ' · '}
                         {d.scale}
@@ -163,7 +163,7 @@ export const DocumentsTab: React.FC<{ projectId: string; isOwner: boolean }> = (
                     {d.revisions.length > 1 && (
                       <button
                         type="button"
-                        className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground"
+                        className="mt-1 flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
                         onClick={() => toggleExpand(d.id)}
                       >
                         <History className="h-3 w-3" />
@@ -187,7 +187,7 @@ export const DocumentsTab: React.FC<{ projectId: string; isOwner: boolean }> = (
                               <Download className="h-3.5 w-3.5" />
                             </button>
                             {isOwner && (
-                              <button type="button" className="text-[11px] text-muted-foreground hover:text-primary" onClick={() => makeCurrent(r)}>
+                              <button type="button" className="text-xs text-muted-foreground hover:text-primary" onClick={() => makeCurrent(r)}>
                                 Make current
                               </button>
                             )}
@@ -421,12 +421,12 @@ const NewDocumentDialog: React.FC<{ projectId: string; onClose: () => void; onSa
                 onChange={(e) => { const f = e.target.files?.[0]; if (f) void scan(f); e.target.value = ''; }}
               />
             </label>
-            <p className="mt-1 text-[11px] text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               Fills the fields below so you can check them. Nothing is saved until you press Create,
               and the file is still uploaded as the first revision afterwards.
             </p>
             {scannedFile && (
-              <p className="mt-1 flex items-center gap-2 text-[11px]">
+              <p className="mt-1 flex items-center gap-2 text-xs">
                 <span className="truncate">Will be filed as the first revision: <span className="font-medium">{scannedFile.name}</span></span>
                 <button type="button" className="ml-auto shrink-0 text-muted-foreground underline"
                   onClick={() => setScannedFile(null)} disabled={saving}>
@@ -572,7 +572,7 @@ export const UploadRevisionDialog: React.FC<{
           <FormField label="What changed" htmlFor="rev-notes" optional>
             <Input id="rev-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Door widths revised" />
           </FormField>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             This becomes the current revision. The previous one is kept and stays viewable.
           </p>
           <div className="flex justify-end gap-2 pt-1">

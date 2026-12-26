@@ -76,7 +76,7 @@ const PhotoStrip: React.FC<{ paths: string[]; urls: Record<string, string>; alt:
 
 const severityTone = (s: SnagSeverity) =>
   s === 'critical' ? 'text-destructive'
-    : s === 'high' ? 'text-amber-800 dark:text-amber-400'
+    : s === 'high' ? 'text-primary'
       : s === 'medium' ? 'text-muted-foreground' : 'text-muted-foreground';
 
 export const SiteTab: React.FC<{ projectId: string; isOwner: boolean }> = ({ projectId, isOwner }) => {
@@ -219,7 +219,7 @@ const SnagsView: React.FC<{ projectId: string; isOwner: boolean }> = ({ projectI
   if (loading) return <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
 
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader className="border-b border-hairline px-5 py-3 flex-row items-center justify-between space-y-0 gap-3 flex-wrap">
         <div>
           <CardTitle className="flex items-center gap-2 text-sm font-medium">
@@ -288,25 +288,25 @@ const SnagsView: React.FC<{ projectId: string; isOwner: boolean }> = ({ projectI
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-medium">{s.title}</p>
-                      <span className={`text-[11px] capitalize ${severityTone(s.severity)}`}>{s.severity}</span>
-                      {s.room_id && <span className="text-[11px] text-muted-foreground">· {roomName.get(s.room_id) ?? 'Room'}</span>}
+                      <span className={`text-xs capitalize ${severityTone(s.severity)}`}>{s.severity}</span>
+                      {s.room_id && <span className="text-xs text-muted-foreground">· {roomName.get(s.room_id) ?? 'Room'}</span>}
                       {s.cost_code_id && (
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           · {tradeName.get(s.cost_code_id) ?? 'Trade'}
                         </span>
                       )}
-                      {s.due_date && <span className="text-[11px] text-muted-foreground">· due {s.due_date}</span>}
+                      {s.due_date && <span className="text-xs text-muted-foreground">· due {s.due_date}</span>}
                     </div>
                     {s.description && <p className="mt-1 text-sm text-muted-foreground">{s.description}</p>}
                     {s.photo_paths.length > 0 && (
                       <>
-                        <p className="mt-2 text-[11px] uppercase tracking-wide text-muted-foreground">As found</p>
+                        <p className="mt-2 text-xs uppercase tracking-wide text-muted-foreground">As found</p>
                         <PhotoStrip paths={s.photo_paths} urls={photoUrls} alt={(i) => `Snag photo ${i + 1}: ${s.title}`} />
                       </>
                     )}
                     {(s.fix_photo_paths?.length ?? 0) > 0 && (
                       <>
-                        <p className="mt-2 text-[11px] uppercase tracking-wide text-muted-foreground">As fixed</p>
+                        <p className="mt-2 text-xs uppercase tracking-wide text-muted-foreground">As fixed</p>
                         <PhotoStrip paths={s.fix_photo_paths} urls={photoUrls}
                           alt={(i) => `Remedy photo ${i + 1}: ${s.title}`} />
                       </>
@@ -462,7 +462,7 @@ const AddSnagDialog: React.FC<{
             <input id={`${uid}-photos`} type="file" accept="image/*" multiple
               className="text-xs"
               onChange={(e) => setPhotos(Array.from(e.target.files ?? []))} />
-            {photos.length > 0 && <p className="text-[11px] text-muted-foreground">{photos.length} selected</p>}
+            {photos.length > 0 && <p className="text-xs text-muted-foreground">{photos.length} selected</p>}
           </div>
           <label className="flex items-center gap-2 text-sm">
             <Checkbox checked={clientVisible} onCheckedChange={(v) => setClientVisible(!!v)} />
@@ -504,7 +504,7 @@ const SiteLogView: React.FC<{ projectId: string; isOwner: boolean }> = ({ projec
   if (loading) return <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
 
   return (
-    <Card className="dashboard-card">
+    <Card>
       <CardHeader className="border-b border-hairline px-5 py-3 flex-row items-center justify-between space-y-0 gap-3 flex-wrap">
         <div>
           <CardTitle className="flex items-center gap-2 text-sm font-medium">
@@ -534,8 +534,8 @@ const SiteLogView: React.FC<{ projectId: string; isOwner: boolean }> = ({ projec
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-medium">{formatDate(`${l.log_date}T00:00:00Z`)}</p>
-                      {l.weather && <span className="text-[11px] text-muted-foreground">· {l.weather}</span>}
-                      {l.attendance && <span className="text-[11px] text-muted-foreground">· {l.attendance}</span>}
+                      {l.weather && <span className="text-xs text-muted-foreground">· {l.weather}</span>}
+                      {l.attendance && <span className="text-xs text-muted-foreground">· {l.attendance}</span>}
                     </div>
                     {l.notes && <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{l.notes}</p>}
                     {l.photo_paths.length > 0 && (
@@ -625,7 +625,7 @@ const AddSiteLogDialog: React.FC<{ projectId: string; onClose: () => void; onSav
             <Label htmlFor={`${uid}-photos`} className="text-xs flex items-center gap-1"><ImagePlus className="h-3 w-3" /> Photos</Label>
             <input id={`${uid}-photos`} type="file" accept="image/*" multiple className="text-xs"
               onChange={(e) => setPhotos(Array.from(e.target.files ?? []))} />
-            {photos.length > 0 && <p className="text-[11px] text-muted-foreground">{photos.length} selected</p>}
+            {photos.length > 0 && <p className="text-xs text-muted-foreground">{photos.length} selected</p>}
           </div>
           <div className="flex justify-end gap-2 pt-1">
             <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>

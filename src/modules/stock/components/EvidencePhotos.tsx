@@ -72,7 +72,7 @@ export const EvidencePhotos: React.FC<{
             type="button" variant="outline" size={size === 'lg' ? 'default' : 'sm'} className={size === 'lg' ? 'h-12 w-full' : undefined}
             disabled={busy} onClick={() => input.current?.click()}
           >
-            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Camera className="mr-2 h-4 w-4" />}Add photo
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}Add photo
           </Button>
         </>
       )}

@@ -30,13 +30,13 @@ export const PushNotificationsCard: React.FC = () => {
         </div>
         {state === 'off' && (
           <Button onClick={enable} disabled={busy}>
-            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Bell className="mr-2 h-4 w-4" />}
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bell className="h-4 w-4" />}
             Turn On Notifications
           </Button>
         )}
         {state === 'on' && (
           <Button variant="outline" onClick={disable} disabled={busy}>
-            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <BellOff className="mr-2 h-4 w-4" />}
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <BellOff className="h-4 w-4" />}
             Turn Off
           </Button>
         )}

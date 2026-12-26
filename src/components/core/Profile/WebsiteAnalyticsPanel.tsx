@@ -138,7 +138,7 @@ export const WebsiteAnalyticsPanel: React.FC<{ website: UserWebsite }> = ({ webs
 
       <CardContent className="space-y-4">
         {loadError && (
-          <div className="flex items-start gap-2 rounded-sm border border-[hsl(var(--warning)/0.25)] bg-[hsl(var(--warning-bg))] px-3 py-2 text-xs leading-snug text-amber-800 dark:text-amber-300">
+          <div className="flex items-start gap-2 rounded-sm border border-[hsl(var(--warning)/0.25)] bg-[hsl(var(--warning-bg))] px-3 py-2 text-xs leading-snug text-primary">
             <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{loadError}</span>
           </div>
@@ -147,7 +147,7 @@ export const WebsiteAnalyticsPanel: React.FC<{ website: UserWebsite }> = ({ webs
         {summary?.note && (
           <div className={`flex items-start gap-2 rounded-sm border px-3 py-2 text-xs leading-snug ${
             summary.status === 'collector_failed' || summary.status === 'needs_reauth'
-              ? 'border-[hsl(var(--warning)/0.25)] bg-[hsl(var(--warning-bg))] text-amber-800 dark:text-amber-300'
+              ? 'border-[hsl(var(--warning)/0.25)] bg-[hsl(var(--warning-bg))] text-primary'
               : 'border-hairline bg-surface-sunken text-muted-foreground'
           }`}>
             {(summary.status === 'collector_failed' || summary.status === 'needs_reauth') && (

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ClipboardList, Loader2, RefreshCw } from 'lucide-react';
-import { HubEmptyState } from '@/components/core/hub';
+import { ClipboardList, Loader2, RefreshCw, FilePlus, List } from 'lucide-react';
+import { HubEmptyState, HubSegmented } from '@/components/core/hub';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -55,17 +55,16 @@ export const ReceivingDifferencesPanel: React.FC<{ workspaceId: string; canFile:
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
         <div>
-          <CardTitle className="flex items-center gap-2"><ClipboardList className="h-4 w-4" /> Receiving Differences</CardTitle>
+          <CardTitle className="flex items-center gap-2"><ClipboardList className="h-5 w-5 text-primary" /> Receiving Differences</CardTitle>
           <CardDescription>
             What was counted against a supplier&apos;s movement and did not match. A difference is stated on a receiving
             note within 15 days of the receipt.
           </CardDescription>
         </div>
         <div className="flex items-center gap-1">
-          <Button size="sm" variant={openOnly ? 'secondary' : 'ghost'} onClick={() => setOpenOnly(true)}>Open</Button>
-          <Button size="sm" variant={openOnly ? 'ghost' : 'secondary'} onClick={() => setOpenOnly(false)}>All</Button>
+          <HubSegmented aria-label="Which differences" value={openOnly ? 'open' : 'all'} onChange={(v) => setOpenOnly(v === 'open')} options={[{ value: 'open', label: 'Open' }, { value: 'all', label: 'All' }]} />
           <Button size="icon" variant="ghost" aria-label="Reload" onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
         </div>
       </CardHeader>
@@ -78,7 +77,7 @@ export const ReceivingDifferencesPanel: React.FC<{ workspaceId: string; canFile:
             variant={openOnly ? 'filtered' : 'empty'}
             title={openOnly ? 'No open differences' : 'No differences recorded'}
             description="Differences appear here when a counted delivery does not match the supplier's document."
-            action={openOnly ? <Button size="sm" variant="outline" onClick={() => setOpenOnly(false)}>Show all</Button> : undefined}
+            action={openOnly ? <Button size="sm" variant="outline" onClick={() => setOpenOnly(false)}><List className="h-4 w-4" />Show all</Button> : undefined}
           />
         ) : (
           <Table>
@@ -133,10 +132,10 @@ export const ReceivingDifferencesPanel: React.FC<{ workspaceId: string; canFile:
                         <div className="flex justify-end gap-1">
                           {busy === d.inbound_document_id && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
                           {!d.receiving_note && (
-                            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => void openNote(d)}>Draft receiving note</Button>
+                            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => void openNote(d)}><FilePlus className="h-4 w-4" />Draft receiving note</Button>
                           )}
                           {!d.supplier_claim && (
-                            <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => void openClaim(d)}>Draft claim</Button>
+                            <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => void openClaim(d)}><FilePlus className="h-4 w-4" />Draft claim</Button>
                           )}
                         </div>
                       ) : <span className="text-xs text-muted-foreground">Finance files these</span>}

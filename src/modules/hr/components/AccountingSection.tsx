@@ -6,14 +6,17 @@ import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Skeleton } from '@/components/core/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { statusTone } from '@/utils/statusTone';
+import { statusBadgeVariant } from '@/utils/recordDisplay';
+import { formatDate, todayLocalISO } from '@/utils/datetime';
+import { Badge } from '@/components/core/ui/badge';
+import { HubIconTile } from '@/components/core/hub';
 import {
   hrService, type AccountingDoc, type Reconciliation, ACCT_KIND_GROUP_LABELS,
 } from '../services/hrService';
 import { SectionHeader, EmptyState, fileToBase64 } from './_shared';
 
 const money = (n: number | null | undefined, c: string) => formatMoney(n, c);
-const thisMonth = () => new Date().toISOString().slice(0, 7);
+const thisMonth = () => todayLocalISO().slice(0, 7);
 
 export function AccountingSection({ workspaceId, canManage }: { workspaceId: string | null; canManage: boolean }) {
   const { toast } = useToast();
@@ -70,16 +73,16 @@ export function AccountingSection({ workspaceId, canManage }: { workspaceId: str
 
   return (
     <div className="space-y-4">
-      <SectionHeader
+      <SectionHeader icon={Receipt}
         title="Accounting Documents"
         subtitle="Upload the month's statutory payment docs (EFKA / Tax / APD) — AI reads the Payment ID & amounts"
         actions={
           <div className="flex items-center gap-2">
-            <Input type="month" value={period} onChange={(e) => setPeriod(e.target.value)} className="h-9 w-40" />
+            <Input type="month" value={period} onChange={(e) => setPeriod(e.target.value)} className="h-9 w-48" />
             {canManage && (
               <>
                 <input ref={fileRef} type="file" accept=".pdf,image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
-                <Button size="sm" disabled={busy === 'upload'} onClick={() => fileRef.current?.click()}>{busy === 'upload' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}Upload</Button>
+                <Button size="sm" disabled={busy === 'upload'} onClick={() => fileRef.current?.click()}>{busy === 'upload' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}Upload</Button>
               </>
             )}
           </div>
@@ -95,36 +98,36 @@ export function AccountingSection({ workspaceId, canManage }: { workspaceId: str
               hint={canManage ? 'Upload this month’s EFKA, tax and APD payment slips — the AI reads the Payment ID and amounts off them.' : undefined}
               action={canManage ? (
                 <Button size="sm" disabled={busy === 'upload'} onClick={() => fileRef.current?.click()}>
-                  {busy === 'upload' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}Upload document
+                  {busy === 'upload' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}Upload document
                 </Button>
               ) : undefined}
             />
           ) : (
-            <div className="divide-y divide-border/40">
+            <div className="divide-y divide-hairline">
               {docs.map((d) => (
-                <div key={d.id} className="p-3">
+                <div key={d.id} className="px-5 py-3.5">
                   <div className="flex items-center gap-3 flex-wrap">
-                    <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
-                    <div className="min-w-0 flex-1">
+                    <HubIconTile icon={FileText} />
+                    <div className="min-w-0 flex-[1_1_12rem]">
                       <div className="font-medium truncate">{d.name}</div>
                       <div className="text-xs text-muted-foreground">{d.doc_kind || 'Not analyzed'}{d.extracted?.kind_group ? ` · ${ACCT_KIND_GROUP_LABELS[d.extracted.kind_group] ?? d.extracted.kind_group}` : ''}{d.status === 'analyzed' && d.ai_confidence != null ? ` · ${Math.round((d.ai_confidence || 0) * 100)}% confidence` : ''}</div>
                     </div>
-                    <span className={`text-xs capitalize ${statusTone(d.status)}`}>{d.status}</span>
+                    <Badge variant={d.status === 'analyzed' ? 'success' : statusBadgeVariant(d.status)} className="capitalize">{d.status}</Badge>
                     {canManage && d.status !== 'analyzed' && (
                       <Button size="sm" variant="outline" className="h-8" disabled={busy === d.id} onClick={() => analyze(d)} title="AI OCR — credits charged by actual usage">
-                        {busy === d.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <><ScanLine className="h-4 w-4 mr-1" />Analyze</>}
+                        {busy === d.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <><ScanLine className="h-4 w-4" />Analyze</>}
                       </Button>
                     )}
                     <Button size="sm" variant="ghost" className="h-8" disabled={busy === d.id + ':v'} onClick={() => view(d)} title="View"><Download className="h-4 w-4" /></Button>
                     {canManage && <Button size="sm" variant="ghost" className="h-8" onClick={() => del(d)} title="Delete"><Trash2 className="h-4 w-4 text-destructive" /></Button>}
                   </div>
                   {d.status === 'analyzed' && d.extracted && (
-                    <div className="mt-2 ml-7 grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-1 text-xs">
+                    <div className="mt-2 grid sm:ml-14 grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-1 text-xs">
                       <Field label="Payment ID" value={d.extracted.payment_id} mono />
                       <Field label="Reference #" value={d.extracted.payment_number} mono />
                       <Field label="Amount" value={money(d.extracted.amount, d.extracted.currency)} />
                       <Field label="Payee" value={d.extracted.payee} />
-                      {d.extracted.due_date && <Field label="Due" value={d.extracted.due_date} />}
+                      {d.extracted.due_date && <Field label="Due" value={formatDate(d.extracted.due_date)} />}
                       {d.ai_notes && <div className="col-span-2 sm:col-span-4 text-muted-foreground italic">{d.ai_notes}</div>}
                     </div>
                   )}
@@ -139,30 +142,30 @@ export function AccountingSection({ workspaceId, canManage }: { workspaceId: str
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <p className="text-xs text-muted-foreground">Reconcile the analyzed documents against the {period} payroll run — the AI matches each obligation to its payment and stamps the Payment IDs onto Finance.</p>
           <Button size="sm" variant="outline" disabled={busy === 'prepare'} onClick={prepare} title="AI reconciliation — credits charged by actual usage">
-            {busy === 'prepare' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Wand2 className="h-4 w-4 mr-2" />}Prepare &amp; reconcile
+            {busy === 'prepare' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}Prepare &amp; reconcile
           </Button>
         </div>
       )}
 
       {recon && (
         <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2">{recon.ready_to_pay ? <CheckCircle2 className="h-4 w-4 text-success" /> : <AlertTriangle className="h-4 w-4 text-amber-500" />} Reconciliation — {period}</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2">{recon.ready_to_pay ? <CheckCircle2 className="h-4 w-4 text-primary" /> : <AlertTriangle className="h-4 w-4 text-primary" />} Reconciliation — {period}</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm">{recon.summary}</p>
             {recon.matches?.length > 0 && (
               <div className="space-y-1">
                 {recon.matches.map((m, i) => (
-                  <div key={i} className="flex items-center justify-between gap-2 text-xs border-b border-border/30 py-1">
+                  <div key={i} className="flex items-center justify-between gap-2 text-xs border-b border-hairline py-1">
                     <span className="capitalize">{m.obligation?.replace('_', ' ')}</span>
                     <span className="text-muted-foreground">{m.document_name || '—'}{m.payment_id ? ` · ${m.payment_id}` : ''}</span>
-                    <span className={`text-xs capitalize ${statusTone(m.status === 'matched' ? 'match' : m.status)}`}>{m.status}</span>
+                    <Badge variant={m.status === 'matched' ? 'success' : m.status === 'missing' ? 'error' : 'warning'} className="capitalize">{m.status}</Badge>
                   </div>
                 ))}
               </div>
             )}
             {recon.discrepancies && recon.discrepancies.length > 0 && (
-              <div className="text-xs text-amber-600 dark:text-amber-400">
-                {recon.discrepancies.map((d, i) => <div key={i}>⚠ {d}</div>)}
+              <div className="space-y-1.5 text-sm">
+                {recon.discrepancies.map((d, i) => <div key={i} className="flex items-start gap-2"><AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{d}</div>)}
               </div>
             )}
           </CardContent>

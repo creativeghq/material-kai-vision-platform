@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Upload, FileSpreadsheet, Loader2, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Upload, FileSpreadsheet, Loader2, CheckCircle2, AlertTriangle, Eye, X } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/core/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
@@ -66,7 +66,7 @@ export const ImportListingsDialog: React.FC<{
             <input ref={fileRef} type="file" accept=".csv,.xml,text/csv,text/xml,application/xml" className="hidden"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) void onFile(f); }} />
             <Button variant="outline" onClick={() => fileRef.current?.click()}>
-              <Upload className="mr-1 h-4 w-4" /> Choose a CSV or Kyero XML file
+              <Upload className="h-4 w-4" />Choose a CSV or Kyero XML file
             </Button>
             {fileName && (
               <p className="mt-2 text-sm">
@@ -75,7 +75,7 @@ export const ImportListingsDialog: React.FC<{
                 {xml && <span className="text-muted-foreground"> · Kyero XML</span>}
               </p>
             )}
-            <p className="mt-2 text-[11px] text-muted-foreground">
+            <p className="mt-2 text-sm text-muted-foreground">
               Required per row: <code>property_type</code>, <code>transaction_type</code>, a title or description, and a price
               (or <code>price_on_request</code>). A <code>reference_code</code> makes re-imports update instead of duplicate.
             </p>
@@ -84,10 +84,10 @@ export const ImportListingsDialog: React.FC<{
           {preview && (
             <div className="rounded-xl border p-4">
               <div className="flex flex-wrap items-center gap-4 text-sm">
-                <span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-500" /> {preview.summary.created} to create</span>
-                <span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-500" /> {preview.summary.updated} to update</span>
+                <span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-muted-foreground" /> {preview.summary.created} to create</span>
+                <span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-muted-foreground" /> {preview.summary.updated} to update</span>
                 {preview.summary.skipped > 0 && (
-                  <span className="flex items-center gap-1.5 text-amber-800 dark:text-amber-400"><AlertTriangle className="h-4 w-4" /> {preview.summary.skipped} skipped</span>
+                  <span className="flex items-center gap-1.5 text-primary"><AlertTriangle className="h-4 w-4" /> {preview.summary.skipped} skipped</span>
                 )}
               </div>
               {problems.length > 0 && (
@@ -111,10 +111,9 @@ export const ImportListingsDialog: React.FC<{
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}><X className="h-4 w-4" />Close</Button>
           <Button variant="outline" disabled={busy || (!rows?.length && !xml)} onClick={() => run(true)}>
-            {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null} Preview
-          </Button>
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}Preview</Button>
           <Button disabled={busy || !preview || preview.summary.created + preview.summary.updated === 0} onClick={() => run(false)}>
             Import {preview ? preview.summary.created + preview.summary.updated : ''}
           </Button>

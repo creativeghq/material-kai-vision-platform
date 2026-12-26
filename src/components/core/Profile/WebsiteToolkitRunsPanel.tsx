@@ -120,7 +120,7 @@ export const WebsiteToolkitRunsPanel: React.FC<{ website: UserWebsite }> = ({ we
                           <TableCell className="font-medium max-w-[240px] truncate">{r.label || r.subject}</TableCell>
                           <TableCell className="text-muted-foreground">{r.kind}</TableCell>
                           <TableCell className="text-muted-foreground">{r.country_code || '—'}</TableCell>
-                          <TableCell className={r.success ? 'text-emerald-600 dark:text-emerald-400' : 'text-[hsl(var(--error))]'}>
+                          <TableCell className={r.success ? 'text-[hsl(var(--delta-good))]' : 'text-[hsl(var(--error))]'}>
                             {r.success ? 'success' : 'failed'}
                           </TableCell>
                           <TableCell className="text-muted-foreground">{timeAgo(r.created_at)}</TableCell>

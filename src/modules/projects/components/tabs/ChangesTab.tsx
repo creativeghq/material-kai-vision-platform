@@ -20,7 +20,7 @@ export const ChangesTab: React.FC<ChangesTabProps> = ({ projectId, workspaceId, 
 
   if (!canFinance || !workspaceId) {
     return (
-      <Card className="dashboard-card p-0">
+      <Card className="p-0">
         <HubEmptyState
           icon={GitPullRequestArrow}
           title="Changes carry money"

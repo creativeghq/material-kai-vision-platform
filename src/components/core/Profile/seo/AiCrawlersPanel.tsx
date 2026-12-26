@@ -150,7 +150,7 @@ export const AiCrawlersPanel: React.FC<{ websiteId: string }> = ({ websiteId }) 
                 {points.length >= 2 && <Sparkline points={points} className="h-10 w-full" ariaLabel="AI crawler requests per day" />}
                 <div className="table-scroll">
                   <table className="w-full text-sm">
-                    <thead className="sticky top-0 bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+                    <thead className="sticky top-0 bg-surface-sunken text-xs font-semibold text-muted-foreground">
                       <tr>
                         <th className={`${TH} text-left`}>Crawler</th>
                         <th className={`${TH} text-left`}>Why it reads</th>
@@ -190,7 +190,7 @@ export const AiCrawlersPanel: React.FC<{ websiteId: string }> = ({ websiteId }) 
                         {c.label}: {compact(c.pages_crawled)} of {compact(c.pages_total)} pages read
                       </p>
                       {c.never_crawled_sample.length > 0 && (
-                        <p className="mt-1 break-all text-[11px] text-muted-foreground">
+                        <p className="mt-1 break-all text-xs text-muted-foreground">
                           Never read, e.g. {c.never_crawled_sample.slice(0, 5).join(', ')}
                         </p>
                       )}
@@ -209,7 +209,7 @@ export const AiCrawlersPanel: React.FC<{ websiteId: string }> = ({ websiteId }) 
                 ) : (
                   <div className="table-scroll">
                     <table className="w-full text-sm">
-                      <thead className="sticky top-0 bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+                      <thead className="sticky top-0 bg-surface-sunken text-xs font-semibold text-muted-foreground">
                         <tr>
                           <th className={`${TH} text-left`}>Page</th>
                           <th className={`${TH} text-left`}>Assistant</th>

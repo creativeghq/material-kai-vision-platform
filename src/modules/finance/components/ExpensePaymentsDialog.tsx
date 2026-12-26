@@ -142,7 +142,7 @@ export const ExpensePaymentsDialog: React.FC<{
             <div className="space-y-4">
               {/* Where this expense came from — the myDATA document in the Inbox. */}
               {expense.inbox && (
-                <div className="flex items-start gap-2 rounded-md border border-border/60 bg-muted/30 px-3 py-2 text-xs">
+                <div className="flex items-start gap-2 rounded-md border border-hairline bg-muted/30 px-3 py-2 text-xs">
                   <InboxIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   <div>
                     <div className="font-medium">From the Inbox — {expense.inbox.issuer_name ?? expense.inbox.issuer_vat ?? 'received document'}</div>
@@ -156,8 +156,8 @@ export const ExpensePaymentsDialog: React.FC<{
               )}
 
               {/* Attached payments */}
-              <div className="rounded-md border border-border/60">
-                <div className="border-b border-border/60 px-3 py-2 text-xs font-semibold">
+              <div className="rounded-md border border-hairline">
+                <div className="border-b border-hairline px-3 py-2 text-xs font-semibold">
                   Paid so far — {formatMoney(expense.amount_paid, expense.currency)} of {formatMoney(expense.total, expense.currency)}
                 </div>
                 {settlements.length === 0 ? (
@@ -167,7 +167,7 @@ export const ExpensePaymentsDialog: React.FC<{
                 ) : (
                   <div className="table-scroll">
                   <table className="w-full text-sm">
-                    <thead className="sticky top-0 z-10 bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+                    <thead className="sticky top-0 z-10 bg-surface-sunken text-xs font-semibold text-muted-foreground">
                       <tr className="border-b border-hairline">
                         <th className="px-3 py-1.5 text-left">Date</th>
                         <th className="px-3 py-1.5 text-left">How</th>
@@ -185,7 +185,7 @@ export const ExpensePaymentsDialog: React.FC<{
                                 a restatement of the account's kind. */}
                             {s.source === 'payment'
                               ? (s.bank_account_name ?? <HubCellEmpty />)
-                              : <span className="text-amber-800 dark:text-amber-300">Credit note</span>}
+                              : <span className="text-primary">Credit note</span>}
                           </td>
                           <td className="hidden px-3 py-1.5 text-xs text-muted-foreground sm:table-cell">
                             {s.document_number ?? s.reference ?? <HubCellEmpty />}
@@ -215,10 +215,10 @@ export const ExpensePaymentsDialog: React.FC<{
 
               {/* Attach an already-recorded payment */}
               {expense.amount_due > 0 && (
-                <div className="space-y-2 rounded-md border border-border/60 p-3">
+                <div className="space-y-2 rounded-md border border-hairline p-3">
                   <div className="text-xs font-semibold">Attach a payment you already recorded</div>
                   {attachable.length === 0 ? (
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       No unallocated money-out payments in {expense.currency}. Use “Record a payment” below to book a new one.
                     </p>
                   ) : (
@@ -247,7 +247,7 @@ export const ExpensePaymentsDialog: React.FC<{
                         </div>
                       </div>
                       {picked && (
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           Settles up to {formatMoney(Math.min(picked.unallocated, expense.amount_due), expense.currency)} —
                           the payment has {formatMoney(picked.unallocated, picked.currency)} unallocated and this expense has {formatMoney(expense.amount_due, expense.currency)} due.
                         </p>

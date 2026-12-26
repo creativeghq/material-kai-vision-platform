@@ -123,10 +123,10 @@ export const CustomPricingRulesCard: React.FC<{ workspaceId: string }> = ({ work
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3">
+      <CardHeader>
         <CardTitle className="flex items-center gap-2"><SlidersHorizontal className="h-4 w-4" /> Custom Pricing Rules</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3 p-5">
+      <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">
           Extra discounts applied automatically on quotes, on top of the customer's level discount (all ex-VAT).
         </p>
@@ -138,9 +138,9 @@ export const CustomPricingRulesCard: React.FC<{ workspaceId: string }> = ({ work
         ) : (
           <div className="space-y-2">
             {rules.map((r) => (
-              <div key={r.id} className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2 text-sm">
+              <div key={r.id} className="flex items-center justify-between rounded-md border border-hairline px-3 py-2 text-sm">
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] capitalize">{TYPE_LABELS[r.rule_type] ?? r.rule_type}</span>
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs capitalize">{TYPE_LABELS[r.rule_type] ?? r.rule_type}</span>
                   <span className="truncate capitalize">{describe(r)}</span>
                 </div>
                 <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(r.id)}>

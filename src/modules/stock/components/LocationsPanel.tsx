@@ -6,7 +6,7 @@
  * steps: the next receipt will land somewhere else and nobody will know why.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, AlertTriangle, MapPin, Plus, ScanLine } from 'lucide-react';
+import { Loader2, AlertTriangle, MapPin, Plus, ScanLine, Check } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -142,8 +142,8 @@ export const LocationsPanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <MapPin className="h-4 w-4 text-primary" /> Locations and putaway
+        <CardTitle className="flex items-center gap-2">
+          <MapPin className="h-5 w-5 text-primary" /> Locations and putaway
         </CardTitle>
         <CardDescription>
           Below the building. A van is a location here, not a note — an installation that writes
@@ -173,7 +173,7 @@ export const LocationsPanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
         )}
 
         {(unscannable > 0 || unpathed > 0) && (
-          <p className="flex items-start gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/5 p-2 text-[11px] text-amber-800 dark:text-amber-300">
+          <p className="flex items-start gap-1.5 rounded-md border border-hairline bg-surface-sunken p-2 text-xs text-primary">
             <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
             <span>
               {unscannable > 0 && `${unscannable} locations have no barcode, so a putaway there cannot be scan-verified. `}
@@ -183,7 +183,7 @@ export const LocationsPanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
         )}
 
         {locations.length > 0 && (
-          <div className="table-scroll">
+          <div className="table-scroll relative">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -197,11 +197,11 @@ export const LocationsPanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
               <TableBody>
                 {locations.map((l) => (
                   <TableRow key={l.id}>
-                    <TableCell className="tabular-nums">{l.code}</TableCell>
+                    <TableCell className="whitespace-nowrap font-medium tabular-nums">{l.code}</TableCell>
                     <TableCell><Badge variant="neutral">{LOCATION_KIND_LABEL[l.kind]}</Badge></TableCell>
                     <TableCell className="tabular-nums">
                       {l.barcode
-                        ? <span className="inline-flex items-center gap-1"><ScanLine className="h-3 w-3" />{l.barcode}</span>
+                        ? <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><ScanLine className="h-4 w-4 text-primary" />{l.barcode}</span>
                         : <span className="text-destructive">none</span>}
                     </TableCell>
                     <TableCell className="tabular-nums">{l.path ?? '—'}</TableCell>
@@ -213,11 +213,11 @@ export const LocationsPanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
           </div>
         )}
 
-        <div className="flex flex-wrap items-end gap-2 rounded-md border border-hairline p-2">
+        <div className="flex flex-wrap items-end gap-2 rounded-sm border border-hairline p-4">
           <div>
             <Label htmlFor="loc-wh" className="text-xs">Warehouse</Label>
             <Select value={draft.warehouse_id} onValueChange={(v) => setDraft((d) => ({ ...d, warehouse_id: v }))}>
-              <SelectTrigger id="loc-wh" className="mt-1 h-8 w-44 text-xs">
+              <SelectTrigger id="loc-wh" className="mt-1 h-9 w-44 text-sm">
                 <SelectValue placeholder="Choose" />
               </SelectTrigger>
               <SelectContent>
@@ -228,45 +228,45 @@ export const LocationsPanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
           <div>
             <Label htmlFor="loc-code" className="text-xs">Code</Label>
             <Input
-              id="loc-code" className="mt-1 h-8 w-32 text-xs" value={draft.code}
+              id="loc-code" className="mt-1 h-9 w-32 text-sm" value={draft.code}
               onChange={(e) => setDraft((d) => ({ ...d, code: e.target.value }))} placeholder="A-01-02"
             />
           </div>
           <div>
             <Label htmlFor="loc-barcode" className="text-xs">Location Barcode</Label>
             <Input
-              id="loc-barcode" className="mt-1 h-8 w-40 text-xs" value={draft.barcode}
+              id="loc-barcode" className="mt-1 h-9 w-40 text-sm" value={draft.barcode}
               onChange={(e) => setDraft((d) => ({ ...d, barcode: e.target.value }))}
             />
           </div>
           <div>
             <Label htmlFor="loc-path" className="text-xs">Walking Path</Label>
             <Input
-              id="loc-path" className="mt-1 h-8 w-32 text-xs" value={draft.path}
+              id="loc-path" className="mt-1 h-9 w-32 text-sm" value={draft.path}
               onChange={(e) => setDraft((d) => ({ ...d, path: e.target.value }))} placeholder="A/01/02"
             />
           </div>
           <div>
             <Label htmlFor="loc-kind" className="text-xs">Kind</Label>
             <Select value={draft.kind} onValueChange={(v) => setDraft((d) => ({ ...d, kind: v as LocationKind }))}>
-              <SelectTrigger id="loc-kind" className="mt-1 h-8 w-36 text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="loc-kind" className="mt-1 h-9 w-36 text-sm"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {KINDS.map((k) => <SelectItem key={k} value={k}>{LOCATION_KIND_LABEL[k]}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
-          <Button size="sm" onClick={create} disabled={busy || !draft.warehouse_id || !draft.code.trim()}>
-            <Plus className="mr-1 h-3 w-3" /> Add
+          <Button onClick={create} disabled={busy || !draft.warehouse_id || !draft.code.trim()}>
+            <Plus className="h-4 w-4" /> Add
           </Button>
         </div>
 
-        <div className="space-y-2 rounded-md border border-hairline p-2">
+        <div className="space-y-2 rounded-sm border border-hairline p-4">
           <p className="text-sm font-medium">Where does this go?</p>
           <div className="flex flex-wrap items-end gap-2">
             <div>
               <Label htmlFor="rule-item" className="text-xs">Item</Label>
               <Select value={ruleDraft.item_id} onValueChange={preview}>
-                <SelectTrigger id="rule-item" className="mt-1 h-8 w-56 text-xs">
+                <SelectTrigger id="rule-item" className="mt-1 h-9 w-56 text-sm">
                   <SelectValue placeholder="Choose an item" />
                 </SelectTrigger>
                 <SelectContent>
@@ -280,7 +280,7 @@ export const LocationsPanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
                 value={ruleDraft.location_id}
                 onValueChange={(v) => setRuleDraft((r) => ({ ...r, location_id: v }))}
               >
-                <SelectTrigger id="rule-loc" className="mt-1 h-8 w-44 text-xs">
+                <SelectTrigger id="rule-loc" className="mt-1 h-9 w-44 text-sm">
                   <SelectValue placeholder="Choose a bin" />
                 </SelectTrigger>
                 <SelectContent>
@@ -288,14 +288,14 @@ export const LocationsPanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
                 </SelectContent>
               </Select>
             </div>
-            <Button size="sm" variant="outline" onClick={saveRule} disabled={busy || !ruleDraft.item_id || !ruleDraft.location_id}>
-              Make that the rule
+            <Button variant="outline" onClick={saveRule} disabled={busy || !ruleDraft.item_id || !ruleDraft.location_id}>
+              <Check className="h-4 w-4" />Make that the rule
             </Button>
           </div>
           {suggestion && (
             <p
-              className={`text-[11px] ${
-                putawayDirects(suggestion) ? 'text-muted-foreground' : 'text-amber-800 dark:text-amber-300'
+              className={`text-xs ${
+                putawayDirects(suggestion) ? 'text-muted-foreground' : 'text-primary'
               }`}
             >
               {suggestion.reason}
@@ -306,7 +306,7 @@ export const LocationsPanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
           )}
         </div>
 
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {rules.length === 0
             ? 'No putaway rules yet, so every receipt is a judgement call and the same product lands somewhere different each time.'
             : `${rules.length} putaway rules in force. The most specific one wins: a product rule beats a category rule beats a blanket one.`}

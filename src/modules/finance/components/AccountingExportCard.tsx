@@ -78,10 +78,10 @@ export const AccountingExportCard: React.FC<{ workspaceId: string }> = ({ worksp
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3">
+      <CardHeader>
         <CardTitle className="flex items-center gap-2"><FileSpreadsheet className="h-4 w-4" /> Accounting export</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3 p-5">
+      <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">
           Download the period&apos;s sales &amp; purchases journals and a myDATA VAT summary as CSV (UTF-8, opens in Excel).
           Hand these to your accountant or import them into your accounting software.
@@ -125,7 +125,7 @@ export const AccountingExportCard: React.FC<{ workspaceId: string }> = ({ worksp
             {busy === 'summary' ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Download className="h-3.5 w-3.5 mr-1" />} VAT summary
           </Button>
         </div>
-        <p className="text-[11px] text-muted-foreground">Period: {range.from} → {range.to}</p>
+        <p className="text-xs text-muted-foreground">Period: {range.from} → {range.to}</p>
       </CardContent>
     </Card>
   );

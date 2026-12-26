@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Save, Loader2, Clock, FileText, Eye, ExternalLink, ScrollText, CreditCard, ListChecks } from 'lucide-react';
+import { Save, Settings, Loader2, Clock, FileText, Eye, ExternalLink, ScrollText, CreditCard, ListChecks } from 'lucide-react';
 import { HubSubViews } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -136,18 +136,18 @@ export const QuoteSettingsPage: React.FC<QuoteSettingsProps> = ({ embedded = fal
       <div className="dashboard-card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <FileText className="h-5 w-5" style={{ color: 'hsl(var(--primary))' }} />
-            <h2 className="text-xl font-semibold">PDF Design</h2>
+            <FileText className="h-5 w-5 text-primary" />
+            <h2 className="text-lg font-medium tracking-tight">PDF Design</h2>
           </div>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" asChild>
               <Link to="/profile?tab=keys">
-                <ExternalLink className="h-4 w-4 mr-2" />
+                <ExternalLink className="h-4 w-4" />
                 Edit template
               </Link>
             </Button>
             <Button variant="outline" size="sm" onClick={handlePreview} disabled={previewing}>
-              {previewing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Eye className="h-4 w-4 mr-2" />}
+              {previewing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}
               Preview
             </Button>
           </div>
@@ -165,12 +165,12 @@ export const QuoteSettingsPage: React.FC<QuoteSettingsProps> = ({ embedded = fal
       <div className="dashboard-card space-y-6">
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <Clock className="h-5 w-5" style={{ color: 'hsl(var(--primary))' }} />
-            <h2 className="text-xl font-semibold">Quote Expiration</h2>
+            <Clock className="h-5 w-5 text-primary" />
+            <h2 className="text-lg font-medium tracking-tight">Quote Expiration</h2>
           </div>
 
           <div className="space-y-4">
-            <Label htmlFor="expiration-days" className="text-base">
+            <Label htmlFor="expiration-days" className="text-xs">
               Days Until Expiration
             </Label>
             <p className="text-sm text-muted-foreground">
@@ -196,16 +196,15 @@ export const QuoteSettingsPage: React.FC<QuoteSettingsProps> = ({ embedded = fal
           <Button
             onClick={handleSave}
             disabled={saving}
-            style={{ backgroundColor: 'hsl(var(--primary))' }}
           >
             {saving ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
                 Saving...
               </>
             ) : (
               <>
-                <Save className="h-4 w-4 mr-2" />
+                <Save className="h-4 w-4" />
                 Save Settings
               </>
             )}
@@ -237,9 +236,9 @@ export const QuoteSettingsPage: React.FC<QuoteSettingsProps> = ({ embedded = fal
     return (
       <div className="min-h-screen">
         <GlobalAdminHeader
+        icon={Settings}
           title="Quote Settings"
           description="Configure quote expiration + PDF design"
-          badge="Admin"
         />
         <div className="flex items-center justify-center h-96">
           <Loader2 className="h-8 w-8 animate-spin" />
@@ -253,9 +252,9 @@ export const QuoteSettingsPage: React.FC<QuoteSettingsProps> = ({ embedded = fal
   return (
     <div className="min-h-screen">
       <GlobalAdminHeader
+        icon={Settings}
         title="Quote Settings"
         description="Configure quote expiration + PDF design"
-        badge="Admin"
       />
       {content}
     </div>

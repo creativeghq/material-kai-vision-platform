@@ -1,98 +1,105 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Users, UserCheck, CalendarOff, Briefcase, ClipboardList, Building2, Plane } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
-import { Badge } from '@/components/core/ui/badge';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
+import { HubLowerBand } from '@/components/core/hub';
+import { Button } from '@/components/core/ui/button';
 import { Skeleton } from '@/components/core/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { hrService, type HrAnalytics, APP_STAGE_LABELS, ABSENCE_TYPE_LABELS } from '../services/hrService';
-import { HrStat, EmptyState } from './_shared';
-import { formatNumber } from '@/utils/decimal';
+import { warrantyClaimService, type WorkerCertification } from '@/modules/crm/services/warrantyClaimService';
+import {
+  hrService, type Absence, type Department, type Employee, type HrAnalytics, type JobPosting, type OnboardingTask, type PayrollRun, type WorkSchedule,
+} from '../services/hrService';
+import { EmptyState } from './_shared';
+import { HrBackOffice } from './today/HrBackOffice';
+import { HrToday } from './today/HrToday';
+import { buildDays, withoutPattern } from './today/days';
 
-export function OverviewSection({ workspaceId }: { workspaceId: string | null; canManage: boolean }) {
+interface Loaded { analytics: HrAnalytics; employees: Employee[]; absences: Absence[]; }
+interface Extra { departments: Department[]; tasks: OnboardingTask[]; runs: PayrollRun[]; jobs: JobPosting[]; certs: WorkerCertification[]; failed: boolean }
+
+const NO_EXTRA: Extra = { departments: [], tasks: [], runs: [], jobs: [], certs: [], failed: false };
+
+export function OverviewSection({ workspaceId, canManage, active, onTab }: { workspaceId: string | null; canManage: boolean; active: boolean; onTab: (tab: string, view?: string) => void }) {
   const { toast } = useToast();
-  const [data, setData] = useState<HrAnalytics | null>(null);
+  const [core, setCore] = useState<Loaded | null>(null);
+  const [extra, setExtra] = useState<Extra>(NO_EXTRA);
+  const [schedules, setSchedules] = useState<WorkSchedule[] | null>([]);
   const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+
+  const loadCore = useCallback(async () => {
+    if (!workspaceId) return;
+    const [a, e, t] = await Promise.all([hrService.analytics(workspaceId), hrService.listEmployees(workspaceId), hrService.listAbsences(workspaceId)]);
+    setCore({ analytics: a.analytics, employees: e.employees, absences: t.absences });
+  }, [workspaceId]);
 
   const load = useCallback(async () => {
     if (!workspaceId) { setLoading(false); return; }
-    setLoading(true);
-    try { setData((await hrService.analytics(workspaceId)).analytics); }
-    catch (e) { toast({ title: 'Failed to load HR analytics', description: (e as Error).message, variant: 'destructive' }); }
+    try { await loadCore(); }
+    catch (e) { setCore(null); toast({ title: 'Failed to load HR analytics', description: (e as Error).message, variant: 'destructive' }); }
     finally { setLoading(false); }
-  }, [workspaceId, toast]);
-  useEffect(() => { void load(); }, [load]);
+  }, [workspaceId, loadCore, toast]);
+  useEffect(() => { if (active) void load(); }, [active, load]);
 
-  if (loading) return <Skeleton className="h-64 w-full" />;
-  if (!data) return <EmptyState title="No data yet" />;
+  useEffect(() => {
+    if (!workspaceId || !active) return;
+    let live = true;
+    let failed = false;
+    const or = <T,>(p: Promise<T>, empty: T) => p.catch(() => { failed = true; return empty; });
+    void Promise.all([
+      or(hrService.listDepartments(workspaceId), { departments: [] }),
+      or(hrService.listOnboarding(workspaceId), { tasks: [] }),
+      or(hrService.listPayrollRuns(workspaceId), { runs: [] }),
+      or(hrService.listJobPostings(workspaceId), { postings: [] }),
+      or(warrantyClaimService.certifications(workspaceId), []),
+    ]).then(([d, t, r, j, certs]) => {
+      if (live) setExtra({ departments: d.departments, tasks: t.tasks, runs: r.runs, jobs: j.postings, certs, failed });
+    });
+    hrService.listSchedules(workspaceId)
+      .then((s) => { if (live) setSchedules(s.schedules ?? []); })
+      .catch(() => { if (live) setSchedules(null); });
+    return () => { live = false; };
+  }, [workspaceId, active]);
 
-  const funnel = Object.entries(data.recruitment_funnel ?? {});
-  const byDept = Object.entries(data.headcount_by_department ?? {});
-  const byType = Object.entries(data.absence_by_type ?? {});
+  const days = useMemo(() => (core ? buildDays(core.employees, core.absences, schedules ?? []) : []), [core, schedules]);
+
+  const decide = async (id: string, decision: 'approve' | 'reject') => {
+    if (!workspaceId) return;
+    setBusy(true);
+    try {
+      await (decision === 'approve' ? hrService.approveAbsence(workspaceId, id) : hrService.rejectAbsence(workspaceId, id));
+      toast({ title: decision === 'approve' ? 'Approved' : 'Rejected' });
+      await loadCore();
+    } catch (e) { toast({ title: 'Action failed', description: (e as Error).message, variant: 'destructive' }); }
+    finally { setBusy(false); }
+  };
+
+  if (loading) return <div className="page-head page-gutter pb-8 pt-7"><Skeleton className="h-96 w-full" /></div>;
+  if (!core) {
+    return (
+      <div className="page-head page-gutter pb-8 pt-7">
+        <EmptyState title="HR could not be loaded" hint="The figures are unknown, not zero." action={<Button variant="outline" size="sm" onClick={() => void load()}><RefreshCw className="h-4 w-4" />Try again</Button>} />
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-        <HrStat icon={Users} label="Headcount" value={data.headcount} help="Everyone currently employed: active staff plus people on leave. People who have left (terminated) are not counted." />
-        <HrStat icon={UserCheck} label="Active" value={data.active} help="Employees on the roster whose status is active." />
-        <HrStat icon={CalendarOff} label="On Leave Today" value={data.on_leave_today} help="Employees with an approved absence of any type covering today's date." />
-        <HrStat icon={Briefcase} label="Open positions" value={data.open_positions} help="Job postings whose status is open." />
-        <HrStat icon={ClipboardList} label="Onboarding Tasks" value={data.onboarding_pending} hint="pending" help="Onboarding tasks across all new starters that are still pending." />
-        <HrStat icon={Plane} label="Absence Days" value={data.total_absence_days} hint="this year, approved" help="Working days (Monday to Friday, public holidays not excluded) of approved absence of every type, for all employees, in the current calendar year. An absence that crosses 1 January counts only its days inside this year. Pending and rejected requests are not counted." />
+    <>
+      <div className="page-gutter pb-8 pt-7">
+        <HrToday
+          data={core.analytics}
+          days={days}
+          pending={core.absences.filter((a) => a.status === 'pending').length}
+          unplanned={withoutPattern(core.employees, schedules ?? []).length}
+          schedulesFailed={schedules === null}
+          onTab={onTab}
+        />
       </div>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><Building2 className="h-4 w-4 text-primary" /> Headcount by Department</CardTitle><p className="text-xs text-muted-foreground">Current staff (active and on leave); people who have left are excluded.</p></CardHeader>
-          <CardContent>
-            {byDept.length === 0 ? (
-              // Distinguish "no staff at all" from "staff exist but none are assigned to a department"
-              // — the latter previously showed a misleading "No employees yet" while headcount ≥ 1.
-              <EmptyState title={data.headcount > 0 ? 'No department assignments yet' : 'No employees yet'} />
-            ) : (
-              <div className="space-y-2">
-                {byDept.sort((a, b) => b[1] - a[1]).map(([name, n]) => {
-                  const pct = data.headcount ? Math.round((n / data.headcount) * 100) : 0;
-                  return (
-                    <div key={name}>
-                      <div className="flex items-center justify-between text-sm"><span className="truncate">{name}</span><span className="text-muted-foreground">{n}</span></div>
-                      <div className="mt-1 h-2 rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} /></div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><Briefcase className="h-4 w-4 text-primary" /> Recruitment funnel</CardTitle></CardHeader>
-          <CardContent>
-            {funnel.length === 0 ? <EmptyState title="No applications yet" hint="Post a job to start tracking candidates" /> : (
-              <div className="flex flex-wrap gap-2">
-                {funnel.map(([stage, n]) => (
-                  <Badge key={stage} variant="secondary">{APP_STAGE_LABELS[stage as keyof typeof APP_STAGE_LABELS] ?? stage}: {n}</Badge>
-                ))}
-              </div>
-            )}
-            {data.last_payroll && (
-              <div className="mt-4 pt-3 border-t border-border/40 text-sm">
-                <span className="text-muted-foreground">Last payroll </span>
-                <span className="font-medium">{data.last_payroll.period}</span>
-                <span className="text-muted-foreground"> — {formatNumber(Number(data.last_payroll.total_net))} {data.last_payroll.currency} net </span>
-                <Badge variant="outline" className="ml-1">{data.last_payroll.status}</Badge>
-              </div>
-            )}
-            {byType.length > 0 && (
-              <div className="mt-4 pt-3 border-t border-border/40">
-                <div className="text-xs text-muted-foreground mb-2">Absence by type, this year</div>
-                <div className="flex flex-wrap gap-2">
-                  {byType.map(([t, n]) => <Badge key={t} variant="outline">{ABSENCE_TYPE_LABELS[t as keyof typeof ABSENCE_TYPE_LABELS] ?? t}: {n}</Badge>)}
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+      <HubLowerBand showLabel="Show the back office" hideLabel="Hide the back office" storageKey="mk-hr-back-office">
+        <HrBackOffice
+          data={core.analytics} employees={core.employees} absences={core.absences} {...extra}
+          today={days[0]} canManage={canManage} busy={busy} onDecide={decide} onTab={onTab}
+        />
+      </HubLowerBand>
+    </>
   );
 }

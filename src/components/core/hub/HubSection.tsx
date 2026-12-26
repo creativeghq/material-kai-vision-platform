@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { HubIconTile } from './HubIconTile';
 
 interface HubSectionProps {
-  icon: LucideIcon;
+  icon: LucideIcon | React.ComponentType<{ className?: string }>;
   title: React.ReactNode;
   /** Quiet text on the right of the heading. */
   note?: React.ReactNode;
@@ -24,7 +24,7 @@ export const HubSection: React.FC<HubSectionProps> = ({ icon: Icon, title, note,
         </span>
         <span className="min-w-0">{title}</span>
       </h2>
-      {note && <span className="text-sm text-muted-foreground">{note}</span>}
+      {note && <span className={cn('text-sm text-muted-foreground', actions && 'mr-auto')}>{note}</span>}
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
     {children}

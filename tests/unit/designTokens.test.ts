@@ -49,7 +49,8 @@ const PAIRS: [string, string][] = [
   ['--muted-foreground', '--background'],
   ['--muted-foreground', '--card'],
   ['--primary-foreground', '--primary'],
-  ['--primary', '--card'],
+  ['--accent-text', '--card'],
+  ['--accent-text', '--background'],
   ['--text-failed', '--card'],
   ['--table-head-foreground', '--table-head'],
   ['--foreground', '--tile'],
@@ -75,8 +76,8 @@ describe('both themes are readable', () => {
 describe('the top menu does not move when the page changes', () => {
   it('the active and idle items carry the same weight', () => {
     const src = blankComments(readFileSync(join(SRC, 'components/core/Sidebar.tsx'), 'utf8'));
-    expect(src).toMatch(/const NAV_IDLE = '[^']*\bfont-light\b/);
-    expect(src).toMatch(/const NAV_ACTIVE = '[^']*\bfont-light\b/);
+    expect(src).toMatch(/const NAV_IDLE = '[^']*\bfont-medium\b/);
+    expect(src).toMatch(/const NAV_ACTIVE = '[^']*\bfont-medium\b/);
   });
 });
 

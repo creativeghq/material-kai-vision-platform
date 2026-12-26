@@ -65,12 +65,12 @@ export const GroupOwnLegs: React.FC<{
       <div className="grid grid-cols-1 gap-2">
         {loadable.length > 0 && (
           <Button variant="outline" className="h-14 text-base" onClick={() => open('load')}>
-            <Truck className="mr-2 h-5 w-5" />All loaded ({loadable.length})
+            <Truck className="h-5 w-5" />All loaded ({loadable.length})
           </Button>
         )}
         {deliverable.length > 0 && (
           <Button variant="outline" className="h-14 text-base" onClick={() => open('deliver')}>
-            <PackageCheck className="mr-2 h-5 w-5" />All delivered ({deliverable.length})
+            <PackageCheck className="h-5 w-5" />All delivered ({deliverable.length})
           </Button>
         )}
       </div>
@@ -109,7 +109,7 @@ export const GroupOwnLegs: React.FC<{
       <div className="grid grid-cols-2 gap-2">
         <Button variant="outline" className="h-12" disabled={progress != null} onClick={() => setAction(null)}>Cancel</Button>
         <Button className="h-12" disabled={progress != null || problems.length > 0} onClick={() => void run()}>
-          {progress != null ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{progress} / {targets.length}</> : 'File with AADE'}
+          {progress != null ? <><Loader2 className="h-4 w-4 animate-spin" />{progress} / {targets.length}</> : 'File with AADE'}
         </Button>
       </div>
     </div>

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Megaphone } from 'lucide-react';
+import { ClipboardCheck, Clock, FilePen, KeyRound, LayoutDashboard, Megaphone, Search, Settings } from 'lucide-react';
 
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useToast } from '@/hooks/use-toast';
@@ -21,14 +21,14 @@ import { LoadError, LoadingBlock, type GoogleAdsTabContext, type GoogleAdsTabId 
 import { errorSentence, googleAdsService, type GoogleAdsStatus } from '../services/googleAdsService';
 
 const GOOGLE_ADS_TABS: HubTabItem[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'drafts', label: 'Drafts' },
-  { id: 'search-terms', label: 'Search Terms' },
-  { id: 'keywords', label: 'Keywords' },
-  { id: 'ads', label: 'Ads' },
-  { id: 'audit', label: 'Audit' },
-  { id: 'activity', label: 'Activity' },
-  { id: 'settings', label: 'Settings' },
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'drafts', label: 'Drafts', icon: FilePen },
+  { id: 'search-terms', label: 'Search Terms', icon: Search },
+  { id: 'keywords', label: 'Keywords', icon: KeyRound },
+  { id: 'ads', label: 'Ads', icon: Megaphone },
+  { id: 'audit', label: 'Audit', icon: ClipboardCheck },
+  { id: 'activity', label: 'Activity', icon: Clock },
+  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 const isTab = (v: string | null): v is GoogleAdsTabId => GOOGLE_ADS_TABS.some((t) => t.id === v);

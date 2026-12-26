@@ -1,5 +1,5 @@
 import { useId, useCallback, useEffect, useState } from 'react';
-import { Clock, Loader2, History, CalendarRange, Trash2, Plus, Download } from 'lucide-react';
+import { Clock, Loader2, History, CalendarRange, Trash2, Plus, Download, X, Play } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -12,6 +12,7 @@ import { EmptyState } from './_shared';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { formatTime, localISODateOffset, todayLocalISO } from '@/utils/datetime';
 import { HubSortButton, HubToolbar, useHubTable, type HubTableField } from '@/components/core/hub';
+import { Badge } from '@/components/core/ui/badge';
 
 const daysAgoISO = (n: number) => localISODateOffset(-n);
 
@@ -72,7 +73,7 @@ export function PunchHistoryDialog({ workspaceId, employeeId, name, onChanged }:
       <DialogTrigger asChild><Button size="sm" variant="ghost" className="h-8 w-8 p-0" title="Punch history"><History className="h-4 w-4" /></Button></DialogTrigger>
       <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
         <DialogHeader><DialogTitle>{name} — punch history (30 days)</DialogTitle></DialogHeader>
-        <div className="rounded-md border border-border/60 p-3 space-y-2">
+        <div className="rounded-md border border-hairline p-3 space-y-2">
           <span className="font-semibold text-foreground text-xs">Add a manual punch (correction — not filed to Ergani)</span>
           <div className="flex gap-2 items-end">
             <Select value={add.type} onValueChange={(v) => setAdd((a) => ({ ...a, type: v as 'arrival' | 'departure' }))}>
@@ -87,15 +88,15 @@ export function PunchHistoryDialog({ workspaceId, employeeId, name, onChanged }:
           <EmptyState icon={Clock} title="No punches in the last 30 days" />
         ) : (
           <>
-          <div className="divide-y divide-border/40">
+          <div className="divide-y divide-hairline">
             {paginate(punches, page).map((p) => (
               <div key={p.id} className="flex items-center gap-2 py-2 text-sm">
-                <span className={`text-sm font-medium w-10 ${p.punch_type === 'arrival' ? 'text-emerald-800 dark:text-emerald-400' : 'text-muted-foreground'}`}>{p.punch_type === 'arrival' ? 'In' : 'Out'}</span>
+                <span className={`w-10 text-sm font-medium ${p.punch_type === 'arrival' ? '' : 'text-muted-foreground'}`}>{p.punch_type === 'arrival' ? 'In' : 'Out'}</span>
                 <input type="datetime-local" defaultValue={toLocalInput(p.punched_at)} onBlur={(e) => { const v = e.target.value; if (v && new Date(v).toISOString() !== p.punched_at) editTime(p, v); }}
-                  className="bg-transparent border border-border/50 rounded px-2 py-1 text-xs" disabled={busy === p.id} />
-                {p.is_late && <span className="text-xs text-amber-800 dark:text-amber-400">late</span>}
-                {p.status === 'submitted' && <span className="text-xs text-emerald-800 dark:text-emerald-400" title={p.ergani_protocol ?? 'Ergani'}>Ergani ✓</span>}
-                <span className="text-[10px] text-muted-foreground ml-auto uppercase">{p.source}</span>
+                  className="bg-transparent border border-hairline rounded px-2 py-1 text-xs" disabled={busy === p.id} />
+                {p.is_late && <Badge variant="warning">Late</Badge>}
+                {p.status === 'submitted' && <Badge variant="success" title={p.ergani_protocol ?? 'Ergani'}>Ergani</Badge>}
+                <span className="text-xs text-muted-foreground ml-auto capitalize">{p.source}</span>
                 <Button size="sm" variant="ghost" className="h-7 w-7 p-0" disabled={busy === p.id} onClick={() => del(p.id)} title="Delete"><Trash2 className="h-3.5 w-3.5 text-destructive" /></Button>
               </div>
             ))}
@@ -149,17 +150,17 @@ export function TimesheetDialog({ workspaceId }: { workspaceId: string }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button size="sm" variant="outline"><CalendarRange className="h-4 w-4 mr-2" />Timesheet</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm" variant="outline"><CalendarRange className="h-4 w-4" />Timesheet</Button></DialogTrigger>
       <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader><DialogTitle>Timesheet</DialogTitle></DialogHeader>
         <div className="flex items-end gap-2">
           <div className="space-y-1"><Label htmlFor={`${uid}-from`} className="text-xs">From</Label><Input id={`${uid}-from`} type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
           <div className="space-y-1"><Label htmlFor={`${uid}-to`} className="text-xs">To</Label><Input id={`${uid}-to`} type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
-          <Button onClick={run} disabled={loading}>{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Run'}</Button>
-          <Button variant="outline" className="ml-auto" onClick={exportCsv} disabled={!rows.length || !!loadError}><Download className="h-4 w-4 mr-1" />CSV</Button>
+          <Button onClick={run} disabled={loading}>{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}Run</Button>
+          <Button variant="outline" className="ml-auto" onClick={exportCsv} disabled={!rows.length || !!loadError}><Download className="h-4 w-4" />CSV</Button>
         </div>
         {loading ? <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div> : loadError ? (
-          <p className="py-6 text-center text-sm text-amber-800 dark:text-amber-400">Could not load the timesheet: {loadError}. Hours are unknown, not zero.</p>
+          <p className="py-6 text-center text-sm text-primary">Could not load the timesheet: {loadError}. Hours are unknown, not zero.</p>
         ) : rows.length === 0 ? (
           <EmptyState icon={CalendarRange} title="No data for this range" />
         ) : (
@@ -173,10 +174,10 @@ export function TimesheetDialog({ workspaceId }: { workspaceId: string }) {
             </TableRow></TableHeader>
             <TableBody>
               {t.rows.length === 0 ? (
-                <TableRow className="hover:bg-transparent"><TableCell colSpan={3}><EmptyState icon={CalendarRange} variant="filtered" title="No employees match your search" action={<Button size="sm" variant="outline" onClick={t.reset}>Clear filters</Button>} /></TableCell></TableRow>
+                <TableRow className="hover:bg-transparent"><TableCell colSpan={3}><EmptyState icon={CalendarRange} variant="filtered" title="No employees match your search" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-4 w-4" />Clear filters</Button>} /></TableCell></TableRow>
               ) : paginate(t.rows, page).map((r) => (
                 <TableRow key={r.employee_id}>
-                  <TableCell className="font-medium"><div className="flex items-center gap-2"><span className="block max-w-[16rem] truncate" title={r.name}>{r.name}</span>{r.open && <span className="shrink-0 text-xs text-amber-800 dark:text-amber-400" title="Has an unmatched clock-in">open</span>}</div></TableCell>
+                  <TableCell className="font-medium"><div className="flex items-center gap-2"><span className="block max-w-[16rem] truncate" title={r.name}>{r.name}</span>{r.open && <Badge variant="warning" className="shrink-0" title="Has an unmatched clock-in">Open</Badge>}</div></TableCell>
                   <TableCell className="text-right tabular-nums text-muted-foreground">{r.days.length}</TableCell>
                   <TableCell className="text-right tabular-nums">{r.total_hours.toFixed(2)}</TableCell>
                 </TableRow>

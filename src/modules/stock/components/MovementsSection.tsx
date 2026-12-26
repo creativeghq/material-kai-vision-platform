@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Loader2, PackagePlus, PackageMinus, SlidersHorizontal, Search } from 'lucide-react';
+import { ArrowLeftRight, Loader2, PackagePlus, PackageMinus, SlidersHorizontal, Search, RotateCw } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Input } from '@/components/core/ui/input';
 import { Button } from '@/components/core/ui/button';
@@ -7,12 +7,13 @@ import { HubEmptyState } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { stockService, type StockMovement } from '../services/stockService';
+import { humanizeLabel } from '@/utils/humanize';
 import { formatDate } from '@/utils/datetime';
 
 const DIR_META: Record<string, { icon: React.ElementType; label: string; cls: string }> = {
-  in: { icon: PackagePlus, label: 'Received', cls: 'text-emerald-600 dark:text-emerald-400' },
-  out: { icon: PackageMinus, label: 'Issued', cls: 'text-red-500 dark:text-red-400' },
-  adjust: { icon: SlidersHorizontal, label: 'Adjusted', cls: 'text-amber-600 dark:text-amber-400' },
+  in: { icon: PackagePlus, label: 'Received', cls: 'text-foreground' },
+  out: { icon: PackageMinus, label: 'Issued', cls: 'text-foreground' },
+  adjust: { icon: SlidersHorizontal, label: 'Adjusted', cls: 'text-muted-foreground' },
 };
 
 const fmtWhen = (iso: string) => {
@@ -72,8 +73,8 @@ export const MovementsSection: React.FC<{ workspaceId: string }> = ({ workspaceI
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3 flex flex-row items-center justify-between gap-2">
-        <CardTitle>Stock Movements</CardTitle>
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+        <CardTitle className="flex items-center gap-2"><ArrowLeftRight className="h-5 w-5 text-primary" /> Stock Movements</CardTitle>
         <div className="flex flex-wrap items-center gap-2">
           <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-8 w-36 text-xs" aria-label="From date" title="From" />
           <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-8 w-36 text-xs" aria-label="To date" title="To" />
@@ -90,19 +91,19 @@ export const MovementsSection: React.FC<{ workspaceId: string }> = ({ workspaceI
           <HubEmptyState
             title="Movements could not be read"
             description={`${loadError} — this is not a statement that nothing moved.`}
-            action={<Button size="sm" variant="outline" onClick={() => setReloadKey((k) => k + 1)}>Retry</Button>}
+            action={<Button size="sm" variant="outline" onClick={() => setReloadKey((k) => k + 1)}><RotateCw className="h-4 w-4" />Retry</Button>}
           />
         ) : (
-          <div className="table-scroll">
+          <div className="table-scroll relative">
           <table className="w-full text-sm">
-            <thead className="text-xs text-muted-foreground">
-              <tr className="border-b border-border/60">
-                <th className="px-4 py-2 text-left">When</th>
-                <th className="px-4 py-2 text-left">Item</th>
-                <th className="px-4 py-2 text-left">Type</th>
-                <th className="px-4 py-2 text-right">Qty</th>
-                <th className="px-4 py-2 text-left">Reason</th>
-                <th className="px-4 py-2 text-left">Source</th>
+            <thead className="text-sm font-semibold text-muted-foreground">
+              <tr className="border-b border-hairline">
+                <th className="px-4 py-[0.8125rem] text-left">When</th>
+                <th className="px-4 py-[0.8125rem] text-left">Item</th>
+                <th className="px-4 py-[0.8125rem] text-left">Type</th>
+                <th className="px-4 py-[0.8125rem] text-right">Qty</th>
+                <th className="px-4 py-[0.8125rem] text-left">Reason</th>
+                <th className="px-4 py-[0.8125rem] text-left">Source</th>
               </tr>
             </thead>
             <tbody>
@@ -113,16 +114,16 @@ export const MovementsSection: React.FC<{ workspaceId: string }> = ({ workspaceI
                 const meta = DIR_META[r.direction] ?? DIR_META.adjust;
                 const Icon = meta.icon;
                 return (
-                  <tr key={r.id} className="border-b border-border/30">
-                    <td className="px-4 py-2 whitespace-nowrap text-xs text-muted-foreground">{fmtWhen(r.occurred_at)}</td>
-                    <td className="px-4 py-2 font-medium">
+                  <tr key={r.id} className="border-b border-hairline">
+                    <td className="px-4 py-[0.8125rem] whitespace-nowrap text-xs text-muted-foreground">{fmtWhen(r.occurred_at)}</td>
+                    <td className="px-4 py-[0.8125rem] font-medium">
                       {r.item?.name ?? '—'}
-                      {r.item?.sku && <span className="ml-2 font-mono text-[11px] text-muted-foreground">{r.item.sku}</span>}
+                      {r.item?.sku && <span className="ml-2 whitespace-nowrap font-mono text-xs text-muted-foreground">{r.item.sku}</span>}
                     </td>
-                    <td className="px-4 py-2"><span className={`text-sm inline-flex items-center ${meta.cls}`}><Icon className="h-3 w-3 mr-1" />{meta.label}</span></td>
-                    <td className="px-4 py-2 text-right font-medium">{r.quantity}{r.item?.unit ? <span className="text-xs text-muted-foreground"> {r.item.unit}</span> : null}</td>
-                    <td className="px-4 py-2 text-muted-foreground">{r.reason ?? '—'}</td>
-                    <td className="px-4 py-2 text-xs text-muted-foreground">{r.source_type ?? 'manual'}</td>
+                    <td className="px-4 py-[0.8125rem]"><span className={`inline-flex items-center gap-1.5 text-sm ${meta.cls}`}><Icon className="h-4 w-4 text-primary" />{meta.label}</span></td>
+                    <td className="px-4 py-[0.8125rem] text-right font-medium">{r.quantity}{r.item?.unit ? <span className="text-xs text-muted-foreground"> {r.item.unit}</span> : null}</td>
+                    <td className="px-4 py-[0.8125rem] text-muted-foreground">{r.reason ?? '—'}</td>
+                    <td className="px-4 py-[0.8125rem] text-xs text-muted-foreground">{humanizeLabel(r.source_type ?? 'manual')}</td>
                   </tr>
                 );
               })}
@@ -132,10 +133,10 @@ export const MovementsSection: React.FC<{ workspaceId: string }> = ({ workspaceI
         )}
         {!loading && !loadError && <TablePagination page={page} total={visible.length} onPageChange={setPage} label="movements" />}
         {!loading && !loadError && hasMore && (
-          <div className="flex items-center justify-between gap-2 border-t border-hairline px-4 py-2 text-[11px] text-muted-foreground">
+          <div className="flex items-center justify-between gap-2 border-t border-hairline px-4 py-2 text-xs text-muted-foreground">
             <span>Showing the newest {rows.length} movements{from || to ? ' in this date range' : ''}. Search covers only what is loaded.</span>
             <Button size="sm" variant="outline" className="h-7 text-xs" disabled={loadingMore} onClick={() => void loadOlder()}>
-              {loadingMore ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : null} Load older
+              {loadingMore ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Load older
             </Button>
           </div>
         )}

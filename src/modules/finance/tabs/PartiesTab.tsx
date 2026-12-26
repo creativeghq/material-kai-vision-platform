@@ -293,26 +293,26 @@ export const PartiesTab: React.FC<Props> = ({ workspaceId, statementsEnabled, au
         </div>
       )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <Card className="dashboard-card border-0"><CardContent className="p-3">
-          <div className="text-xs text-muted-foreground">Total customers owe</div>
-          <div className={`text-lg font-semibold ${totals.rcv > 0 ? 'text-destructive' : ''}`}>{formatMoney(totals.rcv)}</div>
+        <Card><CardContent>
+          <div className="text-sm text-muted-foreground">Total customers owe</div>
+          <div className={`mt-1.5 text-[1.75rem] font-medium leading-tight tracking-tight tabular-nums ${totals.rcv > 0 ? 'text-primary' : ''}`}>{formatMoney(totals.rcv)}</div>
         </CardContent></Card>
-        <Card className="dashboard-card border-0" title="Outstanding due within the last 30 days"><CardContent className="p-3">
-          <div className="text-xs text-muted-foreground">Overdue 1–30 days</div>
-          <div className="text-lg font-semibold">{formatMoney(totals.due_0_30)}</div>
+        <Card title="Outstanding due within the last 30 days"><CardContent>
+          <div className="text-sm text-muted-foreground">Overdue 1–30 days</div>
+          <div className="mt-1.5 text-[1.75rem] font-medium leading-tight tracking-tight tabular-nums">{formatMoney(totals.due_0_30)}</div>
         </CardContent></Card>
-        <Card className="dashboard-card border-0" title="Outstanding 31–90 days past due"><CardContent className="p-3">
-          <div className="text-xs text-muted-foreground">Overdue 31–90 days</div>
-          <div className={`text-lg font-semibold ${totals.due_31_90 > 0 ? 'text-amber-500' : ''}`}>{formatMoney(totals.due_31_90)}</div>
+        <Card title="Outstanding 31–90 days past due"><CardContent>
+          <div className="text-sm text-muted-foreground">Overdue 31–90 days</div>
+          <div className={`mt-1.5 text-[1.75rem] font-medium leading-tight tracking-tight tabular-nums ${totals.due_31_90 > 0 ? 'text-primary' : ''}`}>{formatMoney(totals.due_31_90)}</div>
         </CardContent></Card>
-        <Card className="dashboard-card border-0" title="Outstanding more than 90 days past due"><CardContent className="p-3">
-          <div className="text-xs text-muted-foreground">Overdue 90+ days</div>
-          <div className={`text-lg font-semibold ${totals.due_90_plus > 0 ? 'text-destructive' : ''}`}>{formatMoney(totals.due_90_plus)}</div>
+        <Card title="Outstanding more than 90 days past due"><CardContent>
+          <div className="text-sm text-muted-foreground">Overdue 90+ days</div>
+          <div className={`mt-1.5 text-[1.75rem] font-medium leading-tight tracking-tight tabular-nums ${totals.due_90_plus > 0 ? 'text-primary' : ''}`}>{formatMoney(totals.due_90_plus)}</div>
         </CardContent></Card>
-        <Card className="dashboard-card border-0" title="Per supplier statement: bills, AADE documents not yet booked and opening balances, less payments. EUR only.">
-          <CardContent className="p-3">
-            <div className="text-xs text-muted-foreground">We owe suppliers · statement</div>
-            <div className="text-lg font-semibold">{balancesError ? '—' : formatMoney(totals.pay)}</div>
+        <Card title="Per supplier statement: bills, AADE documents not yet booked and opening balances, less payments. EUR only.">
+          <CardContent>
+            <div className="text-sm text-muted-foreground">We owe suppliers · statement</div>
+            <div className="mt-1.5 text-[1.75rem] font-medium leading-tight tracking-tight tabular-nums">{balancesError ? '—' : formatMoney(totals.pay)}</div>
           </CardContent>
         </Card>
       </div>
@@ -320,7 +320,7 @@ export const PartiesTab: React.FC<Props> = ({ workspaceId, statementsEnabled, au
       <UnlinkedInboundIssuersCard issuers={unlinked} />
 
       <Card>
-        <CardHeader className="border-b border-border/60 px-5 py-3 flex-row items-center justify-between gap-3 flex-wrap space-y-0">
+        <CardHeader className="flex-row items-center justify-between gap-3 flex-wrap space-y-0">
           <CardTitle className="flex items-center gap-2">
             <Users className="h-4 w-4" /> Customers &amp; Suppliers
           </CardTitle>
@@ -361,88 +361,88 @@ export const PartiesTab: React.FC<Props> = ({ workspaceId, statementsEnabled, au
             <div className="table-scroll">
             <table className="w-full text-sm">
               <thead className="text-xs text-muted-foreground">
-                <tr className="border-b border-border/60">
-                  <th className="px-4 py-2 text-left">Party</th>
-                  <th className="px-4 py-2 text-left">Role</th>
-                  <th className="px-4 py-2 text-right">Invoiced</th>
+                <tr className="border-b border-hairline">
+                  <th className="px-4 py-3 text-left">Party</th>
+                  <th className="px-4 py-3 text-left">Role</th>
+                  <th className="px-4 py-3 text-right">Invoiced</th>
                   {/* Neutral ledger terms rather than "They owe us" / "We owe them" — these sit
                       side by side, so they also need to stay distinguishable. */}
-                  <th className="px-4 py-2 text-right">Receivable</th>
-                  <th className="px-4 py-2 text-right">Payable</th>
+                  <th className="px-4 py-3 text-right">Receivable</th>
+                  <th className="px-4 py-3 text-right">Payable</th>
                   {/* Their money we are sitting on. It is not a receivable and not a payable —
                       it is a liability with no document, which is exactly why it never appeared
                       on this table and could sit for a year without anyone noticing. */}
-                  <th className="px-4 py-2 text-right">On Account</th>
-                  <th className="px-4 py-2 text-right">Net</th>
-                  <th className="px-4 py-2 text-right" title="The party's statement: documents, AADE documents not yet booked, opening balance and payments, incl. un-invoiced orders">Statement</th>
+                  <th className="px-4 py-3 text-right">On Account</th>
+                  <th className="px-4 py-3 text-right">Net</th>
+                  <th className="px-4 py-3 text-right" title="The party's statement: documents, AADE documents not yet booked, opening balance and payments, incl. un-invoiced orders">Statement</th>
                 </tr>
               </thead>
               <tbody>
                 {paginate(filtered, page).map((r) => (
                   <tr
                     key={`${r.party_type}-${r.party_id}`}
-                    className="border-b border-border/30 hover:bg-muted/30 cursor-pointer"
+                    className="border-b border-hairline hover:bg-muted/30 cursor-pointer"
                     // Row onClick is a MOUSE CONVENIENCE only — the keyboard/AT path is the button on the
                     // primary cell. A <tr> cannot be made focusable correctly: tabIndex + role="button" on a
                     // row is invalid ARIA and yields a focus stop with no name.
                     onClick={() => setSelected(r)}
                   >
-                    <td className="px-4 py-2">
+                    <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <button type="button" onClick={(e) => { e.stopPropagation(); setSelected(r); }} className="font-medium text-left hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">{r.display_name}</button>
                         {r.over_credit_limit && (
-                          <span className="text-[10px] font-medium text-destructive" title={`Outstanding ${formatMoney(Number(r.receivable_outstanding || 0))} exceeds credit limit ${formatMoney(Number(r.credit_limit || 0))}`}>Over limit</span>
+                          <span className="text-xs font-medium text-destructive" title={`Outstanding ${formatMoney(Number(r.receivable_outstanding || 0))} exceeds credit limit ${formatMoney(Number(r.credit_limit || 0))}`}>Over limit</span>
                         )}
                       </div>
-                      {r.email && <div className="text-[10px] text-muted-foreground">{r.email}</div>}
+                      {r.email && <div className="text-xs text-muted-foreground">{r.email}</div>}
                     </td>
                     {/* Roles as plain words (colour on the text, not a pill background) — Customer /
                         Supplier read at a glance without the tag look. Segment trails in muted text. */}
-                    <td className="px-4 py-2">
+                    <td className="px-4 py-3">
                       <span className="text-xs">
-                        {r.is_customer && <span className="text-emerald-600 dark:text-emerald-400">Customer</span>}
+                        {r.is_customer && <span className="text-foreground">Customer</span>}
                         {r.is_customer && r.is_supplier && <span className="text-muted-foreground"> · </span>}
-                        {r.is_supplier && <span className="text-sky-600 dark:text-sky-400">Supplier</span>}
+                        {r.is_supplier && <span className="text-muted-foreground">Supplier</span>}
                         {!r.is_customer && !r.is_supplier && <span className="text-muted-foreground">—</span>}
                         {r.contact_group && <span className="text-muted-foreground"> · {SEGMENT_LABELS[r.contact_group] ?? r.contact_group}</span>}
                       </span>
                     </td>
-                    <td className="px-4 py-2 text-right">{formatMoney(Number(r.invoiced_total || 0))}</td>
-                    <td className={`px-4 py-2 text-right ${Number(r.receivable_outstanding) > 0 ? 'text-destructive font-medium' : ''}`}>
+                    <td className="px-4 py-3 text-right">{formatMoney(Number(r.invoiced_total || 0))}</td>
+                    <td className={`px-4 py-2 text-right ${Number(r.receivable_outstanding) > 0 ? 'text-primary font-medium' : ''}`}>
                       {formatMoney(Number(r.receivable_outstanding || 0))}
                       {(() => {
                         const a = agingFor(r);
                         if (!a || (Number(a.due_0_30) + Number(a.due_31_90) + Number(a.due_90_plus)) <= 0) return null;
                         return (
-                          <div className="mt-0.5 flex justify-end gap-1.5 text-[9px] font-normal tabular-nums">
+                          <div className="mt-0.5 flex justify-end gap-1.5 text-xs font-normal tabular-nums">
                             {Number(a.due_0_30) > 0 && <span className="text-muted-foreground" title="1–30 days past due">30d {formatMoney(Number(a.due_0_30))}</span>}
-                            {Number(a.due_31_90) > 0 && <span className="text-amber-500" title="31–90 days past due">90d {formatMoney(Number(a.due_31_90))}</span>}
+                            {Number(a.due_31_90) > 0 && <span className="text-primary" title="31–90 days past due">90d {formatMoney(Number(a.due_31_90))}</span>}
                             {Number(a.due_90_plus) > 0 && <span className="text-destructive" title="More than 90 days past due">90+ {formatMoney(Number(a.due_90_plus))}</span>}
                           </div>
                         );
                       })()}
                     </td>
-                    <td className="px-4 py-2 text-right">{formatMoney(Number(r.payable_outstanding || 0))}</td>
+                    <td className="px-4 py-3 text-right">{formatMoney(Number(r.payable_outstanding || 0))}</td>
                     {/* Amber only when it is actually releasable: money on account while an
                         invoice is still open is not a windfall, it is the payment for that
                         invoice arriving early, and colouring it as an opportunity would push the
                         operator to book a receivable as profit. */}
-                    <td className={`px-4 py-2 text-right ${r.credit_releasable ? 'text-amber-500 font-medium' : Number(r.on_account_credit) > 0.005 ? '' : 'text-muted-foreground'}`}>
+                    <td className={`px-4 py-2 text-right ${r.credit_releasable ? 'text-primary font-medium' : Number(r.on_account_credit) > 0.005 ? '' : 'text-muted-foreground'}`}>
                       {Number(r.on_account_credit) > 0.005 ? formatMoney(Number(r.on_account_credit)) : '—'}
                       {r.credit_releasable && (
-                        <div className="text-[9px] font-normal text-muted-foreground">can be released</div>
+                        <div className="text-xs font-normal text-muted-foreground">can be released</div>
                       )}
                     </td>
                     {/* No "Open" column: the whole row opens the party, and the name in the first
                         cell is a real <button> — so the trailing one was a third way to do the same
                         thing, and the only one that cost a column. Keyboard/AT reach the party
                         through that name button, which is why this can go. */}
-                    <td className={`px-4 py-2 text-right font-medium ${Number(r.net_position) < 0 ? 'text-destructive' : ''}`}>{formatMoney(Number(r.net_position || 0))}</td>
-                    <td className="px-4 py-2 text-right">
+                    <td className={`px-4 py-2 text-right font-medium ${Number(r.net_position) < 0 ? 'text-primary' : ''}`}>{formatMoney(Number(r.net_position || 0))}</td>
+                    <td className="px-4 py-3 text-right">
                       {r.acct_net == null ? '—' : (
                         <>
                           <span className="font-medium tabular-nums">{formatMoney(Math.abs(r.acct_net), r.acct_currency ?? undefined)}</span>
-                          <div className="text-[9px] font-normal text-muted-foreground">
+                          <div className="text-xs font-normal text-muted-foreground">
                             {netPositionDirection(r.acct_net)}{r.acct_other_currencies > 0 ? ` · + ${r.acct_other_currencies} other currency` : ''}
                           </div>
                         </>
@@ -629,8 +629,8 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
   /** A row's own amount, in the currency the row is actually in. */
   const mr = (n: number, ccy?: string | null) => formatMoney(n, ccy ?? ledgerCurrency);
   /** Same tone rule as the account-balance tile above, so one position never reads two ways. */
-  const closingTone = ledgerClosing > 0 ? 'text-emerald-600 dark:text-emerald-400'
-    : ledgerClosing < 0 ? 'text-destructive' : 'text-muted-foreground';
+  const closingTone = ledgerClosing > 0 ? 'text-foreground'
+    : ledgerClosing < 0 ? 'text-primary' : 'text-muted-foreground';
 
   /**
    * Where a ledger line leads. `doc_id` is the row's own record; `related_id` is what it settles
@@ -800,9 +800,9 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
                 <Link to={crmHref} className="hover:underline" title="Open the CRM record">{party.display_name}</Link>
               </h2>
               <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                {party?.is_customer && <span className="text-emerald-600 dark:text-emerald-400">Customer</span>}
+                {party?.is_customer && <span className="text-foreground">Customer</span>}
                 {party?.is_customer && party?.is_supplier && <span>·</span>}
-                {party?.is_supplier && <span className="text-sky-600 dark:text-sky-400">Supplier</span>}
+                {party?.is_supplier && <span className="text-muted-foreground">Supplier</span>}
                 {(party?.is_customer || party?.is_supplier) && <span>·</span>}
                 {party?.email
                   ? <Link to={inboxComposeEmailUrl({ to: party.email })} className="text-primary hover:underline" title="Write from the Inbox">{party.email}</Link>
@@ -879,7 +879,7 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
           {/* The research chain reports its legs, including the SKIPPED ones — keep that text on
               the surface that started it, not only in a toast that has already gone. */}
           {researchHere && (research.busy || research.summary) && (
-            <p className="text-[11px] leading-snug text-muted-foreground">
+            <p className="text-xs leading-snug text-muted-foreground">
               {research.busy ? (research.status ?? 'Researching…') : research.summary}
             </p>
           )}
@@ -967,13 +967,13 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
                   empty="No invoices."
                   colCount={7}
                   head={<>
-                    <th className="px-4 py-2 text-left">Number</th>
-                    <th className="px-4 py-2 text-left">Issued</th>
-                    <th className="px-4 py-2 text-left">Due</th>
-                    <th className="px-4 py-2 text-left">Status</th>
-                    <th className="px-4 py-2 text-right">Total</th>
-                    <th className="px-4 py-2 text-right">Settled</th>
-                    <th className="px-4 py-2 text-right">Outstanding</th>
+                    <th className="px-4 py-3 text-left">Number</th>
+                    <th className="px-4 py-3 text-left">Issued</th>
+                    <th className="px-4 py-3 text-left">Due</th>
+                    <th className="px-4 py-3 text-left">Status</th>
+                    <th className="px-4 py-3 text-right">Total</th>
+                    <th className="px-4 py-3 text-right">Settled</th>
+                    <th className="px-4 py-3 text-right">Outstanding</th>
                   </>}
                   rows={invoices.length}
                   page={invPage}
@@ -981,22 +981,22 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
                   label="invoices"
                 >
                   {paginate(invoices, invPage).map((i) => (
-                    <tr key={i.id} className="border-b border-border/30 hover:bg-muted/30">
-                      <td className="px-4 py-2">
+                    <tr key={i.id} className="border-b border-hairline hover:bg-muted/30">
+                      <td className="px-4 py-3">
                         <Link to={`${financeBase}/invoices/${i.id}`} className="font-mono text-xs text-primary hover:underline">
                           {i.internal_number || i.id.slice(0, 8)}
                         </Link>
                       </td>
-                      <td className="px-4 py-2 text-xs">{i.issued_at ? formatDate(i.issued_at) : '—'}</td>
-                      <td className="px-4 py-2 text-xs">{i.due_at ? formatDate(i.due_at) : '—'}</td>
+                      <td className="px-4 py-3 text-xs">{i.issued_at ? formatDate(i.issued_at) : '—'}</td>
+                      <td className="px-4 py-3 text-xs">{i.due_at ? formatDate(i.due_at) : '—'}</td>
                       <td className={`px-4 py-2 text-xs ${statusTone(i.status)}`}>{humanizeLabel(i.status)}</td>
-                      <td className="px-4 py-2 text-right tabular-nums">{formatMoney(Number(i.total), i.currency)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{formatMoney(Number(i.total), i.currency)}</td>
                       {/* Cash AND credit notes settle an invoice — showing `amount_paid` alone makes
                           a fully credit-noted invoice read as unpaid next to a zero balance. */}
-                      <td className="px-4 py-2 text-right tabular-nums text-muted-foreground">
+                      <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">
                         {formatMoney(Number(i.amount_paid || 0) + Number(i.amount_credited || 0), i.currency)}
                       </td>
-                      <td className={`px-4 py-2 text-right tabular-nums ${Number(i.amount_due) > 0 ? 'font-medium text-destructive' : ''}`}>
+                      <td className={`px-4 py-2 text-right tabular-nums ${Number(i.amount_due) > 0 ? 'font-medium text-primary' : ''}`}>
                         {formatMoney(Number(i.amount_due), i.currency)}
                       </td>
                     </tr>
@@ -1012,13 +1012,13 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
                   empty="No supplier bills."
                   colCount={7}
                   head={<>
-                    <th className="px-4 py-2 text-left">Bill #</th>
-                    <th className="px-4 py-2 text-left">Issued</th>
-                    <th className="px-4 py-2 text-left">Due</th>
-                    <th className="px-4 py-2 text-left">Status</th>
-                    <th className="px-4 py-2 text-right">Total</th>
-                    <th className="px-4 py-2 text-right">Paid</th>
-                    <th className="px-4 py-2 text-right">Outstanding</th>
+                    <th className="px-4 py-3 text-left">Bill #</th>
+                    <th className="px-4 py-3 text-left">Issued</th>
+                    <th className="px-4 py-3 text-left">Due</th>
+                    <th className="px-4 py-3 text-left">Status</th>
+                    <th className="px-4 py-3 text-right">Total</th>
+                    <th className="px-4 py-3 text-right">Paid</th>
+                    <th className="px-4 py-3 text-right">Outstanding</th>
                   </>}
                   rows={bills.length}
                   page={billPage}
@@ -1026,8 +1026,8 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
                   label="bills"
                 >
                   {paginate(bills, billPage).map((b) => (
-                    <tr key={b.id} className="border-b border-border/30 hover:bg-muted/30">
-                      <td className="px-4 py-2">
+                    <tr key={b.id} className="border-b border-hairline hover:bg-muted/30">
+                      <td className="px-4 py-3">
                         <button
                           type="button"
                           onClick={() => setOpenBillId(b.id)}
@@ -1036,11 +1036,11 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
                           {b.supplier_bill_number || b.id.slice(0, 8)}
                         </button>
                       </td>
-                      <td className="px-4 py-2 text-xs">{b.issued_at ? formatDate(b.issued_at) : '—'}</td>
-                      <td className="px-4 py-2 text-xs">{b.due_at ? formatDate(b.due_at) : '—'}</td>
+                      <td className="px-4 py-3 text-xs">{b.issued_at ? formatDate(b.issued_at) : '—'}</td>
+                      <td className="px-4 py-3 text-xs">{b.due_at ? formatDate(b.due_at) : '—'}</td>
                       <td className={`px-4 py-2 text-xs ${statusTone(b.status)}`}>{humanizeLabel(b.status)}</td>
-                      <td className="px-4 py-2 text-right tabular-nums">{formatMoney(Number(b.total), b.currency)}</td>
-                      <td className="px-4 py-2 text-right tabular-nums text-muted-foreground">{formatMoney(Number(b.amount_paid || 0), b.currency)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{formatMoney(Number(b.total), b.currency)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{formatMoney(Number(b.amount_paid || 0), b.currency)}</td>
                       <td className={`px-4 py-2 text-right tabular-nums ${Number(b.amount_due) > 0 ? 'font-medium' : ''}`}>
                         {formatMoney(Number(b.amount_due), b.currency)}
                       </td>
@@ -1057,13 +1057,13 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
                   empty="No orders."
                   colCount={7}
                   head={<>
-                    <th className="px-4 py-2 text-left">Order #</th>
-                    <th className="px-4 py-2 text-left">Date</th>
-                    <th className="px-4 py-2 text-left">Type</th>
-                    <th className="px-4 py-2 text-left">Status</th>
-                    <th className="px-4 py-2 text-right">Total</th>
-                    <th className="px-4 py-2 text-right">Settled</th>
-                    <th className="px-4 py-2 text-right">Outstanding</th>
+                    <th className="px-4 py-3 text-left">Order #</th>
+                    <th className="px-4 py-3 text-left">Date</th>
+                    <th className="px-4 py-3 text-left">Type</th>
+                    <th className="px-4 py-3 text-left">Status</th>
+                    <th className="px-4 py-3 text-right">Total</th>
+                    <th className="px-4 py-3 text-right">Settled</th>
+                    <th className="px-4 py-3 text-right">Outstanding</th>
                   </>}
                   rows={orderPos?.rows.length ?? 0}
                   page={orderPage}
@@ -1071,15 +1071,15 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
                   label="orders"
                 >
                   {paginate(orderPos?.rows ?? [], orderPage).map((o) => (
-                    <tr key={o.id} className="border-b border-border/30 hover:bg-muted/30">
-                      <td className="px-4 py-2">
+                    <tr key={o.id} className="border-b border-hairline hover:bg-muted/30">
+                      <td className="px-4 py-3">
                         <Link to={`${financeBase}/orders/${o.id}`} className="font-mono text-xs text-primary hover:underline">
                           {o.order_number || o.id.slice(0, 8)}
                         </Link>
                       </td>
-                      <td className="px-4 py-2 text-xs">{formatDate(o.created_at)}</td>
-                      <td className="px-4 py-2 text-xs">{o.order_type === 'purchase' ? 'Purchase' : 'Sales'}</td>
-                      <td className="px-4 py-2 text-xs">
+                      <td className="px-4 py-3 text-xs">{formatDate(o.created_at)}</td>
+                      <td className="px-4 py-3 text-xs">{o.order_type === 'purchase' ? 'Purchase' : 'Sales'}</td>
+                      <td className="px-4 py-3 text-xs">
                         <span className={statusTone(o.status)}>{ORDER_STATUS_LABEL[o.status]}</span>
                         {/* The whole point of this tab. "Not invoiced" is why the money on this row
                             is missing from Invoiced / Paid / Outstanding above — say it on the row
@@ -1088,8 +1088,8 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
                           {' · '}{o.invoiced ? 'Invoiced' : 'Not invoiced'}{' · '}{ORDER_PAYMENT_LABEL[o.payment_status_derived]}
                         </span>
                       </td>
-                      <td className="px-4 py-2 text-right tabular-nums">{formatMoney(Number(o.total), o.currency)}</td>
-                      <td className="px-4 py-2 text-right tabular-nums text-muted-foreground">{formatMoney(o.settled, o.currency)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{formatMoney(Number(o.total), o.currency)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{formatMoney(o.settled, o.currency)}</td>
                       <td className={`px-4 py-2 text-right tabular-nums ${o.outstanding > 0 ? 'font-medium' : ''}`}>
                         {formatMoney(o.outstanding, o.currency)}
                       </td>
@@ -1106,12 +1106,12 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
                   empty="No payments recorded."
                   colCount={6}
                   head={<>
-                    <th className="px-4 py-2 text-left">Date</th>
-                    <th className="px-4 py-2 text-left">Direction</th>
-                    <th className="px-4 py-2 text-left">Method</th>
-                    <th className="px-4 py-2 text-left">Reference</th>
-                    <th className="px-4 py-2 text-left">Applied To</th>
-                    <th className="px-4 py-2 text-right">Amount</th>
+                    <th className="px-4 py-3 text-left">Date</th>
+                    <th className="px-4 py-3 text-left">Direction</th>
+                    <th className="px-4 py-3 text-left">Method</th>
+                    <th className="px-4 py-3 text-left">Reference</th>
+                    <th className="px-4 py-3 text-left">Applied To</th>
+                    <th className="px-4 py-3 text-right">Amount</th>
                   </>}
                   rows={payments.length}
                   page={payPage}
@@ -1119,15 +1119,15 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
                   label="payments"
                 >
                   {paginate(payments, payPage).map((p) => (
-                    <tr key={p.id} className="border-b border-border/30 hover:bg-muted/30">
-                      <td className="px-4 py-2 text-xs">{formatDate(p.paid_at)}</td>
+                    <tr key={p.id} className="border-b border-hairline hover:bg-muted/30">
+                      <td className="px-4 py-3 text-xs">{formatDate(p.paid_at)}</td>
                       <td className={`px-4 py-2 text-xs ${directionTone(p.direction)}`}>{p.direction === 'in' ? 'Received' : 'Paid out'}</td>
-                      <td className="px-4 py-2 text-xs">{p.method ? humanizeLabel(p.method) : '—'}</td>
-                      <td className="px-4 py-2 font-mono text-xs">{p.reference || '—'}</td>
+                      <td className="px-4 py-3 text-xs">{p.method ? humanizeLabel(p.method) : '—'}</td>
+                      <td className="px-4 py-3 font-mono text-xs">{p.reference || '—'}</td>
                       {/* What this cash settled. Without it a deposit taken on an order was an
                           amount with no subject: it moves no invoice figure, so the page showed
                           money in and €0 everywhere else with nothing to connect them. */}
-                      <td className="px-4 py-2 text-xs">
+                      <td className="px-4 py-3 text-xs">
                         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                           {(p.settled ?? []).map((s) => (
                             <span key={`${s.kind}:${s.id}`}>
@@ -1147,7 +1147,7 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
                           {/* DERIVED by `get_payment_remainders` and carried on the row — never
                               re-summed from the allocations here. */}
                           {Number(p.unallocated ?? 0) > 0.005 && (
-                            <span className="text-amber-500" title="Not settled against anything yet — it sits on account.">
+                            <span className="text-primary" title="Not settled against anything yet — it sits on account.">
                               On account {formatMoney(Number(p.unallocated), p.currency)}
                             </span>
                           )}
@@ -1165,14 +1165,14 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
               <TabsContent value="ledger" className="mt-0">
                 {/* Running ledger (καρτέλα) — Print lives in the Actions menu with everything else. */}
                 <Card>
-                  <CardHeader className="border-b border-border/60 px-4 py-2.5 flex-row items-center justify-between space-y-0 flex-wrap gap-2">
+                  <CardHeader className="flex-row items-center justify-between space-y-0 flex-wrap gap-2">
                     <div>
                       <CardTitle className="flex items-center gap-2"><BookOpen className="h-4 w-4" /> Ledger (Καρτέλα)</CardTitle>
                       {/* What this list contains is not self-evident, and the omission is the part
                           that confuses: cash on an un-invoiced order shows up here as a credit
                           with nothing on the debit side, reading as "we owe them". Say which
                           documents it holds and where the missing half lives. */}
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         Every movement in the period with a running balance — invoices, credit notes, payments, supplier
                         documents received through AADE and the opening balance, plus orders nobody has invoiced yet when
                         that box is ticked. Positive is due to us; negative sits in their favour. Payments clear the
@@ -1186,14 +1186,14 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
                         title="Show orders that have not been invoiced yet as ledger entries — a sales order as a debit, a purchase order as a credit. Once an order is invoiced its INVOICE is the entry, so it is never counted twice. Untick for the documents-only balance that the emailed statement and the aging buckets report.">
                         <input type="checkbox" checked={includeOrders}
                           onChange={(e) => setIncludeOrders(e.target.checked)}
-                          className="h-3.5 w-3.5 rounded border-border/60 accent-primary" />
+                          className="h-3.5 w-3.5 rounded border-hairline accent-primary" />
                         Include un-invoiced orders
                       </label>
                       <input type="date" value={fromDate} max={toDate} onChange={(e) => setFromDate(e.target.value)}
-                        className="h-7 rounded-md border border-border/60 bg-background px-2 text-xs" />
+                        className="h-7 rounded-md border border-hairline bg-background px-2 text-xs" />
                       <span className="text-xs text-muted-foreground">→</span>
                       <input type="date" value={toDate} min={fromDate} onChange={(e) => setToDate(e.target.value)}
-                        className="h-7 rounded-md border border-border/60 bg-background px-2 text-xs" />
+                        className="h-7 rounded-md border border-hairline bg-background px-2 text-xs" />
                       {party.is_customer && party.is_supplier && (
                         <Select value={ledgerSide} onValueChange={(v: any) => setLedgerSide(v)}>
                           <SelectTrigger className="h-7 w-28 text-xs"><SelectValue /></SelectTrigger>
@@ -1212,7 +1212,7 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
                       <div className="overflow-x-auto">
                       <table className="w-full text-sm">
                         <thead className="text-xs text-muted-foreground">
-                          <tr className="border-b border-border/60">
+                          <tr className="border-b border-hairline">
                             <th className="px-3 py-2 text-left">Date</th>
                             <th className="px-3 py-2 text-left">Type</th>
                             <th className="px-3 py-2 text-left">Document</th>
@@ -1226,7 +1226,7 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
                         <tbody>
                           {/* Carry-forward only belongs above the FIRST entry of the period. */}
                           {ledgerPage === 1 && (
-                            <tr className="border-b border-border/30 bg-muted/30">
+                            <tr className="border-b border-hairline bg-muted/30">
                               <td colSpan={7} className="px-3 py-1.5 text-xs font-medium text-muted-foreground">Opening balance</td>
                               <td className="px-3 py-1.5 text-right tabular-nums font-medium">{md(opening)}</td>
                             </tr>
@@ -1241,15 +1241,15 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
                             // Key on the ABSOLUTE row index — a per-page index collides across
                             // pages and lets React reuse the previous page's rows.
                             <tr key={(ledgerPage - 1) * TABLE_PAGE_SIZE + idx}
-                              className={`border-b border-border/30 ${r.counted === false ? 'text-muted-foreground' : ''} ${r.doc_kind === 'opening_balance' ? 'bg-muted/30 font-medium' : ''}`}>
+                              className={`border-b border-hairline ${r.counted === false ? 'text-muted-foreground' : ''} ${r.doc_kind === 'opening_balance' ? 'bg-muted/30 font-medium' : ''}`}>
                               <td className="px-3 py-1.5">{r.entry_date ? formatDate(r.entry_date) : '—'}</td>
                               <td className="px-3 py-1.5">
                                 {LEDGER_KIND_LABEL[r.doc_kind] ?? r.doc_kind}
                                 {r.counted === false && (
-                                  <div className="text-[10px] font-normal" title="The opening balance already includes this entry">Before opening — not counted</div>
+                                  <div className="text-xs font-normal" title="The opening balance already includes this entry">Before opening — not counted</div>
                                 )}
                                 {r.doc_kind === 'opening_balance' && r.note && (
-                                  <div className="text-[10px] font-normal text-muted-foreground">{r.note}</div>
+                                  <div className="text-xs font-normal text-muted-foreground">{r.note}</div>
                                 )}
                               </td>
                               <td className="px-3 py-1.5 font-mono">
@@ -1262,7 +1262,7 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
                                   </button>
                                 ) : docLabel}
                                 {r.open_amount != null && r.counted !== false && (
-                                  <div className="font-sans text-[10px] text-muted-foreground">
+                                  <div className="font-sans text-xs text-muted-foreground">
                                     {r.open_amount > 0.005 ? `open ${mr(r.open_amount, r.currency)}` : 'cleared'}
                                   </div>
                                 )}
@@ -1296,7 +1296,7 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
                       * favour" if you already knew the sign convention.
                       */}
                     {!ledgerLoading && (
-                      <div className="flex flex-wrap items-baseline justify-end gap-x-2 gap-y-0.5 border-t border-border/60 px-3 py-2">
+                      <div className="flex flex-wrap items-baseline justify-end gap-x-2 gap-y-0.5 border-t border-hairline px-3 py-2">
                         <span className="text-xs text-muted-foreground">
                           {mixedCurrency ? 'Account balance' : <>Account balance &middot; {netPositionDirection(ledgerClosing)}</>}
                           {' · '}{includeOrders ? 'incl. un-invoiced orders' : 'documents only'}
@@ -1404,9 +1404,9 @@ const DocTable: React.FC<{
   children: React.ReactNode;
 }> = ({ title, subtitle, loading, empty, colCount, head, rows, page, onPageChange, label, children }) => (
   <Card>
-    <CardHeader className="border-b border-border/60 px-4 py-2.5">
+    <CardHeader>
       <CardTitle className="flex items-center gap-2">{title}</CardTitle>
-      <p className="text-[11px] text-muted-foreground">{subtitle}</p>
+      <p className="text-xs text-muted-foreground">{subtitle}</p>
     </CardHeader>
     <CardContent className="p-0">
       {loading ? (
@@ -1415,7 +1415,7 @@ const DocTable: React.FC<{
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-xs text-muted-foreground">
-              <tr className="border-b border-border/60">{head}</tr>
+              <tr className="border-b border-hairline">{head}</tr>
             </thead>
             <tbody>
               {rows === 0

@@ -218,7 +218,7 @@ export const TeamPanel: React.FC<{ workspaceId: string; workspaceName?: string; 
                       </div>
                       <div className="text-xs text-muted-foreground truncate">
                         {m.email}
-                        {m.status !== 'active' && <span className="ml-2 text-amber-700 dark:text-amber-300">{m.status}</span>}
+                        {m.status !== 'active' && <span className="ml-2 text-primary">{m.status}</span>}
                       </div>
                       </div>
                     </div>
@@ -319,11 +319,11 @@ export const TeamPanel: React.FC<{ workspaceId: string; workspaceName?: string; 
 
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={sendEmailInvite} disabled={!!busy || !email.trim()}>
-              {busy === 'invite-email' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Mail className="h-4 w-4 mr-2" />}
+              {busy === 'invite-email' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
               Send invitation
             </Button>
             <Button size="sm" variant="outline" onClick={generateLink} disabled={!!busy}>
-              {busy === 'invite-link' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Link2 className="h-4 w-4 mr-2" />}
+              {busy === 'invite-link' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}
               Generate link instead
             </Button>
           </div>

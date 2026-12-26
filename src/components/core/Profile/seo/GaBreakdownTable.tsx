@@ -110,7 +110,7 @@ export const GaBreakdownTable: React.FC<{
         {showBand && (
           <div className={`flex items-start gap-2 rounded-sm border px-3 py-2 text-xs leading-snug ${
             failed
-              ? 'border-[hsl(var(--warning)/0.25)] bg-[hsl(var(--warning-bg))] text-amber-800 dark:text-amber-300'
+              ? 'border-[hsl(var(--warning)/0.25)] bg-[hsl(var(--warning-bg))] text-primary'
               : 'border-hairline bg-surface-sunken text-muted-foreground'
           }`}>
             {failed && <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />}

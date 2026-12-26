@@ -109,7 +109,7 @@ function ConsolidateDialog({ item, onClose, ctx }: { item: CannibalItem; onClose
             <label key={p.page} className="flex cursor-pointer items-baseline gap-2 rounded-sm px-2 py-1 hover:bg-surface-hover">
               <input type="radio" name="canonical" checked={canonical === p.page} onChange={() => setCanonical(p.page)} />
               <span className="min-w-0 flex-1 truncate text-sm">{pathOf(p.page)}</span>
-              <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                 {p.position != null ? `#${p.position}` : '—'} · {compact(p.clicks)} clicks
               </span>
             </label>
@@ -123,7 +123,7 @@ function ConsolidateDialog({ item, onClose, ctx }: { item: CannibalItem; onClose
             </Button>
           </div>
           <pre className="overflow-x-auto rounded-sm border border-hairline bg-surface-sunken p-3 text-xs">{lines || 'Pick the page to keep.'}</pre>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             On WordPress, the Redirection plugin takes the same pairs. Update internal links to the kept page too, or each one costs a hop.
           </p>
         </div>
@@ -170,7 +170,7 @@ function Row({ item, websiteId, ctx }: { item: CannibalItem; websiteId: string; 
       {consolidating && <ConsolidateDialog item={item} ctx={ctx} onClose={() => setConsolidating(false)} />}
 
       {!item.leader_is_best_converter && bestConverter && leader && (
-        <p className="mt-1.5 text-[11px] leading-snug text-amber-800 dark:text-amber-300">
+        <p className="mt-1.5 text-xs leading-snug text-primary">
           Google mostly shows <b>{pathOf(leader.page)}</b>, but <b>{pathOf(bestConverter.page)}</b> earns more
           clicks from fewer impressions — the split is sending people to the weaker page.
         </p>
@@ -187,7 +187,7 @@ function Row({ item, websiteId, ctx }: { item: CannibalItem; websiteId: string; 
             >
               {pathOf(p.page)}
             </a>
-            <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
               {p.position != null ? `#${p.position}` : '—'} · {compact(p.impressions)} impr · {compact(p.clicks)} clicks
             </span>
           </li>

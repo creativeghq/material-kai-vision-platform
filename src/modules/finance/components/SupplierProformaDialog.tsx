@@ -231,7 +231,7 @@ export const SupplierProformaDialog: React.FC<{
                 <Input className="pl-7" placeholder="Search supplier companies…" value={term} onChange={(e) => setTerm(e.target.value)} />
               </div>
               {opts.length > 0 && (
-                <div className="rounded-sm border border-hairline divide-y divide-border/40">
+                <div className="rounded-sm border border-hairline divide-y divide-hairline">
                   {opts.map((o) => (
                     <button key={o.id} type="button" className="block w-full px-3 py-2 text-left text-sm hover:bg-muted" onClick={() => pickSupplier(o)}>
                       {o.name}{o.vat_number ? <span className="ml-2 text-xs text-muted-foreground">VAT {o.vat_number}</span> : null}
@@ -281,7 +281,7 @@ export const SupplierProformaDialog: React.FC<{
         <FormSection title="Lines" description="Lines sold under the same name are merged. Enter the quantity and unit cost as the proforma states them, net of VAT.">
           <div className="table-scroll rounded-sm border border-hairline">
             <table className="w-full text-sm">
-              <thead className="bg-surface-sunken text-[11px] font-semibold text-muted-foreground">
+              <thead className="bg-surface-sunken text-xs font-semibold text-muted-foreground">
                 <tr>
                   <th className="w-8 px-2 py-1.5"><span className="sr-only">Include</span></th>
                   <th className="px-2 py-1.5 text-left">Description</th>
@@ -297,7 +297,7 @@ export const SupplierProformaDialog: React.FC<{
                     <td className="px-2 py-1"><Checkbox checked={l.include} onCheckedChange={(c) => patch(l.key, { include: c === true })} /></td>
                     <td className="px-2 py-1">
                       <Input className="h-8" value={l.description} onChange={(e) => patch(l.key, { description: e.target.value })} />
-                      {l.salesItemIds.length > 1 && <span className="text-[11px] text-muted-foreground">{l.salesItemIds.length} sold lines</span>}
+                      {l.salesItemIds.length > 1 && <span className="text-xs text-muted-foreground">{l.salesItemIds.length} sold lines</span>}
                     </td>
                     <td className="px-2 py-1"><Input className="h-8 text-right tabular-nums" inputMode="decimal" value={l.quantity} onChange={(e) => patch(l.key, { quantity: e.target.value })} /></td>
                     <td className="px-2 py-1"><Input className="h-8 text-right tabular-nums" inputMode="decimal" value={l.unitCost} onChange={(e) => patch(l.key, { unitCost: e.target.value })} /></td>

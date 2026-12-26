@@ -3,7 +3,7 @@
 // (opens a styled window → browser "Save as PDF"), so no server-side pdf-lib build needed.
 import React, { useId, useCallback, useEffect, useState } from 'react';
 import { formatMoney } from '@/utils/decimal';
-import { FileText, Loader2, Printer } from 'lucide-react';
+import { FileText, Loader2, Printer, LineChart, Plus } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -63,7 +63,7 @@ export const CmaReportDialog: React.FC<{ ws: string; propertyId?: string; open: 
             </div>
             <div><Label htmlFor={`${uid}-town`} className="text-xs">Town</Label><Input id={`${uid}-town`} value={f.town} onChange={(e) => setF((p) => ({ ...p, town: e.target.value }))} placeholder="e.g. Athens" /></div>
             <div><Label htmlFor={`${uid}-area`} className="text-xs">Area m²</Label><Input id={`${uid}-area`} type="number" value={f.area} onChange={(e) => setF((p) => ({ ...p, area: e.target.value }))} /></div>
-            <div className="col-span-3"><Button disabled={loading} onClick={() => run({ property_type: f.property_type, town: f.town || undefined, area: f.area ? Number(f.area) : undefined })}>Generate report</Button></div>
+            <div className="col-span-3"><Button disabled={loading} onClick={() => run({ property_type: f.property_type, town: f.town || undefined, area: f.area ? Number(f.area) : undefined })}><LineChart className="h-4 w-4" />Generate report</Button></div>
           </div>
         )}
 
@@ -77,13 +77,13 @@ export const CmaReportDialog: React.FC<{ ws: string; propertyId?: string; open: 
             </div>
 
             {report.suggestion ? (
-              <div className="dashboard-card p-4 text-center ring-1 ring-primary/25">
-                <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Suggested asking price</div>
+              <div className="rounded-xs bg-[hsl(var(--accent-soft))] p-5 text-center">
+                <div className="text-sm text-muted-foreground">Suggested asking price</div>
                 <div className="mt-1 text-2xl font-semibold text-primary">{money(report.suggestion.estimate, ccy)}</div>
                 <div className="mt-0.5 text-xs text-muted-foreground">range {money(report.suggestion.low, ccy)} – {money(report.suggestion.high, ccy)}</div>
               </div>
             ) : (
-              <div className="dashboard-card p-6 text-center text-sm text-muted-foreground">Not enough comparable listings to suggest a price yet {report.subject.area ? '' : '(add a floor area to the subject)'}.</div>
+              <div className="p-6 text-center text-base text-muted-foreground">Not enough comparable listings to suggest a price yet {report.subject.area ? '' : '(add a floor area to the subject)'}.</div>
             )}
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -96,7 +96,7 @@ export const CmaReportDialog: React.FC<{ ws: string; propertyId?: string; open: 
             {report.comps.length > 0 && (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead><tr className="border-b border-border text-left text-[11px] uppercase text-muted-foreground">
+                  <thead><tr className="border-b border-border text-left text-sm text-muted-foreground">
                     <th className="py-1.5 pr-2 font-medium">Property</th><th className="py-1.5 px-2 font-medium">Area</th><th className="py-1.5 px-2 font-medium">Price</th><th className="py-1.5 px-2 font-medium">€/m²</th><th className="py-1.5 pl-2 font-medium">Status</th>
                   </tr></thead>
                   <tbody>
@@ -115,8 +115,8 @@ export const CmaReportDialog: React.FC<{ ws: string; propertyId?: string; open: 
             )}
 
             <div className="flex justify-end gap-2">
-              {!propertyId && <Button variant="ghost" onClick={() => setReport(null)}>New</Button>}
-              <Button onClick={print}><Printer className="mr-1.5 h-4 w-4" /> Save as PDF</Button>
+              {!propertyId && <Button variant="ghost" onClick={() => setReport(null)}><Plus className="h-4 w-4" />New</Button>}
+              <Button onClick={print}><Printer className="h-4 w-4" />Save as PDF</Button>
             </div>
           </div>
         )}
@@ -126,7 +126,7 @@ export const CmaReportDialog: React.FC<{ ws: string; propertyId?: string; open: 
 };
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="dashboard-card p-3"><div className="text-[11px] text-muted-foreground">{label}</div><div className="mt-0.5 text-sm font-semibold">{value}</div></div>
+  <div className="rounded-xs bg-surface-sunken p-3"><div className="text-sm text-muted-foreground">{label}</div><div className="mt-0.5 text-sm font-semibold">{value}</div></div>
 );
 
 // Self-contained printable HTML (inline styles — Tailwind classes don't cross the popup boundary).

@@ -42,8 +42,8 @@ const Verdict: React.FC<{ tone: 'ok' | 'warn' | 'unknown'; title: string; childr
 }) => {
   const Icon = tone === 'ok' ? CheckCircle2 : tone === 'warn' ? AlertTriangle : HelpCircle;
   const color = tone === 'ok'
-    ? 'text-emerald-700 dark:text-emerald-400'
-    : tone === 'warn' ? 'text-amber-800 dark:text-amber-300' : 'text-muted-foreground';
+    ? 'text-foreground'
+    : tone === 'warn' ? 'text-primary' : 'text-muted-foreground';
   return (
     <div className="flex items-start gap-2.5">
       <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${color}`} />
@@ -347,7 +347,7 @@ export const SupplierEprCard: React.FC<Props> = ({ workspaceId, companyId }) => 
                       <span className="font-mono">{r.registration_number}</span>
                       {r.verified_at
                         ? <span className="text-muted-foreground">register checked {formatDate(r.verified_at)}</span>
-                        : <span className="text-amber-800 dark:text-amber-300">not checked against the register</span>}
+                        : <span className="text-primary">not checked against the register</span>}
                     </li>
                   ))}
                 </ul>

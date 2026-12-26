@@ -307,7 +307,7 @@ export const BusinessIdentityCard: React.FC<Props> = ({ workspaceId, onboarding 
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3 flex flex-row items-center justify-between gap-2">
+      <CardHeader className="flex flex-row items-center justify-between gap-2">
         <CardTitle className="flex items-center gap-2"><Building2 className="h-4 w-4" /> Business Profile (Invoicing &amp; myDATA)</CardTitle>
         <div className="flex items-center gap-2">
           <LangToggle lang={lang} onChange={setLang} />
@@ -316,7 +316,7 @@ export const BusinessIdentityCard: React.FC<Props> = ({ workspaceId, onboarding 
           </Button>
         </div>
       </CardHeader>
-      <CardContent className="p-5">
+      <CardContent>
         <Tabs defaultValue="billing" className="space-y-4">
           <TabsList className="w-full h-auto flex-wrap justify-start gap-2 bg-transparent p-0">
             {[['billing', '1. Billing'], ['contact', '2. Customer Contact'], ['personal', '3. Personal'], ['company', '4. My Company']].map(([v, l]) => (
@@ -416,10 +416,10 @@ export const BusinessIdentityCard: React.FC<Props> = ({ workspaceId, onboarding 
 
             {/* Logo lives here now (the separate "Bank & Logo" tab was retired — bank
                 details are managed in Settings → Accounts and print from there). */}
-            <div className="space-y-2 pt-2 border-t border-border/60">
+            <div className="space-y-2 pt-2 border-t border-hairline">
               <Label htmlFor={`${uid}-logo-printed-on-invoices`}>Logo (Printed on Invoices)</Label>
               <div className="flex items-center gap-4">
-                <div className="h-20 w-40 rounded-md border border-border/60 bg-muted/20 flex items-center justify-center overflow-hidden">
+                <div className="h-20 w-40 rounded-md border border-hairline bg-muted/20 flex items-center justify-center overflow-hidden">
                   {logoUrl ? <img src={logoUrl} alt="logo" className="max-h-full max-w-full object-contain" /> : <span className="text-xs text-muted-foreground flex items-center gap-1"><ImageIcon className="h-4 w-4" /> No logo</span>}
                 </div>
                 <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()} disabled={uploading}>
@@ -455,7 +455,7 @@ const FieldGrid: React.FC<{ fields: Field[]; data: Record<string, any>; set: (k:
         <div key={f.key} className={`space-y-1 ${f.textarea ? 'md:col-span-2' : ''}`}>
           <Label className="text-xs flex items-center gap-1">
             {f.label}
-            {f.bilingual && <span className="text-[10px] uppercase text-muted-foreground">· {lang}</span>}
+            {f.bilingual && <span className="text-xs uppercase text-muted-foreground">· {lang}</span>}
           </Label>
           {f.textarea
             ? <Textarea rows={2} value={data[bound] ?? ''} placeholder={f.placeholder} onChange={(e) => set(bound, e.target.value)} />

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  LEGACY_SECTION_ALIASES, SEO_SECTIONS, resolveSeoTarget, seoSectionViews,
+  LEGACY_SECTION_ALIASES, SEO_SECTIONS, activeSeoTabId, resolveSeoTarget, sectionOwnsTab, seoSectionTabs, seoSectionViews,
 } from '@/components/core/Profile/seo/sections';
 
 const OPPORTUNITY_TAB: Record<string, string> = Object.fromEntries(
@@ -20,7 +20,7 @@ const PRE_475_IDS = [
   'runs', 'reports',
 ];
 
-describe('the website rail (#475)', () => {
+describe('the website sections (#475)', () => {
   it('has eleven sections', () => {
     expect(SEO_SECTIONS).toHaveLength(11);
   });
@@ -57,10 +57,26 @@ describe('the website rail (#475)', () => {
     }
   });
 
-  it('a section renders its views as a strip, never a second rail', () => {
+  it('every section and every view is reachable from the tabs or a view strip', () => {
+    const tabs = seoSectionTabs();
+    expect(tabs.map((t) => t.label ?? t.items[0].label))
+      .toEqual(['Overview', 'Search', 'Audience', 'Visibility', 'Content', 'Technical', 'Activity']);
+    const ids = tabs.flatMap((t) => t.items.map((i) => i.id));
+    expect(new Set(ids).size).toBe(ids.length);
     const src = readFileSync('src/components/core/Profile/WebsiteSeoDashboard.tsx', 'utf8');
+    for (const s of SEO_SECTIONS) {
+      const targets = s.views?.length ? s.views.map((v) => resolveSeoTarget(s.value, v.value)) : [resolveSeoTarget(s.value)];
+      for (const t of targets) expect(ids, `${t.section}/${t.view} lights no tab`).toContain(activeSeoTabId(t));
+      expect(src, `${s.value} renders no pane`).toContain(`tab === '${s.value}' &&`);
+      if (s.views?.length) expect(src.includes(`viewStrip('${s.value}')`), s.value).toBe(!sectionOwnsTab(s.value));
+    }
+    for (const id of ids) expect(activeSeoTabId(resolveSeoTarget(id)), id).toBe(id);
+  });
+
+  it('the sections are tabs over full-width content, never a rail', () => {
+    const src = readFileSync('src/components/core/Profile/WebsiteSeoDashboard.tsx', 'utf8');
+    expect(src).toContain('<HubSectionTabs');
     expect(src).toContain('<HubTabNav');
-    expect(src.match(/orientation="vertical"/g) ?? []).toHaveLength(1);
-    expect(src).not.toMatch(/HubSideNav/);
+    expect(src).not.toMatch(/orientation="vertical"|HubSideNav|section-rail/);
   });
 });

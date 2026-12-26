@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowRight, Loader2, Target } from 'lucide-react';
+import { ArrowRight, CopyMinus, FilePlus2, FileWarning, FileX2, PenLine, RefreshCw, ScanSearch, Target, TrendingUp, Wrench, type LucideIcon } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { HubIconTile } from '@/components/core/hub/HubIconTile';
+import { HubSection } from '@/components/core/hub/HubSection';
 import { supabase } from '@/integrations/supabase/client';
 import { formatNumber } from '@/utils/decimal';
 import { useLaunchQuickStart } from './dashboardPrimitives';
@@ -30,8 +31,9 @@ const KIND_LABEL: Record<string, string> = {
   fix_page: 'Fix Page',
 };
 
-const KIND_TONE: Record<string, 'success' | 'warning' | 'info' | 'neutral'> = {
-  quick_win: 'success', refresh: 'warning', consolidate: 'warning', new_page: 'info',
+const KIND_ICON: Record<string, LucideIcon> = {
+  quick_win: TrendingUp, refresh: RefreshCw, consolidate: CopyMinus, new_page: FilePlus2,
+  not_crawled: ScanSearch, crawled_not_indexed: FileX2, fix_page: FileWarning,
 };
 
 /** Which dashboard tab acts on each kind. */
@@ -74,62 +76,52 @@ export const WebsiteOpportunitiesCard: React.FC<{ websiteId: string; onOpenTab?:
   const unavailable = (rows ?? []).filter((r) => r.status !== 'ok');
 
   return (
-    <Card className="dashboard-card">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Target className="h-4 w-4 text-primary" />
-          What to do next
-        </CardTitle>
-        <CardDescription>
-          Ranked from Search Console, the crawl, your articles and your competitors. Each row says why it is here.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {rows === null ? (
-          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-        ) : error ? (
-          <p className="text-sm text-muted-foreground">Could not rank the opportunities: {error}</p>
-        ) : actionable.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Nothing actionable from the data collected so far{unavailable.length ? ' — the notes below say what is missing' : ''}.
-          </p>
-        ) : (
-          <div className="divide-y divide-hairline">
-            {actionable.map((o, i) => (
-              <div key={`${o.kind}-${o.subject}-${i}`} className="flex items-start gap-3 py-2">
-                <Badge variant={KIND_TONE[o.kind] ?? 'neutral'} className="mt-0.5 shrink-0">{KIND_LABEL[o.kind] ?? o.kind}</Badge>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium">
-                    {o.subject}
-                    {o.affected > 1 && <span className="ml-1 text-xs font-normal text-muted-foreground tabular-nums">×{formatNumber(o.affected)}</span>}
-                  </div>
-                  <p className="text-xs text-muted-foreground">{o.reason}</p>
-                </div>
-                {o.subject_kind === 'query' && <KeywordActions websiteId={websiteId} keyword={o.subject} />}
-                {o.kind === 'new_page' ? (
-                  <Button size="sm" variant="ghost" className="shrink-0"
-                    onClick={() => launchQuickStart('seo-article', 'Generate full article', websiteId, o.subject)}>
-                    {ACTION_LABEL.new_page} <ArrowRight className="ml-1 h-3.5 w-3.5" />
-                  </Button>
-                ) : onOpenTab && OPPORTUNITY_TAB[o.kind] && (
-                  <Button size="sm" variant="ghost" className="shrink-0" onClick={() => onOpenTab(OPPORTUNITY_TAB[o.kind])}>
-                    {ACTION_LABEL[o.kind]} <ArrowRight className="ml-1 h-3.5 w-3.5" />
-                  </Button>
-                )}
-              </div>
-            ))}
+    <HubSection icon={Wrench} title="What to Do Next">
+      <p className="-mt-2 mb-2 text-sm text-muted-foreground">
+        Ranked from Search Console, the crawl, your articles and your competitors. Each row says why it is here.
+      </p>
+      {rows === null ? (
+        <div className="h-56 animate-pulse rounded-xl bg-card" />
+      ) : error ? (
+        <p className="py-4 text-base text-muted-foreground">Could not rank the opportunities: {error}</p>
+      ) : actionable.length === 0 ? (
+        <p className="py-4 text-base text-muted-foreground">
+          Nothing actionable from the data collected so far{unavailable.length ? '. The notes below say what is missing' : ''}.
+        </p>
+      ) : actionable.map((o, i) => (
+        <div key={`${o.kind}-${o.subject}-${i}`} className="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-b sm:max-xl:flex-nowrap 2xl:flex-nowrap border-hairline py-3">
+          <HubIconTile icon={KIND_ICON[o.kind] ?? Target} />
+          <div className="min-w-0 flex-[1_1_16rem]">
+            <div className="break-words text-base leading-snug">
+              {o.subject}
+              {o.affected > 1 && <span className="ml-1.5 text-sm text-muted-foreground tabular-nums">×{formatNumber(o.affected)}</span>}
+            </div>
+            <p className="text-sm text-muted-foreground"><Badge variant="neutral" className="mr-2">{KIND_LABEL[o.kind] ?? o.kind}</Badge>{o.reason}</p>
           </div>
-        )}
-        {unavailable.length > 0 && (
-          <div className="space-y-1 border-t border-hairline pt-2 text-xs text-muted-foreground">
-            {unavailable.map((u, i) => (
-              <div key={`${u.kind}-${i}`}>
-                <span className="font-medium text-foreground">{KIND_LABEL[u.kind] ?? u.kind}:</span> {u.reason}
-              </div>
-            ))}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 max-sm:pl-[52px]">
+          {o.subject_kind === 'query' && <KeywordActions websiteId={websiteId} keyword={o.subject} />}
+          {o.kind === 'new_page' ? (
+            <Button size="sm" variant="outline" className="shrink-0"
+              onClick={() => launchQuickStart('seo-article', 'Generate full article', websiteId, o.subject)}>
+              <PenLine className="h-4 w-4" />{ACTION_LABEL.new_page}
+            </Button>
+          ) : onOpenTab && OPPORTUNITY_TAB[o.kind] && (
+            <Button size="sm" variant="outline" className="shrink-0" onClick={() => onOpenTab(OPPORTUNITY_TAB[o.kind])}>
+              <ArrowRight className="h-4 w-4" />{ACTION_LABEL[o.kind]}
+            </Button>
+          )}
           </div>
-        )}
-      </CardContent>
-    </Card>
+        </div>
+      ))}
+      {unavailable.length > 0 && (
+        <div className="space-y-1 pt-4 text-sm text-muted-foreground">
+          {unavailable.map((u, i) => (
+            <div key={`${u.kind}-${i}`}>
+              <span className="font-medium text-foreground">{KIND_LABEL[u.kind] ?? u.kind}:</span> {u.reason}
+            </div>
+          ))}
+        </div>
+      )}
+    </HubSection>
   );
 };

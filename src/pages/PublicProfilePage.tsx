@@ -10,7 +10,6 @@ import {
   Mail,
   Star,
   Tag,
-  DollarSign,
   Link as LinkIcon,
   Pencil,
   Sparkles,
@@ -21,6 +20,9 @@ import {
   UserCircle,
   ArrowLeft,
 } from 'lucide-react';
+import { HubIconTile, HubMaterialImage } from '@/components/core/hub';
+import { ProfileCover } from '@/components/core/Profile/ProfileCover';
+import { profileCoverUrl } from '@/components/core/Profile/profileCoverUrl';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 // Card/CardContent replaced with dashboard-card divs for dark theme compliance
@@ -85,27 +87,22 @@ const DIMENSIONS: { key: string; label: string }[] = [
   { key: 'value', label: 'Value' },
 ];
 
-const CARD_COLORS = [
-  'from-violet-950/60 to-indigo-950/40',
-  'from-blue-950/60 to-cyan-950/40',
-  'from-rose-950/60 to-pink-950/40',
-  'from-amber-950/60 to-orange-950/40',
-  'from-emerald-950/60 to-teal-950/40',
-  'from-purple-950/60 to-fuchsia-950/40',
-];
-
 function StarRow({ rating }: { rating: number }) {
   return (
     <span className="flex items-center gap-0.5">
       {[1, 2, 3, 4, 5].map((i) => (
         <Star
           key={i}
-          className={`h-3 w-3 ${i <= Math.round(rating) ? 'text-amber-400 fill-amber-400' : 'text-muted-foreground/30 fill-muted-foreground/10'}`}
+          className={`h-3 w-3 ${i <= Math.round(rating) ? 'fill-primary text-primary' : 'text-muted-foreground/30'}`}
         />
       ))}
     </span>
   );
 }
+
+const servicePrice = (s: ServiceItem) => (s.list_price != null
+  ? `${formatMoney(s.list_price, s.currency)}${s.unit ? ` / ${s.unit}` : ''} + VAT`
+  : 'On request');
 
 function ServiceRow({
   service,
@@ -120,20 +117,15 @@ function ServiceRow({
   const hasDetails = service.description || (service.previous_work?.length ?? 0) > 0;
 
   return (
-    <div className={`px-5 py-4 ${!isLast ? 'border-b border-border/30' : ''}`}>
+    <div className={`py-4 ${!isLast ? 'border-b border-hairline' : ''}`}>
       <div className="flex items-center justify-between gap-4">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm font-medium">{service.name}</span>
-            <Badge variant="secondary" className="text-xs gap-1 px-1.5 tabular-nums">
-              <DollarSign className="h-2.5 w-2.5" />
-              {service.list_price != null
-                ? `${formatMoney(service.list_price, service.currency)}${service.unit ? ` / ${service.unit}` : ''} + VAT`
-                : 'On request'}
-            </Badge>
+            <span className="text-base font-medium">{service.name}</span>
+            <span className="text-sm tabular-nums text-muted-foreground">{servicePrice(service)}</span>
           </div>
           {service.description && !expanded && (
-            <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{service.description}</p>
+            <p className="text-sm text-muted-foreground mt-0.5 line-clamp-1">{service.description}</p>
           )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -145,9 +137,9 @@ function ServiceRow({
               {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
             </button>
           )}
-          <Button size="sm" variant="outline" className="h-7 text-xs gap-1 px-3"
+          <Button size="sm" variant="outline" className="shrink-0"
             onClick={() => onHire(service.id)}>
-            <Mail className="h-3 w-3" />Hire
+            <Mail />Hire
           </Button>
         </div>
       </div>
@@ -190,7 +182,7 @@ export const PublicProfilePage: React.FC = () => {
   const [propertyListings, setPropertyListings] = useState<PublicListingCard[]>([]);
   useEffect(() => {
     if (!realEstateEnabled || !userId) return;
-    realEstatePublic.agencyListings({ userId }).then(setPropertyListings).catch(() => {});
+    realEstatePublic.agencyListings({ userId }).then((list) => setPropertyListings(list ?? [])).catch(() => {});
   }, [realEstateEnabled, userId]);
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -350,13 +342,13 @@ export const PublicProfilePage: React.FC = () => {
     <div className="min-h-screen bg-background">
 
       {/* ── Navbar ───────────────────────────────────────────────────────────── */}
-      <nav className="sticky top-0 z-50 border-b border-border/50 bg-background/80 backdrop-blur-sm">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+      <nav className="sticky top-0 z-50 border-b border-hairline bg-background">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 h-14 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2.5 group">
-            <div className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center shadow-sm ring-1 ring-amber-400/30">
+            <div className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center">
               <span className="text-primary-foreground font-light text-xs">J</span>
             </div>
-            <span className="font-light text-sm tracking-tight text-foreground group-hover:text-primary transition-colors">
+            <span className="text-sm text-foreground group-hover:text-primary transition-colors">
               JARVIS
             </span>
           </Link>
@@ -377,97 +369,65 @@ export const PublicProfilePage: React.FC = () => {
         </div>
       </nav>
 
-      {/* ── Gradient banner ──────────────────────────────────────────────────── */}
-      <div
-        className="h-28 sm:h-36 relative overflow-hidden"
-        style={{ background: 'var(--brand-gradient)' }}
-      >
-        <div className="absolute -top-12 -left-12 w-72 h-72 rounded-full bg-white/10 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-10 right-1/3 w-80 h-80 rounded-full bg-surface-hover blur-3xl pointer-events-none" />
-        <div className="absolute top-8 right-16 w-40 h-40 rounded-full bg-accent/20 blur-2xl pointer-events-none" />
-      </div>
-
-      {/* ── Profile header card (glass) ─────────────────────────────────────── */}
-      <div className="dashboard-card border-0 border-b border-border/30 relative z-10">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          {/* Name row — avatar inline, pulled up slightly over the banner */}
-          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 pt-0 pb-4">
-            {/* Left: avatar + name/meta */}
-            <div className="flex items-start gap-4 flex-1 min-w-0">
-              {/* Avatar — pulled up over the banner */}
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-4 border-background shadow-xl overflow-hidden bg-primary shrink-0 -mt-10 sm:-mt-12 ring-2 ring-primary/30">
-                {profile.avatar_url ? (
-                  <img src={profile.avatar_url} alt={displayName} className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <span className="text-2xl font-light text-primary-foreground">{initials}</span>
+      <div className="mx-auto max-w-6xl px-4 pb-8 pt-7 sm:px-6">
+          <div className="grid gap-6 lg:grid-cols-[minmax(300px,1fr)_minmax(0,2.4fr)]">
+            <ProfileCover
+              coverUrl={profileCoverUrl(moodboards, profile.featured_moodboard_id)}
+              avatarUrl={profile.avatar_url ?? null} initials={initials} name={displayName}
+            />
+            <div className="flex min-w-0 flex-col">
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="min-w-0 break-words text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.03em]">{displayName}</h1>
+                {profile.professional_type && (
+                  <Badge variant="neutral">{PROFESSIONAL_TYPE_LABELS[profile.professional_type] ?? profile.professional_type}</Badge>
+                )}
+              </div>
+              {profile.bio && <p className="mt-3 line-clamp-3 max-w-[36em] text-lg leading-snug sm:text-[21px]">{profile.bio}</p>}
+              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-base text-muted-foreground">
+                {profile.location && <span className="inline-flex items-center gap-2"><MapPin className="h-4 w-4 shrink-0" />{profile.location}</span>}
+                {profile.company && <span className="inline-flex items-center gap-2"><Building2 className="h-4 w-4 shrink-0" />{profile.company}</span>}
+                {reviewStats && (
+                  <span className="inline-flex items-center gap-2 tabular-nums">
+                    <Star className="h-4 w-4 shrink-0" />{reviewStats.overall.toFixed(1)} from {reviewStats.count} {reviewStats.count === 1 ? 'review' : 'reviews'}
+                  </span>
+                )}
+              </div>
+              <div className="mt-6 flex flex-wrap items-center gap-2">
+                <Button onClick={() => openHireModal()}><Mail />Hire me</Button>
+                <FollowButton
+                  targetUserId={profile.user_id}
+                  currentUserId={user?.id}
+                  onToggle={(nowFollowing) => setFollowerCount((c) => (c == null ? c : c + (nowFollowing ? 1 : -1)))}
+                />
+              </div>
+              <dl className="mt-6 flex flex-wrap gap-x-9 gap-y-3">
+                {[
+                  { label: 'Followers', value: followerCount },
+                  { label: 'Following', value: followingCount },
+                  ...((publicBoardCount ?? 0) > 0 ? [{ label: 'Boards', value: publicBoardCount }] : []),
+                ].map((f) => (
+                  <div key={f.label} className="flex flex-col-reverse">
+                    <dt className="text-sm text-muted-foreground">{f.label}</dt>
+                    <dd className="text-2xl font-medium leading-tight tracking-tight tabular-nums">{f.value == null ? '—' : formatNumber(f.value)}</dd>
                   </div>
-                )}
-              </div>
-              {/* Name + meta */}
-              <div className="min-w-0 pt-3">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-xl font-semibold tracking-tight">{displayName}</h1>
-                  {profile.professional_type && (
-                    <Badge className="text-xs bg-primary/10 text-primary border-primary/20 font-normal">
-                      {PROFESSIONAL_TYPE_LABELS[profile.professional_type] ?? profile.professional_type}
-                    </Badge>
-                  )}
-                </div>
-                <p className="text-sm text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
-                  {profile.company && <span>{profile.company}</span>}
-                  {profile.company && profile.location && <span className="text-muted-foreground/40">·</span>}
-                  {profile.location && (
-                    <span className="flex items-center gap-1">
-                      <MapPin className="h-3 w-3 shrink-0" />{profile.location}
-                    </span>
-                  )}
-                </p>
-                {profile.bio && (
-                  <p className="text-sm text-muted-foreground mt-1 line-clamp-2 max-w-lg">{profile.bio}</p>
-                )}
-              </div>
+                ))}
+              </dl>
+              {richServices.length > 0 && (
+                <ul className="mt-auto grid gap-3 pt-6 [grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr))]">
+                  {richServices.slice(0, 3).map((svc) => (
+                    <li key={svc.id}>
+                      <button type="button" onClick={() => openHireModal(svc.id)} className="panel-interactive flex w-full min-w-0 items-center gap-3 rounded-[18px] border border-hairline bg-card p-4 text-left">
+                        <HubIconTile icon={Briefcase} />
+                        <span className="min-w-0">
+                          <span className="block truncate text-base font-medium">{svc.name}</span>
+                          <span className="block truncate text-sm tabular-nums text-muted-foreground">{servicePrice(svc)}</span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-
-            {/* Action buttons (right) */}
-            <div className="flex items-center gap-2 shrink-0 pt-3">
-              <FollowButton
-                targetUserId={profile.user_id}
-                currentUserId={user?.id}
-                onToggle={(nowFollowing) => setFollowerCount((c) => (c == null ? c : c + (nowFollowing ? 1 : -1)))}
-              />
-              <Button className="gap-2 px-5" onClick={() => openHireModal()}>
-                <Mail className="h-4 w-4" />
-                Hire me
-              </Button>
-            </div>
-          </div>
-
-          {/* Stats row */}
-          <div className="flex items-center gap-8 pb-4 border-t border-border/30 pt-4">
-            <div className="text-center cursor-default">
-              <p className="text-lg font-semibold tabular-nums">{followerCount == null ? '—' : formatNumber(followerCount)}</p>
-              <p className="text-xs text-muted-foreground">Followers</p>
-            </div>
-            <div className="text-center cursor-default">
-              <p className="text-lg font-semibold tabular-nums">{followingCount == null ? '—' : formatNumber(followingCount)}</p>
-              <p className="text-xs text-muted-foreground">Following</p>
-            </div>
-            {(publicBoardCount ?? 0) > 0 && (
-              <div className="text-center cursor-default">
-                <p className="text-lg font-semibold tabular-nums">{formatNumber(publicBoardCount ?? 0)}</p>
-                <p className="text-xs text-muted-foreground">Boards</p>
-              </div>
-            )}
-            {reviewStats && (
-              <div className="flex items-center gap-1.5 cursor-default">
-                <Star className="h-4 w-4 text-amber-400 fill-amber-400 shrink-0" />
-                <div>
-                  <p className="text-lg font-semibold tabular-nums leading-none">{reviewStats.overall.toFixed(1)}</p>
-                  <p className="text-xs text-muted-foreground">{reviewStats.count} reviews</p>
-                </div>
-              </div>
-            )}
           </div>
 
           {/* Seller lead-magnet: instant valuation (agencies with the Real Estate module) */}
@@ -476,8 +436,8 @@ export const PublicProfilePage: React.FC = () => {
           )}
 
           {/* ── Tabs ─────────────────────────────────────────────────────────── */}
-          <Tabs defaultValue={['about', 'moodboards', 'skills', 'services', 'reviews', 'listings'].includes(searchParams.get('tab') ?? '') ? String(searchParams.get('tab')) : 'about'} className="mt-5">
-            <TabsList className="w-full h-auto flex-wrap justify-start gap-2 p-2">
+          <Tabs defaultValue={['about', 'moodboards', 'skills', 'services', 'reviews', 'listings'].includes(searchParams.get('tab') ?? '') ? String(searchParams.get('tab')) : 'about'} className="mt-9">
+            <TabsList className="h-auto w-full flex-wrap justify-start">
               <TabsTrigger value="about" className="flex items-center gap-1.5">
                 <UserCircle className="h-4 w-4" /> About
               </TabsTrigger>
@@ -509,19 +469,19 @@ export const PublicProfilePage: React.FC = () => {
             <TabsContent value="about" className="mt-5 space-y-4">
               {/* Bio */}
               {profile.bio && (
-                <div className="dashboard-card rounded-2xl border-0 shadow-sm p-5">
-                    <h3 className="text-sm font-semibold flex items-center gap-2 mb-3 text-primary">
-                      <UserCircle className="h-4 w-4" /> Bio
+                <div className="dashboard-card p-6">
+                    <h3 className="mb-3 flex items-center gap-2.5 text-lg font-medium">
+                      <UserCircle className="h-5 w-5 text-primary" /> Bio
                     </h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">{profile.bio}</p>
+                    <p className="text-base leading-relaxed">{profile.bio}</p>
                 </div>
               )}
 
               {/* Contact / links */}
               {(profile.website_url || profile.location) && (
-                <div className="dashboard-card rounded-2xl border-0 shadow-sm p-5 space-y-2">
-                    <h3 className="text-sm font-semibold flex items-center gap-2 mb-3 text-primary">
-                      <Globe className="h-4 w-4" /> Contact & Location
+                <div className="dashboard-card p-6 space-y-2">
+                    <h3 className="mb-3 flex items-center gap-2.5 text-lg font-medium">
+                      <Globe className="h-5 w-5 text-primary" /> Contact & Location
                     </h3>
                     {profile.location && (
                       <p className="text-sm text-muted-foreground flex items-center gap-2">
@@ -541,13 +501,13 @@ export const PublicProfilePage: React.FC = () => {
 
               {/* AI Review Summary */}
               {reviewStats?.summary && (
-                <div className="dashboard-card rounded-2xl border-0 shadow-sm p-5 space-y-4">
-                    <h3 className="text-xs font-semibold text-primary uppercase tracking-wide flex items-center gap-1.5">
-                      <Sparkles className="h-3.5 w-3.5" /> AI Summary
+                <div className="dashboard-card p-6 space-y-4">
+                    <h3 className="flex items-center gap-2.5 text-lg font-medium">
+                      <Sparkles className="h-5 w-5 text-primary" /> AI Summary
                     </h3>
-                    <p className="text-sm text-foreground/80 leading-relaxed">{reviewStats.summary}</p>
+                    <p className="text-base leading-relaxed">{reviewStats.summary}</p>
                     {DIMENSIONS.filter((d) => reviewStats.dimensions[d.key] != null).length > 0 && (
-                      <div className="border-t border-border/30 pt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      <div className="border-t border-hairline pt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
                         {DIMENSIONS.filter((d) => reviewStats.dimensions[d.key] != null).map((d) => (
                           <div key={d.key} className="text-center space-y-1">
                             <StarRow rating={reviewStats.dimensions[d.key]} />
@@ -564,7 +524,7 @@ export const PublicProfilePage: React.FC = () => {
                 <AmbassadorShowcase
                   ambassadorships={ambassadorships}
                   publicMoodboardIds={publicMoodboardIds}
-                  className="dashboard-card rounded-2xl border-0 shadow-sm p-5"
+                  className="dashboard-card p-6"
                 />
               )}
 
@@ -576,7 +536,7 @@ export const PublicProfilePage: React.FC = () => {
                     <>
                       <p className="text-sm">Your profile is empty.</p>
                       <Button asChild variant="outline" size="sm" className="mt-3">
-                        <Link to="/profile"><Pencil className="h-3.5 w-3.5 mr-1" />Edit Profile</Link>
+                        <Link to="/profile"><Pencil className="h-3.5 w-3.5" />Edit Profile</Link>
                       </Button>
                     </>
                   ) : (
@@ -605,7 +565,7 @@ export const PublicProfilePage: React.FC = () => {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {moodboards.map((mb, i) => (
+                  {moodboards.map((mb) => (
                     <div key={mb.id}
                       role="button"
                       tabIndex={0}
@@ -615,7 +575,7 @@ export const PublicProfilePage: React.FC = () => {
                           supabase.rpc('increment_moodboard_views', { p_moodboard_id: mb.id }).then(() => {});
                         }
                       })}
-                      className="dashboard-card rounded-2xl overflow-hidden border-0 hover:ring-1 hover:ring-primary/30 transition-all group"
+                      className="dashboard-card group overflow-hidden"
                       onClick={() => {
                         if (!trackedMoodboardsRef.current.has(mb.id)) {
                           trackedMoodboardsRef.current.add(mb.id);
@@ -623,21 +583,10 @@ export const PublicProfilePage: React.FC = () => {
                         }
                       }}
                     >
-                      <div className={`aspect-[4/3] overflow-hidden relative ${!mb.preview_url ? `bg-gradient-to-br ${CARD_COLORS[i % CARD_COLORS.length]}` : ''}`}>
-                        {mb.preview_url ? (
-                          <img
-                            src={mb.preview_url}
-                            alt={mb.title}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center">
-                            <span className="text-3xl font-light text-foreground/30">
-                              {mb.title.slice(0, 2).toUpperCase()}
-                            </span>
-                          </div>
-                        )}
-                      </div>
+                      <HubMaterialImage
+                        src={mb.preview_url}
+                        className="aspect-[4/3] w-full transition-transform duration-300 motion-safe:group-hover:scale-105"
+                      />
                       <div className="p-4 space-y-2">
                         <div>
                           <p className="font-medium text-sm leading-tight">{mb.title}</p>
@@ -670,36 +619,21 @@ export const PublicProfilePage: React.FC = () => {
                   <p className="text-sm">{isOwnProfile ? 'Add skills from your profile settings.' : 'No skills listed yet.'}</p>
                   {isOwnProfile && (
                     <Button asChild variant="outline" size="sm" className="mt-3">
-                      <Link to="/profile"><Pencil className="h-3.5 w-3.5 mr-1" />Edit Profile</Link>
+                      <Link to="/profile"><Pencil className="h-3.5 w-3.5" />Edit Profile</Link>
                     </Button>
                   )}
                 </div>
               ) : (
-                <div className="dashboard-card rounded-2xl border-0 shadow-sm p-5">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4">
-                      {profile.skill_tags.map((tag, i) => {
-                        const width = 45 + ((i * 17 + 31) % 50);
-                        return (
-                          <div key={tag} className="space-y-1.5">
-                            <div className="flex items-center justify-between">
-                              <span className="text-sm text-foreground/80">{tag}</span>
-                              <span className="text-xs text-muted-foreground">{width}%</span>
-                            </div>
-                            <div className="h-2 rounded-full bg-primary/10 overflow-hidden">
-                              <div className="h-full rounded-full bg-primary/60 transition-all duration-500" style={{ width: `${width}%` }} />
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                </div>
+                <ul className="flex flex-wrap gap-2">
+                  {profile.skill_tags.map((tag) => <li key={tag} className="rounded-xs bg-tile px-3.5 py-2 text-base">{tag}</li>)}
+                </ul>
               )}
             </TabsContent>
 
             {/* ── Services ──────────────────────────────────────────────── */}
             <TabsContent value="services" className="mt-5 space-y-5">
               {richServices.length === 0 && !isOwnProfile && (
-                <div id="booking" className="dashboard-card rounded-2xl border-0 shadow-sm p-5">
+                <div id="booking" className="dashboard-card p-6">
                   <BookingWidget profileUserId={profile.user_id} profileName={displayName} services={[]} />
                 </div>
               )}
@@ -709,18 +643,18 @@ export const PublicProfilePage: React.FC = () => {
                   <p className="text-sm">{isOwnProfile ? 'Add services from your profile settings.' : 'No services listed yet.'}</p>
                   {isOwnProfile && (
                     <Button asChild variant="outline" size="sm" className="mt-3">
-                      <Link to="/profile"><Pencil className="h-3.5 w-3.5 mr-1" />Edit Profile</Link>
+                      <Link to="/profile"><Pencil className="h-3.5 w-3.5" />Edit Profile</Link>
                     </Button>
                   )}
                 </div>
               ) : (
                 <>
-                  <div className="dashboard-card rounded-2xl border-0 shadow-sm divide-y divide-border/30">
+                  <div className="dashboard-card px-6 py-2">
                       {richServices.map((svc, i) => (
                         <ServiceRow key={svc.id} service={svc} onHire={openHireModal} isLast={i === richServices.length - 1} />
                       ))}
                   </div>
-                  <div id="booking" className="dashboard-card rounded-2xl border-0 shadow-sm p-5">
+                  <div id="booking" className="dashboard-card p-6">
                       <BookingWidget
                         profileUserId={profile.user_id}
                         profileName={displayName}
@@ -747,7 +681,6 @@ export const PublicProfilePage: React.FC = () => {
               </TabsContent>
             )}
           </Tabs>
-        </div>
       </div>
 
       <div className="h-16" />

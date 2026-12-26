@@ -1,18 +1,11 @@
-/**
- * Where this customer stands, above their timeline.
- *
- * Everything here is derived by `get_customer_health`; this file FORMATS and never re-decides.
- * The records that answer "what is happening with them" live in six tables, so before this the
- * question was six screens and no synthesis.
- *
- * A signal reports its own status, so "nothing billed yet" is rendered as an absence and can
- * never be read as "owes nothing".
- */
+/** Where this customer stands, as derived by `get_customer_health`. Formats only, never re-decides. */
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Loader2 } from 'lucide-react';
+import { AlertTriangle, Clock, FolderOpen, HelpCircle, Loader2, ShoppingCart, Wallet, type LucideIcon } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Card, CardContent } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
+import { Button } from '@/components/core/ui/button';
+import { HubIconTile, HubNotice, HubPanel } from '@/components/core/hub';
 
 interface Signal {
   signal: string;
@@ -39,7 +32,12 @@ const SEVERITY_LABEL: Record<string, string> = {
   attention: 'Needs Attention', watch: 'Watch', good: 'Fine', none: 'Nothing recorded',
 };
 
-export const CustomerHealthStrip: React.FC<{ companyId: string }> = ({ companyId }) => {
+const ICON: Record<string, LucideIcon> = {
+  value: ShoppingCart, responsiveness: Clock, billing: Wallet, commitments: FolderOpen,
+};
+
+export const CustomerHealthStrip: React.FC<{ companyId: string; onOpenAccount: () => void }> = ({ companyId, onOpenAccount }) => {
+  const navigate = useNavigate();
   const [rows, setRows] = useState<Signal[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -56,44 +54,63 @@ export const CustomerHealthStrip: React.FC<{ companyId: string }> = ({ companyId
 
   if (rows === null) {
     return (
-      <Card>
-        <CardContent className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
+      <HubPanel title="How It Stands">
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" /> Reading this customer&apos;s signals…
-        </CardContent>
-      </Card>
+        </p>
+      </HubPanel>
     );
   }
 
-  // A read that failed is UNKNOWN, not a healthy customer — say so rather than render nothing.
+  // A read that failed is UNKNOWN, not a healthy customer.
   if (error) {
     return (
-      <Card>
-        <CardContent className="flex items-center gap-2 p-4 text-sm">
-          <AlertTriangle className="h-4 w-4 text-amber-800 dark:text-amber-300" />
-          <span className="text-muted-foreground">Could not read this customer&apos;s signals: {error}</span>
-        </CardContent>
-      </Card>
+      <HubPanel title="How It Stands">
+        <p className="flex items-start gap-2 text-sm text-muted-foreground">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          Could not read this customer&apos;s signals: {error}
+        </p>
+      </HubPanel>
     );
   }
 
   if (rows.length === 0) return null;
 
+  const noticed = rows[0].severity === 'attention' && rows[0].detail ? rows[0] : null;
+  const rest = noticed ? rows.slice(1) : rows;
+
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {rows.map((s) => (
-        <Card key={s.signal}>
-          <CardContent className="space-y-1.5 p-4">
-            <div className="flex items-start justify-between gap-2">
-              <span className="text-xs font-semibold text-muted-foreground">{s.label}</span>
-              <Badge variant={TONE[s.severity] ?? 'neutral'}>
-                {SEVERITY_LABEL[s.severity] ?? 'Unknown'}
-              </Badge>
-            </div>
-            <p className="text-sm text-foreground">{s.detail ?? '—'}</p>
-          </CardContent>
-        </Card>
-      ))}
-    </div>
+    <>
+      {noticed && (
+        <HubNotice
+          label="JARVIS noticed"
+          title={noticed.detail}
+          action={noticed.signal === 'billing'
+            ? <Button onClick={onOpenAccount}><Wallet className="h-4 w-4" />Open the account</Button>
+            : noticed.signal === 'responsiveness'
+              ? <Button onClick={() => navigate('/inbox')}><Clock className="h-4 w-4" />Open the inbox</Button>
+              : undefined}
+        />
+      )}
+      {rest.length > 0 && (
+        <HubPanel title="How It Stands">
+          <div className="-my-3">
+            {rest.map((s) => (
+              <div key={s.signal} className="flex items-start gap-3.5 border-b border-hairline py-3 last:border-b-0">
+                <HubIconTile icon={ICON[s.signal] ?? HelpCircle} tone={s.severity === 'attention' ? 'attention' : 'neutral'} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-medium">{s.label}</span>
+                    {s.severity !== 'none' && <Badge variant={TONE[s.severity] ?? 'neutral'}>{SEVERITY_LABEL[s.severity] ?? 'Unknown'}</Badge>}
+                  </div>
+                  <p className="mt-0.5 text-sm text-muted-foreground">{s.detail ?? '—'}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </HubPanel>
+      )}
+    </>
   );
 };
 

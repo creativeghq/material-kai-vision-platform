@@ -97,17 +97,17 @@ export const ProfileMeetingsTab: React.FC = () => {
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
           {m.party_name && m.target_id && (
             <button type="button" onClick={() => openParty(m)}
-              className="inline-flex items-center gap-1 bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground hover:bg-accent">
+              className="inline-flex items-center gap-1 bg-muted px-2 py-0.5 text-xs font-medium text-foreground hover:bg-accent">
               {m.target_kind === 'company' ? <Building2 className="h-3 w-3" /> : <User className="h-3 w-3" />}
               {m.party_name}
             </button>
           )}
-          {m.status === 'done' && <span className={`text-[10px] capitalize ${statusTone(m.status)}`}>Done</span>}
+          {m.status === 'done' && <span className={`text-xs capitalize ${statusTone(m.status)}`}>Done</span>}
           {isUpcoming(m) && m.remind_email && (
-            <Badge variant="outline" className="gap-1 text-[10px]"><Mail className="h-3 w-3" /> Email{m.reminder_sent_at ? ' · sent' : ''}</Badge>
+            <Badge variant="outline" className="gap-1 text-xs"><Mail className="h-3 w-3" /> Email{m.reminder_sent_at ? ' · sent' : ''}</Badge>
           )}
           {isUpcoming(m) && m.remind_whatsapp && (
-            <Badge variant="outline" className="gap-1 text-[10px]" title="Delivered as an in-app notification for now — outbound WhatsApp isn't wired yet."><MessageSquare className="h-3 w-3" /> WhatsApp (in-app){m.reminder_sent_at ? ' · sent' : ''}</Badge>
+            <Badge variant="outline" className="gap-1 text-xs" title="Delivered as an in-app notification for now — outbound WhatsApp isn't wired yet."><MessageSquare className="h-3 w-3" /> WhatsApp (in-app){m.reminder_sent_at ? ' · sent' : ''}</Badge>
           )}
         </div>
       </div>
@@ -131,7 +131,7 @@ export const ProfileMeetingsTab: React.FC = () => {
       <p className="max-w-2xl text-xs text-muted-foreground">
         {"Meetings you've logged on CRM contacts & companies. Log a meeting from a contact's Activity tab."}
       </p>
-      <Card className="rounded-2xl">
+      <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <CalendarDays className="h-4 w-4 text-primary" /> Upcoming meetings
@@ -149,7 +149,7 @@ export const ProfileMeetingsTab: React.FC = () => {
       </Card>
 
       {past.length > 0 && (
-        <Card className="rounded-2xl">
+        <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><Clock className="h-4 w-4 text-primary" /> Past &amp; done</CardTitle>
           </CardHeader>

@@ -129,7 +129,7 @@ export const CompanyRegistryDetails: React.FC<{
                       onClick={() => addPerson(p, i)}
                     >
                       {addingKey === key ? <Loader2 className="h-4 w-4 animate-spin" />
-                        : isAdded ? <Check className="h-4 w-4 text-green-500" />
+                        : isAdded ? <Check className="h-4 w-4 text-primary" />
                         : <UserPlus className="h-4 w-4" />}
                     </Button>
                   </div>

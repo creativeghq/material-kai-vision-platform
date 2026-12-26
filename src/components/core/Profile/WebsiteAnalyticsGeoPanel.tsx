@@ -45,7 +45,7 @@ export const WebsiteAnalyticsGeoPanel: React.FC<{ website: UserWebsite }> = ({ w
             />
           ) : (
             <p className={`py-8 text-center text-xs ${
-              mapData.status === 'collector_failed' ? 'text-amber-800 dark:text-amber-300' : 'text-muted-foreground'
+              mapData.status === 'collector_failed' ? 'text-primary' : 'text-muted-foreground'
             }`}>
               <span className="font-medium">{statusPresentation(mapData.status).placeholder}</span>
               {' — '}

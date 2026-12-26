@@ -65,19 +65,19 @@ export const CategoriesCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3 flex-row items-center justify-between space-y-0">
+      <CardHeader className="flex-row items-center justify-between space-y-0">
         <CardTitle className="flex items-center gap-2"><Tags className="h-4 w-4" /> Finance Categories</CardTitle>
         <Button size="sm" variant="outline" onClick={importDefaults} disabled={importing}>
           {importing ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Download className="h-3.5 w-3.5 mr-1" />} Import default categories
         </Button>
       </CardHeader>
-      <CardContent className="space-y-3 p-5">
+      <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">Classify invoices, receipts, expenses and payments. Pick a category on each document or payment.</p>
         {/* The per-category sell margin that used to live here was a SECOND markup system,
             keyed on the accounting taxonomy rather than the product one, and it disagreed with
             the `pricing_rules` ladder every other pricing path uses (#332 step 4). Margins are
             set in Finance → Settings → Pricing, which is the one the resolver reads. */}
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Sell margins are not set here — they live under <strong>Pricing</strong>, where the resolver reads them.
         </p>
 
@@ -97,11 +97,11 @@ export const CategoriesCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
         ) : (
           <div className="space-y-1">
             {rows.map((c) => (
-              <div key={c.id} className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2 text-sm">
+              <div key={c.id} className="flex items-center justify-between rounded-md border border-hairline px-3 py-2 text-sm">
                 <span>{c.name}</span>
                 <div className="flex items-center gap-3">
-                  {c.is_system && <span className="text-[10px] text-muted-foreground" title={SYSTEM_CATEGORY_HELP[c.system_key ?? ''] ?? SYSTEM_CATEGORY_HELP.orders}>System</span>}
-                  <span className="text-[10px] capitalize text-muted-foreground">{humanizeLabel(c.kind)}</span>
+                  {c.is_system && <span className="text-xs text-muted-foreground" title={SYSTEM_CATEGORY_HELP[c.system_key ?? ''] ?? SYSTEM_CATEGORY_HELP.orders}>System</span>}
+                  <span className="text-xs capitalize text-muted-foreground">{humanizeLabel(c.kind)}</span>
                   {c.is_system
                     ? <span className="w-3.5" aria-hidden />
                     : <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(c.id)}><Trash2 className="h-3.5 w-3.5" /></button>}

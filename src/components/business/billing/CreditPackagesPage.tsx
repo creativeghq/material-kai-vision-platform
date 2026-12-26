@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Coins, Loader2, Sparkles, Zap, Rocket } from 'lucide-react';
+import { Coins, Loader2, Sparkles, Zap, Rocket, RefreshCw } from 'lucide-react';
 
 import {
   Card,
@@ -9,6 +9,8 @@ import {
   CardTitle,
   CardFooter,
 } from '@/components/core/ui/card';
+import { HubEmptyState, HubIconTile } from '@/components/core/hub';
+import { PageHeader } from '@/components/shared/PageHeader';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { useToast } from '@/hooks/use-toast';
@@ -86,97 +88,90 @@ export const CreditPackagesPage: React.FC = () => {
     return icons[index % icons.length];
   };
 
-  const calculateValuePerCredit = (priceInCents: number, credits: number) => {
-    const pricePerCredit = priceInCents / credits / 100;
-    return pricePerCredit.toFixed(4);
-  };
+  const calculateValuePerCredit = (priceInCents: number, credits: number, currency: string) =>
+    formatMoney(priceInCents / credits / 100, currency.toUpperCase(), { decimals: 4, maxDecimals: 4 });
+
+  const header = (
+    <PageHeader
+      icon={Coins}
+      title="Credit Packages"
+      subtitle="Purchase credits to use AI features"
+      breadcrumbs={[{ label: 'My Profile', to: '/profile' }, { label: 'Credit Packages' }]}
+    />
+  );
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 flex items-center justify-center">
-        <Loader2 className="h-12 w-12 animate-spin text-purple-400" />
+      <div>
+        {header}
+        <div className="flex justify-center py-24"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 p-6">
-      {/* Header */}
-      <div className="max-w-7xl mx-auto mb-8">
-        <div className="text-center mb-6">
-          <h1 className="text-4xl font-bold text-white mb-3 flex items-center justify-center gap-3">
-            <Coins className="h-10 w-10" />
-            Credit Packages
-          </h1>
-          <p className="text-white/60 text-lg">
-            Purchase credits to use AI features
-          </p>
-        </div>
-
+    <div>
+      {header}
+      <div className="space-y-6 px-4 py-4 sm:px-6">
         {/* Current Balance */}
         {userCredits && (
-          <Card className="bg-purple-600/20 border-purple-500/30 mb-6 max-w-md mx-auto">
+          <Card className="max-w-md">
             <CardContent className="py-6">
-              <div className="text-center">
-                <p className="text-white/80 text-sm mb-2">Current Balance</p>
-                <div className="text-5xl font-bold text-white flex items-center justify-center gap-2">
-                  <Coins className="h-10 w-10 text-yellow-400" />
+              <div>
+                <p className="text-sm mb-2">Current Balance</p>
+                <div className="text-5xl font-medium tracking-tight tabular-nums">
                   {formatCredits(userCredits.balance)}
                 </div>
-                <p className="text-white/60 text-sm mt-2">credits available</p>
+                <p className="text-muted-foreground text-sm mt-2">credits available</p>
               </div>
             </CardContent>
           </Card>
         )}
-      </div>
 
       {/* Packages Grid */}
-      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {packages.map((pkg, index) => {
           const Icon = getPackageIcon(index);
           const isProcessing = processingPackageId === pkg.id;
-          const valuePerCredit = calculateValuePerCredit(pkg.price_in_cents, pkg.credits);
+          const valuePerCredit = calculateValuePerCredit(pkg.price_in_cents, pkg.credits, pkg.currency);
 
           return (
-            <Card
-              key={pkg.id}
-              className="bg-white/10 border-white/20 hover:bg-white/15 transition-all"
-            >
+            <Card key={pkg.id}>
               <CardHeader>
                 <div className="flex items-start justify-between mb-2">
-                  <Icon className="h-8 w-8 text-yellow-400" />
+                  <HubIconTile icon={Icon} />
                   {index === packages.length - 1 && (
-                    <Badge className="bg-green-600 text-white">Best Value</Badge>
+                    <Badge variant="info">Best Value</Badge>
                   )}
                 </div>
-                <CardTitle className="text-white text-2xl">{pkg.name}</CardTitle>
-                <CardDescription className="text-white/60">
+                <CardTitle className="text-xl">{pkg.name}</CardTitle>
+                <CardDescription className="text-muted-foreground">
                   {formatCredits(pkg.credits)} credits
                 </CardDescription>
               </CardHeader>
 
               <CardContent className="space-y-4">
                 {/* Price */}
-                <div className="text-center py-4">
-                  <div className="text-4xl font-bold text-white">
+                <div className="py-2">
+                  <div className="text-4xl font-medium tracking-tight tabular-nums">
                     {formatPrice(pkg.price_in_cents, pkg.currency)}
                   </div>
-                  <p className="text-white/60 text-sm mt-1">
-                    ${valuePerCredit} per credit
+                  <p className="text-muted-foreground text-sm mt-1">
+                    {valuePerCredit} per credit
                   </p>
                 </div>
 
                 {/* Features */}
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between text-white/80 text-sm">
+                  <div className="flex items-center justify-between text-sm">
                     <span>AI Image Analysis</span>
                     <span className="font-semibold">{Math.floor(pkg.credits / 10)} uses</span>
                   </div>
-                  <div className="flex items-center justify-between text-white/80 text-sm">
+                  <div className="flex items-center justify-between text-sm">
                     <span>PDF Processing</span>
                     <span className="font-semibold">{Math.floor(pkg.credits / 50)} documents</span>
                   </div>
-                  <div className="flex items-center justify-between text-white/80 text-sm">
+                  <div className="flex items-center justify-between text-sm">
                     <span>AI Search Queries</span>
                     <span className="font-semibold">{Math.floor(pkg.credits / 5)} queries</span>
                   </div>
@@ -187,16 +182,15 @@ export const CreditPackagesPage: React.FC = () => {
                 <Button
                   onClick={() => handlePurchase(pkg.id)}
                   disabled={isProcessing}
-                  className="w-full bg-purple-600 hover:bg-purple-700 text-white"
                 >
                   {isProcessing ? (
                     <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      <Loader2 className="h-4 w-4 animate-spin" />
                       Processing...
                     </>
                   ) : (
                     <>
-                      <Coins className="h-4 w-4 mr-2" />
+                      <Coins className="h-4 w-4" />
                       Purchase Now
                     </>
                   )}
@@ -207,17 +201,14 @@ export const CreditPackagesPage: React.FC = () => {
         })}
       </div>
 
-      {/* Empty State */}
       {packages.length === 0 && (
-        <div className="max-w-2xl mx-auto">
-          <Card className="bg-white/10 border-white/20">
-            <CardContent className="flex flex-col items-center justify-center py-12">
-              <Coins className="h-16 w-16 text-white/40 mb-4" />
-              <p className="text-white/60 text-lg">No credit packages available</p>
-            </CardContent>
-          </Card>
-        </div>
+        <HubEmptyState
+          icon={Coins}
+          title="No credit packages available"
+          action={<Button variant="outline" onClick={() => void loadData()}><RefreshCw />Try again</Button>}
+        />
       )}
+      </div>
     </div>
   );
 };

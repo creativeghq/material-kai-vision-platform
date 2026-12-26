@@ -77,10 +77,10 @@ export const SupplierMarkupCard: React.FC<{ workspaceId: string }> = ({ workspac
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3">
+      <CardHeader>
         <CardTitle className="flex items-center gap-2"><Truck className="h-4 w-4" /> Supplier Markup Rules</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3 p-5">
+      <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">
           Applies to products whose <strong>default supplier</strong> is the one you pick.
           Precedence: <strong>per-product → per-brand → per-supplier → per-category → default</strong>.
@@ -93,7 +93,7 @@ export const SupplierMarkupCard: React.FC<{ workspaceId: string }> = ({ workspac
         ) : (
           <div className="space-y-2">
             {rules.map((r) => (
-              <div key={r.id} className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2 text-sm">
+              <div key={r.id} className="flex items-center justify-between rounded-md border border-hairline px-3 py-2 text-sm">
                 <span>{nameForTarget(r.target_id)}</span>
                 <div className="flex items-center gap-3">
                   <span className="font-medium">+{r.markup_pct}%</span>
@@ -137,7 +137,7 @@ export const SupplierMarkupCard: React.FC<{ workspaceId: string }> = ({ workspac
           </Button>
         </div>
         {suppliers.length === 0 && (
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Suppliers appear here once a company is marked as a supplier, is a product&rsquo;s default
             supplier, or has a row in the supplier price list.
           </p>

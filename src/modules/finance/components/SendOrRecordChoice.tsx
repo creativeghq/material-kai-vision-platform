@@ -148,7 +148,7 @@ export const SendOrRecordChoice: React.FC<Props> = ({
       </div>
 
       {!provider && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {sourceAccount
             ? `${sourceAccount.name} can record payments but cannot send them — it is not linked to a Revolut pocket or a Viva wallet. Link it in Finance → Settings, or pick an account that is.`
             : 'Pick the account the money comes from to see whether it can send.'}
@@ -158,16 +158,16 @@ export const SendOrRecordChoice: React.FC<Props> = ({
       {value.intent === 'send' && provider && (
         <div className="space-y-3 border-t border-hairline pt-3">
           {!hasParty ? (
-            <p className="text-[11px] text-warning">
+            <p className="text-xs text-primary">
               This payment has no counterparty on it, so there is no account to send to. Pick what
               it settles first.
             </p>
           ) : loading ? (
-            <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <Loader2 className="h-3 w-3 animate-spin" /> Loading {party.name ?? 'their'} accounts…
             </div>
           ) : accounts.length === 0 ? (
-            <p className="text-[11px] text-warning">
+            <p className="text-xs text-primary">
               {party.name ?? 'This party'} has no bank account on file. Add one with an IBAN on
               their CRM profile (Bank Accounts card) — it is name-checked before any money moves.
             </p>
@@ -193,14 +193,14 @@ export const SendOrRecordChoice: React.FC<Props> = ({
               </div>
 
               {selected && !selected.iban && (
-                <p className="text-[11px] text-destructive">
+                <p className="text-xs text-destructive">
                   That account has no IBAN, so it cannot be paid.
                 </p>
               )}
 
               {provider === 'revolut' && selected?.iban && !ready && (
                 <div className="space-y-2">
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     Revolut has not name-checked this account yet. Money is never sent to an IBAN
                     whose holder name has not been confirmed.
                   </p>
@@ -240,14 +240,14 @@ export const SendOrRecordChoice: React.FC<Props> = ({
               )}
 
               {provider === 'viva' && selected?.iban && (
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Viva executes transfers immediately — there is no approval step. It validates the
                   IBAN when the account is linked, but it does <strong>not</strong> confirm that the
                   holder name belongs to it, so check the account before you send.
                 </p>
               )}
 
-              <p className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
+              <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
                 <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
                 <span>
                   No payment is written to the books yet. The bank feed records it — and settles

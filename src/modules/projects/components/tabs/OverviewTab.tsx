@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { formatDate as formatDateValue } from '@/utils/datetime';
@@ -6,7 +7,9 @@ import {
   Building2,
   User as UserIcon,
   Calendar,
-  Wallet,
+  Activity,
+  ClipboardList,
+  Loader2,
   Mail,
   Phone,
   CheckCircle,
@@ -21,7 +24,7 @@ import {
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
-import type { HubHeroFact } from '@/components/core/hub';
+import { HubNotice, HubSection } from '@/components/core/hub';
 import { Badge } from '@/components/core/ui/badge';
 import { Progress } from '@/components/core/ui/progress';
 import {
@@ -29,14 +32,20 @@ import {
   type ProjectCoverCandidate,
   type ProjectWithClient,
   type ProjectRoom,
+  type ProjectEvent,
   type ProjectMember,
 } from '../../services/projectsService';
 import { ProjectCoverPanel } from '../ProjectCoverPanel';
 import { assigneeKey, NO_ASSIGNEE, useProjectTasks } from '../tasks/useProjectTasks';
-import { ProjectMoneyCard } from '../ProjectMoneyCard';
+import { FLAG_SECTION, ProjectMoneyCard, flagText, type ProjectFlag } from '../ProjectMoneyCard';
+import { ProjectActivityList } from './TimelineTab';
+import { listProjectActivity } from '../../services/projectActivityService';
 import { GetStartedCard } from '../GetStartedCard';
 import type { ProjectSetup } from '../../services/projectsService';
-import type { ProjectTab } from '../../projectSections';
+import { goToSectionLabel, type ProjectTab } from '../../projectSections';
+import { PROJECT_STATUS_LABELS } from '../../projectStatus';
+import { cn } from '@/lib/utils';
+import { humanizeLabel } from '@/utils/humanize';
 import { ProjectVisitsPanel } from '../ProjectVisitsPanel';
 import { ProjectTeamPanel } from '../ProjectTeamPanel';
 import { budgetFigures } from '../../utils/projectPresentation';
@@ -59,6 +68,8 @@ interface OverviewTabProps {
   /** Present for a manager; drives the Get Started checklist. */
   setup?: ProjectSetup | null;
   onInvite?: () => void;
+  /** Where the cover goes: above the page's tabs. */
+  coverHost?: HTMLElement | null;
   team?: { members: ProjectMember[]; canManage: boolean; onChanged: () => void };
 }
 
@@ -68,6 +79,9 @@ import { useEntitlements } from '@/hooks/useEntitlements';
 import { PropertyLinkField } from '@/modules/finance/components/PropertyLinkField';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { projectCategoriesService, type ProjectCategory } from '../../services/projectCategoriesService';
+
+const RECENT_EVENTS = 8;
+const STAGES = ['planning', 'in_progress', 'completed'] as const;
 
 /** Callers branch on `null`, so this keeps the null return rather than the canonical dash. */
 const formatDate = (d: string | null) => (d ? formatDateValue(d) : null);
@@ -80,7 +94,7 @@ const daysUntil = (date: string | null) => {
   return Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 };
 
-export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = true, coverCandidate = null, onProjectPatched, canFinance = false, canEditProject = isOwner, onOpenSection, setup = null, onInvite, team }) => {
+export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = true, coverCandidate = null, onProjectPatched, canFinance = false, canEditProject = isOwner, onOpenSection, setup = null, onInvite, coverHost, team }) => {
   const { toast } = useToast();
   // Buildings are only a sensible answer where the workspace actually has them. A permanently
   // empty picker reads as a broken control rather than a neutral one.
@@ -165,46 +179,44 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = tru
   const clientEmail: string | null = (project.client_company as any)?.email ?? project.client_contact?.email ?? null;
   const clientPhone: string | null = (project.client_company as any)?.phone ?? (project.client_contact as any)?.phone ?? null;
 
-  const facts: HubHeroFact[] = [
-    { icon: project.client_company ? Building2 : UserIcon, label: 'Client', value: clientName ?? '—' },
-    {
-      icon: Calendar,
-      label: 'Deadline',
-      value: formatDate(project.deadline) ?? '—',
-      hint: days === null ? undefined : days < 0 ? `${Math.abs(days)} days overdue` : days === 0 ? 'Today' : `${days} days left`,
-      alert: days !== null && days < 0,
-    },
-    ...(isOwner ? [{
-      icon: Wallet,
-      label: 'Budget',
-      value: budget > 0 && actual !== null ? formatMoney(actual, project.budget_currency) : '—',
-      hint: budget <= 0 ? 'No budget set'
-        : pct === null ? `Spend unknown · budget ${formatMoney(budget, project.budget_currency)}`
-        : `${pct}% of ${formatMoney(budget, project.budget_currency)} spent or committed${overBudget ? ' · over' : ''}`,
-      alert: overBudget,
-    }] : []),
-    ...(taskStats.total > 0 ? [{
-      icon: CheckCircle,
-      label: 'Tasks',
-      value: `${taskStats.done} / ${taskStats.total}`,
-      hint: taskStats.blocked > 0 ? `${taskStats.blocked} blocked` : `${Math.round((taskStats.done / taskStats.total) * 100)}% done`,
-      alert: taskStats.blocked > 0,
-    }] : []),
-  ];
+  const [events, setEvents] = useState<ProjectEvent[] | null>(null);
+  const [eventsFailed, setEventsFailed] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    listProjectActivity(project.id, RECENT_EVENTS)
+      .then((rows) => { if (!cancelled) { setEvents(rows); setEventsFailed(false); } })
+      .catch(() => { if (!cancelled) setEventsFailed(true); });
+    return () => { cancelled = true; };
+  }, [project.id]);
+
+  const [lead, setLead] = useState<{ flag: ProjectFlag; currency: string } | null>(null);
+  const leadTab = lead ? FLAG_SECTION[lead.flag.key] : undefined;
+  const overdueTasks = tasks.flatMap(t => [t, ...t.subtasks]).filter(t => t.status !== 'done' && (daysUntil(t.due_date) ?? 0) < 0).length;
+
+  const label = isOwner && budget > 0 ? (
+    <>
+      <div className="text-2xl font-medium leading-tight tracking-tight tabular-nums">{formatMoney(budget, project.budget_currency, { decimals: 0, maxDecimals: 0 })}</div>
+      <div className="text-sm">
+        {actual === null || pct === null ? 'Budget, spend unknown' : `Budget, ${pct}% spent or on order${overBudget ? ', over' : ''}`}
+      </div>
+    </>
+  ) : clientName ? <div className="text-lg font-medium">{clientName}</div> : null;
+  const stage = STAGES.findIndex((x) => x === project.status);
 
   return (
-    <div className="space-y-4">
-      {/* The picture the project wears — the same one its card carries on /projects. */}
-      <ProjectCoverPanel
-        project={project}
-        isOwner={canEditProject}
-        candidate={coverCandidate}
-        onProjectPatched={onProjectPatched}
-        facts={facts}
-      />
+    <div className="space-y-8">
+      {coverHost && createPortal(
+        <ProjectCoverPanel
+          project={project}
+          isOwner={canEditProject}
+          candidate={coverCandidate}
+          onProjectPatched={onProjectPatched}
+          label={label}
+          stages={stage < 0 ? null : { names: STAGES.map((x) => PROJECT_STATUS_LABELS[x]), done: stage + 1 }}
+        />, coverHost)}
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
-        <div className="min-w-0 space-y-4 lg:col-span-2">
+      <div className="columns-ruled items-start lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
+        <div className="min-w-0 space-y-10">
           {canEditProject && setup && onOpenSection && onInvite && (
             <GetStartedCard
               project={project}
@@ -214,42 +226,53 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = tru
               onClientSet={(patch) => onProjectPatched?.(patch)}
             />
           )}
-          {canFinance && onOpenSection && <ProjectMoneyCard projectId={project.id} onOpenSection={onOpenSection} />}
+
+          <HubSection
+            icon={Activity}
+            title="Activity"
+            actions={onOpenSection && (events?.length ?? 0) > 0
+              ? <Button variant="outline" size="sm" onClick={() => onOpenSection('timeline')}><ArrowRight className="h-4 w-4" />All activity</Button>
+              : undefined}
+          >
+            {eventsFailed ? (
+              <p className="text-sm text-muted-foreground">Activity could not be loaded.</p>
+            ) : events === null ? (
+              <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+            ) : events.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Nothing has happened on this project yet.</p>
+            ) : (
+              <ProjectActivityList projectId={project.id} events={events} />
+            )}
+          </HubSection>
+
+          {canFinance && onOpenSection && <ProjectMoneyCard projectId={project.id} onOpenSection={onOpenSection} onLead={setLead} />}
 
           {/* Rooms summary — switches between simple badge list and per-room budget rollup
               based on whether any room actually has budget/spend data to show. */}
           {rooms.length > 0 && !hasMeaningfulRoomBudget && (
-            <Card className="dashboard-card">
-              <CardHeader>
-                <CardTitle className="font-medium flex items-center gap-2">
-                  <Home className="h-4 w-4 text-primary" />
-                  Rooms ({rooms.length})
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
+            <HubSection icon={Home} title="Rooms" note={String(rooms.length)}>
                 <div className="flex flex-wrap gap-2">
                   {rooms.map(r => (
-                    <Badge key={r.id} variant="outline" className="text-sm py-1 px-3">
+                    <Badge key={r.id} variant="outline">
                       {r.name}
-                      {r.room_type && <span className="ml-1.5 text-xs text-muted-foreground capitalize">· {r.room_type}</span>}
+                      {r.room_type && <span className="ml-1.5 text-xs text-muted-foreground capitalize">· {humanizeLabel(r.room_type)}</span>}
                     </Badge>
                   ))}
                 </div>
-              </CardContent>
-            </Card>
+            </HubSection>
           )}
 
           {roomsFailed && (
-            <Card className="dashboard-card">
-              <CardContent className="py-6 text-sm text-amber-800 dark:text-amber-400">
+            <Card>
+              <CardContent className="py-6 text-sm text-primary">
                 Rooms could not be loaded. Open the Rooms tab to try again.
               </CardContent>
             </Card>
           )}
 
           {roomBudgetFailed && isOwner && (
-            <Card className="dashboard-card">
-              <CardContent className="py-6 text-sm text-amber-800 dark:text-amber-400">
+            <Card>
+              <CardContent className="py-6 text-sm text-primary">
                 Budget by room could not be loaded. Spend against each room is unknown — this is not
                 the same as nothing having been spent.
               </CardContent>
@@ -257,14 +280,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = tru
           )}
 
           {hasMeaningfulRoomBudget && isOwner && !roomBudgetFailed && (
-            <Card className="dashboard-card">
-              <CardHeader>
-                <CardTitle className="font-medium flex items-center gap-2">
-                  <Home className="h-4 w-4 text-primary" />
-                  Budget by Room
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
+            <HubSection icon={Home} title="Budget by Room">
                 <div className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
                   {roomBudget.rooms.map(({ room, actual_amount, item_count }) => {
                     const budget = Number(room.budget_amount) || 0;
@@ -275,7 +291,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = tru
                         <div className="flex items-center justify-between gap-2 text-sm">
                           <span className="truncate">
                             {room.name}
-                            {room.room_type && <span className="ml-1.5 text-xs text-muted-foreground capitalize">· {room.room_type}</span>}
+                            {room.room_type && <span className="ml-1.5 text-xs text-muted-foreground capitalize">· {humanizeLabel(room.room_type)}</span>}
                           </span>
                           <span className="text-xs text-muted-foreground shrink-0 tabular-nums">
                             {formatMoney(actual_amount, project.budget_currency)}
@@ -286,7 +302,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = tru
                           <Progress value={pct} className={over ? '[&>div]:bg-destructive' : ''} />
                         )}
                         {item_count > 0 && (
-                          <p className="text-[11px] text-muted-foreground">{item_count} {item_count === 1 ? 'item' : 'items'}</p>
+                          <p className="text-xs text-muted-foreground">{item_count} {item_count === 1 ? 'item' : 'items'}</p>
                         )}
                       </div>
                     );
@@ -305,25 +321,53 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = tru
                     </span>
                   </div>
                 )}
-                <p className="mt-3 text-[11px] text-muted-foreground">
+                <p className="mt-3 text-xs text-muted-foreground">
                   Quoted per room: accepted-quote line totals, excluding VAT, upsells and any cash
                   discount. This is not job cost, which is what the project budget is measured against.
                 </p>
-              </CardContent>
-            </Card>
+            </HubSection>
           )}
 
           <ProjectVisitsPanel project={project} isOwner={isOwner} />
         </div>
 
         <div className="min-w-0 space-y-4">
-          <Card className="dashboard-card">
+          {lead ? (
+            <HubNotice
+              label="Needs you"
+              title={flagText(lead.flag, lead.currency)}
+              action={leadTab && onOpenSection
+                ? <Button onClick={() => onOpenSection(leadTab)}><ArrowRight className="h-4 w-4" />{goToSectionLabel(leadTab as ProjectTab)}</Button>
+                : undefined}
+            />
+          ) : days !== null && days < 0 && project.status !== 'completed' && project.status !== 'archived' ? (
+            <HubNotice label="Needs you" title={`The deadline passed ${days === -1 ? 'yesterday' : `${Math.abs(days)} days ago`}.`} />
+          ) : overdueTasks > 0 ? (
+            <HubNotice
+              label="Needs you"
+              title={`${overdueTasks} ${overdueTasks === 1 ? 'task is' : 'tasks are'} past the due date.`}
+              action={onOpenSection ? <Button onClick={() => onOpenSection('tasks')}><ArrowRight className="h-4 w-4" />{goToSectionLabel('tasks')}</Button> : undefined}
+            />
+          ) : null}
+
+          <Card>
             <CardHeader>
-              <CardTitle className="font-medium">Details</CardTitle>
+              <CardTitle className="flex items-center gap-2.5"><ClipboardList className="h-5 w-5 text-primary" />Details</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="min-w-0 space-y-1">
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+              <div className="flex items-center justify-between gap-3 text-sm">
+                <span className="flex items-center gap-2 text-muted-foreground"><Calendar className="h-4 w-4" />Deadline</span>
+                <span className="text-right">
+                  {formatDate(project.deadline) ?? '—'}
+                  {days !== null && (
+                    <span className={cn('block text-muted-foreground', days < 0 && 'text-destructive')}>
+                      {days < 0 ? `${Math.abs(days)} days overdue` : days === 0 ? 'Today' : `${days} days left`}
+                    </span>
+                  )}
+                </span>
+              </div>
+              <div className="min-w-0 space-y-1 border-t border-hairline pt-3">
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
                   {project.client_company ? <Building2 className="h-3.5 w-3.5" /> : <UserIcon className="h-3.5 w-3.5" />}
                   Client
                 </p>
@@ -333,14 +377,14 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = tru
                     {clientEmail && (
                       <Link
                         to={inboxComposeEmailUrl({ to: clientEmail, contactId: project.client_company ? null : project.client_contact_id })}
-                        className="flex items-center gap-1.5 truncate text-xs text-muted-foreground hover:text-foreground"
+                        className="flex items-center gap-1.5 truncate text-sm text-muted-foreground hover:text-foreground"
                         title="Write from the Inbox"
                       >
                         <Mail className="h-3.5 w-3.5 shrink-0" />{clientEmail}
                       </Link>
                     )}
                     {clientPhone && (
-                      <a href={`tel:${clientPhone}`} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+                      <a href={`tel:${clientPhone}`} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
                         <Phone className="h-3.5 w-3.5 shrink-0" />{clientPhone}
                       </a>
                     )}
@@ -353,7 +397,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = tru
               {/* Owner-only: a collaborator sees the delivery, not how the business files it. */}
               {isOwner && (
                 <div className="space-y-1.5 border-t border-hairline pt-3">
-                  <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                  <p className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Tags className="h-3.5 w-3.5" />Category
                   </p>
                   <Select
@@ -415,12 +459,12 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = tru
           </Card>
 
           {taskStats.total > 0 && (
-            <Card className="dashboard-card">
+            <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0">
-                <CardTitle className="font-medium">Tasks</CardTitle>
+                <CardTitle className="flex items-center gap-2.5"><CheckCircle className="h-5 w-5 text-primary" />Tasks</CardTitle>
                 {onOpenSection && (
-                  <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => onOpenSection('tasks')}>
-                    Open<ArrowRight className="ml-1 h-3.5 w-3.5" />
+                  <Button variant="outline" size="sm" onClick={() => onOpenSection('tasks')}>
+                    <ArrowRight className="h-4 w-4" />Open
                   </Button>
                 )}
               </CardHeader>
@@ -430,13 +474,13 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = tru
                     <span className="text-muted-foreground">{taskStats.done} of {taskStats.total} done</span>
                     <span className="tabular-nums font-semibold">{Math.round((taskStats.done / taskStats.total) * 100)}%</span>
                   </div>
-                  <Progress value={(taskStats.done / taskStats.total) * 100} />
+                  <Progress value={(taskStats.done / taskStats.total) * 100} aria-label="Tasks done" />
                 </div>
                 <div className="grid grid-cols-4 gap-2 text-center">
                   <Stat label="Todo" value={taskStats.todo} icon={<Circle className="h-3.5 w-3.5" />} />
-                  <Stat label="Active" value={taskStats.in_progress} icon={<Clock className="h-3.5 w-3.5 text-blue-600 dark:text-blue-300" />} />
-                  <Stat label="Done" value={taskStats.done} icon={<CheckCircle className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" />} />
-                  <Stat label="Blocked" value={taskStats.blocked} icon={<AlertTriangle className="h-3.5 w-3.5 text-amber-800 dark:text-amber-300" />} />
+                  <Stat label="Active" value={taskStats.in_progress} icon={<Clock className="h-3.5 w-3.5" />} />
+                  <Stat label="Done" value={taskStats.done} icon={<CheckCircle className="h-3.5 w-3.5" />} />
+                  <Stat label="Blocked" value={taskStats.blocked} icon={<AlertTriangle className="h-3.5 w-3.5" />} />
                 </div>
                 {upcomingTasks.length > 0 && (
                   <div className="pt-2 border-t border-hairline">
@@ -448,7 +492,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = tru
                           <li key={t.id} className="flex items-center gap-2 text-sm">
                             <Circle className="h-3 w-3 text-muted-foreground shrink-0" />
                             <span className="truncate flex-1">{t.title}</span>
-                            <span className={`text-xs shrink-0 ${d !== null && d < 0 ? 'text-destructive' : d !== null && d <= 3 ? 'text-amber-800 dark:text-amber-300' : 'text-muted-foreground'}`}>
+                            <span className={`text-xs shrink-0 ${d !== null && d < 0 ? 'text-destructive' : d !== null && d <= 3 ? 'text-primary' : 'text-muted-foreground'}`}>
                               {d === null ? '' : d < 0 ? `${Math.abs(d)}d over` : d === 0 ? 'Today' : `${d}d`}
                             </span>
                           </li>
@@ -465,7 +509,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = tru
                     </div>
                     <div className="flex gap-1" aria-hidden="true">
                       {milestones.map(m => (
-                        <span key={m.id} title={m.title} className={`h-1.5 flex-1 rounded-sm ${m.status === 'done' ? 'bg-primary' : 'bg-surface-sunken border border-hairline'}`} />
+                        <span key={m.id} title={m.title} className={`h-3 flex-1 rounded-[2px] ${m.status === 'done' ? 'bg-primary' : 'bg-[hsl(var(--track))]'}`} />
                       ))}
                     </div>
                     {milestones.find(m => m.status !== 'done') && (
@@ -500,7 +544,7 @@ const Stat: React.FC<{ label: string; value: number; icon: React.ReactNode }> = 
   <div className="space-y-1">
     <div className="flex items-center justify-center gap-1.5">
       {icon}
-      <span className="text-lg font-light">{value}</span>
+      <span className="text-lg font-medium tabular-nums">{value}</span>
     </div>
     <p className="text-xs text-muted-foreground">{label}</p>
   </div>

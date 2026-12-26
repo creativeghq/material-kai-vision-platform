@@ -187,7 +187,7 @@ export const HireMeModal: React.FC<HireMeModalProps> = ({
                   </p>
                 </div>
                 <Button className="mt-2" onClick={() => { window.location.href = order.pay_url; }}>
-                  <CreditCard className="h-4 w-4 mr-2" />Pay {formatMoney(order.total, order.currency)} now
+                  <CreditCard className="h-4 w-4" />Pay {formatMoney(order.total, order.currency)} now
                 </Button>
                 <Button variant="ghost" size="sm" onClick={handleClose}>Pay later</Button>
               </>
@@ -302,7 +302,7 @@ export const HireMeModal: React.FC<HireMeModalProps> = ({
                     <Input id="hirememodal-vat" value={business.vat_number}
                       onChange={(e) => setBusiness({ ...business, vat_number: e.target.value })} placeholder="EL123456789" />
                   </div>
-                  <p className="text-[11px] text-muted-foreground sm:col-span-2">
+                  <p className="text-xs text-muted-foreground sm:col-span-2">
                     With a VAT number the document is an invoice to the company; without one it is a retail receipt.
                   </p>
                 </div>
@@ -325,9 +325,9 @@ export const HireMeModal: React.FC<HireMeModalProps> = ({
               </Button>
               <Button type="submit" disabled={loading}>
                 {loading ? (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <Send className="h-4 w-4 mr-2" />
+                  <Send className="h-4 w-4" />
                 )}
                 {allPriced ? 'Send & get pay link' : 'Send Message'}
               </Button>

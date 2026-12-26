@@ -190,13 +190,13 @@ export const OrderLinkPicker: React.FC<{
     return (
       <div className={compact ? '' : 'space-y-1'} ref={boxRef}>
         {!compact && <Label>{label}</Label>}
-        <div className={`flex items-center justify-between rounded-md border border-border/60 ${compact ? 'h-8 gap-1 pl-2 pr-1 text-xs' : 'px-3 py-2'}`}>
+        <div className={`flex items-center justify-between rounded-md border border-hairline ${compact ? 'h-8 gap-1 pl-2 pr-1 text-xs' : 'px-3 py-2'}`}>
           <span className={compact ? 'truncate text-xs' : 'text-sm'}>
             {!compact && <LinkKindWord kind={value.kind} />}
             <span className={compact ? '' : 'ml-1.5'}>{value.label}</span>
           </span>
           {!disabled && (
-            <Button size="sm" variant="ghost" className={compact ? 'h-6 px-1.5 text-[11px]' : ''}
+            <Button size="sm" variant="ghost" className={compact ? 'h-6 px-1.5 text-xs' : ''}
               onClick={() => onChange({ kind: 'none' })}>Change</Button>
           )}
         </div>
@@ -220,7 +220,7 @@ export const OrderLinkPicker: React.FC<{
           onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
         />
         {open && !disabled && (
-          <div className="absolute z-20 mt-1 max-h-80 w-full overflow-y-auto rounded-md border border-border/60 bg-popover shadow">
+          <div className="absolute z-20 mt-1 max-h-80 w-full overflow-y-auto rounded-md border border-hairline bg-popover shadow">
             {busy && (
               <div className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground">
                 <Loader2 className="h-3 w-3 animate-spin" /> Searching…
@@ -248,7 +248,7 @@ export const OrderLinkPicker: React.FC<{
                 onClick={() => pick({ kind: 'project', projectId: p.id, label: p.name })}
               >
                 <div>{p.name}</div>
-                {p.client_name && <div className="text-[10px] text-muted-foreground">Client: {p.client_name}</div>}
+                {p.client_name && <div className="text-xs text-muted-foreground">Client: {p.client_name}</div>}
               </button>
             ))}
 
@@ -271,13 +271,13 @@ export const OrderLinkPicker: React.FC<{
                       {c.party_type === 'contact' ? <User className="h-3 w-3 text-muted-foreground" /> : <Building2 className="h-3 w-3 text-muted-foreground" />}
                       {c.name ?? 'Unnamed'}
                     </span>
-                    <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
                       {c.open_count > 0 ? `${c.open_count} open order${c.open_count === 1 ? '' : 's'}` : 'no open orders'}
                       {isOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
                     </span>
                   </button>
                   {isOpen && (
-                    <div className="border-l-2 border-border/60 bg-muted/30">
+                    <div className="border-l-2 border-hairline bg-muted/30">
                       {allowRaiseCustomerOrder && (
                         <button
                           type="button"
@@ -334,7 +334,7 @@ export const OrderLinkPicker: React.FC<{
                 })}
               >
                 {orderLine(o)}
-                <div className="text-[10px] text-muted-foreground">
+                <div className="text-xs text-muted-foreground">
                   {o.line_count} line{o.line_count === 1 ? '' : 's'} · these items are added to it instead of raising a new order
                 </div>
               </button>
@@ -357,7 +357,7 @@ export const OrderLinkPicker: React.FC<{
                 <span className="text-muted-foreground"> · {o.status}</span>
                 <span className="tabular-nums text-muted-foreground"> · {formatMoney(Number(o.total), o.currency)}</span>
                 {o.party_name && <span className="text-muted-foreground"> · {o.party_name}</span>}
-                <div className="text-[10px] text-muted-foreground">
+                <div className="text-xs text-muted-foreground">
                   booked as an expense on this order · no second order, and its own lines are untouched
                 </div>
               </button>
@@ -375,7 +375,7 @@ export const OrderLinkPicker: React.FC<{
               >
                 <span className="font-medium">{t.title}</span>
                 {t.destination && <span className="text-muted-foreground"> · {t.destination}</span>}
-                <div className="text-[10px] text-muted-foreground">
+                <div className="text-xs text-muted-foreground">
                   {tripDates(t.trip_start, t.trip_end)}
                   {' · '}{formatMoney(Number(t.total_amount), t.currency)} of expenses
                   {/* Whose card it is, but only when it is not the reader's own — a finance manager
@@ -402,7 +402,7 @@ export const OrderLinkPicker: React.FC<{
               >
                 <span className="font-medium">{o.order_number ?? 'Order'}</span>
                 <span className="text-muted-foreground"> · {o.order_type === 'purchase' ? 'purchase' : 'sales'}</span>
-                <div className="text-[10px] text-muted-foreground">
+                <div className="text-xs text-muted-foreground">
                   {o.party_name ?? 'No party'}
                   {o.project_name ? ` · ${o.project_name}` : ''}
                   {' · '}{formatMoney(Number(o.total), o.currency)}
@@ -422,7 +422,7 @@ export const OrderLinkPicker: React.FC<{
               >
                 <div>{propertyLabel(pr)}</div>
                 {(pr.town || pr.address) && (
-                  <div className="text-[10px] text-muted-foreground">{pr.town || pr.address}</div>
+                  <div className="text-xs text-muted-foreground">{pr.town || pr.address}</div>
                 )}
               </button>
             ))}
@@ -442,7 +442,7 @@ function tripDates(start: string | null, end: string | null): string {
 
 
 const GroupHeading: React.FC<{ icon: React.ReactNode; text: string }> = ({ icon, text }) => (
-  <div className="flex items-center gap-1.5 border-b border-border/40 bg-muted/50 px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+  <div className="flex items-center gap-1.5 border-b border-hairline bg-muted/50 px-3 py-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
     {icon}{text}
   </div>
 );
@@ -452,7 +452,7 @@ const LinkKindWord: React.FC<{ kind: OrderLinkTarget['kind'] }> = ({ kind }) => 
   if (kind === 'project') return <span className="text-xs font-medium text-muted-foreground">Project</span>;
   if (kind === 'customer') return <span className="text-xs font-medium text-muted-foreground">New customer order</span>;
   if (kind === 'sales_order') return <span className="text-xs font-medium text-muted-foreground">For customer order</span>;
-  if (kind === 'merge_order') return <span className="text-xs font-medium text-amber-600 dark:text-amber-400">Merging into</span>;
+  if (kind === 'merge_order') return <span className="text-xs font-medium text-primary">Merging into</span>;
   if (kind === 'cost_of_order') return <span className="text-xs font-medium text-muted-foreground">A cost of</span>;
   if (kind === 'trip') return <span className="text-xs font-medium text-muted-foreground">On trip</span>;
   if (kind === 'property') return <span className="text-xs font-medium text-muted-foreground">Property</span>;

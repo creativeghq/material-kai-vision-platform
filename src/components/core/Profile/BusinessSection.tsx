@@ -448,7 +448,7 @@ export const BusinessSection: React.FC<BusinessSectionProps> = ({ onEntityChange
   ].filter((s) => s && s.length > 0).join(', ');
 
   return (
-    <Card className="rounded-2xl">
+    <Card>
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">
@@ -461,21 +461,21 @@ export const BusinessSection: React.FC<BusinessSectionProps> = ({ onEntityChange
               {identity.source === 'profile' && business.name && activeWorkspaceId && (
                 <Button size="sm" variant="outline" onClick={copyToInvoicing} disabled={syncingInvoicing}
                   title="Copy this identity into Finance → Business Identity (the copy invoices + myDATA use)">
-                  {syncingInvoicing ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <CornerDownLeft className="h-3.5 w-3.5 mr-1.5" />}
+                  {syncingInvoicing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CornerDownLeft className="h-3.5 w-3.5" />}
                   Copy to invoicing
                 </Button>
               )}
               <Button size="sm" onClick={startEdit} disabled={loading}>
-                <Pencil className="h-3.5 w-3.5 mr-1.5" />Edit
+                <Pencil className="h-3.5 w-3.5" />Edit
               </Button>
             </div>
           ) : (
             <div className="flex gap-2">
               <Button size="sm" variant="outline" onClick={cancelEdit}>
-                <X className="h-3.5 w-3.5 mr-1.5" />Cancel
+                <X className="h-3.5 w-3.5" />Cancel
               </Button>
               <Button size="sm" onClick={save} disabled={saving}>
-                {saving ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Save className="h-3.5 w-3.5 mr-1.5" />}
+                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                 Save
               </Button>
             </div>
@@ -494,7 +494,7 @@ export const BusinessSection: React.FC<BusinessSectionProps> = ({ onEntityChange
               <button
                 type="button"
                 onClick={() => setPendingEntityType('solo')}
-                className={`flex items-start gap-3 p-4 rounded-xl border-2 text-left transition-colors ${
+                className={`flex items-start gap-3 p-4 rounded-md border-2 text-left transition-colors ${
                   pendingEntityType === 'solo'
                     ? 'border-primary bg-primary/5'
                     : 'border-border bg-muted/20 hover:bg-muted/40'
@@ -511,7 +511,7 @@ export const BusinessSection: React.FC<BusinessSectionProps> = ({ onEntityChange
               <button
                 type="button"
                 onClick={() => setPendingEntityType('business')}
-                className={`flex items-start gap-3 p-4 rounded-xl border-2 text-left transition-colors ${
+                className={`flex items-start gap-3 p-4 rounded-md border-2 text-left transition-colors ${
                   pendingEntityType === 'business'
                     ? 'border-primary bg-primary/5'
                     : 'border-border bg-muted/20 hover:bg-muted/40'
@@ -534,7 +534,7 @@ export const BusinessSection: React.FC<BusinessSectionProps> = ({ onEntityChange
                   details instead of retyping them.
                 </p>
                 <Button type="button" size="sm" variant="outline" onClick={fillFromInvoicing}>
-                  <CornerUpLeft className="h-3.5 w-3.5 mr-1.5" />Fill from invoicing
+                  <CornerUpLeft className="h-3.5 w-3.5" />Fill from invoicing
                 </Button>
               </div>
             )}
@@ -705,7 +705,7 @@ export const BusinessSection: React.FC<BusinessSectionProps> = ({ onEntityChange
                 {drift.length > 0 && invoicing && (
                   <div className="rounded-md border border-hairline bg-surface-sunken p-4 space-y-3">
                     <div className="flex items-start gap-2.5">
-                      <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5 text-amber-700 dark:text-amber-400" />
+                      <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5 text-primary" />
                       <div className="space-y-1.5">
                         <p className="text-sm">
                           This differs from what your invoices say on{' '}
@@ -727,12 +727,12 @@ export const BusinessSection: React.FC<BusinessSectionProps> = ({ onEntityChange
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <Button size="sm" variant="outline" onClick={copyToInvoicing} disabled={syncingInvoicing}>
-                        {syncingInvoicing ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <CornerDownLeft className="h-3.5 w-3.5 mr-1.5" />}
+                        {syncingInvoicing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CornerDownLeft className="h-3.5 w-3.5" />}
                         Push this to invoicing
                       </Button>
                       {canTakeInvoicing && (
                         <Button size="sm" variant="outline" onClick={takeInvoicingValues} disabled={adopting}>
-                          {adopting ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <CornerUpLeft className="h-3.5 w-3.5 mr-1.5" />}
+                          {adopting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CornerUpLeft className="h-3.5 w-3.5" />}
                           Take the invoicing values
                         </Button>
                       )}
@@ -773,7 +773,7 @@ const ViesStatusInline: React.FC<ViesStatusInlineProps> = ({ cache, lastResult, 
     }
     if (lastResult.skipped_reason === 'vies_unreachable') {
       return (
-        <p className="text-xs text-amber-700 dark:text-amber-400 flex items-start gap-1.5 mt-1.5">
+        <p className="text-xs text-primary flex items-start gap-1.5 mt-1.5">
           <ShieldAlert className="h-3.5 w-3.5 shrink-0 mt-0.5" />
           <span>VIES is currently unreachable — please try again in a moment.</span>
         </p>
@@ -788,8 +788,8 @@ const ViesStatusInline: React.FC<ViesStatusInlineProps> = ({ cache, lastResult, 
       const latinName = lastResult.legal_name_latin;
       const latinAddress = lastResult.address_latin;
       return (
-        <div className="mt-2 rounded-lg border border-green-500/30 bg-green-500/5 p-3 space-y-2">
-          <p className="text-xs text-green-700 dark:text-green-400 flex items-start gap-1.5">
+        <div className="mt-2 rounded-lg border border-hairline bg-surface-sunken p-3 space-y-2">
+          <p className="text-xs text-[hsl(var(--delta-good))] flex items-start gap-1.5">
             <ShieldCheck className="h-3.5 w-3.5 shrink-0 mt-0.5" />
             <span>Verified via VIES{legalName ? <> — registered as <strong>{legalName}</strong></> : ''}{tradeName ? <> (trading as <em>{tradeName}</em>)</> : ''}.</span>
           </p>
@@ -808,17 +808,17 @@ const ViesStatusInline: React.FC<ViesStatusInlineProps> = ({ cache, lastResult, 
           <div className="flex flex-wrap gap-2 pl-4">
             {legalName && (
               <Button type="button" size="sm" variant="ghost" className="h-7 text-xs" onClick={() => onAdoptName(legalName)}>
-                <CornerDownLeft className="h-3 w-3 mr-1" />Use this name
+                <CornerDownLeft className="h-3 w-3" />Use this name
               </Button>
             )}
             {latinName && (
               <Button type="button" size="sm" variant="ghost" className="h-7 text-xs" onClick={() => onAdoptName(latinName)}>
-                <CornerDownLeft className="h-3 w-3 mr-1" />Use Latin name
+                <CornerDownLeft className="h-3 w-3" />Use Latin name
               </Button>
             )}
             {hasParsedAddress && (
               <Button type="button" size="sm" variant="ghost" className="h-7 text-xs" onClick={() => onAdoptAddress(parsed!, lastResult.address ?? null)}>
-                <CornerDownLeft className="h-3 w-3 mr-1" />Use this address
+                <CornerDownLeft className="h-3 w-3" />Use this address
               </Button>
             )}
           </div>
@@ -838,7 +838,7 @@ const ViesStatusInline: React.FC<ViesStatusInlineProps> = ({ cache, lastResult, 
   // Fallback to the cached snapshot
   if (cache?.validated === true && cache.validated_at) {
     return (
-      <p className="text-xs text-green-700 dark:text-green-400 flex items-start gap-1.5 mt-1.5">
+      <p className="text-xs text-[hsl(var(--delta-good))] flex items-start gap-1.5 mt-1.5">
         <ShieldCheck className="h-3.5 w-3.5 shrink-0 mt-0.5" />
         <span>
           Verified via VIES on {formatDate(cache.validated_at)}{cache.name ? <> — registered as <strong>{cache.name}</strong></> : ''}
@@ -887,26 +887,26 @@ const AadeInline: React.FC<AadeInlineProps> = ({ show, checking, result, onLooku
           <span className="ml-1.5">Get full details from AADE</span>
         </Button>
       </div>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         ⓘ This will create a lookup audit entry in your own VAT number's TAXISnet inbox — that is expected and confirms it was you.
       </p>
 
       {result && (
         <div className="space-y-2 pt-2 border-t border-primary/15">
           <div className="flex items-center gap-2 flex-wrap">
-            <ShieldCheck className="h-3.5 w-3.5 text-green-700 dark:text-green-400" />
+            <ShieldCheck className="h-3.5 w-3.5 text-[hsl(var(--delta-good))]" />
             <span className="text-xs font-medium">{result.basic_rec.onomasia ?? '(no name)'}</span>
             {result.basic_rec.commer_title && (
               <span className="text-xs text-muted-foreground italic">trading as {result.basic_rec.commer_title}</span>
             )}
             {result.basic_rec.deactivation_flag === '1' ? (
-              <Badge className="bg-green-500/20 text-green-700 dark:text-green-400 border-green-500/30 text-[10px]">Active</Badge>
+              <Badge variant="success">Active</Badge>
             ) : (
-              <Badge variant="destructive" className="text-[10px]">Inactive</Badge>
+              <Badge variant="error">Inactive</Badge>
             )}
-            {result.source === 'cache' && <Badge variant="secondary" className="text-[10px]">Cache</Badge>}
+            {result.source === 'cache' && <Badge variant="secondary" className="text-xs">Cache</Badge>}
           </div>
-          <div className="text-[11px] text-muted-foreground space-y-0.5 pl-5">
+          <div className="text-xs text-muted-foreground space-y-0.5 pl-5">
             {result.basic_rec.doy_descr && <div>Tax office: {result.basic_rec.doy_descr}</div>}
             {result.basic_rec.legal_status_descr && <div>Legal form: {result.basic_rec.legal_status_descr}</div>}
             {result.activities.find((a) => a.kind === 1) && (
@@ -920,7 +920,7 @@ const AadeInline: React.FC<AadeInlineProps> = ({ show, checking, result, onLooku
             )}
           </div>
           <Button type="button" size="sm" variant="ghost" className="h-7 text-xs ml-4" onClick={() => onAdopt(result)}>
-            <CornerDownLeft className="h-3 w-3 mr-1" />Pre-fill all fields from AADE
+            <CornerDownLeft className="h-3 w-3" />Pre-fill all fields from AADE
           </Button>
         </div>
       )}
@@ -933,14 +933,14 @@ const ViesStatusBadge: React.FC<{ cache: ViesCacheSnapshot | null }> = ({ cache 
   if (!cache || cache.validated_at === null) return null;
   if (cache.validated === true) {
     return (
-      <Badge className="mt-1.5 bg-green-500/20 text-green-700 dark:text-green-400 border-green-500/30 gap-1.5">
+      <Badge variant="success">
         <ShieldCheck className="h-3 w-3" />VIES verified
       </Badge>
     );
   }
   if (cache.validated === false) {
     return (
-      <Badge variant="destructive" className="mt-1.5 gap-1.5">
+      <Badge variant="error" className="mt-1.5 gap-1.5">
         <ShieldAlert className="h-3 w-3" />VIES says invalid
       </Badge>
     );

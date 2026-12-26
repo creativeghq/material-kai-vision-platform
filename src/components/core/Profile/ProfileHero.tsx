@@ -1,15 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Building2, Camera, Check, Copy, ExternalLink, Eye, EyeOff, Globe, Loader2, Mail, MapPin, Plus, Star,
+  Briefcase, Building2, Camera, Check, Copy, ExternalLink, Eye, EyeOff, Globe, Loader2, Mail, MapPin, Pencil, Plus, Star,
 } from 'lucide-react';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/core/ui/avatar';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
-import { Label } from '@/components/core/ui/label';
-import { Switch } from '@/components/core/ui/switch';
+import { HubIconTile } from '@/components/core/hub';
 import { formatNumber } from '@/utils/decimal';
 import { websiteHref } from '@/utils/emailSignature';
+import { ProfileCover } from './ProfileCover';
 
 export interface ProfileStrengthItem {
   key: string;
@@ -29,127 +28,143 @@ interface ProfileHeroProps {
   email: string;
   initials: string;
   avatarUrl: string;
+  coverUrl: string | null;
   roleLabel: string | null;
   company: string;
   location: string;
   website: string;
   bio: string;
+  /** Average and count, or null while unread and when nobody has reviewed. */
+  rating: { average: number; count: number } | null;
+  services: { id: string; name: string; price: string }[];
   uploading: boolean;
   onPickAvatar: () => void;
+  onEdit: () => void;
   isPublic: boolean;
   onTogglePublic: (v: boolean) => void;
   copied: boolean;
   onCopyLink: () => void;
+}
+
+const Fact: React.FC<{ icon: React.ComponentType<{ className?: string }>; children: React.ReactNode }> = ({ icon: Icon, children }) => (
+  <span className="inline-flex min-w-0 items-center gap-2"><Icon className="h-4 w-4 shrink-0" /><span className="truncate">{children}</span></span>
+);
+
+/** The heading of your own profile: cover, name, facts, actions and what you sell. */
+export const ProfileHero: React.FC<ProfileHeroProps> = (p) => {
+  const web = p.website ? websiteHref(p.website) : null;
+  return (
+    <section className="page-head grid gap-6 px-4 pt-5 sm:px-6 sm:pt-7 lg:grid-cols-[minmax(300px,1fr)_minmax(0,2.4fr)]">
+      <ProfileCover coverUrl={p.coverUrl} avatarUrl={p.avatarUrl || null} initials={p.initials} name={p.name}>
+        <button
+          type="button" onClick={p.onPickAvatar} disabled={p.uploading} aria-label="Change profile photo"
+          className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity hover:opacity-100 focus-visible:opacity-100"
+        >
+          {p.uploading ? <Loader2 className="h-6 w-6 animate-spin text-white" /> : <Camera className="h-6 w-6 text-white" />}
+        </button>
+      </ProfileCover>
+
+      <div className="flex min-w-0 flex-col">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="min-w-0 break-words text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.03em]">
+            {p.name || 'Add your name'}
+          </h1>
+          {p.roleLabel && <Badge variant="neutral">{p.roleLabel}</Badge>}
+        </div>
+        {p.bio && <p className="mt-3 line-clamp-3 max-w-[36em] text-lg leading-snug sm:text-[21px]">{p.bio}</p>}
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-base text-muted-foreground">
+          {p.location && <Fact icon={MapPin}>{p.location}</Fact>}
+          {p.company && <Fact icon={Building2}>{p.company}</Fact>}
+          {p.rating && <Fact icon={Star}>{p.rating.average.toFixed(1)} from {formatNumber(p.rating.count)} {p.rating.count === 1 ? 'review' : 'reviews'}</Fact>}
+          <Fact icon={Mail}>{p.email}</Fact>
+          {p.website && (
+            <Fact icon={Globe}>
+              {web ? <a href={web} target="_blank" rel="noopener noreferrer" className="hover:text-foreground hover:underline">{p.website}</a> : p.website}
+            </Fact>
+          )}
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center gap-2">
+          <Button onClick={p.onEdit}><Pencil />Edit profile</Button>
+          {p.isPublic && (
+            <>
+              <Button variant="outline" asChild>
+                <Link to={`/u/${p.userId}`} target="_blank" rel="noopener noreferrer"><ExternalLink />View public page</Link>
+              </Button>
+              <Button variant="outline" onClick={p.onCopyLink}>
+                {p.copied ? <Check /> : <Copy />}{p.copied ? 'Copied' : 'Copy link'}
+              </Button>
+            </>
+          )}
+          <Button variant="outline" onClick={() => p.onTogglePublic(!p.isPublic)}>
+            {p.isPublic ? <EyeOff /> : <Eye />}{p.isPublic ? 'Hide page' : 'Show page'}
+          </Button>
+          <span aria-live="polite" className="ml-2 inline-flex items-center gap-2 text-sm text-muted-foreground">
+            <span aria-hidden="true" className={`h-2 w-2 rounded-[2px] ${p.isPublic ? 'bg-primary' : 'bg-[hsl(var(--track))]'}`} />
+            {p.isPublic ? 'Anyone can find your page' : 'Private, only you can see it'}
+          </span>
+        </div>
+
+        {p.services.length > 0 && (
+          <ul className="mt-auto grid gap-3 pt-6 [grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr))]">
+            {p.services.slice(0, 3).map((s) => (
+              <li key={s.id} className="flex min-w-0 items-center gap-3 rounded-[18px] border border-hairline bg-card px-[18px] py-4">
+                <HubIconTile icon={Briefcase} />
+                <span className="min-w-0">
+                  <span className="block truncate text-base font-medium">{s.name}</span>
+                  <span className="block truncate text-sm tabular-nums text-muted-foreground">{s.price}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+};
+
+/** What is still missing, and what the public page has brought in. */
+export const ProfileStrength: React.FC<{
   strength: ProfileStrengthItem[];
   onFix: (key: string) => void;
   stats: ProfileHeroStat[];
-}
-
-export const ProfileHero: React.FC<ProfileHeroProps> = (p) => {
-  const done = p.strength.filter((s) => s.done).length;
-  const pct = p.strength.length ? Math.round((done / p.strength.length) * 100) : 0;
-  const missing = p.strength.filter((s) => !s.done);
-  const web = p.website ? websiteHref(p.website) : null;
-
+}> = ({ strength, onFix, stats }) => {
+  const done = strength.filter((s) => s.done).length;
+  const missing = strength.filter((s) => !s.done);
   return (
-    <section className="overflow-hidden rounded-md border border-hairline bg-card">
-      <div className="h-20 border-b border-hairline bg-primary/[0.07] sm:h-24" aria-hidden="true" />
-
-      <div className="px-4 pb-5 sm:px-6">
-        <div className="-mt-10 flex flex-col gap-4 sm:-mt-12 sm:flex-row sm:items-end sm:justify-between">
-          <button
-            type="button" onClick={p.onPickAvatar} disabled={p.uploading}
-            className="group relative w-fit shrink-0 rounded-full ring-4 ring-card" aria-label="Change profile photo"
-          >
-            <Avatar className="h-20 w-20 sm:h-24 sm:w-24">
-              {p.avatarUrl && <AvatarImage src={p.avatarUrl} alt="" />}
-              <AvatarFallback className="bg-primary/15 text-2xl font-semibold text-primary">{p.initials}</AvatarFallback>
-            </Avatar>
-            <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-              {p.uploading ? <Loader2 className="h-5 w-5 animate-spin text-white" /> : <Camera className="h-5 w-5 text-white" />}
-            </span>
-          </button>
-
-          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-            {p.isPublic && (
-              <>
-                <Button size="sm" variant="outline" asChild>
-                  <Link to={`/u/${p.userId}`} target="_blank" rel="noopener noreferrer"><ExternalLink />View public page</Link>
-                </Button>
-                <Button size="sm" variant="outline" onClick={p.onCopyLink}>
-                  {p.copied ? <Check /> : <Copy />}{p.copied ? 'Copied' : 'Copy link'}
-                </Button>
-              </>
-            )}
-            <div className="flex h-9 items-center gap-2 rounded-sm border border-hairline px-3">
-              {p.isPublic ? <Eye className="h-4 w-4 text-primary" /> : <EyeOff className="h-4 w-4 text-muted-foreground" />}
-              <Label htmlFor="profile-visibility" className="cursor-pointer text-sm">{p.isPublic ? 'Public' : 'Private'}</Label>
-              <Switch id="profile-visibility" checked={p.isPublic} onCheckedChange={p.onTogglePublic} />
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,320px)]">
-          <div className="min-w-0 space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="truncate font-sans text-2xl font-semibold">{p.name || 'Add your name'}</h2>
-              {p.roleLabel && <Badge variant="info">{p.roleLabel}</Badge>}
-            </div>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-              {p.company && <span className="inline-flex items-center gap-1.5"><Building2 className="h-3.5 w-3.5" />{p.company}</span>}
-              {p.location && <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5" />{p.location}</span>}
-              <span className="inline-flex min-w-0 items-center gap-1.5"><Mail className="h-3.5 w-3.5" /><span className="truncate">{p.email}</span></span>
-              {p.website && (
-                <span className="inline-flex min-w-0 items-center gap-1.5">
-                  <Globe className="h-3.5 w-3.5" />
-                  {web ? <a href={web} target="_blank" rel="noopener noreferrer" className="truncate hover:text-foreground hover:underline">{p.website}</a> : p.website}
-                </span>
-              )}
-            </div>
-            {p.bio && <p className="line-clamp-2 max-w-2xl text-sm leading-relaxed">{p.bio}</p>}
-            <p className="pt-1 text-xs text-muted-foreground">
-              {p.isPublic ? 'Anyone can find and view your public page.' : 'Your profile is private. Only you can see it.'}
-            </p>
-          </div>
-
-          <div className="space-y-2 rounded-sm border border-hairline bg-surface-sunken p-3">
-            <div className="flex items-baseline justify-between gap-2">
-              <p className="text-xs font-semibold">Profile strength</p>
-              <p className="text-xs tabular-nums text-muted-foreground">{done} of {p.strength.length}</p>
-            </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-hairline" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Profile strength">
-              <div className="h-full bg-primary transition-[width]" style={{ width: `${pct}%` }} />
-            </div>
-            {missing.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {missing.map((m) => (
-                  <button
-                    key={m.key} type="button" onClick={() => p.onFix(m.key)}
-                    className="inline-flex items-center gap-1 rounded-sm border border-hairline bg-card px-2 py-0.5 text-[11px] text-muted-foreground hover:border-primary/40 hover:text-foreground"
-                  >
-                    <Plus className="h-3 w-3" />{m.label}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <p className="flex items-center gap-1.5 pt-1 text-xs text-muted-foreground"><Star className="h-3.5 w-3.5 text-primary" />Everything is filled in.</p>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {p.stats.length > 0 && (
-        <dl className="grid grid-cols-2 border-t border-hairline sm:grid-cols-4">
-          {p.stats.map((s, i) => (
-            <div key={s.label} className={`px-4 py-3 sm:px-6 ${i % 2 ? 'border-l border-hairline' : ''} ${i > 1 ? 'border-t border-hairline sm:border-t-0' : ''} ${i === 2 ? 'sm:border-l' : ''}`}>
-              <dt className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">
-                {s.label}
-              </dt>
-              <dd className="text-xl font-semibold tabular-nums">{typeof s.value === 'number' ? formatNumber(s.value) : s.value}</dd>
-              {s.hint && <dd className="text-[11px] text-muted-foreground">{s.hint}</dd>}
+    <section className="space-y-6">
+      {stats.length > 0 && (
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
+          {stats.map((s) => (
+            <div key={s.label} className="min-w-0 border-t border-hairline pt-3">
+              <dt className="text-sm text-muted-foreground">{s.label}</dt>
+              <dd className="mt-1.5 text-3xl font-medium leading-none tracking-tight tabular-nums">{typeof s.value === 'number' ? formatNumber(s.value) : s.value}</dd>
+              {s.hint && <dd className="mt-1.5 text-sm text-muted-foreground">{s.hint}</dd>}
             </div>
           ))}
         </dl>
+      )}
+      {missing.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[var(--radius-panel)] border border-hairline bg-card px-5 py-4">
+          <div>
+            <p className="text-base font-medium">Profile strength</p>
+            <p className="text-sm tabular-nums text-muted-foreground">{done} of {strength.length}</p>
+          </div>
+          <div
+            className="flex gap-1" role="progressbar" aria-label="Profile strength"
+            aria-valuenow={done} aria-valuemin={0} aria-valuemax={strength.length}
+          >
+            {strength.map((s, i) => <span key={s.key} className={`h-5 w-4 rounded-[2px] ${i < done ? 'bg-primary' : 'bg-[hsl(var(--track))]'}`} />)}
+          </div>
+          <div className="flex min-w-0 flex-wrap gap-2">
+            {missing.map((m) => (
+              <Button key={m.key} type="button" size="sm" variant="outline" onClick={() => onFix(m.key)}><Plus />{m.label}</Button>
+            ))}
+          </div>
+        </div>
+      )}
+      {missing.length === 0 && (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground"><Star className="h-4 w-4 text-primary" />Everything on your profile is filled in.</p>
       )}
     </section>
   );

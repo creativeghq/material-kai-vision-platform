@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { FileText, Loader2, Eye, Plus, CheckCircle, XCircle, Clock, Trash2, UserPlus, ListChecks, Gift, Settings, Inbox } from 'lucide-react';
+import { FileText, FilterX, RotateCw, Loader2, Eye, Plus, Trash2, UserPlus, ListChecks, Gift, Settings, Inbox } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@/components/core/ui/button';
-import { statusTone } from '@/utils/statusTone';
+import { QuoteStatusBadge } from '@/lib/quoteStatus';
 import {
   Table,
   TableBody,
@@ -37,7 +37,7 @@ import {
 } from '@/components/core/ui/select';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { FilterBar, scopedFilterValue, useFilters } from '@/components/core/filters';
-import { HubEmptyState, HubSubViews } from '@/components/core/hub';
+import { HubEmptyState, HubStatTile, HubSubViews } from '@/components/core/hub';
 import { buildQuoteRequestFilters } from '../components/quoteFilters';
 import { useToast } from '@/hooks/use-toast';
 import { quotesService, QuoteWithItems, StatusTag, UnquotedRequest } from '../services/QuotesService';
@@ -49,6 +49,7 @@ import { TimelineStepsManagement } from './TimelineStepsManagementPage';
 import { UpsellsManagement } from './UpsellsManagementPage';
 import { QuoteSettingsPage } from './QuoteSettingsPage';
 import { formatDate } from '@/utils/datetime';
+import { statusTone } from '@/utils/statusTone';
 
 interface UserProfile {
   id: string;
@@ -282,27 +283,6 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
     setShowCreateModal(true);
   };
 
-  const getStatusBadge = (status: string) => {
-    const statusConfig = {
-      draft: { icon: Clock, className: 'bg-gray-100 text-gray-800 hover:bg-gray-100' },
-      submitted: { icon: FileText, className: 'bg-blue-100 text-blue-800 hover:bg-blue-100' },
-      quoted: { icon: CheckCircle, className: 'bg-purple-100 text-purple-800 hover:bg-purple-100' },
-      accepted: { icon: CheckCircle, className: 'bg-green-100 text-green-800 hover:bg-green-100' },
-      rejected: { icon: XCircle, className: 'bg-red-100 text-red-800 hover:bg-red-100' },
-      expired: { icon: XCircle, className: 'bg-gray-100 text-gray-600 hover:bg-gray-100' },
-    };
-
-    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.draft;
-    const Icon = config.icon;
-
-    return (
-      <span className={`inline-flex items-center text-xs capitalize ${statusTone(status)}`}>
-        <Icon className="h-3 w-3 mr-1" />
-        {status}
-      </span>
-    );
-  };
-
   if (loading) {
     return (
       <div className={embedded ? undefined : 'min-h-screen'}>
@@ -310,7 +290,6 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
           <GlobalAdminHeader icon={FileText}
             title="Quote Requests"
             description="Manage customer quote requests and create quotes for users"
-            badge="Admin"
           />
         )}
         <div className="flex items-center justify-center h-64">
@@ -330,59 +309,19 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
         <GlobalAdminHeader icon={FileText}
           title="Quote Requests"
           description="Manage customer quote requests and create quotes for users"
-          badge="Admin"
         />
       )}
 
       <div className={embedded ? 'space-y-6' : 'p-3 sm:p-6 space-y-6'}>
-        {/* Compact Stats Row */}
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
-          <div className="dashboard-card">
-            <div className="flex items-center gap-2 mb-2">
-              <FileText className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-              <p className="text-xs text-muted-foreground">Total</p>
-            </div>
-            <div className="text-2xl font-bold">{quoteRequests.length}</div>
-          </div>
-          <div className="dashboard-card">
-            <div className="flex items-center gap-2 mb-2">
-              <Clock className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-              <p className="text-xs text-muted-foreground">Pending</p>
-            </div>
-            <div className="text-2xl font-bold">{quoteRequests.filter(q => q.status === 'submitted').length}</div>
-          </div>
-          <div className="dashboard-card">
-            <div className="flex items-center gap-2 mb-2">
-              <FileText className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-              <p className="text-xs text-muted-foreground">Quoted</p>
-            </div>
-            <div className="text-2xl font-bold">{quoteRequests.filter(q => q.status === 'quoted').length}</div>
-          </div>
-          <div className="dashboard-card">
-            <div className="flex items-center gap-2 mb-2">
-              <CheckCircle className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-              <p className="text-xs text-muted-foreground">Accepted</p>
-            </div>
-            <div className="text-2xl font-bold">{quoteRequests.filter(q => q.status === 'accepted').length}</div>
-          </div>
-          <div className="dashboard-card">
-            <div className="flex items-center gap-2 mb-2">
-              <XCircle className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-              <p className="text-xs text-muted-foreground">Rejected</p>
-            </div>
-            <div className="text-2xl font-bold">{quoteRequests.filter(q => q.status === 'rejected').length}</div>
-          </div>
-          <div className="dashboard-card">
-            <div className="flex items-center gap-2 mb-2">
-              <Clock className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-              <p className="text-xs text-muted-foreground">Draft</p>
-            </div>
-            <div className="text-2xl font-bold">{quoteRequests.filter(q => q.status === 'draft').length}</div>
-          </div>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+          <HubStatTile label="Total" value={quoteRequests.length} help="Every quote request in this workspace." />
+          {([['Pending', 'submitted'], ['Quoted', 'quoted'], ['Accepted', 'accepted'], ['Rejected', 'rejected'], ['Draft', 'draft']] as const).map(([label, status]) => (
+            <HubStatTile key={status} label={label} value={quoteRequests.filter((q) => q.status === status).length} help={`Requests whose status is ${label === 'Pending' ? 'submitted and not priced yet' : label.toLowerCase()}.`} />
+          ))}
         </div>
 
         {inboxError && (
-          <div className="dashboard-card p-4 mb-4 text-sm text-amber-400">
+          <div role="alert" className="rounded-lg bg-[hsl(var(--accent-soft))] px-4 py-3.5 text-sm">
             Incoming requests could not be loaded ({inboxError}). This is not the same as there
             being none waiting — reload before assuming the inbox is empty.
           </div>
@@ -391,11 +330,8 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
           aria-label="Quote request sections"
           views={[
             { id: 'quotes', label: 'Quote Requests', icon: FileText, content: (<>
-        {/* Actions */}
-        <SectionHeader
-          title="All Quote Requests"
-          actions={
-            <>
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <h2 className="mr-auto text-[length:var(--text-section-title)] font-medium tracking-tight">All Quote Requests</h2>
               <FilterBar
                 groups={filterGroups}
                 values={filterValues}
@@ -407,40 +343,32 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
                 variant="outline"
                 onClick={() => setShowTimelinePanel(true)}
               >
-                <ListChecks className="h-4 w-4 mr-2" />
+                <ListChecks className="h-4 w-4" />
                 Global timeline elements
               </Button>
               <Button
                 variant="outline"
                 onClick={() => setShowUpsellsPanel(true)}
               >
-                <Gift className="h-4 w-4 mr-2" />
+                <Gift className="h-4 w-4" />
                 Global upsells elements
               </Button>
               <Button
                 variant="outline"
                 onClick={() => setShowSettingsPanel(true)}
               >
-                <Settings className="h-4 w-4 mr-2" />
+                <Settings className="h-4 w-4" />
                 Quote settings
               </Button>
               <Button
                 onClick={openCreateForRequester}
-                style={{
-                  backgroundColor: 'hsl(var(--primary))',
-                  color: 'white',
-                }}
-                className="hover:opacity-90"
               >
-                <UserPlus className="h-4 w-4 mr-2" />
+                <UserPlus className="h-4 w-4" />
                 Create quote for user
               </Button>
-            </>
-          }
-        />
+        </div>
 
-        {/* Quote Requests Table */}
-        <div className="dashboard-card overflow-x-auto">
+        <div className="dashboard-card overflow-x-auto p-0">
           <Table>
             <TableHeader>
               <TableRow>
@@ -457,12 +385,12 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
               {loadError ? (
                 <TableRow>
                   <TableCell colSpan={7} className="py-3">
-                    <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs text-amber-700 dark:text-amber-400">
+                    <div className="flex items-center justify-between gap-3 rounded-lg bg-[hsl(var(--accent-soft))] px-4 py-2 text-sm">
                       <span>
                         Could not load quote requests — <span className="opacity-80">{loadError}</span>.
                         This list is <strong>not</strong> a statement that there are none.
                       </span>
-                      <Button size="sm" variant="outline" onClick={() => void loadQuoteRequests()}>Retry</Button>
+                      <Button size="sm" variant="outline" onClick={() => void loadQuoteRequests()}><RotateCw className="h-4 w-4" />Retry</Button>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -474,14 +402,14 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
                         variant="filtered"
                         icon={FileText}
                         title="No quote requests match these filters"
-                        action={<Button size="sm" variant="outline" onClick={() => setFilterValues({})}>Clear filters</Button>}
+                        action={<Button size="sm" variant="outline" onClick={() => setFilterValues({})}><FilterX className="h-4 w-4" />Clear filters</Button>}
                       />
                     ) : (
                       <HubEmptyState
                         icon={FileText}
                         title="No quote requests yet"
                         description="Specifications sent from your website land here. You can also start a quote on a customer's behalf."
-                        action={<Button size="sm" onClick={openCreateForRequester}><UserPlus className="h-4 w-4 mr-1" /> Create quote for user</Button>}
+                        action={<Button size="sm" onClick={openCreateForRequester}><UserPlus className="h-4 w-4" /> Create quote for user</Button>}
                       />
                     )}
                   </TableCell>
@@ -493,9 +421,7 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
                   <TableRow
                     key={quote.id}
                     className="cursor-pointer hover:bg-muted/50"
-                    // Row onClick is a MOUSE CONVENIENCE only — the keyboard/AT path is the button on the
-                    // primary cell. A <tr> cannot be made focusable correctly: tabIndex + role="button" on a
-                    // row is invalid ARIA and yields a focus stop with no name.
+                    // Mouse convenience only: the keyboard path is the button in the first cell.
                     onClick={() => handleViewQuote(quote.id)}
                   >
                     <TableCell className="font-medium">
@@ -503,14 +429,15 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
                         {quote.name || 'Untitled Quote'}
                       </button>
                     </TableCell>
-                    <TableCell>{getStatusBadge(quote.status)}</TableCell>
+                    <TableCell><QuoteStatusBadge status={quote.status} /></TableCell>
                     <TableCell>
                       {statusTag ? (
-                        <span className="text-xs" style={{ color: statusTag.color }}>
+                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm">
+                          <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: statusTag.color }} aria-hidden="true" />
                           {statusTag.name}
                         </span>
                       ) : (
-                        <span className="text-gray-400 text-sm">No tag</span>
+                        <span className="text-muted-foreground text-sm">No tag</span>
                       )}
                     </TableCell>
                     <TableCell>{quote.total_items}</TableCell>
@@ -540,7 +467,7 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
                             handleDeleteQuote(quote.id);
                           }}
                         >
-                          <Trash2 className="h-4 w-4 text-red-600" />
+                          <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </div>
                     </TableCell>
@@ -564,7 +491,7 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
               title="Incoming Requests"
               subtitle="Specifications sent from your website. Nothing here has been priced yet."
             />
-            <div className="dashboard-card overflow-x-auto">
+            <div className="dashboard-card overflow-x-auto p-0">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -627,7 +554,7 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
                       <TableCell className="text-sm">
                         {r.from_embed ? 'Website embed' : SOURCE_LABELS[r.source] ?? r.source}
                       </TableCell>
-                      <TableCell className={`text-sm ${statusTone(r.status)}`}>{r.status}</TableCell>
+                      <TableCell className={`text-sm capitalize ${statusTone(r.status)}`}>{r.status.replace(/_/g, ' ')}</TableCell>
                       <TableCell className="text-sm">{formatDate(r.created_at)}</TableCell>
                     </TableRow>
                   ))}
@@ -706,20 +633,15 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
               <Button
                 onClick={handleCreateQuote}
                 disabled={creating || !selectedUserId}
-                style={{
-                  backgroundColor: 'hsl(var(--primary))',
-                  color: 'white',
-                }}
-                className="hover:opacity-90"
               >
                 {creating ? (
                   <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                     Creating...
                   </>
                 ) : (
                   <>
-                    <Plus className="h-4 w-4 mr-2" />
+                    <Plus className="h-4 w-4" />
                     Create Quote
                   </>
                 )}

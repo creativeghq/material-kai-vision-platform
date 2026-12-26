@@ -62,7 +62,7 @@ const Figures: React.FC<{ side: BookSide; f: BookFigures; withheld: boolean }> =
     {bookFigureCells(side, f, withheld).map((c) => (
       <TableCell
         key={c.key}
-        className={`text-right tabular-nums ${c.key === 'unclassified' ? 'text-amber-800 dark:text-amber-300' : ''}`}
+        className={`text-right tabular-nums ${c.key === 'unclassified' ? 'text-primary' : ''}`}
       >
         {bookAmount(c.value, c.blankZero)}
       </TableCell>
@@ -143,7 +143,7 @@ export const IncomeExpenseBook: React.FC<Props> = ({
       )}
 
       {(updateErrors.length > 0 || (book && !empty && neverRead)) && (
-        <CardContent className="border-b border-hairline py-2 text-xs text-amber-800 dark:text-amber-300">
+        <CardContent className="border-b border-hairline py-2 text-xs text-primary">
           <AlertTriangle className="mr-1 inline h-3.5 w-3.5" />
           {updateErrors.length > 0
             ? `The last refresh did not update this book: ${updateErrors.join('; ')}. It shows what was read before.`
@@ -152,7 +152,7 @@ export const IncomeExpenseBook: React.FC<Props> = ({
       )}
 
       {side && side.totals.unclassified_docs > 0 && (
-        <CardContent className="border-b border-hairline py-2 text-xs text-amber-800 dark:text-amber-300">
+        <CardContent className="border-b border-hairline py-2 text-xs text-primary">
           <AlertTriangle className="mr-1 inline h-3.5 w-3.5" />
           {side.totals.unclassified_docs} {side.totals.unclassified_docs === 1 ? 'document is' : 'documents are'} not
           classified by your accountant in myDATA (or classified for a different amount than the document). Those

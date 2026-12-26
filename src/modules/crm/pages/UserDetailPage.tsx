@@ -20,7 +20,6 @@ import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Badge } from '@/components/core/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import {
   Select,
   SelectContent,
@@ -30,6 +29,8 @@ import {
 } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { GlobalAdminHeader } from '@/components/Admin/GlobalAdminHeader';
+import { HubRecordPage } from '@/components/core/hub';
+import { RecordSections } from '../components/RecordSections';
 import { usersAPI, contactsAPI } from '@/services/crm.service';
 import { supabase } from '@/integrations/supabase/client';
 import { AdminRoleUpgradeRequestsPanel } from '@/modules/crm/components/AdminRoleUpgradeRequestsPanel';
@@ -144,7 +145,7 @@ const AIUsageTab: React.FC<{ userId: string }> = ({ userId }) => {
   if (loadError) {
     return (
       <Card>
-        <CardContent className="py-8 text-center text-sm text-amber-800 dark:text-amber-400">
+        <CardContent className="py-8 text-center text-sm text-primary">
           Could not load AI usage: {loadError}. Cost and call counts are unknown, not zero.
         </CardContent>
       </Card>
@@ -157,7 +158,7 @@ const AIUsageTab: React.FC<{ userId: string }> = ({ userId }) => {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card>
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-emerald-600">
+            <div className="text-2xl font-medium tabular-nums">
               {totals ? `$${Number(totals.total_billed_cost_usd).toFixed(4)}` : '—'}
             </div>
             <p className="text-xs text-muted-foreground">Total AI Cost (Billed)</p>
@@ -165,7 +166,7 @@ const AIUsageTab: React.FC<{ userId: string }> = ({ userId }) => {
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-blue-600">
+            <div className="text-2xl font-medium tabular-nums">
               {totals ? Number(totals.total_credits_debited).toFixed(2) : '—'}
             </div>
             <p className="text-xs text-muted-foreground">Credits Used</p>
@@ -173,13 +174,13 @@ const AIUsageTab: React.FC<{ userId: string }> = ({ userId }) => {
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold">{totals ? totals.total_calls : '—'}</div>
+            <div className="text-2xl font-medium tabular-nums">{totals ? totals.total_calls : '—'}</div>
             <p className="text-xs text-muted-foreground">Total API Calls</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold">
+            <div className="text-2xl font-medium tabular-nums">
               {totals ? formatNumber(Number(totals.total_input_tokens) + Number(totals.total_output_tokens)) : '—'}
             </div>
             <p className="text-xs text-muted-foreground">Total Tokens</p>
@@ -202,7 +203,7 @@ const AIUsageTab: React.FC<{ userId: string }> = ({ userId }) => {
                     <p className="text-xs text-muted-foreground">{m.calls} calls</p>
                   </div>
                   <div className="text-right">
-                    <p className="font-semibold text-emerald-600">${(m.cost ?? 0).toFixed(4)}</p>
+                    <p className="font-medium tabular-nums">${(m.cost ?? 0).toFixed(4)}</p>
                     <p className="text-xs text-muted-foreground">{(m.credits ?? 0).toFixed(2)} credits</p>
                   </div>
                 </div>
@@ -235,7 +236,7 @@ const AIUsageTab: React.FC<{ userId: string }> = ({ userId }) => {
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="font-semibold text-emerald-600">
+                    <p className="font-medium tabular-nums">
                       ${(log.billed_cost_usd || 0).toFixed(6)}
                     </p>
                     <p className="text-xs text-muted-foreground">
@@ -465,13 +466,8 @@ export const UserDetailPage: React.FC = () => {
   };
 
   const getStatusBadge = (userStatus: string) => {
-    const statusConfig: Record<string, { className: string }> = {
-      active: { className: 'bg-green-100 text-green-800' },
-      inactive: { className: 'bg-gray-100 text-gray-800' },
-      suspended: { className: 'bg-red-100 text-red-800' },
-    };
-    const config = statusConfig[userStatus] || statusConfig.inactive;
-    return <Badge className={config.className}>{userStatus}</Badge>;
+    const variant = userStatus === 'active' ? 'success' : userStatus === 'suspended' ? 'error' : 'neutral';
+    return <Badge variant={variant} className="capitalize">{userStatus}</Badge>;
   };
 
   if (loading) {
@@ -507,7 +503,7 @@ export const UserDetailPage: React.FC = () => {
             Back to CRM
           </Button>
           {error && (
-            <div className="mt-4 p-4 bg-red-50 text-red-700 rounded-lg">
+            <div className="mt-4 rounded-md border border-destructive/40 bg-destructive/10 p-4 text-destructive">
               <p className="font-medium">Error Details:</p>
               <p className="text-sm">{error}</p>
               <p className="text-xs mt-2 text-muted-foreground">User ID: {id}</p>
@@ -519,21 +515,13 @@ export const UserDetailPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen">
-      <GlobalAdminHeader icon={User}
-        title={user.email}
-        description={`User Details • ${user.roles?.name || 'No role'}`}
-        badge="CRM"
-      />
-
-      <div className="p-3 sm:p-6 space-y-6">
-        {/* Header Actions */}
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <Button variant="ghost" onClick={() => navigate('/crm?tab=users')}>
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to CRM
-          </Button>
-          <div className="flex flex-wrap gap-2">
+    <HubRecordPage
+      icon={User}
+      title={user.user_profiles?.full_name || user.email}
+      subtitle={[user.user_profiles?.full_name ? user.email : null, user.roles?.name ? roleLabel(user.roles.name) : 'No role'].filter(Boolean).join(', ')}
+      breadcrumbs={[{ label: 'CRM', to: '/crm' }, { label: 'Users', to: '/crm?tab=users' }, { label: user.email }]}
+      actions={
+        <>
             <Button variant="outline" onClick={handleResetPassword}>
               <Key className="h-4 w-4 mr-2" />
               Reset password
@@ -560,30 +548,53 @@ export const UserDetailPage: React.FC = () => {
                 Edit user
               </Button>
             )}
-          </div>
-        </div>
+        </>
+      }
+      left={null}
+    >
+      <div className="space-y-6">
+        <RecordSections
+          aria-label="User sections"
+          aside={<>
+            <CollapsibleCard title="Linked CRM Contact" icon={Building2} defaultOpen>
+                {linkedContact ? (
+                  <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg">
+                    <div>
+                      <p className="font-medium">{linkedContact.name}</p>
+                      {linkedContact.email && (
+                        <p className="text-sm text-muted-foreground">{linkedContact.email}</p>
+                      )}
+                      {linkedContact.company && (
+                        <p className="text-sm text-muted-foreground">{linkedContact.company}</p>
+                      )}
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => navigate(`/crm/contacts/${linkedContact.id}`)}
+                    >
+                      View Contact
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="text-center py-6 text-muted-foreground">
+                    <Building2 className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                    <p>No CRM contact linked to this user</p>
+                    <p className="text-xs mt-1">
+                      Link a contact from the Contacts page to associate customer information
+                    </p>
+                  </div>
+                )}
+            </CollapsibleCard>
 
-        {/* Main Content */}
-        <Tabs defaultValue="overview" className="space-y-4">
-          <TabsList className="w-full h-auto flex-wrap justify-start gap-2 bg-transparent p-0">
-            <TabsTrigger value="overview">
-              <User className="h-4 w-4 mr-2" />
-              Overview
-            </TabsTrigger>
-            <TabsTrigger value="subscription">
-              <CreditCard className="h-4 w-4 mr-2" />
-              Subscription & Credits
-            </TabsTrigger>
-            <TabsTrigger value="ai-usage">
-              <FileText className="h-4 w-4 mr-2" />
-              AI Usage
-            </TabsTrigger>
-          </TabsList>
-
-          {/* Overview Tab */}
-          <TabsContent value="overview" className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* User Information — open by default */}
+            {/* Role Upgrade Requests — applications for dealer/factory promotion */}
+            <AdminRoleUpgradeRequestsPanel
+              userId={user.user_id}
+              onUpdated={() => loadUser()}
+            />
+          </>}
+          views={[
+            { id: 'overview', label: 'Overview', icon: User, content: (
               <CollapsibleCard title="User Information" icon={User} defaultOpen contentClassName="space-y-4">
                   <div>
                     <span className="text-sm font-semibold leading-none text-foreground">Email</span>
@@ -711,50 +722,8 @@ export const UserDetailPage: React.FC = () => {
                     </div>
                   </div>
               </CollapsibleCard>
-
-            {/* Linked CRM Contact — Role + Professional type live inside the User
-                Information card on the left (mirrors the business page). */}
-            <CollapsibleCard title="Linked CRM Contact" icon={Building2}>
-                {linkedContact ? (
-                  <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg">
-                    <div>
-                      <p className="font-medium">{linkedContact.name}</p>
-                      {linkedContact.email && (
-                        <p className="text-sm text-muted-foreground">{linkedContact.email}</p>
-                      )}
-                      {linkedContact.company && (
-                        <p className="text-sm text-muted-foreground">{linkedContact.company}</p>
-                      )}
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => navigate(`/crm/contacts/${linkedContact.id}`)}
-                    >
-                      View Contact
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="text-center py-6 text-muted-foreground">
-                    <Building2 className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                    <p>No CRM contact linked to this user</p>
-                    <p className="text-xs mt-1">
-                      Link a contact from the Contacts page to associate customer information
-                    </p>
-                  </div>
-                )}
-            </CollapsibleCard>
-            </div>
-
-            {/* Role Upgrade Requests — applications for dealer/factory promotion */}
-            <AdminRoleUpgradeRequestsPanel
-              userId={user.user_id}
-              onUpdated={() => loadUser()}
-            />
-          </TabsContent>
-
-          {/* Subscription & Credits Tab */}
-          <TabsContent value="subscription" className="space-y-6">
+            ) },
+            { id: 'subscription', label: 'Subscription & Credits', icon: CreditCard, content: (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Subscription Card */}
               <Card>
@@ -810,7 +779,7 @@ export const UserDetailPage: React.FC = () => {
                       />
                     ) : (
                       <div className="flex items-center gap-2 mt-1">
-                        <span className="text-2xl font-bold">{credits ?? user.credits ?? 0}</span>
+                        <span className="text-2xl font-medium tabular-nums">{credits ?? user.credits ?? 0}</span>
                         <span className="text-muted-foreground">credits</span>
                       </div>
                     )}
@@ -818,15 +787,12 @@ export const UserDetailPage: React.FC = () => {
                 </CardContent>
               </Card>
             </div>
-          </TabsContent>
-
-          {/* AI Usage Tab */}
-          <TabsContent value="ai-usage" className="space-y-4">
-            <AIUsageTab userId={user.user_id} />
-          </TabsContent>
-        </Tabs>
+            ) },
+            { id: 'ai-usage', label: 'AI Usage', icon: FileText, content: <AIUsageTab userId={user.user_id} /> },
+          ]}
+        />
       </div>
-    </div>
+    </HubRecordPage>
   );
 };
 

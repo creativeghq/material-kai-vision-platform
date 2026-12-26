@@ -133,7 +133,7 @@ export const AddIssuerToCrmDialog: React.FC<{
           </p>
         ) : null}
         {existing ? (
-          <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
+          <div className="rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))] px-3 py-2 text-sm">
             <div className="flex items-center justify-between gap-2">
               <span>Already in CRM: <span className="font-medium">{existing.name ?? '—'}</span></span>
               <Button size="sm" variant="outline" onClick={() => { onOpenChange(false); navigate(`/crm/companies/${existing.id}`); }}>
@@ -151,7 +151,7 @@ export const AddIssuerToCrmDialog: React.FC<{
               <Label htmlFor={`${uid}-issuer-vat`} className="text-xs">VAT number</Label>
               <Input id={`${uid}-issuer-vat`} value={issuerVat ?? ''} disabled className="font-mono text-xs" />
             </div>
-            <label className="flex items-start gap-2 cursor-pointer rounded-md border border-border/60 bg-muted/30 px-3 py-2 text-xs">
+            <label className="flex items-start gap-2 cursor-pointer rounded-md border border-hairline bg-muted/30 px-3 py-2 text-xs">
               <Checkbox className="mt-0.5 h-3.5 w-3.5 rounded" checked={enrich} onCheckedChange={(v) => setEnrich(v === true)} />
               <span>
                 <span className="flex items-center gap-1 font-medium">

@@ -21,7 +21,7 @@ export const FinanceHealthStrip: React.FC<{ workspaceId: string }> = ({ workspac
   if (failed) {
     return (
       <Card>
-        <CardContent className="flex items-center gap-2 p-3 text-xs text-muted-foreground">
+        <CardContent className="flex items-center gap-2 p-5 text-xs text-muted-foreground">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
           The nightly finance checks could not be read. That is not a statement that they passed.
         </CardContent>
@@ -33,17 +33,17 @@ export const FinanceHealthStrip: React.FC<{ workspaceId: string }> = ({ workspac
   if (!rows) return null;
   if (rows.length === 0) {
     return (
-      <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-        <ShieldCheck className="h-3.5 w-3.5 text-success" />
+      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <ShieldCheck className="h-3.5 w-3.5 text-foreground" />
         The nightly finance checks found nothing to look at.
       </p>
     );
   }
 
   return (
-    <Card className="border-amber-500/40">
-      <CardContent className="space-y-2 p-4">
-        <p className="flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-300">
+    <Card className="border-primary/40">
+      <CardContent className="space-y-2">
+        <p className="flex items-center gap-2 text-sm font-semibold text-primary">
           <AlertTriangle className="h-4 w-4" />
           {rows.length === 1 ? 'One thing needs a look' : `${rows.length} things need a look`}
         </p>
@@ -57,7 +57,7 @@ export const FinanceHealthStrip: React.FC<{ workspaceId: string }> = ({ workspac
               {record && <span className="mr-2 font-semibold tabular-nums">{record}</span>}
               <span className="font-medium">{text('label') ?? f.title}</span>
               {f.severity === 'critical' && (
-                <span className="ml-2 rounded-sm bg-destructive/10 px-1.5 py-0.5 text-[10px] font-semibold text-destructive">
+                <span className="ml-2 rounded-sm bg-destructive/10 px-1.5 py-0.5 text-xs font-semibold text-destructive">
                   critical
                 </span>
               )}

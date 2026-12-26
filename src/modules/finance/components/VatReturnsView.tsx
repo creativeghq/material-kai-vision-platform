@@ -99,7 +99,7 @@ export const VatReturnsView: React.FC<Props> = ({ workspaceId, reloadToken, onRe
   return (
     <div className="space-y-4">
       <Card>
-        <CardContent className="flex flex-col gap-3 p-3 lg:flex-row lg:items-center lg:justify-between">
+        <CardContent className="flex flex-col gap-3 p-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-2 text-sm text-muted-foreground">
             <Landmark className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
@@ -231,7 +231,7 @@ export const VatReturnsView: React.FC<Props> = ({ workspaceId, reloadToken, onRe
                               <div className="text-xs text-muted-foreground">
                                 {p.source === 'filed' ? 'Filed' : p.source === 'open' ? 'So far' : "AADE's pre-fill"}
                                 {diff && p.difference_vs_aade != null && (
-                                  <span className="text-amber-800 dark:text-amber-300">
+                                  <span className="text-primary">
                                     {' · '}{money(Math.abs(p.difference_vs_aade))} {p.difference_vs_aade < 0 ? 'below' : 'above'} AADE
                                   </span>
                                 )}
@@ -368,7 +368,7 @@ const VatPeriodDetailPanel: React.FC<{
     return () => { live = false; };
   }, [workspaceId, period.period_start, period.period_end, reloadToken]);
 
-  if (error) return <div className="p-4 text-xs text-red-600 dark:text-red-400">Could not load this period: {error}</div>;
+  if (error) return <div className="p-4 text-xs text-[hsl(var(--text-failed))]">Could not load this period: {error}</div>;
   if (!detail) {
     return (
       <div className="flex items-center p-4 text-xs text-muted-foreground">
@@ -396,7 +396,7 @@ const VatPeriodDetailPanel: React.FC<{
               ['subtract', 'Deducted From Input VAT (411, 422, 423)'],
             ] as const).map(([key, title]) => groups[key].length > 0 && (
               <div key={key} className="space-y-1">
-                <p className="text-[11px] font-semibold text-muted-foreground">{title}</p>
+                <p className="text-xs font-semibold text-muted-foreground">{title}</p>
                 {groups[key].map((f) => (
                   <Line
                     key={f.code}
@@ -460,7 +460,7 @@ const VatPeriodDetailPanel: React.FC<{
           </div>
         )}
         {detail.not_in_platform.length > 0 && (
-          <p className="text-xs text-amber-800 dark:text-amber-300">
+          <p className="text-xs text-primary">
             AADE counts {detail.not_in_platform.length} document{detail.not_in_platform.length === 1 ? '' : 's'} in this period that the platform does not hold.
           </p>
         )}
@@ -494,7 +494,7 @@ const VatPeriodDetailPanel: React.FC<{
                 )}
               </>
             )}
-            {diff && <p className="pt-1 text-xs text-amber-800 dark:text-amber-300">{diff}</p>}
+            {diff && <p className="pt-1 text-xs text-primary">{diff}</p>}
           </div>
         ) : period.source === 'open' ? (
           <p className="text-xs text-muted-foreground">This period is still running. Its return is due by {formatDate(period.due_on)}.</p>

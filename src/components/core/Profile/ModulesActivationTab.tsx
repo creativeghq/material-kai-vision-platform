@@ -308,7 +308,7 @@ export const ModulesActivationTab: React.FC<{ collapsible?: boolean }> = ({ coll
       status = <span className="text-xs text-muted-foreground">Included in {planName}</span>;
     } else if (hasIt && canceling) {
       status = (
-        <span className="text-xs text-amber-800 dark:text-amber-400">
+        <span className="text-xs text-primary">
           Cancels{periodEnd ? ` ${periodEnd}` : ' at period end'} — active until then
         </span>
       );
@@ -316,12 +316,12 @@ export const ModulesActivationTab: React.FC<{ collapsible?: boolean }> = ({ coll
       status = <span className="text-xs text-destructive">Payment failed — update your card</span>;
     } else if (hasIt && sub) {
       status = (
-        <span className="text-xs text-emerald-800 dark:text-emerald-400">
+        <span className="text-xs text-[hsl(var(--delta-good))]">
           {price ?? 'Add-on'}{periodEnd ? ` · renews ${periodEnd}` : ''}
         </span>
       );
     } else if (hasIt) {
-      status = <span className="text-xs text-emerald-800 dark:text-emerald-400">Active add-on{price ? ` · ${price}` : ''}</span>;
+      status = <span className="text-xs text-[hsl(var(--delta-good))]">Active add-on{price ? ` · ${price}` : ''}</span>;
     } else if (purchasable) {
       status = <span className="text-xs text-muted-foreground">Add-on{price ? ` · ${price}` : ''}</span>;
     } else {
@@ -345,7 +345,7 @@ export const ModulesActivationTab: React.FC<{ collapsible?: boolean }> = ({ coll
     if (!hasIt && blockedBy) {
       action = (
         <Button size="sm" variant="outline" disabled title={`Activate ${blockedBy.row.name} first`}>
-          <Lock className="mr-1 h-3.5 w-3.5" /> Needs {blockedBy.row.name}
+          <Lock className="h-3.5 w-3.5" /> Needs {blockedBy.row.name}
         </Button>
       );
     } else if (hasIt) {
@@ -368,7 +368,7 @@ export const ModulesActivationTab: React.FC<{ collapsible?: boolean }> = ({ coll
     } else if (isOwner) {
       action = purchasable ? (
         <Button size="sm" disabled={isBusy} onClick={() => handleActivate(m)}>
-          {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Sparkles className="mr-1 h-4 w-4" /> Add{price ? ` · ${price}` : ''}</>}
+          {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Sparkles className="h-4 w-4" /> Add{price ? ` · ${price}` : ''}</>}
         </Button>
       ) : (
         <Button size="sm" variant="outline" asChild>
@@ -380,7 +380,7 @@ export const ModulesActivationTab: React.FC<{ collapsible?: boolean }> = ({ coll
         <Badge variant="secondary" className="gap-1"><Check className="h-3 w-3" /> Requested</Badge>
       ) : (
         <Button size="sm" variant="outline" disabled={isBusy} onClick={() => handleRequest(m)}>
-          {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Send className="mr-1 h-4 w-4" /> Request</>}
+          {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Send className="h-4 w-4" /> Request</>}
         </Button>
       );
     }
@@ -433,11 +433,11 @@ export const ModulesActivationTab: React.FC<{ collapsible?: boolean }> = ({ coll
               <div className="flex items-start justify-between gap-2">
                 <div className="truncate font-medium">{m.name}</div>
                 {hasIt ? (
-                  <Badge variant="secondary" className="shrink-0 gap-1 text-[10px]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Active
+                  <Badge variant="secondary" className="shrink-0 gap-1 text-xs">
+                    <span className="h-1.5 w-1.5 rounded-full bg-primary" /> Active
                   </Badge>
                 ) : price ? (
-                  <Badge variant="outline" className="shrink-0 text-[10px]">{price}</Badge>
+                  <Badge variant="outline" className="shrink-0 text-xs">{price}</Badge>
                 ) : null}
               </div>
               {meta.description && (
@@ -445,8 +445,8 @@ export const ModulesActivationTab: React.FC<{ collapsible?: boolean }> = ({ coll
               )}
               {/* Credit disclosure — a subscription fee is not the whole cost for metered modules. */}
               {m.consumes_credits && (
-                <div className="mt-1.5 flex items-center gap-1 text-[11px] text-muted-foreground">
-                  <Coins className="h-3 w-3 shrink-0 text-amber-800 dark:text-amber-400" />
+                <div className="mt-1.5 flex items-center gap-1 text-xs text-muted-foreground">
+                  <Coins className="h-3 w-3 shrink-0 text-primary" />
                   <span className="truncate">{m.credit_note || 'Also uses credits per operation'}</span>
                 </div>
               )}
@@ -463,7 +463,7 @@ export const ModulesActivationTab: React.FC<{ collapsible?: boolean }> = ({ coll
           {/* Sub-modules live inside their parent — the providers/extensions this module owns. */}
           {children.length > 0 && (
             <div className="mt-auto rounded-lg bg-muted/40 px-3 pb-1 pt-2">
-              <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              <div className="text-xs font-medium text-muted-foreground">
                 {children.length === 1 ? 'Add-on' : 'Add-ons'} for {m.name}
               </div>
               <div className="divide-y divide-border/40">

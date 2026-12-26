@@ -6,7 +6,7 @@ import { CompanySignalsPanel } from '@/components/signals/CompanySignalsPanel';
 import { ArrowLeft, Building2, MapPin, Globe, Save, Users, Trash2, Plus, Receipt, Percent, Package, Tag, Tags, Send, ShieldCheck, Loader2, Wallet, MessageSquare, Phone, ChevronDown, Clock, TrendingUp, RefreshCw, FolderKanban, Layers , Wrench, Kanban, PackageOpen, Radar, ListPlus, Merge, Gift, Landmark } from 'lucide-react';
 import { MergeRecordsDialog } from '@/components/business/crm/MergeRecordsDialog';
 import { crmMergeService } from '@/services/crmMergeService';
-import { CustomFieldTabContents, CustomFieldTabTriggers, CustomFieldsPanel, useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
+import { CUSTOM_FIELDS_TAB, CustomFieldTabContents, CustomFieldsPanel, useCreateFormCustomFields, useCustomFieldTabs } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { PartyProjectsCard } from '@/modules/projects/components/PartyProjectsCard';
 import { PartyWorkTab } from '@/modules/crm/components/PartyWorkTab';
 import { WarrantiesTab } from '@/components/business/crm/WarrantiesTab';
@@ -48,9 +48,13 @@ import { validateVatViaVies } from '@/services/viesService';
 import { researchCompany, summarizeResearch, missingSoftIdentity } from '@/modules/crm/services/companyResearch';
 import { CompanyRegistryDetails, type KadEntry } from '@/modules/crm/components/CompanyRegistryDetails';
 import { CustomerHealthStrip } from '../components/CustomerHealthStrip';
+import { CompanyOrderSlab, PaidOnTimeCard } from '../components/CompanyTradePanels';
+import { tradeSentence, useCompanyTrade } from '../hooks/useCompanyTrade';
+import { CreateQuoteModal } from '@/modules/quotes/components/CreateQuoteModal';
+import { quoteUrl } from '@/modules/quotes/routes';
 import { crmActivitiesService } from '@/services/crmActivitiesService';
 import { CategoryAssignmentPicker } from '@/components/business/catalogs/CategoryAssignmentPicker';
-import { CollapsibleCard } from '@/components/business/crm/CollapsibleCard';
+import { RecordBody } from '../components/RecordBody';
 import { ContactSearchDropdown } from '@/components/business/crm/ContactSearchDropdown';
 import { SupplierProductsTab } from '@/components/business/crm/SupplierProductsTab';
 import { CompanyMarketTab } from '@/modules/crm/components/market/CompanyMarketTab';
@@ -92,7 +96,7 @@ import { InlineText, InlineSelect } from '@/components/business/crm/inline/Inlin
 import { formatDate } from '@/utils/datetime';
 import { formatAddressOneLine } from '@/utils/address';
 import {
-  HubCellEmpty, HubCellLink, HubEmptyState, HubSortButton, HubSubViews, HubToolbar, useHubTable, type HubTableField,
+  HubCellEmpty, HubCellLink, HubEmptyState, HubRecordPage, HubSectionTabs, HubSortButton, HubSubViews, HubToolbar, useHubTable, type HubSectionGroup, type HubTableField,
 } from '@/components/core/hub';
 
 interface AttachedContactRow {
@@ -224,6 +228,8 @@ export const CompanyDetailPage: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [viesBusy, setViesBusy] = useState(false);
   const [showMerge, setShowMerge] = useState(false);
+  const [quoting, setQuoting] = useState(false);
+  const trade = useCompanyTrade(isNew ? null : id ?? null);
   const [peppolBusy, setPeppolBusy] = useState(false);
   const [aadeBusy, setAadeBusy] = useState(false);
   // Sub-phase label while the research chain runs ("Checking ΓΕΜΗ registry…").
@@ -235,8 +241,9 @@ export const CompanyDetailPage: React.FC = () => {
   // aligned with the contact record.
   // `?tab=` so a notification can deep-link straight to the right tab (see ContactDetailPage).
   const [searchParams] = useSearchParams();
-  const [mainTab, setMainTab] = useState(resolveRecordTab(searchParams.get('tab')));
-  const [detailsTab, setDetailsTab] = useState('address');
+  const [mainTab, setMainTab] = useState(resolveRecordTab(searchParams.get('tab'), isNew ? 'details' : 'activity'));
+  const [detailsTab, setDetailsTab] = useState('company');
+  const cfTabs = useCustomFieldTabs('company');
   const [nameDuplicate, setNameDuplicate] = useState<{ id: string; name: string } | null>(null);
   // Bump to force the Activity timeline to reload after the PAGE logs something
   // (registry enrichment, etc). Email logging is owned by CrmRecordActivity itself.
@@ -775,7 +782,6 @@ export const CompanyDetailPage: React.FC = () => {
   const showSupplierFeatures = !!company.is_supplier;
   const tradeName = (company.commercial_title || '').trim();
   const showTradeName = !!tradeName && tradeName.toLowerCase() !== (company.name || '').trim().toLowerCase();
-  const initials = (company.name || '?').trim().split(/\s+/).map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?';
   // People the Activity composer can email / add as meeting attendees: the company's own
   // inbox (emailable only) + each attached contact.
   // A company's email goes to a real person in the Inbox, so the thread lands on a contact.
@@ -785,106 +791,271 @@ export const CompanyDetailPage: React.FC = () => {
     ...((company.contacts ?? []).map((c: any) => ({ id: c.contact_id, name: c.contact_name, email: c.contact_email, kind: 'contact' as const }))),
   ];
 
+  const role = [company.is_customer && 'Customer', company.is_supplier && 'Supplier'].filter(Boolean).join(' and ');
+  const caption = [role, company.industry, company.city].filter(Boolean).join(', ');
+  const subtitle = [
+    showTradeName ? `Trading as ${tradeName}.` : null,
+    caption ? `${caption}.` : null,
+    showCommercial ? tradeSentence(trade) : null,
+  ].filter(Boolean).join(' ');
+
+  const sections: HubSectionGroup[] = [
+    { items: [{ id: 'activity', label: 'Activity', icon: Clock }] },
+    { items: [{ id: 'contacts', label: 'Contacts', icon: Users, count: contactCount }] },
+    { label: 'Details', icon: Building2, items: [
+      { id: 'details:company', label: 'Company Details', icon: Building2 },
+      { id: 'details:address', label: 'Address & Phone', icon: MapPin },
+      { id: 'details:tax', label: 'Tax & VAT', icon: ShieldCheck },
+      ...(showCommercial ? [{ id: 'details:commercial', label: 'Commercial & VAT', icon: Receipt }] : []),
+      ...(company.id ? [{ id: 'details:categories', label: 'Categories', icon: Tags }] : []),
+      ...(showSupplierFeatures ? [{ id: 'details:factory', label: 'Supplier Profile', icon: Package }] : []),
+      ...(showSupplierFeatures && !isNew && can('pricing.manage') ? [{ id: 'details:price_lists', label: 'Price Lists', icon: Percent }] : []),
+      ...(showSupplierFeatures && !isNew ? [{ id: 'details:warranty', label: 'Warranty', icon: ShieldCheck }] : []),
+      ...(isNew || !company.id ? [] : [
+    ...(cfTabs.loading ? [] : [
+          ...(cfTabs.hasCustomTab ? [{ id: `details:${CUSTOM_FIELDS_TAB}`, label: 'Custom Fields', icon: ListPlus }] : []),
+          ...cfTabs.ownTabs.map((t) => ({ id: `details:cf-group-${t.id}`, label: t.name, icon: ListPlus })),
+        ])]),
+    ] },
+    ...(showCommercial || showSupplierFeatures ? [{ items: [{ id: 'account', label: 'Account', icon: Wallet }] }] : []),
+    { items: [{ id: 'work', label: 'Work', icon: FolderKanban }] },
+    ...(company.is_supplier ? [{ items: [{ id: 'products', label: 'Products', icon: Package }] }] : []),
+    ...(company.is_supplier && !isNew ? [{ items: [{ id: 'market', label: 'Market', icon: TrendingUp }] }] : []),
+    { items: [{ id: 'social', label: 'Social & Web', icon: Globe }] },
+    ...(isNew ? [] : [{ items: [{ id: 'signals', label: 'Signals', icon: Radar }] }]),
+  ];
+  const openSection = (key: string) => {
+    if (!key.startsWith('details:')) { setMainTab(key); return; }
+    setMainTab('details');
+    setDetailsTab(key.slice('details:'.length));
+  };
+
   return (
-    <div className="min-h-screen">
-      <div className="p-3 sm:p-6 space-y-5">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <Button variant="ghost" onClick={() => navigate('/crm')}>
-            <ArrowLeft className="h-4 w-4 mr-2"/>
-            Back to CRM
-          </Button>
-          {/* View-first: existing companies save per field inline. Only create needs Create/Cancel. */}
-          {isNew ? (
-            <div className="flex gap-2">
+    <HubRecordPage
+      icon={Building2}
+      title={company.name || (isNew ? 'New Company' : 'Untitled Company')}
+      subtitle={subtitle || undefined}
+      breadcrumbs={[{ label: 'CRM', to: '/crm' }, { label: 'Companies', to: '/crm?tab=companies' }, { label: isNew ? 'New Company' : company.name || 'Company' }]}
+      actions={isNew ? (
+            <>
               <Button variant="outline" onClick={() => navigate('/crm')}>Cancel</Button>
               {nameDuplicate && (
                 <Button variant="outline" onClick={() => void handleSave(true)} disabled={saving}
                   title={`A business named "${nameDuplicate.name}" already exists`}>
-                  Create anyway
+                  <Plus className="h-4 w-4" />Create anyway
                 </Button>
               )}
               <Button onClick={() => void handleSave()} disabled={saving}>
                 <Save className="h-4 w-4 mr-2"/>
                 {saving ? 'Saving...' : 'Create Company'}
               </Button>
-            </div>
-          ) : (
-            <div className="flex flex-col items-end gap-1">
-              <div className="flex items-center gap-2">
-                {researchStatus && <span className="text-xs text-muted-foreground">{researchStatus}</span>}
-                <Button
-                  variant="outline"
-                  onClick={() => runResearch({ silentSkip: true })}
-                  disabled={aadeBusy}
-                  title="Refresh from ΑΑΔΕ + ΓΕΜΗ registries and re-run business research (website, phone, socials)"
-                >
-                  {aadeBusy ? <Loader2 className="h-4 w-4 mr-2 animate-spin"/> : <RefreshCw className="h-4 w-4 mr-2"/>}
-                  {aadeBusy ? 'Researching…' : 'Refresh research'}
-                </Button>
-                <Button variant="outline" onClick={() => setShowMerge(true)} title="Merge a duplicate of this company into one record">
-                  <Merge className="h-4 w-4 mr-2"/>
-                  Merge
-                </Button>
-                <MergeRecordsDialog recordType="company" current={{ id: company.id, name: company.name || '' }}
-                  open={showMerge} onOpenChange={setShowMerge} onMerged={(sid) => { if (sid !== company.id) { navigate(`/crm/companies/${sid}`, { replace: true }); return; } void loadCompany(); bumpActivity(); }} />
-              </div>
-              {researchSummary && !aadeBusy && (
-                <p className="text-[11px] text-muted-foreground max-w-md text-right leading-snug">{researchSummary}</p>
-              )}
-            </div>
+            </>
+      ) : (
+        <>
+          {showCommercial && (
+            <Button onClick={() => setQuoting(true)}><Plus className="h-4 w-4" />New quote</Button>
           )}
-        </div>
+          <Button variant="outline" onClick={() => activityRef.current?.composeEmail()} disabled={!timelinePeople.some((p) => p.email)}>
+            <Send className="h-4 w-4" />Email
+          </Button>
+          {company.phone ? (
+            <Button asChild variant="outline"><a href={`tel:${company.phone}`}><Phone className="h-4 w-4" />Call</a></Button>
+          ) : (
+            <Button variant="outline" disabled><Phone className="h-4 w-4" />Call</Button>
+          )}
+          <Button variant="outline" onClick={() => setMainTab('activity')}><MessageSquare className="h-4 w-4" />Note</Button>
+          <Button variant="ghost" onClick={() => runResearch({ silentSkip: true })} disabled={aadeBusy}
+            title="Refresh from ΑΑΔΕ + ΓΕΜΗ registries and re-run business research (website, phone, socials)">
+            {aadeBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+            {aadeBusy ? 'Researching…' : 'Refresh research'}
+          </Button>
+          <Button variant="ghost" onClick={() => setShowMerge(true)} title="Merge a duplicate of this company into one record">
+            <Merge className="h-4 w-4" />Merge
+          </Button>
+          {(researchStatus || (researchSummary && !aadeBusy)) && (
+            <p className="w-full text-sm text-muted-foreground">{researchStatus || researchSummary}</p>
+          )}
+        </>
+      )}
+      left={null}
+      overlays={
+        <>
+      {!isNew && (
+        <MergeRecordsDialog recordType="company" current={{ id: company.id, name: company.name || '' }}
+          open={showMerge} onOpenChange={setShowMerge} onMerged={(sid) => { if (sid !== company.id) { navigate(`/crm/companies/${sid}`, { replace: true }); return; } void loadCompany(); bumpActivity(); }} />
+      )}
+      {quoting && (
+        <CreateQuoteModal open onClose={() => setQuoting(false)}
+          defaultCustomer={{ type: 'company', id: company.id, label: company.name }}
+          onSuccess={(quoteId) => { setQuoting(false); navigate(quoteUrl(quoteId)); }} />
+      )}
+      <Dialog open={showAddContactDialog} onOpenChange={(o) => { if (!o) resetContactDialog(); else setShowAddContactDialog(true); }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Add Contact to Company</DialogTitle>
+            <DialogDescription>
+              Link an existing contact or create a new one, then set their role
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            {/* Existing vs New toggle */}
+            <Tabs value={contactMode} onValueChange={(v) => setContactMode(v as 'existing' | 'new')}>
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="existing">Existing Contact</TabsTrigger>
+                <TabsTrigger value="new">New Contact</TabsTrigger>
+              </TabsList>
+              <TabsContent value="existing" className="mt-4 space-y-2">
+                <Label htmlFor={`${fieldUid}-contact`}>Contact *</Label>
+                <ContactSearchDropdown id={`${fieldUid}-contact`}
+                  onSelect={(contactId, contact) => {
+                    setSelectedContactId(contactId);
+                    setContactPosition(contact?.position ?? '');
+                  }}
+                  excludeContactIds={company?.contacts?.map((c: any) => c.contact_id) || []}
+                  placeholder="Search contacts..."
+                  selectedContactId={selectedContactId || null}
+                  // Create the person you just searched for, from the search that did not find
+                  // them (#378 F2). Without it a name that is not in the CRM yet is a dead end on
+                  // this tab, and the way out is the New Contact tab beside it — a create path
+                  // that never ran a search. Both are duplicate-guarded server-side now; this one
+                  // additionally shows the misses first, which is the point of the rule.
+                  allowCreate
+/>
+              </TabsContent>
+              <TabsContent value="new" className="mt-4 space-y-3">
+                <div className="space-y-2">
+                  <Label htmlFor="new-contact-name">Name *</Label>
+                  <Input
+                    id="new-contact-name"
+                    value={newContactName}
+                    onChange={(e) => setNewContactName(e.target.value)}
+                    placeholder="Jane Doe"
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="new-contact-email">Email</Label>
+                    <Input
+                      id="new-contact-email"
+                      type="email"
+                      value={newContactEmail}
+                      onChange={(e) => setNewContactEmail(e.target.value)}
+                      placeholder="jane@company.com"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="new-contact-phone">Phone</Label>
+                    <Input
+                      id="new-contact-phone"
+                      type="tel"
+                      value={newContactPhone}
+                      onChange={(e) => setNewContactPhone(e.target.value)}
+                      placeholder="+1 (555) 123-4567"
+                    />
+                  </div>
+                </div>
+              </TabsContent>
+            </Tabs>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6 items-start">
-          {/* ── SIDEBAR: identity, quick actions, Company Details ── */}
-          <aside className="space-y-3 lg:sticky lg:top-4">
+            <div className="space-y-2">
+              <Label htmlFor="contact-position">Position / Title</Label>
+              <Input
+                id="contact-position"
+                value={contactPosition}
+                onChange={(e) => setContactPosition(e.target.value)}
+                placeholder="e.g. CEO, Sales Manager, Procurement"
+/>
+              <p className="text-xs text-muted-foreground">Saved on the person, so it reads the same everywhere.</p>
+            </div>
+
+            {/* Primary Contact */}
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="is-primary-contact"
+                checked={isPrimaryContact}
+                onCheckedChange={(checked) => setIsPrimaryContact(checked === true)}
+              />
+              <Label htmlFor="is-primary-contact" className="cursor-pointer">
+                Mark as primary contact for this company
+              </Label>
+            </div>
+
+            {/* Notes */}
+            <div className="space-y-2">
+              <Label htmlFor="contact-notes">Notes</Label>
+              <Textarea
+                id="contact-notes"
+                value={contactNotes}
+                onChange={(e) => setContactNotes(e.target.value)}
+                placeholder="Additional notes about this relationship..."
+                rows={3}
+/>
+            </div>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={resetContactDialog}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleAttachContact}
+              disabled={
+                attachingContact ||
+                (contactMode === 'existing' ? !selectedContactId : !newContactName.trim())
+              }
+>
+              {attachingContact
+                ? (contactMode === 'new' ? 'Creating...' : 'Attaching...')
+                : (contactMode === 'new' ? 'Create & Attach' : 'Attach Contact')}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Commercial-terms presets (#322). Applying one UPDATES this company — no CRM party is
+          ever created from a template. */}
+      {!isNew && id && (
+        <>
+          <TemplatePickerDialog
+            entityType="crm_company"
+            open={termsPickerOpen}
+            onOpenChange={(v) => { setTermsPickerOpen(v); if (!v) void loadCompany(); }}
+            customer={{ companyId: id }}
+          />
+          <SaveAsTemplateDialog
+            entityType="crm_company"
+            sourceId={id}
+            open={saveTermsOpen}
+            onOpenChange={setSaveTermsOpen}
+            defaultTitle={company?.name ? `${company.name} terms` : undefined}
+          />
+        </>
+      )}
+        </>
+      }
+    >
+      <div className="space-y-7">
+      {showCommercial && trade?.biggest && <CompanyOrderSlab order={trade.biggest} />}
+            <Tabs value={mainTab} onValueChange={setMainTab} className="space-y-6">
+              <HubSectionTabs aria-label="Company sections" groups={sections} onSelect={openSection}
+                activeId={mainTab === 'details' ? `details:${detailsTab}` : mainTab} />
+              <RecordBody aside={isNew || !showCommercial ? undefined : (
+                <>
+          {company.id && showCommercial && (
+            <CustomerHealthStrip key={company.id} companyId={company.id} onOpenAccount={() => setMainTab('account')} />
+          )}
+          {showCommercial && trade?.payments && <PaidOnTimeCard payments={trade.payments} />}
+                </>
+              )}>
+
+              <TabsContent value="details">
+                <Tabs value={detailsTab} onValueChange={setDetailsTab}>
+
+                  <div className="min-w-0 w-full flex-1 space-y-4">
+                    <TabsContent value="company" className="mt-0 space-y-4">
             <Card>
-              <CardContent className="p-4 space-y-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground text-lg font-medium">{initials}</div>
-                  <div className="min-w-0">
-                    <div className="text-lg font-medium leading-tight truncate">{company.name || 'Untitled Company'}</div>
-                    {showTradeName && (<div className="text-sm text-foreground/80 truncate">Trading as {tradeName}</div>)}
-                    <div className="text-sm text-muted-foreground truncate">{[company.city, company.country].filter(Boolean).join(', ') || 'Company'}</div>
-                  </div>
-                </div>
-                {!isNew && company.id && (
-                  <CompanyLogo key={company.id} companyId={company.id} name={company.name} website={company.website}
-                    logo_path={company.logo_path} logo_origin={company.logo_origin} logo_checked_at={company.logo_checked_at}
-                    onChange={(next) => setCompany((prev) => (prev ? { ...prev, ...next } : prev))} />
-                )}
-                {(company.is_customer || company.is_supplier) && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {company.is_customer && <Badge variant="secondary">Customer</Badge>}
-                    {company.is_supplier && <Badge variant="secondary">Supplier</Badge>}
-                  </div>
-                )}
-                <div className="grid grid-cols-3 gap-1.5">
-                  <button type="button" onClick={() => activityRef.current?.composeEmail()} disabled={!timelinePeople.some((p) => p.email)}
-                    className="flex flex-col items-center gap-1 rounded-lg border py-2 text-[10px] font-medium text-muted-foreground transition-colors hover:border-primary hover:text-primary disabled:opacity-40 disabled:pointer-events-none">
-                    <Send className="h-4 w-4" /> Email
-                  </button>
-                  {company.phone ? (
-                    <a href={`tel:${company.phone}`}
-                      className="flex flex-col items-center gap-1 rounded-lg border py-2 text-[10px] font-medium text-muted-foreground transition-colors hover:border-primary hover:text-primary">
-                      <Phone className="h-4 w-4" /> Call
-                    </a>
-                  ) : (
-                    <button type="button" disabled
-                      className="flex flex-col items-center gap-1 rounded-lg border py-2 text-[10px] font-medium text-muted-foreground opacity-40 pointer-events-none">
-                      <Phone className="h-4 w-4" /> Call
-                    </button>
-                  )}
-                  <button type="button" onClick={() => setMainTab('activity')}
-                    className="flex flex-col items-center gap-1 rounded-lg border py-2 text-[10px] font-medium text-muted-foreground transition-colors hover:border-primary hover:text-primary">
-                    <MessageSquare className="h-4 w-4" /> Note
-                  </button>
-                </div>
-              </CardContent>
-            </Card>
-
-            <CollapsibleCard title="Company Details" icon={Building2} defaultOpen contentClassName="space-y-4">
-                <div className="grid grid-cols-1 gap-y-2">
+              <CardHeader><CardTitle>Company Details</CardTitle></CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2">
                   <div>
                     <InlineText alwaysEdit={isNew} label="Company Name *" value={company.name} onSave={(v) => patchInline({ name: (v as string) ?? '' })} placeholder="Acme LLC" copy={false} />
                   </div>
@@ -918,10 +1089,10 @@ export const CompanyDetailPage: React.FC = () => {
                   <InlineText alwaysEdit={isNew} type="url" label="Website" value={company.website} onSave={(v) => patchInline({ website: v })} placeholder="https://company.com" />
                   <InlineText alwaysEdit={isNew} label="Employee Count" value={company.employee_count} onSave={(v) => patchInline({ employee_count: v })} placeholder="e.g. 1-10, 50, 500+" copy={false} />
                   <InlineText alwaysEdit={isNew} label="Annual Revenue" value={company.annual_revenue} onSave={(v) => patchInline({ annual_revenue: v })} placeholder="e.g. $1M - $10M" copy={false} />
-                  <div>
+                  <div className="sm:col-span-2">
                     <InlineText alwaysEdit={isNew} multiline label="Description" value={company.description} onSave={(v) => patchInline({ description: v })} placeholder="Brief description of the company…" copy={false} />
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-3 mt-1 border-t">
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-3 mt-1 border-t border-hairline pt-3 sm:col-span-2">
                     <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><Tag className="h-3.5 w-3.5"/>Role</span>
                     <label htmlFor="role_is_customer" className="flex items-center gap-2 text-sm cursor-pointer">
                       <Checkbox id="role_is_customer" checked={!!company.is_customer} onCheckedChange={(v) => patchInline({ is_customer: v === true })} />
@@ -933,61 +1104,17 @@ export const CompanyDetailPage: React.FC = () => {
                     </label>
                   </div>
                 </div>
-            </CollapsibleCard>
-
+            </CardContent>
+            </Card>
+          {!isNew && company.id && (
+            <CompanyLogo key={`logo-${company.id}`} companyId={company.id} name={company.name} website={company.website}
+              logo_path={company.logo_path} logo_origin={company.logo_origin} logo_checked_at={company.logo_checked_at}
+              onChange={(next) => setCompany((prev) => (prev ? { ...prev, ...next } : prev))} />
+          )}
             <div className="px-1 text-xs text-muted-foreground">
               Created {formatDate(company.created_at)}{company.updated_at ? ` · Updated ${formatDate(company.updated_at)}` : ''}
             </div>
-          </aside>
-
-          {/* ── MAIN: activity-first tabs ── */}
-          <div className="min-w-0">
-            <Tabs value={mainTab} onValueChange={setMainTab} className="space-y-4">
-              <TabsList className="w-full h-auto flex-wrap justify-start gap-2 bg-transparent p-0">
-                <TabsTrigger value="activity" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Clock className="h-4 w-4 mr-2"/>Activity</TabsTrigger>
-                <TabsTrigger value="details" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Building2 className="h-4 w-4 mr-2"/>Details</TabsTrigger>
-                {(showCommercial || showSupplierFeatures) && (
-                  <TabsTrigger value="account" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Wallet className="h-4 w-4 mr-2"/>Account</TabsTrigger>
-                )}
-                <TabsTrigger value="contacts" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Users className="h-4 w-4 mr-2"/>Contacts ({contactCount})</TabsTrigger>
-                <TabsTrigger value="work" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><FolderKanban className="h-4 w-4 mr-2"/>Work</TabsTrigger>
-                {company.is_supplier && (
-                  <TabsTrigger value="products" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Package className="h-4 w-4 mr-2"/>Products</TabsTrigger>
-                )}
-                {company.is_supplier && !isNew && (
-                  <TabsTrigger value="market" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><TrendingUp className="h-4 w-4 mr-2"/>Market</TabsTrigger>
-                )}
-                <TabsTrigger value="social" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Globe className="h-4 w-4 mr-2"/>Social &amp; Web</TabsTrigger>
-                {!isNew && (
-                  <TabsTrigger value="signals" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Radar className="h-4 w-4 mr-2"/>Signals</TabsTrigger>
-                )}
-              </TabsList>
-
-              {/* Details — section nav (left) + property panel (right). */}
-              <TabsContent value="details">
-                <Tabs value={detailsTab} onValueChange={setDetailsTab} orientation="vertical" className="flex flex-col gap-6 lg:flex-row lg:items-start">
-                  <TabsList className="section-rail h-auto w-full shrink-0 flex-row justify-start gap-1 bg-transparent p-0 lg:w-52 lg:flex-col lg:flex-nowrap">
-                    <TabsTrigger value="address" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><MapPin className="h-4 w-4 mr-2"/>Address &amp; Phone</TabsTrigger>
-                    <TabsTrigger value="tax" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><ShieldCheck className="h-4 w-4 mr-2"/>Tax &amp; VAT</TabsTrigger>
-                    {showCommercial && (
-                      <TabsTrigger value="commercial" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Receipt className="h-4 w-4 mr-2"/>Commercial &amp; VAT</TabsTrigger>
-                    )}
-                    {company.id && (
-                      <TabsTrigger value="categories" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Tags className="h-4 w-4 mr-2"/>Categories</TabsTrigger>
-                    )}
-                    {showSupplierFeatures && (
-                      <TabsTrigger value="factory" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Package className="h-4 w-4 mr-2"/>Supplier profile</TabsTrigger>
-                    )}
-                    {showSupplierFeatures && !isNew && can('pricing.manage') && (
-                      <TabsTrigger value="price_lists" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Percent className="h-4 w-4 mr-2"/>Price Lists</TabsTrigger>
-                    )}
-                    {showSupplierFeatures && !isNew && (
-                      <TabsTrigger value="warranty" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><ShieldCheck className="h-4 w-4 mr-2"/>Warranty</TabsTrigger>
-                    )}
-                    {!isNew && company.id && <CustomFieldTabTriggers recordType="company" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" icon={<ListPlus className="h-4 w-4 mr-2" />} />}
-                  </TabsList>
-
-                  <div className="min-w-0 w-full flex-1 space-y-4">
+                    </TabsContent>
                     <TabsContent value="address" className="mt-0 space-y-4">
                       <HubSubViews
                         aria-label="Address sections"
@@ -1088,7 +1215,7 @@ export const CompanyDetailPage: React.FC = () => {
                               <Badge variant="neutral">Not on Peppol · {formatDate(company.peppol_checked_at)}</Badge>
                             ) : null}
                             {company.vat_validated === true && (
-                              <Badge variant="secondary" className="bg-emerald-500/15 text-emerald-400 border-emerald-500/30">{company.vat_validation_source === 'aade' ? 'AADE Active' : 'VAT verified'}{company.vat_validated_at ? ` · ${formatDate(company.vat_validated_at)}` : ''}</Badge>
+                              <Badge variant="success">{company.vat_validation_source === 'aade' ? 'AADE Active' : 'VAT verified'}{company.vat_validated_at ? ` · ${formatDate(company.vat_validated_at)}` : ''}</Badge>
                             )}
                             {company.vat_validated === false && (
                               <Badge variant="destructive">{company.vat_validation_source === 'aade' ? 'AADE: business inactive' : 'VAT not recognised by VIES'}</Badge>
@@ -1361,7 +1488,7 @@ export const CompanyDetailPage: React.FC = () => {
                             )}
                             {/* Primary reads as a plain coloured word, never a pill. */}
                             {contact.is_primary && (
-                              <span className="ml-2 text-[10px] text-emerald-600 dark:text-emerald-400">Primary</span>
+                              <span className="ml-2 text-xs text-primary">Primary</span>
                             )}
                           </TableCell>
                           <TableCell className="hidden max-w-[16rem] break-words md:table-cell">
@@ -1433,7 +1560,6 @@ export const CompanyDetailPage: React.FC = () => {
               contact record). forceMount keeps it (and its portalled email dialog)
               reachable from the sidebar / Details quick-actions on any tab. */}
           <TabsContent value="activity" forceMount className="space-y-4 data-[state=inactive]:hidden">
-            {company.id && showCommercial && <CustomerHealthStrip companyId={company.id} />}
             {company.id ? (
               <CrmRecordActivity
                 ref={activityRef}
@@ -1577,154 +1703,10 @@ export const CompanyDetailPage: React.FC = () => {
             </ModuleTabGate>
           </TabsContent>
           )}
+              </RecordBody>
             </Tabs>
-          </div>
-        </div>
       </div>
-
-      {/* Add Contact Dialog */}
-      <Dialog open={showAddContactDialog} onOpenChange={(o) => { if (!o) resetContactDialog(); else setShowAddContactDialog(true); }}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Add Contact to Company</DialogTitle>
-            <DialogDescription>
-              Link an existing contact or create a new one, then set their role
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            {/* Existing vs New toggle */}
-            <Tabs value={contactMode} onValueChange={(v) => setContactMode(v as 'existing' | 'new')}>
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="existing">Existing Contact</TabsTrigger>
-                <TabsTrigger value="new">New Contact</TabsTrigger>
-              </TabsList>
-              <TabsContent value="existing" className="mt-4 space-y-2">
-                <Label htmlFor={`${fieldUid}-contact`}>Contact *</Label>
-                <ContactSearchDropdown id={`${fieldUid}-contact`}
-                  onSelect={(contactId, contact) => {
-                    setSelectedContactId(contactId);
-                    setContactPosition(contact?.position ?? '');
-                  }}
-                  excludeContactIds={company?.contacts?.map((c: any) => c.contact_id) || []}
-                  placeholder="Search contacts..."
-                  selectedContactId={selectedContactId || null}
-                  // Create the person you just searched for, from the search that did not find
-                  // them (#378 F2). Without it a name that is not in the CRM yet is a dead end on
-                  // this tab, and the way out is the New Contact tab beside it — a create path
-                  // that never ran a search. Both are duplicate-guarded server-side now; this one
-                  // additionally shows the misses first, which is the point of the rule.
-                  allowCreate
-/>
-              </TabsContent>
-              <TabsContent value="new" className="mt-4 space-y-3">
-                <div className="space-y-2">
-                  <Label htmlFor="new-contact-name">Name *</Label>
-                  <Input
-                    id="new-contact-name"
-                    value={newContactName}
-                    onChange={(e) => setNewContactName(e.target.value)}
-                    placeholder="Jane Doe"
-                  />
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-2">
-                    <Label htmlFor="new-contact-email">Email</Label>
-                    <Input
-                      id="new-contact-email"
-                      type="email"
-                      value={newContactEmail}
-                      onChange={(e) => setNewContactEmail(e.target.value)}
-                      placeholder="jane@company.com"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="new-contact-phone">Phone</Label>
-                    <Input
-                      id="new-contact-phone"
-                      type="tel"
-                      value={newContactPhone}
-                      onChange={(e) => setNewContactPhone(e.target.value)}
-                      placeholder="+1 (555) 123-4567"
-                    />
-                  </div>
-                </div>
-              </TabsContent>
-            </Tabs>
-
-            <div className="space-y-2">
-              <Label htmlFor="contact-position">Position / Title</Label>
-              <Input
-                id="contact-position"
-                value={contactPosition}
-                onChange={(e) => setContactPosition(e.target.value)}
-                placeholder="e.g. CEO, Sales Manager, Procurement"
-/>
-              <p className="text-xs text-muted-foreground">Saved on the person, so it reads the same everywhere.</p>
-            </div>
-
-            {/* Primary Contact */}
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="is-primary-contact"
-                checked={isPrimaryContact}
-                onCheckedChange={(checked) => setIsPrimaryContact(checked === true)}
-              />
-              <Label htmlFor="is-primary-contact" className="cursor-pointer">
-                Mark as primary contact for this company
-              </Label>
-            </div>
-
-            {/* Notes */}
-            <div className="space-y-2">
-              <Label htmlFor="contact-notes">Notes</Label>
-              <Textarea
-                id="contact-notes"
-                value={contactNotes}
-                onChange={(e) => setContactNotes(e.target.value)}
-                placeholder="Additional notes about this relationship..."
-                rows={3}
-/>
-            </div>
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={resetContactDialog}>
-              Cancel
-            </Button>
-            <Button
-              onClick={handleAttachContact}
-              disabled={
-                attachingContact ||
-                (contactMode === 'existing' ? !selectedContactId : !newContactName.trim())
-              }
->
-              {attachingContact
-                ? (contactMode === 'new' ? 'Creating...' : 'Attaching...')
-                : (contactMode === 'new' ? 'Create & Attach' : 'Attach Contact')}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Commercial-terms presets (#322). Applying one UPDATES this company — no CRM party is
-          ever created from a template. */}
-      {!isNew && id && (
-        <>
-          <TemplatePickerDialog
-            entityType="crm_company"
-            open={termsPickerOpen}
-            onOpenChange={(v) => { setTermsPickerOpen(v); if (!v) void loadCompany(); }}
-            customer={{ companyId: id }}
-          />
-          <SaveAsTemplateDialog
-            entityType="crm_company"
-            sourceId={id}
-            open={saveTermsOpen}
-            onOpenChange={setSaveTermsOpen}
-            defaultTitle={company?.name ? `${company.name} terms` : undefined}
-          />
-        </>
-      )}
-    </div>
+    </HubRecordPage>
   );
 };
 
