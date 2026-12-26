@@ -356,6 +356,10 @@ export interface QuoteTimeline {
   created_at: string;
   updated_at: string;
   timeline_step?: TimelineStep;
+  /** 'order' = the status shown was read off the order, not ticked by hand. */
+  source?: 'order' | 'manual';
+  /** The order decides this step; a manual status change would be overridden. */
+  locked?: boolean;
   quote_item?: { id: string; product_id?: string; custom_product_name?: string; product?: { name: string } | null } | null;
 }
 
@@ -2073,7 +2077,19 @@ export class QuotesService {
       .order('created_at', { ascending: true });
 
     if (error) throw error;
-    return data || [];
+    const rows = (data || []) as QuoteTimeline[];
+    const { data: facts, error: factsErr } = await (supabase as any)
+      .rpc('get_quote_timeline_facts', { p_quote_id: quoteId });
+    if (factsErr) {
+      console.error('[QuotesService] get_quote_timeline_facts failed - showing stored steps only:', factsErr);
+      return rows;
+    }
+    const byId = new Map(((facts ?? []) as Array<{ quote_timeline_id: string; status: QuoteTimeline['status']; completed_at: string | null; source: 'order' | 'manual'; locked: boolean }>)
+      .map((f) => [f.quote_timeline_id, f]));
+    return rows.map((r) => {
+      const f = byId.get(r.id);
+      return f ? { ...r, status: f.status, completed_at: f.completed_at ?? undefined, source: f.source, locked: f.locked } : r;
+    });
   }
 
   /**

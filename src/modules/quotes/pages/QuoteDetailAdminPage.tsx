@@ -1683,7 +1683,25 @@ export const QuoteDetailPage: React.FC = () => {
                               )}
                             </div>
 
+                            {item.locked ? (
+                              <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                                <span>Set by the order.</span>
+                                {quoteDocs.order && (
+                                  <Link to={`${FINANCE_BASE}/orders/${quoteDocs.order.id}`} className="text-primary hover:underline">
+                                    Update it on order {quoteDocs.order.order_number ?? ''}
+                                  </Link>
+                                )}
+                                <Button size="sm" variant="ghost" className="h-7"
+                                  disabled={updatingTimelineStep === item.id}
+                                  onClick={() => void handleUpdateTimelineStatus(item.id, 'skipped')}>
+                                  Skip step
+                                </Button>
+                              </div>
+                            ) : (
                             <div className="flex items-center gap-2 mt-3">
+                              {item.source === 'order' && (
+                                <span className="text-xs text-muted-foreground">Filled from the order lines.</span>
+                              )}
                               <Select
                                 value={item.status}
                                 onValueChange={(value) =>
@@ -1708,6 +1726,7 @@ export const QuoteDetailPage: React.FC = () => {
                                 <Loader2 className="h-4 w-4 animate-spin" />
                               )}
                             </div>
+                            )}
                           </div>
                         </div>
                       );

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Check, Circle, PlayCircle } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { formatMoney } from '@/utils/decimal';
@@ -35,6 +36,51 @@ export function QuoteOrderProgressCard({ progress }: { progress: CustomerQuotePr
             </dd>
           </div>
         </dl>
+      </CardContent>
+    </Card>
+  );
+}
+
+export interface CustomerTimelineStep {
+  name: string;
+  description: string | null;
+  status: string;
+  completed_at: string | null;
+  notes: string | null;
+  item: string | null;
+}
+
+const STEP_STATUS_LABEL: Record<string, string> = { pending: 'Pending', in_progress: 'In Progress', completed: 'Done' };
+
+/** The quote's timeline as the customer sees it — steps the order decides already reflect the order. */
+export function QuoteTimelineCard({ steps }: { steps: CustomerTimelineStep[] }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Progress</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <ol className="space-y-3">
+          {steps.map((s, i) => (
+            <li key={`${s.name}-${i}`} className="flex items-start gap-3 text-sm">
+              {s.status === 'completed' ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+                : s.status === 'in_progress' ? <PlayCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />}
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <span className={s.status === 'pending' ? 'text-muted-foreground' : 'font-medium'}>
+                    {s.name}{s.item ? ` · ${s.item}` : ''}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {STEP_STATUS_LABEL[s.status] ?? s.status}
+                    {s.completed_at && s.status === 'completed' ? ` · ${formatDate(s.completed_at)}` : ''}
+                  </span>
+                </div>
+                {s.notes && <p className="mt-0.5 text-xs text-muted-foreground">{s.notes}</p>}
+              </div>
+            </li>
+          ))}
+        </ol>
       </CardContent>
     </Card>
   );

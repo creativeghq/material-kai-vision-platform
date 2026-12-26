@@ -22,7 +22,7 @@ import { CustomerFieldsForm, type CustomerFormField } from '@/components/busines
 import { parseEdgeError } from '@/utils/edgeError';
 import { useToast } from '@/hooks/use-toast';
 import { PublicBillingDetailsCard, type BillingParty } from '@/modules/quotes/components/PublicBillingDetailsCard';
-import { QuoteOrderProgressCard, type CustomerQuoteProgress } from '@/modules/quotes/components/QuoteOrderProgressCard';
+import { QuoteOrderProgressCard, QuoteTimelineCard, type CustomerQuoteProgress, type CustomerTimelineStep } from '@/modules/quotes/components/QuoteOrderProgressCard';
 
 // /q/:token — the public page of a shared quote: review, sign, then pay, all in one place.
 
@@ -239,6 +239,7 @@ export default function PublicQuotePage() {
   const [documents, setDocuments] = useState<QuoteDocumentLink[]>([]);
   const [payable, setPayable] = useState<Payable | null>(null);
   const [progress, setProgress] = useState<CustomerQuoteProgress | null>(null);
+  const [timeline, setTimeline] = useState<CustomerTimelineStep[]>([]);
   const [billing, setBilling] = useState<BillingState | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [pay, setPay] = useState<{ info: PayInfo; proofs: PublicPaymentProof[] } | null>(null);
@@ -273,6 +274,7 @@ export default function PublicQuotePage() {
       setDocuments(Array.isArray(data?.documents) ? data.documents : []);
       setPayable(data?.payable ?? null);
       setProgress(data?.progress ?? null);
+      setTimeline(Array.isArray(data?.timeline) ? data.timeline : []);
       setBilling(data?.billing ?? null);
       setNotFound(!!data?.not_found || !data?.quote);
     } catch {
@@ -534,6 +536,7 @@ export default function PublicQuotePage() {
             </Card>
 
             {progress && <QuoteOrderProgressCard progress={progress} />}
+            {timeline.length > 0 && <QuoteTimelineCard steps={timeline} />}
 
             {billingNow && (
               <PublicBillingDetailsCard prefill={billing?.prefill ?? null} onSubmit={saveBillingDetails} />

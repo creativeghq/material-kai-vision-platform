@@ -541,6 +541,34 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
     }
   }
 
+  // The quote's timeline, with the steps the order decides read off the order.
+  let timeline: Array<{ name: string; description: string | null; status: string; completed_at: string | null; notes: string | null; item: string | null }> = [];
+  if (quote.status === 'accepted') {
+    const [{ data: rows, error: rowsErr }, { data: facts, error: factsErr }] = await Promise.all([
+      supabase.from('quote_timeline')
+        .select('id, status, completed_at, notes, step_order, created_at, timeline_step:timeline_steps(name, description), quote_item:quote_items(custom_product_name, product:products(name))')
+        .eq('quote_id', quote.id)
+        .order('created_at', { ascending: true }),
+      supabase.rpc('get_quote_timeline_facts', { p_quote_id: quote.id }),
+    ]);
+    if (rowsErr) console.error('[quote-public-share] timeline failed', rowsErr.message);
+    if (factsErr) console.error('[quote-public-share] timeline facts failed', factsErr.message);
+    const byId = new Map(((facts ?? []) as any[]).map((f) => [f.quote_timeline_id, f]));
+    timeline = ((rows ?? []) as any[])
+      .map((r) => {
+        const f = byId.get(r.id);
+        return {
+          name: r.timeline_step?.name ?? 'Step',
+          description: r.timeline_step?.description ?? null,
+          status: f?.status ?? r.status,
+          completed_at: f ? (f.completed_at ?? null) : (r.completed_at ?? null),
+          notes: r.notes ?? null,
+          item: r.quote_item?.product?.name ?? r.quote_item?.custom_product_name ?? null,
+        };
+      })
+      .filter((t) => t.status !== 'skipped');
+  }
+
   // Latest signature (if accepted) — for the public "Accepted" banner.
   let signed_by: string | null = null;
   let signed_at: string | null = null;
@@ -612,6 +640,7 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
     issued_document,
     payable,
     progress,
+    timeline,
     billing: {
       required: needsBilling,
       prefill: needsBilling ? { name: signed_by, email: signed_email } : null,
