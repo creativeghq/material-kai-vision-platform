@@ -307,7 +307,7 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
     return (
       <div className={embedded ? undefined : 'min-h-screen'}>
         {!embedded && (
-          <GlobalAdminHeader
+          <GlobalAdminHeader icon={FileText}
             title="Quote Requests"
             description="Manage customer quote requests and create quotes for users"
             badge="Admin"
@@ -327,7 +327,7 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
   return (
     <div className={embedded ? undefined : 'min-h-screen'}>
       {!embedded && (
-        <GlobalAdminHeader
+        <GlobalAdminHeader icon={FileText}
           title="Quote Requests"
           description="Manage customer quote requests and create quotes for users"
           badge="Admin"

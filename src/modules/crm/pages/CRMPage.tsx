@@ -539,7 +539,7 @@ export const CRMManagement: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      <GlobalAdminHeader title="CRM Management" description="Manage customer contacts, companies and deals" badge="Admin" />
+      <GlobalAdminHeader icon={Users} title="CRM Management" description="Manage customer contacts, companies and deals" badge="Admin" />
       <AddPartyModal
         open={showAddParty}
         onOpenChange={setShowAddParty}

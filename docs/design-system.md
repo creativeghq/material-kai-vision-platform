@@ -40,6 +40,7 @@ The look applies to the whole app, in **light and dark**. Pages are being rebuil
 6. [Patterns (the `hub/` library)](#6-patterns-the-hub-library)
 6b. [Empty states](#6b-empty-states)
 6c. [Forms](#6c-forms)
+6d. [The page frame](#6d-the-page-frame)
 7. [The three screen archetypes](#7-the-three-screen-archetypes)
 8. [Navigation](#8-navigation)
 8b. [Phone](#8b-phone)
@@ -426,6 +427,30 @@ allowlist is shrink-only with a reason per entry.
 
 ---
 
+## 6d. The page frame
+
+Every screen in the app follows the same frame. The pages below are the reference; every other page copies its
+closest one: lists copy Quotes, records copy the CRM company, money screens copy Finance, analytics copy the
+Website page, settings copy Profile.
+
+| Part | Component | Rule |
+|---|---|---|
+| Page heading | `PageHeader` (`GlobalAdminHeader` wraps it) | Large title, no band, no rule. Actions sit bottom right |
+| Spoken headline | the page's own `h1` with class `page-head` around it | A sentence made from real figures ("Three decisions, then the day is yours."). Never a sample number |
+| Big number | `HubMosaicNumber` | One per page, for the figure the page is about |
+| Section | `HubSection` + `HubListRow` | Icon, heading, rows separated by a hairline. No box around it |
+| Icon in front of a row | `HubIconTile` | `attention` tone only when the row needs somebody |
+| Stages | `HubStageBar` | Done stages in the accent, the rest in the track colour |
+| Two sides of a balance | `HubSplitBar` | |
+| Material pictures | `HubMaterialWall`, `HubMaterialSlabs`, `HubMaterialImage` | The size follows the money; a missing picture gets the empty tile, never a stock photo |
+| Something JARVIS noticed | `HubNotice` | One per screen |
+| Secondary half of a page | `HubLowerBand` | Darker band the person can hide; the choice is remembered |
+| Closing bar | `AskJarvisBar` | Mounted once in `Layout`; shows on every page with a page heading, never on Agent Hub or Inbox |
+
+A part of the drawing with no data behind it is left out, never filled with an example.
+
+---
+
 ## 7. The three screen archetypes
 
 Almost every screen here is one of three. Build the archetype, don't reinvent it.
@@ -451,13 +476,11 @@ HubRecordLayout), so a record page cannot ship without the header or the gutter.
 ```
 PageHeader
 └── HubRecordLayout
-    ├── left    WHO/WHAT is this        identity + property panels   (300px)
-    ├── centre  WHAT HAPPENED           tabs + timeline              (fluid)
-    └── right   WHAT IT CONNECTS TO     deals, files, companies      (300px)
+    ├── centre  WHAT HAPPENED           tabs + timeline                       (fluid, first)
+    └── side    WHO/WHAT + CONNECTIONS  `left` then `right`, one column       (fixed, on the right)
 ```
 
-Rails are fixed-width because they hold label/value pairs; the centre is fluid because it holds
-prose. Below `lg` it stacks in that order, which is also decreasing usefulness on a phone.
+The work comes first and the facts sit in one side column. Below `lg` the side column stacks under the work.
 
 ### Dashboard / report screen
 

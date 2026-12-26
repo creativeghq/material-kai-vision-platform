@@ -159,6 +159,24 @@ export function useCrmCounts() {
   return { counts, loading };
 }
 
+/** Projects planning, in progress or on hold. Null while loading and when the read failed. */
+export function useActiveProjectCount(): number | null {
+  const { activeWorkspaceId } = useWorkspace();
+  const [count, setCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (!activeWorkspaceId) return;
+    let alive = true;
+    supabase
+      .from('projects')
+      .select('id', { count: 'exact', head: true })
+      .eq('workspace_id', activeWorkspaceId)
+      .in('status', ['planning', 'in_progress', 'on_hold'])
+      .then(({ count: n, error }) => { if (alive) setCount(error ? null : (n ?? 0)); });
+    return () => { alive = false; };
+  }, [activeWorkspaceId]);
+  return count;
+}
+
 export type ActivityKind = 'order' | 'quote' | 'company';
 
 export interface ActivityItem {

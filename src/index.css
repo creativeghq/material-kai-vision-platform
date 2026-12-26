@@ -176,10 +176,9 @@ All colors MUST be HSL.
     --leading-xs: 1.125rem;
     --leading-sm: 1.375rem;
     --text-control: 0.875rem;
-    --text-page-title: clamp(1.625rem, 2.6vw, 2.375rem);
+    --text-page-title: clamp(1.75rem, 3.1vw, 2.75rem);
+    --page-gutter: clamp(1rem, 3vw, 2.75rem);
     --title-weight: 500;
-    --page-header: var(--background);
-    --page-header-rule: transparent;
     --panel-header-rule: transparent;
     --panel-pad: 1.5rem;
     --panel-header-pad: 1.25rem;
@@ -202,6 +201,20 @@ All colors MUST be HSL.
     --nav-foreground: var(--foreground);
     --nav-active: hsl(var(--foreground));
     --nav-active-foreground: var(--background);
+    /* Page layout parts: the lower band, soft accent, bars, tiles and picture labels. */
+    --page-lower: 0 0% 6%;
+    --accent-text: 16 73% 71%;
+    --accent-soft: 17 37% 17%;
+    --track: 43 5% 28%;
+    --track-strong: 41 7% 57%;
+    --material-empty: 60 2% 16%;
+    --mosaic-1: 15 63% 60%;
+    --mosaic-2: 16 53% 51%;
+    --mosaic-3: 16 73% 71%;
+    --photo-label: 0 0% 8%;
+    --on-photo-track: 33 9% 34%;
+    --on-photo-accent: 15 63% 60%;
+    --notice: 19 24% 13%;
     --segment-active: var(--foreground);
     --segment-active-foreground: var(--background);
 
@@ -421,6 +434,19 @@ All colors MUST be HSL.
      typography and font weights are shared with dark.
      ======================================== */
   html.light {
+    --page-lower: 37 30% 92%;
+    --accent-text: 15 67% 37%;
+    --accent-soft: 21 64% 91%;
+    --track: 37 26% 73%;
+    --track-strong: 32 17% 42%;
+    --material-empty: 37 33% 86%;
+    --mosaic-1: 15 63% 44%;
+    --mosaic-2: 15 67% 36%;
+    --mosaic-3: 15 59% 55%;
+    --photo-label: 29 37% 12%;
+    --on-photo-track: 33 9% 34%;
+    --on-photo-accent: 17 67% 63%;
+    --notice: 29 37% 12%;
     --background: 36 33% 97%;
     --foreground: 29 37% 12%;
 
@@ -1509,6 +1535,7 @@ html.light [class*="from-neutral-7"] .text-white, html.light [class*="from-neutr
 html.light [class*="bg-black"] [class*="text-white\/"],
 html.light [class*="from-black"] [class*="text-white\/"],
 html.light .on-photo .text-white,
+html.light .on-photo.text-white,
 html.light .on-photo [class*="text-white\/"] { color: #fff; }
 /* `.on-photo` marks a container whose scrim is a SIBLING layer, not an ancestor of its text. */
 html.light .on-photo .border-white\/20 { border-color: rgba(255,255,255,0.2); }
@@ -1842,4 +1869,36 @@ main table:not(.document-surface *) > thead th > button { color: inherit; }
 .tabs-underline [role='tab'][data-state='active'] {
   color: hsl(var(--foreground)) !important;
   font-weight: var(--font-light);
+}
+
+/* ===== Page frame ===== */
+.page-gutter { padding-inline: var(--page-gutter); }
+
+/* The lower band: the sheet above ends in a round edge, drawn here so no page has to know. */
+.page-lower { position: relative; background: hsl(var(--page-lower)); }
+.page-lower-first::before,
+.jarvis-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2.25rem;
+  border-radius: 0 0 2.25rem 2.25rem;
+  background: hsl(var(--background));
+}
+.jarvis-bar { margin-top: auto; padding-top: 3.75rem; }
+/* On a short page the lower band grows to meet the bar. */
+main > :has(> .page-lower-first) { display: flex; flex-direction: column; flex: 1 0 auto; }
+.page-lower-first { flex: 1 0 auto; }
+/* A page that already ends in the lower band runs straight into the bar. */
+main:has(.page-lower-first) .jarvis-bar::before { content: none; }
+main:has(.page-lower-first) .jarvis-bar { padding-top: 0.5rem; }
+/* Only pages with a page heading close with the bar; full-height tools own their own bottom edge. */
+main:not(:has(.page-head)) .jarvis-bar { display: none; }
+/* `min-h-screen` roots would push the bar a full screen down; the bar holds the bottom edge instead. */
+main:has(.page-head):has(.jarvis-bar) .min-h-screen { min-height: 0; }
+
+/* Page bodies are written with a 1.5rem gutter; this tops it up to the page gutter. */
+@media (min-width: 1024px) {
+  main:has(> * .page-head) > :not(.jarvis-bar) { padding-inline: calc(var(--page-gutter) - 1.5rem); }
+  main > .page-flush { padding-inline: 0 !important; }
 }

@@ -477,7 +477,7 @@ export const UserDetailPage: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen">
-        <GlobalAdminHeader
+        <GlobalAdminHeader icon={User}
           title="Loading..."
           description="Fetching user details"
           badge="CRM"
@@ -496,7 +496,7 @@ export const UserDetailPage: React.FC = () => {
   if (error || !user) {
     return (
       <div className="min-h-screen">
-        <GlobalAdminHeader
+        <GlobalAdminHeader icon={User}
           title="User Not Found"
           description={error || 'The requested user could not be found'}
           badge="CRM"
@@ -520,7 +520,7 @@ export const UserDetailPage: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      <GlobalAdminHeader
+      <GlobalAdminHeader icon={User}
         title={user.email}
         description={`User Details • ${user.roles?.name || 'No role'}`}
         badge="CRM"

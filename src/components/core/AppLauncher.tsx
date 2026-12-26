@@ -212,7 +212,7 @@ export const AppLauncher: React.FC = () => {
           className="flex items-center gap-2 px-3 py-1.5 rounded-sm text-sm whitespace-nowrap shrink-0 text-[hsl(var(--nav-foreground))] hover:bg-surface-hover data-[state=open]:bg-[var(--nav-active)] data-[state=open]:text-[hsl(var(--nav-active-foreground))] transition-colors cursor-pointer"
         >
           <LayoutGrid className="w-4 h-4 flex-shrink-0" />
-          <span className="font-medium hidden sm:inline">Apps</span>
+          <span className="font-light hidden sm:inline">Apps</span>
         </button>
       </PopoverTrigger>
 

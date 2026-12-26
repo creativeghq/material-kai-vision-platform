@@ -86,7 +86,7 @@ export const MessagingManagement: React.FC = () => {
   return (
     <div className="min-h-screen">
       {/* Global Admin Header */}
-      <GlobalAdminHeader
+      <GlobalAdminHeader icon={MessageCircle}
         title="Messaging Management"
         description="Manage WhatsApp campaigns, replies, and Push Notifications"
         badge="WhatsApp"

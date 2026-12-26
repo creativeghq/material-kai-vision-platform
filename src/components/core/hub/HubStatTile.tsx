@@ -54,24 +54,24 @@ export const HubStatTile: React.FC<HubStatTileProps> = ({
   const body = (
     <>
       <div className="flex items-start justify-between gap-2">
-        <p className={cn('text-xs font-semibold text-muted-foreground', onClick && 'pr-5')}>{label}</p>
+        <p className={cn('text-sm text-muted-foreground', onClick && 'pr-5')}>{label}</p>
         {!onClick && hint}
       </div>
 
       {category && (
-        <p className="mt-1 text-[10px] font-semibold tracking-wide text-muted-foreground">
+        <p className="mt-1 text-xs text-muted-foreground">
           {category}
         </p>
       )}
 
-      <p className="mt-1 text-2xl font-semibold tabular-nums leading-none tracking-tight text-foreground">
+      <p className="mt-2 text-[1.875rem] font-medium tabular-nums leading-none tracking-tight text-foreground">
         {value}
       </p>
 
       {delta && (
         <p
           className={cn(
-            'mt-1.5 flex items-center gap-1 text-xs font-semibold tabular-nums',
+            'mt-2.5 flex items-center gap-1 text-sm font-medium tabular-nums',
             delta.direction === 'flat'
               ? 'text-muted-foreground'
               : good
@@ -88,7 +88,7 @@ export const HubStatTile: React.FC<HubStatTileProps> = ({
         </p>
       )}
 
-      {note && <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">{note}</p>}
+      {note && <p className="mt-2 text-xs leading-snug text-muted-foreground">{note}</p>}
 
       {chart && <div className="mt-2.5">{chart}</div>}
     </>
@@ -100,17 +100,17 @@ export const HubStatTile: React.FC<HubStatTileProps> = ({
         <button
           type="button"
           onClick={onClick}
-          className="panel-interactive h-full w-full rounded-[var(--radius-panel)] border border-hairline bg-card p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="panel-interactive h-full w-full rounded-[var(--radius-panel)] border border-hairline bg-card p-5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {body}
         </button>
-        <span className="absolute right-3.5 top-3.5 flex">{hint}</span>
+        <span className="absolute right-5 top-5 flex">{hint}</span>
       </div>
     );
   }
 
   return (
-    <div className={cn('rounded-[var(--radius-panel)] border border-hairline bg-card p-3.5', className)}>{body}</div>
+    <div className={cn('rounded-[var(--radius-panel)] border border-hairline bg-card p-5', className)}>{body}</div>
   );
 };
 

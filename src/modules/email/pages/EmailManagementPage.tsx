@@ -70,7 +70,7 @@ export const EmailManagement: React.FC = () => {
   return (
     <div className="min-h-screen">
       {/* Global Admin Header */}
-      <GlobalAdminHeader
+      <GlobalAdminHeader icon={Mail}
         title="Email Management"
         description="Manage email domains, templates, and monitor delivery analytics"
         badge="Email System"

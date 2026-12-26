@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, DollarSign, Loader2, Package, ArrowUp, ArrowDown, Users } from 'lucide-react';
+import { PackagePlus, Plus, Edit2, Trash2, DollarSign, Loader2, Package, ArrowUp, ArrowDown, Users } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { statusTone } from '@/utils/statusTone';
@@ -263,7 +263,7 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
     }
     return (
       <div className="min-h-screen">
-        <GlobalAdminHeader title="Upsells Management" />
+        <GlobalAdminHeader icon={PackagePlus} title="Upsells Management" />
         <div className="flex items-center justify-center h-96">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
@@ -419,7 +419,7 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
 
   return (
     <div className="min-h-screen">
-      <GlobalAdminHeader
+      <GlobalAdminHeader icon={PackagePlus}
         title="Upsells Management"
         description="Manage upsell items that can be added to quotes"
         badge="Admin"

@@ -200,7 +200,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ variant = 'bar' }) =
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Search"
-          className="group hidden md:flex items-center gap-2 h-8 w-44 lg:w-56 xl:w-64 shrink-0 rounded-sm border border-hairline bg-surface-sunken px-2.5 text-sm text-muted-foreground transition-colors hover:border-muted-foreground/50 hover:bg-surface-hover hover:text-foreground"
+          className="group hidden md:flex items-center gap-2 h-8 w-32 lg:w-36 2xl:w-64 shrink-0 rounded-sm border border-hairline bg-surface-sunken px-2.5 text-sm text-muted-foreground transition-colors hover:border-muted-foreground/50 hover:bg-surface-hover hover:text-foreground"
         >
           <Search className="w-4 h-4 shrink-0" />
           <span className="flex-1 text-left truncate">Search…</span>

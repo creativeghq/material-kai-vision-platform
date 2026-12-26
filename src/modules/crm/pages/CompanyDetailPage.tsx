@@ -750,7 +750,7 @@ export const CompanyDetailPage: React.FC = () => {
   if (!company) {
     return (
       <div className="min-h-screen">
-        <GlobalAdminHeader
+        <GlobalAdminHeader icon={Building2}
           title="Company Not Found"
           description="The requested company could not be found"
           badge="CRM"

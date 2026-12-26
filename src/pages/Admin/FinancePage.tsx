@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  Wallet,
   TrendingUp,
   ArrowDownCircle,
   ArrowUpCircle,
@@ -605,7 +606,7 @@ const FinancePage: React.FC = () => {
   if (loading && !workspaceId) {
     return (
       <div className="min-h-screen">
-        <GlobalAdminHeader title="Finance" description="Revenue, receivables, payables, and follow-up queue." badge="Finance" />
+        <GlobalAdminHeader icon={Wallet} title="Finance" description="Revenue, receivables, payables, and follow-up queue." badge="Finance" />
         <div className="flex h-[calc(100vh-200px)] items-center justify-center">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
@@ -616,7 +617,7 @@ const FinancePage: React.FC = () => {
   if (!workspaceId) {
     return (
       <div className="min-h-screen">
-        <GlobalAdminHeader title="Finance" description="Revenue, receivables, payables, and follow-up queue." badge="Finance" />
+        <GlobalAdminHeader icon={Wallet} title="Finance" description="Revenue, receivables, payables, and follow-up queue." badge="Finance" />
         <div className="p-6">
           <Card><CardContent className="p-6 text-center text-sm text-muted-foreground">No active workspace found for your account.</CardContent></Card>
         </div>
@@ -630,7 +631,7 @@ const FinancePage: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      <GlobalAdminHeader title="Finance" description="Revenue, profit, receivables, payables, and follow-up queue." badge="Finance" />
+      <GlobalAdminHeader icon={Wallet} title="Finance" description="Revenue, profit, receivables, payables, and follow-up queue." badge="Finance" />
 
       <div className="p-3 sm:p-6 space-y-6">
         {error && (

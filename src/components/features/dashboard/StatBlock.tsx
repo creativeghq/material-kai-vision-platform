@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 
 import { InfoHint } from '@/components/core/ui/info-hint';
+import { HubIconTile } from '@/components/core/hub';
 
 export interface StatBreakdownRow {
   label: string;
@@ -59,55 +60,51 @@ export const StatBlock: React.FC<StatBlockProps> = ({
   ];
 
   return (
-    <div className="rounded-xl border border-hairline bg-background/40 p-3.5 flex flex-col">
-      <div className="flex items-center gap-2 mb-2.5">
-        <span className="w-6 h-6 rounded-md bg-primary/10 grid place-items-center shrink-0">
-          <Icon className="h-3.5 w-3.5 text-primary" />
-        </span>
-        <span className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground truncate">
-          {title}
-        </span>
+    <div className="flex min-w-0 flex-col">
+      <div className="mb-3 flex items-center gap-2.5">
+        <HubIconTile icon={Icon} />
+        <h3 className="truncate text-base font-medium">{title}</h3>
         <InfoHint text={help} label={title} className="ml-auto" />
       </div>
 
       {loading ? (
-        /* Same 28px box the resolved figure occupies — not a thin bar. */
-        <div className="h-7 w-2/3 rounded bg-primary/10 animate-pulse" />
+        /* Same box the resolved figure occupies. */
+        <div className="h-9 w-2/3 animate-pulse rounded-xs bg-card" />
       ) : (
-        <p className="text-2xl leading-none font-display tabular-nums" style={{ fontWeight: 700 }}>
+        <p className="truncate text-4xl font-medium leading-none tracking-tight tabular-nums">
           {value}
         </p>
       )}
 
       {/* Reserved whether or not a caption is passed, so blocks stay aligned. */}
-      <p className="text-[11px] text-muted-foreground mt-1.5 min-h-[1rem] truncate">
+      <p className="mt-2 min-h-[1.25rem] truncate text-sm text-muted-foreground">
         {loading ? '' : (caption ?? '')}
       </p>
 
-      <div className="mt-2.5 space-y-1">
+      <div className="mt-3">
         {slots.map((row, i) => {
           if (!row || loading) {
             /* Empty slot — holds the row's height and nothing else. Hidden from assistive tech;
                there is nothing to announce. */
-            return <div key={i} className="h-[1.05rem]" aria-hidden="true" />;
+            return <div key={i} className="h-10 border-t border-hairline" aria-hidden="true" />;
           }
           const body = (
             <>
-              <span className="text-[11px] text-muted-foreground truncate transition-colors group-hover/row:text-foreground">
+              <span className="truncate text-sm text-muted-foreground transition-colors group-hover/row:text-foreground">
                 {row.label}
               </span>
               <span
-                className={`text-[11px] tabular-nums shrink-0 ${row.alert ? 'text-amber' : 'text-foreground/80'}`}
+                className={`shrink-0 text-sm font-medium tabular-nums ${row.alert ? 'text-[hsl(var(--accent-text))]' : 'text-foreground'}`}
               >
                 {row.value}
               </span>
             </>
           );
-          const cls = 'flex items-center justify-between gap-2 h-[1.05rem]';
+          const cls = 'flex h-10 items-center justify-between gap-2 border-t border-hairline';
           /* A row with a destination is a link; one without stays inert text. Same box either
              way — the hover affordance must not change the block's height. */
           return row.to ? (
-            <Link key={i} to={row.to} className={`${cls} group/row -mx-1 px-1 rounded transition-colors hover:bg-primary/[0.08]`}>
+            <Link key={i} to={row.to} className={`${cls} group/row transition-colors hover:text-foreground`}>
               {body}
             </Link>
           ) : (
@@ -118,10 +115,10 @@ export const StatBlock: React.FC<StatBlockProps> = ({
 
       <Link
         to={linkTo}
-        className="mt-3 inline-flex items-center gap-1 text-[11px] text-primary hover:underline"
+        className="mt-3 inline-flex items-center gap-1.5 text-sm text-[hsl(var(--accent-text))] hover:underline"
       >
         {linkLabel}
-        <ArrowRight className="h-3 w-3" />
+        <ArrowRight className="h-4 w-4" />
       </Link>
     </div>
   );

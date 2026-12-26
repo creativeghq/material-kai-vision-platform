@@ -22,7 +22,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({ icon: Icon, title,
         {Icon && <Icon className="h-[1em] w-[1em] shrink-0 text-[hsl(var(--section-icon))]" />}
         {title}
       </h2>
-      {subtitle && <p className="mt-0.5 max-w-2xl text-xs text-muted-foreground">{subtitle}</p>}
+      {subtitle && <p className="mt-0.5 max-w-2xl text-sm text-muted-foreground">{subtitle}</p>}
     </div>
     {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
   </div>

@@ -88,21 +88,17 @@ function Widget({
   children: React.ReactNode;
 }) {
   return (
-    <div className="dashboard-card flex flex-col gap-4 p-5 h-full">
-      <div className="flex items-center justify-between">
-        <h3 className="font-medium text-sm flex items-center gap-2">
-          <Icon className="h-4 w-4 text-primary" />
-          {title}
+    <div className="flex h-full min-w-0 flex-col gap-3.5">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="flex min-w-0 items-center gap-2.5 text-base font-medium">
+          <Icon className="h-[18px] w-[18px] shrink-0 text-[hsl(var(--accent-text))]" />
+          <span className="truncate">{title}</span>
         </h3>
-        <Link to={viewAllLink} className="flex items-center gap-1 text-xs text-primary hover:underline transition-colors">
-          View all <ArrowRight className="h-3 w-3" />
+        <Link to={viewAllLink} className="flex shrink-0 items-center gap-1.5 text-sm text-[hsl(var(--accent-text))] hover:underline">
+          View all <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
-
-      {/* min-h = the 3 rows the 6-item skeleton occupies (3 × 2rem + 2 × 0.5rem gap).
-          Without it a widget that resolves EMPTY collapsed from that skeleton to a
-          single "Nothing here yet." line, shrinking the whole row mid-load. All three
-          states now occupy the same box, so the grid never resizes as data lands. */}
+      {/* The min height is what the six-row skeleton takes, so a widget that lands empty does not shrink its row. */}
       <div className="flex-1 min-h-[7rem]">
         {loading ? (
           <div className="grid grid-cols-2 gap-2">
@@ -139,7 +135,7 @@ function ImageThumb({ src, fallback }: { src?: string | null; fallback: string }
     );
   }
   return (
-    <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+    <div className="w-8 h-8 rounded-lg bg-tile flex items-center justify-center shrink-0">
       <span className="text-[10px] font-medium text-primary">
         {fallback.slice(0, 2).toUpperCase()}
       </span>
@@ -185,8 +181,8 @@ function MaterialsWidget() {
           >
             <ImageThumb src={item.image_url} fallback={item.name} />
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium truncate leading-tight">{item.name}</p>
-              <p className="text-[11px] text-muted-foreground truncate">{new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>
+              <p className="text-sm font-medium truncate leading-tight">{item.name}</p>
+              <p className="text-xs text-muted-foreground truncate">{new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>
             </div>
           </button>
         ))}
@@ -249,12 +245,12 @@ function KnowledgeWidget() {
              the whole four-widget row with it. */
           className="flex items-center gap-2 min-w-0 rounded-lg hover:bg-accent/40 transition-colors -mx-1 px-1"
         >
-          <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-tile flex items-center justify-center shrink-0">
             <FileText className="h-3.5 w-3.5 text-primary" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-medium truncate leading-tight">{doc.title || 'Untitled'}</p>
-            <p className="text-[11px] text-muted-foreground truncate">{new Date(doc.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>
+            <p className="text-sm font-medium truncate leading-tight">{doc.title || 'Untitled'}</p>
+            <p className="text-xs text-muted-foreground truncate">{new Date(doc.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>
           </div>
         </Link>
       ))}
@@ -293,8 +289,8 @@ function ProfilesWidget() {
           >
             <ImageThumb src={profile.avatar_url} fallback={profile.full_name || 'U'} />
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium truncate leading-tight">{profile.full_name || 'Anonymous'}</p>
-              <p className="text-[11px] text-muted-foreground truncate">
+              <p className="text-sm font-medium truncate leading-tight">{profile.full_name || 'Anonymous'}</p>
+              <p className="text-xs text-muted-foreground truncate">
                 {profile.professional_type ? (PROF_LABELS[profile.professional_type] ?? profile.professional_type) : ''}
                 {profile.location ? ` · ${profile.location}` : ''}
               </p>
@@ -490,12 +486,12 @@ function FactoriesWidget() {
             onClick={() => setSelectedFactory(f)}
             className="flex items-center gap-2 min-w-0 hover:opacity-80 transition-opacity text-left w-full"
           >
-            <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-tile flex items-center justify-center shrink-0">
               <Building2 className="h-3.5 w-3.5 text-primary" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium truncate leading-tight">{f.name}</p>
-              <p className="text-[11px] text-muted-foreground truncate">
+              <p className="text-sm font-medium truncate leading-tight">{f.name}</p>
+              <p className="text-xs text-muted-foreground truncate">
                 {f.productCount} material{f.productCount !== 1 ? 's' : ''}
                 {f.categories.length > 0 ? ` · ${f.categories[0]}` : ''}
               </p>

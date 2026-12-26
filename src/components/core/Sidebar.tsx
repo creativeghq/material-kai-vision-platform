@@ -156,8 +156,8 @@ export const Sidebar: React.FC = () => {
       <>
         <div className="mobile-topbar fixed top-0 left-0 right-0 z-50 flex items-center justify-between gap-2 px-3 bg-sidebar border-b border-hairline">
           <Link to="/" className="flex items-center shrink-0 min-w-0" aria-label="Home">
-            <img src="/mh-logo.png" alt="materialshub" className="h-7 w-auto block dark:hidden" />
-            <img src="/mh-logo-white.png" alt="" aria-hidden="true" className="h-7 w-auto hidden dark:block" />
+            <img src="/mh-logo.png" alt="materialshub" className="h-6 w-auto block dark:hidden" />
+            <img src="/mh-logo-white.png" alt="" aria-hidden="true" className="h-6 w-auto hidden dark:block" />
           </Link>
 
           <div className="flex items-center gap-0.5 shrink-0">

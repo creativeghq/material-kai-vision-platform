@@ -1,35 +1,31 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 
-import { HeroSection } from './HeroSection';
+import { HubLowerBand } from '@/components/core/hub';
+import { useAuth } from '@/contexts/AuthContext';
+import { useDisplayProfile } from '@/hooks/useDisplayProfile';
+import { BackOffice } from './BackOffice';
 import { LatestWidgets } from './LatestWidgets';
-import { MyOffice } from './MyOffice';
-import { RecentActivity } from './RecentActivity';
+import { StartStrip } from './StartStrip';
+import { TodayPanel } from './TodayPanel';
+import { useOrderBoard } from './useDashboardDay';
 
+/** DASHBOARD: today on the sheet, the back office on the darker band under it. */
 export const Dashboard: React.FC = () => {
-  const navigate = useNavigate();
-
+  const { user } = useAuth();
+  const person = useDisplayProfile(user?.id)?.fullName?.trim().split(/\s+/)[0] ?? '';
+  const board = useOrderBoard();
   return (
-    <div className="p-3 sm:p-6 max-w-[1600px] mx-auto space-y-4 sm:space-y-6">
-      <div className="grid grid-cols-12 gap-6 items-stretch">
-        {/* Search-first work surface */}
-        <div className="col-span-12 lg:col-span-7 overflow-hidden">
-          <HeroSection onNavigate={navigate} />
-        </div>
-
-        {/* My Office — greeting, the four operational blocks (orders / quotes /
-            finance / customers, each with its breakdown and a way in), quick
-            access, and KAI live insights. Per-workspace. */}
-        <MyOffice />
+    <div className="page-flush">
+      <div className="page-gutter space-y-8 pb-8 pt-7">
+        <TodayPanel person={person} board={board} />
+        <StartStrip />
       </div>
-
-      {/* What actually moved lately, merged across orders, quotes and CRM. Sits
-          above the "latest content" widgets because it is workspace-specific:
-          your orders before the platform's newest materials. */}
-      <RecentActivity />
-
-      {/* Latest content across the platform (generated areas) */}
-      <LatestWidgets />
+      <HubLowerBand showLabel="Show the back office" hideLabel="Hide the back office" storageKey="mk-dashboard-back-office">
+        <div className="space-y-12">
+          <BackOffice orders={board.data} />
+          <LatestWidgets />
+        </div>
+      </HubLowerBand>
     </div>
   );
 };

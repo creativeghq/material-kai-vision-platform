@@ -728,7 +728,7 @@ export const QuoteDetailPage: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen">
-        <GlobalAdminHeader title="Quote Details" description="Loading..." badge="Admin" />
+        <GlobalAdminHeader icon={FileText} title="Quote Details" description="Loading..." badge="Admin" />
         <div className="flex items-center justify-center h-64">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
@@ -739,7 +739,7 @@ export const QuoteDetailPage: React.FC = () => {
   if (!quote) {
     return (
       <div className="min-h-screen">
-        <GlobalAdminHeader title="Quote Not Found" badge="Admin" />
+        <GlobalAdminHeader icon={FileText} title="Quote Not Found" badge="Admin" />
         <div className="p-3 sm:p-6">
           <Button onClick={() => navigate(QUOTES_BASE)}>
             <ArrowLeft className="h-4 w-4 mr-2" />

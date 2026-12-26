@@ -32,7 +32,7 @@ interface PageHeaderProps {
    */
   thumbnailUrl?: string | null;
   title: string;
-  subtitle?: string;
+  subtitle?: React.ReactNode;
   /**
    * Ancestor trail, rendered above the title. A deep record page ("this
    * invoice, inside Finance") is otherwise indistinguishable from a top-level
@@ -86,50 +86,30 @@ export function PageHeader({
 }: PageHeaderProps) {
   const trail = useAdminBreadcrumbs(breadcrumbs, title);
   return (
-    <section className="border-b border-[color:var(--page-header-rule)] bg-[hsl(var(--page-header))] px-4 pt-3 sm:px-6">
+    <section className="page-head px-4 pt-5 sm:px-6 sm:pt-7">
       <PageBreadcrumbs crumbs={trail} />
 
-      {/* On mobile the actions drop to their own row (and may wrap) so a wide
-          primary button is never clipped off the right edge; from sm up it sits
-          inline on the right. The title truncates rather than pushing actions
-          off-screen. */}
-      <div className="flex flex-col gap-2 pb-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-        {/* Left: page icon + title */}
-        <div className="flex min-w-0 items-center gap-2.5">
+      {/* The title wraps rather than truncating; actions drop under it when there is no room beside it. */}
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 pb-5">
+        <div className="flex min-w-0 flex-[1_1_20rem] items-start gap-4">
           {thumbnailUrl ? (
-            <img
-              src={thumbnailUrl}
-              alt=""
-              className="h-8 w-8 shrink-0 rounded-sm border border-hairline bg-surface-sunken object-cover"
-            />
+            <img src={thumbnailUrl} alt="" className="h-14 w-14 shrink-0 rounded-xs bg-tile object-cover sm:h-[4.5rem] sm:w-[4.5rem]" />
           ) : (
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm bg-primary/10">
-              <Icon className="h-4 w-4 text-primary" />
-            </div>
+            <span aria-hidden="true" className="hidden h-[calc(var(--text-page-title)*1.05)] shrink-0 items-center text-[hsl(var(--accent-text))] sm:flex">
+              <Icon className="h-7 w-7" />
+            </span>
           )}
           <div className="min-w-0">
-            <h1
-              className="truncate text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-tight tracking-tight text-foreground"
-            >
+            <h1 className="max-w-[22em] text-balance break-words text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.03em] text-foreground">
               {title}
             </h1>
-            {subtitle && (
-              <p className="mt-0.5 hidden truncate text-xs text-muted-foreground sm:block">{subtitle}</p>
-            )}
+            {subtitle && <div className="mt-2.5 max-w-[42em] text-base leading-snug text-muted-foreground sm:text-[1.0625rem]">{subtitle}</div>}
           </div>
         </div>
 
-        {/* Right: page-scoped action buttons only — profile + notifications live in
-            the top nav. Always allowed to wrap so action-heavy headers (e.g. a
-            quote with submit / share / email / download) never overflow at narrow
-            and mid widths; on wide screens they stay on one line and align right. */}
-        {actions && (
-          <div className="flex flex-wrap items-center gap-2 sm:justify-end">{actions}</div>
-        )}
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
 
-      {/* A tab strip passed as children sits flush with the header's own bottom
-          rule, so the two read as one band rather than two stacked borders. */}
       {children && <div className="-mb-px">{children}</div>}
     </section>
   );

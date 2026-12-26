@@ -7,6 +7,7 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Store,
   Loader2, Trash2, Search, Printer, CheckCircle2, Wrench, Package,
   Delete, User, Wifi, CreditCard, ScanLine, X as XIcon, Plus, Minus,
   Mail, Smartphone, ShoppingBag,
@@ -723,7 +724,7 @@ const PosPage: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      <GlobalAdminHeader title="Point of Sale" description="Online register — retail / service receipt → myDATA." badge="POS" />
+      <GlobalAdminHeader icon={Store} title="Point of Sale" description="Online register — retail / service receipt → myDATA." badge="POS" />
 
       {/* cashier shift bar (open/close, cash drawer, X/Z report) */}
       <div className="px-3 sm:px-6 pt-3">

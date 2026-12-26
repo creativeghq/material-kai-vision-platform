@@ -333,7 +333,7 @@ export const TimelineStepsManagement: React.FC<TimelineStepsManagementProps> = (
     }
     return (
       <div className="min-h-screen">
-        <GlobalAdminHeader title="Timeline Steps Management" />
+        <GlobalAdminHeader icon={ListOrdered} title="Timeline Steps Management" />
         <div className="flex items-center justify-center h-96">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
@@ -438,7 +438,7 @@ export const TimelineStepsManagement: React.FC<TimelineStepsManagementProps> = (
 
   return (
     <div className="min-h-screen">
-      <GlobalAdminHeader
+      <GlobalAdminHeader icon={ListOrdered}
         title="Timeline Steps Management"
         description="Manage project timeline steps for quote tracking"
         badge="Admin"

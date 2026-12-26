@@ -667,7 +667,7 @@ export const ContactDetailPage: React.FC = () => {
   if (!contact) {
     return (
       <div className="min-h-screen">
-        <GlobalAdminHeader
+        <GlobalAdminHeader icon={User}
           title="Contact Not Found"
           description="The requested contact could not be found"
           badge="CRM"

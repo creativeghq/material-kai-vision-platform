@@ -37,3 +37,14 @@ export { HubFieldRow } from './HubFieldRow';
 
 export { HubRecordHero, HubHeroChip } from './HubRecordHero';
 export type { HubHeroFact } from './HubRecordHero';
+
+export { HubIconTile } from './HubIconTile';
+export { HubSection, HubListRow } from './HubSection';
+export { HubStageBar } from './HubStageBar';
+export { HubSplitBar } from './HubSplitBar';
+export type { HubSplitPart } from './HubSplitBar';
+export { HubMosaicNumber } from './HubMosaicNumber';
+export { HubMaterialImage, HubMaterialWall, HubMaterialSlabs } from './HubMaterial';
+export type { HubWallTile, HubSlab } from './HubMaterial';
+export { HubLowerBand } from './HubPageBands';
+export { HubNotice } from './HubNotice';

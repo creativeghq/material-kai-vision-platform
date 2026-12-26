@@ -5,18 +5,17 @@ import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/core/ui/avatar';
 
 interface HubRecordLayoutProps {
-  /** Left rail: identity card + property panels. ~300px, scrolls with the page. */
+  /** Identity card and property panels: the top of the side column. */
   left: React.ReactNode;
-  /** Centre column: the activity/timeline/tabs. Takes all remaining width. */
+  /** The activity, tabs or document. Takes all remaining width. */
   children: React.ReactNode;
-  /** Right rail: associated records. Omit for a two-column record. */
+  /** Associated records, under `left` in the same side column. */
   right?: React.ReactNode;
   className?: string;
 }
 
 /**
- * RECORD LAYOUT — the three-column shell for a single record (contact, company,
- * deal, order, property).
+ * RECORD LAYOUT: the work on the left, the facts about the record beside it.
  */
 export const HubRecordLayout: React.FC<HubRecordLayoutProps> = ({
   left,
@@ -26,18 +25,20 @@ export const HubRecordLayout: React.FC<HubRecordLayoutProps> = ({
 }) => (
   <div
     className={cn(
-      'flex flex-col gap-4 p-4 lg:flex-row lg:items-start',
+      'flex flex-col gap-6 p-4 lg:flex-row lg:items-start lg:gap-10',
       className,
     )}
   >
-    <aside className="w-full shrink-0 space-y-3 lg:w-[300px] xl:w-[320px]">{left}</aside>
+    {/* min-w-0 is load-bearing: without it a wide table sets the flex basis and shoves the
+        side column off the viewport instead of scrolling inside its own container. */}
+    <div className="min-w-0 flex-1 space-y-4">{children}</div>
 
-    {/* min-w-0 is load-bearing: without it a wide table or a long unbroken token
-        in the centre column sets the flex basis and shoves the right rail off
-        the viewport instead of scrolling inside its own container. */}
-    <div className="min-w-0 flex-1 space-y-3">{children}</div>
-
-    {right && <aside className="w-full shrink-0 space-y-3 lg:w-[300px] xl:w-[320px]">{right}</aside>}
+    {(left || right) && (
+      <aside className="w-full shrink-0 space-y-4 lg:w-[320px] xl:w-[360px]">
+        {left}
+        {right}
+      </aside>
+    )}
   </div>
 );
 
@@ -74,7 +75,7 @@ export const HubRecordIdentity: React.FC<HubRecordIdentityProps> = ({
   actions,
   meta,
 }) => (
-  <div className="rounded-md border border-hairline bg-card p-4 text-center">
+  <div className="rounded-[var(--radius-panel)] border border-hairline bg-card p-5 text-center">
     <Avatar className="mx-auto h-16 w-16">
       {avatarUrl && <AvatarImage src={avatarUrl} alt="" />}
       <AvatarFallback className="bg-primary/10 text-lg font-semibold text-primary">
@@ -82,10 +83,10 @@ export const HubRecordIdentity: React.FC<HubRecordIdentityProps> = ({
       </AvatarFallback>
     </Avatar>
 
-    <h2 className="mt-2.5 break-words font-sans text-base font-semibold leading-tight text-foreground">
+    <h2 className="mt-3 break-words text-xl font-medium leading-tight text-foreground">
       {name}
     </h2>
-    {subtitle && <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>}
+    {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
 
     {meta && <div className="mt-2 flex flex-wrap items-center justify-center gap-1">{meta}</div>}
 
@@ -123,17 +124,17 @@ export const HubPanel: React.FC<HubPanelProps> = ({
   className,
 }) => {
   const [open, setOpen] = React.useState(defaultOpen);
-  const body = <div className="p-3">{children}</div>;
+  const body = <div className="px-5 pb-5 pt-3">{children}</div>;
 
   return (
-    <section className={cn('overflow-hidden rounded-md border border-hairline bg-card', className)}>
-      <div className="flex items-center justify-between gap-2 border-b border-hairline px-3 py-2">
+    <section className={cn('overflow-hidden rounded-[var(--radius-panel)] border border-hairline bg-card', className)}>
+      <div className="flex items-center justify-between gap-2 px-5 pt-4">
         {collapsible ? (
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
-            className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-foreground transition-colors hover:text-primary"
+            className="flex min-w-0 items-center gap-1.5 pb-1 text-[1.0625rem] font-medium text-foreground transition-colors hover:text-primary"
           >
             <ChevronDown
               className={cn('h-3.5 w-3.5 shrink-0 transition-transform', !open && '-rotate-90')}
@@ -142,7 +143,7 @@ export const HubPanel: React.FC<HubPanelProps> = ({
             <span className="truncate">{title}</span>
           </button>
         ) : (
-          <h3 className="truncate font-sans text-xs font-semibold text-foreground">{title}</h3>
+          <h3 className="truncate text-[1.0625rem] font-medium text-foreground">{title}</h3>
         )}
         {action && <div className="shrink-0">{action}</div>}
       </div>
@@ -166,15 +167,15 @@ export const HubProperty: React.FC<HubPropertyProps> = ({ label, children, layou
   if (layout === 'inline') {
     return (
       <div className="flex items-baseline justify-between gap-3 py-1">
-        <dt className="shrink-0 text-xs text-muted-foreground">{label}</dt>
+        <dt className="shrink-0 text-sm text-muted-foreground">{label}</dt>
         <dd className="min-w-0 break-words text-right text-sm text-foreground">{value}</dd>
       </div>
     );
   }
 
   return (
-    <div className="py-1.5">
-      <dt className="text-[11px] font-semibold text-muted-foreground">{label}</dt>
+    <div className="py-2.5">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="mt-0.5 break-words text-sm text-foreground">{value}</dd>
     </div>
   );

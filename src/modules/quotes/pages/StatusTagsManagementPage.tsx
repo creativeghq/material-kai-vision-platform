@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, Tag, Loader2 } from 'lucide-react';
+import { Tags, Plus, Edit2, Trash2, Tag, Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
@@ -118,7 +118,7 @@ export const StatusTagsManagement: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen">
-        <GlobalAdminHeader title="Status Tags Management" />
+        <GlobalAdminHeader icon={Tags} title="Status Tags Management" />
         <div className="flex items-center justify-center h-96">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
@@ -128,7 +128,7 @@ export const StatusTagsManagement: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      <GlobalAdminHeader
+      <GlobalAdminHeader icon={Tags}
         title="Status Tags Management"
         description="Manage custom status tags for quote requests"
         badge="Admin"
