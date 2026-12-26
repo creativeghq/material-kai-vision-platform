@@ -455,6 +455,9 @@ material maps, configurator, AR, Place in a room) · a Gemini "clean shot" befor
 - A 360° view takes ~3–3.5 min on MuTracer on a laptop GPU (measured 2026-12-24 in headless Chrome: 189 s and 209 s for two views, 768 px faces, 96 spp + OIDN, about 15–30 s of that is start-up); the WebGL fallback has no denoiser and is noisier.
 - Photo Mode on MuTracer drops hemisphere lights and a point light's `distance` cut-off; its picture sits on its own
   canvas under the live one, which goes transparent (except the view outside) once a denoised frame exists.
+- Baked light is dropped from any surface whose geometry is replaced (that is how an edited wall goes back to live
+  light), so a floor, ceiling or wall must keep the same geometry across React renders: build its shape from
+  memoised inputs. A fresh holes array per render made every ceiling flash lamp-lit peach (fixed 2026-12-26).
 - A read lines storeys up by their outer walls and stairs; a drawing whose pages are at different scales or rotated
   may land offset and is corrected in the editor.
 - A pitched roof covers the bounding box of what it roofs: an L-shaped storey gets one roof over the whole L.

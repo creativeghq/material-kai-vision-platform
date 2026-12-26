@@ -283,6 +283,7 @@ const shapeOf = (outline: PlanPoly, holes: PlanPoly[], frame: PlanFrame, flip: 1
   return s;
 };
 
+const NO_HOLES: PlanPoly[] = [];
 const SLAB_EDGE = '#dedad3';
 const OUTDOOR_DEFAULT: Record<string, string> = {
   lawn: '#6f8f4e', paving: '#c9c1b2', deck: '#9a7653', gravel: '#bdb6a8', planting: '#5d4a38', pool: '#7cc4dc', terrace: '#d2c7b6', driveway: '#a9a59e',
@@ -988,13 +989,15 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
     const layout = stairLayout(o.stair_shape!, o.width_mm, o.stair_going_mm ?? 250, stairRise(o, levels));
     return { obj: o, layout, lower: Math.min(from, to), upper: Math.max(from, to), hole: stairFootprintPlan(o, layout) };
   }), [objects, levels]);
-  const holesFor = useCallback((room: PlanRoom, upperFace: boolean) => {
+  // Stable per room: a new holes array rebuilds the floor/ceiling geometry, and BakedLight drops its bake for an edited surface.
+  const roomHoles = useMemo(() => new Map(rooms.map((room) => {
     const li = room.level_index ?? 0;
-    return stairs
+    const of = (upperFace: boolean) => stairs
       .filter((st) => (upperFace ? li > st.lower && li <= st.upper : li >= st.lower && li < st.upper))
       .filter((st) => pointInPolygon(st.obj.x_mm, st.obj.y_mm, room.outline))
       .map((st) => st.hole);
-  }, [stairs]);
+    return [room.id, { floor: of(true), ceiling: of(false) }];
+  })), [rooms, stairs]);
   const loading = useRef(new Set<string>());
   const reportAssets = useRef(onAssets);
   const quiet = useRef(0);
@@ -1218,8 +1221,8 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
           frame={frame}
           base={baseOf(li)}
           slabM={slab && slab > 0 ? slab / 1000 : null}
-          floorHoles={holesFor(room, true)}
-          ceilingHoles={holesFor(room, false)}
+          floorHoles={roomHoles.get(room.id)?.floor ?? NO_HOLES}
+          ceilingHoles={roomHoles.get(room.id)?.ceiling ?? NO_HOLES}
           ceilingHeight={roomCeilingM(room)}
           surface={roomSurface(room.id, 'floor')}
           product={products[roomSurface(room.id, 'floor')?.product_id ?? '']}
@@ -1252,7 +1255,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
 
   return (
     <Canvas
-      shadows="soft"
+      shadows="percentage"
       dpr={adaptive ? dpr : [1, 2]}
       resize={{ offsetSize: true }}
       gl={{ preserveDrawingBuffer: true, antialias: true }}
