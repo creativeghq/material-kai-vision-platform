@@ -11,7 +11,9 @@ export const HubLowerBand: React.FC<{
   children: React.ReactNode;
 }> = ({ showLabel, hideLabel, storageKey, children }) => {
   const [open, setOpen] = React.useState(() => {
-    try { return localStorage.getItem(storageKey) !== 'closed'; } catch { return true; }
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(storageKey); } catch { /* private mode */ }
+    return saved !== 'closed';
   });
   const toggle = () => {
     const next = !open;

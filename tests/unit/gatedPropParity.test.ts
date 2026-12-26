@@ -46,6 +46,10 @@ const EXEMPT: Record<string, string> = {
   'OrderLinkPicker.allowProperty':
     'Same per-control design, plus: `invoices` has no `property_id`, so InvoiceActionsMenu offering '
     + 'the group would ship a row that silently does nothing — the failure the picker exists to avoid.',
+  'OrderLinkPicker.allowTrip':
+    'Same per-control design: the order header picks the KIND first (Project, Trip or Property) and '
+    + 'opens the picker for that kind only, and the project / property / For customer controls each '
+    + 'write one other column.',
   'ProductDetailModal.onGenerateVideo':
     'It SPENDS CREDITS and its output has nowhere to land outside the agent chat yet '
     + '(#378 F4 / N7 — `generation_videos` links to no product, project or moodboard). A button '
