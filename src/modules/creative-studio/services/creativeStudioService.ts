@@ -25,9 +25,11 @@ export interface VideoTemplate {
   photos_min: number;
   photos_max: number;
   default_style: string;
+  default_music: string | null;
   scene: VideoScene;
   sample: { photos: string[]; copy: VideoCopy };
 }
+export interface VideoTrack { slug: string; title: string; mood: string }
 export interface SavedVideoTemplate { id: string; name: string; template_slug: string; settings: Record<string, unknown> }
 export interface VideoRenderStatus { status: CreativeAssetStatus; error?: string | null; attach_error?: string }
 
@@ -135,10 +137,16 @@ export const creativeStudioService = {
 
   async listVideoTemplates(): Promise<VideoTemplate[]> {
     const { data, error } = await supabase.from('creative_video_templates')
-      .select('slug, name, description, category, required, photos_min, photos_max, default_style, scene, sample')
+      .select('slug, name, description, category, required, photos_min, photos_max, default_style, default_music, scene, sample')
       .eq('is_active', true).order('sort_order');
     if (error) throw error;
     return (data ?? []).map((t) => ({ ...t, scene: t.scene as unknown as VideoScene, sample: t.sample as unknown as VideoTemplate['sample'] }));
+  },
+
+  async listVideoMusic(): Promise<VideoTrack[]> {
+    const { data, error } = await supabase.from('creative_video_music').select('slug, title, mood').eq('is_active', true).order('sort_order');
+    if (error) throw error;
+    return data ?? [];
   },
 
   async listSavedVideoTemplates(workspaceId: string): Promise<SavedVideoTemplate[]> {
@@ -149,7 +157,7 @@ export const creativeStudioService = {
   },
 
   async saveVideoTemplate(workspaceId: string, id: string | null, slug: string, draft: VideoDraft): Promise<void> {
-    const settings = { style: draft.settings.style, tempo: draft.settings.tempo, sound: draft.settings.sound, ...(draft.copy.cta ? { cta: draft.copy.cta } : {}) };
+    const settings = { style: draft.settings.style, tempo: draft.settings.tempo, sound: draft.settings.sound, music: draft.settings.music, ...(draft.copy.cta ? { cta: draft.copy.cta } : {}) };
     const { data, error } = id
       ? await supabase.from('workspace_video_templates').update({ name: draft.name, settings }).eq('id', id).eq('workspace_id', workspaceId).select('id')
       : await supabase.from('workspace_video_templates').insert({ workspace_id: workspaceId, template_slug: slug, name: draft.name, settings }).select('id');

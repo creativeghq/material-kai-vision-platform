@@ -7,7 +7,7 @@ import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { HubEmptyState, HubTabNav, type HubTabItem } from '@/components/core/hub';
 
-import { creativeStudioService, type SavedVideoTemplate, type VideoTemplate } from '../services/creativeStudioService';
+import { creativeStudioService, type SavedVideoTemplate, type VideoTemplate, type VideoTrack } from '../services/creativeStudioService';
 import { VIDEO_CATEGORIES, VIDEO_CATEGORY_LABELS, cleanVideoSettings, type VideoCopy } from '../videoScene';
 import { VideoScenePreview, type VideoBrand } from './VideoScenePreview';
 import { VideoTemplateDialog, type VideoDraft } from './VideoTemplateDialog';
@@ -17,11 +17,11 @@ type Open = { template: VideoTemplate; saved: SavedVideoTemplate | null };
 const FILTERS: HubTabItem[] = [{ id: 'all', label: 'All' }, ...VIDEO_CATEGORIES.map((c) => ({ id: c, label: VIDEO_CATEGORY_LABELS[c] }))];
 
 const agentUrl = (name: string, ref: string) =>
-  `/agent-hub?capability=creative-studio&prompt=${encodeURIComponent(`Make a video with the video template "${name}" (template ${ref}). Ask me what it is about and which photos to use, then propose the plan with its credit estimate.`)}`;
+  `/agent-hub?capability=creative-studio&prompt=${encodeURIComponent(`Make a video with the video template "${name}" (template ${ref}). Ask me what it is about, which photos or clips to use, and whether to turn the photo into moving footage, then propose the plan with its credit estimate.`)}`;
 
 const draftOf = ({ template, saved }: Open): VideoDraft => ({
   name: saved?.name ?? `My ${template.name}`,
-  settings: cleanVideoSettings(saved?.settings, template.default_style),
+  settings: cleanVideoSettings(saved?.settings, template.default_style, template.default_music),
   copy: { ...template.sample.copy, ...(typeof saved?.settings.cta === 'string' ? { cta: saved.settings.cta } : {}) } as VideoCopy,
 });
 
@@ -58,6 +58,7 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
   const navigate = useNavigate();
   const [templates, setTemplates] = useState<VideoTemplate[] | null>(null);
   const [saved, setSaved] = useState<SavedVideoTemplate[]>([]);
+  const [tracks, setTracks] = useState<VideoTrack[]>([]);
   const [brand, setBrand] = useState<VideoBrand | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState('all');
@@ -66,11 +67,13 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [starters, own, look] = await Promise.all([
+      const [starters, own, look, music] = await Promise.all([
         creativeStudioService.listVideoTemplates(),
         creativeStudioService.listSavedVideoTemplates(workspaceId),
         creativeStudioService.getVideoBrand(workspaceId),
+        creativeStudioService.listVideoMusic(),
       ]);
+      setTracks(music);
       setTemplates(starters);
       setSaved(own);
       setBrand(look);
@@ -143,7 +146,7 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
       </Card>
       {open && (
         <VideoTemplateDialog
-          mode="library" template={open.template} initial={draftOf(open)} photos={open.template.sample.photos} brand={brand}
+          mode="library" template={open.template} initial={draftOf(open)} photos={open.template.sample.photos} brand={brand} tracks={tracks}
           submitLabel={open.saved ? 'Save' : 'Save my copy'}
           onClose={() => setOpen(null)}
           onSubmit={async (draft) => {

@@ -27,7 +27,7 @@ html,body{margin:0;padding:0;overflow:hidden}*{box-sizing:border-box}</style></h
   try {
     const faces = [...document.fonts];
     await Promise.all(faces.map((f) => f.load()));
-    const scene = (${mountVideoScene.toString()})(document.getElementById('scene'), ${data});
+    const scene = (${mountVideoScene.toString()})(document.getElementById('scene'), { ...${data}, clips: window.__clips });
     await Promise.all([...document.images].map((i) => i.decode()));
     scene.fit();
     window.__scene = scene;

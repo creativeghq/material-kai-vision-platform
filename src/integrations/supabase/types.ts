@@ -3862,10 +3862,44 @@ export type Database = {
         }
         Relationships: []
       }
+      creative_video_music: {
+        Row: {
+          created_at: string
+          is_active: boolean
+          mood: string
+          slug: string
+          sort_order: number
+          source: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          is_active?: boolean
+          mood: string
+          slug: string
+          sort_order?: number
+          source: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          is_active?: boolean
+          mood?: string
+          slug?: string
+          sort_order?: number
+          source?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       creative_video_templates: {
         Row: {
           category: string
           created_at: string
+          default_music: string | null
           default_style: string
           description: string
           is_active: boolean
@@ -3883,6 +3917,7 @@ export type Database = {
         Insert: {
           category: string
           created_at?: string
+          default_music?: string | null
           default_style?: string
           description: string
           is_active?: boolean
@@ -3900,6 +3935,7 @@ export type Database = {
         Update: {
           category?: string
           created_at?: string
+          default_music?: string | null
           default_style?: string
           description?: string
           is_active?: boolean
@@ -3914,7 +3950,15 @@ export type Database = {
           updated_at?: string
           when_to_use?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "creative_video_templates_default_music_fkey"
+            columns: ["default_music"]
+            isOneToOne: false
+            referencedRelation: "creative_video_music"
+            referencedColumns: ["slug"]
+          },
+        ]
       }
       credit_note_items: {
         Row: {

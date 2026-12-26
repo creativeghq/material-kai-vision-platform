@@ -28,7 +28,7 @@ import {
 
 import {
   VIDEO_DETAILS_MAX, VIDEO_DETAIL_CHARS, VIDEO_MAX_PHOTOS, VIDEO_STYLES, VIDEO_TEMPLATE_SERVICE, VIDEO_TEMPO_RATES, VIDEO_TEMPOS,
-  cleanVideoCopy, cleanVideoSettings, missingVideoCopy, videoDuration, videoFields, type VideoScene, type VideoStyle, type VideoTempo,
+  VIDEO_MUSIC_NONE, cleanVideoCopy, cleanVideoSettings, isVideoClip, missingVideoCopy, videoDuration, videoFields, videoTakesFootage, type VideoScene, type VideoStyle, type VideoTempo,
 } from '../creative-studio/videoScene.generated.ts';
 
 const MODULE_SLUG = 'creative-studio';
@@ -93,6 +93,11 @@ const assetInput = z.object({
   video_style: z.enum(VIDEO_STYLES).optional().describe('template video only: how it moves. Omit for the template default.'),
   video_tempo: z.enum(VIDEO_TEMPOS).optional().describe('template video only. Default normal.'),
   video_sound: z.boolean().optional().describe('template video only: sound effects on the movements. Default on.'),
+  video_music: z.string().max(60).optional().describe('template video only: a track slug from the video_templates action, or "none". Omit for the template default.'),
+  footage: z.boolean().optional().describe(
+    'template video only: first turn the photo into a moving AI clip, then lay the template over it. Set it for TikTok ads and whenever the user wants movement; it adds the clip\'s credits. '
+    + '`prompt` is then the camera and motion. Not needed when a reference URL is already a video.',
+  ),
   product_id: z.string().uuid().optional().describe(
     'creative / video: the catalogue product it advertises. A creative then uses the product cover photo as its background (no image needed in the group); a video keeps the product in shot.',
   ),
@@ -102,7 +107,7 @@ const assetInput = z.object({
   ),
   duration_seconds: z.number().int().min(3).max(30).optional().describe('video only. Default 10.'),
   reference_image_urls: z.array(z.string().url()).max(10).optional().describe(
-    'video: real product photos to keep in shot; with no image in the group, the first is the still to animate. creative: with no image in the group, the first is the background (a product photo stored on this platform).',
+    'video: real product photos to keep in shot (a template video also plays an .mp4 stored on this platform); with no image in the group, the first is the still to animate. creative: with no image in the group, the first is the background (a product photo stored on this platform).',
   ),
 });
 
@@ -126,6 +131,8 @@ interface AssetInput {
   video_style?: VideoStyle;
   video_tempo?: VideoTempo;
   video_sound?: boolean;
+  video_music?: string;
+  footage?: boolean;
 }
 
 /** The product's cover photo, read AS the user so row-level security decides what they may advertise. */
@@ -157,13 +164,17 @@ async function estimateAsset(svc: any, a: AssetInput): Promise<{ credits: number
     return { credits: gen === null || check === null ? null : gen + check, model: IMAGE_PRICING_KEY };
   }
   if (a.kind === 'creative') return { credits: 0, model: 'compose' };
-  if (a.template) return { credits: await estimateServiceCredits(svc, VIDEO_TEMPLATE_SERVICE), model: 'template' };
   const model = (a.video_model ?? DEFAULT_REEL_MODEL) as VideoModel;
+  if (a.template) {
+    const render = await estimateServiceCredits(svc, VIDEO_TEMPLATE_SERVICE);
+    const clip = a.footage ? CREDIT_COSTS[model] ?? null : 0;
+    return { credits: render === null || clip === null ? null : render + clip, model: 'template' };
+  }
   return { credits: CREDIT_COSTS[model] ?? null, model };
 }
 
-type TemplateRow = { slug: string; scene: VideoScene; required: string[]; photos_min: number; photos_max: number; default_style: string; saved?: Record<string, unknown> };
-const TEMPLATE_COLUMNS = 'slug, scene, required, photos_min, photos_max, default_style';
+type TemplateRow = { slug: string; scene: VideoScene; required: string[]; photos_min: number; photos_max: number; default_style: string; default_music: string | null; saved?: Record<string, unknown> };
+const TEMPLATE_COLUMNS = 'slug, scene, required, photos_min, photos_max, default_style, default_music';
 
 /** A starter by slug, or this workspace's saved copy by id. */
 async function findTemplate(svc: any, ws: string, ref: string): Promise<TemplateRow | null> {
@@ -180,16 +191,19 @@ async function findTemplate(svc: any, ws: string, ref: string): Promise<Template
 }
 
 /** The words, style and length a template video is stored with, or what is missing. */
-function templateLayout(a: AssetInput, t: TemplateRow, kitCta: string | null, photos: number): { problems: string[]; layout: Record<string, unknown>; seconds: number } {
+function templateLayout(a: AssetInput, t: TemplateRow, kitCta: string | null, photos: number, tracks: Set<string>): { problems: string[]; layout: Record<string, unknown>; seconds: number } {
   const settings = cleanVideoSettings({
-    style: a.video_style ?? t.saved?.style, tempo: a.video_tempo ?? t.saved?.tempo, sound: a.video_sound ?? t.saved?.sound,
-  }, t.default_style);
+    style: a.video_style ?? t.saved?.style, tempo: a.video_tempo ?? t.saved?.tempo, sound: a.video_sound ?? t.saved?.sound, music: a.video_music ?? t.saved?.music,
+  }, t.default_style, t.default_music);
   const copy = cleanVideoCopy({ headline: a.headline, subhead: a.subhead, price: a.price, cta: a.cta ?? t.saved?.cta ?? kitCta, details: a.details });
   const problems: string[] = [];
   const missing = missingVideoCopy(t.required, copy);
   if (missing.length) problems.push(`The "${t.slug}" video needs ${missing.join(', ')}.`);
   if (photos < t.photos_min) problems.push(`The "${t.slug}" video needs ${t.photos_min} photo(s) and has ${photos}; add reference_image_urls stored on this platform.`);
-  return { problems, layout: { template: t.slug, ...settings, ...copy }, seconds: Math.round(videoDuration(t.scene, VIDEO_TEMPO_RATES[settings.tempo])) };
+  if (settings.music !== VIDEO_MUSIC_NONE && !tracks.has(settings.music)) problems.push(`There is no music track "${settings.music}"; call video_templates for the list.`);
+  if (a.footage && !videoTakesFootage(t.scene)) problems.push(`"${t.slug}" compares two photos, so it cannot use AI footage.`);
+  const footage = a.footage && !a.reference_image_urls?.some(isVideoClip) ? { footage: a.video_model ?? DEFAULT_REEL_MODEL } : {};
+  return { problems, layout: { template: t.slug, ...settings, ...copy, ...footage }, seconds: Math.round(videoDuration(t.scene, VIDEO_TEMPO_RATES[settings.tempo])) };
 }
 
 /** Orders assets so a group's caption runs before its image, and its image before its video. */
@@ -529,11 +543,13 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
     }
 
     if (action === 'video_templates') {
-      const [starters, own, credits] = await Promise.all([
+      const [starters, own, credits, music] = await Promise.all([
         svc.from('creative_video_templates').select(`${TEMPLATE_COLUMNS}, name, description, when_to_use, category`).eq('is_active', true).order('sort_order'),
         svc.from('workspace_video_templates').select('id, name, template_slug, settings').eq('workspace_id', workspaceId).order('name'),
         estimateServiceCredits(svc, VIDEO_TEMPLATE_SERVICE),
+        svc.from('creative_video_music').select('slug, title, mood').eq('is_active', true).order('sort_order'),
       ]);
+      if (music.error) return fail(`Could not read the music: ${music.error.message}`);
       if (starters.error) return fail(`Could not read the video templates: ${starters.error.message}`);
       if (own.error) return fail(`Could not read your saved video templates: ${own.error.message}`);
       const templates = ((starters.data ?? []) as any[]).map((t) => {
@@ -542,7 +558,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
           template: t.slug, name: t.name, category: t.category, description: t.description, when_to_use: t.when_to_use,
           required: t.required, fields: [...fields.copy, ...(fields.details ? ['details'] : [])],
           photos: t.photos_min === t.photos_max ? `${t.photos_min}` : `${t.photos_min}-${t.photos_max}`,
-          seconds: Math.round(t.scene.duration), default_style: t.default_style,
+          seconds: Math.round(t.scene.duration), default_style: t.default_style, default_music: t.default_music, can_use_footage: videoTakesFootage(t.scene),
         };
       });
       const saved = ((own.data ?? []) as any[]).map((o) => ({ template: o.id, name: o.name, based_on: o.template_slug, settings: o.settings }));
@@ -550,7 +566,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         ...saved.map((s) => ({ name: s.name, use: `Your copy of ${templates.find((t) => t.template === s.based_on)?.name ?? s.based_on}`, photos: null, seconds: null })),
         ...templates.map((t) => ({ name: t.name, use: t.description, photos: t.photos, seconds: t.seconds })),
       ], timestamp: Date.now() });
-      return JSON.stringify({ success: true, credits_per_video: credits, saved, templates, edit_at: 'Creative Studio → Video Templates' });
+      return JSON.stringify({ success: true, credits_per_video: credits, footage_adds_credits: CREDIT_COSTS[DEFAULT_REEL_MODEL], saved, templates, music: music.data ?? [], edit_at: 'Creative Studio → Video Templates' });
     }
 
     if (action === 'list_plans') {
@@ -571,12 +587,14 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       const ordered = orderAssets(assets.map((a) => ({ ...a, group: a.group || 'g1', channel: a.channel.toLowerCase() })));
       const problems = [...await attachProducts(jwt, userId, workspaceId, ordered), ...planProblems(ordered)];
       const { data: kitCta } = await svc.from('workspace_brand_kits').select('default_cta').eq('workspace_id', workspaceId).maybeSingle();
+      const { data: tracks } = await svc.from('creative_video_music').select('slug').eq('is_active', true);
+      const trackSlugs = new Set<string>(((tracks ?? []) as any[]).map((t) => t.slug));
       const templated = new Map<AssetInput, { layout: Record<string, unknown>; seconds: number }>();
       for (const a of ordered.filter((x) => x.kind === 'video' && x.template)) {
         const t = await findTemplate(svc, workspaceId, a.template!);
         if (!t) { problems.push(`There is no video template "${a.template}"; call video_templates for the list.`); continue; }
         const photos = (a.reference_image_urls?.length ?? 0) + (ordered.some((x) => x.group === a.group && x.kind === 'image') ? 1 : 0);
-        const made = templateLayout(a, t, kitCta?.default_cta ?? null, Math.min(photos, VIDEO_MAX_PHOTOS));
+        const made = templateLayout(a, t, kitCta?.default_cta ?? null, Math.min(photos, VIDEO_MAX_PHOTOS), trackSlugs);
         problems.push(...made.problems);
         templated.set(a, made);
       }
@@ -732,7 +750,8 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       '  retry_failed → re-run failed assets (asks for approval).   cancel → stop a plan.   list_plans → recent plans.',
       '  video_templates → ready-made video designs (product with price, before/after, room materials, tips…) and the ones this workspace saved.',
       '                 PREFER a template video over AI footage: it shows the real photos and the exact words, and costs a fraction. Set `template`,',
-      '                 its required words and its photos on the video asset. Use AI footage only when the user wants filmed movement.',
+      '                 its required words and its photos on the video asset. It has music and can sit over moving AI footage (`footage: true`).',
+      '                 TikTok limits still pictures to about half an ad: for a TikTok ad set footage, or give a real clip.',
       '  presets      → the overlay layouts a creative can use, with the formats each suits. 0 credits.',
       'Everything generated is a DRAFT social post. Publishing is manage_social publish/schedule, only for what the user approves.',
       'Plan from the brand kit and the brand voice: check brand_kit first. Keep video to what was asked — it is the expensive part.',

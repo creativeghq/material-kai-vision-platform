@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { stripComments } from '../helpers/stripComments';
 import {
   VIDEO_DETAILS_MAX, VIDEO_SOUNDS, VIDEO_STYLES, VIDEO_STYLE_PARAMS, cleanVideoCopy, cleanVideoSettings, missingVideoCopy,
-  mountVideoScene, videoColors, videoContrast, videoDuration, videoFields, type VideoScene,
+  mountVideoScene, videoColors, videoContrast, videoDuration, videoFields, videoTakesFootage, isVideoClip, type VideoScene,
 } from '@/modules/creative-studio/videoScene';
 
 const ROOT = join(__dirname, '..', '..');
@@ -45,7 +45,9 @@ describe('Creative Studio template videos', () => {
   });
 
   it('falls back to the template default for a setting it does not know', () => {
-    expect(cleanVideoSettings({ style: 'cartoon', tempo: 'warp' }, 'bold')).toEqual({ style: 'bold', tempo: 'normal', sound: true });
+    expect(cleanVideoSettings({ style: 'cartoon', tempo: 'warp' }, 'bold')).toEqual({ style: 'bold', tempo: 'normal', sound: true, music: 'none' });
+    expect(cleanVideoSettings({ music: '../x' }, 'calm', 'chillhop-bed').music).toBe('chillhop-bed');
+    expect(cleanVideoSettings({ music: 'none' }, 'calm', 'chillhop-bed').music).toBe('none');
     expect(Object.keys(VIDEO_STYLE_PARAMS).sort()).toEqual([...VIDEO_STYLES].sort());
   });
 
@@ -75,7 +77,29 @@ describe('Creative Studio template videos', () => {
     expect(claim).toBeGreaterThan(0);
     expect(debit).toBeGreaterThan(claim);
     expect(render).toBeGreaterThan(debit);
-    expect(start.indexOf('ownPublic(p)')).toBeLessThan(claim);
+    expect(start.indexOf('await prepare(')).toBeGreaterThan(0);
+    expect(start.indexOf('await prepare(')).toBeLessThan(claim);
+    expect(start.indexOf('makeClip(')).toBeGreaterThan(claim);
+    expect(fn.slice(fn.indexOf('async function prepare('), fn.indexOf('async function start('))).toMatch(/some\(\(p\) => !ownPublic\(p\)\)/);
+  });
+
+  it('refunds the render but never the clip, which stays usable', () => {
+    const fn = read('supabase/functions/render-template-video/index.ts');
+    expect(fn).toMatch(/refundCredits\(db, userId, asset\.workspace_id, credits - clip, OPERATION/);
+    expect(fn).toMatch(/\.eq\('job_id', asset\.job_id\)\.eq\('status', 'rendering'\)/);
+  });
+
+  it('knows a clip from a photo, and keeps footage off a before/after slider', () => {
+    expect(isVideoClip('https://x/a.mp4?t=1')).toBe(true);
+    expect(isVideoClip('https://x/a.mp4.jpg')).toBe(false);
+    expect(videoTakesFootage(SCENE)).toBe(true);
+    expect(videoTakesFootage({ ...SCENE, layers: [{ type: 'compare', x: 0, y: 0, w: 1, h: 1, before: 0, after: 1, reveal: [1, 2], at: 0 }] })).toBe(false);
+  });
+
+  it('ships the licence with the music', () => {
+    const files = readdirSync(join(ROOT, 'public/static/video-music'));
+    expect(files).toContain('LICENSE.txt');
+    expect(files.filter((f) => f.endsWith('.mp3')).length).toBeGreaterThan(40);
   });
 
   it('sends the printed words of a template video to the compliance review', () => {

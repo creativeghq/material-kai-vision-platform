@@ -4,7 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CREATIVE_FORMAT_PIXELS, FONTSOURCE_PINS, brandFontFamilies, fontsourceUrl, type CreativeAspectRatio } from '../creativeVocabulary';
 import {
-  VIDEO_SAFE_AREA, VIDEO_STYLE_PARAMS, VIDEO_TEMPO_RATES, mountVideoScene, videoColors,
+  VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, VIDEO_SAFE_AREA, VIDEO_STYLE_PARAMS, VIDEO_TEMPO_RATES, mountVideoScene, videoColors,
   type SceneElement, type VideoCopy, type VideoScene, type VideoSceneHandle, type VideoSettings,
 } from '../videoScene';
 
@@ -41,6 +41,7 @@ async function loadFonts(font: string | null, serif: boolean): Promise<string> {
 }
 
 const SOUND_URL = (name: string) => `/static/video-sounds/${name}.wav`;
+const MUSIC_URL = (slug: string) => `/static/video-music/${slug}.mp3`;
 
 export const VideoScenePreview: React.FC<{
   scene: VideoScene;
@@ -93,10 +94,13 @@ export const VideoScenePreview: React.FC<{
     if (!playing) { handle.seek(handle.duration * poster); return; }
     let raf = 0;
     let next = 0;
+    const music = audible && settings.music !== VIDEO_MUSIC_NONE ? new Audio(MUSIC_URL(settings.music)) : null;
+    if (music) void music.play().catch(() => undefined);
     const started = performance.now();
     const tick = () => {
       const t = (performance.now() - started) / 1000;
       handle.seek(Math.min(t, handle.duration - 0.01));
+      if (music) music.volume = VIDEO_MUSIC_GAIN * Math.min(1, Math.max(0, (handle.duration - t) / 1.5));
       while (audible && settings.sound && handle.cues[next]?.at <= t) {
         const audio = new Audio(SOUND_URL(handle.cues[next].sound));
         audio.volume = Math.min(1, handle.cues[next].gain);
@@ -106,8 +110,8 @@ export const VideoScenePreview: React.FC<{
       if (t >= handle.duration) onEnd?.(); else raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [handle, playing, poster, audible, settings.sound, onEnd]);
+    return () => { cancelAnimationFrame(raf); music?.pause(); };
+  }, [handle, playing, poster, audible, settings.sound, settings.music, onEnd]);
 
   return (
     <div ref={frame} className={cn('relative w-full overflow-hidden rounded-sm bg-surface-sunken', className)} style={{ aspectRatio: `${size.width} / ${size.height}` }}>

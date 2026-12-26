@@ -7,14 +7,14 @@ import { Button } from '@/components/core/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { FormField, FormGrid, FormSection } from '@/components/core/ui/form-layout';
 import { Input } from '@/components/core/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Switch } from '@/components/core/ui/switch';
 import { Textarea } from '@/components/core/ui/textarea';
 
 import type { CreativeAspectRatio } from '../creativeVocabulary';
-import type { VideoTemplate } from '../services/creativeStudioService';
+import type { VideoTemplate, VideoTrack } from '../services/creativeStudioService';
 import {
-  VIDEO_COPY_LABELS, VIDEO_COPY_LIMITS, VIDEO_DETAILS_MAX, VIDEO_DETAIL_CHARS, VIDEO_STYLES, VIDEO_STYLE_LABELS, VIDEO_TEMPOS, VIDEO_TEMPO_LABELS,
+  VIDEO_COPY_LABELS, VIDEO_COPY_LIMITS, VIDEO_DETAILS_MAX, VIDEO_DETAIL_CHARS, VIDEO_MUSIC_NONE, VIDEO_STYLES, VIDEO_STYLE_LABELS, VIDEO_TEMPOS, VIDEO_TEMPO_LABELS,
   cleanVideoCopy, missingVideoCopy, videoFields, type VideoCopy, type VideoSettings, type VideoStyle, type VideoTempo,
 } from '../videoScene';
 import { VideoScenePreview, type VideoBrand } from './VideoScenePreview';
@@ -30,10 +30,10 @@ export const VideoTemplateDialog: React.FC<{
   /** `library` names and keeps a copy; `asset` renders one video of a plan again. */
   mode: 'library' | 'asset';
   submitLabel: string;
-
+  tracks: VideoTrack[];
   onClose: () => void;
   onSubmit: (draft: VideoDraft) => Promise<void>;
-}> = ({ template, initial, photos, brand, ratio, mode, submitLabel, onClose, onSubmit }) => {
+}> = ({ template, initial, photos, brand, ratio, mode, submitLabel, tracks, onClose, onSubmit }) => {
   const { toast } = useToast();
   const [copy, setCopy] = useState<VideoCopy>(initial.copy);
   const [details, setDetails] = useState((initial.copy.details ?? []).join('\n'));
@@ -43,7 +43,7 @@ export const VideoTemplateDialog: React.FC<{
   const [busy, setBusy] = useState(false);
   const stop = useCallback(() => setPlaying(false), []);
 
-  useEffect(() => { setPlaying(false); }, [settings.style, settings.tempo]);
+  useEffect(() => { setPlaying(false); }, [settings.style, settings.tempo, settings.music]);
 
   const fields = videoFields(template.scene);
   const words = cleanVideoCopy({ ...copy, details: details.split('\n') });
@@ -94,6 +94,20 @@ export const VideoTemplateDialog: React.FC<{
                     <SelectContent>{VIDEO_TEMPOS.map((v) => <SelectItem key={v} value={v}>{VIDEO_TEMPO_LABELS[v]}</SelectItem>)}</SelectContent>
                   </Select>
                 </FormField>
+                <FormField label="Music">
+                  <Select value={settings.music} onValueChange={(v) => setSettings((s) => ({ ...s, music: v }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={VIDEO_MUSIC_NONE}>No Music</SelectItem>
+                      {[...new Set(tracks.map((t) => t.mood))].map((mood) => (
+                        <SelectGroup key={mood}>
+                          <SelectLabel>{mood}</SelectLabel>
+                          {tracks.filter((t) => t.mood === mood).map((t) => <SelectItem key={t.slug} value={t.slug}>{t.title}</SelectItem>)}
+                        </SelectGroup>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormField>
                 <FormField label="Sound Effects">
                   <div className="flex h-9 items-center">
                     <Switch checked={settings.sound} onCheckedChange={(v) => setSettings((s) => ({ ...s, sound: v }))} aria-label="Sound effects" />
@@ -127,7 +141,6 @@ export const VideoTemplateDialog: React.FC<{
           </div>
         </div>
         <DialogFooter>
-
           <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
           <Button onClick={() => void submit()} disabled={blocked}>
             {busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}{submitLabel}

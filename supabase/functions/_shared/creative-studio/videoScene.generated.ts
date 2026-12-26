@@ -50,6 +50,11 @@ export const VIDEO_DETAILS_MAX = 5;
 export const VIDEO_DETAIL_CHARS = 48;
 export const VIDEO_MAX_PHOTOS = 5;
 export const VIDEO_FPS = 30;
+export const VIDEO_MUSIC_NONE = 'none';
+export const VIDEO_MUSIC_GAIN = 0.45;
+export const isVideoClip = (url: string): boolean => /\.(mp4|webm|mov)(\?|$)/i.test(url);
+/** AI footage replaces a photo that fills a layer; a before/after slider needs both stills. */
+export const videoTakesFootage = (scene: VideoScene): boolean => scene.layers.some((l) => l.type === 'photo' || l.type === 'slides');
 
 export type VideoColor = 'primary' | 'onPrimary' | 'accent' | 'onAccent' | 'dark' | 'light';
 export type VideoFx = 'fade' | 'rise' | 'slide' | 'wipe' | 'pop' | 'words';
@@ -86,6 +91,8 @@ export interface VideoSceneSpec {
   style: VideoStyleParams;
   copy: Partial<Record<VideoCopyField, string>> & { details?: string[] };
   photos: string[];
+  /** The renderer's Chromium cannot play MP4, so it serves each clip as numbered frames. */
+  clips?: Record<string, { base: string; count: number; fps: number }>;
   logo: { light?: string | null; dark?: string | null; name?: string | null };
   colors: Record<VideoColor, string>;
   font: string;
@@ -134,15 +141,16 @@ export function cleanVideoCopy(raw: unknown): VideoCopy {
   return out;
 }
 
-export interface VideoSettings { style: VideoStyle; tempo: VideoTempo; sound: boolean }
+export interface VideoSettings { style: VideoStyle; tempo: VideoTempo; sound: boolean; music: string }
 
-export function cleanVideoSettings(raw: unknown, defaultStyle: string): VideoSettings {
+export function cleanVideoSettings(raw: unknown, defaultStyle: string, defaultMusic?: string | null): VideoSettings {
   const from = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const style = (v: unknown): v is VideoStyle => (VIDEO_STYLES as readonly unknown[]).includes(v);
   return {
     style: style(from.style) ? from.style : style(defaultStyle) ? defaultStyle : DEFAULT_VIDEO_STYLE,
     tempo: (VIDEO_TEMPOS as readonly unknown[]).includes(from.tempo) ? from.tempo as VideoTempo : 'normal',
     sound: from.sound !== false,
+    music: typeof from.music === 'string' && /^[a-z0-9-]{2,60}$/.test(from.music) ? from.music : defaultMusic ?? VIDEO_MUSIC_NONE,
   };
 }
 
@@ -195,6 +203,14 @@ export interface SceneElement {
   scrollWidth: number;
   clientHeight: number;
   clientWidth: number;
+  muted?: boolean;
+  playsInline?: boolean;
+  preload?: string;
+  duration?: number;
+  currentTime?: number;
+  playbackRate?: number;
+  play?: () => Promise<void>;
+  pause?: () => void;
 }
 
 /** Self-contained on purpose: the renderer ships `mountVideoScene.toString()`, so it may use nothing outside its own body. */
@@ -255,6 +271,49 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
     parent.appendChild(img);
     return img;
   };
+  const players: SceneElement[] = [];
+  /** Fills [from, to] with one clip: slowed when it is short, never looped. */
+  const clip = (parent: SceneElement, src: string, fit: string, from: number, to: number) => {
+    const css = `position:absolute;inset:0;width:100%;height:100%;object-fit:${fit};display:block;`;
+    const rate = (length: number) => Math.min(1, length / Math.max(0.1, to - from));
+    const frames = spec.clips?.[src];
+    if (frames) {
+      const img = image(parent, `${frames.base}1.jpg`, fit);
+      let shown = 1;
+      draws.push((t) => {
+        const n = Math.min(frames.count, 1 + Math.floor(clamp((t - from) / (to - from)) * (to - from) * rate(frames.count / frames.fps) * frames.fps));
+        if (n !== shown) { shown = n; img.src = `${frames.base}${n}.jpg`; }
+      });
+      return;
+    }
+    const video = doc.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'auto';
+    video.src = src;
+    video.style.cssText = css;
+    parent.appendChild(video);
+    players.push(video);
+    let last = -1;
+    draws.push((t) => {
+      const speed = rate(video.duration || to - from);
+      const want = Math.max(0, Math.min(t, to) - from) * speed;
+      const running = t > last && t - last < 0.25 && t >= from && t < to;
+      last = t;
+      if (running) {
+        video.playbackRate = speed;
+        if (Math.abs((video.currentTime ?? 0) - want) > 0.3) video.currentTime = want;
+        void video.play?.().catch(() => undefined);
+      } else {
+        video.pause?.();
+        video.currentTime = want;
+      }
+    });
+  };
+  const moves = (src: string) => /\.(mp4|webm|mov)(\?|$)/i.test(src);
+  const media = (parent: SceneElement, src: string, fit: string, zoom: [number, number] | undefined, from: number, to: number) => {
+    if (moves(src)) clip(parent, src, fit, from, to); else drift(image(parent, src, fit), zoom, from, to);
+  };
   const drift = (img: SceneElement, zoom: [number, number] | undefined, from: number, to: number) => {
     if (!zoom) return;
     draws.push((t) => {
@@ -281,6 +340,11 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
   const tag = (parent: SceneElement, text: string, size: number, fill: string, color: string, css: string) =>
     el(parent, `background:${fill};color:${color};font-weight:700;font-size:calc(${px(size * unit)} * var(--k,1));line-height:1.1;padding:0.5em 0.8em;white-space:nowrap;${css}`, text);
 
+  const coveredAt = (l: VideoLayer) => {
+    const over = scene.layers.slice(scene.layers.indexOf(l) + 1).find((o) => (o.type === 'panel' || (o.type === 'photo' && Boolean(photos[o.photo]))) && o.w >= 1 && o.h >= 1);
+    return over ? over.at + 1 : scene.duration;
+  };
+
   root.textContent = '';
   root.style.cssText = `position:relative;overflow:hidden;width:${px(W)};height:${px(H)};background:${colors[scene.background] ?? colors.dark};font-family:${spec.font};`;
 
@@ -289,7 +353,7 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
       const src = photos[l.photo];
       if (!src) continue;
       const node = el(root, `${boxCss(l, frame)}overflow:hidden;border-radius:${px((l.radius ?? 0) * unit)};`);
-      drift(image(node, src, l.fit ?? 'cover'), l.zoom, l.at / tempo, (l.until ?? scene.duration) / tempo);
+      media(node, src, l.fit ?? 'cover', l.zoom, l.at / tempo, (l.until ?? coveredAt(l)) / tempo);
       animate(node, l); cue(l);
     } else if (l.type === 'slides') {
       const span = ((l.until ?? scene.duration) - l.at) / photos.length;
@@ -297,7 +361,7 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
         const at = l.at + i * span;
         const node = el(root, `${boxCss(l, frame)}overflow:hidden;border-radius:${px((l.radius ?? 0) * unit)};`);
         const until = i === photos.length - 1 ? l.until : at + span + 0.6;
-        drift(image(node, src, 'cover'), l.zoom, at / tempo, (at + span + 0.6) / tempo);
+        media(node, src, 'cover', l.zoom, at / tempo, (at + span + 0.6) / tempo);
         const step: Timed = { at, until, dur: i === 0 && l.at === 0 ? 0 : l.dur, fx: i === 0 ? 'fade' : l.fx, sound: i === 0 ? undefined : l.sound, gain: l.gain };
         animate(node, step); cue(step);
         const caption = l.captions ? copy.details?.[i] : null;
@@ -402,5 +466,5 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
   const seek = (t: number) => { for (const d of draws) d(t); };
   fit();
   seek(0);
-  return { duration, cues: cues.filter((c) => c.at < duration).sort((a, b) => a.at - b.at), seek, fit, destroy: () => { root.textContent = ''; } };
+  return { duration, cues: cues.filter((c) => c.at < duration).sort((a, b) => a.at - b.at), seek, fit, destroy: () => { for (const p of players) p.pause?.(); root.textContent = ''; } };
 }

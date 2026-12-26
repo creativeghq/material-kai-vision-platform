@@ -259,7 +259,7 @@
     "actions": [
       {
         "name": "start",
-        "summary": "Render the video, optionally with new words or movement.",
+        "summary": "Render the video, optionally with new words or movement. When the layout asks for footage, an AI clip of the photo is made first (about a minute more).",
         "params": [
           {
             "name": "asset_id",
@@ -277,7 +277,7 @@
             "name": "settings",
             "type": "object",
             "required": false,
-            "desc": "{style: calm|editorial|bold, tempo: slow|normal|fast, sound: boolean}"
+            "desc": "{style: calm|editorial|bold, tempo: slow|normal|fast, sound: boolean, music: track slug or none}"
           }
         ],
         "response": "{success: boolean, status: 'rendering', credits_used: number}"

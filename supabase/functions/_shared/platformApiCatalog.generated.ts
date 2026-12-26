@@ -4269,7 +4269,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       },
       "settings": {
         "type": "object",
-        "description": "{style: calm|editorial|bold, tempo: slow|normal|fast, sound: boolean}"
+        "description": "{style: calm|editorial|bold, tempo: slow|normal|fast, sound: boolean, music: track slug or none}"
       }
     }
   },
