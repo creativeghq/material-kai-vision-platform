@@ -1296,6 +1296,51 @@
           "type": "uuid",
           "nullable": true,
           "description": "The payroll run that created this payment (net wages, income tax or EFKA)."
+        },
+        {
+          "name": "obligation_kind",
+          "type": "text",
+          "nullable": true,
+          "enum": [
+            "vat",
+            "withheld_income_tax",
+            "efka",
+            "income_tax",
+            "enfia",
+            "other_tax"
+          ],
+          "description": "Which tax or social-security obligation this plan pays (only on tax / social_security rows)."
+        },
+        {
+          "name": "obligation_period_start",
+          "type": "date",
+          "nullable": true
+        },
+        {
+          "name": "obligation_period_end",
+          "type": "date",
+          "nullable": true
+        },
+        {
+          "name": "payment_code",
+          "type": "text",
+          "nullable": true,
+          "description": "The authority's payment identity (RF code). The bank feed matches a transfer carrying it."
+        },
+        {
+          "name": "vat_period_id",
+          "type": "uuid",
+          "nullable": true,
+          "description": "The filed VAT return this instalment pays."
+        },
+        {
+          "name": "instalment_no",
+          "type": "smallint",
+          "nullable": true,
+          "enum": [
+            1,
+            2
+          ]
         }
       ]
     },

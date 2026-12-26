@@ -42281,6 +42281,53 @@
             "format": "uuid",
             "nullable": true,
             "description": "The payroll run that created this payment (net wages, income tax or EFKA). · Postgres `uuid`"
+          },
+          "obligation_kind": {
+            "type": "string",
+            "enum": [
+              "vat",
+              "withheld_income_tax",
+              "efka",
+              "income_tax",
+              "enfia",
+              "other_tax",
+              null
+            ],
+            "nullable": true,
+            "description": "Which tax or social-security obligation this plan pays (only on tax / social_security rows). · Postgres `text`"
+          },
+          "obligation_period_start": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Postgres `date`"
+          },
+          "obligation_period_end": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Postgres `date`"
+          },
+          "payment_code": {
+            "type": "string",
+            "nullable": true,
+            "description": "The authority's payment identity (RF code). The bank feed matches a transfer carrying it. · Postgres `text`"
+          },
+          "vat_period_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The filed VAT return this instalment pays. · Postgres `uuid`"
+          },
+          "instalment_no": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              null
+            ],
+            "nullable": true,
+            "description": "Postgres `smallint`"
           }
         }
       },
