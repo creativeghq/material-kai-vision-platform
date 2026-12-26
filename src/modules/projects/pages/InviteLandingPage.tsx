@@ -186,7 +186,7 @@ export const InviteLandingPage: React.FC = () => {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={async () => { await supabase.auth.signOut(); setMismatch(false); }}
+                onClick={async () => { await supabase.auth.signOut({ scope: 'local' }); setMismatch(false); }}
               >
                 <LogOut className="h-4 w-4 mr-2" />Sign out and use another email
               </Button>
