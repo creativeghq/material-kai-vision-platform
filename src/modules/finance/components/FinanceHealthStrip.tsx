@@ -48,9 +48,14 @@ export const FinanceHealthStrip: React.FC<{ workspaceId: string }> = ({ workspac
           {rows.length === 1 ? 'One thing needs a look' : `${rows.length} things need a look`}
         </p>
         <ul className="space-y-2">
-          {rows.map((f) => (
+          {rows.map((f) => {
+            const text = (k: string) => (typeof f.detail?.[k] === 'string' && f.detail[k] ? f.detail[k] as string : null);
+            const record = text('invoice') ?? text('order_number') ?? text('internal_number') ?? text('function');
+            const explain = [text('verdict'), text('hint'), text('why')].filter(Boolean) as string[];
+            return (
             <li key={`${f.check_key}-${f.entity_id}`} className="text-xs">
-              <span className="font-medium">{f.title}</span>
+              {record && <span className="mr-2 font-semibold tabular-nums">{record}</span>}
+              <span className="font-medium">{text('label') ?? f.title}</span>
               {f.severity === 'critical' && (
                 <span className="ml-2 rounded-sm bg-destructive/10 px-1.5 py-0.5 text-[10px] font-semibold text-destructive">
                   critical
@@ -59,14 +64,10 @@ export const FinanceHealthStrip: React.FC<{ workspaceId: string }> = ({ workspac
               <span className="ml-2 text-muted-foreground">
                 since {formatDate(f.first_seen_at)}
               </span>
-              {typeof f.detail?.hint === 'string' && (
-                <p className="mt-0.5 text-muted-foreground">{f.detail.hint}</p>
-              )}
-              {typeof f.detail?.why === 'string' && (
-                <p className="mt-0.5 text-muted-foreground">{f.detail.why}</p>
-              )}
+              {explain.map((e) => <p key={e} className="mt-0.5 text-muted-foreground">{e}</p>)}
             </li>
-          ))}
+            );
+          })}
         </ul>
       </CardContent>
     </Card>
