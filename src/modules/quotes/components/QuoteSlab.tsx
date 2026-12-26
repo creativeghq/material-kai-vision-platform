@@ -8,9 +8,9 @@ import type { QuoteItem } from '../services/QuotesService';
 
 const MAX_PIECES = 4;
 
-/** A quote's priced lines as one slab, each piece as wide as the line is worth. */
+/** A quote's items as one slab, each piece as wide as the item is worth across every room. */
 export const QuoteSlab: React.FC<{ items: QuoteItem[]; currency?: string | null }> = ({ items, currency }) => {
-  const lines = items
+  const priced = items
     .map((item) => {
       const row = item as any;
       const price = row.discounted_price ?? row.unit_price;
@@ -21,14 +21,19 @@ export const QuoteSlab: React.FC<{ items: QuoteItem[]; currency?: string | null 
         value: price == null ? 0 : Number(price) * item.quantity,
       };
     })
-    .filter((l) => l.value > 0)
-    .sort((a, b) => b.value - a.value);
+    .filter((l) => l.value > 0);
+  const byName = new Map<string, (typeof priced)[number]>();
+  for (const l of priced) {
+    const same = byName.get(l.name);
+    byName.set(l.name, same ? { ...same, image: same.image || l.image, value: same.value + l.value } : l);
+  }
+  const lines = [...byName.values()].sort((a, b) => b.value - a.value);
   if (lines.length === 0) return null;
 
   const pieces = lines.slice(0, MAX_PIECES);
 
   return (
-    <section aria-label="Lines by value">
+    <section aria-label="Items by value">
       <div className="flex h-[300px] gap-[5px] overflow-x-auto">
         {pieces.map((p, i) => (
           <div key={p.id} className="on-photo relative min-w-[150px] overflow-hidden rounded-xs" style={{ flex: `${p.value} 1 0` }}>
@@ -42,7 +47,7 @@ export const QuoteSlab: React.FC<{ items: QuoteItem[]; currency?: string | null 
           </div>
         ))}
       </div>
-      <p className="mt-2.5 text-sm text-muted-foreground">{lines.length > MAX_PIECES ? `The ${MAX_PIECES} largest of ${lines.length} lines` : 'Each piece of the slab is a line'}, sized by what it is worth.</p>
+      <p className="mt-2.5 text-sm text-muted-foreground">{lines.length > MAX_PIECES ? `The ${MAX_PIECES} largest of ${lines.length} items` : 'Each piece of the slab is an item'}, sized by what it is worth.</p>
     </section>
   );
 };

@@ -440,7 +440,7 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
               {items.length > 0
-                ? `${items.length} item${items.length !== 1 ? 's' : ''}${!editPricing && !showByItem ? ' · Click a row to view product details' : ''}`
+                ? `${canGroup ? `${itemRows.length} item${itemRows.length !== 1 ? 's' : ''} on ${items.length} lines` : `${items.length} item${items.length !== 1 ? 's' : ''}`}${!editPricing && !showByItem ? ' · Click a row to view product details' : ''}`
                 : 'Materials included in this quote'}
             </p>
           </div>
