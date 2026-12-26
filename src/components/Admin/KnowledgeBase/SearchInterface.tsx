@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Clock, Sparkles, Edit, ExternalLink } from 'lucide-react';
+import { Search, Clock, Edit, ExternalLink } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -10,6 +10,7 @@ import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { KBDocument } from '@/services/knowledgeBaseService';
 import { supabase } from '@/integrations/supabase/client';
 import { formatDate } from '@/utils/datetime';
+import { humanizeLabel } from '@/utils/humanize';
 
 interface SearchInterfaceProps {
   /** Open a document in the editor (from a search result click). */
@@ -143,7 +144,7 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({ onOpen }) => {
           {searchTime > 0 && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Clock className="h-4 w-4" />
-              Found {results.length} results in {searchTime}ms
+              {`${results.length} ${results.length === 1 ? 'result' : 'results'}`}
             </div>
           )}
         </CardContent>
@@ -151,62 +152,33 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({ onOpen }) => {
 
       {/* Search Results */}
       {results.length > 0 && (
-        <div className="space-y-3">
-          {results.map((doc) => (
-            <Card
-              key={doc.id}
-              className={onOpen ? 'cursor-pointer transition-colors hover:border-primary/60 hover:bg-muted/40' : undefined}
-              onClick={onOpen ? () => onOpen(doc.id) : undefined}
-              role={onOpen ? 'button' : undefined}
-              tabIndex={onOpen ? 0 : undefined}
-              onKeyDown={onOpen ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(doc.id); } } : undefined}
-            >
-              <CardContent className="pt-6">
-                <div className="space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-semibold text-lg">{doc.title}</h3>
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      <Badge variant="outline">{doc.status}</Badge>
-                      {doc.status === 'published' && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          title="Open on public KB"
-                          onClick={(e) => { e.stopPropagation(); window.open(`/knowledge-base?doc=${doc.id}`, '_blank'); }}
-                        >
-                          <ExternalLink className="h-4 w-4 text-muted-foreground" />
-                        </Button>
-                      )}
-                      {onOpen && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          title="Edit document"
-                          onClick={(e) => { e.stopPropagation(); onOpen(doc.id); }}
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </div>
+        <Card>
+          <ul className="divide-y divide-hairline">
+            {results.map((doc) => (
+              <li key={doc.id} className="flex items-start justify-between gap-4 px-5 py-4">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {onOpen
+                      ? <button type="button" onClick={() => onOpen(doc.id)} className="break-words text-left text-base font-medium hover:underline">{doc.title}</button>
+                      : <span className="break-words text-base font-medium">{doc.title}</span>}
+                    <Badge variant={doc.status === 'published' ? 'success' : 'neutral'}>{humanizeLabel(doc.status)}</Badge>
                   </div>
-                  {doc.summary && (
-                    <p className="text-sm text-muted-foreground">{doc.summary}</p>
-                  )}
-                  <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                    <span>Views: {doc.view_count}</span>
-                    <span>Created: {formatDate(doc.created_at)}</span>
-                    {doc.embedding_status === 'success' && (
-                      <Badge variant="outline" className="text-foreground">
-                        <Sparkles className="h-3 w-3 mr-1" />
-                        AI Indexed
-                      </Badge>
-                    )}
-                  </div>
+                  {doc.summary && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{doc.summary}</p>}
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {`${doc.view_count} ${doc.view_count === 1 ? 'view' : 'views'} · Created ${formatDate(doc.created_at)}${doc.embedding_status === 'success' ? ' · Ready for agents' : ''}`}
+                  </p>
                 </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  {doc.status === 'published' && (
+                    <Button variant="ghost" size="sm" title="Open public page" aria-label={`Open the public page of ${doc.title}`}
+                      onClick={() => window.open(`/knowledge-base?doc=${doc.id}`, '_blank')}><ExternalLink className="h-4 w-4" /></Button>
+                  )}
+                  {onOpen && <Button variant="ghost" size="sm" title="Edit" aria-label={`Edit ${doc.title}`} onClick={() => onOpen(doc.id)}><Edit className="h-4 w-4" /></Button>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
     </div>
   );

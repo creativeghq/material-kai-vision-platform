@@ -276,7 +276,7 @@ All colors MUST be HSL.
 
     /* Muted */
     --muted: 60 1% 18%;
-    --muted-foreground: 48 4% 62%;  /* warm grey */
+    --muted-foreground: 43 7.5% 63.5%;  /* warm grey */
 
     /* Accent — subtle neutral hover surface */
     --accent: 60 1% 18%;
@@ -436,7 +436,7 @@ All colors MUST be HSL.
   html.light {
     --page-lower: 36 43% 93%;
     --accent-text: 26 30% 29%;
-    --accent-soft: 37 38% 88%;
+    --accent-soft: 38 39% 86.5%;
     --track: 37 22% 77%;
     --track-strong: 26 15% 46%;
     --material-empty: 36 35% 87%;
@@ -1528,16 +1528,6 @@ html.light *::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foregr
 }
 
 /* ============================================================
-   BRAND GRADIENT ON PRIMARY FILLS — global
-   ------------------------------------------------------------
-   Every solid `bg-primary` fill (primary buttons, active tabs,
-   active top-nav items, default badges, agent message bubble, …)
-   renders the blue→red brand gradient instead of a flat plum.
-   --primary itself is now blue, so non-fill uses (text-primary,
-   border-primary, focus ring, icons) read blue — no more pink.
-   Un-layered so it beats Tailwind's utilities layer.
-   ============================================================ */
-/* ============================================================
    APP CANVAS — a flat, even ground.
    ------------------------------------------------------------
    There used to be a fixed "aurora" (three radial brand glows) plus a film
@@ -1913,3 +1903,34 @@ main:has(.jarvis-bar) > * { flex-shrink: 0; }
 .section-menu .section-menu-sub .section-tab:hover { background: hsl(var(--nav-active-foreground) / 0.12); color: hsl(var(--nav-active-foreground)); }
 .section-menu .section-menu-sub .section-tab[data-active] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)) !important; }
 @media (max-width: 639px) { .section-menu .section-tab { min-height: 2.75rem; } }
+/* The same card for a page whose sections are Radix tabs or `HubTabNav page`. */
+[role='tablist'].page-tabs:not([data-variant='pill']) {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 30;
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+  height: auto;
+  width: 100%;
+  padding: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border: 1px solid hsl(var(--hairline));
+  border-radius: 0.875rem;
+  background: hsl(var(--card));
+  box-shadow: 0 10px 28px -20px hsl(var(--foreground) / 0.45);
+}
+[role='tablist'].page-tabs:not([data-variant='pill']) > [role='tab'] {
+  min-height: 2.375rem;
+  padding-inline: 0.75rem;
+  border-radius: 0.625rem !important;
+  font-weight: var(--font-normal);
+}
+[role='tablist'].page-tabs:not([data-variant='pill']) > [role='tab']:hover { background: hsl(var(--surface-hover)) !important; }
+[role='tablist'].page-tabs:not([data-variant='pill']) > [role='tab'][data-state='active'] {
+  background: hsl(var(--nav-active)) !important;
+  color: hsl(var(--nav-active-foreground)) !important;
+  font-weight: var(--font-normal);
+}
+[role='tablist'].page-tabs:not([data-variant='pill']) > [role='tab'][data-state='active']::after { content: none; }
+@media (max-width: 639px) { [role='tablist'].page-tabs:not([data-variant='pill']) > [role='tab'] { min-height: 2.75rem; } }

@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { humanizeLabel } from '@/utils/humanize';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/core/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/core/ui/dropdown-menu';
 import { getOptimizedImageUrl } from '@/utils/imageUrl';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  ArrowRight,
   Trash2,
   Loader2,
   FileText,
@@ -23,11 +24,13 @@ import {
   CheckCircle2,
   RotateCcw,
   Grid3x3,
+  MoreHorizontal,
 } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { SaveAsTemplateDialog } from '@/components/features/templates/SaveAsTemplateDialog';
 import { Badge } from '@/components/core/ui/badge';
-import { PageHeader } from '@/components/shared/PageHeader';
+import { PageBreadcrumbs, PageHeader } from '@/components/shared/PageHeader';
+import { HubEmptyState, HubFigures, HubMaterialImage } from '@/components/core/hub';
 
 import { useToast } from '@/hooks/use-toast';
 import { moodboardAPI } from '@/services/moodboardAPI';
@@ -336,6 +339,7 @@ export const MoodBoardDetailPage: React.FC = () => {
     return { categories: Array.from(cats), factories: Array.from(facs) };
   }, [items]);
 
+  const materialCount = items.filter((i) => i.material_id).length;
   const heroImage = useMemo(() => pickHeroImage(items), [items]);
 
   if (loading) {
@@ -371,244 +375,95 @@ export const MoodBoardDetailPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* ── Standard Page Header ──────────────────────────────────────────── */}
-      <PageHeader
-        icon={Palette}
-        title="Moodboards"
-        subtitle="Organize and curate your favourite materials"
-        actions={
-          <>
-            {/* Reuse this board's slots on the next client (#322). */}
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-1.5"
-              onClick={() => setSaveTemplateOpen(true)}
-            >
-              <Layers className="h-4 w-4" />
-              Save as template
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="gap-1.5"
-              onClick={() => navigate('/moodboard')}
-            >
-              <ArrowLeft className="h-4 w-4" />
-              All moodboards
-            </Button>
-          </>
-        }
-      />
-
-      {/* At-risk banner — a dormant board scheduled for hard-deletion, with an in-app rescue so the
-          user isn't silently deleted after missing the email/bell warnings. */}
-      {moodboard.deletionScheduledAt && (
-        <div className="mt-4 mx-2 sm:mx-4 rounded-xl border border-primary/40 bg-[hsl(var(--accent-soft))] px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
-          <div className="text-sm">
-            <span className="font-medium text-[hsl(var(--accent-text))]">Scheduled for deletion</span>{' '}
-            <span className="text-muted-foreground">— this board has been idle and will be removed on {formatDate(moodboard.deletionScheduledAt)}.</span>
+      <section className="page-head px-4 pt-5 sm:px-6 sm:pt-7">
+        <div className="mb-4 text-base text-muted-foreground">
+          <PageBreadcrumbs crumbs={[{ label: 'Moodboards', to: '/moodboard' }, { label: moodboard.title }]} />
+        </div>
+        {/* An idle board is hard-deleted on a date, so the way to keep it sits above everything. */}
+        {moodboard.deletionScheduledAt && (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-hairline bg-[hsl(var(--accent-soft))] px-4 py-3 text-sm">
+            <p><span className="font-medium">Scheduled for deletion.</span> This board has been idle and will be removed on {formatDate(moodboard.deletionScheduledAt)}.</p>
+            <Button size="sm" variant="outline" onClick={handleKeepActive}><CheckCircle2 />Keep active</Button>
           </div>
-          <Button size="sm" variant="outline" onClick={handleKeepActive}>Keep active</Button>
-        </div>
-      )}
-
-      {/* ── Hero Section ─────────────────────────────────────────────────── */}
-      {/* Fixed 240px on mobile clipped the title off the top: the bottom-anchored
-          content block holds an h1 + 2-line description + a wrapping badge row
-          that runs 3-4 rows deep at 390px. Below `sm` the hero grows with its
-          content and the copy sits in normal flow under the image instead. */}
-      <div className="mt-4 mx-2 sm:mx-4 relative rounded-2xl min-h-[240px] sm:h-[380px] overflow-hidden">
-        {/* Background image */}
-        {heroImage ? (
-          <img
-            src={getOptimizedImageUrl(heroImage, 'display')}
-            alt={moodboard.title}
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-        ) : (
-          <div className="absolute inset-0" style={{ background: 'var(--brand-gradient)' }} />
         )}
-
-        {/* Dark gradient overlay — guarantees a contrast floor over any background (image or gradient).
-            Bottom scrim for the title/stats, top scrim for the controls, plus a mid-floor so the
-            bright middle of the brand gradient can't wash out white text. */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/30" />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-transparent to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/30 to-transparent" />
-
-        {/* Top-right controls */}
-        {/* Three labelled pill buttons anchored right grow LEFTWARD — without a
-            wrap + width cap they ran off the card edge at 390px. */}
-        <div className="absolute top-4 right-4 flex max-w-[calc(100%-2rem)] flex-wrap items-center justify-end gap-2 sm:max-w-none sm:flex-nowrap">
-          {/* Share / visibility toggle */}
-          <Button
-            variant="ghost"
-            size="sm"
-            className={`gap-1.5 bg-black/35 backdrop-blur-sm ${
-              moodboard.isPublic
-                ? 'text-white hover:text-white hover:bg-black/50'
-                : 'text-white hover:text-white hover:bg-black/50'
-            }`}
-            onClick={handleToggleShare}
-            disabled={sharingToggle}
-            title={moodboard.isPublic ? 'Public — click to make private' : 'Private — click to make public'}
-          >
-            {moodboard.isPublic ? <Globe className="h-3.5 w-3.5" /> : <LockKeyhole className="h-3.5 w-3.5" />}
-            {moodboard.isPublic ? 'Public' : 'Private'}
-          </Button>
-
-          {/* Copy link (only when public) */}
-          {moodboard.isPublic && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="gap-1.5 bg-black/35 text-white hover:text-white hover:bg-black/50 backdrop-blur-sm"
-              onClick={handleCopyShareLink}
-              title="Copy share link"
-            >
-              <Link className="h-3.5 w-3.5" />
-              Copy link
-            </Button>
-          )}
-
-          {/* Revoke — offered only once the board HAS an address to replace, so it is a decision
-              rather than a guess about what is currently shared. */}
-          {moodboard.isPublic && moodboard.publicShareToken && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="gap-1.5 bg-black/35 text-white hover:text-white hover:bg-black/50 backdrop-blur-sm"
-              onClick={handleRotateShareLink}
-              disabled={rotating}
-              title="Issue a new address and revoke every link already sent"
-            >
-              <Link2Off className="h-3.5 w-3.5" />
-              Revoke links
-            </Button>
-          )}
-
-          <Button
-            variant="ghost"
-            size="sm"
-            className={`gap-1.5 bg-black/35 backdrop-blur-sm ${
-              moodboard.status === 'completed'
-                ? 'text-white hover:text-white hover:bg-black/50'
-                : 'text-white hover:text-white hover:bg-black/50'
-            }`}
-            onClick={handleToggleComplete}
-            title={moodboard.status === 'completed'
-              ? 'Completed — click to reopen'
-              : 'Mark as done (frees generated sheet PDFs; they rebuild on open)'}
-          >
-            {moodboard.status === 'completed'
-              ? <><RotateCcw className="h-3.5 w-3.5" />Reopen</>
-              : <><CheckCircle2 className="h-3.5 w-3.5" />Mark done</>}
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="sm"
-            className="gap-1.5 bg-black/35 text-white hover:text-white hover:bg-black/50 backdrop-blur-sm"
-            onClick={handleDeleteMoodboard}
-            title="Delete this moodboard"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            Delete
-          </Button>
-        </div>
-
-        {/* Hero content — bottom aligned */}
-        <div className="relative pt-28 sm:pt-0 sm:absolute sm:bottom-0 sm:left-0 sm:right-0 px-4 sm:px-8 pb-4 sm:pb-7">
-          {/* Title + description */}
-          <h1 className="text-[length:var(--text-page-title)] font-light text-white mb-1 tracking-tight drop-shadow-lg">
-            {moodboard.title}
-          </h1>
-          {moodboard.description && (
-            <p className="text-white/70 text-sm mb-4 max-w-2xl line-clamp-2">
-              {moodboard.description}
-            </p>
-          )}
-
-          {/* Stats row */}
-          <div className="flex flex-wrap items-center gap-2 mb-5">
-            <Badge className="bg-black/40 text-white border-white/25 backdrop-blur-sm gap-1.5 px-3 py-1">
-              <Layers className="h-3 w-3" />
-              {items.length} {items.length === 1 ? 'material' : 'materials'}
-            </Badge>
-
-            {categories.length > 0 && (
-              <Badge className="bg-black/40 text-white border-white/25 backdrop-blur-sm gap-1.5 px-3 py-1">
-                <Tag className="h-3 w-3" />
-                {categories.slice(0, 3).join(', ')}
-                {categories.length > 3 && ` +${categories.length - 3}`}
-              </Badge>
-            )}
-
-            {factories.length > 0 && (
-              <Badge className="bg-black/40 text-white border-white/25 backdrop-blur-sm gap-1.5 px-3 py-1">
-                <Building2 className="h-3 w-3" />
-                {factories.length} {factories.length === 1 ? 'factory' : 'factories'}
-              </Badge>
-            )}
-
-            {relatedQuotes.length > 0 ? (
+        <div className="grid gap-6 lg:grid-cols-[minmax(260px,1fr)_minmax(0,1.6fr)]">
+          <HubMaterialImage src={heroImage ? getOptimizedImageUrl(heroImage, 'display') : null}
+            className="h-56 w-full rounded-xs sm:h-80" iconClassName="h-12 w-12" />
+          <div className="flex min-w-0 flex-col">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h1 className="min-w-0 break-words text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.03em]">{moodboard.title}</h1>
+              <Badge variant={moodboard.isPublic ? 'success' : 'neutral'}>{moodboard.isPublic ? 'Public' : 'Private'}</Badge>
+              {moodboard.status === 'completed' && <Badge variant="success">Done</Badge>}
+            </div>
+            {moodboard.description && <p className="mt-3 max-w-[38em] text-lg leading-snug">{moodboard.description}</p>}
+            <div className="mt-6 flex flex-wrap items-center gap-2">
+              <Button size="sm" onClick={() => setShowProductSearch(true)}><Search />Add products</Button>
+              <Button size="sm" variant="outline" onClick={() => setShowPinterestImport(true)}>
+                <PlatformIcon platform="pinterest" className="h-4 w-4" monochrome />Import from Pinterest
+              </Button>
+              {relatedQuotes.length === 0 && (
+                <Button size="sm" variant="outline" onClick={handleCreateProposal} disabled={creatingProposal || items.length === 0}>
+                  {creatingProposal ? <Loader2 className="animate-spin" /> : <FileText />}Generate quote
+                </Button>
+              )}
+              <Button size="sm" variant="outline" onClick={handleToggleShare} disabled={sharingToggle}>
+                {moodboard.isPublic ? <LockKeyhole /> : <Globe />}{moodboard.isPublic ? 'Make private' : 'Share'}
+              </Button>
+              {moodboard.isPublic && <Button size="sm" variant="outline" onClick={handleCopyShareLink}><Link />Copy link</Button>}
               <DropdownMenu>
-                <DropdownMenuTrigger className="flex items-center gap-1.5 px-3 py-1 bg-black/40 text-white border border-white/25 backdrop-blur-sm text-xs font-medium hover:bg-black/55 transition-colors">
-                  <FileText className="h-3 w-3" />
-                  {relatedQuotes.length} {relatedQuotes.length === 1 ? 'quote' : 'quotes'}
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" variant="outline" aria-label="More actions"><MoreHorizontal /></Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                  {relatedQuotes.map((q) => (
-                    <DropdownMenuItem key={q.id} onSelect={() => navigate(`/quotes?quote=${q.id}`)}>
-                      <span className="min-w-0">
-                        <span className="block truncate">{[q.quote_number, q.name].filter(Boolean).join(' · ') || 'Untitled Quote'}</span>
-                        <span className="block text-xs text-muted-foreground">{humanizeLabel(q.status)} · {formatDate(q.created_at)}</span>
-                      </span>
-                    </DropdownMenuItem>
-                  ))}
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => void handleToggleComplete()}>
+                    {moodboard.status === 'completed' ? <RotateCcw className="mr-2 h-4 w-4" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
+                    <span>
+                      <span className="block">{moodboard.status === 'completed' ? 'Reopen' : 'Mark done'}</span>
+                      {moodboard.status !== 'completed' && <span className="block text-xs text-muted-foreground">Sheet PDFs are cleared and rebuild when you open them</span>}
+                    </span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setSaveTemplateOpen(true)}><Layers className="mr-2 h-4 w-4" />Save as template</DropdownMenuItem>
+                  {/* Offered only once the board has an address to replace. */}
+                  {moodboard.isPublic && moodboard.publicShareToken && (
+                    <DropdownMenuItem disabled={rotating} onSelect={() => void handleRotateShareLink()}><Link2Off className="mr-2 h-4 w-4" />Revoke links</DropdownMenuItem>
+                  )}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => void handleDeleteMoodboard()}><Trash2 className="mr-2 h-4 w-4" />Delete moodboard</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-            ) : (
-              <button
-                onClick={handleCreateProposal}
-                disabled={creatingProposal || items.length === 0}
-                className="flex items-center gap-1.5 px-3 py-1 bg-black/40 text-white border border-white/25 backdrop-blur-sm text-xs font-medium hover:bg-black/55 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {creatingProposal ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                ) : (
-                  <FileText className="h-3 w-3" />
-                )}
-                Generate Quote
-              </button>
-            )}
-
-            {/* Add Products (catalog search) */}
-            <button
-              onClick={() => setShowProductSearch(true)}
-              className="flex items-center gap-1.5 px-3 py-1 bg-black/40 text-white border border-white/25 backdrop-blur-sm text-xs font-medium hover:bg-black/55 transition-colors"
-            >
-              <Search className="h-3 w-3" />
-              Add Products
-            </button>
-
-            {/* Pinterest Import */}
-            <button
-              onClick={() => setShowPinterestImport(true)}
-              className="flex items-center gap-1.5 px-3 py-1 bg-black/40 text-white border border-white/25 backdrop-blur-sm text-xs font-medium hover:bg-black/55 transition-colors"
-            >
-              <PlatformIcon platform="pinterest" className="h-3 w-3" monochrome />
-              Import from Pinterest
-            </button>
+            </div>
+            <HubFigures aria-label={`${moodboard.title} in numbers`} className="mt-auto pt-6" figures={[
+              { label: 'Materials', icon: Layers, value: materialCount },
+              ...(items.length > materialCount ? [{ label: 'Media', icon: Image, value: items.length - materialCount }] : []),
+              { label: 'Categories', icon: Tag, value: categories.length, note: categories.slice(0, 3).join(', ') + (categories.length > 3 ? ` +${categories.length - 3}` : '') },
+              { label: 'Factories', icon: Building2, value: factories.length, note: factories.slice(0, 2).join(', ') + (factories.length > 2 ? ` +${factories.length - 2}` : '') },
+              {
+                label: 'Quotes', icon: FileText, value: relatedQuotes.length,
+                action: relatedQuotes.length > 0 && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild><Button size="sm" variant="ghost" className="-ml-3"><ArrowRight />Open a quote</Button></DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">
+                      {relatedQuotes.map((q) => (
+                        <DropdownMenuItem key={q.id} onSelect={() => navigate(`/quotes?quote=${q.id}`)}>
+                          <span className="min-w-0">
+                            <span className="block truncate">{[q.quote_number, q.name].filter(Boolean).join(' · ') || 'Untitled Quote'}</span>
+                            <span className="block text-xs text-muted-foreground">{humanizeLabel(q.status)} · {formatDate(q.created_at)}</span>
+                          </span>
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ),
+              },
+            ]} />
           </div>
         </div>
-      </div>
+      </section>
 
       {/* ── Tabs: Items grid | Tools (presentation-sheet generators) ────────── */}
-      <div className="px-3 sm:px-6 py-4 sm:py-8">
-        <Tabs value={tab} onValueChange={setTab} className="space-y-4">
-          <TabsList className="w-full h-auto flex-wrap justify-start gap-2 bg-transparent p-0">
+      <div className="px-4 py-6 sm:px-6">
+        <Tabs value={tab} onValueChange={setTab} className="space-y-6">
+          <TabsList className="page-tabs">
             <TabsTrigger
               value="products"
               className="flex items-center gap-2"
@@ -633,121 +488,64 @@ export const MoodBoardDetailPage: React.FC = () => {
           </TabsList>
 
           <TabsContent value="products" className="m-0">
-        {items.length === 0 ? (
-          <div className="dashboard-card rounded-2xl p-12 text-center">
-            <p className="text-muted-foreground mb-4">No products in this moodboard yet</p>
-            <Button onClick={() => setShowProductSearch(true)}>
-              <Search className="h-4 w-4 mr-2" />
-              Find products
-            </Button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-            {items.map((item) => {
-              const isMedia = !item.material_id && !!item.media_url;
-              const { media_url: mediaUrl, media_type: mediaType, media_title: mediaTitle } = item;
-
-              const MediaTypeIcon = mediaType === 'video' ? Video : Image;
-
-              return (
-                <div key={item.id} className="group relative rounded-xl overflow-hidden bg-muted aspect-square shadow-sm">
-                  {/* Thumbnail */}
-                  {isMedia ? (
-                    mediaType === 'image' && mediaUrl ? (
-                      <img
-                        src={getOptimizedImageUrl(mediaUrl, 'preview')}
-                        alt={mediaTitle || 'Generated image'}
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                    ) : mediaType === 'video' && mediaUrl ? (
-                      <video
-                        src={mediaUrl}
-                        className="w-full h-full object-cover"
-                        muted
-                        preload="metadata"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center bg-tile gap-2">
-                        <MediaTypeIcon className="h-10 w-10 text-muted-foreground" />
-                        <span className="text-xs text-muted-foreground font-medium">No preview</span>
-                      </div>
-                    )
-                  ) : item.material?.thumbnail_url ? (
-                    <img
-                      src={getOptimizedImageUrl(item.material.thumbnail_url, 'preview')}
-                      alt={item.material.name || 'Product'}
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-muted">
-                      <Layers className="h-8 w-8 text-muted-foreground/40" />
-                    </div>
-                  )}
-
-                  {/* Media type badge */}
-                  {isMedia && mediaType && (
-                    <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/60 text-white text-[10px] font-medium">
-                      <MediaTypeIcon className="h-3 w-3" />
-                      {mediaType === 'video' ? 'Video' : 'Image'}
-                    </div>
-                  )}
-
-                  {/* Name tag at bottom */}
-                  <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent px-2.5 py-2 translate-y-full group-hover:translate-y-0 transition-transform duration-200">
-                    <p className="text-white text-xs font-medium line-clamp-1">
-                      {isMedia ? (mediaTitle || 'Generated Media') : (item.material ? getProductName(item.material) : 'Unnamed')}
-                    </p>
-                    {!isMedia && item.material?.category && (
-                      <p className="text-white/60 text-[10px] line-clamp-1">{item.material.category}</p>
-                    )}
-                  </div>
-
-                  {/* Hover action overlay */}
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-200 flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100">
-                    {!isMedia && (
-                      <button
-                        className="w-9 h-9 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow-lg transition-colors"
-                        title="View details"
-                        onClick={(e) => { e.stopPropagation(); handleProductClick(item); }}
-                      >
-                        <Eye className="h-4 w-4 text-[hsl(var(--ink))]" />
-                      </button>
-                    )}
-                    {!isMedia && item.material_id && user?.id === moodboard?.userId && (
-                      <button
-                        className="w-9 h-9 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow-lg transition-colors"
-                        title="See it in a room"
-                        aria-label="See it in a room"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          const p = new URLSearchParams(searchParams);
-                          p.set('tab', 'room-views');
-                          p.set('product', item.material_id!);
-                          p.delete('view');
-                          setSearchParams(p, { replace: true });
-                        }}
-                      >
-                        <Grid3x3 className="h-4 w-4 text-[hsl(var(--ink))]" />
-                      </button>
-                    )}
-                    <button
-                      className="w-9 h-9 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow-lg transition-colors"
-                      title="Remove from moodboard"
-                      onClick={(e) => { e.stopPropagation(); handleRemoveItem(item.id); }}
-                      disabled={removingId === item.id}
-                    >
-                      {removingId === item.id ? (
-                        <Loader2 className="h-4 w-4 text-[hsl(var(--text-failed))] animate-spin" />
-                      ) : (
-                        <Trash2 className="h-4 w-4 text-[hsl(var(--text-failed))]" />
+            {items.length === 0 ? (
+              <HubEmptyState icon={Layers} title="Nothing on this board yet"
+                description="Add materials from the catalogue, or bring in a Pinterest board."
+                action={<Button onClick={() => setShowProductSearch(true)}><Search />Find products</Button>} />
+            ) : (
+              <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                {items.map((item) => {
+                  const isMedia = !item.material_id && !!item.media_url;
+                  const MediaTypeIcon = item.media_type === 'video' ? Video : Image;
+                  const name = isMedia ? (item.media_title || 'Generated picture') : (item.material ? getProductName(item.material) : 'Unnamed');
+                  const kind = isMedia ? (item.media_type === 'video' ? 'Video' : 'Picture') : item.material?.category;
+                  const src = isMedia ? item.media_url : item.material?.thumbnail_url;
+                  const picture = isMedia && item.media_type === 'video'
+                    ? <video src={item.media_url} className="aspect-square w-full rounded-xs object-cover" muted preload="metadata" />
+                    : <HubMaterialImage src={src ? getOptimizedImageUrl(src, 'preview') : null} className="aspect-square w-full rounded-xs" />;
+                  return (
+                    <li key={item.id} className="min-w-0">
+                      {isMedia ? picture : (
+                        <button type="button" aria-label={`Open ${name}`} onClick={() => handleProductClick(item)}
+                          className="block w-full rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+                          {picture}
+                        </button>
                       )}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                      <div className="mt-2.5 flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="line-clamp-2 break-words text-sm font-medium leading-snug">{name}</p>
+                          {kind && (
+                            <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
+                              {isMedia && <MediaTypeIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}<span className="truncate">{kind}</span>
+                            </p>
+                          )}
+                        </div>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label={`Actions for ${name}`} disabled={removingId === item.id}>
+                              {removingId === item.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            {!isMedia && <DropdownMenuItem onSelect={() => handleProductClick(item)}><Eye className="mr-2 h-4 w-4" />View details</DropdownMenuItem>}
+                            {!isMedia && item.material_id && user?.id === moodboard.userId && (
+                              <DropdownMenuItem onSelect={() => {
+                                const p = new URLSearchParams(searchParams);
+                                p.set('tab', 'room-views');
+                                p.set('product', item.material_id!);
+                                p.delete('view');
+                                setSearchParams(p, { replace: true });
+                              }}><Grid3x3 className="mr-2 h-4 w-4" />See it in a room</DropdownMenuItem>
+                            )}
+                            <DropdownMenuItem onSelect={() => void handleRemoveItem(item.id)}><Trash2 className="mr-2 h-4 w-4" />Remove from moodboard</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </TabsContent>
 
           <TabsContent value="room-views" className="m-0">

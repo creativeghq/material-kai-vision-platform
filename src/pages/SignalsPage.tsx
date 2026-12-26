@@ -291,7 +291,7 @@ export default function SignalsPage() {
         />
 
         <Tabs value={tab} onValueChange={setTab} className="space-y-4">
-        <TabsList aria-label="Signals sections">
+        <TabsList aria-label="Signals sections" className="page-tabs">
           <TabsTrigger value="matches">Matches{matchTotal ? ` (${matchTotal.toLocaleString()})` : ''}</TabsTrigger>
           <TabsTrigger value="saved">Saved Signals{signals.length ? ` (${signals.length})` : ''}</TabsTrigger>
           <TabsTrigger value="explore">Explore</TabsTrigger>

@@ -86,7 +86,7 @@ export const ClientProjectHome: React.FC<{
         }
       />
       <main className="space-y-6 px-4 pb-8 pt-1 sm:px-6">
-        <HubTabNav items={items} activeId={section} onSelect={go} aria-label="Project sections" />
+        <HubTabNav page items={items} activeId={section} onSelect={go} aria-label="Project sections" />
 
         {section === 'updates' && (
           <div className="columns-ruled items-start lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">

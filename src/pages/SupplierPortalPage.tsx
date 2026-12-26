@@ -90,7 +90,7 @@ export default function SupplierPortalPage({ embedded = false }: { embedded?: bo
       )}
 
       {!notClaimed && (
-        <HubTabNav
+        <HubTabNav page
           aria-label="Supplier portal sections"
           activeId={view}
           onSelect={setView}

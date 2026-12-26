@@ -58,7 +58,7 @@ export default function ContractsPage() {
       <PageHeader icon={FileSignature} title="Contracts" subtitle="Signable agreements across HR, Finance, Projects and Real estate" />
       <div className="p-3 sm:p-6">
         <Tabs value={tab} onValueChange={(v) => setTab(v as TabValue)}>
-          <TabsList className="mb-4 gap-1.5">
+          <TabsList className="page-tabs mb-4">
             {TABS.map((t) => <TabsTrigger key={t.value} value={t.value} className="px-3">{t.label}</TabsTrigger>)}
           </TabsList>
           {TABS.map((t) => (

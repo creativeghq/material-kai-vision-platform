@@ -567,7 +567,7 @@ export const CRMManagement: React.FC = () => {
 
       <div className="px-4 pb-6 sm:px-6">
         <Tabs value={activeTab} onValueChange={handleTabChange}>
-          <TabsList className="h-auto w-full flex-wrap justify-start gap-2 bg-transparent p-0">
+          <TabsList className="page-tabs mt-3">
             <TabsTrigger value="pipeline"><Kanban className="h-4 w-4 mr-2" />Pipeline</TabsTrigger>
             <TabsTrigger value="leads"><UserPlus className="h-4 w-4 mr-2" />Leads</TabsTrigger>
             <TabsTrigger value="users"><Users className="h-4 w-4 mr-2" />Users</TabsTrigger>

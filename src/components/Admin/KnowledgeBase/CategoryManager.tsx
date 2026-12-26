@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit, Trash2, ExternalLink, Lock, ListFilter, FolderTree, Bot, Globe, KeyRound } from 'lucide-react';
+import { Plus, Edit, Trash2, ExternalLink, Lock, ListFilter, FolderTree, Bot, Globe, KeyRound, X, Check } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -246,11 +246,10 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ onViewDocument
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Icon</TableHead>
                   <TableHead>Name</TableHead>
                   <TableHead>Description</TableHead>
                   <TableHead>Access</TableHead>
-                  <TableHead>Documents</TableHead>
+                  <TableHead className="text-right">Documents</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -259,21 +258,21 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ onViewDocument
                   const accessConfig = ACCESS_LEVEL_CONFIG[category.access_level ?? 'agent'];
                   return (
                     <TableRow key={category.id}>
-                      <TableCell>
-                        <span className="text-2xl">{category.icon}</span>
-                      </TableCell>
                       <TableCell className="font-medium">
                         <button
                           type="button"
-                          className={`flex items-center gap-2 text-left ${onViewDocuments ? 'hover:text-primary hover:underline' : ''}`}
+                          className={`flex items-center gap-3 text-left ${onViewDocuments ? 'hover:underline' : ''}`}
                           onClick={() => onViewDocuments?.(category.id)}
                           title={onViewDocuments ? 'View documents in this category' : undefined}
                           disabled={!onViewDocuments}
                         >
-                          <div
-                            className="w-3 h-3 rounded-full flex-shrink-0"
-                            style={{ backgroundColor: category.color }}
-                          />
+                          <span
+                            aria-hidden="true"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xs border-b-2 bg-tile text-lg"
+                            style={{ borderColor: category.color }}
+                          >
+                            {category.icon}
+                          </span>
                           {category.name}
                         </button>
                       </TableCell>
@@ -293,10 +292,10 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ onViewDocument
                           )}
                         </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="text-right">
                         <button
                           type="button"
-                          className={`tabular-nums ${onViewDocuments ? 'hover:text-primary hover:underline' : ''}`}
+                          className={`tabular-nums ${onViewDocuments ? 'hover:underline' : ''}`}
                           onClick={() => onViewDocuments?.(category.id)}
                           title={onViewDocuments ? 'View documents in this category' : undefined}
                           disabled={!onViewDocuments}
@@ -466,10 +465,10 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ onViewDocument
 
             <div className="flex justify-end gap-2 pt-4">
               <Button variant="outline" onClick={() => setShowEditor(false)}>
-                Cancel
+                <X />Cancel
               </Button>
               <Button onClick={handleSave}>
-                {isEditing ? 'Update Category' : 'Create Category'}
+                <Check />{isEditing ? 'Update Category' : 'Create Category'}
               </Button>
             </div>
           </div>

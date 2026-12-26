@@ -438,7 +438,7 @@ export const PublicProfilePage: React.FC = () => {
 
           {/* ── Tabs ─────────────────────────────────────────────────────────── */}
           <Tabs defaultValue={['about', 'moodboards', 'skills', 'services', 'reviews', 'listings'].includes(searchParams.get('tab') ?? '') ? String(searchParams.get('tab')) : 'about'} className="mt-9">
-            <TabsList className="h-auto w-full flex-wrap justify-start">
+            <TabsList className="page-tabs">
               <TabsTrigger value="about" className="flex items-center gap-1.5">
                 <UserCircle className="h-4 w-4" /> About
               </TabsTrigger>

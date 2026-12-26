@@ -384,7 +384,7 @@ export const CatalogBuilderPage: React.FC = () => {
 
       <div className="px-3 sm:px-6 py-4 sm:py-8 space-y-6">
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="w-full h-auto flex-wrap justify-start gap-2 bg-transparent p-0">
+        <TabsList className="page-tabs">
           <TabsTrigger value="builder" className="flex items-center gap-2">Builder</TabsTrigger>
           <TabsTrigger value="sources" className="flex items-center gap-2"><FileText className="h-4 w-4" /> Sources ({(catalog.source_pdf_ids || []).length})</TabsTrigger>
           <TabsTrigger value="cover" className="flex items-center gap-2">Cover & Back</TabsTrigger>

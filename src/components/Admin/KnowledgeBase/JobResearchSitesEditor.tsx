@@ -16,7 +16,7 @@ import { Label } from '@/components/core/ui/label';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/core/ui/dialog';
-import { Plus, ExternalLink, Trash2, ListPlus, Save, Pencil } from 'lucide-react';
+import { Plus, ExternalLink, Trash2, ListPlus, Save, Pencil, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   jobResearchService, type JobSite, type JobSiteType,
@@ -350,7 +350,7 @@ export function JobResearchSitesEditor() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setAddOpen(false)}>Cancel</Button>
+            <Button variant="ghost" onClick={() => setAddOpen(false)}><X />Cancel</Button>
             <Button onClick={onAddSingle}>
               <Save className="h-3 w-3 mr-1" />Add
             </Button>
@@ -395,7 +395,7 @@ export function JobResearchSitesEditor() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setEditTarget(null)} disabled={editSubmitting}>Cancel</Button>
+            <Button variant="ghost" onClick={() => setEditTarget(null)} disabled={editSubmitting}><X />Cancel</Button>
             <Button onClick={onSaveEdit} disabled={editSubmitting || !editDraft.url_or_domain.trim()}>
               <Save className="h-3 w-3 mr-1" />{editSubmitting ? 'Saving…' : 'Save'}
             </Button>
@@ -445,9 +445,9 @@ export function JobResearchSitesEditor() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setBulkOpen(false)} disabled={bulkSubmitting}>Cancel</Button>
+            <Button variant="ghost" onClick={() => setBulkOpen(false)} disabled={bulkSubmitting}><X />Cancel</Button>
             <Button onClick={onAddBulk} disabled={bulkSubmitting || !bulkUrls.trim()}>
-              {bulkSubmitting ? 'Adding…' : 'Add all'}
+              <Plus />{bulkSubmitting ? 'Adding…' : 'Add all'}
             </Button>
           </DialogFooter>
         </DialogContent>

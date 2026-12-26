@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { Plus, Edit, Trash2, Eye, CheckCircle, XCircle, Clock, RefreshCw, ExternalLink, Globe, Lock, Unlock, Database, FileText } from 'lucide-react';
+import { Plus, Edit, Trash2, Eye, RefreshCw, ExternalLink, Globe, Lock, Unlock, Database, FileText, MoreHorizontal, X } from 'lucide-react';
 import { KbDocPdfButton } from './KbDocPdfButton';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -35,7 +35,10 @@ import { KBDocument } from '@/services/knowledgeBaseService';
 import { supabase } from '@/integrations/supabase/client';
 import { edgeError, edgeErrorMessage } from '@/utils/edgeError';
 import { FilterBar, applyFiltersToQuery, countActive, scopedFilterValue, type FilterValues } from '@/components/core/filters';
-import { statusTone } from '@/utils/statusTone';
+import { Badge } from '@/components/core/ui/badge';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/core/ui/dropdown-menu';
+import { mdComponents } from '@/components/features/knowledge/markdownComponents';
+import { humanizeLabel } from '@/utils/humanize';
 import { buildKbDocFilters, type KbFilterCategory } from './kbDocFilters';
 import { formatDate } from '@/utils/datetime';
 import { HubEmptyState } from '@/components/core/hub';
@@ -488,14 +491,13 @@ export const DocumentList: React.FC<DocumentListProps> = ({
     }
   };
 
-  const getStatusBadge = (status: string) => (
-    <span className={`text-xs capitalize ${statusTone(status)}`}>{status}</span>
-  );
+  const STATUS_VARIANT: Record<string, 'success' | 'neutral' | 'info'> = { published: 'success', archived: 'neutral' };
+  const getStatusBadge = (status: string) => <Badge variant={STATUS_VARIANT[status] ?? 'info'}>{humanizeLabel(status)}</Badge>;
 
-  const getEmbeddingStatusIcon = (status?: string) => {
-    if (status === 'success') return <CheckCircle className="h-4 w-4 text-foreground" />;
-    if (status === 'failed') return <XCircle className="h-4 w-4 text-[hsl(var(--text-failed))]" />;
-    return <Clock className="h-4 w-4 text-[hsl(var(--accent-text))]" />;
+  const getEmbeddingStatusBadge = (status?: string) => {
+    if (status === 'success') return <Badge variant="success">Ready</Badge>;
+    if (status === 'failed') return <Badge variant="error">Failed</Badge>;
+    return <Badge variant="warning">{humanizeLabel(status || 'pending')}</Badge>;
   };
 
   // Search + filters are applied server-side (see loadDocuments), so the
@@ -523,9 +525,9 @@ export const DocumentList: React.FC<DocumentListProps> = ({
 
   const getVisibilityBadge = (visibility?: string) =>
     visibility === 'private' ? (
-      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground capitalize"><Lock className="h-3 w-3" />Private</span>
+      <span className="inline-flex items-center gap-1 text-sm text-muted-foreground"><Lock className="h-3.5 w-3.5" />Private</span>
     ) : (
-      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground capitalize"><Globe className="h-3 w-3" />Public</span>
+      <span className="inline-flex items-center gap-1 text-sm text-muted-foreground"><Globe className="h-3.5 w-3.5" />Public</span>
     );
 
   return (
@@ -578,7 +580,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
       </CardHeader>
       <CardContent className="p-0">
         {selectedIds.size > 0 && (
-          <div className="flex flex-wrap items-center gap-2 px-6 py-3 border-y bg-muted/40">
+          <div className="flex flex-wrap items-center gap-2 border-y border-hairline bg-surface-sunken px-6 py-3">
             <span className="text-sm font-medium">
               {selectedIds.size} selected
             </span>
@@ -603,7 +605,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
               </SelectContent>
             </Select>
             <Button variant="outline" size="sm" disabled={bulkBusy} onClick={() => setSelectedIds(new Set())}>
-              Clear
+              <X />Clear
             </Button>
             <Button variant="destructive" size="sm" disabled={bulkBusy} onClick={handleBulkDelete}>
               <Trash2 className="h-4 w-4 mr-2" />
@@ -613,6 +615,9 @@ export const DocumentList: React.FC<DocumentListProps> = ({
         )}
         {isLoading ? (
           <div className="text-center py-8">Loading documents...</div>
+        ) : filteredDocuments.length === 0 && activeFilterCount > 0 ? (
+          <HubEmptyState variant="filtered" icon={FileText} title="No documents match these filters"
+            action={<Button variant="outline" size="sm" onClick={() => setValues({})}><X />Clear filters</Button>} />
         ) : filteredDocuments.length === 0 ? (
           <HubEmptyState
             icon={FileText}
@@ -635,7 +640,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                 <TableHead>Status</TableHead>
                 <TableHead>Visibility</TableHead>
                 <TableHead>Embedding</TableHead>
-                <TableHead>Views</TableHead>
+                <TableHead className="text-right">Views</TableHead>
                 <TableHead>Created</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
@@ -661,72 +666,41 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                   <TableCell>{getStatusBadge(doc.status)}</TableCell>
                   <TableCell>{getVisibilityBadge(doc.visibility)}</TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-2">
-                      {getEmbeddingStatusIcon(doc.embedding_status)}
-                      <span className="text-xs text-muted-foreground">
-                        {doc.embedding_status || 'pending'}
-                      </span>
-                    </div>
+                    {getEmbeddingStatusBadge(doc.embedding_status)}
                   </TableCell>
-                  <TableCell>{doc.view_count}</TableCell>
+                  <TableCell className="text-right tabular-nums">{doc.view_count}</TableCell>
                   <TableCell>
                     {formatDate(doc.created_at)}
                   </TableCell>
                   <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      {doc.status === 'published' && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          title="View on public KB"
-                          onClick={() => window.open(`/knowledge-base?doc=${doc.id}`, '_blank')}
-                        >
-                          <ExternalLink className="h-4 w-4 text-muted-foreground" />
-                        </Button>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        title={doc.embedding_status === 'success' ? 'Re-generate embedding (force refresh)' : 'Generate embedding'}
-                        disabled={retryingIds.has(doc.id)}
-                        onClick={() => retryEmbedding(doc)}
-                      >
-                        <RefreshCw className={`h-4 w-4 ${doc.embedding_status === 'success' ? 'text-muted-foreground' : 'text-[hsl(var(--accent-text))]'} ${retryingIds.has(doc.id) ? 'animate-spin' : ''}`} />
-                      </Button>
+                    <div className="flex items-center justify-end gap-1">
+                      <Button variant="ghost" size="sm" aria-label={`Read ${doc.title}`} title="Read" onClick={() => setViewingDoc(doc)}><Eye className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="sm" aria-label={`Edit ${doc.title}`} title="Edit" onClick={() => onEdit(doc.id)}><Edit className="h-4 w-4" /></Button>
                       <KbDocPdfButton docId={doc.id} />
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setViewingDoc(doc)}
-                      >
-                        <Eye className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        title={isDocLocked(doc) ? 'Unlock (allow deletion)' : 'Lock (protect from deletion)'}
-                        onClick={() => toggleLock(doc)}
-                      >
-                        {isDocLocked(doc)
-                          ? <Unlock className="h-4 w-4 text-[hsl(var(--accent-text))]" />
-                          : <Lock className="h-4 w-4 text-muted-foreground" />}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => onEdit(doc.id)}
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={isDocLocked(doc)}
-                        title={isDocLocked(doc) ? 'Locked — agent-readable or auto-synced doc' : 'Delete'}
-                        onClick={() => handleDelete(doc.id)}
-                      >
-                        <Trash2 className={`h-4 w-4 ${isDocLocked(doc) ? 'opacity-30' : ''}`} />
-                      </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="sm" aria-label={`More actions for ${doc.title}`} disabled={retryingIds.has(doc.id)}>
+                            {retryingIds.has(doc.id) ? <RefreshCw className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {doc.status === 'published' && (
+                            <DropdownMenuItem onSelect={() => window.open(`/knowledge-base?doc=${doc.id}`, '_blank')}>
+                              <ExternalLink className="mr-2 h-4 w-4" />Open public page
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem onSelect={() => void retryEmbedding(doc)}>
+                            <RefreshCw className="mr-2 h-4 w-4" />{doc.embedding_status === 'success' ? 'Refresh embedding' : 'Generate embedding'}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => void toggleLock(doc)}>
+                            {isDocLocked(doc) ? <Unlock className="mr-2 h-4 w-4" /> : <Lock className="mr-2 h-4 w-4" />}
+                            {isDocLocked(doc) ? 'Unlock (allow deletion)' : 'Lock (protect from deletion)'}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem disabled={isDocLocked(doc)} onSelect={() => void handleDelete(doc.id)}>
+                            <Trash2 className="mr-2 h-4 w-4" />{isDocLocked(doc) ? 'Delete (locked)' : 'Delete'}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -751,16 +725,14 @@ export const DocumentList: React.FC<DocumentListProps> = ({
           <DialogHeader>
             <DialogTitle>{viewingDoc.title}</DialogTitle>
             {viewingDoc.summary && (
-              <p className="text-sm text-muted-foreground italic">{viewingDoc.summary}</p>
+              <p className="text-sm text-muted-foreground">{viewingDoc.summary}</p>
             )}
           </DialogHeader>
           <div className="flex-1 overflow-y-auto text-sm">
             {viewingDoc.content_markdown || viewingDoc.content ? (
-              <div className="prose prose-sm dark:prose-invert max-w-none leading-relaxed">
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                  {viewingDoc.content_markdown || viewingDoc.content || ''}
-                </ReactMarkdown>
-              </div>
+              <ReactMarkdown remarkPlugins={[remarkGfm]} components={mdComponents}>
+                {viewingDoc.content_markdown || viewingDoc.content || ''}
+              </ReactMarkdown>
             ) : (
               <p className="text-muted-foreground">No content.</p>
             )}

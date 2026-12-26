@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Copy, FileText, Pencil, Plus, RefreshCw, TextCursorInput, Trash2 } from 'lucide-react';
+import { Copy, FileText, Pencil, Plus, RefreshCw, TextCursorInput, Trash2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -94,7 +94,7 @@ export const TemplatesManager: React.FC = () => {
       ) : (
         <HubDataTable rows={shown} columns={columns} rowId={(t) => t.id} loading={rows === null}
           empty={rows?.length
-            ? <HubEmptyState variant="filtered" title="No template matches that" action={<Button variant="outline" size="sm" onClick={() => setSearch('')}>Clear search</Button>} />
+            ? <HubEmptyState variant="filtered" title="No template matches that" action={<Button variant="outline" size="sm" onClick={() => setSearch('')}><X />Clear search</Button>} />
             : <HubEmptyState icon={FileText} title="No templates yet" description="Save the texts you write often. Insert them into any Inbox message or, with Quick Fill, any web page. They never appear on the public Knowledge Base." action={create} />} />
       )}
       {editing && activeWorkspaceId && <TemplateDialog workspaceId={activeWorkspaceId} initial={editing} onClose={() => setEditing(null)} onSaved={() => { void load(); }} />}

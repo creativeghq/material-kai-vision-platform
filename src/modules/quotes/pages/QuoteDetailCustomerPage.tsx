@@ -401,7 +401,7 @@ export const QuoteDetailCustomerPage: React.FC = () => {
         <CustomFieldFactsCard fields={portalFields} className="mt-2" />
 
         <Tabs defaultValue="items" className="w-full mt-2">
-          <TabsList className="h-auto w-full flex-nowrap justify-start overflow-x-auto bg-transparent p-0">
+          <TabsList className="page-tabs">
             <TabsTrigger value="items" className="flex items-center gap-2">
               <Boxes className="h-4 w-4" />
               Items ({itemCount})

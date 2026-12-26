@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Layers, Plus, Trash2 } from 'lucide-react';
+import { Layers, Plus, Trash2, X, Link2 } from 'lucide-react';
 
 import { HubEmptyState } from '@/components/core/hub';
 import { Badge } from '@/components/core/ui/badge';
@@ -208,9 +208,9 @@ export const CategoryDocLinks: React.FC = () => {
             </FormField>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setOpen(false)}><X />Cancel</Button>
             <Button onClick={() => void save()} disabled={saving || !draft.documentId || !draft.categoryId}>
-              Create link
+              <Link2 />Create link
             </Button>
           </DialogFooter>
         </DialogContent>

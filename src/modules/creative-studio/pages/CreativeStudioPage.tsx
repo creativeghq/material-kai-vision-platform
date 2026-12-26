@@ -45,7 +45,7 @@ export const CreativeStudioPage: React.FC = () => {
         subtitle="Campaign plans, what they generated, and the brand every creative is made in."
         actions={<Button asChild size="sm"><Link to={AGENT_PLAN_LINK}><Sparkles className="h-4 w-4" />Plan a campaign</Link></Button>}
       >
-        <HubTabNav items={TABS} activeId={activeTab} onSelect={goToTab} aria-label="Creative Studio sections" />
+        <HubTabNav page items={TABS} activeId={activeTab} onSelect={goToTab} aria-label="Creative Studio sections" />
       </PageHeader>
 
       <div className="p-3 sm:p-6">

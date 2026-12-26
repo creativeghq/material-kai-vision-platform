@@ -106,7 +106,7 @@ export const GoogleAdsPage: React.FC = () => {
         title="Google Ads"
         subtitle="Performance, audit, campaign drafts and changes for the workspace's own Google Ads account."
       >
-        <HubTabNav items={GOOGLE_ADS_TABS} activeId={activeTab} onSelect={goToTab} aria-label="Google Ads sections" />
+        <HubTabNav page items={GOOGLE_ADS_TABS} activeId={activeTab} onSelect={goToTab} aria-label="Google Ads sections" />
       </PageHeader>
 
       <div className="p-3 sm:p-6">

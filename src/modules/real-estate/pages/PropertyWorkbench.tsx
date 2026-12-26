@@ -484,7 +484,7 @@ export default function PropertyWorkbench() {
           }
         />
         <Tabs value={activeTab} onValueChange={openTab}>
-          <TabsList aria-label="Listing sections" className="mb-5 w-full justify-start gap-7 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <TabsList aria-label="Listing sections" className="page-tabs mb-5">
             <TabsTrigger value="overview"><Home className="h-4 w-4" />Overview</TabsTrigger>
             <TabsTrigger value="media"><ImageIcon className="h-4 w-4" />Media {photos.length > 0 && <span className="tabular-nums opacity-70">{photos.length}</span>}</TabsTrigger>
             <TabsTrigger value="inquiries"><Contact className="h-4 w-4" />Leads {inquiries.length > 0 && <span className="tabular-nums opacity-70">{inquiries.length}</span>}</TabsTrigger>

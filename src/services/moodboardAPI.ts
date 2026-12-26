@@ -67,7 +67,9 @@ class MoodBoardAPI {
           material_id,
           position,
           notes,
-          added_at
+          added_at,
+          media_url,
+          media_type
         )
       `)
       .eq('user_id', user.id)
@@ -117,6 +119,8 @@ class MoodBoardAPI {
         position: number;
         notes?: string;
         added_at: string;
+        media_url?: string | null;
+        media_type?: 'image' | 'video' | null;
         material?: { id: string; name?: string; category_id?: string; properties?: any; metadata?: any } | null;
       }> = (board.moodboard_items || []).sort(
         (a: any, b: any) => (a.position ?? 0) - (b.position ?? 0),
@@ -129,6 +133,8 @@ class MoodBoardAPI {
         notes: item.notes,
         position: item.position ?? 0,
         added_at: item.added_at,
+        media_url: item.media_url ?? undefined,
+        media_type: item.media_type ?? undefined,
         material: item.material
           ? {
               id: item.material.id,

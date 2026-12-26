@@ -270,7 +270,9 @@ Neutral outline when unchecked, accent fill when checked, and a **dash, not a ti
 
 **A page's sections are the floating card** (`HubSectionTabs`, `.section-menu`): one white card, the open section a
 solid brown tab, and a group's own sections attached beneath it in the same brown with the open one in beige. It
-stays at the top while the page scrolls.
+stays at the top while the page scrolls. A page built on Radix tabs gets the same card with
+`<TabsList className="page-tabs">`, and one on `HubTabNav` with its `page` prop. Never both on one screen: an operator page
+already has the card from its shell, so its own tabs stay underlined.
 
 **Every tab strip inside a page is an underline**, from `index.css` on `[role="tab"]`: icon, label, 28px apart, no side
 padding, 44px tall, and a 3px accent line exactly as wide as the label. Every tab has **one light weight and one
@@ -528,6 +530,12 @@ the dark AI panel · things to fix beside the searches table.
 
 **Settings and account copy Profile.** Cover picture, name, one line, facts, buttons · services as tiles · tabs ·
 bookable hours beside reviews · panels of rows.
+
+**Boards and brands** (moodboard, brand page) open with one picture on the left; name, one line, buttons and a row
+of figures on the right. Their items follow as a picture grid with the name always visible and actions in one menu.
+
+**The public knowledge base** is lists on rules: search beside the title, topics beside popular articles, an article in
+a 52rem column with its contents on the right. `KbPublicBar` is the bar above every one of these pages.
 
 **Agent Hub and Inbox** keep their own layout (§0) and take only the parts: colours, type, buttons, rows, pictures.
 

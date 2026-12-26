@@ -95,7 +95,7 @@ export default function EmployeeSelfServicePage() {
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="min-h-screen">
       <div className="px-4 pt-3 sm:px-6">
-        <TabsList>
+        <TabsList className="page-tabs">
           <TabsTrigger value="clock"><Clock className="h-4 w-4 mr-2" />Clock</TabsTrigger>
           <TabsTrigger value="profile"><UserCircle className="h-4 w-4 mr-2" />Profile</TabsTrigger>
           <TabsTrigger value="onboarding"><ClipboardCheck className="h-4 w-4 mr-2" />Onboarding</TabsTrigger>

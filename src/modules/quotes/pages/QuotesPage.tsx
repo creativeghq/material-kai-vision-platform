@@ -253,7 +253,7 @@ export const QuotesPage: React.FC = () => {
       <div className="px-4 pb-6 pt-1 sm:px-6">
         <Tabs value={activeTab} onValueChange={handleTabChange}>
           {showTabs && (
-            <TabsList className="mb-6 h-auto w-full flex-wrap justify-start p-0">
+            <TabsList className="page-tabs mb-6">
               <TabsTrigger value="quotes" className="flex items-center gap-2">
                 <ShoppingCart className="h-4 w-4" /> My Quotes
               </TabsTrigger>

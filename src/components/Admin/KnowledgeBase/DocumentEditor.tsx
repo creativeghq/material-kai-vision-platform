@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { scanForInjectionPhrasing } from './injectionReview';
-import { Save, Eye, Code, Settings2, ExternalLink, Search as SearchIcon, Plus, Trash2, Loader2 } from 'lucide-react';
+import { Save, Eye, Code, Settings2, ExternalLink, Search as SearchIcon, Plus, Trash2, Loader2, Wand2, X, Check } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
@@ -788,7 +788,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                         className="shrink-0"
                         onClick={() => setDocument({ ...document, slug: slugifyKbTitle(document.title || '') })}
                       >
-                        From title
+                        <Wand2 />From title
                       </Button>
                     </div>
                     <p className="text-xs text-muted-foreground">
@@ -902,7 +902,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
               className="px-3 sm:px-6 py-3 sm:py-4 border-t border-hairline bg-surface-sunken flex justify-end gap-2"
             >
               <Button variant="outline" onClick={onClose}>
-                Cancel
+                <X />Cancel
               </Button>
               <Button onClick={handleSave} disabled={isSaving || isLoading}>
                 {isSaving ? (
@@ -982,7 +982,7 @@ const ApplySupplierCostListButton: React.FC<ApplySupplierCostListButtonProps> = 
           onClick={() => run(true)}
           disabled={busy !== 'idle'}
         >
-          {busy === 'previewing' ? 'Previewing…' : 'Preview match'}
+          <Eye />{busy === 'previewing' ? 'Previewing…' : 'Preview match'}
         </Button>
         <Button
           type="button"
@@ -990,7 +990,7 @@ const ApplySupplierCostListButton: React.FC<ApplySupplierCostListButtonProps> = 
           onClick={() => run(false)}
           disabled={busy !== 'idle'}
         >
-          {busy === 'applying' ? 'Applying…' : 'Apply to products'}
+          <Check />{busy === 'applying' ? 'Applying…' : 'Apply to products'}
         </Button>
       </div>
       {lastResult && (

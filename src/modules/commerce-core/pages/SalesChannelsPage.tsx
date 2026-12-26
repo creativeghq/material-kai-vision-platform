@@ -259,7 +259,7 @@ export default function SalesChannelsPage() {
         subtitle="Marketplaces and webshops that send orders into Finance."
         actions={<Button onClick={startAdd}><Plus className="mr-1.5 h-4 w-4" /> Connect a channel</Button>}
       >
-        <HubTabNav
+        <HubTabNav page
           aria-label="Channel views"
           activeId={view}
           onSelect={setView}

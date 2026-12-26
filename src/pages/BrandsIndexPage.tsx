@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Tag, Package, FileText } from 'lucide-react';
+import { Package, FileText } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { supabase } from '@/integrations/supabase/client';
+import { HubMaterialImage } from '@/components/core/hub';
+import { KbPublicBar } from '@/components/features/knowledge/KbPublicParts';
 import { SeoHead } from '@/components/seo/SeoHead';
 
 interface BrandRow {
@@ -39,14 +41,9 @@ export const BrandsIndexPage: React.FC = () => {
         canonicalPath="/brands"
       />
 
+      <KbPublicBar crumbs={[{ label: 'Knowledge Base', to: '/knowledge-base' }, { label: 'Brands' }]} />
       <header>
         <div className="mx-auto max-w-[1380px] px-4 pt-7 sm:px-6">
-          <button
-            onClick={() => navigate('/knowledge-base')}
-            className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1 mb-4"
-          >
-            <ArrowLeft className="h-4 w-4" /> Knowledge Base
-          </button>
           <h1 className="text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">
             Brands
           </h1>
@@ -72,19 +69,7 @@ export const BrandsIndexPage: React.FC = () => {
                 to={`/brand/${b.slug}`}
                 className="group min-w-0"
               >
-                {b.image_url ? (
-                  <img
-                    src={b.image_url}
-                    alt={b.brand}
-                    loading="lazy"
-                    className="aspect-[4/3] w-full rounded-xs bg-tile object-cover"
-                    onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
-                  />
-                ) : (
-                  <div className="flex aspect-[4/3] w-full items-center justify-center rounded-xs bg-tile">
-                    <Tag className="h-8 w-8 text-muted-foreground" />
-                  </div>
-                )}
+                <HubMaterialImage src={b.image_url} className="aspect-[4/3] w-full rounded-xs" iconClassName="h-8 w-8" />
                 <div className="pt-3">
                   <p className="truncate text-base font-medium group-hover:text-[hsl(var(--accent-text))] transition-colors">{b.brand}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">

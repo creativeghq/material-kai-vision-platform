@@ -148,8 +148,8 @@ export const KnowledgeBaseManagement: React.FC = () => {
           figures={[
             { label: 'Total Documents', value: isLoading ? '—' : formatNumber(stats.totalDocs), help: 'Knowledge base documents visible to you, in any status.' },
             { label: 'Categories', value: isLoading ? '—' : formatNumber(stats.totalCategories), help: 'Knowledge base categories visible to you.' },
-            { label: 'Product Links', value: isLoading ? '—' : formatNumber(stats.totalAttachments), help: 'Links between a knowledge base document and a product (kb_doc_attachments). One document linked to three products counts three times.' },
-            { label: 'Agent Searches (30 Days)', value: isLoading || !stats.kbSearches ? '—' : formatNumber(stats.kbSearches.searches), note: isLoading ? undefined : stats.kbSearches ? `${formatNumber(stats.kbSearches.zero_result)} found nothing` : 'Not available: kb_search_analytics is operator-only', help: 'Knowledge base searches agents made in the last 30 days across all workspaces, from the agent tool call log. Automatic grounding searches are excluded; found nothing means the search succeeded and returned no document.' },
+            { label: 'Product Links', value: isLoading ? '—' : formatNumber(stats.totalAttachments), help: 'Links between a knowledge base document and a product. One document linked to three products counts three times.' },
+            { label: 'Agent Searches (30 Days)', value: isLoading || !stats.kbSearches ? '—' : formatNumber(stats.kbSearches.searches), note: isLoading ? undefined : stats.kbSearches ? `${formatNumber(stats.kbSearches.zero_result)} found nothing` : 'Only platform operators can see this', help: 'Knowledge base searches agents made in the last 30 days across all workspaces, from the agent tool call log. Automatic grounding searches are excluded; found nothing means the search succeeded and returned no document.' },
           ]}
         />
 

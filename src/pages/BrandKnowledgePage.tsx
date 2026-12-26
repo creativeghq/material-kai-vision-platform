@@ -2,12 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { Package, FileText, ArrowLeft, Star, ChevronRight, BookOpen, Layers } from 'lucide-react';
+import { Package, ChevronRight, BookOpen, Layers, Tag, UserPlus } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { SeoHead } from '@/components/seo/SeoHead';
+import { HubFigures, HubMaterialImage } from '@/components/core/hub';
+import { KbArticleRow, KbPublicBar } from '@/components/features/knowledge/KbPublicParts';
 import { ProductTeaser } from '@/components/features/knowledge/ProductTeaser';
 import { mdComponents } from '@/components/features/knowledge/markdownComponents';
 
@@ -53,22 +55,7 @@ function stripLeadingH1(md: string): string {
   return md.replace(/^\s*#\s+.+(\r?\n)+/, '');
 }
 
-const DocCard: React.FC<{ doc: BrandDoc; compact?: boolean }> = ({ doc, compact }) => (
-  <Link
-    to={`/knowledge-base/${doc.slug || doc.id}`}
-    className={`block rounded-md border border-hairline bg-card hover:border-primary transition-colors group ${compact ? 'p-3' : 'p-4'}`}
-  >
-    <p className="text-sm font-medium group-hover:text-primary transition-colors line-clamp-2">{doc.title}</p>
-    {!compact && doc.summary && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{doc.summary}</p>}
-    {doc.category_name && <p className="text-xs text-muted-foreground mt-2">{doc.category_name}</p>}
-  </Link>
-);
-
-const Stat: React.FC<{ icon: React.ReactNode; value: number; label: string }> = ({ icon, value, label }) => (
-  <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-    {icon} <span className="font-medium text-foreground">{value}</span> {label}
-  </span>
-);
+const docHref = (d: BrandDoc) => `/knowledge-base/${d.slug || d.id}`;
 
 export const BrandKnowledgePage: React.FC = () => {
   const { slug } = useParams();
@@ -102,8 +89,8 @@ export const BrandKnowledgePage: React.FC = () => {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background px-4 text-center">
         <SeoHead title="Brand not found" noIndex canonicalPath={`/brand/${slug}`} />
-        <p className="text-lg font-light">No brand page found for “{slug}”.</p>
-        <Button onClick={() => navigate('/brands')}>Browse all brands</Button>
+        <p className="text-lg font-medium">No brand page found for “{slug}”.</p>
+        <Button onClick={() => navigate('/brands')}><Tag />Browse all brands</Button>
       </div>
     );
   }
@@ -128,41 +115,35 @@ export const BrandKnowledgePage: React.FC = () => {
         image={data.hero_image || undefined}
       />
 
-      {/* Hero */}
-      <header className="border-b">
-        {data.hero_image && (
-          <div className="h-44 md:h-60 w-full overflow-hidden bg-muted">
-            <img src={data.hero_image} alt={data.brand} className="w-full h-full object-cover"
-              onError={(e) => { (e.currentTarget.parentElement as HTMLElement).style.display = 'none'; }} />
-          </div>
-        )}
-        <div className="max-w-5xl mx-auto px-6 py-8">
-          <button
-            onClick={() => navigate('/brands')}
-            className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1 mb-4"
-          >
-            <ArrowLeft className="h-4 w-4" /> All brands
-          </button>
-          <h1 className="text-[length:var(--text-page-title)] font-medium tracking-tight">{data.brand}</h1>
-          {data.overview?.summary && (
-            <p className="mt-2 text-muted-foreground max-w-2xl">{data.overview.summary}</p>
-          )}
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-            <Stat icon={<Package className="h-4 w-4" />} value={data.product_count ?? data.products?.length ?? 0} label="products" />
-            {collectionCount > 0 && <Stat icon={<Layers className="h-4 w-4" />} value={collectionCount} label="collections" />}
-            <Stat icon={<BookOpen className="h-4 w-4" />} value={data.doc_count != null && data.doc_count > (data.docs?.length ?? 0) ? data.doc_count : docs.length} label="articles" />
-          </div>
-        </div>
-      </header>
+      <KbPublicBar crumbs={[{ label: 'Knowledge Base', to: '/knowledge-base' }, { label: 'Brands', to: '/brands' }, { label: data.brand }]} />
 
-      <main className="max-w-5xl mx-auto px-6 py-10 space-y-12">
+      <section className="mx-auto grid max-w-[1380px] gap-6 px-4 pt-7 sm:px-6 lg:grid-cols-[minmax(260px,1fr)_minmax(0,1.6fr)]">
+        <HubMaterialImage src={data.hero_image} className="h-56 w-full rounded-xs sm:h-72" iconClassName="h-12 w-12" />
+        <div className="flex min-w-0 flex-col">
+          <h1 className="text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.03em]">{data.brand}</h1>
+          {data.overview?.summary && <p className="mt-3 max-w-[38em] text-lg leading-snug">{data.overview.summary}</p>}
+          <div className="mt-6 flex flex-wrap items-center gap-2">
+            <Button size="sm" onClick={() => navigate(user ? '/discover' : signupHref)}>
+              {user ? <Package /> : <UserPlus />}{user ? 'Open catalog' : 'Create a free account'}
+            </Button>
+            {!user && <p className="text-sm text-muted-foreground">See specs, pricing and availability.</p>}
+          </div>
+          <HubFigures aria-label={`${data.brand} in numbers`} className="mt-auto pt-6" figures={[
+            { label: 'Products', icon: Package, value: data.product_count ?? data.products?.length ?? 0 },
+            ...(collectionCount > 0 ? [{ label: 'Collections', icon: Layers, value: collectionCount }] : []),
+            { label: 'Articles', icon: BookOpen, value: data.doc_count != null && data.doc_count > (data.docs?.length ?? 0) ? data.doc_count : docs.length },
+          ]} />
+        </div>
+      </section>
+
+      <main className="mx-auto max-w-[1380px] space-y-11 px-4 py-9 sm:px-6">
         {/* About — real brand copy from the backend */}
         {aboutBody && (
-          <section>
-            <h2 className="text-xl font-medium mb-3 flex items-center gap-2">About {data.brand}</h2>
+          <section className="max-w-[52rem]">
+            <h2 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight mb-3">About {data.brand}</h2>
             <ReactMarkdown remarkPlugins={[remarkGfm]} components={mdComponents}>{aboutBody}</ReactMarkdown>
             {data.overview?.slug && (
-              <Link to={`/knowledge-base/${data.overview.slug}`} className="mt-2 inline-flex items-center gap-1 text-sm text-primary hover:underline">
+              <Link to={`/knowledge-base/${data.overview.slug}`} className="mt-2 inline-flex items-center gap-1 text-sm text-[hsl(var(--accent-text))] hover:underline">
                 Read the full article <ChevronRight className="h-4 w-4" />
               </Link>
             )}
@@ -172,11 +153,9 @@ export const BrandKnowledgePage: React.FC = () => {
         {/* Featured docs */}
         {featured.length > 0 && (
           <section>
-            <h2 className="text-xl font-medium mb-4 flex items-center gap-2">
-              <Star className="h-5 w-5 text-primary" /> Featured
-            </h2>
-            <div className="grid sm:grid-cols-2 gap-3">
-              {featured.map((d) => <DocCard key={d.id} doc={d} />)}
+            <h2 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight mb-3">Featured</h2>
+            <div className="grid gap-x-14 border-t border-hairline sm:grid-cols-2">
+              {featured.map((d) => <div key={d.id} className="border-b border-hairline"><KbArticleRow to={docHref(d)} title={d.title} summary={d.summary} note={d.category_name} /></div>)}
             </div>
           </section>
         )}
@@ -185,8 +164,8 @@ export const BrandKnowledgePage: React.FC = () => {
         {data.products?.length > 0 && (
           <section>
             <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-              <h2 className="flex flex-wrap items-center gap-2 text-xl font-medium">
-                <Package className="h-5 w-5 text-primary" /> Products
+              <h2 className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">
+                Products
                 {data.product_count != null && data.product_count > data.products.length && (
                   <span className="text-sm font-normal text-muted-foreground">
                     Latest {data.products.length} of {data.product_count}
@@ -194,18 +173,18 @@ export const BrandKnowledgePage: React.FC = () => {
                 )}
               </h2>
               {!user && (
-                <Button size="sm" onClick={() => navigate(signupHref)}>
-                  Sign up to view catalog
+                <Button size="sm" variant="outline" onClick={() => navigate(signupHref)}>
+                  <UserPlus />Sign up to view catalog
                 </Button>
               )}
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {data.products.map((p) => (
                 <ProductTeaser
                   key={p.id}
                   name={p.name}
                   imageUrl={p.image_url}
-                  cta={user ? 'View product →' : 'Sign up to view →'}
+                  cta={user ? 'View product' : 'Sign up to view'}
                   onClick={() => openProduct(p.id)}
                 />
               ))}
@@ -216,36 +195,19 @@ export const BrandKnowledgePage: React.FC = () => {
         {/* Documentation grouped by collection — links into the internal KB articles */}
         {groupNames.length > 0 && (
           <section>
-            <h2 className="text-xl font-medium mb-4 flex items-center gap-2">
-              <FileText className="h-5 w-5 text-primary" /> Documentation
-            </h2>
-            <div className="space-y-6">
+            <h2 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight mb-4">Documentation</h2>
+            <div className="space-y-7">
               {groupNames.map((g) => (
                 <div key={g}>
-                  <h3 className="text-sm font-semibold text-muted-foreground mb-2">{g}</h3>
-                  <div className="grid sm:grid-cols-2 gap-2">
-                    {groups[g].map((d) => <DocCard key={d.id} doc={d} compact />)}
+                  <h3 className="mb-2 text-base font-medium">{g}</h3>
+                  <div className="grid gap-x-14 border-t border-hairline sm:grid-cols-2">
+                    {groups[g].map((d) => <div key={d.id} className="border-b border-hairline"><KbArticleRow to={docHref(d)} title={d.title} note={d.category_name} /></div>)}
                   </div>
                 </div>
               ))}
             </div>
           </section>
         )}
-
-        {/* Synthesized lead-gen / catalog funnel */}
-        <section className="rounded-md border border-hairline bg-primary/5 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4">
-          <div className="min-w-0 flex-1">
-            <p className="font-medium">Interested in {data.brand}?</p>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              {user
-                ? 'Browse the full catalog for specs, pricing and availability.'
-                : 'Create a free account to view the full catalog — specs, pricing and availability.'}
-            </p>
-          </div>
-          <Button className="w-full shrink-0 sm:w-auto" onClick={() => navigate(user ? '/discover' : signupHref)}>
-            {user ? 'Open catalog' : 'Create a free account'}
-          </Button>
-        </section>
       </main>
     </div>
   );

@@ -631,7 +631,7 @@ export const DiscoverPage: React.FC = () => {
           {/* Network-discovery tabs are marketplace-only; Products is always available. When the
               user only has Products, drop the single-tab bar entirely. */}
           {canMarketplace && (
-            <TabsList className="w-full h-auto justify-start">
+            <TabsList className="page-tabs">
               <TabsTrigger value="profiles" className="flex items-center gap-2">
                 <Users className="h-4 w-4" /> Profiles
               </TabsTrigger>

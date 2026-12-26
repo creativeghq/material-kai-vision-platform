@@ -26,6 +26,8 @@ interface HubTabNavProps {
   onSelect?: (id: string) => void;
   /** Trailing action rendered after the last tab — "+ Add view", "All views". */
   trailing?: React.ReactNode;
+  /** These are the page's own sections: draw the floating card, not an underline. */
+  page?: boolean;
   className?: string;
   'aria-label'?: string;
 }
@@ -86,6 +88,7 @@ export const HubTabNav: React.FC<HubTabNavProps> = ({
   activeId,
   onSelect,
   trailing,
+  page = false,
   className,
   'aria-label': ariaLabel = 'Sections',
 }) => {
@@ -103,6 +106,7 @@ export const HubTabNav: React.FC<HubTabNavProps> = ({
     data-overflow={overflow}
     className={cn(
       'flex w-full items-center overflow-x-auto border-b border-hairline [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+      page && 'page-tabs',
       className,
     )}
   >

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Plus, Trash2, Link as LinkIcon } from 'lucide-react';
+import { Plus, Trash2, Link as LinkIcon, X, Link2 } from 'lucide-react';
 import { HubEmptyState } from '@/components/core/hub';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -371,9 +371,9 @@ export const ProductAttachments: React.FC = () => {
 
             <div className="flex justify-end gap-2 pt-4">
               <Button variant="outline" onClick={() => setShowEditor(false)}>
-                Cancel
+                <X />Cancel
               </Button>
-              <Button onClick={handleSave}>Create link</Button>
+              <Button onClick={handleSave}><Link2 />Create link</Button>
             </div>
           </div>
         </DialogContent>

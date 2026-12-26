@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Plus, Palette, FileText, Trash2, Loader2, Layers, X } from 'lucide-react';
+import { Plus, Palette, FileText, Trash2, Loader2, Layers, X, Globe, Image, MoreHorizontal } from 'lucide-react';
 
-import { HubEmptyState } from '@/components/core/hub';
+import { HubEmptyState, HubLead, HubMaterialImage } from '@/components/core/hub';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import {
@@ -14,12 +14,7 @@ import { Input } from '@/components/core/ui/input';
 import { Textarea } from '@/components/core/ui/textarea';
 import { Label } from '@/components/core/ui/label';
 import { Switch } from '@/components/core/ui/switch';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/core/ui/tooltip';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/core/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
 import {
   moodboardAPI,
@@ -27,11 +22,19 @@ import {
 } from '@/services/moodboardAPI';
 import type { MoodBoard } from '@/types/materials';
 import { createProposalFromMoodboard } from '@/components/business/moodboard/createProposalFromMoodboard';
-import { useNavigate } from 'react-router-dom';
-import { DashboardCard } from '@/components/core/DesignSystem/DashboardCard';
+import { Link, useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { TemplatePickerDialog } from '@/components/features/templates/TemplatePickerDialog';
 import { formatDate } from '@/utils/datetime';
+import { cn } from '@/lib/utils';
+
+/** Where each picture lies in a board's 3 x 3 cover, by how many there are. */
+const SLABS: Record<number, string[]> = {
+  1: ['col-span-3 row-span-3'],
+  2: ['col-span-2 row-span-3', 'row-span-3'],
+  3: ['col-span-2 row-span-3', 'row-span-2', ''],
+  4: ['col-span-2 row-span-3', '', '', ''],
+};
 
 export const MoodBoardPage = () => {
   const [moodboards, setMoodboards] = useState<MoodBoard[]>([]);
@@ -143,6 +146,9 @@ export const MoodBoardPage = () => {
     }
   };
 
+  const allItems = moodboards.flatMap((b) => b.items || []);
+  const collected = allItems.filter((i) => i.material_id).length;
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -171,7 +177,7 @@ export const MoodBoardPage = () => {
             </Button>
             <Button
               onClick={() => setShowCreateDialog(true)}
-              variant="outline" size="sm"
+              size="sm"
             >
               <Plus className="h-4 w-4 mr-2" />
               New MoodBoard
@@ -196,119 +202,63 @@ export const MoodBoardPage = () => {
           action={<Button onClick={() => setShowCreateDialog(true)}><Plus className="h-4 w-4" />Create your first moodboard</Button>}
         />
       ) : (
-        /* Grid only. This was a `viewMode === 'grid' ? … : 'space-y-4'` ternary, but nothing
-           ever called setViewMode, so the list branch was unreachable and the toggle that
-           would have selected it does not exist.
-           NB: a `{/* … *\/}` JSX comment cannot go here — a ternary branch takes ONE expression,
-           and the comment counts as a second child. Plain block comment instead. */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {moodboards.map((board) => (
-            <DashboardCard
-              key={board.id}
-              className="cursor-pointer overflow-hidden p-0"
-              hover={true}
-            >
-              {/* Material Preview Grid */}
-              <div
-                className="h-36 grid grid-cols-2 grid-rows-2 gap-px bg-border overflow-hidden"
-                onClick={() => navigate(`/moodboard/${board.id}`)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/moodboard/${board.id}`); }}
-              >
-                {(() => {
-                  const previews = (board.items || []).filter(i => i.material?.thumbnail_url).slice(0, 4);
-                  if (previews.length === 0) {
-                    return (
-                      <div className="col-span-2 row-span-2 flex items-center justify-center bg-tile">
-                        <Palette className="h-10 w-10 text-muted-foreground" />
-                      </div>
-                    );
-                  }
-                  return previews.map((item, _idx) => (
-                    <div key={item.id} className={`overflow-hidden bg-muted ${previews.length === 1 ? 'col-span-2 row-span-2' : previews.length === 2 ? 'row-span-2' : ''}`}>
-                      <img
-                        src={item.material!.thumbnail_url}
-                        alt=""
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  ));
-                })()}
-              </div>
-
-              {/* Card Body */}
-              <div
-                className="p-4 pb-2"
-                onClick={() => navigate(`/moodboard/${board.id}`)}
-                role="button"
-                tabIndex={-1}
-                onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/moodboard/${board.id}`); }}
-              >
-                <div className="flex items-start justify-between gap-2 mb-1">
-                  <h3 className="font-semibold text-sm truncate flex-1">{board.title}</h3>
-                  <Badge variant={board.isPublic ? 'success' : 'neutral'} className="shrink-0">{board.isPublic ? 'Public' : 'Private'}</Badge>
-                </div>
-                {board.description && (
-                  <p className="text-xs text-muted-foreground line-clamp-1 mb-1">{board.description}</p>
-                )}
-                <p className="text-xs text-muted-foreground">
-                  {(() => {
-                    const materials = (board.items || []).filter((i) => i.material_id).length;
-                    const media = (board.items?.length || 0) - materials;
-                    return `${materials} material${materials === 1 ? '' : 's'}${media > 0 ? ` · ${media} media` : ''}`;
-                  })()}
-                </p>
-              </div>
-
-              {/* Action Bar */}
-              <div className="flex items-center justify-between px-4 py-2 border-t border-hairline">
-                <span className="text-xs text-muted-foreground">
-                  {formatDate(board.createdAt)}
-                </span>
-                <TooltipProvider>
-                  <div className="flex gap-1">
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-primary"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleCreateProposal(board.id, board.title);
-                          }}
-                          disabled={!board.items || board.items.length === 0 || creatingProposal === board.id}
-                        >
-                          {creatingProposal === board.id
-                            ? <Loader2 className="h-4 w-4 animate-spin" />
-                            : <FileText className="h-4 w-4" />}
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent side="top">Create Proposal</TooltipContent>
-                    </Tooltip>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDeleteMoodBoard(board.id, board.title);
-                          }}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent side="top">Delete</TooltipContent>
-                    </Tooltip>
+        <>
+        <HubLead
+          lead={{ label: 'Materials Collected', icon: Layers, value: String(collected) }}
+          figures={[
+            { label: 'Boards', icon: Palette, value: moodboards.length },
+            { label: 'Shared', icon: Globe, value: moodboards.filter((b) => b.isPublic).length },
+            { label: 'Media', icon: Image, value: allItems.length - collected },
+          ]}
+        />
+        <ul className="mt-6 grid grid-cols-1 gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+          {moodboards.map((board) => {
+            const items = board.items || [];
+            const materials = items.filter((i) => i.material_id).length;
+            const media = items.length - materials;
+            const pictures = items
+              .map((i) => i.material?.thumbnail_url ?? (i.media_type === 'image' ? i.media_url : undefined))
+              .filter((u): u is string => !!u).slice(0, 4);
+            return (
+              <li key={board.id} className="min-w-0">
+                <Link to={`/moodboard/${board.id}`} aria-label={`Open ${board.title}`}
+                  className="grid h-56 grid-cols-3 grid-rows-3 gap-[5px] overflow-hidden rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+                  {(pictures.length ? pictures : [null]).map((src, i, all) => (
+                    <HubMaterialImage key={i} src={src} iconClassName="h-8 w-8" className={cn('h-full w-full', SLABS[all.length][i])} />
+                  ))}
+                </Link>
+                <div className="mt-3 flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-lg font-medium leading-tight tracking-tight">
+                      <Link to={`/moodboard/${board.id}`} className="min-w-0 break-words hover:underline">{board.title}</Link>
+                      <Badge variant={board.isPublic ? 'success' : 'neutral'}>{board.isPublic ? 'Public' : 'Private'}</Badge>
+                    </h2>
+                    {board.description && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{board.description}</p>}
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {`${materials} material${materials === 1 ? '' : 's'}${media > 0 ? ` · ${media} picture${media === 1 ? '' : 's'}` : ''} · ${formatDate(board.createdAt)}`}
+                    </p>
                   </div>
-                </TooltipProvider>
-              </div>
-            </DashboardCard>
-          ))}
-        </div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="shrink-0" aria-label={`Actions for ${board.title}`}>
+                        {creatingProposal === board.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem disabled={items.length === 0 || creatingProposal === board.id} onSelect={() => void handleCreateProposal(board.id, board.title)}>
+                        <FileText className="mr-2 h-4 w-4" />Create proposal
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => void handleDeleteMoodBoard(board.id, board.title)}>
+                        <Trash2 className="mr-2 h-4 w-4" />Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        </>
       )}
       </div>
 
@@ -388,7 +338,7 @@ export const MoodBoardPage = () => {
                 disabled={creating}
                 className="flex-1"
               >
-                {creating ? 'Creating...' : 'Create MoodBoard'}
+                {creating ? <Loader2 className="animate-spin" /> : <Plus />}{creating ? 'Creating...' : 'Create MoodBoard'}
               </Button>
             </div>
           </div>

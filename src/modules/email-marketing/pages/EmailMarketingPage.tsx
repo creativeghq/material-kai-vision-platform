@@ -114,7 +114,7 @@ export default function EmailMarketingPage() {
 
       <div className="p-3 sm:p-6">
         <Tabs value={tab} onValueChange={setTab} className="space-y-6">
-          <TabsList className="w-full h-auto flex-wrap justify-start gap-2 bg-transparent p-0">
+          <TabsList className="page-tabs">
             <TabsTrigger value="campaigns"><Send className="h-4 w-4 mr-2" /> Campaigns</TabsTrigger>
             <TabsTrigger value="templates"><FileText className="h-4 w-4 mr-2" /> Templates</TabsTrigger>
             <TabsTrigger value="contacts"><Users className="h-4 w-4 mr-2" /> Contacts</TabsTrigger>
