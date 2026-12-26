@@ -322,6 +322,19 @@ describe('the filing links reach a column', () => {
   });
 });
 
+describe('an order is filed under one thing', () => {
+  it('filing it under one kind clears the other two in the same write', () => {
+    const src = read(ORDERS_PANEL);
+    const start = src.indexOf('const fileOrderUnder');
+    expect(start).toBeGreaterThan(-1);
+    const body = src.slice(start, src.indexOf('const changeFilingKind', start));
+    expect(body).toContain("projectId: v.kind === 'project' ? v.projectId : null");
+    expect(body).toContain("tripReportId: v.kind === 'trip' ? v.reportId : null");
+    expect(body).toContain("propertyId: v.kind === 'property' ? v.propertyId : null");
+    expect(src, 'a second control writes one filing link on its own').not.toMatch(/saveMeta\(\{ (projectId|tripReportId|propertyId):/);
+  });
+});
+
 describe('order line totals are derived in SQL', () => {
   const svc = read(ORDERS_SERVICE);
 

@@ -1770,6 +1770,8 @@ const MenuGroup: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 
 /** Exported so the dedicated order page (`/finance/orders/:orderId`) renders the SAME detail
  *  surface as the list's row click — one order form, two entry points, no second copy. */
+type OrderFilingKind = 'general' | 'project' | 'trip' | 'property';
+
 export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: FinanceCategory[]; open: boolean; onClose: () => void; onChanged: () => void; onOpenOrder?: (id: string) => void }> = ({ orderId, categories, open, onClose, onChanged, onOpenOrder }) => {
   const uid = useId();
   const { toast } = useToast();
@@ -2119,6 +2121,43 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
     })();
     return () => { cancelled = true; };
   }, [order?.id, order?.property_id]);
+
+  /** An order is filed under ONE of these (`orders_one_filing_link`): pick the kind, then the record. */
+  const filedUnder: OrderFilingKind = order?.project_id ? 'project' : order?.trip_report_id ? 'trip'
+    : order?.property_id ? 'property' : 'general';
+  const [pickedKind, setPickedKind] = useState<OrderFilingKind | null>(null);
+  useEffect(() => { setPickedKind(null); }, [order?.id]);
+  const filingKind = pickedKind ?? filedUnder;
+  const filingValue: OrderLinkTarget = filingKind !== filedUnder ? { kind: 'none' }
+    : filingKind === 'project' ? projectValue : filingKind === 'trip' ? tripValue
+      : filingKind === 'property' ? propertyValue : { kind: 'none' };
+  const fileOrderUnder = async (v: OrderLinkTarget) => {
+    if (v.kind === 'project') setProjectValue(v);
+    else if (v.kind === 'trip') setTripValue(v);
+    else if (v.kind === 'property') setPropertyValue(v);
+    else if (v.kind !== 'none') return;
+    setPickedKind(v.kind === 'none' ? filingKind : v.kind);
+    await saveMeta({
+      projectId: v.kind === 'project' ? v.projectId : null,
+      tripReportId: v.kind === 'trip' ? v.reportId : null,
+      propertyId: v.kind === 'property' ? v.propertyId : null,
+    });
+  };
+  const changeFilingKind = (kind: OrderFilingKind) => {
+    setPickedKind(kind);
+    if (kind === 'general' && filedUnder !== 'general') void fileOrderUnder({ kind: 'none' }).then(() => setPickedKind(null));
+  };
+
+  const [sourceQuoteNumber, setSourceQuoteNumber] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    setSourceQuoteNumber(null);
+    if (!order?.source_quote_id) return;
+    void supabase.from('quotes').select('quote_number').eq('id', order.source_quote_id).maybeSingle()
+      .then(({ data }) => { if (!cancelled) setSourceQuoteNumber(data?.quote_number ?? null); });
+    return () => { cancelled = true; };
+  }, [order?.id, order?.source_quote_id]);
+
   /**
    * The reverse view: purchase orders raised to cover THIS sale. `raise_cover_purchase_orders` has
    * been writing `covers_order_id` since it shipped and nothing ever displayed it, so the POs it
@@ -2375,7 +2414,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
       // job. Only when this order has none — never overwrite a project someone chose deliberately.
       await saveMeta({
         coversOrderId: v.orderId,
-        ...(order.project_id ? {} : (v.projectId ? { projectId: v.projectId } : {})),
+        ...(filedUnder !== 'general' ? {} : (v.projectId ? { projectId: v.projectId } : {})),
       });
       // The link just answered "who supplies this line" for the sale. Best-effort: the link itself
       // is saved and must not be reported as failed because the courtesy stamp did not land.
@@ -3029,174 +3068,36 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                   basket, a purchase arrives as goods. */}
               {order?.order_type === 'purchase' ? <Package className="h-5 w-5" /> : <ShoppingCart className="h-5 w-5" />}
             </span>
-            <div className="min-w-0 space-y-1.5">
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
               <DialogTitle>Order {order?.order_number ?? order?.id.slice(0, 8)}</DialogTitle>
-              <DialogDescription className="sr-only">Order form.</DialogDescription>
-              {order && (
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-                  <span className={`font-medium ${order.order_type === 'sales' ? 'text-emerald-600 dark:text-emerald-400' : 'text-blue-600 dark:text-blue-400'}`}>
-                    {order.order_type === 'sales' ? 'Sales order' : 'Purchase Order'}
-                  </span>
-                  {/* Who the order is with, one click from their CRM record — the header named a
-                      number and nothing else, so answering "who is this for?" meant leaving the
-                      order. */}
-                  {party && (
-                    <>
-                      <span aria-hidden>·</span>
-                      <span>{party.role === 'customer' ? 'Customer' : 'Supplier'}</span>
-                      <Link
-                        to={`/crm/${party.kind === 'company' ? 'companies' : 'contacts'}/${party.id}`}
-                        className="font-medium text-primary hover:underline"
-                      >
-                        {partyName ?? 'Open CRM record'}
-                      </Link>
-                    </>
-                  )}
-                  <span aria-hidden>·</span>
-                  <span>{formatDate(order.created_at)}</span>
-                  {/* What the order is WORTH, and how much of it is actually settled — carried at
-                      the end of the same line, where the sentence has already said whose order it
-                      is and when. Both are READ, never recomputed: `order.total` is the stored
-                      order total and `outstanding` comes straight off `get_order_settlements`
-                      (see the const above). */}
-                  <span aria-hidden>·</span>
-                  <span className="text-sm font-semibold tabular-nums text-foreground" title="Order Total">
-                    {formatMoney(Number(order.total), order.currency)}
-                  </span>
-                  <span aria-hidden>·</span>
-                  {/* DERIVED, not the cached `orders.payment_status` column. The list one click up
-                      has read the derivation since the "Paid beside a non-zero Outstanding" fix;
-                      this header kept reading the cache, which is the same bug one screen deeper —
-                      and it now sits directly beside the figure it describes. */}
-                  <span className={`font-medium ${statusTone(fin?.payment_status ?? order.payment_status)}`}>
-                    {ORDER_PAYMENT_LABEL[fin?.payment_status ?? order.payment_status]}
-                  </span>
-                  {/* The money still moving, in the same vocabulary and the same tones the list
-                      uses: a cancelled order is not debt, an over-settled one is not a balance, and
-                      a sales shortfall is money to COLLECT where a purchase shortfall is money to
-                      PAY. Gated on `fin` so a settlement that never arrived stays silent instead of
-                      printing a confident zero. */}
-                  {fin && order.status !== 'cancelled' && (outstanding < -0.005 ? (
-                    <>
-                      <span aria-hidden>·</span>
-                      <span className="font-medium tabular-nums text-purple-600 dark:text-purple-400" title="More has been settled than this order is worth">
-                        Overpaid {formatMoney(Math.abs(outstanding), order.currency)}
-                      </span>
-                    </>
-                  ) : outstanding > 0.005 ? (
-                    <>
-                      <span aria-hidden>·</span>
-                      <span className={`font-medium tabular-nums ${order.order_type === 'sales' ? 'text-amber-600 dark:text-amber-400' : 'text-red-500 dark:text-red-400'}`}>
-                        {formatMoney(outstanding, order.currency)}
-                        <span className="ml-1 font-normal">{order.order_type === 'sales' ? 'still to collect' : 'still to pay'}</span>
-                      </span>
-                    </>
-                  ) : null)}
-                </div>
-              )}
-              {order && (
-                <PnlExclusionToggle kind="order" id={order.id} checked={(order as any).exclude_from_pnl === true}
-                  onChanged={() => { void load(order.id); onChanged(); }} />
-              )}
-            </div>
-          </div>
-        </DialogHeader>
-        {loading || !order ? (
-          <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
-        ) : (
-          <div className="space-y-4">
-            {order.pre_invoice_error && (
-              <div role="alert" className="flex items-start gap-2 rounded-sm border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>
-                  <span className="font-medium">The draft pre-invoice was not created.</span>{' '}
-                  {order.pre_invoice_error}
-                </span>
-              </div>
-            )}
-            {/* The controls that ACT on the order. What the order IS — its number, party, worth
-                and settlement — is the header above; this row is verbs only, so the two stopped
-                competing for one line. */}
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Supplier round-trip on a PO: paired = sent in-app; supplier_status comes back from
-                  their portal ack/ship or their mirror order's progress. Plain colored words. */}
-              {order.order_type === 'purchase' && (order.paired_order_id || order.supplier_status) && (
-                <span className="text-xs" title={order.supplier_eta ? `Supplier ETA ${order.supplier_eta}` : undefined}>
-                  {order.supplier_status === 'shipped'
-                    ? <span className="font-medium text-emerald-600 dark:text-emerald-400">Supplier shipped</span>
-                    : order.supplier_status === 'acknowledged'
-                      ? <span className="font-medium text-blue-600 dark:text-blue-400">Supplier acknowledged{order.supplier_eta ? ` · ETA ${order.supplier_eta}` : ''}</span>
-                      : <span className="text-muted-foreground">Sent in-app · awaiting acknowledgement</span>}
-                </span>
-              )}
+              {order && !loading && (
               <div className="ml-auto flex flex-wrap items-center gap-2">
-                {/* Which project this order belongs to — inline, ahead of Status. Only projects are
-                    offered: the order already knows its party, so re-picking one here would just be
-                    a second way to say something the order header states above. */}
-                <Label htmlFor={`${uid}-project-value`} className="text-xs text-muted-foreground">Project</Label>
-                <OrderLinkPicker id={`${uid}-project-value`}
-                  workspaceId={order.workspace_id}
-                  value={projectValue}
-                  onChange={(v) => {
-                    setProjectValue(v);
-                    if (v.kind === 'project') void saveMeta({ projectId: v.projectId });
-                    else if (v.kind === 'none') void saveMeta({ projectId: null });
-                  }}
-                  currency={order.currency}
-                  allowCustomer={false}
-                  allowMerge={false}
-                  allowCostOf={false}
-                  compact
-                  disabled={saving}
-                />
-                {/*
-                  * The expense card this order was won on. Its own control, next to Project and
-                  * not folded into it: they write different columns and answer different
-                  * questions, and the one control that tried to do two things printed a
-                  * customer's order number under the word "Project".
-                  */}
-                <Label htmlFor={`${uid}-trip-value`} className="text-xs text-muted-foreground">Trip</Label>
-                <OrderLinkPicker id={`${uid}-trip-value`}
-                  workspaceId={order.workspace_id}
-                  value={tripValue}
-                  onChange={(v) => {
-                    setTripValue(v);
-                    if (v.kind === 'trip') void saveMeta({ tripReportId: v.reportId });
-                    else if (v.kind === 'none') void saveMeta({ tripReportId: null });
-                  }}
-                  currency={order.currency}
-                  allowProject={false}
-                  allowCustomer={false}
-                  allowMerge={false}
-                  allowCostOf={false}
-                  allowTrip
-                  compact
-                  disabled={saving}
-                />
-                {/* The building. Gated on the module rather than always-on: a workspace that does
-                    not do real estate has no properties, so the control would be a permanently
-                    empty search — which reads as broken, not as scoped. */}
-                {realEstate && (
-                  <>
-                    <Label htmlFor={`${uid}-property-value`} className="text-xs text-muted-foreground">Property</Label>
-                    <OrderLinkPicker id={`${uid}-property-value`}
-                      workspaceId={order.workspace_id}
-                      value={propertyValue}
-                      onChange={(v) => {
-                        setPropertyValue(v);
-                        if (v.kind === 'property') void saveMeta({ propertyId: v.propertyId });
-                        else if (v.kind === 'none') void saveMeta({ propertyId: null });
-                      }}
-                      currency={order.currency}
-                      allowProject={false}
-                      allowCustomer={false}
-                      allowMerge={false}
-                      allowCostOf={false}
-                      allowProperty
-                      compact
-                      disabled={saving}
-                    />
-                  </>
+                <Label htmlFor={`${uid}-filing-kind`} className="text-xs text-muted-foreground">Order For</Label>
+                <Select value={filingKind} onValueChange={(v) => changeFilingKind(v as OrderFilingKind)}>
+                  <SelectTrigger id={`${uid}-filing-kind`} className="h-8 w-28 text-xs" disabled={saving}><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="general">General</SelectItem>
+                    <SelectItem value="project">Project</SelectItem>
+                    <SelectItem value="trip">Trip</SelectItem>
+                    {(realEstate || filedUnder === 'property') && <SelectItem value="property">Property</SelectItem>}
+                  </SelectContent>
+                </Select>
+                {filingKind !== 'general' && (
+                  <OrderLinkPicker key={filingKind}
+                    workspaceId={order.workspace_id}
+                    value={filingValue}
+                    onChange={(v) => void fileOrderUnder(v)}
+                    currency={order.currency}
+                    allowProject={filingKind === 'project'}
+                    allowTrip={filingKind === 'trip'}
+                    allowProperty={filingKind === 'property'}
+                    allowCustomer={false}
+                    allowMerge={false}
+                    allowCostOf={false}
+                    compact
+                    disabled={saving}
+                  />
                 )}
                 {/* Who this purchase was bought FOR. Purchase-only and deliberately separate from
                     Project: they answer different questions and write different columns, and the
@@ -3381,8 +3282,109 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
+              )}
+              </div>
+              <DialogDescription className="sr-only">Order form.</DialogDescription>
+              {order && (
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                  <span className={`font-medium ${order.order_type === 'sales' ? 'text-emerald-600 dark:text-emerald-400' : 'text-blue-600 dark:text-blue-400'}`}>
+                    {order.order_type === 'sales' ? 'Sales order' : 'Purchase Order'}
+                  </span>
+                  {/* Who the order is with, one click from their CRM record — the header named a
+                      number and nothing else, so answering "who is this for?" meant leaving the
+                      order. */}
+                  {party && (
+                    <>
+                      <span aria-hidden>·</span>
+                      <span>{party.role === 'customer' ? 'Customer' : 'Supplier'}</span>
+                      <Link
+                        to={`/crm/${party.kind === 'company' ? 'companies' : 'contacts'}/${party.id}`}
+                        className="font-medium text-primary hover:underline"
+                      >
+                        {partyName ?? 'Open CRM record'}
+                      </Link>
+                    </>
+                  )}
+                  <span aria-hidden>·</span>
+                  <span>{formatDate(order.created_at)}</span>
+                  {/* What the order is WORTH, and how much of it is actually settled — carried at
+                      the end of the same line, where the sentence has already said whose order it
+                      is and when. Both are READ, never recomputed: `order.total` is the stored
+                      order total and `outstanding` comes straight off `get_order_settlements`
+                      (see the const above). */}
+                  <span aria-hidden>·</span>
+                  <span className="text-sm font-semibold tabular-nums text-foreground" title="Order Total">
+                    {formatMoney(Number(order.total), order.currency)}
+                  </span>
+                  <span aria-hidden>·</span>
+                  {/* DERIVED, not the cached `orders.payment_status` column. The list one click up
+                      has read the derivation since the "Paid beside a non-zero Outstanding" fix;
+                      this header kept reading the cache, which is the same bug one screen deeper —
+                      and it now sits directly beside the figure it describes. */}
+                  <span className={`font-medium ${statusTone(fin?.payment_status ?? order.payment_status)}`}>
+                    {ORDER_PAYMENT_LABEL[fin?.payment_status ?? order.payment_status]}
+                  </span>
+                  {/* The money still moving, in the same vocabulary and the same tones the list
+                      uses: a cancelled order is not debt, an over-settled one is not a balance, and
+                      a sales shortfall is money to COLLECT where a purchase shortfall is money to
+                      PAY. Gated on `fin` so a settlement that never arrived stays silent instead of
+                      printing a confident zero. */}
+                  {fin && order.status !== 'cancelled' && (outstanding < -0.005 ? (
+                    <>
+                      <span aria-hidden>·</span>
+                      <span className="font-medium tabular-nums text-purple-600 dark:text-purple-400" title="More has been settled than this order is worth">
+                        Overpaid {formatMoney(Math.abs(outstanding), order.currency)}
+                      </span>
+                    </>
+                  ) : outstanding > 0.005 ? (
+                    <>
+                      <span aria-hidden>·</span>
+                      <span className={`font-medium tabular-nums ${order.order_type === 'sales' ? 'text-amber-600 dark:text-amber-400' : 'text-red-500 dark:text-red-400'}`}>
+                        {formatMoney(outstanding, order.currency)}
+                        <span className="ml-1 font-normal">{order.order_type === 'sales' ? 'still to collect' : 'still to pay'}</span>
+                      </span>
+                    </>
+                  ) : null)}
+                  {order.source_quote_id && (
+                    <>
+                      <span aria-hidden>·</span>
+                      <Link to={`/quotes/manage/${order.source_quote_id}`} className="font-medium text-primary hover:underline">
+                        Quote {sourceQuoteNumber ?? ''}
+                      </Link>
+                    </>
+                  )}
+                  {/* Supplier round-trip on a PO: paired = sent in-app; supplier_status comes back from
+                      their portal ack/ship or their mirror order's progress. Plain colored words. */}
+                  {order.order_type === 'purchase' && (order.paired_order_id || order.supplier_status) && (
+                    <span className="text-xs" title={order.supplier_eta ? `Supplier ETA ${order.supplier_eta}` : undefined}>
+                      {order.supplier_status === 'shipped'
+                        ? <span className="font-medium text-emerald-600 dark:text-emerald-400">Supplier shipped</span>
+                        : order.supplier_status === 'acknowledged'
+                          ? <span className="font-medium text-blue-600 dark:text-blue-400">Supplier acknowledged{order.supplier_eta ? ` · ETA ${order.supplier_eta}` : ''}</span>
+                          : <span className="text-muted-foreground">Sent in-app · awaiting acknowledgement</span>}
+                    </span>
+                  )}
+                  {(order as any).exclude_from_pnl === true && <span className="text-[11px]">· Excluded from P&amp;L</span>}
+                  <PnlExclusionToggle kind="order" id={order.id} compact checked={(order as any).exclude_from_pnl === true}
+                    onChanged={() => { void load(order.id); onChanged(); }} />
+                </div>
+              )}
             </div>
-
+          </div>
+        </DialogHeader>
+        {loading || !order ? (
+          <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+        ) : (
+          <div className="space-y-4">
+            {order.pre_invoice_error && (
+              <div role="alert" className="flex items-start gap-2 rounded-sm border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>
+                  <span className="font-medium">The draft pre-invoice was not created.</span>{' '}
+                  {order.pre_invoice_error}
+                </span>
+              </div>
+            )}
             <CustomFieldsGateNotice recordType="order" recordId={order.id} watch={order.status} />
             <RelatedPartyFields companyId={order.customer_company_id ?? order.supplier_company_id}
               contactId={order.customer_contact_id ?? order.supplier_contact_id} />
@@ -3405,6 +3407,50 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
               </TabsList>
 
               <TabsContent value="details" className="mt-3 space-y-4">
+
+            {/* Realised cash on the order — money actually received minus money actually paid out.
+                (Distinct from the order's Profit-margin above, which is revenue − cost on the lines.) */}
+            {fin && (
+              // A purchase order has ONE cash fact: what we have paid the supplier so far. There is
+              // no money-in half to show and therefore nothing to net it against — "Received" and
+              // "Net cash (in − out)" were two more permanent zeros restating the same figure.
+              // The money-in card still appears if cash in somehow exists on the order, because a
+              // figure that is really there must not be hidden by a label decision.
+              <div className={`grid gap-2 ${isSalesOrder ? 'grid-cols-3' : fin.received > 0.005 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                {(isSalesOrder || fin.received > 0.005) && (
+                  <div className="rounded-md border border-border/60 p-2">
+                    <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{isSalesOrder ? 'Received' : 'Money back'}</div>
+                    <div className="text-sm font-semibold text-emerald-500">{formatMoney(fin.received, order.currency)}</div>
+                  </div>
+                )}
+                <div className="rounded-md border border-border/60 p-2">
+                  <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{isSalesOrder ? 'Paid to suppliers' : 'Paid to supplier'}</div>
+                  <div className="text-sm font-semibold text-red-400">{formatMoney(fin.paid_out + coverPaid, order.currency)}</div>
+                  {/* Named, not folded in silently: the cash left on a different order and the
+                      operator has to be able to find it. */}
+                  {coverPaid > 0.005 && (
+                    <div className="text-[10px] text-muted-foreground">
+                      {fin.paid_out > 0.005 ? `${formatMoney(coverPaid, order.currency)} of it on ` : 'on '}
+                      {coveredBy.length === 1 ? (coveredBy[0].order_number ?? 'the covering purchase order') : `${coveredBy.length} covering purchase orders`}
+                    </div>
+                  )}
+                </div>
+                {isSalesOrder && (
+                  <div className="rounded-md border border-border/60 p-2">
+                    <div className="text-[10px] uppercase tracking-wide text-muted-foreground flex items-center gap-1">
+                      Net cash (in − out)
+                      <span title="What this order has left in the bank: money in less money out. Not profit — it still contains VAT you owe the tax office, and any of the customer's money that is not settled against anything.">ⓘ</span>
+                    </div>
+                    {/* Netting the two figures SHOWN here keeps the row internally consistent — a
+                        net cash that disagrees with the two halves printed next to it is how the
+                        last settlement bug read. (The service used to expose a ready-made
+                        `profit: received - paid_out` that missed the covering order's cash; it has
+                        been deleted rather than renamed, so there is nothing left to render.) */}
+                    <div className={`text-sm font-semibold ${fin.received - fin.paid_out - coverPaid >= 0 ? 'text-emerald-500' : 'text-destructive'}`}>{formatMoney(fin.received - fin.paid_out - coverPaid, order.currency)}</div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* The "apply this customer's credit" banner used to live here. Money received now lands
                 on what is owed by itself (`auto_allocate_workspace`), so there is nothing left for
@@ -3454,21 +3500,6 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                   <Link to={`/inbox?thread=${order.source_thread_id}`} className="text-xs hover:underline">
                     <MessageSquare className="mr-1 inline h-3 w-3 text-muted-foreground" />
                     <span className="font-medium">the customer conversation</span>
-                  </Link>
-                </div>
-              </div>
-            )}
-
-            {/* The quote this order was minted from. `orders.source_quote_id` is written by the
-                acceptance trigger and was rendered nowhere — the same write-only-link shape as
-                "Raised from" above, which was fixed while this one was missed. */}
-            {order.source_quote_id && (
-              <div className="rounded-md border border-border/60 bg-muted/20 px-3 py-2">
-                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Quoted as</span>
-                <div className="mt-1">
-                  <Link to={`/quotes/manage/${order.source_quote_id}`} className="text-xs hover:underline">
-                    <FileText className="mr-1 inline h-3 w-3 text-muted-foreground" />
-                    <span className="font-medium">the accepted quote</span>
                   </Link>
                 </div>
               </div>
@@ -3959,50 +3990,6 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                     </button>
                   </div>
                 ))}
-              </div>
-            )}
-
-            {/* Realised cash on the order — money actually received minus money actually paid out.
-                (Distinct from the order's Profit-margin above, which is revenue − cost on the lines.) */}
-            {fin && (
-              // A purchase order has ONE cash fact: what we have paid the supplier so far. There is
-              // no money-in half to show and therefore nothing to net it against — "Received" and
-              // "Net cash (in − out)" were two more permanent zeros restating the same figure.
-              // The money-in card still appears if cash in somehow exists on the order, because a
-              // figure that is really there must not be hidden by a label decision.
-              <div className={`grid gap-2 ${isSalesOrder ? 'grid-cols-3' : fin.received > 0.005 ? 'grid-cols-2' : 'grid-cols-1'}`}>
-                {(isSalesOrder || fin.received > 0.005) && (
-                  <div className="rounded-md border border-border/60 p-2">
-                    <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{isSalesOrder ? 'Received' : 'Money back'}</div>
-                    <div className="text-sm font-semibold text-emerald-500">{formatMoney(fin.received, order.currency)}</div>
-                  </div>
-                )}
-                <div className="rounded-md border border-border/60 p-2">
-                  <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{isSalesOrder ? 'Paid to suppliers' : 'Paid to supplier'}</div>
-                  <div className="text-sm font-semibold text-red-400">{formatMoney(fin.paid_out + coverPaid, order.currency)}</div>
-                  {/* Named, not folded in silently: the cash left on a different order and the
-                      operator has to be able to find it. */}
-                  {coverPaid > 0.005 && (
-                    <div className="text-[10px] text-muted-foreground">
-                      {fin.paid_out > 0.005 ? `${formatMoney(coverPaid, order.currency)} of it on ` : 'on '}
-                      {coveredBy.length === 1 ? (coveredBy[0].order_number ?? 'the covering purchase order') : `${coveredBy.length} covering purchase orders`}
-                    </div>
-                  )}
-                </div>
-                {isSalesOrder && (
-                  <div className="rounded-md border border-border/60 p-2">
-                    <div className="text-[10px] uppercase tracking-wide text-muted-foreground flex items-center gap-1">
-                      Net cash (in − out)
-                      <span title="What this order has left in the bank: money in less money out. Not profit — it still contains VAT you owe the tax office, and any of the customer's money that is not settled against anything.">ⓘ</span>
-                    </div>
-                    {/* Netting the two figures SHOWN here keeps the row internally consistent — a
-                        net cash that disagrees with the two halves printed next to it is how the
-                        last settlement bug read. (The service used to expose a ready-made
-                        `profit: received - paid_out` that missed the covering order's cash; it has
-                        been deleted rather than renamed, so there is nothing left to render.) */}
-                    <div className={`text-sm font-semibold ${fin.received - fin.paid_out - coverPaid >= 0 ? 'text-emerald-500' : 'text-destructive'}`}>{formatMoney(fin.received - fin.paid_out - coverPaid, order.currency)}</div>
-                  </div>
-                )}
               </div>
             )}
 

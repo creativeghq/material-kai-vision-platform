@@ -22,6 +22,8 @@ suppliers, what's been delivered, and the **profit**.
 `project_id`, `source_quote_id`, `order_number`, `status`, `payment_status`, `currency`,
 `subtotal_net`/`vat_amount`/`total`, `notes`.
 - `status`: `draft` (= **Pre-order**) → `confirmed` → `partially_fulfilled` → `fulfilled` (= **Completed**) → `cancelled`.
+- **Order For**: an order is filed under at most ONE of `project_id`, `trip_report_id`, `property_id`
+  (CHECK `orders_one_filing_link`). None set = General.
 - `payment_status` (derived): `unpaid` / `partial` / `paid` — recomputed from order-linked payments.
 
 ### `order_items`
@@ -47,7 +49,9 @@ RLS mirrors invoices: read = `is_workspace_member(workspace_id)`, write = `is_wo
 ### Quote accepted → Order + Pre-invoice (automatic)
 Trigger `generate_order_from_quote(quote_id)` fires `AFTER UPDATE OF status ON quotes` when a quote
 becomes `accepted` (admin or public path). It creates a **sales order** (`confirmed`,
-`source_quote_id`, party + project copied) with `order_items` from `quote_items`, then — best-effort
+`source_quote_id`, party + project copied) with `order_items` from `quote_items` — a quote repeats an
+item per room, the order **totals identical items into one line** (same product, name, SKU, unit, price
+and options; anything different keeps its own line) — then — best-effort
 (never blocks the accept) — a **draft pre-invoice** (`next_invoice_number`, `status='draft'`,
 `quote_id` + `order_id`) with its items. Idempotent (one order per quote). Issuing that draft later
 runs the normal "Issue invoice" path (gapless number + myDATA transmit).
