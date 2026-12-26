@@ -77,12 +77,13 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
 
   const { data: img } = colourHex ? { data: null } : await admin
     .from('image_product_associations')
-    .select('overall_score, document_images(image_url)')
+    .select('overall_score, document_images(image_url, shot_type)')
     .eq('product_id', product.id)
     .order('overall_score', { ascending: false, nullsFirst: false })
-    .limit(1)
-    .maybeSingle();
-  const imageUrl = colourHex ? option?.swatch_url ?? undefined : (img?.document_images as { image_url?: string } | null)?.image_url;
+    .limit(50);
+  const shotRank = (r: { document_images?: unknown }) => ({ swatch: 0, scene: 2 } as Record<string, number>)[(r.document_images as { shot_type?: string } | null)?.shot_type ?? ''] ?? 1;
+  const best = [...(img ?? [])].sort((a, b) => shotRank(a) - shotRank(b))[0];
+  const imageUrl = colourHex ? option?.swatch_url ?? undefined : (best?.document_images as { image_url?: string } | null)?.image_url;
   if (!imageUrl) throw new HttpError(409, colourHex ? 'This colour has no swatch to make a texture from.' : 'This product has no photo to make a texture from.');
 
   const debit = await debitExternalServiceCredits(admin, uid, SERVICE, 'scene_studio_texture', 1, { product_id: product.id, colour_hex: colourHex }, ws);

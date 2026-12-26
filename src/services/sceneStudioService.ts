@@ -255,10 +255,14 @@ const toObject = (r: Record<string, unknown>): SceneObject => ({
 export const sceneFolder = (s: Pick<SceneRow, 'workspace_id' | 'id'>) => `scene-studio/${s.workspace_id}/${s.id}`;
 export const publicUrl = (path: string) => supabase.storage.from(SCENE_BUCKET).getPublicUrl(path).data.publicUrl as string;
 
+// A tiled surface needs a face-on swatch; a room photo tiled across a floor reads as brochure strips.
+const SHOT_RANK: Record<string, number> = { swatch: 0, scene: 2 };
+
 function firstImage(row: Record<string, unknown>): string | null {
   const ipa = row.image_product_associations;
   if (Array.isArray(ipa)) {
-    const sorted = [...ipa].sort((a, b) => num((b as Record<string, unknown>)?.overall_score) - num((a as Record<string, unknown>)?.overall_score));
+    const shot = (r: unknown) => SHOT_RANK[(r as { document_images?: { shot_type?: string } })?.document_images?.shot_type ?? ''] ?? 1;
+    const sorted = [...ipa].sort((a, b) => shot(a) - shot(b) || num((b as Record<string, unknown>)?.overall_score) - num((a as Record<string, unknown>)?.overall_score));
     for (const rel of sorted) {
       const img = (rel as { document_images?: { image_url?: string } })?.document_images?.image_url;
       if (img) return img;
@@ -294,7 +298,7 @@ async function uploadTo(path: string, blob: Blob, contentType: string): Promise<
 }
 
 let slotCategoriesLoad: Promise<Record<string, string[]>> | null = null;
-const PRODUCT_COLUMNS = 'id, name, attributes, metadata, image_product_associations(overall_score, document_images(image_url)), product_material_maps(storage_bucket, albedo_path, normal_path, roughness_path, is_selected, option_value_id), product_colour_textures(colour_hex, storage_bucket, albedo_path, covers_mm)';
+const PRODUCT_COLUMNS = 'id, name, attributes, metadata, image_product_associations(overall_score, document_images(image_url, shot_type)), product_material_maps(storage_bucket, albedo_path, normal_path, roughness_path, is_selected, option_value_id), product_colour_textures(colour_hex, storage_bucket, albedo_path, covers_mm)';
 
 function selectedMaps(row: Record<string, unknown>): { albedoUrl: string | null; normalUrl: string | null; roughnessUrl: string | null } {
   const maps = row.product_material_maps;

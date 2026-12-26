@@ -64,7 +64,7 @@ export async function buildSceneWalkthrough(supabase: DbClient, fp: string, work
     const sizeOf = new Map(fit.filter((r) => r.width_mm && r.depth_mm && r.height_mm).map((r) => [r.product_id, { width_mm: Number(r.width_mm), depth_mm: Number(r.depth_mm), height_mm: Number(r.height_mm) }]));
     for (const r of fit) if (r.model_bucket && r.model_path) productModel.set(r.product_id, supabase.storage.from(r.model_bucket).getPublicUrl(r.model_path).data.publicUrl);
     const { data: prows } = await supabase.from('products')
-      .select('id, name, workspace_id, attributes, metadata, image_product_associations(overall_score, document_images(image_url)), product_material_maps(storage_bucket, albedo_path, normal_path, roughness_path, is_selected, option_value_id), product_colour_textures(colour_hex, storage_bucket, albedo_path, covers_mm)')
+      .select('id, name, workspace_id, attributes, metadata, image_product_associations(overall_score, document_images(image_url, shot_type)), product_material_maps(storage_bucket, albedo_path, normal_path, roughness_path, is_selected, option_value_id), product_colour_textures(colour_hex, storage_bucket, albedo_path, covers_mm)')
       .in('id', productIds);
     const FORMAT_ATTRS = ['width_mm', 'length_mm', 'roll_width_mm', 'roll_length_m', 'plank_width_mm', 'plank_length_mm', 'slab_size'];
     const FORMAT_META = [...FORMAT_ATTRS, 'dimensions', 'available_sizes', 'dimensions_cm_from_vision', 'decor_repeat_mm'];
@@ -76,10 +76,11 @@ export async function buildSceneWalkthrough(supabase: DbClient, fp: string, work
       const o = (src && typeof src === 'object' ? src : {}) as Record<string, unknown>;
       return Object.fromEntries(keys.filter((k) => o[k] != null).map((k) => [k, o[k]]));
     };
+    const shotRank = (a: any) => ({ swatch: 0, scene: 2 } as Record<string, number>)[a.document_images?.shot_type ?? ''] ?? 1;
     for (const p of (prows ?? []) as any[]) {
       if (p.workspace_id !== workspaceId) continue;
       const imgs = ((p.image_product_associations ?? []) as any[])
-        .sort((a, b) => (b.overall_score ?? 0) - (a.overall_score ?? 0))
+        .sort((a, b) => shotRank(a) - shotRank(b) || (b.overall_score ?? 0) - (a.overall_score ?? 0))
         .map((a) => a.document_images?.image_url).filter(Boolean);
       const m = ((p.product_material_maps ?? []) as any[]).find((x) => x.is_selected && !x.option_value_id);
       const url = (path: string | null | undefined) => (path && m ? supabase.storage.from(m.storage_bucket || 'generation-images').getPublicUrl(path).data.publicUrl : null);
