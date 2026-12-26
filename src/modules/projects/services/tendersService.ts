@@ -180,17 +180,19 @@ export const tendersService = {
     const ids = (accepted.length ? accepted : (quotes ?? []).slice(0, 1)).map((q: any) => q.id);
     if (ids.length === 0) throw new Error('This project has no quote to pull from.');
     const { data: lines, error: lineErr } = await (supabase as any)
-      .from('quote_items').select('custom_product_name, custom_unit, quantity, cost_code_id, products(name)')
+      .from('quote_items').select('product_id, selected_attributes, custom_product_name, custom_unit, quantity, cost_code_id, products(name)')
       .in('quote_id', ids).order('added_at');
     if (lineErr) throw readable(lineErr);
     if (!lines?.length) throw new Error('That quote has no lines yet.');
-    return lines.map((l: any) => ({
-      item_ref: null,
-      description: l.custom_product_name ?? l.products?.name ?? 'Item',
-      unit: l.custom_unit,
-      quantity: l.quantity,
-      cost_code_id: l.cost_code_id,
-    }));
+    const byItem = new Map<string, { item_ref: null; description: string; unit: string | null; quantity: number | null; cost_code_id: string | null }>();
+    for (const l of lines as any[]) {
+      const description: string = l.custom_product_name ?? l.products?.name ?? 'Item';
+      const key = JSON.stringify([l.product_id, description, l.selected_attributes, l.custom_unit, l.cost_code_id]);
+      const seen = byItem.get(key);
+      if (seen) seen.quantity = seen.quantity == null && l.quantity == null ? null : Number(seen.quantity ?? 0) + Number(l.quantity ?? 0);
+      else byItem.set(key, { item_ref: null, description, unit: l.custom_unit, quantity: l.quantity == null ? null : Number(l.quantity), cost_code_id: l.cost_code_id });
+    }
+    return [...byItem.values()];
   },
 
   /**

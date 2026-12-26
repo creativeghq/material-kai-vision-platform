@@ -1,4 +1,5 @@
 import React, { useId, useEffect, useState } from 'react';
+import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import { Loader2, Plus, Ship, RefreshCw, PackageCheck, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
 import { HubEmptyState } from '@/components/core/hub';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -198,7 +199,7 @@ export const InboundSection: React.FC<{ workspaceId: string }> = ({ workspaceId 
   );
 };
 
-interface PurchaseOrderOpt { id: string; order_number: string | null; }
+interface PurchaseOrderOpt { id: string; order_number: string | null; supplier: { name: string } | null }
 
 const AddShipmentDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) => void; workspaceId: string; onAdded: () => void }> = ({ open, onOpenChange, workspaceId, onAdded }) => {
   const uid = useId();
@@ -213,10 +214,10 @@ const AddShipmentDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) =>
   useEffect(() => {
     if (!open) { setReference(''); setType('container'); setCarrier(''); setOrderId('none'); return; }
     (async () => {
-      const { data } = await supabase.from('orders').select('id, order_number')
+      const { data } = await supabase.from('orders').select('id, order_number, supplier:crm_companies!orders_supplier_company_id_fkey(name)')
         .eq('workspace_id', workspaceId).eq('order_type', 'purchase')
-        .in('status', ['draft', 'confirmed', 'partially_fulfilled']).order('created_at', { ascending: false }).limit(50);
-      setPos((data ?? []) as PurchaseOrderOpt[]);
+        .in('status', ['draft', 'confirmed', 'partially_fulfilled']).order('created_at', { ascending: false }).limit(500);
+      setPos((data ?? []) as unknown as PurchaseOrderOpt[]);
     })();
   }, [open, workspaceId]);
 
@@ -257,13 +258,11 @@ const AddShipmentDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) =>
           <div className="space-y-1"><Label htmlFor={`${uid}-carrier`}>Carrier / Line (optional)</Label><Input id={`${uid}-carrier`} value={carrier} onChange={(e) => setCarrier(e.target.value)} placeholder="e.g. MSC, Maersk" /></div>
           <div className="space-y-1">
             <Label htmlFor={`${uid}-order-id`}>Link to purchase order (optional)</Label>
-            <Select value={orderId} onValueChange={setOrderId}>
-              <SelectTrigger id={`${uid}-order-id`}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">Not linked</SelectItem>
-                {pos.map((p) => <SelectItem key={p.id} value={p.id}>{p.order_number ?? p.id.slice(0, 8)}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <SearchableSelect
+              id={`${uid}-order-id`} value={orderId === 'none' ? '' : orderId} onChange={(v) => setOrderId(v || 'none')}
+              noneLabel="Not linked" searchPlaceholder="Search order or supplier…"
+              options={pos.map((p) => ({ value: p.id, label: p.order_number ?? 'No number', hint: p.supplier?.name }))}
+            />
             <p className="text-xs text-muted-foreground">Linking lets you receive what arrived on this shipment straight into stock.</p>
           </div>
           <p className="text-xs text-muted-foreground">Tracking runs on your own ShipsGo account (set it up in Profile → Keys). The platform doesn't charge credits for it.</p>

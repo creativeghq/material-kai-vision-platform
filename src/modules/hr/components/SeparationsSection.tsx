@@ -1,4 +1,5 @@
 import { useId, useCallback, useEffect, useMemo, useState } from 'react';
+import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import { Plus, Loader2, UserMinus, Send, Trash2, Pencil, Check, X } from 'lucide-react';
 import { EditSeparationDialog } from './EditSeparationDialog';
 import { Card, CardContent } from '@/components/core/ui/card';
@@ -186,10 +187,7 @@ function SeparationDialog({ workspaceId, employees, onDone }: { workspaceId: str
         <div className="space-y-3">
           <div className="space-y-1">
             <Label htmlFor={`${uid}-employee-id`}>Employee *</Label>
-            <Select value={f.employeeId} onValueChange={(v) => upd('employeeId', v)}>
-              <SelectTrigger id={`${uid}-employee-id`}><SelectValue placeholder="Select employee" /></SelectTrigger>
-              <SelectContent>{employees.map((e) => <SelectItem key={e.id} value={e.id}>{empName(e)}</SelectItem>)}</SelectContent>
-            </Select>
+            <SearchableSelect id={`${uid}-employee-id`} value={f.employeeId} onChange={(v) => upd('employeeId', v)} placeholder="Select employee" searchPlaceholder="Search employees…" options={employees.map((e) => ({ value: e.id, label: empName(e) }))} />
           </div>
           <div className="space-y-1">
             <Label htmlFor={`${uid}-type`}>Type *</Label>

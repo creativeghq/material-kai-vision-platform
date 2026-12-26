@@ -1,5 +1,6 @@
 /** Deal pipeline board (#311) — one board for every deal type. */
 import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
+import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import { useNavigate } from 'react-router-dom';
 import { useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
 import {
@@ -745,14 +746,15 @@ const DealDialog: React.FC<{
           {subjectKind !== 'none' && (
             <div>
               <Label className="text-xs">{subjectLabel}</Label>
-              <Select
-                value={(subjectKind === 'property' ? f.property_id : f.project_id) || undefined}
-                onValueChange={(v) => setF((p) => ({ ...p, [subjectKind === 'property' ? 'property_id' : 'project_id']: v }))}
+              <SearchableSelect
+                value={(subjectKind === 'property' ? f.property_id : f.project_id) || ''}
+                onChange={(v) => setF((p) => ({ ...p, [subjectKind === 'property' ? 'property_id' : 'project_id']: v }))}
                 disabled={!!deal}
-              >
-                <SelectTrigger><SelectValue placeholder={subjectKind === 'property' ? 'Select a listing…' : 'Select a project…'} /></SelectTrigger>
-                <SelectContent>{subjects.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
-              </Select>
+                aria-label={subjectLabel}
+                placeholder={subjectKind === 'property' ? 'Select a listing…' : 'Select a project…'}
+                options={subjects.map((o) => ({ value: o.id, label: o.label }))}
+              />
+              {deal && <p className="mt-1 text-xs text-muted-foreground">Fixed after creation.</p>}
               {/* An empty picker used to mean either "none exist" or "the query failed" with no way
                   to tell them apart, and a full one gave no hint that it stopped at the cap. */}
               {subjectError && <p className="mt-1 text-[11px] text-destructive">Could not load the list: {subjectError}</p>}

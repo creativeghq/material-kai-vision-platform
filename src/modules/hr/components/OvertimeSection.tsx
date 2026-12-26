@@ -1,4 +1,5 @@
 import { useId, useCallback, useEffect, useMemo, useState } from 'react';
+import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import { Plus, Loader2, Timer, Send, Trash2, Pencil, CheckCircle2, Undo2, Check, X } from 'lucide-react';
 import { EditOvertimeDialog } from './EditOvertimeDialog';
 import { Card, CardContent } from '@/components/core/ui/card';
@@ -295,10 +296,7 @@ function OvertimeDialog({ workspaceId, employees, onDone }: { workspaceId: strin
           <FormSection title="When" description={hours == null ? 'Overtime is declared within a single work date.' : `${hours.toFixed(2)} hours.`}>
             <FormGrid cols={1}>
               <FormField label="Employee" htmlFor={`${uid}-employee-id`}>
-                <Select value={f.employeeId} onValueChange={(v) => upd('employeeId', v)}>
-                  <SelectTrigger id={`${uid}-employee-id`}><SelectValue placeholder="Select employee" /></SelectTrigger>
-                  <SelectContent>{employees.map((e) => <SelectItem key={e.id} value={e.id}>{empName(e)}</SelectItem>)}</SelectContent>
-                </Select>
+                <SearchableSelect id={`${uid}-employee-id`} value={f.employeeId} onChange={(v) => upd('employeeId', v)} placeholder="Select employee" searchPlaceholder="Search employees…" options={employees.map((e) => ({ value: e.id, label: empName(e) }))} />
               </FormField>
             </FormGrid>
             <FormGrid cols={3}>

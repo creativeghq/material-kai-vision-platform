@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { UNITS } from '@/lib/units';
 import { Package, Plus, Eye, Trash2, Minus, Ruler, Loader2, PenLine, Home, Wrench, Truck, ChevronDown, ChevronUp, DollarSign, Send, Calculator } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
@@ -288,6 +288,16 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
     return () => { cancelled = true; };
   }, [items]);
 
+  const quotedPerProduct = useMemo(() => {
+    const m = new Map<string, { quantity: number; lines: number }>();
+    for (const i of items) {
+      if (!i.product_id) continue;
+      const t = m.get(i.product_id) ?? { quantity: 0, lines: 0 };
+      m.set(i.product_id, { quantity: Math.round((t.quantity + Number(i.quantity ?? 0)) * 1000) / 1000, lines: t.lines + 1 });
+    }
+    return m;
+  }, [items]);
+
   const [lineNames, setLineNames] = useState<Map<string, string>>(new Map());
   useEffect(() => {
     let cancelled = false;
@@ -527,10 +537,11 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
                                     <span className="text-muted-foreground">Stock unknown — could not reach the warehouse</span>
                                   ) : (() => {
                                     const free = freeStock.get(item.product_id!) ?? 0;
-                                    const short = free < (item.quantity ?? 0);
+                                    const { quantity: wanted, lines: places } = quotedPerProduct.get(item.product_id!) ?? { quantity: item.quantity ?? 0, lines: 1 };
+                                    const short = free < wanted;
                                     return (
                                       <span className={short ? 'text-primary' : 'text-muted-foreground'}>
-                                        {free} free{short ? ` · ${item.quantity} quoted` : ''}
+                                        {free} free{short ? ` · ${wanted} quoted${places > 1 ? ` on ${places} lines` : ''}` : ''}
                                       </span>
                                     );
                                   })()}

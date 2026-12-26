@@ -880,6 +880,18 @@ export const QuoteDetailPage: React.FC = () => {
 
   const left = (
     <>
+      <HubPanel title="Totals">
+        <HubPropertyList>
+          <HubProperty label="Lines" layout="inline">{itemCount}</HubProperty>
+          <HubProperty label="Extras" layout="inline">
+            {quoteUpsells.length > 0 ? `${quoteUpsells.length} · ${formatMoney(extrasTotal, quote.currency)}` : null}
+          </HubProperty>
+          <HubProperty label="Grand Total" layout="inline">
+            <span className="font-semibold tabular-nums">{formatMoney(pricingGrandTotal, quote.currency)}</span>
+          </HubProperty>
+        </HubPropertyList>
+      </HubPanel>
+
       <HubPanel title="Details">
         <HubPropertyList>
           <HubProperty label="Status">
@@ -939,20 +951,8 @@ export const QuoteDetailPage: React.FC = () => {
           <HubProperty label="Created">{formatDate(quote.created_at)}</HubProperty>
           <HubProperty label="Expires">{quote.expires_at ? formatDate(quote.expires_at) : null}</HubProperty>
           <HubProperty label="P&L">
-            <PnlExclusionToggle kind="quote" id={quote.id} checked={(quote as any).exclude_from_pnl === true}
+            <PnlExclusionToggle kind="quote" id={quote.id} compact checked={(quote as any).exclude_from_pnl === true}
               onChanged={(next) => setQuote({ ...quote, exclude_from_pnl: next } as typeof quote)} />
-          </HubProperty>
-        </HubPropertyList>
-      </HubPanel>
-
-      <HubPanel title="Totals">
-        <HubPropertyList>
-          <HubProperty label="Lines" layout="inline">{itemCount}</HubProperty>
-          <HubProperty label="Extras" layout="inline">
-            {quoteUpsells.length > 0 ? `${quoteUpsells.length} · ${formatMoney(extrasTotal, quote.currency)}` : null}
-          </HubProperty>
-          <HubProperty label="Grand Total" layout="inline">
-            <span className="font-semibold tabular-nums">{formatMoney(pricingGrandTotal, quote.currency)}</span>
           </HubProperty>
         </HubPropertyList>
       </HubPanel>

@@ -1,4 +1,5 @@
 import { useId, useCallback, useEffect, useMemo, useState } from 'react';
+import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { HubSubViews, HubIconTile } from '@/components/core/hub';
 import { Plus, Loader2, ClipboardCheck, Circle, CheckCircle2, Trash2, Layers, Check, X } from 'lucide-react';
@@ -8,7 +9,6 @@ import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Skeleton } from '@/components/core/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/core/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { hrService, type OnboardingTask, type Employee } from '../services/hrService';
 import { SectionHeader, EmptyState } from './_shared';
@@ -183,10 +183,7 @@ function AddTaskDialog({ workspaceId, employees, onDone }: { workspaceId: string
         <div className="space-y-3">
           <div className="space-y-1">
             <Label htmlFor={`${uid}-employee-id`}>Employee *</Label>
-            <Select value={employeeId} onValueChange={setEmployeeId}>
-              <SelectTrigger id={`${uid}-employee-id`}><SelectValue placeholder="Select employee" /></SelectTrigger>
-              <SelectContent>{employees.map((e) => <SelectItem key={e.id} value={e.id}>{empName(e)}</SelectItem>)}</SelectContent>
-            </Select>
+            <SearchableSelect id={`${uid}-employee-id`} value={employeeId} onChange={setEmployeeId} placeholder="Select employee" searchPlaceholder="Search employees…" options={employees.map((e) => ({ value: e.id, label: empName(e) }))} />
           </div>
           <div className="space-y-1"><Label htmlFor={`${uid}-title`}>Task *</Label><Input id={`${uid}-title`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Sign NDA" /></div>
           <div className="space-y-1"><Label htmlFor={`${uid}-due`}>Due Date</Label><Input id={`${uid}-due`} type="date" value={due} onChange={(e) => setDue(e.target.value)} /></div>

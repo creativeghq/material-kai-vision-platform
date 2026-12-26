@@ -79,7 +79,37 @@ async function call<T>(body: Record<string, unknown>): Promise<T> {
   return data as T;
 }
 
+async function subjectNames(rows: Contract[]): Promise<Map<string, { label: string; href: string | null }>> {
+  const ids = (pick: (c: Contract) => string | null) => [...new Set(rows.map(pick).filter((v): v is string => !!v))];
+  const read = async (table: 'projects' | 'properties' | 'crm_companies' | 'orders' | 'quotes' | 'hr_employees', cols: string, list: string[]) => {
+    if (list.length === 0) return new Map<string, any>();
+    const { data } = await supabase.from(table).select(cols).in('id', list);
+    return new Map(((data ?? []) as any[]).map((r) => [r.id as string, r]));
+  };
+  const [projects, properties, companies, orders, quotes, employees] = await Promise.all([
+    read('projects', 'id, name', ids((c) => c.project_id)),
+    read('properties', 'id, title, reference_code', ids((c) => c.property_id)),
+    read('crm_companies', 'id, name', ids((c) => c.customer_company_id ?? c.supplier_company_id)),
+    read('orders', 'id, order_number', ids((c) => c.order_id)),
+    read('quotes', 'id, quote_number, name', ids((c) => c.quote_id)),
+    read('hr_employees', 'id, contact:crm_contacts!hr_employees_crm_contact_id_fkey(name)', ids((c) => c.hr_employee_id)),
+  ]);
+  const out = new Map<string, { label: string; href: string | null }>();
+  for (const c of rows) {
+    const company = c.customer_company_id ?? c.supplier_company_id;
+    if (c.order_id && orders.get(c.order_id)) out.set(c.id, { label: `Order ${orders.get(c.order_id).order_number ?? ''}`.trim(), href: `/finance/orders/${c.order_id}` });
+    else if (c.quote_id && quotes.get(c.quote_id)) out.set(c.id, { label: `Quote ${quotes.get(c.quote_id).quote_number ?? quotes.get(c.quote_id).name ?? ''}`.trim(), href: `/quotes/${c.quote_id}` });
+    else if (c.project_id && projects.get(c.project_id)) out.set(c.id, { label: `Project: ${projects.get(c.project_id).name}`, href: `/projects/${c.project_id}` });
+    else if (c.property_id && properties.get(c.property_id)) out.set(c.id, { label: `Property: ${properties.get(c.property_id).title ?? properties.get(c.property_id).reference_code ?? 'Listing'}`, href: `/properties/${c.property_id}` });
+    else if (c.hr_employee_id && employees.get(c.hr_employee_id)) out.set(c.id, { label: `Employee: ${employees.get(c.hr_employee_id).contact?.name ?? 'Unnamed'}`, href: null });
+    else if (company && companies.get(company)) out.set(c.id, { label: companies.get(company).name, href: `/crm/companies/${company}` });
+  }
+  return out;
+}
+
 export const contractsService = {
+  subjectNames,
+
   async list(workspaceId: string, opts: { context?: ContractContext; status?: ContractStatus } & Partial<Pick<Contract, 'hr_employee_id' | 'customer_company_id' | 'supplier_company_id' | 'order_id' | 'quote_id' | 'project_id' | 'property_id'>> = {}): Promise<Contract[]> {
     const { contracts } = await call<{ contracts: Contract[] }>({ action: 'list', workspace_id: workspaceId, ...opts });
     return contracts;

@@ -1,4 +1,5 @@
 import { useId, useCallback, useEffect, useRef, useState } from 'react';
+import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import { Plus, Loader2, FolderOpen, FileText, Download, Trash2, Check, X } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -158,10 +159,7 @@ function UploadDialog({ workspaceId, employees, onDone }: { workspaceId: string;
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label htmlFor={`${uid}-employee-id`}>Employee</Label>
-              <Select value={employeeId || 'none'} onValueChange={(v) => setEmployeeId(v === 'none' ? '' : v)}>
-                <SelectTrigger id={`${uid}-employee-id`}><SelectValue placeholder="General" /></SelectTrigger>
-                <SelectContent><SelectItem value="none">General (No Employee)</SelectItem>{employees.map((e) => <SelectItem key={e.id} value={e.id}>{empName(e)}</SelectItem>)}</SelectContent>
-              </Select>
+              <SearchableSelect id={`${uid}-employee-id`} value={employeeId} onChange={setEmployeeId} noneLabel="General (No Employee)" searchPlaceholder="Search employees…" options={employees.map((e) => ({ value: e.id, label: empName(e) }))} />
             </div>
             <div className="space-y-1">
               <Label htmlFor={`${uid}-doc-type`}>Type</Label>

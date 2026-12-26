@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { humanizeLabel } from '@/utils/humanize';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/core/ui/dropdown-menu';
 import { getOptimizedImageUrl } from '@/utils/imageUrl';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -10,7 +12,6 @@ import {
   Tag,
   Building2,
   Layers,
-  ExternalLink,
   Palette,
   Video,
   Globe,
@@ -146,7 +147,7 @@ export const MoodBoardDetailPage: React.FC = () => {
         try {
           const { data: quotes } = await supabase
             .from('quotes')
-            .select('id, name, status, created_at')
+            .select('id, quote_number, name, status, created_at')
             .eq('moodboard_id' as any, boardData.id)
             .order('created_at', { ascending: false })
             .limit(20);
@@ -552,14 +553,22 @@ export const MoodBoardDetailPage: React.FC = () => {
             )}
 
             {relatedQuotes.length > 0 ? (
-              <button
-                onClick={() => navigate(`/quotes?quote=${relatedQuotes[0].id}`)}
-                className="flex items-center gap-1.5 px-3 py-1 bg-black/40 text-white border border-white/25 backdrop-blur-sm text-xs font-medium hover:bg-black/55 transition-colors"
-              >
-                <FileText className="h-3 w-3" />
-                {relatedQuotes.length} {relatedQuotes.length === 1 ? 'quote' : 'quotes'}
-                <ExternalLink className="h-2.5 w-2.5 opacity-70" />
-              </button>
+              <DropdownMenu>
+                <DropdownMenuTrigger className="flex items-center gap-1.5 px-3 py-1 bg-black/40 text-white border border-white/25 backdrop-blur-sm text-xs font-medium hover:bg-black/55 transition-colors">
+                  <FileText className="h-3 w-3" />
+                  {relatedQuotes.length} {relatedQuotes.length === 1 ? 'quote' : 'quotes'}
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  {relatedQuotes.map((q) => (
+                    <DropdownMenuItem key={q.id} onSelect={() => navigate(`/quotes?quote=${q.id}`)}>
+                      <span className="min-w-0">
+                        <span className="block truncate">{[q.quote_number, q.name].filter(Boolean).join(' · ') || 'Untitled Quote'}</span>
+                        <span className="block text-xs text-muted-foreground">{humanizeLabel(q.status)} · {formatDate(q.created_at)}</span>
+                      </span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
             ) : (
               <button
                 onClick={handleCreateProposal}

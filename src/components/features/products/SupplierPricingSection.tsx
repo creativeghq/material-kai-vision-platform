@@ -1,4 +1,5 @@
 import React, { useId, useCallback, useEffect, useState } from 'react';
+import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import { Loader2, Plus, Trash2, Star, Truck, RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -6,9 +7,6 @@ import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Switch } from '@/components/core/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/core/ui/dialog';
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import {
@@ -275,12 +273,10 @@ const SupplierRowDialog: React.FC<{
         <div className="space-y-3">
           <div className="space-y-1.5">
             <Label htmlFor={`${uid}-supplier-id`} className="text-xs text-muted-foreground">Supplier</Label>
-            <Select value={supplierId} onValueChange={setSupplierId}>
-              <SelectTrigger id={`${uid}-supplier-id`}><SelectValue placeholder="Choose a supplier" /></SelectTrigger>
-              <SelectContent>
-                {suppliers.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <SearchableSelect
+              id={`${uid}-supplier-id`} value={supplierId} onChange={setSupplierId} placeholder="Choose a supplier" searchPlaceholder="Search suppliers…"
+              options={suppliers.map((s) => ({ value: s.id, label: s.name }))}
+            />
             {suppliersFailed && (
               <p className="text-xs text-destructive">
                 The supplier list could not be loaded, so this dropdown is incomplete. Reopen this

@@ -1,5 +1,6 @@
 /** Delivery notes exchanged with a supplier, shown beside the invoices they align with. */
 import React, { useEffect, useState } from 'react';
+import { humanizeLabel } from '@/utils/humanize';
 import { Link } from 'react-router-dom';
 import { Truck } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -60,7 +61,7 @@ export const PartyShippingDocsCard: React.FC<{ workspaceId: string; companyId: s
                       </TableCell>
                       <TableCell>{d.return_of_inbound_document_id ? 'Return to Supplier' : d.kind === 'receipt' ? 'Goods Received' : 'Dispatch'}</TableCell>
                       <TableCell>{rel ? (rel.to ? <Link className="underline-offset-2 hover:underline" to={rel.to}>{rel.label}</Link> : rel.label) : '—'}</TableCell>
-                      <TableCell><Badge variant="neutral">{d.status}</Badge></TableCell>
+                      <TableCell><Badge variant="neutral">{humanizeLabel(d.status)}</Badge></TableCell>
                     </TableRow>
                   );
                 })}

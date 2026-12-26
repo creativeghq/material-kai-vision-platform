@@ -47,6 +47,7 @@ export interface Deal {
   contact?: { id: string; name: string | null; email?: string | null } | null;
   company?: { id: string; name: string | null } | null;
   property?: { id: string; title: string | null; reference_code: string | null; town: string | null } | null;
+  project?: { id: string; name: string | null } | null;
   task_total?: number;
   task_done?: number;
 }
@@ -86,6 +87,7 @@ const DEAL_SELECT =
   'contact:crm_contacts!crm_deals_contact_id_fkey ( id, name, email ), ' +
   'company:crm_companies ( id, name ), ' +
   'property:properties ( id, title, reference_code, town ), ' +
+  'project:projects!crm_deals_project_id_fkey ( id, name ), ' +
   'tasks:crm_deal_tasks ( id, done )';
 
 /** Collapse the embedded task rows into the two counts the board renders. */

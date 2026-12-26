@@ -4,6 +4,8 @@
  * warehouse-linked line. A supplier return keeps its party, purpose and lines.
  */
 import React, { useEffect, useRef, useState } from 'react';
+import { CompanySearchDropdown } from '@/components/business/crm/CompanySearchDropdown';
+import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -39,7 +41,6 @@ export const NewDeliveryNoteDialog: React.FC<{
   noteId?: string | null;
 }> = ({ workspaceId, open, onOpenChange, onCreated, initialKind, noteId }) => {
   const { toast } = useToast();
-  const [companies, setCompanies] = useState<{ id: string; name: string }[]>([]);
   const [warehouse, setWarehouse] = useState<WarehousePick[]>([]);
   const [kind, setKind] = useState<'dispatch' | 'receipt'>('dispatch');
   const [customer, setCustomer] = useState<string>('');
@@ -88,14 +89,12 @@ export const NewDeliveryNoteDialog: React.FC<{
     setPackagings([]);
     setIsReturn(false); setLoadFailed(false);
     (async () => {
-      const [{ data: cos }, wh, { data: fs }, br, note] = await Promise.all([
-        supabase.from('crm_companies').select('id, name').eq('workspace_id', workspaceId).order('name').limit(500),
+      const [wh, { data: fs }, br, note] = await Promise.all([
         deliveryNotesService.listWarehouse(workspaceId).catch(() => [] as WarehousePick[]),
         supabase.from('finance_settings').select('business_address, business_street_number, business_postal_code, business_city').eq('workspace_id', workspaceId).maybeSingle(),
         invoicingSetupService.listBranches(workspaceId).catch(() => [] as FinanceBranch[]),
         noteId ? deliveryNotesService.get(noteId).catch(() => null) : Promise.resolve(null),
       ]);
-      setCompanies((cos ?? []) as any);
       setWarehouse(wh);
       setBranches(br);
       // Loading address defaults to your premises.
@@ -165,14 +164,14 @@ export const NewDeliveryNoteDialog: React.FC<{
   };
   /** Declared once: it is both the toolbar control and the empty state's way out. */
   const addItemSelect = (
-    <Select value="" onValueChange={addItem}>
-      <SelectTrigger className="h-8 w-44 text-xs"><SelectValue placeholder="+ Add warehouse item" /></SelectTrigger>
-      <SelectContent>
-        {warehouse.length === 0
-          ? <div className="px-2 py-1 text-xs text-muted-foreground">Nothing in the warehouse</div>
-          : warehouse.map((w) => <SelectItem key={w.id} value={w.id}>{w.name}{w.qty_on_hand != null ? ` (${w.qty_on_hand})` : ''}</SelectItem>)}
-      </SelectContent>
-    </Select>
+    <SearchableSelect
+      value="" onChange={addItem} className="h-8 w-64 text-xs" aria-label="Add warehouse item"
+      placeholder="Add warehouse item" searchPlaceholder="Search name or SKU…" emptyText="Nothing in the warehouse"
+      options={warehouse.map((w) => ({
+        value: w.id, label: w.name,
+        hint: [w.sku, w.qty_on_hand != null ? `${w.qty_on_hand}${w.unit ? ` ${w.unit}` : ''} on hand` : null].filter(Boolean).join(' · '),
+      }))}
+    />
   );
   const setQty = (i: number, q: number) => setLines((ls) => ls.map((l, idx) => idx === i ? { ...l, quantity: q } : l));
   const removeLine = (i: number) => setLines((ls) => ls.filter((_, idx) => idx !== i));
@@ -291,10 +290,7 @@ export const NewDeliveryNoteDialog: React.FC<{
           </FormField>
           <FormGrid>
             <FormField label={kind === 'receipt' ? 'Supplier' : 'Customer'} optional>
-              <Select value={customer} onValueChange={setCustomer} disabled={isReturn}>
-                <SelectTrigger><SelectValue placeholder="Select company…" /></SelectTrigger>
-                <SelectContent>{companies.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
-              </Select>
+              <CompanySearchDropdown selectedCompanyId={customer || null} onSelect={setCustomer} disabled={isReturn} />
               {/* Deliver to one of the customer's additional addresses (prefills the address below). */}
               {customer && !isReturn && (
                 <AddressUnitSelect

@@ -1,4 +1,5 @@
 import { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { HUB_FILTER_ALL, HubFilterSelect, HubResetFilters, HubSortButton, HubToolbar, useHubTable, type HubTableField } from '@/components/core/hub';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { Plus, Loader2, Sparkles, Briefcase, ChevronLeft, UserPlus, GraduationCap, ExternalLink, FileUp, FileText, Wand2, Zap, Trash2, Lock, LockOpen, Pencil, Link as LinkIcon, Check, X, UserCircle } from 'lucide-react';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -23,6 +24,12 @@ import { SectionHeader, EmptyState, fileToBase64 } from './_shared';
 import { parseDecimal } from '@/utils/decimal';
 import { FilterBar, scopedFilterValue, useFilters } from '@/components/core/filters';
 import { buildPostingFilters } from './hrFilters';
+
+const APPLICANT_FIELDS: HubTableField<Application>[] = [
+  { id: 'name', searchText: (a) => [a.candidate?.name, a.candidate?.email, a.candidate?.headline, a.candidate?.location].filter(Boolean).join(' ') },
+  { id: 'stage', filterValue: (a) => a.stage, filterLabel: 'Stage', filterOptionLabel: (v) => APP_STAGE_LABELS[v as AppStage] ?? v },
+  { id: 'score', sortValue: (a) => a.ai_score },
+];
 
 const statusVariant: Record<PostingStatus, 'success' | 'warning' | 'neutral'> = { open: 'success', draft: 'warning', closed: 'neutral' };
 
@@ -180,6 +187,7 @@ function ApplicationsPipeline({ workspaceId, posting, departments, canManage, ca
   const { toast } = useToast();
   const [apps, setApps] = useState<Application[]>([]);
   const [appPage, setAppPage] = useState(1);
+  const t = useHubTable(apps, APPLICANT_FIELDS);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
@@ -250,10 +258,23 @@ function ApplicationsPipeline({ workspaceId, posting, departments, canManage, ca
         </CardContent></Card>
       ) : (
         <>
+          <HubToolbar
+            search={t.search}
+            onSearchChange={(v) => { t.setSearch(v); setAppPage(1); }}
+            searchPlaceholder="Search applicants"
+            filters={<>
+              <HubFilterSelect label="Stage" value={t.filters.stage ?? HUB_FILTER_ALL} options={t.filterOptions.stage} onChange={(v) => { t.setFilter('stage', v); setAppPage(1); }} />
+              <HubResetFilters count={t.activeFilterCount} onReset={t.reset} />
+            </>}
+            actions={<HubSortButton active={t.sort?.columnId === 'score' ? t.sort.direction : undefined} onClick={() => t.toggleSort('score')}>AI score</HubSortButton>}
+          />
+          {t.rows.length === 0 && (
+            <EmptyState icon={UserPlus} variant="filtered" title="No applicants match your filters" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-3.5 w-3.5" /> Clear filters</Button>} />
+          )}
           <div className="grid gap-2">
-            {paginate(apps, clampPage(appPage, apps.length)).map((a) => <ApplicantRow key={a.id} app={a} workspaceId={workspaceId} canManage={canManage} onChanged={load} />)}
+            {paginate(t.rows, clampPage(appPage, t.rows.length)).map((a) => <ApplicantRow key={a.id} app={a} workspaceId={workspaceId} canManage={canManage} onChanged={load} />)}
           </div>
-          <TablePagination page={clampPage(appPage, apps.length)} total={apps.length} onPageChange={setAppPage} label="applicants" className="border-t-0 px-0" />
+          <TablePagination page={clampPage(appPage, t.rows.length)} total={t.rows.length} onPageChange={setAppPage} label="applicants" className="border-t-0 px-0" />
           {canManage && <p className="text-xs text-muted-foreground flex items-center gap-1.5"><Zap className="h-3.5 w-3.5" />Moving an applicant between stages fires the <strong>“HR — Applicant Stage Changed”</strong> Flow trigger — build a flow (in Flows) to auto-schedule interviews, email the candidate, or notify the team.</p>}
         </>
       )}
@@ -338,7 +359,8 @@ function ApplicantRow({ app, workspaceId, canManage, onChanged }: { app: Applica
         {canManage ? (
           <Select value={app.stage} onValueChange={(v) => move(v as AppStage)} disabled={!!busy || app.stage === 'hired'}>
             <SelectTrigger className="w-32 h-8"><SelectValue /></SelectTrigger>
-            <SelectContent>{APP_STAGES.map((s) => <SelectItem key={s} value={s}>{APP_STAGE_LABELS[s]}</SelectItem>)}</SelectContent>
+            <SelectContent>{/* Hiring creates the employee, so it is the Hire button and never a stage pick. */}
+              {APP_STAGES.filter((s) => s !== 'hired' || app.stage === 'hired').map((s) => <SelectItem key={s} value={s}>{APP_STAGE_LABELS[s]}</SelectItem>)}</SelectContent>
           </Select>
         ) : <Badge variant="neutral">{APP_STAGE_LABELS[app.stage]}</Badge>}
 

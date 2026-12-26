@@ -42,7 +42,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
     category: product.metadata?.material_category || 'Uncategorized',
     type: product.metadata?.material_category || 'other',
     status: product.status ?? 'unknown',
-    sku: product.id.substring(0, 8),
+    sku: (product as { sku?: string | null }).sku ?? product.metadata?.sku ?? '',
     metadata: product.metadata || {},
     properties: {},
     specifications: {},

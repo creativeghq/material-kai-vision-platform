@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import { formatMoney } from '@/utils/decimal';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Building2, Plus, Save, UserRound, X, Globe, Inbox, CalendarClock, LayoutDashboard, Loader2, Store, Handshake, KeyRound, Users, Wrench, Lock, LineChart, Columns3, Link as LinkIcon, Trash2, Pencil, Upload, Percent, Layers, UserPlus, Contact, ShieldCheck } from 'lucide-react';
@@ -448,10 +449,10 @@ const PropertySelect: React.FC<{ ws: string | null; value: string; onChange: (id
   const [opts, setOpts] = useState<PropertyListItem[]>([]);
   useEffect(() => { if (ws) realEstateService.listProperties(ws).then(setOpts).catch(() => setOpts([])); }, [ws]);
   return (
-    <select className={FIELD} value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="">Select a property…</option>
-      {opts.map((p) => <option key={p.id} value={p.id}>{propertyName(p)}{p.reference_code ? ` · #${p.reference_code}` : ''}</option>)}
-    </select>
+    <SearchableSelect
+      value={value} onChange={onChange} placeholder="Select a property…" searchPlaceholder="Search name or reference…" aria-label="Property"
+      options={opts.map((p) => ({ value: p.id, label: propertyName(p), hint: p.reference_code ? `#${p.reference_code}` : null }))}
+    />
   );
 };
 

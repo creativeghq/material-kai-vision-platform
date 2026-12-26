@@ -57,7 +57,7 @@ interface FeedRow {
   ignored_reason: string | null;
 }
 
-interface InvoiceLite { id: string; internal_number: string; amount_due: number; currency: string }
+interface InvoiceLite { id: string; internal_number: string; amount_due: number; currency: string; customer?: { name: string } | null }
 interface BillLite { id: string; supplier_bill_number: string | null; supplier_name: string | null; amount_due: number; currency: string }
 interface OrderLite { id: string; order_number: string | null }
 interface PartyLite { id: string; name: string; vat_number: string | null; kind?: 'company' | 'contact' }
@@ -555,7 +555,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
         const orderIds = ((orders ?? []) as OrderLite[]).map((o) => o.id);
         if (orderIds.length === 0) { setPickInvoices([]); return; }
         const { data: invs } = await supabase.from('invoices')
-          .select('id, internal_number, amount_due, currency, order_id')
+          .select('id, internal_number, amount_due, currency, order_id, customer:crm_companies!invoices_customer_company_id_fkey(name)')
           .eq('workspace_id', workspaceId).in('order_id', orderIds).gt('amount_due', 0).limit(10);
         const numById = new Map(((orders ?? []) as OrderLite[]).map((o) => [o.id, o.order_number]));
         setPickInvoices(((invs ?? []) as Array<InvoiceLite & { order_id: string }>).map((i) => ({
@@ -563,7 +563,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
         })));
         return;
       }
-      let iq = supabase.from('invoices').select('id, internal_number, amount_due, currency')
+      let iq = supabase.from('invoices').select('id, internal_number, amount_due, currency, customer:crm_companies!invoices_customer_company_id_fkey(name)')
         .eq('workspace_id', workspaceId).in('status', ['issued', 'partially_paid', 'overdue'])
         .gt('amount_due', 0).order('created_at', { ascending: false }).limit(10);
       if (term) iq = iq.ilike('internal_number', `%${term}%`);
@@ -970,7 +970,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                 <button key={b.id} type="button" disabled={busy}
                   className="flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm hover:bg-muted"
                   onClick={() => picking && settleBill(picking.row, b.id)}>
-                  <span className="font-medium">{b.supplier_bill_number || b.supplier_name || b.id.slice(0, 8)}</span>
+                  <span className="font-medium">{[b.supplier_name, b.supplier_bill_number].filter(Boolean).join(' · ') || 'No number'}</span>
                   <span className="text-xs text-muted-foreground">due {Number(b.amount_due).toFixed(2)} {b.currency}</span>
                 </button>
               ))
@@ -978,8 +978,11 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                 <button key={inv.id} type="button" disabled={busy}
                   className="flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm hover:bg-muted"
                   onClick={() => picking && settleInvoice(picking.row, inv.id)}>
-                  <span className="font-medium">{inv.internal_number}</span>
-                  <span className="text-xs text-muted-foreground">due {Number(inv.amount_due).toFixed(2)} {inv.currency}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{inv.internal_number}</span>
+                    {inv.customer?.name && <span className="block truncate text-xs text-muted-foreground">{inv.customer.name}</span>}
+                  </span>
+                  <span className="shrink-0 text-xs text-muted-foreground">due {Number(inv.amount_due).toFixed(2)} {inv.currency}</span>
                 </button>
               ))}
             {picking?.kind === 'party' || picking?.kind === 'expense' || picking?.kind === 'purchase' ? null : picking?.kind === 'plan' ? (

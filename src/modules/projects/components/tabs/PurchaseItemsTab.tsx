@@ -169,7 +169,7 @@ export const PurchaseItemsTab: React.FC<{
         </div>
         <div className="flex items-center gap-2">
           <Select value={sheetMode} onValueChange={(v) => setSheetMode(v as typeof sheetMode)}>
-            <SelectTrigger className="w-[150px] h-9"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-64 h-9"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="both">Elevation Schedule + Spec Sheets</SelectItem>
               <SelectItem value="schedule">Elevation Schedule Only</SelectItem>
@@ -235,7 +235,7 @@ export const PurchaseItemsTab: React.FC<{
                   <p className="text-xs text-muted-foreground">{specSummary(it) || 'No spec yet'}</p>
                   {it.order_id && (
                     <Link to={`${FINANCE_BASE}/orders/${it.order_id}`} className="text-xs text-primary hover:underline">
-                      {humanizeLabel(it.status)} on a purchase order →
+                      {humanizeLabel(it.status)} on {it.order_number ? `order ${it.order_number}` : 'a purchase order'}
                     </Link>
                   )}
                 </div>
@@ -243,6 +243,7 @@ export const PurchaseItemsTab: React.FC<{
                 <div className="text-right w-[120px]">
                   <p className="text-xs text-muted-foreground">{canFinance ? 'Qty × Unit' : 'Qty'}</p>
                   <p className="text-sm tabular-nums">{canFinance ? `${it.quantity} × ${money(it.unit_cost, it.currency)}` : it.quantity}</p>
+                  {canFinance && it.unit_cost != null && <p className="text-sm font-medium tabular-nums">{money(it.quantity * it.unit_cost, it.currency)}</p>}
                 </div>
 
                 <Button size="icon" variant="ghost" className="h-8 w-8" title={it.design_image_url ? 'Regenerate image' : 'Generate image from spec'}

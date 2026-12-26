@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { ModuleTabGate } from '@/components/core/ModuleTabGate';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -90,7 +91,7 @@ import { CostReportTab } from '../components/tabs/CostReportTab';
 import { PurchasesTab } from '../components/tabs/PurchasesTab';
 import { InviteCollaboratorsModal } from '../components/InviteCollaboratorsModal';
 import { SaveAsTemplateDialog } from '@/components/features/templates/SaveAsTemplateDialog';
-import { PROJECT_STATUS_BADGE, PROJECT_STATUS_LABELS } from '../projectStatus';
+import { PROJECT_STATUS_BADGE, PROJECT_STATUS_LABELS, PROJECT_STATUS_ORDER } from '../projectStatus';
 import { projectCoverSrc } from '../components/ProjectCard';
 import { resolveProjectCover } from '../utils/projectCover';
 import { projectCoverInput, projectSummary } from '../utils/projectPresentation';
@@ -322,9 +323,19 @@ export const ProjectDetailPage: React.FC = () => {
                 {project.category.label}
               </Badge>
             )}
-            <Badge variant={PROJECT_STATUS_BADGE[project.status]} className="hidden sm:inline-flex">
-              {PROJECT_STATUS_LABELS[project.status]}
-            </Badge>
+            {isManager ? (
+              <Select
+                value={project.status}
+                onValueChange={(v) => { if (v === 'archived') void handleArchive(); else void handleStatusChange(v as ProjectStatus); }}
+              >
+                <SelectTrigger className="h-9 w-36" aria-label="Project status"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {PROJECT_STATUS_ORDER.map((s) => <SelectItem key={s} value={s}>{PROJECT_STATUS_LABELS[s]}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            ) : (
+              <Badge variant={PROJECT_STATUS_BADGE[project.status]}>{PROJECT_STATUS_LABELS[project.status]}</Badge>
+            )}
             {isManager && (
               <Button onClick={() => setShowInvite(true)}>
                 <UserPlus className="h-4 w-4" />

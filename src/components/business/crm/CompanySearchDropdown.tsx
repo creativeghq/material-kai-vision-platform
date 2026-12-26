@@ -37,6 +37,7 @@ interface CompanySearchDropdownProps {
    */
   allowCreate?: boolean;
   id?: string;
+  disabled?: boolean;
 }
 
 interface Company {
@@ -54,6 +55,7 @@ export function CompanySearchDropdown({
   selectedCompanyId,
   allowCreate = false,
   id,
+  disabled,
 }: CompanySearchDropdownProps) {
   const { activeWorkspaceId } = useWorkspace();
   const [open, setOpen] = useState(false);
@@ -123,6 +125,7 @@ export function CompanySearchDropdown({
       <PopoverTrigger asChild>
         <Button
           id={id}
+          disabled={disabled}
           variant="outline"
           role="combobox"
           aria-expanded={open}

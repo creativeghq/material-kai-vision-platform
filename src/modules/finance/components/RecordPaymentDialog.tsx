@@ -6,6 +6,7 @@
  *  - Refund/Return: money out to a customer (e.g. against a credit note).
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import { Link } from 'react-router-dom';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle , DialogDescription } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
@@ -744,20 +745,14 @@ export const RecordPaymentDialog: React.FC<{
           {kind === 'expense' && (
             <div className="space-y-2 rounded-md border border-hairline p-3">
               <FormField label="Expense Being Paid">
-              <Select value={expenseId} onValueChange={pickExpense}>
-                <SelectTrigger><SelectValue placeholder="Pick the expense this payment settles…" /></SelectTrigger>
-                <SelectContent>
-                  {expenseOptions.length === 0
-                    ? <div className="px-2 py-1 text-xs text-muted-foreground">No unpaid expenses</div>
-                    : expenseOptions.map((o) => (
-                      <SelectItem key={o.value} value={o.value}>
-                        {o.label}
-                        {` — ${formatMoney(o.due, o.currency)} due`}
-                        {o.expense.inbox ? ' · Inbox' : ''}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
+              <SearchableSelect
+                value={expenseId} onChange={pickExpense} aria-label="Expense being paid" emptyText="No unpaid expenses"
+                placeholder="Pick the expense this payment settles…" searchPlaceholder="Search supplier, number or amount…"
+                options={expenseOptions.map((o) => ({
+                  value: o.value, label: o.label,
+                  hint: `${formatMoney(o.due, o.currency)} due${o.expense.inbox ? ' · Inbox' : ''}`,
+                }))}
+              />
               </FormField>
               {selectedOption?.expense?.inbox && (
                 <p className="text-xs text-muted-foreground">
@@ -905,13 +900,14 @@ export const RecordPaymentDialog: React.FC<{
           {kind === 'refund' && (
             <div className="space-y-2 rounded-md border border-hairline p-3">
               <FormField label="Invoice to Credit">
-                <Select value={invoiceId} onValueChange={pickRefundInvoice}>
-                  <SelectTrigger><SelectValue placeholder="Pick the invoice being refunded…" /></SelectTrigger>
-                  <SelectContent>
-                    {pickableInvoices.length === 0 ? <div className="px-2 py-1 text-xs text-muted-foreground">No invoices</div>
-                      : pickableInvoices.map((i) => <SelectItem key={i.id} value={i.id}>{i.internal_number} — {formatMoney(Number((i as any).total ?? 0), i.currency)}{(i as any).fiscal_mark ? ' · MARK' : ''}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <SearchableSelect
+                  value={invoiceId} onChange={pickRefundInvoice} aria-label="Invoice to credit" emptyText="No invoices"
+                  placeholder="Pick the invoice being refunded…" searchPlaceholder="Search number or amount…"
+                  options={pickableInvoices.map((i) => ({
+                    value: i.id, label: i.internal_number ?? 'No number',
+                    hint: `${formatMoney(Number((i as any).total ?? 0), i.currency)}${(i as any).fiscal_mark ? ' · MARK' : ''}`,
+                  }))}
+                />
               </FormField>
               <label className="flex items-center justify-between text-xs cursor-pointer">
                 <span>Issue credit note to myDATA (nets the invoice)</span>

@@ -176,7 +176,7 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
   }, [logSearch, logFilters]);
 
   // Users for key generation
-  const [users, setUsers] = useState<Array<{ id: string; full_name: string | null }>>([]);
+  const [users, setUsers] = useState<Array<{ id: string; full_name: string | null; email: string | null }>>([]);
 
   useEffect(() => {
     loadData();
@@ -226,17 +226,23 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
     setAnalyticsLoading(false);
   };
 
+  const userName = (id: string) => {
+    const u = users.find((x) => x.id === id);
+    return u?.full_name || u?.email || `${id.slice(0, 8)}…`;
+  };
+
   const loadUsers = async () => {
     try {
       const { data } = await supabase
         .from('user_profiles')
-        .select('user_id, full_name')
+        .select('user_id, full_name, email')
         .order('full_name', { ascending: true })
         .limit(200);
       if (data) {
-        setUsers(data.map((u: { user_id: string; full_name: string | null }) => ({
+        setUsers(data.map((u: { user_id: string; full_name: string | null; email: string | null }) => ({
           id: u.user_id,
           full_name: u.full_name,
+          email: u.email,
         })));
       }
     } catch (err) {
@@ -370,7 +376,7 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
                           <SelectContent>
                             {users.map((u) => (
                               <SelectItem key={u.id} value={u.id}>
-                                {u.full_name || u.id.slice(0, 8) + '…'}
+                                {u.full_name || u.email || 'Unnamed user'}
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -423,7 +429,7 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
                             Created {formatDate(key.created_at)}
                             {key.last_used_at && ` · Last used ${formatDate(key.last_used_at)}`}
                             {key.expires_at && ` · Expires ${formatDate(key.expires_at)}`}
-                            {key.user_id && ` · User: ${key.user_id.slice(0, 8)}…`}
+                            {key.user_id && ` · User: ${userName(key.user_id)}`}
                           </p>
                         </div>
                         <div className="flex items-center gap-1 ml-3 shrink-0">

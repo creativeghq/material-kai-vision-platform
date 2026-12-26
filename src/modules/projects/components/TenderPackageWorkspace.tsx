@@ -3,6 +3,7 @@
  * came back with.
  */
 import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
+import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import {
   Loader2, Plus, Trash2, UserPlus, Download, Check, ListOrdered, Users, Send,
   AlertTriangle, Copy, Scale,
@@ -175,16 +176,11 @@ export const TenderPackageWorkspace: React.FC<Props> = ({
           <span className="text-xs text-muted-foreground">{bids.length}</span>
           {!locked && (
             <div className="ml-auto flex items-center gap-2">
-              <Select value={inviteId} onValueChange={setInviteId}>
-                <SelectTrigger className="h-8 w-56"><SelectValue placeholder="Pick a company" /></SelectTrigger>
-                <SelectContent>
-                  {uninvited.length === 0 ? (
-                    <SelectItem value="__none" disabled>Everyone has been asked</SelectItem>
-                  ) : uninvited.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <SearchableSelect
+                className="h-8 w-64" value={inviteId} onChange={setInviteId} aria-label="Company to invite"
+                placeholder="Pick a company" searchPlaceholder="Search companies…" emptyText="Everyone has been asked"
+                options={uninvited.map((c) => ({ value: c.id, label: c.name }))}
+              />
               <Button
                 size="sm" variant="secondary" disabled={busy || !inviteId || items.length === 0}
                 title={items.length === 0 ? 'Add the items first — an invite copies them onto the bid' : undefined}

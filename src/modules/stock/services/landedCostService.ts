@@ -84,14 +84,19 @@ export const landedCostService = {
   async attachableOrders(workspaceId: string) {
     const { data, error } = await supabase
       .from('orders')
-      .select('id, order_number, status, created_at')
+      .select('id, order_number, status, created_at, supplier:crm_companies!orders_supplier_company_id_fkey(name)')
       .eq('workspace_id', workspaceId)
       .eq('order_type', 'purchase')
       .in('status', ['confirmed', 'partially_fulfilled', 'fulfilled'])
       .order('created_at', { ascending: false })
       .limit(1000);
     if (error) throw error;
-    return (data ?? []) as { id: string; order_number: string | null; status: string }[];
+    return ((data ?? []) as any[]).map((o) => ({
+      id: o.id as string,
+      order_number: o.order_number as string | null,
+      status: o.status as string,
+      supplier_name: (o.supplier?.name ?? null) as string | null,
+    }));
   },
 
   /** Attach a purchase order to the container it arrived in. */

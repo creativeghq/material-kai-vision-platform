@@ -244,6 +244,7 @@ export const QuoteDetailCustomerPage: React.FC = () => {
   // cached `quotes.extras_total`, so the customer and the operator could see different numbers on
   // the same quote (#358 PQ-6).
   const extrasTotal = totals?.extras_total ?? null;
+  const showsPrices = quote.status === 'quoted' || quote.status === 'accepted';
 
   const pendingUpsells = quoteUpsells.filter(u => u.customer_accepted === null || u.customer_accepted === undefined);
   const hasUpsells = quoteUpsells.length > 0;
@@ -340,6 +341,11 @@ export const QuoteDetailCustomerPage: React.FC = () => {
             <HubPanel title="Details">
               <HubPropertyList>
                 <HubProperty label="Status" layout="inline"><QuoteStatusBadge status={quote.status} /></HubProperty>
+                <HubProperty label="Grand Total" layout="inline">
+                  <span className="font-semibold tabular-nums">
+                    {showsPrices && totals?.grand_total != null ? formatMoney(totals.grand_total, quote.currency) : 'Not priced yet'}
+                  </span>
+                </HubProperty>
                 <HubProperty label="Items" layout="inline">{itemCount}</HubProperty>
                 <HubProperty label="Extras" layout="inline">
                   {quoteUpsells.length}
@@ -465,7 +471,8 @@ export const QuoteDetailCustomerPage: React.FC = () => {
               }}
               editable={quote.status === 'draft'}
               editPricing={false}
-              showPricing={quote.status === 'quoted' || quote.status === 'accepted'}
+              showPricing={showsPrices}
+              totals={totals ? { grandTotal: totals.grand_total, vatRate: quote.vat_rate, pricesIncludeVat: !!quote.show_prices_incl_vat } : undefined}
             />
           </TabsContent>
 

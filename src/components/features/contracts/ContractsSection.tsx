@@ -2,6 +2,13 @@
 // Pass a `subject` (e.g. { customer_company_id } or { hr_employee_id } or { project_id }) when
 // mounting under a specific entity; omit it for a standalone workspace-wide list (finance).
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { hrService, type Employee } from '@/modules/hr/services/hrService';
+import { PropertyLinkField } from '@/modules/finance/components/PropertyLinkField';
+import { ProjectLinkField } from '@/modules/finance/components/ProjectLinkField';
+import { CompanySearchDropdown } from '@/components/business/crm/CompanySearchDropdown';
+import { humanizeLabel } from '@/utils/humanize';
+import { SearchableSelect } from '@/components/core/ui/searchable-select';
+import { Link } from 'react-router-dom';
 import { Loader2, FileSignature, Plus, Link2, Ban, CheckCircle2, Send, Download, Layers } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -45,6 +52,10 @@ const TYPE_OPTIONS: Record<ContractContext, string[]> = {
 type Subject = Partial<Pick<Contract,
   'hr_employee_id' | 'customer_company_id' | 'supplier_company_id' | 'order_id' | 'quote_id' | 'project_id' | 'property_id'>>;
 
+const CONTEXT_LABEL: Record<ContractContext, string> = {
+  hr: 'HR', finance: 'Finance', project: 'Project', realestate: 'Real Estate',
+};
+
 const CONTEXT_BADGE: Record<ContractContext, string> = {
   hr: 'text-violet-600 border-violet-500/40',
   finance: 'text-sky-600 border-sky-500/40',
@@ -81,6 +92,9 @@ export const ContractsSection: React.FC<{
   const [rows, setRows] = useState<Contract[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
+  const [names, setNames] = useState<Map<string, { label: string; href: string | null }>>(new Map());
+  const [picked, setPicked] = useState<Subject>({});
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [busy, setBusy] = useState(false);
 
   // The context used when CREATING. On the standalone 'all' tab the user picks it in the dialog;
@@ -100,7 +114,7 @@ export const ContractsSection: React.FC<{
   const [type, setType] = useState<string>(TYPE_OPTIONS[context === 'all' ? 'finance' : context][0]);
 
   // Switching category resets the type list to that category's options.
-  const changeCategory = (c: ContractContext) => { setCreateContext(c); setType(TYPE_OPTIONS[c][0]); };
+  const changeCategory = (c: ContractContext) => { setCreateContext(c); setPicked({}); setType(TYPE_OPTIONS[c][0]); };
   const [counterparty, setCounterparty] = useState('');
   const [counterpartyEmail, setCounterpartyEmail] = useState('');
   const [value, setValue] = useState('');
@@ -120,7 +134,9 @@ export const ContractsSection: React.FC<{
     if (!workspaceId) return;
     setLoading(true);
     try {
-      setRows(await contractsService.list(workspaceId, { ...(context !== 'all' ? { context } : {}), ...(subject ?? {}) }));
+      const list = await contractsService.list(workspaceId, { ...(context !== 'all' ? { context } : {}), ...(subject ?? {}) });
+      setRows(list);
+      if (!subject) setNames(await contractsService.subjectNames(list).catch(() => new Map()));
     } catch (err: any) {
       toast({ title: 'Failed to load contracts', description: err?.message, variant: 'destructive' });
     } finally { setLoading(false); }
@@ -128,18 +144,32 @@ export const ContractsSection: React.FC<{
 
   useEffect(() => { void load(); }, [load]);
 
+  const needsEmployee = open && !subject && createContext === 'hr';
+  useEffect(() => {
+    if (!needsEmployee || !workspaceId) return;
+    let cancelled = false;
+    hrService.listEmployees(workspaceId)
+      .then((r) => { if (!cancelled) setEmployees(r.employees); })
+      .catch((err: any) => toast({ title: 'Could not load employees', description: err?.message, variant: 'destructive' }));
+    return () => { cancelled = true; };
+  }, [needsEmployee, workspaceId, toast]);
+
   const groups = useMemo(() => (buildGroups ? buildGroups(rows) : []), [buildGroups, rows]);
   const { values: filterValues, setValues: setFilterValues, reset: resetFilters, filtered, previewCount, activeCount } =
     useFilters<Contract>(rows, groups);
 
   const resetForm = () => {
     setTitle(''); setType(TYPE_OPTIONS[createContext][0]); setCounterparty(''); setCounterpartyEmail('');
-    setValue(''); setCurrency('EUR'); setEffective(''); setExpiry(''); setBodyText('');
+    setValue(''); setCurrency('EUR'); setEffective(''); setExpiry(''); setBodyText(''); setPicked({});
   };
 
   const create = async () => {
     if (!title.trim()) { toast({ title: 'Title is required', variant: 'destructive' }); return; }
-    if (createContext === 'finance' && !subject?.customer_company_id && !subject?.supplier_company_id && !counterparty.trim()) {
+    const target: Subject = subject ?? picked;
+    if (createContext === 'hr' && !target.hr_employee_id) { toast({ title: 'Pick the employee', variant: 'destructive' }); return; }
+    if (createContext === 'project' && !target.project_id) { toast({ title: 'Pick the project', variant: 'destructive' }); return; }
+    if (createContext === 'realestate' && !target.property_id && !counterparty.trim()) { toast({ title: 'Pick the property', variant: 'destructive' }); return; }
+    if (createContext === 'finance' && !target.customer_company_id && !target.supplier_company_id && !counterparty.trim()) {
       toast({ title: 'Add a counterparty name', variant: 'destructive' }); return;
     }
     setBusy(true);
@@ -153,7 +183,7 @@ export const ContractsSection: React.FC<{
         effective_date: effective || undefined,
         expiry_date: expiry || undefined,
         body_markdown: bodyText.trim() || undefined,
-        ...(subject ?? {}),
+        ...target,
       });
       toast({ title: 'Contract created' });
       resetForm(); setOpen(false); await load();
@@ -298,12 +328,20 @@ export const ContractsSection: React.FC<{
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-sm font-medium truncate">{c.title}</span>
-                  <span className={`inline-flex items-center rounded-full border px-2 py-0 text-[10px] font-medium ${STATUS_TONE[c.status]}`}>{c.status}</span>
-                  {context === 'all' && <span className={`inline-flex items-center rounded-full border px-1.5 py-0 text-[9px] font-medium capitalize ${CONTEXT_BADGE[c.context]}`}>{c.context}</span>}
+                  <span className={`inline-flex items-center rounded-full border px-2 py-0 text-[10px] font-medium ${STATUS_TONE[c.status]}`}>{humanizeLabel(c.status)}</span>
+                  {context === 'all' && <span className={`inline-flex items-center rounded-full border px-1.5 py-0 text-[9px] font-medium ${CONTEXT_BADGE[c.context]}`}>{CONTEXT_LABEL[c.context]}</span>}
                   {c.contract_type && <span className="text-[10px] text-muted-foreground capitalize">{c.contract_type.replace(/_/g, ' ')}</span>}
                 </div>
                 <div className="text-xs text-muted-foreground mt-0.5">
-                  {c.counterparty_name && <>For {c.counterparty_name} · </>}
+                  {names.get(c.id) && (
+                    <>
+                      {names.get(c.id)!.href
+                        ? <Link to={names.get(c.id)!.href!} className="text-primary hover:underline">{names.get(c.id)!.label}</Link>
+                        : names.get(c.id)!.label}
+                      {' · '}
+                    </>
+                  )}
+                  {c.counterparty_name && c.counterparty_name !== names.get(c.id)?.label && <>For {c.counterparty_name} · </>}
                   {c.status === 'signed' && c.signed_at
                     ? <span className="text-emerald-600 inline-flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Signed {formatDate(c.signed_at)}</span>
                     : c.expiry_date ? <>Expires {formatDate(c.expiry_date)}</> : <>Created {formatDate(c.created_at)}</>}
@@ -335,7 +373,7 @@ export const ContractsSection: React.FC<{
 
       <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) resetForm(); }}>
         <DialogContent className="max-w-lg">
-          <DialogHeader><DialogTitle>New {createContext} contract</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>New {CONTEXT_LABEL[createContext]} Contract</DialogTitle></DialogHeader>
           <div className="space-y-5">
             <Button variant="outline" className="w-full" disabled={busy} onClick={() => setTemplatePickerOpen(true)}>
               <Layers className="h-4 w-4 mr-2" /> Start from a template
@@ -355,11 +393,50 @@ export const ContractsSection: React.FC<{
                     </Select>
                   </FormField>
                 )}
+                {!subject && createContext === 'hr' && (
+                  <FormField label="Employee" htmlFor="ct-employee" className="sm:col-span-2">
+                    <SearchableSelect
+                      id="ct-employee" value={picked.hr_employee_id ?? ''} placeholder="Select employee" searchPlaceholder="Search employees…"
+                      options={employees.map((e) => ({ value: e.id, label: e.contact?.name || 'Unnamed' }))}
+                      onChange={(id) => {
+                        const e = employees.find((x) => x.id === id);
+                        setPicked({ hr_employee_id: id });
+                        if (e?.contact?.name && !counterparty.trim()) setCounterparty(e.contact.name);
+                        if (e?.contact?.email && !counterpartyEmail.trim()) setCounterpartyEmail(e.contact.email);
+                      }}
+                    />
+                  </FormField>
+                )}
+                {!subject && createContext === 'project' && (
+                  <div className="sm:col-span-2">
+                    <ProjectLinkField workspaceId={workspaceId} projectId={picked.project_id ?? null} onChange={(id) => setPicked(id ? { project_id: id } : {})} />
+                  </div>
+                )}
+                {!subject && createContext === 'realestate' && (
+                  <div className="sm:col-span-2">
+                    <PropertyLinkField workspaceId={workspaceId} propertyId={picked.property_id ?? null} onChange={(id) => setPicked(id ? { property_id: id } : {})} />
+                  </div>
+                )}
+                {!subject && createContext === 'finance' && (
+                  <FormField label="Company" optional htmlFor="ct-company" className="sm:col-span-2">
+                    <CompanySearchDropdown
+                      id="ct-company" selectedCompanyId={picked.customer_company_id ?? picked.supplier_company_id ?? null}
+                      onSelect={(id) => setPicked(type === 'supplier' ? { supplier_company_id: id } : { customer_company_id: id })}
+                    />
+                  </FormField>
+                )}
                 <FormField label="Title" htmlFor="ct-title" className="sm:col-span-2">
                   <Input id="ct-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Framework supply agreement" />
                 </FormField>
                 <FormField label="Type" htmlFor="ct-type">
-                  <Select value={type} onValueChange={setType}>
+                  <Select
+                    value={type}
+                    onValueChange={(v) => {
+                      setType(v);
+                      const company = picked.customer_company_id ?? picked.supplier_company_id;
+                      if (company) setPicked(v === 'supplier' ? { supplier_company_id: company } : { customer_company_id: company });
+                    }}
+                  >
                     <SelectTrigger id="ct-type"><SelectValue /></SelectTrigger>
                     <SelectContent>{TYPE_OPTIONS[createContext].map((t) => <SelectItem key={t} value={t} className="capitalize">{t.replace(/_/g, ' ')}</SelectItem>)}</SelectContent>
                   </Select>
@@ -368,7 +445,7 @@ export const ContractsSection: React.FC<{
             </FormSection>
             <FormSection title="Counterparty">
               <FormGrid>
-                <FormField label="Counterparty" optional={!(createContext === 'finance' && !subject?.customer_company_id)} htmlFor="ct-counterparty">
+                <FormField label="Counterparty" optional={!(createContext === 'finance' && !(subject ?? picked).customer_company_id && !(subject ?? picked).supplier_company_id)} htmlFor="ct-counterparty">
                   <Input id="ct-counterparty" value={counterparty} onChange={(e) => setCounterparty(e.target.value)} placeholder="Signer / Company name" />
                 </FormField>
                 <FormField label="Counterparty Email" htmlFor="ct-email">

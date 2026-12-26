@@ -1,4 +1,7 @@
 import { useId, useCallback, useEffect, useMemo, useState } from 'react';
+import { humanizeLabel } from '@/utils/humanize';
+import { HUB_FILTER_ALL, HubFilterSelect, HubResetFilters, HubSortButton, HubToolbar, useHubTable, type HubTableField } from '@/components/core/hub';
+import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import { Plus, Check, X, Loader2, CalendarDays, Send, ExternalLink } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -62,6 +65,20 @@ export function TimeOffSection({ workspaceId, canManage }: { workspaceId: string
 
   const nameById = useMemo(() => new Map(employees.map((e) => [e.id, empName(e)])), [employees]);
   const pending = absences.filter((a) => a.status === 'pending').length;
+  const fields = useMemo<HubTableField<Absence>[]>(() => {
+    const who = (a: Absence) => a.employee?.contact?.name || nameById.get(a.employee_id) || null;
+    return [
+      { id: 'employee', sortValue: who, searchText: who, filterValue: who, filterLabel: 'Employee' },
+      { id: 'type', filterValue: (a) => a.absence_type, filterLabel: 'Type', filterOptionLabel: (v) => ABSENCE_TYPE_LABELS[v as AbsenceType] ?? v },
+      { id: 'from', sortValue: (a) => a.start_date },
+      { id: 'status', filterValue: (a) => a.status, filterLabel: 'Status', filterOptionLabel: humanizeLabel },
+    ];
+  }, [nameById]);
+  const t = useHubTable(absences, fields);
+  useEffect(() => { setPage(1); }, [t.search, t.filters]);
+  const sortHead = (id: string, label: string) => (
+    <HubSortButton active={t.sort?.columnId === id ? t.sort.direction : undefined} onClick={() => t.toggleSort(id)}>{label}</HubSortButton>
+  );
 
   const decide = async (id: string, decision: 'approve' | 'reject') => {
     if (!workspaceId) return;
@@ -78,6 +95,19 @@ export function TimeOffSection({ workspaceId, canManage }: { workspaceId: string
       <SectionHeader icon={CalendarDays} title="Time Off" subtitle={pending ? `${pending} pending approval` : 'All caught up'} actions={canManage && workspaceId && employees.length > 0 ? <LogAbsenceDialog workspaceId={workspaceId} employees={employees} onDone={load} /> : undefined} />
       <Card>
         <CardContent className="p-0">
+          {absences.length > 0 && (
+            <HubToolbar
+              search={t.search}
+              onSearchChange={t.setSearch}
+              searchPlaceholder="Search employees"
+              filters={<>
+                <HubFilterSelect label="Status" value={t.filters.status ?? HUB_FILTER_ALL} options={t.filterOptions.status} onChange={(v) => t.setFilter('status', v)} />
+                <HubFilterSelect label="Type" value={t.filters.type ?? HUB_FILTER_ALL} options={t.filterOptions.type} onChange={(v) => t.setFilter('type', v)} />
+                <HubFilterSelect label="Employee" value={t.filters.employee ?? HUB_FILTER_ALL} options={t.filterOptions.employee} onChange={(v) => t.setFilter('employee', v)} />
+                <HubResetFilters count={t.activeFilterCount} onReset={t.reset} />
+              </>}
+            />
+          )}
           {absences.length === 0 ? (
             <EmptyState
               icon={CalendarDays}
@@ -87,11 +117,13 @@ export function TimeOffSection({ workspaceId, canManage }: { workspaceId: string
                 ? <LogAbsenceDialog workspaceId={workspaceId} employees={employees} onDone={load} />
                 : undefined}
             />
+          ) : t.rows.length === 0 ? (
+            <EmptyState icon={CalendarDays} variant="filtered" title="No time off matches your filters" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-3.5 w-3.5" /> Clear filters</Button>} />
           ) : (
             <Table>
-              <TableHeader><TableRow><TableHead>Employee</TableHead><TableHead>Type</TableHead><TableHead>From</TableHead><TableHead>To</TableHead><TableHead className="text-right">Days</TableHead><TableHead>Status</TableHead>{erganiOn && <TableHead>Ergani</TableHead>}<TableHead /></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>{sortHead('employee', 'Employee')}</TableHead><TableHead>Type</TableHead><TableHead>{sortHead('from', 'From')}</TableHead><TableHead>To</TableHead><TableHead className="text-right">Days</TableHead><TableHead>Status</TableHead>{erganiOn && <TableHead>Ergani</TableHead>}<TableHead /></TableRow></TableHeader>
               <TableBody>
-                {paginate(absences, page).map((a) => {
+                {paginate(t.rows, page).map((a) => {
                   const filing = erganiByAbsence?.get(a.id);
                   return (
                   <TableRow key={a.id}>
@@ -129,7 +161,7 @@ export function TimeOffSection({ workspaceId, canManage }: { workspaceId: string
               </TableBody>
             </Table>
           )}
-          <TablePagination page={page} total={absences.length} onPageChange={setPage} label="requests" />
+          <TablePagination page={page} total={t.rows.length} onPageChange={setPage} label="requests" />
         </CardContent>
       </Card>
     </div>
@@ -163,10 +195,7 @@ function LogAbsenceDialog({ workspaceId, employees, onDone }: { workspaceId: str
         <div className="space-y-3">
           <div className="space-y-1">
             <Label htmlFor={`${uid}-employee-id`}>Employee *</Label>
-            <Select value={f.employeeId} onValueChange={(v) => upd('employeeId', v)}>
-              <SelectTrigger id={`${uid}-employee-id`}><SelectValue placeholder="Select employee" /></SelectTrigger>
-              <SelectContent>{employees.map((e) => <SelectItem key={e.id} value={e.id}>{empName(e)}</SelectItem>)}</SelectContent>
-            </Select>
+            <SearchableSelect id={`${uid}-employee-id`} value={f.employeeId} onChange={(v) => upd('employeeId', v)} placeholder="Select employee" searchPlaceholder="Search employees…" options={employees.map((e) => ({ value: e.id, label: empName(e) }))} />
           </div>
           <div className="space-y-1">
             <Label htmlFor={`${uid}-type`}>Type</Label>

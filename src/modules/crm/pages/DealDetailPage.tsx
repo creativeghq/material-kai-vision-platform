@@ -166,7 +166,7 @@ export const DealDetailPage: React.FC = () => {
                   onClick={() => navigate(`/properties/${deal.property_id}`)} />
               )}
               {deal.project_id && (
-                <Row icon={FolderKanban} label="Project" value="Open project"
+                <Row icon={FolderKanban} label="Project" value={deal.project?.name ?? 'Project'}
                   onClick={() => navigate(`/projects/${deal.project_id}`)} />
               )}
               <Row label="Value" value={money(deal.value)} />

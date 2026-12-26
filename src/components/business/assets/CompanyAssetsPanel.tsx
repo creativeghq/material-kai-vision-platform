@@ -2,6 +2,7 @@
 // and the HR module (who-holds-what angle). One data model, one component; the `context` prop only
 // shifts the emphasis (subtitle + default column focus). No dedicated /assets page by design.
 import React, { useEffect, useMemo, useState } from 'react';
+import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import { useSearchParams } from 'react-router-dom';
 import { Loader2, Plus, Trash2, Pencil, UserCheck, Undo2, Car, Smartphone, Laptop, CreditCard, Wrench, Box, Package, List, Scale } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -463,13 +464,11 @@ export const CompanyAssetsPanel: React.FC<Props> = ({ workspaceId, canManage = t
                   <Input type="date" value={form.acquired_at || ''} onChange={(e) => setForm((f) => ({ ...f, acquired_at: e.target.value }))} />
                 </FormField>
                 <FormField label="Supplier / Lessor" optional>
-                  <Select value={form.supplier_company_id || 'none'} onValueChange={(v) => setForm((f) => ({ ...f, supplier_company_id: v === 'none' ? null : v }))}>
-                    <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">— None —</SelectItem>
-                      {companies.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+                  <SearchableSelect
+                    value={form.supplier_company_id || ''} noneLabel="None" searchPlaceholder="Search companies…" aria-label="Supplier or lessor"
+                    onChange={(v) => setForm((f) => ({ ...f, supplier_company_id: v || null }))}
+                    options={companies.map((c) => ({ value: c.id, label: c.name }))}
+                  />
                 </FormField>
                 {showLease && (
                   <FormField
@@ -583,14 +582,10 @@ export const CompanyAssetsPanel: React.FC<Props> = ({ workspaceId, canManage = t
               </Select>
             </FormField>
             <FormField label={assignKind === 'employee' ? 'Employee' : 'Contact'}>
-              <Select value={assignId} onValueChange={setAssignId}>
-                <SelectTrigger><SelectValue placeholder={`Pick a ${assignKind}`} /></SelectTrigger>
-                <SelectContent>
-                  {assignOptions.length === 0
-                    ? <div className="px-2 py-1.5 text-xs text-muted-foreground">None available</div>
-                    : assignOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <SearchableSelect
+                value={assignId} onChange={setAssignId} placeholder={`Pick a ${assignKind}`} aria-label={`Pick a ${assignKind}`} emptyText="None available"
+                options={assignOptions.map((o) => ({ value: o.id, label: o.name }))}
+              />
             </FormField>
             <FormField label="Note" optional>
               <Input value={assignNote} onChange={(e) => setAssignNote(e.target.value)} placeholder="e.g. handed over 2026-07-26" />

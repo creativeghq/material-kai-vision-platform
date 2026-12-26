@@ -457,6 +457,7 @@ export interface ProjectPurchaseItem {
   quote_id: string | null;
   /** The purchase order raised for this item (#378 C2). NULL = not ordered yet. */
   order_id: string | null;
+  order_number?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -1651,7 +1652,7 @@ class ProjectsService {
 
     const billQ = (supabase as any)
       .from('supplier_bills')
-      .select('id, supplier_bill_number, supplier_company_id, total, amount_due, status, currency, issued_at, due_at')
+      .select('id, supplier_bill_number, supplier_company_id, total, amount_due, status, currency, issued_at, due_at, crm_companies!supplier_bills_supplier_company_id_fkey(name)')
       .eq('workspace_id', workspaceId)
       .is('project_id', null).neq('status', 'void');
 
@@ -1680,7 +1681,7 @@ class ProjectsService {
       ...(inv.data || []).map((i: any) => ({ kind: 'invoice', id: i.id, label: i.internal_number, total: i.total, amount_due: i.amount_due, status: i.status, currency: i.currency, issued_at: i.issued_at, related: true })),
     ];
     const pay = [
-      ...(bills.data || []).map((b: any) => ({ kind: 'supplier_bill', id: b.id, label: b.supplier_bill_number, total: b.total, amount_due: b.amount_due, status: b.status, currency: b.currency, issued_at: b.issued_at, related: !!b.supplier_company_id && projectSuppliers.has(b.supplier_company_id) })),
+      ...(bills.data || []).map((b: any) => ({ kind: 'supplier_bill', id: b.id, label: b.supplier_bill_number, party: b.crm_companies?.name ?? null, total: b.total, amount_due: b.amount_due, status: b.status, currency: b.currency, issued_at: b.issued_at, related: !!b.supplier_company_id && projectSuppliers.has(b.supplier_company_id) })),
     ];
     pay.sort((a, b) => Number(b.related) - Number(a.related));
     return { receivables: recv, payables: pay };
@@ -1914,12 +1915,12 @@ class ProjectsService {
   async listPurchaseItems(projectId: string): Promise<ProjectPurchaseItem[]> {
     const { data, error } = await (supabase as any)
       .from('project_purchase_items')
-      .select('*')
+      .select('*, orders!project_purchase_items_order_id_fkey(order_number)')
       .eq('project_id', projectId)
       .order('sort_order', { ascending: true })
       .order('created_at', { ascending: true });
     if (error) throw error;
-    return (data || []) as ProjectPurchaseItem[];
+    return ((data || []) as any[]).map(({ orders, ...r }) => ({ ...r, order_number: orders?.order_number ?? null })) as ProjectPurchaseItem[];
   }
 
   async addPurchaseItem(input: {

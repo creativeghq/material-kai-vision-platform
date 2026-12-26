@@ -6,6 +6,8 @@
  * that flatters the cheap lines. A basis that cannot be measured is refused, not swapped.
  */
 import React, { useCallback, useEffect, useState } from 'react';
+import { humanizeLabel } from '@/utils/humanize';
+import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import { Loader2, AlertTriangle, Ship, Plus, Save, ArrowRight, X } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -46,7 +48,7 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
   const [newRef, setNewRef] = useState('');
   const [newBasis, setNewBasis] = useState<AllocationBasis>('weight');
   const [cost, setCost] = useState({ kind: 'freight', stage: 'forecast' as 'forecast' | 'actual', amount: '' });
-  const [orders, setOrders] = useState<{ id: string; order_number: string | null }[]>([]);
+  const [orders, setOrders] = useState<{ id: string; order_number: string | null; supplier_name: string | null }[]>([]);
   const [ordersFailed, setOrdersFailed] = useState(false);
   const [folderError, setFolderError] = useState<string | null>(null);
   const [attachId, setAttachId] = useState('');
@@ -57,7 +59,7 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
     try {
       const [fs, os] = await Promise.all([
         landedCostService.listFolders(workspaceId),
-        landedCostService.attachableOrders(workspaceId).then((o) => ({ ok: true, o }), () => ({ ok: false, o: [] as { id: string; order_number: string | null; status: string }[] })),
+        landedCostService.attachableOrders(workspaceId).then((o) => ({ ok: true, o }), () => ({ ok: false, o: [] as Awaited<ReturnType<typeof landedCostService.attachableOrders>> })),
       ]);
       setFolders(fs); setOrders(os.o); setOrdersFailed(!os.ok); setFailed(false);
     } catch {
@@ -196,7 +198,7 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
                     <TableCell className="tabular-nums">{f.container_number ?? '—'}</TableCell>
                     <TableCell>{BASIS_LABEL[f.allocation_basis]}</TableCell>
                     <TableCell className="tabular-nums">{f.arrived_on ?? '—'}</TableCell>
-                    <TableCell><Badge variant="neutral">{f.status}</Badge></TableCell>
+                    <TableCell><Badge variant="neutral">{humanizeLabel(f.status)}</Badge></TableCell>
                     <TableCell className="text-right">
                       <Button size="sm" variant="ghost" onClick={() => openFolder(f.id)}><ArrowRight className="h-4 w-4" />Open</Button>
                     </TableCell>
@@ -265,18 +267,11 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
             <div className="flex flex-wrap items-end gap-2">
               <div>
                 <Label htmlFor="attach-order" className="text-xs">Purchase order in this container</Label>
-                <Select value={attachId} onValueChange={setAttachId}>
-                  <SelectTrigger id="attach-order" className="mt-1 h-9 w-56 text-sm">
-                    <SelectValue placeholder="Choose an order" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {orders.map((o) => (
-                      <SelectItem key={o.id} value={o.id}>
-                        {o.order_number ?? o.id.slice(0, 8)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <SearchableSelect
+                  id="attach-order" value={attachId} onChange={setAttachId} className="mt-1 h-8 w-64 text-xs"
+                  placeholder="Choose an order" searchPlaceholder="Search order or supplier…"
+                  options={orders.map((o) => ({ value: o.id, label: o.order_number ?? 'No number', hint: o.supplier_name }))}
+                />
               </div>
               <Button variant="outline" onClick={attach} disabled={busy || !attachId}>
                 <Plus className="h-4 w-4" /> Attach
@@ -289,7 +284,7 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
                 <Select value={cost.kind} onValueChange={(v) => setCost((c) => ({ ...c, kind: v }))}>
                   <SelectTrigger id="cost-kind" className="mt-1 h-9 w-40 text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {KINDS.map((k) => <SelectItem key={k} value={k}>{k}</SelectItem>)}
+                    {KINDS.map((k) => <SelectItem key={k} value={k}>{humanizeLabel(k)}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>

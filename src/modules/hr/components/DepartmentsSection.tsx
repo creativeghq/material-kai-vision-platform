@@ -1,4 +1,5 @@
 import { useId, useCallback, useEffect, useState } from 'react';
+import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import { Plus, Loader2, Trash2, Network, Pencil, Check, X } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -8,7 +9,6 @@ import { Textarea } from '@/components/core/ui/textarea';
 import { Skeleton } from '@/components/core/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/core/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { hrService, type Department, type Employee } from '../services/hrService';
 import { SectionHeader, EmptyState } from './_shared';
@@ -138,13 +138,7 @@ function EditDepartmentDialog({ workspaceId, department, onClose, onDone }: { wo
           <div className="space-y-1"><Label htmlFor={`${uid}-description`}>Description</Label><Textarea id={`${uid}-description`} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></div>
           <div className="space-y-1">
             <Label htmlFor={`${uid}-head-contact-id`}>Department Head</Label>
-            <Select value={headContactId || 'none'} onValueChange={(v) => setHeadContactId(v === 'none' ? '' : v)}>
-              <SelectTrigger id={`${uid}-head-contact-id`}><SelectValue placeholder="—" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">—</SelectItem>
-                {employees.map((e) => <SelectItem key={e.id} value={e.crm_contact_id}>{empName(e)}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <SearchableSelect id={`${uid}-head-contact-id`} value={headContactId} onChange={setHeadContactId} noneLabel="No Head" searchPlaceholder="Search employees…" options={employees.map((e) => ({ value: e.crm_contact_id, label: empName(e) }))} />
           </div>
         </div>
         <DialogFooter>

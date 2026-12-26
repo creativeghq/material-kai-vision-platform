@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { ArrowLeftRight, Loader2, PackagePlus, PackageMinus, SlidersHorizontal, Search, RotateCw } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Input } from '@/components/core/ui/input';
@@ -62,11 +63,11 @@ export const MovementsSection: React.FC<{ workspaceId: string }> = ({ workspaceI
     } finally { setLoadingMore(false); }
   };
 
+  const [direction, setDirection] = useState('all');
   const visible = useMemo(() => {
     const s = q.trim().toLowerCase();
-    if (!s) return rows;
-    return rows.filter((r) => `${r.item?.name ?? ''} ${r.item?.sku ?? ''} ${r.reason ?? ''} ${r.source_type ?? ''}`.toLowerCase().includes(s));
-  }, [rows, q]);
+    return rows.filter((r) => (direction === 'all' || r.direction === direction) && `${r.item?.name ?? ''} ${r.item?.sku ?? ''} ${r.reason ?? ''} ${r.source_type ?? ''}`.toLowerCase().includes(s));
+  }, [rows, q, direction]);
 
   // Narrowing the filter shrinks the row set — without this a deep page goes blank.
   useEffect(() => { setPage((p) => clampPage(p, visible.length)); }, [visible.length]);
@@ -78,6 +79,13 @@ export const MovementsSection: React.FC<{ workspaceId: string }> = ({ workspaceI
         <div className="flex flex-wrap items-center gap-2">
           <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-8 w-36 text-xs" aria-label="From date" title="From" />
           <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-8 w-36 text-xs" aria-label="To date" title="To" />
+          <Select value={direction} onValueChange={setDirection}>
+            <SelectTrigger className="h-8 w-36 text-xs" aria-label="Movement type"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Types</SelectItem>
+              {Object.entries(DIR_META).map(([k, m]) => <SelectItem key={k} value={k}>{m.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
           <div className="relative">
             <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Item, reason, source…" className="h-8 w-52 pl-7 text-xs" />

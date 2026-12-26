@@ -373,6 +373,7 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
             <TableHeader>
               <TableRow>
                 <TableHead>Quote Name</TableHead>
+                <TableHead>Requester</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Status Tag</TableHead>
                 <TableHead>Items</TableHead>
@@ -384,7 +385,7 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
             <TableBody>
               {loadError ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="py-3">
+                  <TableCell colSpan={8} className="py-3">
                     <div className="flex items-center justify-between gap-3 rounded-lg bg-[hsl(var(--accent-soft))] px-4 py-2 text-sm">
                       <span>
                         Could not load quote requests — <span className="opacity-80">{loadError}</span>.
@@ -396,7 +397,7 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
                 </TableRow>
               ) : filteredQuoteRequests.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="p-0">
+                  <TableCell colSpan={8} className="p-0">
                     {quoteRequests.length > 0 ? (
                       <HubEmptyState
                         variant="filtered"
@@ -428,7 +429,9 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
                       <button type="button" onClick={(e) => { e.stopPropagation(); handleViewQuote(quote.id); }} className="text-left hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                         {quote.name || 'Untitled Quote'}
                       </button>
+                      {quote.quote_number && <span className="block text-xs font-normal text-muted-foreground">{quote.quote_number}</span>}
                     </TableCell>
+                    <TableCell>{quote.user_id ? requesterName(quote.user_id) : '—'}</TableCell>
                     <TableCell><QuoteStatusBadge status={quote.status} /></TableCell>
                     <TableCell>
                       {statusTag ? (

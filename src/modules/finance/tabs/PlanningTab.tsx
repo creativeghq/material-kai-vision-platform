@@ -389,7 +389,7 @@ const FlatTable: React.FC<{
       {paginate(rows, page).map((r) => (
         <tr key={r.id} className="border-b border-hairline hover:bg-muted/30">
           <td className="px-4 py-3"><div className="font-medium">{r.title}</div>{r.notes && <div className="text-xs text-muted-foreground line-clamp-1">{r.notes}</div>}</td>
-          <td className="px-4 py-3 text-xs text-muted-foreground">{r.category}</td>
+          <td className="px-4 py-3 text-xs text-muted-foreground">{humanizeLabel(r.category)}</td>
           <td className="px-4 py-3"><span className={`text-xs ${directionTone(r.direction)}`}>{r.direction === 'in' ? 'In' : 'Out'}</span></td>
           <td className={`px-4 py-2 text-right font-medium ${r.direction === 'out' ? 'text-[hsl(var(--text-failed))]' : 'text-foreground'}`}>{formatMoney(Number(r.amount), r.currency)}</td>
           <td className="px-4 py-3 text-right">{r.scheduled_for}</td>

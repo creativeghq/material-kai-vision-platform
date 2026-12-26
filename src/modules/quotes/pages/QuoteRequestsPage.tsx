@@ -136,10 +136,9 @@ export const QuoteRequestsPage: React.FC = () => {
                 <Table>
                   <TableHeader>
                     <TableRow className="border-border">
-                      <TableHead>ID</TableHead>
+                      <TableHead>Name</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Items</TableHead>
-                      <TableHead>Name</TableHead>
                       <TableHead>Created</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
@@ -147,15 +146,13 @@ export const QuoteRequestsPage: React.FC = () => {
                   <TableBody>
                     {paginate(quoteRequests, page).map((quote) => (
                       <TableRow key={quote.id} className="border-border">
-                        <TableCell className="text-card-foreground font-mono text-sm">
-                          {quote.id.substring(0, 8)}...
+                        <TableCell className="font-medium text-card-foreground">
+                          {quote.name || 'Untitled Quote'}
+                          {quote.quote_number && <span className="block text-xs font-normal text-muted-foreground">{quote.quote_number}</span>}
                         </TableCell>
                         <TableCell><QuoteStatusBadge status={quote.status} /></TableCell>
                         <TableCell className="text-card-foreground">
                           {quote.items?.length || 0} items
-                        </TableCell>
-                        <TableCell className="text-card-foreground">
-                          {quote.name || 'Untitled Quote'}
                         </TableCell>
                         <TableCell className="text-card-foreground">
                           {formatDate(quote.created_at)}

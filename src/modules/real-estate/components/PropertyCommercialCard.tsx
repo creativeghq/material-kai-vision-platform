@@ -1,5 +1,7 @@
 /** What has been bought, sold and spent ON this building. */
 import React, { useEffect, useState } from 'react';
+import { FINANCE_BASE } from '@/modules/finance/routes';
+import { Link } from 'react-router-dom';
 import { Building2, Receipt, ShoppingCart } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 // The canonical formatter, not the finance re-export: `formatMoney` pins en-IE on purpose, and
@@ -84,7 +86,7 @@ export const PropertyCommercialCard: React.FC<{ propertyId: string }> = ({ prope
         {links.bills.map((b) => (
           <div key={b.id} className="flex items-center justify-between border-b border-hairline px-5 py-3 text-base">
             <span className="min-w-0 truncate">
-              <span className="font-medium">{b.supplier_name || b.number || b.id.slice(0, 8)}</span>
+              <span className="font-medium">{[b.supplier_name, b.number].filter(Boolean).join(' · ') || 'Expense'}</span>
               {b.issued_at && <span className="text-muted-foreground"> · {formatDate(b.issued_at)}</span>}
               <StateBadge className="ml-2" value={b.status} />
               {b.invoices_order_id && (
@@ -102,7 +104,7 @@ export const PropertyCommercialCard: React.FC<{ propertyId: string }> = ({ prope
 const OrderRow: React.FC<{ o: CommercialLinks['orders'][number] }> = ({ o }) => (
   <div className="flex items-center justify-between border-b border-hairline px-5 py-3 text-base">
     <span className="min-w-0 truncate">
-      <span className="font-medium">{o.order_number ?? o.id.slice(0, 8)}</span>
+      <Link to={`${FINANCE_BASE}/orders/${o.id}`} className="font-medium text-primary hover:underline">{o.order_number ?? 'Open Order'}</Link>
       {o.party_name && <span className="text-muted-foreground"> · {o.party_name}</span>}
       <StateBadge className="ml-2" value={o.status} />
     </span>
