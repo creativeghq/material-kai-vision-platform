@@ -1401,7 +1401,7 @@ export const createManageScenesTool = (
   },
 );
 
-const LIBRARY_PROP_KINDS = ['plant', 'vase', 'books', 'cushion', 'throw'] as const;
+const LIBRARY_PROP_KINDS = ['plant', 'vase', 'books', 'cushion', 'fruit_bowl', 'kettle', 'toaster', 'coffee_machine'] as const;
 
 export const createSceneLibraryTool = (
   userId: string,
@@ -1472,18 +1472,18 @@ export const createSceneLibraryTool = (
       candidates: wrapUntrusted('library results', JSON.stringify(candidates.map((c) => ({ key: c.key, label: c.label, fits: c.fits, stored: c.stored })))),
       auto_pick: body.auto_pick ?? null,
       next_step: body.status === 'no_match' && target.kind === 'object' ? 'No library model fits: offer manage_scenes open with object and mode make_3d (paid, the user confirms).' : undefined,
-      credit: `Powered by ${(body.credit ?? ['Poly Haven']).join(' and ')} (CC0).`,
+      credit: body.credit?.length ? `From ${body.credit.join(', ')}${candidates.some((c) => c.license !== 'CC0-1.0') ? ' (CC BY 4.0, modified)' : ' (CC0)'}.` : undefined,
     });
   },
   {
     name: 'scene_library',
     description:
-      'Free CC0 library materials and models (Poly Haven, ambientCG) for a 3D room, ONLY where the catalogue has nothing: a surface or part '
+      'Free library materials (Poly Haven, ambientCG) and real-size furniture models (Amazon Berkeley Objects, imagine.io kitchen appliances, and vetted plants, books and bathroom pieces) for a 3D room, ONLY where the catalogue has nothing: a surface or part '
       + 'that already has a catalogue product, or a product with its own 3D model, is always kept and refused here. '
       + 'search: the closest library items for a surface (room + area), a part of an object (object + part), or an object with no 3D model (object), nothing stored. '
       + 'use: puts the clear best match (or pick, a key from search) on it; each item is downloaded once and reused by every room. '
-      + 'add_prop: a styling prop (plant, vase, books, cushion, throw) in a room, or on a piece (on_object: cushions on the sofa or bed, a vase on the table). '
-      + 'When no library model fits an object, offer to make it 3D instead (manage_scenes open, mode make_3d). Say "Powered by Poly Haven" when showing results.',
+      + 'add_prop: a styling prop (plant, vase, books, cushion, fruit bowl, kettle, toaster, coffee machine) in a room, or on a piece (on_object: cushions on the sofa or bed, a vase on the table). '
+      + 'When no library model fits an object, offer to make it 3D instead (manage_scenes open, mode make_3d). Models are matched on kind, real size and colour, are for styling only, and are never products the workspace sells. Name the source in credit when showing results.',
     schema: z.object({
       action: z.enum(['search', 'use', 'add_prop']).describe('search lists, use applies, add_prop places a prop.'),
       scene_id: z.string().uuid().optional().describe('The 3D room.'),

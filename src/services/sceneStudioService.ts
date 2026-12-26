@@ -5,7 +5,7 @@ import type { SceneQuoteResult } from '@/lib/scene/sceneQuoteResult';
 import { edgeError, parseEdgeError } from '@/utils/edgeError';
 import type { SceneChoice } from '@/lib/scene/clientChoices';
 import type { PlanOpening, PlanRoom, PlanWall, SizeMm } from '@/lib/scene/sceneGeometry';
-import type { LibraryLook, SurfaceTarget } from '@/lib/scene/sceneSurfaces';
+import type { LibraryLook, LibraryModelInfo, SurfaceTarget } from '@/lib/scene/sceneSurfaces';
 import type { AtlasLayout } from '@/lib/scene/lightmapAtlas';
 import { changesOf } from '@/lib/scene/sceneUndo';
 import { BOUNDARY_DEFAULTS, OUTDOOR_KIND_LABELS, WALL_KIND_LABELS, type OutdoorKind, type RoofShape, type SceneObjectSlot, type StairShape, type WallKind } from '@/lib/scene/sceneReadSchema';
@@ -73,6 +73,7 @@ export interface SceneObject {
   /** What MIVAA measured on the model; `colour.warning` says it may not match its photo. */
   model_quality?: { colour?: { warning?: string | null; delta_e_after?: number } } | null;
   library_asset_id?: string | null;
+  library_model?: LibraryModelInfo | null;
   kitchen_layout?: KitchenLayout | null;
   callout?: boolean;
   callout_note?: string | null;
@@ -209,7 +210,7 @@ export interface SceneFacade { id: string; wall_id: string | null; product_id: s
 export type RoofPatch = Partial<Omit<SceneRoof, 'id' | 'level_index'>>;
 
 const SCENE_COLUMNS = 'id, workspace_id, project_id, project_plan_id, name, default_wall_height_mm, source_kind, source_storage_path, extract_status, extract_error, extract_notes, view_camera, cabinet_hardware, client_look, site_outline, created_at, updated_at';
-const OBJECT_COLUMNS = 'id, floor_plan_id, room_id, kind, label, product_id, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, size_source, colour_hex, source, removed_at, model_status, model_storage_path, model_error, model_finish, model_updated_at, model_quality, library_asset_id, kitchen_layout, callout, callout_note, level_index, stair_shape, stair_to_level, stair_going_mm';
+const OBJECT_COLUMNS = 'id, floor_plan_id, room_id, kind, label, product_id, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, size_source, colour_hex, source, removed_at, model_status, model_storage_path, model_error, model_finish, model_updated_at, model_quality, library_asset_id, kitchen_layout, callout, callout_note, level_index, stair_shape, stair_to_level, stair_going_mm, library_model:scene_library_assets(label, main_hex, license, authors, source_url)';
 const LEVEL_COLUMNS = 'id, level_index, name, elevation_mm, height_mm';
 const toLevel = (r: Record<string, unknown>): PlanLevel => ({
   id: r.id as string, level_index: num(r.level_index), name: (r.name as string) || 'Level', elevation_mm: num(r.elevation_mm), height_mm: num(r.height_mm, 2700),

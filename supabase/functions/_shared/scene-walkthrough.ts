@@ -32,7 +32,7 @@ export async function buildSceneWalkthrough(supabase: DbClient, fp: string, work
     supabase.from('floor_plan_walls').select('id, x1_mm, y1_mm, x2_mm, y2_mm, thickness_mm, height_mm, level_index, wall_kind').eq('floor_plan_id', fp),
     supabase.from('floor_plan_openings').select('id, wall_id, kind, offset_mm, width_mm, sill_mm, head_mm').eq('floor_plan_id', fp),
     supabase.from('floor_plan_objects')
-      .select('id, room_id, kind, label, product_id, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, colour_hex, kitchen_layout, model_status, model_storage_path, model_finish, library_asset_id, level_index, stair_shape, stair_to_level, stair_going_mm')
+      .select('id, room_id, kind, label, product_id, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, colour_hex, kitchen_layout, model_status, model_storage_path, model_finish, library_asset_id, level_index, stair_shape, stair_to_level, stair_going_mm, library_model:scene_library_assets(label, main_hex, license, authors, source_url)')
       .eq('floor_plan_id', fp).is('removed_at', null),
     supabase.from('floor_plan_surfaces')
       .select(`id, room_id, surface, wall_id, band_from_mm, band_to_mm, zone_key, zone_u0_mm, zone_u1_mm, zone_v0_mm, zone_v1_mm, product_id, colour_hex, ${LIBRARY_EMBED}`)

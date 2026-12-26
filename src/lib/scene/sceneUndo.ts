@@ -1,14 +1,14 @@
 import type { SceneObject } from '@/services/sceneStudioService';
 
-type Undoable = Pick<SceneObject, 'id' | 'removed_at' | 'model_status' | 'model_storage_path' | 'model_error' | 'model_finish' | 'model_updated_at' | 'callout' | 'callout_note'>;
+type Undoable = Pick<SceneObject, 'id' | 'removed_at' | 'model_status' | 'model_storage_path' | 'model_error' | 'model_finish' | 'model_updated_at' | 'library_asset_id' | 'library_model' | 'callout' | 'callout_note'>;
 
 export function restoreObjects<T extends Undoable>(current: T[], earlier: T[], now: string): T[] {
   const was = new Map(earlier.map((o) => [o.id, o]));
   return current.map((o) => {
     const old = was.get(o.id);
     if (!old) return o.removed_at ? o : { ...o, removed_at: now };
-    const { model_status, model_storage_path, model_error, model_finish, model_updated_at, callout, callout_note } = o;
-    return { ...old, model_status, model_storage_path, model_error, model_finish, model_updated_at, callout, callout_note };
+    const { model_status, model_storage_path, model_error, model_finish, model_updated_at, library_asset_id, library_model, callout, callout_note } = o;
+    return { ...old, model_status, model_storage_path, model_error, model_finish, model_updated_at, library_asset_id, library_model, callout, callout_note };
   });
 }
 

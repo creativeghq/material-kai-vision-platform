@@ -2566,7 +2566,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     name: 'scene_library',
     file: 'supabase/functions/_shared/tools/scene-studio-tools.ts',
     factory: 'createSceneLibraryTool',
-    description: 'Free CC0 library materials and models (Poly Haven, ambientCG) for a 3D room, ONLY where the catalogue has nothing: a surface or part that already has a catalogue product, or a product with its own 3D model, is always …',
+    description: 'Free library materials (Poly Haven, ambientCG) and real-size furniture models (Amazon Berkeley Objects, imagine.io kitchen appliances, and vetted plants, books and bathroom pieces) for a 3D room, ONLY where the catalo…',
     params: [
       { name: 'action', type: 'enum', enum: ['search', 'use', 'add_prop'], optional: false, description: 'search lists, use applies, add_prop places a prop.' },
       { name: 'scene_id', type: 'string', optional: true, description: 'The 3D room.' },
@@ -2575,7 +2575,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'area', type: 'enum', enum: ['floor', 'walls', 'ceiling'], optional: true, description: 'With room: which surface.' },
       { name: 'object', type: 'string', optional: true, description: 'The object by its name in the room (e.g. island). Without part: its 3D model.' },
       { name: 'part', type: 'enum', enum: ['upholstery', 'legs', 'frame', 'bedding', 'top', 'seat', 'fronts', 'carcass', 'worktop', 'handles', 'plinth', 'shade', 'base', 'fabric', 'body'], optional: true, description: 'With object: which part (worktop, upholstery, fabric…).' },
-      { name: 'prop', type: 'enum', enum: ['plant', 'vase', 'books', 'cushion', 'throw'], optional: true, description: 'add_prop: what to place.' },
+      { name: 'prop', type: 'enum', enum: ['plant', 'vase', 'books', 'cushion', 'fruit_bowl', 'kettle', 'toaster', 'coffee_machine'], optional: true, description: 'add_prop: what to place.' },
       { name: 'on_object', type: 'string', optional: true, description: 'add_prop: the piece it sits on (e.g. bed, sofa, coffee table).' },
       { name: 'query', type: 'string', optional: true, description: 'Plain words for what is wanted (e.g. white marble); built from the room when omitted.' },
       { name: 'pick', type: 'string', optional: true, description: 'use: a candidate key from search (source:id). Leave out for the clear best match.' },

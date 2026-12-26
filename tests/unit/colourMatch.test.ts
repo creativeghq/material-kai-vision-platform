@@ -55,7 +55,13 @@ describe('a library prop given a colour is dyed whole', () => {
   });
 
   it('dyes only a library item: a placed piece with a colour keeps its own model colours', () => {
+    const f = (hex: string) => ({ hex }) as Finish;
     expect(partColours({ kind: 'other', colour_hex: '#cfc5b4', library_asset_id: 'lib' }, {})).toEqual([{ from: WHOLE, to: '#cfc5b4' }]);
+    const model = { main_hex: '#1f3a5f' };
+    expect(partColours({ kind: 'sofa', colour_hex: '#a89f91', library_asset_id: 'lib', library_model: model }, {})).toEqual([{ from: '#1f3a5f', to: '#a89f91' }]);
+    expect(partColours({ kind: 'sofa', library_asset_id: 'lib', library_model: model }, { upholstery: f('#a89f91'), legs: f('#111111') })).toEqual([{ from: '#1f3a5f', to: '#a89f91' }, { from: '#111111', to: '#111111' }]);
+    expect(partColours({ kind: 'plant', colour_hex: '#6b8e5a', library_asset_id: 'lib', library_model: model }, {})).toEqual([]);
+    expect(partColours({ kind: 'appliance', colour_hex: '#6b8e5a', library_asset_id: 'lib', library_model: model }, {})).toEqual([]);
     expect(partColours({ kind: 'other', colour_hex: '#cfc5b4' }, {})).toEqual([{ from: '#cfc5b4', to: '#cfc5b4' }]);
   });
 });

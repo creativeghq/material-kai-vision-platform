@@ -21,6 +21,7 @@ import type { SceneCanvasHandle, ScriptFrame } from '@/components/features/scene
 import { FrontPressContext } from '@/components/features/scenestudio/frontPress';
 import { WalkScrubber, type WalkScrubberHandle } from '@/components/features/scenestudio/WalkScrubber';
 import type { SaveTourView } from '@/components/features/scenestudio/TourShortcuts';
+import { ModelCredits } from '@/components/features/scenestudio/ModelCredits';
 import type { AtlasLayout } from '@/lib/scene/lightmapAtlas';
 
 const SceneCanvas = lazy(() => import('@/components/features/scenestudio/SceneCanvas').then((m) => ({ default: m.SceneCanvas })));
@@ -355,6 +356,7 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload; onSendChoic
               )}
               <WalkScrubber ref={scrub} stops={stops} playing={playing} onTogglePlay={togglePlay} onSeek={seek} onScrub={() => setPlaying(false)}
                 className="absolute inset-x-3 bottom-3 sm:inset-x-6 sm:bottom-6 sm:mx-auto sm:max-w-3xl" />
+              <ModelCredits objects={data.objects} className="absolute left-4 top-4 max-h-[40vh] max-w-xs overflow-y-auto rounded-sm bg-card px-2 py-1" />
               <Button ref={trigger} size="sm" variant="secondary" className="absolute right-4 top-4 gap-1.5 bg-card shadow-overlay" onClick={explore.start}>
                 <Footprints className="h-4 w-4" />Walk around
               </Button>

@@ -1,7 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { edgeError } from '@/utils/edgeError';
 
-export const LIBRARY_PROPS = { plant: 'Plant', vase: 'Vase', books: 'Books', cushion: 'Cushions', throw: 'Throw' } as const;
+export const LIBRARY_PROPS = { plant: 'Plant', vase: 'Vase', books: 'Books', cushion: 'Cushions', fruit_bowl: 'Fruit Bowl', kettle: 'Kettle', toaster: 'Toaster', coffee_machine: 'Coffee Machine' } as const;
 export type LibraryProp = keyof typeof LIBRARY_PROPS;
 
 export type LibraryTarget =
@@ -11,7 +11,7 @@ export type LibraryTarget =
   | { kind: 'prop'; room_id: string; prop: LibraryProp; on_object_id?: string | null };
 
 export interface LibraryCandidate {
-  key: string; source: 'polyhaven' | 'ambientcg'; source_id: string; label: string; thumbnail_url: string | null; source_url: string;
+  key: string; source: 'polyhaven' | 'ambientcg' | 'abo' | 'aether' | 'objaverse' | 'imagineio' | 'simready'; source_id: string; label: string; thumbnail_url: string | null; source_url: string;
   license: string; authors: string[]; fits: boolean; stored: boolean;
 }
 

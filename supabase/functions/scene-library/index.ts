@@ -6,7 +6,7 @@ import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { assertSafeUrl } from '../_shared/ssrf-guard.ts';
 import type { DbClient } from '../_shared/supabase-client.ts';
 import { simplifyGlb } from './simplify.ts';
-import { catalogueRefusal, judge, libraryUrl, packGlb, queryWords, textileAccent, PALETTE_KINDS, TEXTILE_SLOTS, type LibraryWant } from './match.ts';
+import { applianceKind, catalogueRefusal, judge, judgeModel, libraryUrl, queryWords, textileAccent, PALETTE_KINDS, TEXTILE_SLOTS, type LibraryWant, type ModelWant } from './match.ts';
 
 const SERVICE = 'scene-library';
 const BUCKET = 'generation-images';
@@ -15,9 +15,10 @@ const LICENSE = 'CC0-1.0';
 const MAX_JSON = 4_000_000;
 const MAX_MAP = 4_000_000;
 const MAX_ZIP = 16_000_000;
-const MAX_MODEL = 25_000_000;
-const MAX_POLYS = 120_000;
-const STORED_TRIS = 8_000;
+const MAX_MODEL = 8_000_000;
+const STORED_TRIS = 20_000;
+const STORED_PROP_TRIS = 8_000;
+const INDEX_ROWS = 1000;
 const LIST = 8;
 
 const corsHeaders = {
@@ -29,9 +30,12 @@ const json = (payload: unknown, status = 200) =>
   new Response(JSON.stringify(payload), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
 type Kind = 'material' | 'model';
-type Source = 'polyhaven' | 'ambientcg';
-const PROPS = { plant: 'Plant', vase: 'Vase', books: 'Books', cushion: 'Cushions', throw: 'Throw' } as const;
+type Source = 'polyhaven' | 'ambientcg' | 'abo' | 'aether' | 'objaverse' | 'imagineio' | 'simready';
+const SOURCE_NAMES: Record<Source, string> = { polyhaven: 'Poly Haven', ambientcg: 'ambientCG', abo: 'Amazon Berkeley Objects', aether: 'Aether Assets', objaverse: 'Objaverse', imagineio: 'imagine.io', simready: 'NVIDIA SimReady' };
+const PROPS = { plant: 'Plant', vase: 'Vase', books: 'Books', cushion: 'Cushions', fruit_bowl: 'Fruit Bowl', kettle: 'Kettle', toaster: 'Toaster', coffee_machine: 'Coffee Machine' } as const;
 type Prop = keyof typeof PROPS;
+const FREE_HEIGHT: ReadonlySet<string> = new Set(['bed', 'sofa', 'armchair', 'chair', 'stool']);
+const PLANT_ON_PIECE_MM = 550;
 
 type Target =
   | { kind: 'surface'; room_id: string; surface: 'floor' | 'walls' | 'ceiling' | 'wall'; wall_id?: string | null }
@@ -42,7 +46,12 @@ type Target =
 interface Candidate {
   key: string; source: Source; source_id: string; label: string; thumbnail_url: string | null; source_url: string;
   license: string; authors: string[]; score: number; fits: boolean; colour: string; stored: boolean; asset_id?: string;
-  files_hash?: string; download?: string | null; colours?: string[];
+  files_hash?: string; download?: string | null; colours?: string[]; model?: ModelIndexRow;
+}
+
+interface ModelIndexRow {
+  source: Source; source_id: string; revision: string; kinds: string[]; label: string; main_hex: string | null; width_mm: number; depth_mm: number; height_mm: number;
+  true_size: boolean; turn_deg: number; model_url: string; preview_url: string | null; source_url: string; license: string; authors: string[]; storage_prefix: string | null;
 }
 
 const SURFACE_CATEGORY: Record<string, string[]> = {
@@ -58,17 +67,9 @@ const SLOT_CATEGORY: Record<string, string[]> = {
   legs: ['wood', 'metal'], frame: ['wood', 'metal'], top: ['wood', 'marble', 'stone'], body: ['wood', 'metal', 'stone', 'ceramic'],
   fronts: ['wood', 'veneer'], carcass: ['wood', 'veneer'], handles: ['metal', 'brass'], plinth: ['wood', 'metal'], base: ['metal', 'wood', 'ceramic'],
 };
-const KIND_WORDS: Record<string, string[]> = {
-  plant: ['plant', 'plants', 'potted', 'flowers', 'succulent'], vase: ['vase', 'vases'], books: ['book', 'books'],
-  cushion: ['pillow', 'pillows', 'cushion'], throw: ['blanket', 'blankets', 'quilt'], sofa: ['sofa', 'couch'], armchair: ['armchair', 'chair'],
-  chair: ['chair'], stool: ['stool'], lamp: ['lamp'], pendant: ['pendant', 'chandelier', 'lamp'], side_table: ['table'], coffee_table: ['table'],
-  dining_table: ['table'], desk: ['desk', 'table'], nightstand: ['nightstand', 'cabinet', 'table'], shelving: ['shelf', 'shelves'],
-  cabinet: ['cabinet'], mirror: ['mirror'], artwork: ['picture', 'frame', 'painting'], bed: ['bed'],
-};
-
 async function libFetch(raw: string, maxBytes: number): Promise<Uint8Array> {
   let url = libraryUrl(raw);
-  for (let hop = 0; hop < 2; hop++) {
+  for (let hop = 0; hop < 3; hop++) {
     if (!url) throw new HttpError(502, 'A library link pointed outside the allowed library hosts.');
     await assertSafeUrl(url.toString(), { allowSchemes: ['https:'] });
     const res = await fetch(url, { redirect: 'manual', headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(40_000) });
@@ -98,12 +99,12 @@ async function libFetch(raw: string, maxBytes: number): Promise<Uint8Array> {
 
 const libJson = async <T>(raw: string): Promise<T> => JSON.parse(new TextDecoder().decode(await libFetch(raw, MAX_JSON))) as T;
 
-interface PhAsset { name: string; type: number; tags?: string[]; categories?: string[]; authors?: Record<string, string>; dimensions?: number[]; polycount?: number; files_hash?: string; thumbnail_url?: string }
+interface PhAsset { name: string; type: number; tags?: string[]; categories?: string[]; authors?: Record<string, string>; dimensions?: number[]; files_hash?: string; thumbnail_url?: string }
 
-const phListing = new Map<Kind, Promise<Record<string, PhAsset>>>();
-const polyHaven = (kind: Kind) => {
-  if (!phListing.has(kind)) phListing.set(kind, libJson<Record<string, PhAsset>>(`https://api.polyhaven.com/assets?type=${kind === 'material' ? 'textures' : 'models'}`));
-  return phListing.get(kind)!;
+let phListing: Promise<Record<string, PhAsset>> | null = null;
+const polyHaven = () => {
+  phListing ??= libJson<Record<string, PhAsset>>('https://api.polyhaven.com/assets?type=textures').catch((e) => { phListing = null; throw e; });
+  return phListing;
 };
 
 interface AcgAsset { id: string; tags?: string[]; colors?: string[]; thumbnails?: Record<string, string>; downloads?: Array<{ attributes: string; url: string; size: number; extension: string }> }
@@ -115,39 +116,60 @@ async function ambientCg(want: LibraryWant): Promise<AcgAsset[]> {
   return body.assets ?? [];
 }
 
-async function search(admin: DbClient, kind: Kind, want: LibraryWant, unreachable: string[]): Promise<Candidate[]> {
+async function searchMaterials(admin: DbClient, want: LibraryWant, unreachable: string[]): Promise<Candidate[]> {
   const out: Candidate[] = [];
   const { data: stored } = await admin.from('scene_library_assets')
     .select('id, source, source_id, files_hash, label, source_url, license, authors, tags, colours, preview_url')
-    .eq('asset_type', kind).eq('is_active', true).overlaps('tags', [...want.words, ...want.category]).limit(40);
+    .eq('asset_type', 'material').eq('is_active', true).overlaps('tags', [...want.words, ...want.category]).limit(40);
   for (const a of (stored ?? []) as any[]) {
     const j = judge(want, { name: a.label, tags: a.tags ?? [], categories: [], colours: a.source === 'ambientcg' ? a.colours : undefined });
     out.push({ key: `${a.source}:${a.source_id}`, source: a.source, source_id: a.source_id, label: a.label, thumbnail_url: a.preview_url, source_url: a.source_url, license: a.license, authors: a.authors ?? [], ...j, stored: true, asset_id: a.id, files_hash: a.files_hash });
   }
   const live: Candidate[] = [];
-  const ph = await polyHaven(kind).catch(() => { unreachable.push('Poly Haven'); return {} as Record<string, PhAsset>; });
+  const ph = await polyHaven().catch(() => { unreachable.push('Poly Haven'); return {} as Record<string, PhAsset>; });
   for (const [id, a] of Object.entries(ph)) {
-    if (kind === 'model' && (a.polycount ?? 0) > MAX_POLYS) continue;
     const j = judge(want, { name: a.name ?? id, tags: a.tags ?? [], categories: a.categories ?? [] });
     if (j.score < 2) continue;
     live.push({ key: `polyhaven:${id}`, source: 'polyhaven', source_id: id, label: a.name ?? id, thumbnail_url: a.thumbnail_url ?? null, source_url: `https://polyhaven.com/a/${id}`, license: LICENSE, authors: Object.keys(a.authors ?? {}), ...j, stored: false, files_hash: a.files_hash });
   }
-  if (kind === 'material') {
-    for (const a of await ambientCg(want).catch(() => { unreachable.push('ambientCG'); return [] as AcgAsset[]; })) {
-      const zip = (a.downloads ?? []).find((d) => d.attributes === '1K-JPG' && d.extension === 'zip');
-      if (!zip || !/^[A-Za-z0-9_-]{1,80}$/.test(a.id)) continue;
-      const j = judge(want, { name: a.id.replace(/\d+$/, ''), tags: a.tags ?? [], categories: [], colours: a.colors ?? [] });
-      if (j.score < 2) continue;
-      live.push({ key: `ambientcg:${a.id}`, source: 'ambientcg', source_id: a.id, label: a.id, thumbnail_url: a.thumbnails?.['256-JPG-FFFFFF'] ?? a.thumbnails?.['256-PNG'] ?? null, source_url: `https://ambientcg.com/view?id=${a.id}`, license: LICENSE, authors: ['ambientCG'], ...j, stored: false, files_hash: `1K-JPG-${zip.size}`, download: zip.url, colours: a.colors ?? [] });
-    }
+  for (const a of await ambientCg(want).catch(() => { unreachable.push('ambientCG'); return [] as AcgAsset[]; })) {
+    const zip = (a.downloads ?? []).find((d) => d.attributes === '1K-JPG' && d.extension === 'zip');
+    if (!zip || !/^[A-Za-z0-9_-]{1,80}$/.test(a.id)) continue;
+    const j = judge(want, { name: a.id.replace(/\d+$/, ''), tags: a.tags ?? [], categories: [], colours: a.colors ?? [] });
+    if (j.score < 2) continue;
+    live.push({ key: `ambientcg:${a.id}`, source: 'ambientcg', source_id: a.id, label: a.id, thumbnail_url: a.thumbnails?.['256-JPG-FFFFFF'] ?? a.thumbnails?.['256-PNG'] ?? null, source_url: `https://ambientcg.com/view?id=${a.id}`, license: LICENSE, authors: ['ambientCG'], ...j, stored: false, files_hash: `1K-JPG-${zip.size}`, download: zip.url, colours: a.colors ?? [] });
   }
   const have = new Set(out.map((c) => c.key));
   const rank = (a: Candidate, b: Candidate) => Number(b.fits) - Number(a.fits) || b.score - a.score;
   return [...out.sort(rank), ...live.filter((c) => !have.has(c.key)).sort(rank)].slice(0, LIST);
 }
 
-function wantOf(kind: Kind, category: string[], text: string, hex: string | null): LibraryWant {
-  return { words: queryWords(text), category, hex: kind === 'material' ? hex : null };
+const INDEX_COLUMNS = 'source, source_id, revision, kinds, label, main_hex, width_mm, depth_mm, height_mm, true_size, turn_deg, model_url, preview_url, source_url, license, authors, storage_prefix';
+const modelCandidate = (m: ModelIndexRow, want: ModelWant): Candidate => ({
+  key: `${m.source}:${m.source_id}`, source: m.source, source_id: m.source_id, label: m.label, thumbnail_url: m.preview_url, source_url: m.source_url,
+  license: m.license, authors: m.authors, ...judgeModel(want, m), stored: false, files_hash: m.revision, model: m,
+});
+
+async function searchModels(admin: DbClient, kind: string, want: ModelWant, maxHeightMm: number | null): Promise<Candidate[]> {
+  let q = admin.from('scene_library_models')
+    .select(INDEX_COLUMNS)
+    .eq('is_active', true).contains('kinds', [kind]);
+  if (want.width_mm) q = q.or(`true_size.eq.false,and(width_mm.gte.${Math.round(want.width_mm * 0.6)},width_mm.lte.${Math.round(want.width_mm * 1.65)})`);
+  if (maxHeightMm) q = q.lte('height_mm', maxHeightMm);
+  const { data, error } = await q.order('source_id').limit(INDEX_ROWS);
+  if (error) throw new HttpError(500, `The model library could not be read: ${error.message}`);
+  const seen = new Set<string>();
+  const best = ((data ?? []) as ModelIndexRow[]).map((m) => modelCandidate(m, want)).sort((a, b) => Number(b.fits) - Number(a.fits) || b.score - a.score).filter((c) => {
+    const twin = `${c.source}|${c.model!.width_mm}|${c.model!.depth_mm}|${c.model!.height_mm}`;
+    return !seen.has(twin) && !!seen.add(twin);
+  }).slice(0, LIST);
+  const { data: have } = best.length
+    ? await admin.from('scene_library_assets').select('id, source, source_id, files_hash').eq('asset_type', 'model').in('source_id', best.map((c) => c.source_id)) : { data: [] };
+  for (const a of (have ?? []) as any[]) {
+    const c = best.find((x) => x.source === a.source && x.source_id === a.source_id && x.files_hash === a.files_hash);
+    if (c) { c.stored = true; c.asset_id = a.id; }
+  }
+  return best;
 }
 
 async function upload(admin: DbClient, path: string, bytes: Uint8Array, type: string) {
@@ -155,12 +177,19 @@ async function upload(admin: DbClient, path: string, bytes: Uint8Array, type: st
   if (error && !/exists|duplicate/i.test(error.message)) throw new HttpError(502, `Storing the library file failed: ${error.message}`);
 }
 
+async function modelBytes(admin: DbClient, m: ModelIndexRow): Promise<Uint8Array> {
+  if (!m.storage_prefix) return await libFetch(m.model_url, MAX_MODEL);
+  const { data, error } = await admin.storage.from(BUCKET).download(`${m.storage_prefix}model.glb`);
+  if (error || !data) throw new HttpError(502, `Our copy of this library model could not be read: ${error?.message ?? 'no file'}`);
+  return new Uint8Array(await data.arrayBuffer());
+}
+
 /** The stored copy of one library item, downloading and storing it the first time it is ever used. */
 async function storeOnce(admin: DbClient, kind: Kind, c: Candidate): Promise<{ row: any; reused: boolean }> {
   let info: PhAsset | null = null;
   if (c.source === 'polyhaven') {
     info = await libJson<PhAsset>(`https://api.polyhaven.com/info/${encodeURIComponent(c.source_id)}`);
-    if ((info.type === 0 ? 'hdri' : info.type === 1 ? 'material' : 'model') !== kind) throw new HttpError(400, 'That library item is not a ' + kind + '.');
+    if (info.type !== 1) throw new HttpError(400, 'That library item is not a material.');
     c.files_hash = info.files_hash ?? c.files_hash;
   }
   if (!c.files_hash || !/^[A-Za-z0-9_.-]{1,80}$/.test(c.files_hash)) throw new HttpError(502, 'The library did not say which version of the item this is.');
@@ -171,7 +200,7 @@ async function storeOnce(admin: DbClient, kind: Kind, c: Candidate): Promise<{ r
   const kept: Array<{ name: string; path: string; bytes: number; from: string }> = [];
   const row: Record<string, unknown> = {
     source: c.source, source_id: c.source_id, files_hash: c.files_hash, asset_type: kind, label: (info?.name ?? c.label).slice(0, 200), source_url: c.source_url,
-    license: LICENSE, authors: c.authors, tags: [...new Set([...(info?.tags ?? []), ...(info?.categories ?? [])].map((t) => t.toLowerCase()))].slice(0, 40),
+    license: c.license, authors: c.authors, tags: [...new Set([...(info?.tags ?? []), ...(info?.categories ?? []), ...(c.model?.kinds ?? [])].map((t) => t.toLowerCase()))].slice(0, 40),
     storage_bucket: BUCKET, storage_prefix: prefix, preview_url: c.thumbnail_url,
   };
   const put = async (name: string, bytes: Uint8Array, type: string, from: string) => {
@@ -180,7 +209,7 @@ async function storeOnce(admin: DbClient, kind: Kind, c: Candidate): Promise<{ r
     return prefix + name;
   };
 
-  if (c.source === 'polyhaven' && kind === 'material') {
+  if (c.source === 'polyhaven') {
     const files = await libJson<Record<string, Record<string, Record<string, { url: string; size: number }>>>>(`https://api.polyhaven.com/files/${encodeURIComponent(c.source_id)}`);
     const pick = (map: string) => files[map]?.['1k']?.jpg;
     const maps = { albedo_path: pick('Diffuse'), normal_path: pick('nor_gl'), roughness_path: pick('Rough') };
@@ -205,18 +234,11 @@ async function storeOnce(admin: DbClient, kind: Kind, c: Candidate): Promise<{ r
     row.tile_mm = null;
     row.colours = c.colours ?? [];
   } else {
-    const files = await libJson<{ gltf?: Record<string, { gltf: { url: string; include?: Record<string, { url: string; size: number }> } }> }>(`https://api.polyhaven.com/files/${encodeURIComponent(c.source_id)}`);
-    const g = files.gltf?.['1k']?.gltf;
-    if (!g) throw new HttpError(502, 'This library model has no glTF download.');
-    const total = Object.values(g.include ?? {}).reduce((s, f) => s + (f.size || 0), 0);
-    if (total > MAX_MODEL) throw new HttpError(502, 'This library model is larger than allowed.');
-    const gltf = JSON.parse(new TextDecoder().decode(await libFetch(g.url, MAX_JSON)));
-    const parts = new Map<string, Uint8Array>();
-    for (const [rel, f] of Object.entries(g.include ?? {})) parts.set(rel, await libFetch(f.url, MAX_MODEL));
-    const cut = await simplifyGlb(packGlb(gltf, parts), STORED_TRIS);
-    row.model_path = await put('model.glb', cut.glb, 'model/gltf-binary', g.url);
-    const [w, d, h] = (info?.dimensions ?? []).map((v) => Math.round(Number(v)));
-    Object.assign(row, { width_mm: w || null, depth_mm: d || null, height_mm: h || null, polycount: cut.after, resolution: '1k' });
+    const m = c.model;
+    if (!m) throw new HttpError(404, 'That library item does not exist.');
+    const cut = await simplifyGlb(await modelBytes(admin, m), m.storage_prefix ? Infinity : m.kinds.some((k) => k in PROPS) ? STORED_PROP_TRIS : STORED_TRIS, m.turn_deg);
+    row.model_path = await put('model.glb', cut.glb, 'model/gltf-binary', m.model_url);
+    Object.assign(row, { width_mm: m.width_mm, depth_mm: m.depth_mm, height_mm: m.height_mm, polycount: cut.after, main_hex: m.main_hex });
   }
   row.kept_files = kept;
   row.bytes = kept.reduce((s, f) => s + f.bytes, 0);
@@ -225,6 +247,15 @@ async function storeOnce(admin: DbClient, kind: Kind, c: Candidate): Promise<{ r
   if (made) return { row: made, reused: false };
   const { data: again } = await admin.from('scene_library_assets').select('*').eq('source', c.source).eq('source_id', c.source_id).eq('files_hash', c.files_hash).single();
   return { row: again, reused: true };
+}
+
+async function accentFor(admin: DbClient, planId: string, roomId: string, host: { id: string; colour_hex: string | null }): Promise<string | null> {
+  const { data: inRoom } = await admin.from('floor_plan_objects').select('id, kind, colour_hex').eq('floor_plan_id', planId).eq('room_id', roomId).is('removed_at', null);
+  const rows = (inRoom ?? []) as any[];
+  const { data } = rows.length ? await admin.from('floor_plan_object_finishes').select('object_id, colour_hex').in('object_id', rows.map((o) => o.id)).in('slot', [...TEXTILE_SLOTS]) : { data: [] };
+  const soft = (data ?? []) as any[];
+  const palette = [...rows.filter((o) => PALETTE_KINDS.includes(o.kind)).map((o) => o.colour_hex), ...soft.filter((f) => f.object_id !== host.id).map((f) => f.colour_hex)];
+  return textileAccent(soft.find((f) => f.object_id === host.id)?.colour_hex ?? host.colour_hex, palette);
 }
 
 const isUuid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v);
@@ -258,13 +289,13 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
   if (within !== true) throw new HttpError(429, 'Several library requests in a short time. Try again in a few minutes.');
 
   const words = typeof body.query === 'string' ? body.query.slice(0, 200) : '';
-  let kind: Kind; let category: string[]; let text = words; let hex: string | null = null;
+  let kind: Kind; let category: string[] = []; let modelKind = ''; let text = words; let hex: string | null = null;
   let existing: any = null; let object: any = null; let room: any = null;
   let refusal: string | null = null;
 
   const objectOf = async (id: unknown) => {
     if (!isUuid(id)) throw new HttpError(400, 'object_id required');
-    const { data } = await admin.from('floor_plan_objects').select('id, floor_plan_id, room_id, kind, label, product_id, colour_hex, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, level_index, model_status')
+    const { data } = await admin.from('floor_plan_objects').select('id, floor_plan_id, room_id, kind, label, product_id, colour_hex, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, size_source, level_index, model_status')
       .eq('id', id).eq('floor_plan_id', plan.id).is('removed_at', null).maybeSingle();
     if (!data) throw new HttpError(404, 'Object not found');
     return data;
@@ -301,28 +332,41 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
       catalogueModel = ((fit ?? []) as any[]).some((r) => r.model_path);
     }
     if (object.model_status === 'processing') throw new HttpError(409, 'A 3D model is being made for this piece right now.');
-    kind = 'model'; category = KIND_WORDS[object.kind] ?? [String(object.kind).replace(/_/g, ' ')];
-    text ||= `${object.label} ${String(object.kind).replace(/_/g, ' ')}`;
+    kind = 'model'; modelKind = object.kind === 'appliance' ? applianceKind(object.label) ?? 'appliance' : String(object.kind); hex = modelKind === 'plant' ? null : object.colour_hex ?? null;
+    text ||= object.label;
     refusal = catalogueRefusal('object', { productId: null, objectHasCatalogueModel: catalogueModel });
   } else {
     if (!(t.prop in PROPS)) throw new HttpError(400, `prop must be one of ${Object.keys(PROPS).join(', ')}`);
     room = await roomOf(t.room_id);
     if (t.on_object_id) object = await objectOf(t.on_object_id);
-    kind = 'model'; category = KIND_WORDS[t.prop]; text ||= category.join(' ');
+    kind = 'model'; modelKind = t.prop; text ||= PROPS[t.prop];
+    if (object && t.prop === 'cushion') hex = await accentFor(admin, plan.id, room.id, object);
   }
   if (refusal) throw new HttpError(409, refusal);
 
-  const want = wantOf(kind, category, text, hex);
   const unreachable: string[] = [];
-  const candidates = await search(admin, kind, want, unreachable);
-  const auto = candidates.find((c) => c.fits) ?? null;
-  const credit = kind === 'material' ? ['Poly Haven', 'ambientCG'] : ['Poly Haven'];
+  const own = t.kind === 'object' ? object : null;
+  const wanted: ModelWant = {
+    width_mm: Number(own?.width_mm) || null, depth_mm: Number(own?.depth_mm) || null, height_mm: Number(own?.height_mm) || null,
+    hex, words: queryWords(text), anyHeight: FREE_HEIGHT.has(modelKind),
+  };
+  const candidates = kind === 'material'
+    ? await searchMaterials(admin, { words: queryWords(text), category, hex }, unreachable)
+    : await searchModels(admin, modelKind, wanted, t.kind === 'prop' && t.prop === 'plant' && object ? PLANT_ON_PIECE_MM : null);
+  const auto = modelKind === 'appliance' ? null : candidates.find((c) => c.fits) ?? null;
+  const credit = kind === 'material' ? ['Poly Haven', 'ambientCG'] : [...new Set(candidates.map((c) => SOURCE_NAMES[c.source]))];
   if (action === 'search') return json({ success: true, kind, query: text, candidates, auto_pick: auto?.key ?? null, credit, unreachable });
 
   let chosen: Candidate | null = auto;
   if (body.pick?.source || body.pick?.source_id) {
     const key = `${body.pick.source}:${body.pick.source_id}`;
     chosen = candidates.find((c) => c.key === key) ?? null;
+    if (!chosen && kind === 'model') {
+      const { data: row } = await admin.from('scene_library_models').select(INDEX_COLUMNS).eq('is_active', true)
+        .eq('source', String(body.pick.source)).eq('source_id', String(body.pick.source_id)).contains('kinds', [modelKind]).maybeSingle();
+      if (!row) throw new HttpError(404, 'That model is not in the library for this kind of piece.');
+      chosen = modelCandidate(row as ModelIndexRow, wanted);
+    }
     if (!chosen && (body.pick.source === 'polyhaven' || body.pick.source === 'ambientcg') && /^[A-Za-z0-9_-]{1,80}$/.test(body.pick.source_id ?? '')) {
       chosen = { key, source: body.pick.source, source_id: body.pick.source_id!, label: body.pick.source_id!, thumbnail_url: null, license: LICENSE, authors: body.pick.source === 'ambientcg' ? ['ambientCG'] : [], score: 0, fits: false, colour: 'unknown', stored: false,
         source_url: body.pick.source === 'polyhaven' ? `https://polyhaven.com/a/${body.pick.source_id}` : `https://ambientcg.com/view?id=${body.pick.source_id}` };
@@ -332,10 +376,9 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
     return json({ success: false, status: unreachable.length && !candidates.length ? 'library_unreachable' : 'no_match', kind, query: text, candidates, credit, unreachable, error: unreachable.length && !candidates.length ? `${unreachable.join(' and ')} could not be reached.` : kind === 'model' ? 'No library model clearly fits. Make it 3D from a photo instead.' : 'No library material clearly fits.' });
   }
   if (chosen.source === 'polyhaven' && !chosen.stored) {
-    const ph = await polyHaven(kind);
-    const own = ph[chosen.source_id];
-    if (!own) throw new HttpError(404, 'That library item does not exist.');
-    chosen.authors = Object.keys(own.authors ?? {}); chosen.thumbnail_url ??= own.thumbnail_url ?? null; chosen.label = own.name ?? chosen.label;
+    const listed = (await polyHaven())[chosen.source_id];
+    if (!listed) throw new HttpError(404, 'That library item does not exist.');
+    chosen.authors = Object.keys(listed.authors ?? {}); chosen.thumbnail_url ??= listed.thumbnail_url ?? null; chosen.label = listed.name ?? chosen.label;
   }
   const { row: asset, reused } = await storeOnce(admin, kind, chosen);
   const picked = body.picked === 'agent' ? 'agent' : body.picked === 'user' ? 'user' : 'auto';
@@ -359,7 +402,9 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
     if (!asset.model_path) throw new HttpError(500, 'The library model was not stored.');
     const model = { model_status: 'ready', model_storage_path: asset.model_path, model_error: null, model_finish: null, model_updated_at: new Date().toISOString(), library_asset_id: asset.id };
     if (t.kind === 'object') {
-      const { error } = await admin.from('floor_plan_objects').update(model).eq('id', object.id).eq('floor_plan_id', plan.id);
+      const natural = FREE_HEIGHT.has(object.kind) && object.size_source === 'estimated' && asset.height_mm && asset.width_mm && asset.depth_mm
+        ? { height_mm: Math.round(asset.height_mm * Math.sqrt((Number(object.width_mm) / asset.width_mm) * (Number(object.depth_mm) / asset.depth_mm))) } : {};
+      const { error } = await admin.from('floor_plan_objects').update({ ...model, ...natural }).eq('id', object.id).eq('floor_plan_id', plan.id);
       if (error) throw new HttpError(500, error.message);
       targetId = object.id;
     } else {
@@ -368,24 +413,15 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
       const pts = (room.outline ?? []) as number[][];
       const centre = pts.length ? [pts.reduce((s, p) => s + Number(p[0]), 0) / pts.length, pts.reduce((s, p) => s + Number(p[1]), 0) / pts.length] : [0, 0];
       const clampMm = (v: unknown, lo: number, hi: number) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Math.round(Number(v)))) : null);
-      const along = object && seated ? (Number(object.depth_mm) / 2 - size.depth_mm / 2 - 60) * (t.prop === 'throw' ? -1 : 1) : 0;
+      const along = object && seated ? (Number(object.depth_mm) / 2 - size.depth_mm / 2 - 60) : 0;
       const deg = object ? (Number(object.rotation_deg) * Math.PI) / 180 : 0;
       const x = clampMm(t.x_mm, -1e6, 1e6) ?? (object ? Number(object.x_mm) + Math.sin(deg) * along : centre[0]);
       const y = clampMm(t.y_mm, -1e6, 1e6) ?? (object ? Number(object.y_mm) - Math.cos(deg) * along : centre[1]);
       const elevation = clampMm(t.elevation_mm, 0, 5000) ?? (object ? Math.round(Number(object.elevation_mm) + Number(object.height_mm) * (seated ? 0.55 : 1)) : 0);
-      let colour: string | null = null;
-      if (object && (t.prop === 'cushion' || t.prop === 'throw')) {
-        const { data: inRoom } = await admin.from('floor_plan_objects').select('id, kind, colour_hex').eq('floor_plan_id', plan.id).eq('room_id', room.id).is('removed_at', null);
-        const ids = ((inRoom ?? []) as any[]).map((o) => o.id);
-        const { data: soft } = ids.length ? await admin.from('floor_plan_object_finishes').select('object_id, colour_hex').in('object_id', ids).in('slot', [...TEXTILE_SLOTS]) : { data: [] };
-        const own = ((soft ?? []) as any[]).filter((f) => f.object_id === object.id).map((f) => f.colour_hex);
-        const palette = [...((inRoom ?? []) as any[]).filter((o) => PALETTE_KINDS.includes(o.kind)).map((o) => o.colour_hex), ...((soft ?? []) as any[]).filter((f) => f.object_id !== object.id).map((f) => f.colour_hex)];
-        colour = textileAccent(own[0] ?? object.colour_hex, palette);
-      }
       const { data, error } = await admin.from('floor_plan_objects').insert({
         floor_plan_id: plan.id, workspace_id: plan.workspace_id, room_id: room.id, kind: t.prop === 'plant' ? 'plant' : 'other', label: PROPS[t.prop],
         product_id: null, x_mm: Math.round(x), y_mm: Math.round(y), rotation_deg: object ? Math.round(Number(object.rotation_deg)) : 0, ...size,
-        elevation_mm: elevation, size_source: 'manual', colour_hex: colour, source: 'placed', level_index: object?.level_index ?? room.level_index ?? 0, ...model,
+        elevation_mm: elevation, size_source: 'manual', colour_hex: hex, source: 'placed', level_index: object?.level_index ?? room.level_index ?? 0, ...model,
       }).select('id').single();
       if (error) throw new HttpError(500, error.message);
       targetId = data.id;

@@ -83,6 +83,7 @@ function thicknessMm(product: SceneProduct): number | null {
   return found.length ? Math.max(...found) : null;
 }
 
+export interface LibraryModelInfo { label: string; main_hex: string | null; license: string; authors: string[]; source_url: string }
 export interface LibraryLook {
   id: string; label: string; source: string; sourceUrl: string; license: string; authors: string[];
   albedoUrl: string; normalUrl: string | null; roughnessUrl: string | null; tileM: number | null;
@@ -150,13 +151,15 @@ export function objectSlotFinishes(
   return out;
 }
 
-export function partColours(obj: { kind: string; colour_hex?: string | null; model_finish?: string | null; library_asset_id?: string | null }, slots: Partial<Record<SceneObjectSlot, Finish | null>> | undefined): PartColour[] {
-  const parts = slotsForKind(obj.kind).flatMap((slot) => {
+export function partColours(obj: { kind: string; colour_hex?: string | null; model_finish?: string | null; library_asset_id?: string | null; library_model?: { main_hex: string | null } | null }, slots: Partial<Record<SceneObjectSlot, Finish | null>> | undefined): PartColour[] {
+  if (obj.library_asset_id && (obj.kind === 'plant' || obj.kind === 'appliance')) return [];
+  const main = obj.kind === 'other' ? null : obj.library_model?.main_hex ?? null;
+  const parts = slotsForKind(obj.kind).flatMap((slot, i) => {
     const to = slots?.[slot]?.hex;
     if (!to) return [];
-    return [{ from: madeColour(obj, slot) ?? to, to }];
+    return [{ from: madeColour(obj, slot) ?? (i === 0 ? main : null) ?? to, to }];
   });
-  return parts.length || !obj.colour_hex ? parts : [{ from: obj.library_asset_id ? WHOLE : obj.colour_hex, to: obj.colour_hex }];
+  return parts.length || !obj.colour_hex ? parts : [{ from: obj.library_asset_id ? main ?? WHOLE : obj.colour_hex, to: obj.colour_hex }];
 }
 
 export const finishSignature = (objectId: string, rows: SceneObjectFinish[]): string =>

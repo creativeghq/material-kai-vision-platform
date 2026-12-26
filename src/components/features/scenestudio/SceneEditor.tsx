@@ -66,6 +66,7 @@ import { STAIR_DEFAULT_GOING_MM, STAIR_DEFAULT_WIDTH_MM, stairLayout, stairRise 
 import { LIGHT_PRESETS } from '@/lib/scene/lightPresets';
 import { SimilarItem } from '@/components/features/scenestudio/SimilarItem';
 import { LibraryFind, type LibraryOption } from '@/components/features/scenestudio/LibraryFind';
+import { ModelCredits } from '@/components/features/scenestudio/ModelCredits';
 import { ClientChoices, type LayoutPreview, type ChoiceDraft, type ChoiceTarget } from '@/components/features/scenestudio/ClientChoices';
 import { SURFACE_LABELS, type SceneChoice } from '@/lib/scene/clientChoices';
 import { furnitureLayout, placeLayout } from '@/lib/scene/roomLayout';
@@ -688,7 +689,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     const own = finishes.filter((f) => f.object_id === o.id);
     const parts: LibraryOption[] = slotsForKind(o.kind).filter((slot) => !own.some((f) => f.slot === slot && f.product_id))
       .map((slot) => ({ label: SCENE_SLOT_LABELS[slot], target: { kind: 'finish', object_id: o.id, slot } }));
-    return FREE_STANDING_KINDS.has(o.kind) || o.kind === 'pendant' ? [{ label: '3D Model', target: { kind: 'object', object_id: o.id }, model: true }, ...parts] : parts;
+    return FREE_STANDING_KINDS.has(o.kind) || o.kind === 'pendant' || o.kind === 'appliance' ? [{ label: '3D Model', target: { kind: 'object', object_id: o.id }, model: true }, ...parts] : parts;
   };
   const roomLibraryOptions = (roomId: string): LibraryOption[] => (['floor', 'walls', 'ceiling'] as const)
     .filter((surface) => !surfaces.some((s) => s.room_id === roomId && s.surface === surface && !s.wall_id && s.product_id))
@@ -1831,6 +1832,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         <p className="text-xs text-muted-foreground">Then click a floor, a wall or a ceiling; what will change lights up blue. Tiles are laid at their real size, with joints.</p>
       </CardContent>
     </Card>
+    <ModelCredits objects={objects} />
     {libraryRoom && (
       <LibraryFind
         key={`library-room-${libraryRoom.id}`}

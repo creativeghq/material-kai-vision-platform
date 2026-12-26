@@ -3857,9 +3857,9 @@ export const TOOLKITS: ToolkitDefinition[] = [
       { label: 'Photograph the Rooms', description: 'One Photo Mode picture of every room of a 3D room, free', prompt: 'Photograph the rooms of my latest 3D room.', icon: 'Sparkles' },
       { label: 'Make an Object 3D', description: 'Turn a sofa, bed or lamp in a 3D room into a photo-real model', prompt: 'In my latest 3D room, make the sofa 3D.', icon: 'Package' },
       {
-        label: 'Add Styling Props', description: 'A plant, vase, books, cushions or a throw from the free Poly Haven library, in a room or on a piece', icon: 'Sparkles',
+        label: 'Add Styling Props', description: 'A plant, vase, books, cushions, fruit bowl or coffee machine from the free library, in a room or on a piece', icon: 'Sparkles',
         prompt: 'Add styling props to my latest 3D room.',
-        done: 'Added from the free library (Poly Haven, CC0).',
+        done: 'Added from the free library.',
         run: { tool: 'scene_library', fixedArgs: { action: 'add_prop' } },
         autoFields: true,
       },

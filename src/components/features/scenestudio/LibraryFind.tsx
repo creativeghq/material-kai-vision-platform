@@ -19,9 +19,14 @@ interface Props {
   onNoModel?(): void;
 }
 
-const CREDIT: Record<string, string> = { 'Poly Haven': 'https://polyhaven.com', ambientCG: 'https://ambientcg.com' };
+const CREDIT: Record<string, string> = {
+  'Poly Haven': 'https://polyhaven.com', ambientCG: 'https://ambientcg.com', 'Amazon Berkeley Objects': 'https://amazon-berkeley-objects.s3.amazonaws.com/index.html',
+  'Aether Assets': 'https://huggingface.co/datasets/StarAtNyte1/aether-assets', Objaverse: 'https://objaverse.allenai.org',
+  'NVIDIA SimReady': 'https://huggingface.co/datasets/nvidia/simready-assets',
+  'imagine.io': 'https://huggingface.co/datasets/imagine-io/PhysicalAI-Simready-Kitchen-Assets',
+};
 
-/** Where the catalogue has nothing: the closest free CC0 library material or model, picked automatically, with the others to choose from. */
+/** Where the catalogue has nothing: the closest free library material or model, picked automatically, with the others to choose from. */
 export const LibraryFind: React.FC<Props> = ({ floorPlanId, options, props, onApplied, onNoModel }) => {
   const { toast } = useToast();
   const [index, setIndex] = useState(0);
@@ -122,9 +127,9 @@ export const LibraryFind: React.FC<Props> = ({ floorPlanId, options, props, onAp
         )}
         <p className="text-[11px] text-muted-foreground">
           Used only where your catalogue has nothing. Powered by{' '}
-          {(shown?.credit ?? ['Poly Haven', 'ambientCG']).map((c, i) => (
-            <React.Fragment key={c}>{i > 0 && ' and '}<a href={CREDIT[c]} target="_blank" rel="noreferrer" className="underline">{c}</a></React.Fragment>
-          ))}, CC0.
+          {(shown?.credit ?? (option && !option.model ? ['Poly Haven', 'ambientCG'] : ['Amazon Berkeley Objects'])).map((c, i) => (
+            <React.Fragment key={c}>{i > 0 && ', '}<a href={CREDIT[c]} target="_blank" rel="noreferrer" className="underline">{c}</a></React.Fragment>
+          ))}. {option?.model || !options.length ? 'Models are for styling, not products you sell; most are CC BY 4.0, modified.' : 'Materials are CC0.'}
         </p>
       </CardContent>
     </Card>

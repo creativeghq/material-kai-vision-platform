@@ -1,14 +1,16 @@
-/** Pure halves of scene-library: which hosts it may fetch, how a library item is judged against what a room needs, and GLB packing. */
+/** Pure halves of scene-library: which hosts it may fetch, and how a library item is judged against what a room needs. */
 
 export const LIBRARY_HOSTS: ReadonlySet<string> = new Set([
   'api.polyhaven.com', 'dl.polyhaven.org', 'cdn.polyhaven.com',
   'ambientcg.com', 'acg-media.struffelproductions.com', 'acg-download.struffelproductions.com',
+  'huggingface.co',
 ]);
+const HF_CDN = '.cdn.hf.co';
 
 export function libraryUrl(raw: string): URL | null {
   try {
     const u = new URL(raw);
-    return u.protocol === 'https:' && !u.username && !u.password && !u.port && LIBRARY_HOSTS.has(u.hostname.toLowerCase()) ? u : null;
+    return u.protocol === 'https:' && !u.username && !u.password && !u.port && (LIBRARY_HOSTS.has(u.hostname.toLowerCase()) || u.hostname.toLowerCase().endsWith(HF_CDN)) ? u : null;
   } catch {
     return null;
   }
@@ -85,47 +87,6 @@ export function judge(want: LibraryWant, c: LibraryCandidate): { score: number; 
   return { score, fits: category && words > 0 && (colour === 'agrees' || colour === 'not_asked'), colour };
 }
 
-interface Gltf { buffers?: Array<{ uri?: string; byteLength: number }>; bufferViews?: Array<Record<string, unknown>>; images?: Array<{ uri?: string; mimeType?: string; bufferView?: number; name?: string }>; [k: string]: unknown }
-
-const pad4 = (n: number) => (n + 3) & ~3;
-
-/** One self-contained GLB from a .gltf, its single .bin and its image files (looked up by the uri written in the .gltf). */
-export function packGlb(gltf: Gltf, files: Map<string, Uint8Array>): Uint8Array {
-  const json: Gltf = JSON.parse(JSON.stringify(gltf));
-  if ((json.buffers ?? []).length !== 1 || !json.buffers![0].uri) throw new Error('The model does not have exactly one external buffer.');
-  const bin = files.get(json.buffers![0].uri!);
-  if (!bin) throw new Error(`The model buffer ${json.buffers![0].uri} was not downloaded.`);
-  const parts: Uint8Array[] = [bin];
-  let offset = pad4(bin.byteLength);
-  json.bufferViews ??= [];
-  for (const img of json.images ?? []) {
-    if (!img.uri) continue;
-    const bytes = files.get(img.uri);
-    if (!bytes) throw new Error(`The model texture ${img.uri} was not downloaded.`);
-    const mime = /\.png$/i.test(img.uri) ? 'image/png' : 'image/jpeg';
-    json.bufferViews.push({ buffer: 0, byteOffset: offset, byteLength: bytes.byteLength });
-    img.bufferView = json.bufferViews.length - 1;
-    img.mimeType = mime;
-    delete img.uri;
-    parts.push(bytes);
-    offset = pad4(offset + bytes.byteLength);
-  }
-  json.buffers = [{ byteLength: offset }];
-  const text = new TextEncoder().encode(JSON.stringify(json));
-  const jsonLen = pad4(text.byteLength);
-  const total = 12 + 8 + jsonLen + 8 + offset;
-  const out = new Uint8Array(total);
-  const view = new DataView(out.buffer);
-  view.setUint32(0, 0x46546c67, true); view.setUint32(4, 2, true); view.setUint32(8, total, true);
-  view.setUint32(12, jsonLen, true); view.setUint32(16, 0x4e4f534a, true);
-  out.set(text, 20); out.fill(0x20, 20 + text.byteLength, 20 + jsonLen);
-  const binStart = 20 + jsonLen;
-  view.setUint32(binStart, offset, true); view.setUint32(binStart + 4, 0x004e4942, true);
-  let at = binStart + 8;
-  for (const p of parts) { out.set(p, at); at = pad4(at + p.byteLength); }
-  return out;
-}
-
 function lab(hex: string): [number, number, number] | null {
   if (!/^#[0-9a-f]{6}$/i.test(hex)) return null;
   const n = Number.parseInt(hex.slice(1), 16);
@@ -151,4 +112,36 @@ export function textileAccent(host: string | null | undefined, room: Array<strin
     if (d > far) { far = d; best = hex; }
   }
   return best;
+}
+
+const APPLIANCES: ReadonlyArray<[string, RegExp]> = [
+  ['microwave', /microwave|μικροκυμ/], ['dishwasher', /dish ?washer|πλυντηριο πιατων/], ['fridge', /fridge|refrigerator|freezer|ψυγει/],
+  ['hood', /hood|extractor|chimney|απορροφητηρ/], ['cooker', /cooker|range|stove|κουζινα/], ['oven', /oven|φουρν/],
+];
+
+export function applianceKind(label: string): string | null {
+  const plain = label.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+  return APPLIANCES.find(([, words]) => words.test(plain))?.[0] ?? null;
+}
+
+export interface ModelWant { width_mm?: number | null; depth_mm?: number | null; height_mm?: number | null; hex?: string | null; words: string[]; anyHeight?: boolean }
+export interface ModelRow { label: string; width_mm: number; depth_mm: number; height_mm: number; true_size: boolean; main_hex: string | null }
+
+const MAX_SHAPE = Math.log(1.45);
+const MAX_SIZE = Math.log(1.6);
+const CLOSE_COLOUR = 24;
+
+export function judgeModel(want: ModelWant, m: ModelRow): { score: number; fits: boolean; colour: 'agrees' | 'differs' | 'unknown' | 'not_asked' } {
+  const pairs: Array<[number | null | undefined, number]> = [[want.width_mm, m.width_mm], [want.depth_mm, m.depth_mm], [want.anyHeight ? null : want.height_mm, m.height_mm]];
+  const off = pairs.flatMap(([w, have]) => (w && w > 0 ? [Math.log(w / have)] : []));
+  const shape = off.length ? Math.max(...off) - Math.min(...off) : 0;
+  const size = off.length && m.true_size ? Math.max(...off.map(Math.abs)) : 0;
+  const a = want.hex ? lab(want.hex) : null; const b = m.main_hex ? lab(m.main_hex) : null;
+  const gap = a && b ? Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) : null;
+  const colour = !a ? 'not_asked' : gap === null ? 'unknown' : gap < CLOSE_COLOUR ? 'agrees' : 'differs';
+  const named = new Set(queryWords(m.label));
+  const words = want.words.filter((w) => named.has(w)).length;
+  const taller = want.anyHeight && want.height_mm && m.true_size ? Math.abs(Math.log(want.height_mm / m.height_mm)) : 0;
+  const score = 10 - 8 * shape - 4 * size - 4 * taller - Math.min(gap ?? (a ? 40 : 0), 60) / 12 + 0.4 * Math.min(words, 4);
+  return { score: Math.round(score * 100) / 100, fits: shape <= MAX_SHAPE && size <= MAX_SIZE, colour };
 }

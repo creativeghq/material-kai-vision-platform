@@ -337,10 +337,24 @@ stuck `processing` > 30 min.
 ## 4c. Free library materials, models and styling props (`scene-library`)
 
 ONE "find or make" flow per missing item, in a fixed order: (1) the workspace's own catalogue material or model always wins;
-(2) a library item already stored; (3) a live search of Poly Haven (textures, models) and ambientCG (materials), CC0; (4) for an
+(2) a library item: materials from Poly Haven and ambientCG (searched live, CC0), models from our index `scene_library_models`; (3) for an
 object, make it 3D from a photo (`object-3d`, paid, unchanged). A material that nothing fits stays as it is.
 
-- **Nothing is imported or mirrored.** The libraries are searched at the moment an item is needed, and only the item used is
+- **Furniture models come from Amazon Berkeley Objects (ABO), not Poly Haven** (2026-12-26). Poly Haven has 85 furniture models and
+  put a coffee cart where a nightstand was asked. `scene_library_models` indexes 3,625 vetted models: 3,556 ABO pieces (CC BY 4.0, credit
+  "Amazon.com") plus 18 plants, vases, books, toilets, a vanity and a bath that ABO does not have (Aether Assets, Objaverse) and 51 hosted kitchen and plant pieces (below; licence and
+  author per row). Every row pins the Hugging Face revision it was read at, so a file cannot change under us. ABO and the Aether pieces
+  face +Z and are in real metres; a source that faces another way carries `turn_deg` and is turned when stored.
+- **A model is matched on kind, then proportions, real size and colour** (`judgeModel` in `scene-library/match.ts`). A piece that would
+  be stretched by more than 1.45 between two sides, or scaled by more than 1.6, does not fit and is never picked by itself. `kinds` never
+  crosses: a trolley is not a nightstand. Bed and seat heights only rank, and a piece whose size was estimated takes the model's height.
+- **`main_hex` is measured, not named**: the largest colour cluster of the model's own texture, weighted by triangle area (for a bed,
+  the frame rather than white bedding). The viewer recolours from it, so a new upholstery colour leaves the legs alone; a plant is never
+  recoloured. Cushions and other props without a part are still dyed whole.
+- **Credit is shown wherever the room is** (`ModelCredits`: the editor and the public walkthrough), because CC BY asks for it. Library
+  models are styling pieces and are never offered as products. When a piece is remade with `object-3d`, the trigger
+  `scene_object_library_link` drops the library link and the credit with it.
+- **Nothing is mirrored.** Only the item used is
   downloaded, stored once under `generation-images/scene-library/{source}/{source_id}/{files_hash}/` and reused by every room.
   `scene_library_assets` (a platform cache, no tenant data, written only by the edge function) records the source, id, URL, SPDX
   licence, authors, `files_hash`, resolution or polycount, kept files and bytes; `scene_library_uses` records what each was put on,
@@ -351,8 +365,8 @@ object, make it 3D from a photo (`object-3d`, paid, unchanged). A material that 
 - **Auto-pick only when it clearly fits**: the category agrees and, where the surface has a colour, the colour agrees (ambientCG's
   hex, or Poly Haven's colour tags; no tag = unknown = not picked). Otherwise the list is shown and the person chooses.
 - **What is kept**: materials as published at 1k (albedo, OpenGL normal, roughness; ~1.5–1.8 MB; AO is not used by the renderer and
-  is not kept). Poly Haven models at 1k, packed into one GLB server-side (models over 120k polygons are not offered). ambientCG has
-  no physical tile size, so its materials tile at 1 m. A stored model is cut to at most 8,000 triangles (`simplifyGlb` in `scene-library/simplify.ts`, meshoptimizer,
+  is not kept). ABO is read from a web-size copy (1024 px WebP, meshopt, ~290 KB each). ambientCG has
+  no physical tile size, so its materials tile at 1 m. A stored model is cut to at most 20,000 triangles, a prop to 8,000 (`simplifyGlb` in `scene-library/simplify.ts`, meshoptimizer,
   each primitive in proportion); `polycount` records the stored copy. Book Encyclopedia Set 01 went 67,306 → 7,975 and the living
   room walk went back from ~24 to ~32 fps.
 - **Honed or polished is read off the material's own roughness map** (`surfaceMaps.ts`). A map averaging under 0.3 is polished
@@ -369,6 +383,27 @@ object, make it 3D from a photo (`object-3d`, paid, unchanged). A material that 
   that colour and keeps 22% of its own lightness variation, so a patterned asset reads as a tone-on-tone weave; detail finer than 4
   texels (the weave, stitching) is added back at up to ±8 levels (`keepDetail`), so a dyed cushion is still fabric, not plastic. Demo: sofa cushions
   #cfc5b4 (the living-room curtains), bed cushions #8fa3ad (the bedroom artwork).
+
+**Hosted copies.** 51 rows (`imagineio`, `simready`) carry `storage_prefix`: we prepared the file (upright, metres, facing +Z, about 20,000
+triangles, 1024px WebP) and keep `model.glb` + `thumb.webp` in `generation-images/scene-library/index/…`, because the originals reach 79 MB or are
+USD. `build_storage_reference_set()` lists that folder; without it the orphan cleanup would delete them. A hosted copy is never cut a second time.
+
+**Appliances.** An `appliance` piece is matched by what its LABEL says (`applianceKind`: fridge, oven, microwave, dishwasher, hood, cooker), so a
+fridge never becomes an oven; a label that names none gets no automatic pick. An appliance or a plant from the library is never recoloured.
+
+### Model sets looked at on Hugging Face (2026-12-26)
+
+| Set | Licence | Verdict |
+|---|---|---|
+| `Optikan112/abo-furniture-glb`, `codepawl/abo-glb` (ABO, 7,953 products) | CC BY 4.0 | **Used**: furniture and lamps |
+| `StarAtNyte1/aether-assets` (1,460, metres, credit per item) | CC0 / CC BY per item | **Used**: plants, vases, toilet, vanity |
+| `codepawl/objaverse-clean-glb` (6,015) | CC0 / CC BY per item | **Used piece by piece**: toilets, bath, plants, books |
+| `imagine-io/PhysicalAI-Simready-Kitchen-Assets` (575) | CC BY 4.0 | **Used**: 33 pieces (fridges, ovens, microwaves, hoods, cooker, dishwasher, pendants, stools, fruit bowls, toasters, coffee machine, plants), shrunk and hosted by us |
+| `cfahlgren1/1955-suburban-house-objects` (1,628) | CC0 | Usable, but one 1950s American house style |
+| `leejason2025/njc-household` (5,466), `nvidia/USDCraft-10K` | CC BY 4.0 / Apache 2.0 | Not used: AI-made or modelled by code, below ABO quality |
+| `nvidia/simready-assets` (3,285) | CC BY 4.0 | **Used**: 18 home pieces converted from USD (plants, dishwashers, fridges, gas cooker, hood, kettle, toaster, vase, coffee table, stool). The rest is food, warehouse and car parts |
+| `imagineio/PhysicalAI-SimReady-Assets` | All rights reserved | **Never** |
+| HSSD | CC BY-NC 4.0 | **Never**: the licence covers any use aimed at commercial advantage, not only selling the model or the picture, so a paid platform is outside it |
 
 ## 4d. Furnish from a brief (`manage_scenes` action `furnish`)
 

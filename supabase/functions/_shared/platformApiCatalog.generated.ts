@@ -4636,8 +4636,8 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
     "methods": [
       "POST"
     ],
-    "summary": "Find a free CC0 library material or model for one thing in a 3D room, and use it",
-    "description": "For a surface, an object part, an object with no 3D model, or a styling prop (plant, vase, books, cushions, throw) in one of the caller's 3D rooms. The catalogue always wins: a surface or part that already has a catalogue product, or a product object with its own 3D model, is refused with 409. search lists the closest items, library items already stored first, then a live search of Poly Haven (mat",
+    "summary": "Find a free library material or furniture model for one thing in a 3D room, and use it",
+    "description": "For a surface, an object part, an object with no 3D model, or a styling prop (plant, vase, books, cushions, fruit bowl, kettle, toaster, coffee machine) in one of the caller's 3D rooms. The catalogue always wins: a surface or part that already has a catalogue product, or a product object with its own 3D model, is refused with 409. search lists the closest items and stores nothing: materials from a",
     "fields": {
       "action": {
         "type": "string",
@@ -4664,7 +4664,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       },
       "pick": {
         "type": "object",
-        "description": "use: {source: polyhaven|ambientcg, source_id} chosen from search; omitted = the clear best match."
+        "description": "use: {source: polyhaven|ambientcg|abo|aether|objaverse|imagineio|simready, source_id} chosen from search; omitted = the "
       },
       "picked": {
         "type": "string",

@@ -198,7 +198,7 @@ export async function furnishScene(
 
 /** Find-or-make for the pieces just placed: a free library model where one fits; the rest stay drawn and can be made 3D on request. */
 export async function dressFromLibrary(jwt: string, sceneId: string, placed: FurnishOutcome['placed']) {
-  const todo = placed.filter((p) => FREE_STANDING_KINDS.has(p.kind));
+  const todo = placed.filter((p) => FREE_STANDING_KINDS.has(p.kind) || p.kind === 'pendant' || p.kind === 'appliance');
   const found: string[] = [];
   const drawn: string[] = [];
   for (let i = 0; i < todo.length; i += LIBRARY_CONCURRENCY) {
