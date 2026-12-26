@@ -171,7 +171,6 @@ export const CreditNoteDraftPage: React.FC = () => {
       left={
         <HubPanel title="Details">
           <HubPropertyList>
-            <HubProperty label="Status"><Badge variant="neutral">Draft</Badge></HubProperty>
             <PartyLinks invoiceId={draft.invoice_id} invoice={draft.invoice} partyName={draft.party_name} />
             <HubProperty label="Document Type">{docType}</HubProperty>
             <HubProperty label="Reason">{draft.reason}</HubProperty>
@@ -226,6 +225,8 @@ export const CreditNoteDetailPage: React.FC = () => {
       breadcrumbs={crumbs(cn.credit_note_number)}
       actions={
         <>
+          <Badge variant="info">Issued</Badge>
+          {transmitted ? <Badge variant="success">myDATA ✓</Badge> : <Badge variant="warning">Not sent to myDATA</Badge>}
           <Button variant="outline" size="sm" disabled={!!busy} onClick={() => void run('pdf', async () => {
             const { pdf_url } = await financeService.generateCreditNotePdf(cn.id, true);
             if (pdf_url) window.open(pdf_url, '_blank', 'noopener');
@@ -264,12 +265,6 @@ export const CreditNoteDetailPage: React.FC = () => {
       left={
         <HubPanel title="Details">
           <HubPropertyList>
-            <HubProperty label="Status">
-              <span className="flex flex-wrap gap-1.5">
-                <Badge variant="info">Issued</Badge>
-                {transmitted ? <Badge variant="success">myDATA ✓</Badge> : <Badge variant="warning">Not sent to myDATA</Badge>}
-              </span>
-            </HubProperty>
             <PartyLinks invoiceId={cn.invoice_id} invoice={cn.invoice} partyName={cn.party_name} />
             <HubProperty label="Document Type">{cn.document_type}</HubProperty>
             <HubProperty label="P&L">{(cn as any).exclude_from_pnl ? 'Excluded — follows its invoice' : 'Included — follows its invoice'}</HubProperty>

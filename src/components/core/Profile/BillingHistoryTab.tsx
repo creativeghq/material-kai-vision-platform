@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { formatDate as formatDateValue } from '@/utils/datetime';
-import { ArrowUpDown, Coins, ReceiptText } from 'lucide-react';
+import { ArrowDown, ArrowUp, Coins, ReceiptText, RefreshCw, X } from 'lucide-react';
 import { HubEmptyState } from '@/components/core/hub';
+import { FilterBar, useFilterValues, type DateRangeValue, type FilterGroupDef } from '@/components/core/filters';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { directionTone } from '@/utils/statusTone';
@@ -22,6 +23,23 @@ const creditsService = new CreditsService();
 
 type Transaction = CreditTransaction;
 
+const FILTER_GROUPS: FilterGroupDef[] = [{
+  key: 'transactions', label: 'Transactions', icon: ReceiptText,
+  fields: [
+    { key: 'q', label: 'Search', type: 'text' },
+    { key: 'type', label: 'Type', type: 'multi', options: [
+      { value: 'purchase', label: 'Purchase' },
+      { value: 'monthly_grant', label: 'Monthly Grant' },
+      { value: 'bonus', label: 'Bonus' },
+      { value: 'refund', label: 'Refund' },
+      { value: 'debit', label: 'Debit' },
+      { value: 'deduction', label: 'Deduction' },
+      { value: 'admin_adjustment', label: 'Admin Adjustment' },
+    ] },
+    { key: 'created', label: 'Date', type: 'dateRange' },
+  ],
+}];
+
 export const BillingHistoryTab: React.FC = () => {
   const { user } = useAuth();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -30,29 +48,39 @@ export const BillingHistoryTab: React.FC = () => {
   // its result would have made every row past the first page unreachable.
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const { values: filters, setValues: setFilters } = useFilterValues();
+  const [oldestFirst, setOldestFirst] = useState(false);
+  const filtered = Object.keys(filters).length > 0;
 
+  const userId = user?.id;
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    loadTransactions();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, page]);
-
-  const loadTransactions = async () => {
-    if (!user) return;
-
+    if (!userId) return;
+    let live = true;
     setLoading(true);
-    try {
-      const { data, count } = await creditsService.getTransactions(
-        TABLE_PAGE_SIZE,
-        (page - 1) * TABLE_PAGE_SIZE,
-      );
-      setTransactions(data || []);
-      setTotal(count || 0);
-    } catch (error) {
-      console.error('Error loading transactions:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    const range = (filters.created ?? {}) as DateRangeValue;
+    const timer = setTimeout(async () => {
+      try {
+        const { data, count } = await creditsService.getTransactions(TABLE_PAGE_SIZE, (page - 1) * TABLE_PAGE_SIZE, {
+          types: filters.type as string[] | undefined,
+          search: filters.q as string | undefined,
+          from: range.from,
+          to: range.to,
+          oldestFirst,
+        });
+        if (!live) return;
+        setTransactions(data);
+        setTotal(count);
+        setLoadError(null);
+      } catch (error) {
+        if (live) setLoadError((error as Error).message);
+      } finally {
+        if (live) setLoading(false);
+      }
+    }, filters.q ? 300 : 0);
+    return () => { live = false; clearTimeout(timer); };
+  }, [userId, page, filters, oldestFirst, attempt]);
 
   const formatDate = (dateString: string) => formatDateValue(dateString, { withTime: true });
 
@@ -67,11 +95,19 @@ export const BillingHistoryTab: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
+      <FilterBar groups={FILTER_GROUPS} values={filters} onChange={(next) => { setFilters(next); setPage(1); }}
+        searchPlaceholder="Search description" title="Filter transactions" />
       <Card>
         <CardContent className="p-0">
         {loading ? (
           <div className="text-center py-8 text-muted-foreground">Loading transactions...</div>
+        ) : loadError ? (
+          <HubEmptyState variant="error" title="Could not load your transactions" description={loadError}
+            action={<Button variant="outline" onClick={() => setAttempt((n) => n + 1)}><RefreshCw />Retry</Button>} />
+        ) : transactions.length === 0 && filtered ? (
+          <HubEmptyState variant="filtered" icon={ReceiptText} title="No transactions match" description="Your search or filters excluded every transaction."
+            action={<Button variant="outline" onClick={() => { setFilters({}); setPage(1); }}><X />Clear filters</Button>} />
         ) : transactions.length === 0 ? (
           <HubEmptyState
             icon={ReceiptText}
@@ -84,11 +120,12 @@ export const BillingHistoryTab: React.FC = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>
-                    <Button variant="ghost" size="sm" className="h-8 px-2">
-                      Date
-                      <ArrowUpDown className="ml-2 h-4 w-4" />
-                    </Button>
+                  <TableHead aria-sort={oldestFirst ? 'ascending' : 'descending'}>
+                    <button type="button" className="inline-flex items-center gap-1.5 hover:underline"
+                      title={oldestFirst ? 'Oldest first' : 'Newest first'}
+                      onClick={() => { setOldestFirst((v) => !v); setPage(1); }}>
+                      Date {oldestFirst ? <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" /> : <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />}
+                    </button>
                   </TableHead>
                   <TableHead>Type</TableHead>
                   <TableHead>Description</TableHead>

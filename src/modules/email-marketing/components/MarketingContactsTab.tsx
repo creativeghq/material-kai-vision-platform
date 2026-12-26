@@ -4,7 +4,9 @@
  * an address without a mailing basis is kept as unsubscribed. Sync never deletes.
  */
 import React, { useEffect, useState } from 'react';
-import { RefreshCw, Loader2, Users, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { RefreshCw, Loader2, Users, AlertTriangle, CheckCircle2, X } from 'lucide-react';
+import { HubEmptyState } from '@/components/core/hub';
+import { FilterBar, useFilters, type FilterGroupDef } from '@/components/core/filters';
 import { Button } from '@/components/core/ui/button';
 import { Switch } from '@/components/core/ui/switch';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
@@ -12,8 +14,18 @@ import { formatDistanceToNow } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { SectionHeader } from '@/components/shared/SectionHeader';
 import { ACTIVE_EMAIL_PROVIDER } from '@/modules/email/emailProviders';
-import { marketingService, type ResendContactsResult } from '../services/marketingService';
+import { marketingService, type ResendContact, type ResendContactsResult } from '../services/marketingService';
 import { OFFERED_EMAIL_PROVIDER_NAMES } from '@/modules/email/emailProviders';
+
+const NO_CONTACTS: ResendContact[] = [];
+const FILTER_GROUPS: FilterGroupDef[] = [{
+  key: 'contacts', label: 'Contacts', icon: Users,
+  fields: [
+    { key: 'q', label: 'Search', type: 'text', accessor: (c: ResendContact) => [c.email, [c.first_name, c.last_name].filter(Boolean).join(' ')] },
+    { key: 'status', label: 'Status', type: 'select', accessor: (c: ResendContact) => (c.unsubscribed ? 'unsubscribed' : 'subscribed'),
+      options: [{ value: 'subscribed', label: 'Subscribed' }, { value: 'unsubscribed', label: 'Unsubscribed' }] },
+  ],
+}];
 
 export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { toast } = useToast();
@@ -23,6 +35,9 @@ export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ worksp
   const [savingToggle, setSavingToggle] = useState(false);
   const [page, setPage] = useState(1);
   const provider = data?.provider_label ?? 'Your Provider';
+  const contacts = data?.contacts ?? NO_CONTACTS;
+  const filter = useFilters(contacts, FILTER_GROUPS);
+  const curPage = clampPage(page, filter.filtered.length);
 
   const load = async () => {
     setLoading(true);
@@ -87,8 +102,6 @@ export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ worksp
     );
   }
 
-  const contacts = data?.contacts ?? [];
-
   return (
     <div className="space-y-4">
       {/* Sync controls */}
@@ -127,11 +140,18 @@ export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ worksp
 
       {/* Contact list */}
       <div className="dashboard-card">
-        <div className="flex items-center justify-between mb-3">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h4 className="font-semibold">Contacts in {provider} ({contacts.length})</h4>
+          {contacts.length > 0 && (
+            <FilterBar groups={FILTER_GROUPS} values={filter.values} onChange={(next) => { filter.setValues(next); setPage(1); }}
+              previewCount={filter.previewCount} searchPlaceholder="Search name or email" title="Filter contacts" />
+          )}
         </div>
         {contacts.length === 0 ? (
           <div className="py-10 text-center text-sm text-muted-foreground">No contacts in your {ACTIVE_EMAIL_PROVIDER.label} audience yet. Click “Sync now”.</div>
+        ) : filter.filtered.length === 0 ? (
+          <HubEmptyState variant="filtered" icon={Users} title="No contacts match" description="Your search or filters excluded every contact."
+            action={<Button variant="outline" onClick={filter.reset}><X />Clear filters</Button>} />
         ) : (
           <>
           <div className="overflow-x-auto">
@@ -144,7 +164,7 @@ export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ worksp
                 </tr>
               </thead>
               <tbody>
-                {paginate(contacts, page).map((c) => (
+                {paginate(filter.filtered, curPage).map((c) => (
                   <tr key={c.id || c.email} className="border-b last:border-0">
                     <td className="py-2 px-3">{c.email}</td>
                     <td className="py-2 px-3 text-muted-foreground">{[c.first_name, c.last_name].filter(Boolean).join(' ') || '—'}</td>
@@ -159,8 +179,8 @@ export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ worksp
             </table>
           </div>
           <TablePagination
-            page={page}
-            total={contacts.length}
+            page={curPage}
+            total={filter.filtered.length}
             onPageChange={setPage}
             label="contacts"
           />

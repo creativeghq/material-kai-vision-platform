@@ -3,6 +3,8 @@ import { UNITS } from '@/lib/units';
 import { Package, Plus, Eye, Trash2, Minus, Ruler, Loader2, PenLine, Home, Wrench, Truck, ChevronDown, ChevronUp, DollarSign, Send, Calculator } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
+import { HubSegmented } from '@/components/core/hub';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { QuantityInput } from './QuantityInput';
 import { Input } from '@/components/core/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
@@ -360,6 +362,72 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
     }
   };
 
+  const describeLine = (item: QuoteItemWithProduct) => {
+    const selectedSize = extractSizeFromNotes(item.notes);
+    const isCustom = !item.product_id;
+    // A piece line with no stated unit shows none rather than the field piece's (#580).
+    const unit = isCustom
+      ? (item.custom_unit || 'pcs')
+      : (item.custom_unit
+        || ((item as { selected_attributes?: Record<string, unknown> | null }).selected_attributes?.piece_type
+          ? '—'
+          : (item.product?.metadata?.unit || 'pcs')));
+
+    // Effective total for display
+    const effectivePrice = (item as any).discounted_price ?? item.unit_price;
+    const netTotal = effectivePrice != null
+      ? Number(effectivePrice) * item.quantity
+      : item.line_total;
+    const grossFactor = 1 + (Number(totals?.vatRate) || 0) / 100;
+    const grossUnit = item.gross_unit_price
+      ?? (effectivePrice != null ? Math.round(Number(effectivePrice) * grossFactor * 100) / 100 : null);
+    const displayTotal = grossMode
+      ? (item.line_total_gross ?? (item.line_total != null ? Math.round(Number(item.line_total) * grossFactor * 100) / 100 : null))
+      : netTotal;
+
+    const hasDiscount = (item as any).discounted_price != null &&
+      (item as any).discounted_price !== item.unit_price;
+
+    // Unpriced line — "call for price" (needs pricing) or
+    // "awaiting supplier" (RFQ sent upstream). Rendered in place of a price.
+    const pricingStatus = ((item as any).pricing_status ?? 'priced') as string;
+    const callForPrice = pricingStatus !== 'priced';
+    const awaitingSupplier = pricingStatus === 'awaiting_supplier';
+
+    const bareName = isCustom ? (item.custom_product_name || 'Custom Item') : (item.product?.name || 'Unknown Product');
+    const variantParts = [item.selected_color, item.selected_size || selectedSize];
+    const productName = lineNames.get(item.id) ?? composeLineName(bareName, variantParts) ?? bareName;
+    const unnamedParts = partsNotInName(productName, variantParts);
+    const displayName = item.dimensions ? `${productName}, ${item.dimensions}` : productName;
+    return { selectedSize, isCustom, unit, effectivePrice, grossUnit, displayTotal, hasDiscount, callForPrice, awaitingSupplier, productName, unnamedParts, displayName };
+  };
+
+  const [view, setView] = useState<'room' | 'item'>('room');
+  const byItem = new Map<string, { key: string; name: string; line: ReturnType<typeof describeLine>; image: string | null; sku: string | null; rooms: string[]; quantity: number; total: number | null; netUnit: number | null }>();
+  for (const item of items) {
+    const line = describeLine(item);
+    const netUnit = line.effectivePrice != null ? Number(line.effectivePrice) : null;
+    const price = line.callForPrice ? 'unpriced' : grossMode ? line.grossUnit : netUnit;
+    const name = line.isCustom ? line.displayName : line.productName;
+    const key = [item.product_id, name, ...line.unnamedParts, item.custom_sku, line.unit, price, line.awaitingSupplier].join('|');
+    const total = line.callForPrice || line.displayTotal == null ? null : Number(line.displayTotal);
+    const row = byItem.get(key);
+    if (row) {
+      row.quantity = Math.round((row.quantity + Number(item.quantity)) * 1000) / 1000;
+      row.total = row.total == null || total == null ? null : row.total + total;
+      if (item.room && !row.rooms.includes(item.room)) row.rooms.push(item.room);
+    } else {
+      byItem.set(key, {
+        key, name, line, netUnit, total, quantity: Number(item.quantity), rooms: item.room ? [item.room] : [],
+        image: item.custom_image_url || item.line_image_url || (item.product ? getProductImageUrl(item.product) : null) || null,
+        sku: item.custom_sku || item.product?.sku || null,
+      });
+    }
+  }
+  const itemRows = [...byItem.values()];
+  const canGroup = itemRows.length < items.length;
+  const showByItem = canGroup && view === 'item';
+
   return (
     <>
       <div className="dashboard-card overflow-hidden p-0">
@@ -372,11 +440,15 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
               {items.length > 0
-                ? `${items.length} item${items.length !== 1 ? 's' : ''}${!editPricing ? ' · Click a row to view product details' : ''}`
+                ? `${items.length} item${items.length !== 1 ? 's' : ''}${!editPricing && !showByItem ? ' · Click a row to view product details' : ''}`
                 : 'Materials included in this quote'}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {canGroup && (
+              <HubSegmented aria-label="Show quote lines" value={view} onChange={setView}
+                options={[{ value: 'room', label: 'By Room' }, { value: 'item', label: 'By Item' }]} />
+            )}
             {/* Route all unpriced catalog lines to the supplier for pricing. */}
             {can('pricing.manage') && callForPriceItems.length > 0 && (
               <Button
@@ -400,7 +472,56 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
           </div>
         </div>
 
-        {items.length > 0 ? (
+        {showByItem ? (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Product</TableHead>
+                <TableHead>Rooms</TableHead>
+                <TableHead>Unit</TableHead>
+                {showPricing && <TableHead className="text-right">Price</TableHead>}
+                <TableHead className="text-right">Quantity</TableHead>
+                {showPricing && <TableHead className="text-right">Total</TableHead>}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {itemRows.map(({ key, name, line, image, sku, rooms, quantity, total, netUnit }) => (
+                <TableRow key={key}>
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xs bg-tile">
+                        {image ? <img src={image} alt="" className="h-full w-full object-cover" loading="lazy" /> : <Package className="h-4 w-4 text-muted-foreground" />}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-medium">{name}</p>
+                        <p className="text-xs text-muted-foreground">{[...line.unnamedParts, sku ? `SKU: ${sku}` : null].filter(Boolean).join(' · ')}</p>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{rooms.join(', ') || '—'}</TableCell>
+                  <TableCell className="text-muted-foreground">{line.unit}</TableCell>
+                  {showPricing && (
+                    <TableCell className="text-right tabular-nums">
+                      {line.callForPrice ? (line.awaitingSupplier ? 'Awaiting supplier' : 'Call for price') : fmtPrice(grossMode ? line.grossUnit : netUnit, currency)}
+                    </TableCell>
+                  )}
+                  <TableCell className="text-right tabular-nums">{quantity}</TableCell>
+                  {showPricing && <TableCell className="text-right font-semibold tabular-nums">{fmtPrice(total, currency)}</TableCell>}
+                </TableRow>
+              ))}
+            </TableBody>
+            {showPricing && totals && (
+              <TableFooter>
+                <TableRow>
+                  <TableCell colSpan={5} className="text-right font-semibold">
+                    Total{totals.vatRate != null ? ` (${grossMode ? 'Incl. ' : ''}VAT ${Number(totals.vatRate)}%)` : ''}
+                  </TableCell>
+                  <TableCell className="text-right font-bold tabular-nums">{fmtPrice(totals.grandTotal, currency)}</TableCell>
+                </TableRow>
+              </TableFooter>
+            )}
+          </Table>
+        ) : items.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="sticky top-0 bg-muted/50 border-b border-border/50">
@@ -423,47 +544,11 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
               </thead>
               <tbody className="divide-y divide-border/30">
                 {items.map((item) => {
-                  const selectedSize = extractSizeFromNotes(item.notes);
+                  const { selectedSize, isCustom, unit, effectivePrice, grossUnit, displayTotal, hasDiscount, callForPrice, awaitingSupplier, unnamedParts, displayName } = describeLine(item);
                   const isUpdating = updatingItemId === item.id;
                   const isRemoving = removingItemId === item.id;
                   const isSavingPrice = savingPriceId === item.id;
-                  const isCustom = !item.product_id;
                   const isExpanded = expandedItemId === item.id;
-
-                  // A piece line with no stated unit shows none rather than the field piece's (#580).
-                  const unit = isCustom
-                    ? (item.custom_unit || 'pcs')
-                    : (item.custom_unit
-                      || ((item as { selected_attributes?: Record<string, unknown> | null }).selected_attributes?.piece_type
-                        ? '—'
-                        : (item.product?.metadata?.unit || 'pcs')));
-
-                  // Effective total for display
-                  const effectivePrice = (item as any).discounted_price ?? item.unit_price;
-                  const netTotal = effectivePrice != null
-                    ? Number(effectivePrice) * item.quantity
-                    : item.line_total;
-                  const grossFactor = 1 + (Number(totals?.vatRate) || 0) / 100;
-                  const grossUnit = item.gross_unit_price
-                    ?? (effectivePrice != null ? Math.round(Number(effectivePrice) * grossFactor * 100) / 100 : null);
-                  const displayTotal = grossMode
-                    ? (item.line_total_gross ?? (item.line_total != null ? Math.round(Number(item.line_total) * grossFactor * 100) / 100 : null))
-                    : netTotal;
-
-                  const hasDiscount = (item as any).discounted_price != null &&
-                    (item as any).discounted_price !== item.unit_price;
-
-                  // Unpriced line — "call for price" (needs pricing) or
-                  // "awaiting supplier" (RFQ sent upstream). Rendered in place of a price.
-                  const pricingStatus = ((item as any).pricing_status ?? 'priced') as string;
-                  const callForPrice = pricingStatus !== 'priced';
-                  const awaitingSupplier = pricingStatus === 'awaiting_supplier';
-
-                  const bareName = isCustom ? (item.custom_product_name || 'Custom Item') : (item.product?.name || 'Unknown Product');
-                  const variantParts = [item.selected_color, item.selected_size || selectedSize];
-                  const productName = lineNames.get(item.id) ?? composeLineName(bareName, variantParts) ?? bareName;
-                  const unnamedParts = partsNotInName(productName, variantParts);
-                  const displayName = item.dimensions ? `${productName}, ${item.dimensions}` : productName;
 
                   const hasDetails = item.notes || item.installation_requirements || item.delivery_date;
 

@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowDownLeft, ArrowUpRight, Copy, Landmark, Loader2, MoreHorizontal, RefreshCw, Search } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Copy, Landmark, Loader2, MoreHorizontal, RefreshCw, X } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
@@ -17,6 +17,8 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/core/ui/dropdown-menu';
+import { FilterBar, useFilterValues, type DateRangeValue, type FilterGroupDef } from '@/components/core/filters';
+import { HubEmptyState, HubSegmented } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { callRevolutApi } from '@/modules/banking-revolut/services/revolutConfigService';
@@ -98,6 +100,15 @@ interface PlanHint extends PlanCandidate { tx_id: string; candidates: number }
 
 // One source (#391) — `Record<PaymentProviderSlug, …>`, so a fourth provider is a
 // typecheck failure here rather than a filter option nobody added.
+const MATCH_STATUS_OPTIONS = [
+  { value: 'all', label: 'All' },
+  { value: 'review', label: 'Needs Review' },
+  { value: 'matched', label: 'Matched' },
+  { value: 'partial', label: 'Part Matched' },
+  { value: 'unmatched', label: 'Unmatched' },
+  { value: 'ignored', label: 'Ignored' },
+] as const;
+type MatchStatusFilter = (typeof MATCH_STATUS_OPTIONS)[number]['value'];
 const PROVIDER_LABEL: Record<PaymentProviderSlug, string> = { revolut: 'Revolut', stripe: 'Stripe', viva: 'Viva' };
 
 /** Revolut's transaction `type` values, as a reader names them. */
@@ -258,20 +269,21 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
   const [busy, setBusy] = React.useState(false);
 
   // Filters
-  const [provider, setProvider] = React.useState('');
-  const [accountF, setAccountF] = React.useState('');
-  const [direction, setDirection] = React.useState('');
-  const [statusF, setStatusF] = React.useState('');
+  const { values: filters, setValues: setFilters } = useFilterValues();
+  const picked = (key: string) => (typeof filters[key] === 'string' ? filters[key] as string : '');
+  const provider = picked('provider');
+  const accountF = picked('account');
+  const direction = picked('direction');
+  const statusF = picked('status');
+  const { from = '', to = '' } = (filters.booked ?? {}) as DateRangeValue;
+  const qInput = picked('q');
   const [q, setQ] = React.useState('');
-  const [qInput, setQInput] = React.useState('');
   React.useEffect(() => {
     // Debounce + sanitize: raw commas/parens break PostgREST .or() filter syntax, and
     // querying per keystroke flashes the table on every letter.
     const t = setTimeout(() => setQ(qInput.replace(/[,()%]/g, ' ').trim()), 350);
     return () => clearTimeout(t);
   }, [qInput]);
-  const [from, setFrom] = React.useState('');
-  const [to, setTo] = React.useState('');
 
   // Pickers
   const [picking, setPicking] = React.useState<{ row: FeedRow; kind: 'invoice' | 'bill' | 'order' | 'plan' | 'party' | 'expense' | 'purchase' } | null>(null);
@@ -297,6 +309,17 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
   const [docCandidates, setDocCandidates] = React.useState<Map<string, BankLineDocCandidate[]>>(new Map());
   const [docCandidatesFailed, setDocCandidatesFailed] = React.useState(false);
   const [expenseFor, setExpenseFor] = React.useState<FeedRow | null>(null);
+
+  const filterGroups = React.useMemo<FilterGroupDef[]>(() => [{
+    key: 'transactions', label: 'Transactions', icon: Landmark,
+    fields: [
+      { key: 'q', label: 'Search', type: 'text' },
+      { key: 'direction', label: 'Direction', type: 'select', options: [{ value: 'in', label: 'Money In' }, { value: 'out', label: 'Money Out' }] },
+      { key: 'account', label: 'Account', type: 'select', options: accounts.map((a) => ({ value: a.id, label: a.name })) },
+      { key: 'provider', label: 'Provider', type: 'select', options: PAYMENT_PROVIDER_SLUGS.map((p) => ({ value: p, label: PROVIDER_LABEL[p] })) },
+      { key: 'booked', label: 'Date', type: 'dateRange' },
+    ],
+  }], [accounts]);
 
   // Page is keyed to the filters, so changing any filter lands on page 1 without a second fetch.
   const filterKey = JSON.stringify([provider, accountF, direction, statusF, q, from, to, focusTx]);
@@ -608,53 +631,10 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
         </div>
         {/* Filters */}
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Select value={provider || 'all'} onValueChange={(v) => setProvider(v === 'all' ? '' : v)}>
-            <SelectTrigger aria-label="Provider filter" className="h-9 w-36"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Providers</SelectItem>
-              {PAYMENT_PROVIDER_SLUGS.map((p) => (
-                <SelectItem key={p} value={p}>{PROVIDER_LABEL[p]}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {accounts.length > 1 && (
-            <Select value={accountF || 'all'} onValueChange={(v) => setAccountF(v === 'all' ? '' : v)}>
-              <SelectTrigger aria-label="Account filter" className="h-9 w-56"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Accounts</SelectItem>
-                {accounts.map((a) => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          )}
-          <Select value={direction || 'all'} onValueChange={(v) => setDirection(v === 'all' ? '' : v)}>
-            <SelectTrigger aria-label="Direction filter" className="h-9 w-32"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">In & Out</SelectItem>
-              <SelectItem value="in">Money In</SelectItem>
-              <SelectItem value="out">Money Out</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={statusF || 'all'} onValueChange={(v) => setStatusF(v === 'all' ? '' : v)}>
-            <SelectTrigger aria-label="Match status filter" className="h-9 w-36"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Any Status</SelectItem>
-              <SelectItem value="review">Needs Review</SelectItem>
-              <SelectItem value="matched">Matched</SelectItem>
-              <SelectItem value="partial">Part Matched</SelectItem>
-              <SelectItem value="unmatched">Unmatched</SelectItem>
-              <SelectItem value="ignored">Ignored</SelectItem>
-            </SelectContent>
-          </Select>
-          <label htmlFor="feed-from" className="flex items-center gap-1 text-xs text-muted-foreground">From
-            <Input id="feed-from" type="date" className="h-9 w-36" value={from} onChange={(e) => setFrom(e.target.value)} />
-          </label>
-          <label htmlFor="feed-to" className="flex items-center gap-1 text-xs text-muted-foreground">To
-            <Input id="feed-to" type="date" className="h-9 w-36" value={to} onChange={(e) => setTo(e.target.value)} />
-          </label>
-          <div className="relative min-w-44 flex-1">
-            <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input className="h-9 pl-8" placeholder="Counterparty, reference or transaction ID…" value={qInput} onChange={(e) => setQInput(e.target.value)} />
-          </div>
+          <HubSegmented aria-label="Match status" options={MATCH_STATUS_OPTIONS} value={(statusF || 'all') as MatchStatusFilter}
+            onChange={(v) => setFilters((f) => ({ ...f, status: v === 'all' ? undefined : v }))} />
+          <FilterBar groups={filterGroups} values={filters} onChange={setFilters}
+            searchPlaceholder="Counterparty, reference or ID" title="Filter transactions" />
         </div>
       </CardHeader>
       <CardContent className="p-0">
@@ -667,7 +647,13 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
         {loading ? (
           <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         ) : rows.length === 0 ? (
-          <p className="px-5 py-8 text-sm text-muted-foreground">No transactions match these filters.</p>
+          Object.keys(filters).length > 0 ? (
+            <HubEmptyState variant="filtered" icon={Landmark} title="No transactions match" description="Your search or filters excluded every line."
+              action={<Button variant="outline" onClick={() => setFilters({})}><X />Clear filters</Button>} />
+          ) : (
+            <HubEmptyState icon={Landmark} title="No transactions yet" description="Lines appear here once an account syncs or a statement is imported."
+              action={<Button variant="outline" onClick={syncNow} disabled={busy}><RefreshCw />Sync</Button>} />
+          )
         ) : (
           <Table>
             <TableHeader>

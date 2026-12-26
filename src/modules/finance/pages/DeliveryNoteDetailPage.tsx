@@ -173,6 +173,9 @@ export const DeliveryNoteDetailPage: React.FC = () => {
       ]}
       actions={
         <>
+          <Badge variant={STATUS_VARIANT[note.status] ?? 'neutral'}>{humanizeLabel(note.status)}</Badge>
+          {note.fiscal_mark && !note.fiscal_cancellation_mark && <Badge variant="success">myDATA ✓</Badge>}
+          {note.fiscal_cancellation_mark && <Badge variant="warning">myDATA cancelled</Badge>}
           {isDraft && (
             <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
               <Pencil className="mr-1.5 h-4 w-4" />Edit
@@ -221,13 +224,6 @@ export const DeliveryNoteDetailPage: React.FC = () => {
       left={
         <HubPanel title="Details">
           <HubPropertyList>
-            <HubProperty label="Status">
-              <span className="flex flex-wrap gap-1.5">
-                <Badge variant={STATUS_VARIANT[note.status] ?? 'neutral'}>{humanizeLabel(note.status)}</Badge>
-                {note.fiscal_mark && !note.fiscal_cancellation_mark && <Badge variant="success">myDATA ✓</Badge>}
-                {note.fiscal_cancellation_mark && <Badge variant="warning">myDATA cancelled</Badge>}
-              </span>
-            </HubProperty>
             <HubProperty label={note.kind === 'receipt' || isReturn ? 'Supplier' : 'Customer'}>
               {note.customer_company_id
                 ? <Link className="text-primary hover:underline" to={`/crm/companies/${note.customer_company_id}`}>{note.company_name ?? 'Company'}</Link>

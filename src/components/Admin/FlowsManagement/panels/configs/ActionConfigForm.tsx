@@ -725,7 +725,7 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
               <Label htmlFor={`${uid}-document-kind`} className="text-xs">Document</Label>
               <Select
                 value={cfg.document_kind || 'invoice'}
-                onValueChange={(v) => onChange({ ...cfg, document_kind: v as LinkDocumentConfig['document_kind'] })}
+                onValueChange={(v) => onChange({ ...cfg, document_kind: v as LinkDocumentConfig['document_kind'], document_id: '' })}
               >
                 <SelectTrigger id={`${uid}-document-kind`}><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -740,7 +740,7 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
               <Label htmlFor={`${uid}-target-kind`} className="text-xs">Attach to</Label>
               <Select
                 value={cfg.target_kind || 'deal'}
-                onValueChange={(v) => onChange({ ...cfg, target_kind: v as LinkDocumentConfig['target_kind'] })}
+                onValueChange={(v) => onChange({ ...cfg, target_kind: v as LinkDocumentConfig['target_kind'], target_id: '' })}
               >
                 <SelectTrigger id={`${uid}-target-kind`}><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -751,22 +751,22 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor={`${uid}-document-id`} className="text-xs">Document Id</Label>
-            <Input id={`${uid}-document-id`}
+            <Label htmlFor={`${uid}-document-id`} className="text-xs">Which Document</Label>
+            <EntityPicker id={`${uid}-document-id`}
+              entityType={cfg.document_kind || 'invoice'}
               value={cfg.document_id || ''}
-              onChange={(e) => onChange({ ...cfg, document_id: e.target.value })}
-              placeholder="{{trigger.data.invoice_id}}"
+              onSelect={(id) => onChange({ ...cfg, document_id: id })}
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor={`${uid}-target-id`} className="text-xs">Target Id</Label>
-            <Input id={`${uid}-target-id`}
+            <Label htmlFor={`${uid}-target-id`} className="text-xs">Which Record</Label>
+            <EntityPicker id={`${uid}-target-id`}
+              entityType={cfg.target_kind || 'deal'}
               value={cfg.target_id || ''}
-              onChange={(e) => onChange({ ...cfg, target_id: e.target.value })}
-              placeholder="{{trigger.data.deal_id}} — leave blank to detach"
+              onSelect={(id) => onChange({ ...cfg, target_id: id })}
             />
             <p className="text-[11px] text-muted-foreground">
-              Attaching to a PROJECT is usually unnecessary: the document chain already carries the
+              Leave the record empty to detach. Attaching to a PROJECT is usually unnecessary: the document chain already carries the
               job down from its parent. This is mainly for the deal, which nothing derives.
             </p>
           </div>
@@ -841,10 +841,10 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
         <div className="space-y-3">
           <div className="space-y-1.5">
             <Label htmlFor={`${uid}-deal-id`} className="text-xs">Deal</Label>
-            <Input id={`${uid}-deal-id`}
+            <EntityPicker id={`${uid}-deal-id`}
+              entityType="deal"
               value={cfg.deal_id || ''}
-              onChange={(e) => onChange({ ...cfg, deal_id: e.target.value })}
-              placeholder="Deal id, or {{trigger.data.deal_id}}"
+              onSelect={(id) => onChange({ ...cfg, deal_id: id })}
             />
           </div>
           <div className="space-y-1.5">
@@ -953,10 +953,10 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
         <div className="space-y-3">
           <div className="space-y-1.5">
             <Label htmlFor={`${uid}-project-id`} className="text-xs">Project</Label>
-            <Input id={`${uid}-project-id`}
+            <EntityPicker id={`${uid}-project-id`}
+              entityType="project"
               value={cfg.project_id || ''}
-              onChange={(e) => onChange({ ...cfg, project_id: e.target.value })}
-              placeholder="Project id, or {{trigger.data.project_id}}"
+              onSelect={(id) => onChange({ ...cfg, project_id: id })}
             />
             <p className="text-[11px] text-muted-foreground">
               Checked against this workspace before anything is written — a flow naming another
@@ -1504,12 +1504,11 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             flow's workspace to <em>sending</em>. Tenant-scoped flows only.
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor={`${uid}-campaign-id`} className="text-xs">Campaign Id</Label>
-            <Input id={`${uid}-campaign-id`}
+            <Label htmlFor={`${uid}-campaign-id`} className="text-xs">Campaign</Label>
+            <EntityPicker id={`${uid}-campaign-id`}
+              entityType="email_campaign"
               value={cfg.campaign_id || ''}
-              onChange={(e) => onChange({ ...cfg, campaign_id: e.target.value })}
-              placeholder="UUID of an existing email campaign"
-              className="h-8 text-sm font-mono"
+              onSelect={(id) => onChange({ ...cfg, campaign_id: id })}
             />
           </div>
         </div>
@@ -1522,15 +1521,14 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
         <div className="space-y-3">
           <div className="text-xs text-muted-foreground">
             Module-gated (<code>price-monitoring-notifications</code>). Writes a bell notification +
-            <code>price_alert_log</code> audit row. Identify the subject with a product or tracked-query id.
+            <code>price_alert_log</code> audit row. Identify the subject with a product or a tracked query.
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor={`${uid}-user-id-5`} className="text-xs">Recipient User Id</Label>
-            <Input id={`${uid}-user-id-5`}
+            <Label htmlFor={`${uid}-user-id-5`} className="text-xs">Recipient</Label>
+            <EntityPicker id={`${uid}-user-id-5`}
+              entityType="user"
               value={cfg.user_id || ''}
-              onChange={(e) => onChange({ ...cfg, user_id: e.target.value })}
-              placeholder="{{trigger.data.user_id}}"
-              className="h-8 text-sm font-mono"
+              onSelect={(id) => onChange({ ...cfg, user_id: id })}
             />
           </div>
           <div className="space-y-1.5">
@@ -1569,21 +1567,19 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1.5">
-              <Label htmlFor={`${uid}-product-id-3`} className="text-xs">Product Id (optional)</Label>
-              <Input id={`${uid}-product-id-3`}
+              <Label htmlFor={`${uid}-product-id-3`} className="text-xs">Product (optional)</Label>
+              <EntityPicker id={`${uid}-product-id-3`}
+                entityType="product"
                 value={cfg.product_id || ''}
-                onChange={(e) => onChange({ ...cfg, product_id: e.target.value })}
-                placeholder="{{trigger.data.product_id}}"
-                className="h-8 text-sm font-mono"
+                onSelect={(id) => onChange({ ...cfg, product_id: id })}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor={`${uid}-tracked-query-id`} className="text-xs">Tracked-Query Id (optional)</Label>
-              <Input id={`${uid}-tracked-query-id`}
+              <Label htmlFor={`${uid}-tracked-query-id`} className="text-xs">Tracked Query (optional)</Label>
+              <EntityPicker id={`${uid}-tracked-query-id`}
+                entityType="tracked_query"
                 value={cfg.tracked_query_id || ''}
-                onChange={(e) => onChange({ ...cfg, tracked_query_id: e.target.value })}
-                placeholder="{{trigger.data.tracked_query_id}}"
-                className="h-8 text-sm font-mono"
+                onSelect={(id) => onChange({ ...cfg, tracked_query_id: id })}
               />
             </div>
           </div>

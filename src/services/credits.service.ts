@@ -11,6 +11,14 @@ export interface CreditBalance {
   updated_at: string;
 }
 
+export interface CreditTransactionFilter {
+  types?: string[];
+  from?: string;
+  to?: string;
+  search?: string;
+  oldestFirst?: boolean;
+}
+
 export interface CreditTransaction {
   id: string;
   user_id: string;
@@ -130,16 +138,21 @@ export const creditsAPI = {
   /**
    * Get credit transaction history
    */
-  async getTransactions(limit = 50, offset = 0): Promise<{ data: CreditTransaction[]; count: number }> {
+  async getTransactions(limit = 50, offset = 0, filter: CreditTransactionFilter = {}): Promise<{ data: CreditTransaction[]; count: number }> {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error('Not authenticated');
 
-    const { data, error, count } = await supabase
+    let query = supabase
       .from('credit_transactions')
       .select('*, operation_token', { count: 'exact' })
       .eq('user_id', user.id)
-      .order('created_at', { ascending: false })
+      .order('created_at', { ascending: filter.oldestFirst ?? false })
       .range(offset, offset + limit - 1);
+    if (filter.types?.length) query = query.in('transaction_type', filter.types);
+    if (filter.from) query = query.gte('created_at', new Date(`${filter.from}T00:00:00`).toISOString());
+    if (filter.to) query = query.lte('created_at', new Date(`${filter.to}T23:59:59.999`).toISOString());
+    if (filter.search?.trim()) query = query.ilike('description', `%${filter.search.trim().replace(/[\\%_]/g, '\\$&')}%`);
+    const { data, error, count } = await query;
 
     if (error) throw error;
 
@@ -248,8 +261,8 @@ export class CreditsService {
     return creditsAPI.getBalance();
   }
 
-  async getTransactions(limit?: number, offset?: number) {
-    return creditsAPI.getTransactions(limit, offset);
+  async getTransactions(limit?: number, offset?: number, filter?: CreditTransactionFilter) {
+    return creditsAPI.getTransactions(limit, offset, filter);
   }
 
   async getSpendSummary(days?: number) {

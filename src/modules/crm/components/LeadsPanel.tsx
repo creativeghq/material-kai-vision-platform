@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AlarmClock, ArrowRightCircle, FileText, ListChecks, Kanban, List, Plus, Trash2, UserPlus } from 'lucide-react';
+import { AlarmClock, ArrowRightCircle, FileText, X, ListChecks, Kanban, List, Plus, Trash2, UserPlus } from 'lucide-react';
 
 import { CrmNameTile } from './CrmRecordPage';
 import { Button } from '@/components/core/ui/button';
-import { Input } from '@/components/core/ui/input';
 import { Badge } from '@/components/core/ui/badge';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
@@ -12,8 +11,7 @@ import { TablePagination, paginate, clampPage } from '@/components/core/ui/table
 import { useCustomFieldColumns } from '@/components/business/custom-fields/CustomFieldColumns';
 import { useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { useCustomFieldFilters } from '@/components/business/custom-fields/customFieldFilters';
-import { FilterBar, useFilters } from '@/components/core/filters';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
+import { FilterBar, useFilters, type FilterGroupDef, type FilterValues, type FilterValuesUpdater } from '@/components/core/filters';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/core/ui/dialog';
@@ -35,8 +33,6 @@ import { useTeammates } from '@/pages/Inbox/components/AssigneePicker';
 import { CrmBulkBar, type BulkSelectAction } from './CrmBulkBar';
 import { LEAD_FOLLOW_UP_PRESETS, followUpPresetDate, leadFollowUpState } from './LeadFollowUp';
 
-type StatusFilter = 'open' | 'closed' | 'all' | LeadStatus;
-
 const OPEN: ReadonlySet<LeadStatus> = new Set(['new', 'contacted', 'quoted']);
 
 type LeadsView = 'list' | 'board';
@@ -45,21 +41,26 @@ const STATUS_KEY = 'crm.leads.status';
 const OWNER_KEY = 'crm.leads.owner';
 const FOLLOW_UP_KEY = 'crm.leads.followUp';
 
-type OwnerFilter = 'all' | 'mine' | 'unassigned';
-type FollowUpFilter = 'any' | 'due' | 'upcoming' | 'none';
-const OWNER_FILTERS: readonly OwnerFilter[] = ['all', 'mine', 'unassigned'];
-const FOLLOW_UP_FILTERS: readonly FollowUpFilter[] = ['any', 'due', 'upcoming', 'none'];
-const pick = <T extends string>(allowed: readonly T[], v: string | null, fallback: T): T =>
-  (allowed as readonly string[]).includes(v ?? '') ? (v as T) : fallback;
-
 function readStored(key: string): string | null {
   try { return window.localStorage.getItem(key); } catch { return null; }
 }
 function writeStored(key: string, value: string): void {
   try { window.localStorage.setItem(key, value); } catch { return; }
 }
-function isStatusFilter(v: string | null): v is StatusFilter {
-  return v === 'open' || v === 'closed' || v === 'all' || (LEAD_STATUSES as readonly string[]).includes(v ?? '');
+/** A stored teammate is not restored: they may have left, and the list would open empty. */
+const REMEMBERED = [
+  ['status', STATUS_KEY, ['open', 'closed', ...LEAD_STATUSES]],
+  ['owner', OWNER_KEY, ['mine', 'unassigned']],
+  ['followUp', FOLLOW_UP_KEY, ['due', 'upcoming', 'none']],
+] as const;
+function readStoredFilters(): FilterValues {
+  return Object.fromEntries(REMEMBERED.flatMap(([key, storageKey, allowed]) => {
+    const v = readStored(storageKey);
+    return v && (allowed as readonly string[]).includes(v) ? [[key, v]] : [];
+  }));
+}
+function storeFilters(values: FilterValues): void {
+  for (const [key, storageKey] of REMEMBERED) writeStored(storageKey, typeof values[key] === 'string' ? values[key] as string : '');
 }
 
 export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspaceId }) => {
@@ -76,20 +77,11 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
   const [taskSummary, setTaskSummary] = useState<Map<string, { open: number; nextDue: string | null }>>(new Map());
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilterState] = useState<StatusFilter>(() => {
-    const stored = readStored(STATUS_KEY);
-    return isStatusFilter(stored) ? stored : 'all';
-  });
-  const setStatusFilter = (v: StatusFilter) => { setStatusFilterState(v); writeStored(STATUS_KEY, v); };
-  const [ownerFilter, setOwnerFilterState] = useState<OwnerFilter>(() => pick(OWNER_FILTERS, readStored(OWNER_KEY), 'all'));
-  const setOwnerFilter = (v: OwnerFilter) => { setOwnerFilterState(v); writeStored(OWNER_KEY, v); };
-  const [followUpFilter, setFollowUpFilterState] = useState<FollowUpFilter>(() => pick(FOLLOW_UP_FILTERS, readStored(FOLLOW_UP_KEY), 'any'));
-  const setFollowUpFilter = (v: FollowUpFilter) => { setFollowUpFilterState(v); writeStored(FOLLOW_UP_KEY, v); };
   const { user } = useAuth();
   const myId = user?.id ?? null;
   const teammates = useTeammates(workspaceId);
   const ownerName = useMemo(() => new Map(teammates.map((t) => [t.user_id, t.label])), [teammates]);
+  const [initialFilters] = useState(readStoredFilters);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
   const [page, setPage] = useState(1);
@@ -126,25 +118,6 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
     setSearchParams(next, { replace: true });
   };
 
-  const matching = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return leads;
-    return leads.filter((l) => [l.name, l.email, l.phone, l.company_name, l.title, l.request]
-      .some((v) => v?.toLowerCase().includes(q)));
-  }, [leads, search]);
-
-  const leadCfGroup = useCustomFieldFilters('lead', leads).group;
-  const cfGroups = useMemo(() => (leadCfGroup ? [leadCfGroup] : []), [leadCfGroup]);
-  const { values: cfValues, setValues: setCfValues, filtered: cfMatching, previewCount: cfPreview, activeCount: cfActive, reset: resetCf } =
-    useFilters<Lead>(matching, cfGroups);
-
-  const visible = useMemo(() => cfMatching.filter((l) => {
-    if (statusFilter === 'all') return true;
-    if (statusFilter === 'open') return OPEN.has(l.status);
-    if (statusFilter === 'closed') return !OPEN.has(l.status);
-    return l.status === statusFilter;
-  }), [cfMatching, statusFilter]);
-
   const today = todayLocalISO();
   const needsAttention = useCallback((l: Lead) => {
     if (!OPEN.has(l.status)) return false;
@@ -152,25 +125,55 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
     const nextTask = taskSummary.get(l.id)?.nextDue ?? null;
     return fu === 'overdue' || fu === 'today' || (!!nextTask && nextTask <= today);
   }, [taskSummary, today]);
-  const scoped = useMemo(() => cfMatching.filter((l) => {
-    if (ownerFilter === 'mine' && l.owner_user_id !== myId) return false;
-    if (ownerFilter === 'unassigned' && l.owner_user_id) return false;
-    const fu = leadFollowUpState(l.follow_up_on, OPEN.has(l.status));
-    if (followUpFilter === 'due') return needsAttention(l);
-    if (followUpFilter === 'upcoming') return fu === 'upcoming';
-    if (followUpFilter === 'none') return OPEN.has(l.status) && !l.follow_up_on;
-    return true;
-  }), [cfMatching, ownerFilter, followUpFilter, myId, needsAttention]);
-  const scopedVisible = useMemo(() => {
-    const ids = new Set(visible.map((l) => l.id));
-    return scoped.filter((l) => ids.has(l.id));
-  }, [scoped, visible]);
+  const dueCount = useMemo(() => leads.filter(needsAttention).length, [leads, needsAttention]);
 
-  const shown = view === 'board' ? scoped : scopedVisible;
-  const filtered = search.trim() !== '' || cfActive > 0 || ownerFilter !== 'all' || followUpFilter !== 'any'
-    || (view === 'list' && statusFilter !== 'all');
-  const dueCount = useMemo(() => leads.filter((l) => needsAttention(l) && (ownerFilter !== 'mine' || l.owner_user_id === myId)).length,
-    [leads, ownerFilter, myId, needsAttention]);
+  const leadCfGroup = useCustomFieldFilters('lead', leads).group;
+  const groups = useMemo<FilterGroupDef[]>(() => [{
+    key: 'lead', label: 'Lead', icon: UserPlus,
+    fields: [
+      { key: 'q', label: 'Search', type: 'text', accessor: (l: Lead) => [l.name, l.email, l.phone, l.company_name, l.title, l.request] },
+      // The board's columns ARE the statuses, so only the list filters by one.
+      ...(view === 'list' ? [{
+        key: 'status', label: 'Status', type: 'select' as const,
+        accessor: (l: Lead) => [l.status, OPEN.has(l.status) ? 'open' : 'closed'],
+        options: [
+          { value: 'open', label: 'Open' },
+          { value: 'closed', label: 'Closed (Won, Lost or Converted)' },
+          ...LEAD_STATUSES.map((s) => ({ value: s, label: LEAD_STATUS_LABEL[s] })),
+        ],
+      }] : []),
+      {
+        key: 'owner', label: 'Owner', type: 'select',
+        accessor: (l: Lead) => (l.owner_user_id ? [l.owner_user_id, l.owner_user_id === myId ? 'mine' : null] : ['unassigned']),
+        options: [
+          { value: 'mine', label: 'Mine' },
+          { value: 'unassigned', label: 'Unassigned' },
+          ...teammates.filter((t) => t.user_id !== myId).map((t) => ({ value: t.user_id, label: t.label })),
+        ],
+      },
+      {
+        key: 'followUp', label: 'Follow-Up', type: 'select',
+        accessor: (l: Lead) => [
+          needsAttention(l) ? 'due' : null,
+          leadFollowUpState(l.follow_up_on, OPEN.has(l.status)) === 'upcoming' ? 'upcoming' : null,
+          OPEN.has(l.status) && !l.follow_up_on ? 'none' : null,
+        ],
+        options: [
+          { value: 'due', label: 'Needs Attention Today', count: dueCount },
+          { value: 'upcoming', label: 'Follow-Up Upcoming' },
+          { value: 'none', label: 'Open, No Follow-Up' },
+        ],
+      },
+    ],
+  }, ...(leadCfGroup ? [leadCfGroup] : [])], [view, myId, teammates, needsAttention, dueCount, leadCfGroup]);
+  const { values: filterValues, setValues, filtered: shown, previewCount, activeCount } =
+    useFilters<Lead>(leads, groups, { initial: initialFilters });
+  const setFilterValues = (next: FilterValuesUpdater) => {
+    setValues(next);
+    setPage(1);
+    if (typeof next !== 'function') storeFilters(next);
+  };
+  const filtered = activeCount > 0;
 
   const curPage = clampPage(page, shown.length);
   const shownIds = useMemo(() => new Set(shown.map((l) => l.id)), [shown]);
@@ -275,39 +278,8 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
   return (
     <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search leads…" className="max-w-xs" />
-          {view === 'list' && (
-            <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as StatusFilter)}>
-              <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Statuses</SelectItem>
-                <SelectItem value="open">Open</SelectItem>
-                <SelectItem value="closed">Closed (Won, Lost or Converted)</SelectItem>
-                {LEAD_STATUSES.map((s) => <SelectItem key={s} value={s}>{LEAD_STATUS_LABEL[s]}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          )}
-          <Select value={ownerFilter} onValueChange={(v) => setOwnerFilter(v as OwnerFilter)}>
-            <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Owners</SelectItem>
-              <SelectItem value="mine">Mine</SelectItem>
-              <SelectItem value="unassigned">Unassigned</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={followUpFilter} onValueChange={(v) => setFollowUpFilter(v as FollowUpFilter)}>
-            <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="any">Any Follow-Up</SelectItem>
-              <SelectItem value="due">Needs Attention Today{dueCount ? ` (${dueCount})` : ''}</SelectItem>
-              <SelectItem value="upcoming">Follow-Up Upcoming</SelectItem>
-              <SelectItem value="none">Open, No Follow-Up</SelectItem>
-            </SelectContent>
-          </Select>
-          {leadCfGroup && (
-            <FilterBar groups={cfGroups} values={cfValues} onChange={setCfValues} previewCount={cfPreview}
-              searchKey={null} title="Filter leads" />
-          )}
+          <FilterBar groups={groups} values={filterValues} onChange={setFilterValues} previewCount={previewCount}
+            searchPlaceholder="Search leads" title="Filter leads" />
           <div className="ml-auto flex gap-1">
             {view === 'list' && leadCf.picker}
             <Button size="sm" variant={view === 'list' ? 'secondary' : 'ghost'} onClick={() => setView('list')}><List className="h-4 w-4 mr-1" />List</Button>
@@ -332,7 +304,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
               ? 'Your search or filters excluded every lead.'
               : 'Record an enquiry here instead of creating a contact for it.'}
             action={leads.length > 0 && filtered
-              ? <Button size="sm" variant="outline" onClick={() => { setSearch(''); setStatusFilter('all'); setOwnerFilter('all'); setFollowUpFilter('any'); resetCf(); }}>Clear filters</Button>
+              ? <Button size="sm" variant="outline" onClick={() => setFilterValues({})}><X />Clear filters</Button>
               : <Button size="sm" onClick={openNew} disabled={!workspaceId}><Plus className="h-4 w-4 mr-1" />New lead</Button>}
           />
         ) : view === 'board' ? (

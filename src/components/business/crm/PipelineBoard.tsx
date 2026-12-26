@@ -29,6 +29,7 @@ import {
   Settings2,
   Trash2,
   Trophy,
+  X,
   XCircle,
 } from 'lucide-react';
 
@@ -46,6 +47,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/core/ui/po
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/core/ui/dropdown-menu';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { HubEmptyState } from '@/components/core/hub';
+import { FilterBar, useFilters, type FilterGroupDef } from '@/components/core/filters';
+import { useAuth } from '@/contexts/AuthContext';
+import { useTeammates } from '@/pages/Inbox/components/AssigneePicker';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { ContactSearchDropdown } from '@/components/business/crm/ContactSearchDropdown';
@@ -65,6 +69,8 @@ const SUBJECT_LIMIT = 500;
 function dealLabel(d: Deal): string {
   return d.title?.trim() || d.property?.title || d.company?.name || d.contact?.name || 'Deal';
 }
+
+const NO_DEALS: Deal[] = [];
 
 interface Props {
   ws: string | null;
@@ -146,8 +152,33 @@ export const PipelineBoard: React.FC<Props> = ({ ws, canManage, lockedTypeKey, c
 
   useEffect(() => { setDeals(null); void load(); }, [load]);
 
-  const open = useMemo(() => (deals ?? []).filter((d) => d.status !== 'lost'), [deals]);
-  const lost = useMemo(() => (deals ?? []).filter((d) => d.status === 'lost'), [deals]);
+  const { user } = useAuth();
+  const myId = user?.id ?? null;
+  const teammates = useTeammates(ws);
+  const filterGroups = useMemo<FilterGroupDef[]>(() => {
+    const top = Math.max(0, ...(deals ?? []).map((d) => Number(d.value ?? 0)));
+    return [{
+      key: 'deal', label: 'Deal',
+      fields: [
+        { key: 'q', label: 'Search', type: 'text', accessor: (d: Deal) => [
+          d.title, d.contact?.name, d.contact?.email, d.company?.name, d.property?.title, d.property?.reference_code, d.project?.name,
+        ] },
+        { key: 'owner', label: 'Owner', type: 'select',
+          accessor: (d: Deal) => (d.owner_user_id ? [d.owner_user_id, d.owner_user_id === myId ? 'mine' : null] : ['unassigned']),
+          options: [
+            { value: 'mine', label: 'Mine' },
+            { value: 'unassigned', label: 'Unassigned' },
+            ...teammates.filter((t) => t.user_id !== myId).map((t) => ({ value: t.user_id, label: t.label })),
+          ] },
+        ...(top > 0 ? [{ key: 'value', label: 'Value', type: 'range' as const, min: 0, max: Math.ceil(top), accessor: (d: Deal) => d.value }] : []),
+        { key: 'close', label: 'Expected Close', type: 'dateRange', accessor: (d: Deal) => d.expected_close_date },
+      ],
+    }];
+  }, [deals, myId, teammates]);
+  const filter = useFilters<Deal>(deals ?? NO_DEALS, filterGroups);
+  const filtering = filter.activeCount > 0;
+  const open = useMemo(() => filter.filtered.filter((d) => d.status !== 'lost'), [filter.filtered]);
+  const lost = useMemo(() => filter.filtered.filter((d) => d.status === 'lost'), [filter.filtered]);
   const openCount = useMemo(() => (deals ?? []).filter((d) => d.status === 'open').length, [deals]);
 
   const byStage = useMemo(() => {
@@ -263,7 +294,17 @@ export const PipelineBoard: React.FC<Props> = ({ ws, canManage, lockedTypeKey, c
         </div>
       </div>
 
-      <DndContext
+      {(deals ?? []).length > 0 && (
+        <FilterBar groups={filterGroups} values={filter.values} onChange={filter.setValues} previewCount={filter.previewCount}
+          searchPlaceholder="Search deals" title="Filter deals">
+          {filtering && <span className="text-xs text-muted-foreground">{filter.filtered.length} of {(deals ?? []).length} deals shown</span>}
+        </FilterBar>
+      )}
+
+      {filtering && filter.filtered.length === 0 ? (
+        <HubEmptyState variant="filtered" title="No deals match" description="Your search or filters excluded every deal."
+          action={<Button variant="outline" onClick={filter.reset}><X />Clear filters</Button>} />
+      ) : <DndContext
         sensors={sensors}
         // pointerWithin, not the default rectIntersection: the columns are tall and adjacent, so
         // rectangle overlap resolves to whichever column the CARD overlaps most — which is often
@@ -280,7 +321,7 @@ export const PipelineBoard: React.FC<Props> = ({ ws, canManage, lockedTypeKey, c
               key={s.id}
               stage={s}
               deals={byStage[s.key] ?? []}
-              totals={(totalsByStage.get(s.key) ?? []).filter((t) => Number(t.total_value) > 0)}
+              totals={filtering ? [] : (totalsByStage.get(s.key) ?? []).filter((t) => Number(t.total_value) > 0)}
               canManage={canManage}
               isDragging={draggingId !== null}
               ws={ws!}
@@ -307,7 +348,7 @@ export const PipelineBoard: React.FC<Props> = ({ ws, canManage, lockedTypeKey, c
             </div>
           )}
         </DragOverlay>
-      </DndContext>
+      </DndContext>}
 
       {showLost && lost.length > 0 && (
         <div>

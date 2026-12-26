@@ -41,6 +41,13 @@ const entityTypeLabels: Record<EntityType, string> = {
   moodboard: 'Moodboard',
   quote: 'Quote',
   conversation: 'Conversation',
+  deal: 'Deal',
+  project: 'Project',
+  invoice: 'Invoice',
+  order: 'Order',
+  expense: 'Expense',
+  email_campaign: 'Campaign',
+  tracked_query: 'Tracked Query',
 };
 
 export function EntityPicker({
@@ -113,7 +120,8 @@ export function EntityPicker({
   }, [onSelect]);
 
   const displayLabel = entityTypeLabels[entityType] || 'Entity';
-  const defaultPlaceholder = placeholder || `Search ${displayLabel.toLowerCase()}s...`;
+  const plural = displayLabel.toLowerCase().replace(/y$/, 'ie') + 's';
+  const defaultPlaceholder = placeholder || `Search ${plural}...`;
 
   // Template mode: raw text input
   if (templateMode || (isTemplate && !templateMode)) {
@@ -173,7 +181,7 @@ export function EntityPicker({
         <PopoverContent className="w-[320px] p-0" align="start">
           <Command shouldFilter={false}>
             <CommandInput
-              placeholder={`Search ${displayLabel.toLowerCase()}s...`}
+              placeholder={`Search ${plural}...`}
               value={search}
               onValueChange={setSearch}
             />
@@ -187,7 +195,7 @@ export function EntityPicker({
                 <CommandEmpty>Type at least 2 characters</CommandEmpty>
               )}
               {!loading && search.length >= 2 && results.length === 0 && (
-                <CommandEmpty>No {displayLabel.toLowerCase()}s found</CommandEmpty>
+                <CommandEmpty>No {plural} found</CommandEmpty>
               )}
               {!loading && results.length > 0 && (
                 <CommandGroup>

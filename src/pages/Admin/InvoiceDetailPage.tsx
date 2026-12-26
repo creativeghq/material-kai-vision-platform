@@ -288,12 +288,6 @@ const InvoiceDetailPage: React.FC = () => {
     <>
       <HubPanel title="Details">
         <HubPropertyList>
-          <HubProperty label="Status">
-            <span className="flex flex-wrap gap-1.5">
-              <Badge variant={STATUS_VARIANT[invoice.status] ?? 'neutral'}>{humanizeLabel(invoice.status)}</Badge>
-              {inv.has_shipping && <Badge variant="neutral" className="gap-1"><Truck className="h-3 w-3" /> With shipping</Badge>}
-            </span>
-          </HubProperty>
           <HubProperty label="Customer">
             {party?.name
               ? (customerTo ? <Link className="text-primary hover:underline" to={customerTo}>{party.name}</Link> : party.name)
@@ -390,7 +384,13 @@ const InvoiceDetailPage: React.FC = () => {
           note: costKnown ? `COGS ${formatMoney(totalCogs, cur)}${marginPct != null ? ` · ${marginPct.toFixed(1)}% of net` : ''}` : 'No cost recorded on any line',
         },
       ]}
-      actions={actions}
+      actions={
+        <>
+          <Badge variant={STATUS_VARIANT[invoice.status] ?? 'neutral'}>{humanizeLabel(invoice.status)}</Badge>
+          {inv.has_shipping && <Badge variant="neutral" className="gap-1"><Truck className="h-3 w-3" /> With shipping</Badge>}
+          {actions}
+        </>
+      }
       left={left}
       overlays={
         <>

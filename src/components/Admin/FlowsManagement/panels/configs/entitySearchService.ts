@@ -2,6 +2,10 @@ import { usersAPI, contactsAPI, companiesAPI } from '@/services/crm.service';
 import { quotesService } from '@/modules/quotes/services/QuotesService';
 import { moodboardAPI } from '@/services/moodboardAPI';
 import { agentChatHistoryService } from '@/services/agents/agentChatHistoryService';
+import { sanitizeIlikeTerm } from '@/components/core/filters';
+import { CRM_SEARCH_COLUMN, foldedLike } from '@/services/crmSearch';
+import { formatMoney } from '@/utils/decimal';
+import { humanizeLabel } from '@/utils/humanize';
 import { supabase } from '@/integrations/supabase/client';
 import { FLOW_RUNNABLE_EDGE_FUNCTIONS } from '@/config/flowEdgeFunctions';
 
@@ -14,7 +18,65 @@ export type EntityType =
   | 'edge_function'
   | 'moodboard'
   | 'quote'
-  | 'conversation';
+  | 'conversation'
+  | 'expense'
+  | RecordType;
+
+/** Records found by one text column each; `sub` is the second line. */
+const RECORD_SOURCES = {
+  deal: { table: 'crm_deals', name: 'title', sub: 'status', fallback: 'Untitled Deal' },
+  project: { table: 'projects', name: 'name', sub: 'status', fallback: 'Untitled Project' },
+  invoice: { table: 'invoices', name: 'internal_number', sub: 'status', fallback: 'Draft Invoice' },
+  order: { table: 'orders', name: 'order_number', sub: 'status', fallback: 'Order' },
+  email_campaign: { table: 'campaigns', name: 'name', sub: 'status', fallback: 'Untitled Campaign' },
+  tracked_query: { table: 'tracked_queries', name: 'search_query', sub: 'manufacturer', fallback: 'Tracked Query' },
+} as const;
+type RecordType = keyof typeof RECORD_SOURCES;
+const isRecordType = (t: EntityType): t is RecordType => t in RECORD_SOURCES;
+
+/** Most bills name their supplier through the CRM company, so both places are searched. */
+async function readExpenses(match: { term: string } | { id: string }): Promise<EntityResult[]> {
+  const base = supabase.from('supplier_bills')
+    .select('id, supplier_name, supplier_bill_number, total, currency, supplier:crm_companies!supplier_bills_supplier_company_id_fkey ( name )');
+  let query;
+  if ('id' in match) {
+    query = base.eq('id', match.id).limit(1);
+  } else {
+    const { data: companies, error } = await supabase.from('crm_companies').select('id')
+      .ilike(CRM_SEARCH_COLUMN, foldedLike(match.term)).limit(50);
+    if (error) throw error;
+    const term = sanitizeIlikeTerm(match.term);
+    const ids = (companies ?? []).map((c) => c.id);
+    query = base.or([
+      `supplier_name.ilike.%${term}%`,
+      `supplier_bill_number.ilike.%${term}%`,
+      ...(ids.length ? [`supplier_company_id.in.(${ids.join(',')})`] : []),
+    ].join(',')).order('created_at', { ascending: false }).limit(20);
+  }
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data ?? []).map((b) => ({
+    id: b.id,
+    label: b.supplier?.name || b.supplier_name || 'Expense',
+    sublabel: [b.supplier_bill_number, b.total != null ? formatMoney(b.total, b.currency) : null].filter(Boolean).join(' · ') || undefined,
+  }));
+}
+
+async function readRecords(type: RecordType, match: { term: string } | { id: string }): Promise<EntityResult[]> {
+  const src = RECORD_SOURCES[type];
+  const base = supabase.from(src.table as 'crm_deals').select(`id, ${src.name}, ${src.sub}`);
+  const term = 'term' in match ? sanitizeIlikeTerm(match.term) : '';
+  const { data, error } = 'id' in match
+    ? await base.eq('id', match.id).limit(1)
+    : await base.or(`${src.name}.ilike.%${term}%${src.sub === 'status' ? '' : `,${src.sub}.ilike.%${term}%`}`)
+      .order('created_at', { ascending: false }).limit(20);
+  if (error) throw error;
+  return ((data ?? []) as unknown as Array<Record<string, string | null>>).map((r) => ({
+    id: String(r.id),
+    label: r[src.name] || src.fallback,
+    sublabel: (src.sub === 'status' ? humanizeLabel(r.status) : r[src.sub]) || undefined,
+  }));
+}
 
 export interface EntityResult {
   id: string;
@@ -37,6 +99,8 @@ export async function searchEntities(
   query: string,
 ): Promise<EntityResult[]> {
   const q = query.trim().toLowerCase();
+  if (entityType === 'expense') return readExpenses({ term: q });
+  if (isRecordType(entityType)) return readRecords(entityType, { term: q });
 
   switch (entityType) {
     case 'user': {
@@ -96,14 +160,14 @@ export async function searchEntities(
     case 'quote': {
       const { data } = await supabase
         .from('quotes')
-        .select('id, name, status, created_at')
-        .or(`name.ilike.%${q}%,status.ilike.%${q}%`)
+        .select('id, name, quote_number, status, created_at')
+        .or(`name.ilike.%${sanitizeIlikeTerm(q)}%,quote_number.ilike.%${sanitizeIlikeTerm(q)}%,status.ilike.%${sanitizeIlikeTerm(q)}%`)
         .order('created_at', { ascending: false })
         .limit(20);
       return (data || []).map((r: any) => ({
         id: r.id,
-        label: r.name || `Quote ${r.id.slice(0, 8)}`,
-        sublabel: r.status || undefined,
+        label: r.name || r.quote_number || 'Untitled Quote',
+        sublabel: [r.quote_number, humanizeLabel(r.status)].filter(Boolean).join(' · ') || undefined,
       }));
     }
 
@@ -134,6 +198,8 @@ export async function resolveEntityLabel(
   if (!id) return null;
 
   try {
+    if (entityType === 'expense') return (await readExpenses({ id }))[0]?.label ?? id;
+    if (isRecordType(entityType)) return (await readRecords(entityType, { id }))[0]?.label ?? id;
     switch (entityType) {
       case 'user': {
         const res = await usersAPI.getUser(id);
@@ -170,10 +236,10 @@ export async function resolveEntityLabel(
       case 'quote': {
         const { data } = await supabase
           .from('quotes')
-          .select('name')
+          .select('name, quote_number')
           .eq('id', id)
           .single();
-        return data?.name || id;
+        return data?.name || data?.quote_number || id;
       }
       case 'conversation': {
         const { data } = await supabase

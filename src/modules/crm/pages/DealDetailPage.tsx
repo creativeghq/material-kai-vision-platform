@@ -22,6 +22,7 @@ import { DealDocumentsCard } from '@/modules/crm/components/DealDocumentsCard';
 import {
   dealsService, getDeal, type Deal, type DealStage, type DealType,
 } from '@/services/dealsService';
+import { LostReasonDialog } from '@/components/business/crm/LostReasonDialog';
 import { FollowUpsCard } from '@/components/business/crm/FollowUpsCard';
 import { CustomFieldsGateNotice } from '@/components/business/custom-fields/CustomFieldsGateNotice';
 import { RelatedPartyFields } from '@/components/business/custom-fields/RelatedPartyFields';
@@ -37,6 +38,7 @@ export const DealDetailPage: React.FC = () => {
   const [stages, setStages] = useState<DealStage[]>([]);
   const [type, setType] = useState<DealType | null>(null);
   const [busy, setBusy] = useState(false);
+  const [losing, setLosing] = useState<{ stage: DealStage | null } | null>(null);
   const [activityKey, setActivityKey] = useState(0);
 
   const load = useCallback(async () => {
@@ -104,6 +106,32 @@ export const DealDetailPage: React.FC = () => {
   const ladder = stages.filter((s) => !s.is_lost);
   const stageLabel = stages.find((s) => s.key === deal.stage)?.label ?? deal.stage;
 
+  const wonStage = stages.find((s) => s.is_won) ?? null;
+  const actions = deal.status === 'open' ? (
+    <>
+      <Select
+        value={deal.stage}
+        disabled={busy}
+        onValueChange={(v) => {
+          const s = stages.find((x) => x.key === v);
+          if (s?.is_lost) setLosing({ stage: s });
+          else if (s) void act(() => dealsService.moveToStage(deal.id, s));
+        }}
+      >
+        <SelectTrigger className="w-[220px]" aria-label="Stage"><SelectValue /></SelectTrigger>
+        <SelectContent>{stages.map((s) => <SelectItem key={s.id} value={s.key}>{s.label}</SelectItem>)}</SelectContent>
+      </Select>
+      {wonStage && (
+        <Button variant="outline" disabled={busy} onClick={() => void act(() => dealsService.moveToStage(deal.id, wonStage))}><Trophy />Mark won</Button>
+      )}
+      <Button variant="outline" disabled={busy} onClick={() => setLosing({ stage: null })}><XCircle />Mark lost</Button>
+    </>
+  ) : (
+    <Button variant="outline" disabled={busy} onClick={() => void act(() => dealsService.updateDeal(deal.id, { status: 'open', lost_reason: null }))}>
+      <RotateCcw />Reopen
+    </Button>
+  );
+
   const subtitle = [
     type?.label,
     deal.status === 'lost' && deal.lost_reason ? `Lost: ${deal.lost_reason}` : null,
@@ -115,6 +143,19 @@ export const DealDetailPage: React.FC = () => {
       title={label}
       subtitle={subtitle || undefined}
       badges={<Badge variant={deal.status === 'lost' ? 'error' : 'neutral'}>{deal.status === 'won' ? 'Won' : deal.status === 'lost' ? 'Lost' : stageLabel}</Badge>}
+      actions={actions}
+      overlays={losing && (
+        <LostReasonDialog subject="deal" onClose={() => setLosing(null)}
+          onConfirm={(reason) => {
+            const stage = losing.stage;
+            setLosing(null);
+            void act(async () => {
+              if (!stage) { await dealsService.markLost(deal.id, reason); return; }
+              await dealsService.moveToStage(deal.id, stage);
+              await dealsService.updateDeal(deal.id, { lost_reason: reason });
+            });
+          }} />
+      )}
       facts={[
         { icon: Building2, text: deal.company?.name },
         { icon: User, text: deal.contact?.name },
@@ -132,34 +173,8 @@ export const DealDetailPage: React.FC = () => {
             <CardHeader>
               <CardTitle>Stage</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent>
               <HubStageBar stages={ladder.map((s) => s.label)} done={deal.status === 'lost' ? 0 : ladder.findIndex((s) => s.key === deal.stage) + 1} />
-              {deal.status === 'open' ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <Select
-                    value={deal.stage}
-                    onValueChange={(v) => {
-                      const s = stages.find((x) => x.key === v);
-                      if (s) void act(() => dealsService.moveToStage(deal.id, s));
-                    }}
-                  >
-                    <SelectTrigger className="h-8 w-[220px] text-sm"><SelectValue /></SelectTrigger>
-                    <SelectContent>{stages.map((s) => <SelectItem key={s.id} value={s.key} className="text-sm">{s.label}</SelectItem>)}</SelectContent>
-                  </Select>
-                  <span className="text-xs text-muted-foreground">
-                    {ladder.findIndex((s) => s.key === deal.stage) + 1} of {ladder.length}
-                  </span>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 text-sm">
-                  {deal.status === 'won' ? <Trophy className="h-4 w-4 text-primary" /> : <XCircle className="h-4 w-4 text-muted-foreground" />}
-                  <span>{stageLabel}</span>
-                  <Button size="sm" variant="ghost" className="ml-auto" disabled={busy}
-                    onClick={() => act(() => dealsService.updateDeal(deal.id, { status: 'open', lost_reason: null }))}>
-                    <RotateCcw className="h-4 w-4" />Reopen
-                  </Button>
-                </div>
-              )}
             </CardContent>
           </Card>
 
