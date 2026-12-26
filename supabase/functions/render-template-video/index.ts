@@ -59,9 +59,10 @@ async function attachToPost(db: DbClient, asset: any, url: string, credits: numb
     const { data: post } = await db.from('social_posts').select('credits_used, credits_breakdown')
       .eq('id', postId).eq('workspace_id', asset.workspace_id).maybeSingle();
     if (post) {
+      const spent = (post.credits_breakdown ?? {}) as Record<string, unknown>;
       const { error } = await db.from('social_posts').update({
         video_url: url, credits_used: Number(post.credits_used ?? 0) + credits,
-        credits_breakdown: { ...(post.credits_breakdown as Record<string, unknown> ?? {}), video: credits },
+        credits_breakdown: { ...spent, video: Number(spent.video ?? 0) + credits },
       }).eq('id', postId);
       if (error) throw new Error(`the draft post was not updated: ${error.message}`);
       return postId;
