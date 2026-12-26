@@ -47,6 +47,7 @@ import {
 } from '@/components/core/ui/dropdown-menu';
 import { useDisplayProfile } from '@/hooks/useDisplayProfile';
 import { humanizeLabel } from '@/utils/humanize';
+import { quoteProgressStage, deliveryLabel, PAYMENT_STATUS_LABEL, type QuoteProgress } from '@/modules/quotes/utils/quoteProgress';
 import { QuoteDealLink } from '../components/QuotePipelineDialog';
 import { QuoteLineBuyPrice } from '../components/QuoteLineBuyPrice';
 import { ClientQuoteDialog } from '../components/ClientQuoteDialog';
@@ -98,6 +99,8 @@ export const QuoteDetailPage: React.FC = () => {
     order: { id: string; order_number: string | null; status: string } | null;
     preInvoice: { id: string; internal_number: string | null; status: string } | null;
   }>({ order: null, preInvoice: null });
+  /** `undefined` = not loaded / failed (unknown), `null` = nothing after acceptance yet. */
+  const [progress, setProgress] = useState<QuoteProgress | null | undefined>(undefined);
   const [upsells, setUpsells] = useState<Upsell[]>([]);
   const [quoteUpsells, setQuoteUpsells] = useState<QuoteUpsell[]>([]);
   const [loadingUpsells, setLoadingUpsells] = useState(false);
@@ -219,6 +222,9 @@ export const QuoteDetailPage: React.FC = () => {
       void quotesService.getQuoteDocuments(id)
         .then((d) => setQuoteDocs(d as any))
         .catch(() => setQuoteDocs({ order: null, preInvoice: null }));
+      void quotesService.getQuoteProgress(id)
+        .then(setProgress)
+        .catch((err) => { console.error('[QuoteDetail] get_quote_progress failed', err); setProgress(undefined); });
       // Initialize pricing state from loaded data
       if (data?.items) {
         const prices: Record<string, string> = {};
@@ -958,8 +964,10 @@ export const QuoteDetailPage: React.FC = () => {
               <Link to={`${FINANCE_BASE}/orders/${quoteDocs.order.id}`} className="flex items-center gap-1.5 text-primary hover:underline">
                 <Package className="h-3.5 w-3.5" />
                 Order {quoteDocs.order.order_number ?? quoteDocs.order.id.slice(0, 8)}
-                <span className="text-xs text-muted-foreground">· {humanizeLabel(quoteDocs.order.status)}</span>
               </Link>
+            )}
+            {quoteDocs.order && (
+              <QuoteProgressFacts progress={progress} orderHref={`${FINANCE_BASE}/orders/${quoteDocs.order.id}`} />
             )}
             {quoteDocs.preInvoice && (
               <Link to={`${FINANCE_BASE}/invoices/${quoteDocs.preInvoice.id}`} className="flex items-center gap-1.5 text-primary hover:underline">
@@ -1932,3 +1940,35 @@ const QuoteCustomerRow: React.FC<{ quoteId: string; companyId: string | null; co
   );
 };
 
+/** Delivery and payment of the order this quote became. Unknown is said, never shown as zero. */
+function QuoteProgressFacts({ progress, orderHref }: { progress: QuoteProgress | null | undefined; orderHref: string }) {
+  if (progress === undefined) {
+    return <p className="text-xs text-muted-foreground">Delivery and payment progress could not be loaded.</p>;
+  }
+  if (!progress) return null;
+  const stage = quoteProgressStage(progress.stage);
+  const pay = progress.payment_status ? PAYMENT_STATUS_LABEL[progress.payment_status] : null;
+  const money = (n: number | null) => (n == null ? '—' : formatMoney(n, progress.currency ?? 'EUR'));
+  return (
+    <div className="mt-1 space-y-1.5 rounded-sm border border-hairline bg-surface-sunken p-2 text-xs">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-muted-foreground">Stage</span>
+        <Badge variant={stage.tone}>{stage.label}</Badge>
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-muted-foreground">Delivery</span>
+        <span>{deliveryLabel(progress)}{progress.last_delivery_on ? ` · ${formatDate(progress.last_delivery_on)}` : ''}</span>
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-muted-foreground">Payment</span>
+        <span className="tabular-nums">
+          {pay ? pay.label : 'Unknown'}
+          {progress.payment_status !== 'paid' && progress.outstanding != null && ` · ${money(progress.outstanding)} due`}
+        </span>
+      </div>
+      {progress.stage !== 'completed' && progress.stage !== 'cancelled' && (
+        <Link to={orderHref} className="block text-primary hover:underline">Record delivery or payment on the order</Link>
+      )}
+    </div>
+  );
+}

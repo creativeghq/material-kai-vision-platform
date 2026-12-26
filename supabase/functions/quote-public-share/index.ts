@@ -521,6 +521,26 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
     }
   }
 
+  // After acceptance: the order's delivery and ledger-derived payment, from the one SQL derivation.
+  let progress: Record<string, unknown> | null = null;
+  {
+    const { data: prog, error: progErr } = await supabase.rpc('get_quote_progress', { p_quote_ids: [quote.id] });
+    if (progErr) console.error('[quote-public-share] progress failed', progErr.message);
+    const row = Array.isArray(prog) ? prog[0] : null;
+    if (row && row.order_id) {
+      progress = {
+        stage: row.stage,
+        order_number: row.order_number,
+        lines: Number(row.lines ?? 0),
+        lines_delivered: Number(row.lines_delivered ?? 0),
+        last_delivery_on: row.last_delivery_on,
+        payment_status: row.payment_status,
+        outstanding: row.outstanding != null ? Number(row.outstanding) : null,
+        currency: row.currency ?? 'EUR',
+      };
+    }
+  }
+
   // Latest signature (if accepted) — for the public "Accepted" banner.
   let signed_by: string | null = null;
   let signed_at: string | null = null;
@@ -591,6 +611,7 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
     documents,
     issued_document,
     payable,
+    progress,
     billing: {
       required: needsBilling,
       prefill: needsBilling ? { name: signed_by, email: signed_email } : null,

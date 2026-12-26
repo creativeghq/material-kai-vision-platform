@@ -22,6 +22,7 @@ import { CustomerFieldsForm, type CustomerFormField } from '@/components/busines
 import { parseEdgeError } from '@/utils/edgeError';
 import { useToast } from '@/hooks/use-toast';
 import { PublicBillingDetailsCard, type BillingParty } from '@/modules/quotes/components/PublicBillingDetailsCard';
+import { QuoteOrderProgressCard, type CustomerQuoteProgress } from '@/modules/quotes/components/QuoteOrderProgressCard';
 
 // /q/:token — the public page of a shared quote: review, sign, then pay, all in one place.
 
@@ -109,6 +110,7 @@ interface Payable {
   deposit_amount: number | null;
 }
 
+
 type BadgeVariant = 'success' | 'warning' | 'error' | 'info' | 'neutral';
 
 const STATUS_TAG: Record<string, { label: string; variant: BadgeVariant }> = {
@@ -126,8 +128,8 @@ interface BillingState {
   prefill: { name: string | null; email: string | null } | null;
 }
 
-const STEPS = ['Review', 'Sign & Accept', 'Payment', 'Confirmed'];
-const STEPS_WITH_BILLING = ['Review', 'Sign & Accept', 'Billing Details', 'Payment', 'Confirmed'];
+const STEPS = ['Review', 'Sign & Accept', 'Payment', 'Delivery', 'Completed'];
+const STEPS_WITH_BILLING = ['Review', 'Sign & Accept', 'Billing Details', 'Payment', 'Delivery', 'Completed'];
 
 /** Where the customer is: `done` steps are behind them, the next one is current. */
 function StepTrack({ done, steps }: { done: number; steps: string[] }) {
@@ -236,6 +238,7 @@ export default function PublicQuotePage() {
   const [issuedDoc, setIssuedDoc] = useState<IssuedDocument | null>(null);
   const [documents, setDocuments] = useState<QuoteDocumentLink[]>([]);
   const [payable, setPayable] = useState<Payable | null>(null);
+  const [progress, setProgress] = useState<CustomerQuoteProgress | null>(null);
   const [billing, setBilling] = useState<BillingState | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [pay, setPay] = useState<{ info: PayInfo; proofs: PublicPaymentProof[] } | null>(null);
@@ -269,6 +272,7 @@ export default function PublicQuotePage() {
       setIssuedDoc(data?.issued_document ?? null);
       setDocuments(Array.isArray(data?.documents) ? data.documents : []);
       setPayable(data?.payable ?? null);
+      setProgress(data?.progress ?? null);
       setBilling(data?.billing ?? null);
       setNotFound(!!data?.not_found || !data?.quote);
     } catch {
@@ -416,7 +420,13 @@ export default function PublicQuotePage() {
   const needsBilling = !!billing?.required;
   const billingNow = accepted && needsBilling;
   const steps = needsBilling ? STEPS_WITH_BILLING : STEPS;
-  const stepsDone = !accepted ? 1 : paid ? steps.length : 2;
+  const paidInFull = progress?.payment_status ? progress.payment_status === 'paid' : paid;
+  const delivered = progress?.stage === 'delivered' || progress?.stage === 'completed';
+  const stepsDone = !accepted ? 1
+    : billingNow ? steps.indexOf('Billing Details')
+    : !paidInFull ? steps.indexOf('Payment')
+    : !delivered ? steps.indexOf('Delivery')
+    : steps.length;
   const tag = expired ? STATUS_TAG.expired : (STATUS_TAG[quote.status] ?? { label: quote.status, variant: 'neutral' as BadgeVariant });
   const partPaid = !!payable && payable.amount_due < payable.total - 0.005;
 
@@ -493,7 +503,9 @@ export default function PublicQuotePage() {
                 <CheckCircle2 className="h-5 w-5 shrink-0 text-success" />
                 <div className="min-w-0 flex-1 text-sm">
                   <div className="font-semibold">
-                    {paid ? 'Accepted and paid in full' : billingNow ? 'Quote accepted — one more step' : 'Quote accepted — thank you'}
+                    {progress?.stage === 'completed' ? 'Order completed — thank you'
+                      : delivered ? 'Your order has been delivered'
+                      : paidInFull ? 'Accepted and paid in full' : billingNow ? 'Quote accepted — one more step' : 'Quote accepted — thank you'}
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {quote.signed_by && <>Signed by {quote.signed_by}</>}
@@ -520,6 +532,8 @@ export default function PublicQuotePage() {
                 )}
               </CardContent>
             </Card>
+
+            {progress && <QuoteOrderProgressCard progress={progress} />}
 
             {billingNow && (
               <PublicBillingDetailsCard prefill={billing?.prefill ?? null} onSubmit={saveBillingDetails} />

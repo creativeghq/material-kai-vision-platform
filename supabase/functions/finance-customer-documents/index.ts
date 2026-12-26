@@ -475,6 +475,14 @@ Deno.serve(withApiLogging('finance-customer-documents', async (req) => {
   ]);
   const listErr = quoteErr ?? cnErr ?? dnErr;
   if (listErr) throw new Error(`Could not read your quotes, credit notes or delivery notes: ${listErr.message}`);
+  // Ids come from the customer-scoped RPC above, so the service-role read adds no reach.
+  const quoteIds = ((quoteRows ?? []) as any[]).map((q: any) => q.id);
+  const progressById = new Map<string, any>();
+  if (quoteIds.length) {
+    const { data: prog, error: progErr } = await supabase.rpc('get_quote_progress', { p_quote_ids: quoteIds });
+    if (progErr) console.error('[finance-customer-documents] quote progress failed', progErr.message);
+    for (const r of (prog ?? []) as any[]) if (r.order_id) progressById.set(r.quote_id, r);
+  }
   const quotes = await Promise.all(((quoteRows ?? []) as any[]).map(async (q: any) => ({
     id: q.id,
     workspace_id: q.workspace_id,
@@ -487,6 +495,13 @@ Deno.serve(withApiLogging('finance-customer-documents', async (req) => {
     created_at: q.created_at,
     expires_at: q.expires_at,
     accepted_at: q.accepted_at,
+    progress: progressById.has(q.id) ? {
+      stage: progressById.get(q.id).stage,
+      order_number: progressById.get(q.id).order_number,
+      lines: Number(progressById.get(q.id).lines ?? 0),
+      lines_delivered: Number(progressById.get(q.id).lines_delivered ?? 0),
+      payment_status: progressById.get(q.id).payment_status,
+    } : null,
     view_url: q.share_token ? `${APP_URL}/q/${q.share_token}` : null,
     pdf_url: await sign(q.pdf_storage_path),
   })));

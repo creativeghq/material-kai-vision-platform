@@ -25,6 +25,7 @@ import {
 import { formatMoney as money } from '@/utils/decimal';
 import { formatDate as fmtDate } from '@/utils/datetime';
 import { InfoHint } from '@/components/core/ui/info-hint';
+import { quoteProgressStage, deliveryLabel, PAYMENT_STATUS_LABEL } from '@/modules/quotes/utils/quoteProgress';
 
 const ORDER_STATUS_LABEL: Record<CustomerOrder['status'], string> = {
   draft: 'Pre-order', confirmed: 'Confirmed', partially_fulfilled: 'Partially Delivered',
@@ -215,8 +216,16 @@ export const MyDocumentsTab: React.FC<{ initialWorkspaceId?: string | null }> = 
                     {q.expires_at && q.status === 'quoted' ? ` · valid until ${fmtDate(q.expires_at)}` : ''}
                     {showSupplier && supplierName(q.workspace_id) ? ` · ${supplierName(q.workspace_id)}` : ''}
                   </div>
+                  {q.progress && (
+                    <div className="text-[11px] text-muted-foreground">
+                      Order {q.progress.order_number ?? ''} · {deliveryLabel(q.progress)}
+                      {q.progress.payment_status ? ` · ${PAYMENT_STATUS_LABEL[q.progress.payment_status]?.label ?? ''}` : ''}
+                    </div>
+                  )}
                 </div>
-                <span className={`shrink-0 text-[10px] ${statusTone(q.status)}`}>{QUOTE_STATUS_LABEL[q.status] ?? q.status}</span>
+                {q.progress
+                  ? <span className={`shrink-0 text-[10px] ${statusTone(q.progress.stage)}`}>{quoteProgressStage(q.progress.stage).customerLabel}</span>
+                  : <span className={`shrink-0 text-[10px] ${statusTone(q.status)}`}>{QUOTE_STATUS_LABEL[q.status] ?? q.status}</span>}
                 {q.view_url && (
                   <Button size="sm" variant={q.status === 'quoted' ? 'secondary' : 'ghost'} className="h-7 gap-1 shrink-0" asChild>
                     <a href={q.view_url} target="_blank" rel="noreferrer">

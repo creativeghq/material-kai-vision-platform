@@ -2,6 +2,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { edgeErrorMessage } from '@/utils/edgeError';
 import { blobToBase64 } from '@/utils/blobBase64';
 import { downscaleToJpeg } from '@/utils/pdfSafeImage';
+import type { QuoteProgress } from '@/modules/quotes/utils/quoteProgress';
 
 /** A customer-facing issued document (tax invoice or retail receipt). */
 export interface CustomerInvoiceDoc {
@@ -41,6 +42,8 @@ export interface CustomerQuote {
   created_at: string;
   expires_at: string | null;
   accepted_at: string | null;
+  /** The order an accepted quote became, from `get_quote_progress`; null before acceptance. */
+  progress?: Pick<QuoteProgress, 'stage' | 'order_number' | 'lines' | 'lines_delivered' | 'payment_status'> | null;
   view_url: string | null;
   pdf_url: string | null;
 }

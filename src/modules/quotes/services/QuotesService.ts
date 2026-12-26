@@ -8,6 +8,7 @@ import { lineIdentityService } from '@/services/lineIdentityService';
 import { productUomService } from '@/services/productUomService';
 import { UnifiedSearchService } from '@/services/unifiedSearchService';
 import type { QuoteEconomics, QuotePipelineSummary } from '../utils/quoteEconomics';
+import type { QuoteProgress } from '../utils/quoteProgress';
 
 // INTERFACES
 
@@ -688,6 +689,13 @@ export class QuotesService {
       order: (orderRes.data as any) ?? null,
       preInvoice: (invRes.data as any) ?? null,
     };
+  }
+
+  /** What happened after acceptance — order, delivery, payment — derived by `get_quote_progress`. */
+  async getQuoteProgress(quoteId: string): Promise<QuoteProgress | null> {
+    const { data, error } = await (supabase as any).rpc('get_quote_progress', { p_quote_ids: [quoteId] });
+    if (error) throw error;
+    return ((Array.isArray(data) ? data[0] : null) as QuoteProgress | undefined) ?? null;
   }
 
   async getQuoteTotals(quoteId: string): Promise<QuoteTotals | null> {

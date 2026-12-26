@@ -23,6 +23,8 @@ import { QuoteEmailButton } from '../components/QuoteEmailButton';
 import { trackQuoteView } from '@/services/quoteAnalyticsService';
 import { SaveAsTemplateDialog } from '@/components/features/templates/SaveAsTemplateDialog';
 import { formatDate } from '@/utils/datetime';
+import { QuoteOrderProgressCard } from '@/modules/quotes/components/QuoteOrderProgressCard';
+import type { QuoteProgress } from '@/modules/quotes/utils/quoteProgress';
 import { CustomFieldFactsCard, type SurfaceField } from '@/components/business/custom-fields/CustomFieldFacts';
 import { customFieldsService } from '@/services/customFieldsService';
 import { useAuth } from '@/contexts/AuthContext';
@@ -51,6 +53,7 @@ export const QuoteDetailCustomerPage: React.FC = () => {
   const [showAddProducts, setShowAddProducts] = useState(false);
   const [openInvoice, setOpenInvoice] = useState<{ id: string; internal_number: string; amount_due: number; currency: string; status: string } | null>(null);
   const [payingNow, setPayingNow] = useState(false);
+  const [progress, setProgress] = useState<QuoteProgress | null>(null);
   const [portalFields, setPortalFields] = useState<SurfaceField[]>([]);
 
   useEffect(() => {
@@ -80,6 +83,9 @@ export const QuoteDetailCustomerPage: React.FC = () => {
 
       // Look up an open invoice for this quote so we can render the Pay-now action.
       if (quoteData?.status === 'accepted') {
+        void quotesService.getQuoteProgress(id)
+          .then(setProgress)
+          .catch((err) => console.error('[QuoteDetailCustomerPage] progress failed', err));
         const { data: inv } = await supabase
           .from('invoices')
           .select('id, internal_number, amount_due, currency, status')
@@ -352,6 +358,9 @@ export const QuoteDetailCustomerPage: React.FC = () => {
       {/* Stats Row */}
       <div className="border-b">
         <div className="page-container py-4">
+          {progress?.order_id && (
+            <div className="mb-4"><QuoteOrderProgressCard progress={progress} /></div>
+          )}
           {/* Pending Upsells Warning */}
           {quote.status === 'quoted' && hasUpsells && !allUpsellsDecided && (
             <Alert variant="destructive" className="border-yellow-500 bg-yellow-50 mb-4">
