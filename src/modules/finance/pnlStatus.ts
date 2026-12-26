@@ -55,6 +55,8 @@ export const BOOKING_STATE_COPY: Record<string, { label: string; detail: string 
   payroll: { label: 'Payroll', detail: 'Not a purchase, so it is never a supplier bill. It reaches the year through HR payroll, and through the last line of the myDATA Book — which adds it to ΑΑΔΕ\u2019s expense total.' },
   own_entity: { label: 'Your Own Books Entries', detail: 'Depreciation and year-end regularisation you filed yourself. ΑΑΔΕ keeps these out of the expense book, so the myDATA Book adds them back on its last line rather than this queue booking them.' },
   credit_note: { label: 'Supplier Credit Notes', detail: 'These REDUCE an expense, so they are issued against the bill they correct rather than booked as one.' },
+  credited: { label: 'Credit Notes Recorded', detail: 'Recorded as supplier credit notes when they arrived. They reduce expenses and what is owed to that supplier.' },
+  duplicate: { label: 'Duplicate Transmissions', detail: 'ΑΑΔΕ received the same document twice. The original is counted; this copy never is.' },
   no_value: { label: 'Delivery Notes', detail: 'Goods moved, no money stated. The invoice that prices them is booked instead.' },
   out_of_scope: { label: 'Other Document Types', detail: 'Not a purchase document — nothing to book.' },
 };

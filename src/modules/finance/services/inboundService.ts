@@ -266,7 +266,7 @@ export const INBOUND_LIST_LIMIT = 2000;
 export interface InboundBacklogRow {
   booking_state:
     | 'bookable' | 'booked' | 'dismissed' | 'cancelled' | 'settled_outside'
-    | 'payroll' | 'own_entity' | 'credit_note' | 'no_value' | 'out_of_scope';
+    | 'payroll' | 'own_entity' | 'credit_note' | 'credited' | 'duplicate' | 'no_value' | 'out_of_scope';
   docs: number;
   net: number;
   vat: number;
