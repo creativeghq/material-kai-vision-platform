@@ -550,8 +550,8 @@ a 52rem column with its contents on the right. `KbPublicBar` is the bar above ev
 **Agent Hub** keeps its own layout (§0) and takes only the parts: colours, type, buttons, rows, pictures.
 
 **Inbox** (rebuilt 2026-12-27) is `InboxFrame`, shared by the platform, WhatsApp, Gmail and Viber: `PageHeader compact`
-with the channels, one search and Compose on the first line; the folders as underline tabs (`INBOX_VIEWS`) with
-Assigned, Labels and Filters on the second; then ONE panel holding the list, the conversation and, from 1536px, the
+with the channels (each with its mark, `ChannelIcon`), one search and Compose on the first line; the folder menu
+(`INBOX_VIEWS`), Assigned, Labels and Filters on the second, every choice with an icon (`FilterOption.icon` / `dot`); then ONE panel holding the list, the conversation and, from 1536px, the
 customer's details. There is no left column on a computer; `InboxSidebar` is the phone's drawer. A list row says only
 what is true of that conversation: no "Unassigned", no repeated channel name.
 

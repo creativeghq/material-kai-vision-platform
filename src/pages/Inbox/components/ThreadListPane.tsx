@@ -18,6 +18,7 @@ import { type InboxThread, type InboxThreadStatus } from '@/services/inboxApi';
 import { NO_LABEL_FOLDER, whatsAppFolders } from '../whatsappFolders';
 import { previewText, timeAgo, waitingText } from '../inboxFormat';
 import { LIST_COLUMN, rowClass } from './InboxFrame';
+import { ChannelIcon } from './ChannelIcon';
 import { InboxFilterChips } from './InboxTools';
 import { formatDate } from '@/utils/datetime';
 import { LabelChips, ThreadAvatar } from './InboxPrimitives';
@@ -359,10 +360,10 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
         )}
       </div>
       <div className={`px-3 pt-1 pb-2 md:py-2 border-b border-hairline bg-card space-y-2 shrink-0 ${hasHead ? '' : 'md:hidden'}`}>
-        <div role="tablist" aria-label="Inbox source" className="flex md:hidden items-center gap-5 overflow-x-auto border-b border-hairline -mx-3 px-3">
+        <div role="tablist" aria-label="Inbox source" className="flex md:hidden items-center gap-5 overflow-x-auto border-b border-hairline -mx-3 px-3 scroll-px-3">
           {visibleModes(isPlatformOperator).map((m) => (
-            <button key={m.key} role="tab" aria-selected={mode === m.key} onClick={() => setMode(m.key)} className="text-sm py-2.5 shrink-0">
-              {m.label}
+            <button key={m.key} role="tab" aria-selected={mode === m.key} onClick={() => setMode(m.key)} className="text-sm py-2.5 shrink-0 inline-flex items-center gap-1.5">
+              <ChannelIcon mode={m.key} />{m.label}
             </button>
           ))}
         </div>

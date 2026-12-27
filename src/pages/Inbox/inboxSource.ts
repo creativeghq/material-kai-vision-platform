@@ -5,6 +5,7 @@
 import { ClipboardList, Mail, MessageCircle, MessageSquare, MessagesSquare, Share2, UserRound, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { FilterOption } from '@/components/core/filters';
+import { WhatsAppIcon } from './components/ChannelIcon';
 import type { InboxChannel, InboxThread } from '@/services/inboxApi';
 
 export type InboxSourceKey =
@@ -213,13 +214,13 @@ export function channelForSource(key: string | null | undefined): InboxChannel |
   return SOURCE_CHANNEL[key as InboxSourceKey] ?? null;
 }
 
-/** Filter options, in the order an operator scans them: outside world first, then inside. */
+/** Outside world first, then inside. */
 export const SOURCE_FILTER_ORDER: InboxSourceKey[] = [
   'public_profile', 'lead_form', 'email', 'whatsapp', 'social_dm', 'social_comments', 'customer', 'dealer', 'team',
 ];
 
 export function inboxSourceOptions(): FilterOption[] {
-  return SOURCE_FILTER_ORDER.map((key) => ({ value: key, label: SOURCE_META[key].label }));
+  return SOURCE_FILTER_ORDER.map((key) => ({ value: key, label: SOURCE_META[key].label, icon: key === 'whatsapp' ? WhatsAppIcon : SOURCE_META[key].Icon }));
 }
 
 /** Services a visitor ticked on the public "Hire me" form, when the thread came from one. */

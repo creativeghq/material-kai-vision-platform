@@ -6,12 +6,17 @@
  * Every field carries its own `accessor`, so the matcher is fully generic — it never needs
  * to know what a row is. That is what lets one modal serve payments, products, jobs and CRM.
  */
+import type { ComponentType } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { formatDate } from '@/utils/datetime';
+
+export type FilterIcon = ComponentType<{ className?: string }>;
 
 export interface FilterOption {
   value: string;
   label: string;
+  icon?: FilterIcon;
+  dot?: string;
   /** Optional result count rendered as a muted trailing number. */
   count?: number;
   /** Secondary line under the label (e.g. a VAT number under a supplier name). */
@@ -21,6 +26,7 @@ export interface FilterOption {
 interface BaseField {
   key: string;
   label: string;
+  icon?: FilterIcon;
   /** Helper copy under the field label. */
   description?: string;
   /**
@@ -80,6 +86,8 @@ export interface BoolField extends BaseField {
   type: 'bool';
   trueLabel?: string;
   falseLabel?: string;
+  trueIcon?: FilterIcon;
+  falseIcon?: FilterIcon;
 }
 
 export type FilterField = TextField | SelectField | MultiField | RangeField | DateRangeField | BoolField;

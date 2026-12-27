@@ -70,9 +70,10 @@ const InboxPage: React.FC = () => {
     openThread,
   } = s;
   const showMemberControls = isMember && !!activeThread;
+  const unread = navView === 'all' && inboxUnread > 0 ? `${inboxUnread}${nextCursor ? '+' : ''}` : undefined;
   const views = INBOX_VIEWS.map((v) => ({
     ...v,
-    count: v.id === 'unread' && navView === 'all' && inboxUnread > 0 ? `${inboxUnread}${nextCursor ? '+' : ''}` : undefined,
+    count: v.id === 'unread' ? unread : undefined,
   }));
   const details = activeThread && (
     <DetailsRail
@@ -103,6 +104,7 @@ const InboxPage: React.FC = () => {
           actions={<InboxActions s={s} />}
           views={views}
           activeView={inboxSettings.tab || showMessageSearch ? undefined : navView}
+          viewNote={unread && !inboxSettings.tab && !showMessageSearch ? `${unread} unread` : undefined}
           onView={(id) => { inboxSettings.close(); setShowMessageSearch(false); goToNav(id as InboxNavView); }}
           tools={inboxSettings.tab || showMessageSearch ? undefined : <InboxTools s={s} />}
         >

@@ -9,7 +9,6 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/core/ui/dialog'
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Badge } from '@/components/core/ui/badge';
-import { Checkbox } from '@/components/core/ui/checkbox';
 import { Slider } from '@/components/core/ui/slider';
 import { ScrollArea } from '@/components/core/ui/scroll-area';
 import { cn } from '@/lib/utils';
@@ -52,7 +51,7 @@ const FieldShell: React.FC<{ field: FilterField; active: boolean; onClear: () =>
   <div className="space-y-2">
     <div className="flex items-center justify-between gap-2">
       <div>
-        <div className="text-sm font-medium">{field.label}</div>
+        <div className="flex items-center gap-1.5 text-sm font-medium">{field.icon && <field.icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}{field.label}</div>
         {field.description && <p className="text-[11px] text-muted-foreground">{field.description}</p>}
       </div>
       {active && (
@@ -97,13 +96,18 @@ const OptionList: React.FC<{
             <button
               key={opt.value}
               type="button"
+              aria-pressed={checked}
               onClick={() => onToggle(opt.value)}
               className={cn(
                 'flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm transition-colors',
                 checked ? 'bg-primary/10 text-foreground' : 'hover:bg-muted/60',
               )}
             >
-              <Checkbox checked={checked} className="pointer-events-none h-3.5 w-3.5" />
+              <span aria-hidden className={cn('flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[4px] border', checked ? 'border-primary bg-[hsl(var(--accent-text))] text-background' : 'border-muted-foreground/60')}>
+                {checked && <Check className="h-3 w-3" />}
+              </span>
+              {opt.icon && <opt.icon className="h-4 w-4 shrink-0 text-muted-foreground" />}
+              {opt.dot && <span className={cn('h-2 w-2 shrink-0 rounded-full', opt.dot)} />}
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{opt.label}</span>
                 {opt.hint && <span className="block truncate text-[11px] text-muted-foreground">{opt.hint}</span>}
@@ -218,7 +222,9 @@ const FieldControl: React.FC<{ field: FilterField; value: any; onChange: (v: any
     case 'bool':
       return (
         <div className="flex gap-2">
-          {[true, false].map((b) => (
+          {[true, false].map((b) => {
+            const Icon = b ? field.trueIcon : field.falseIcon;
+            return (
             <Button
               key={String(b)}
               variant={value === b ? 'default' : 'outline'}
@@ -226,9 +232,11 @@ const FieldControl: React.FC<{ field: FilterField; value: any; onChange: (v: any
               className="h-7 flex-1 text-xs"
               onClick={() => onChange(value === b ? undefined : b)}
             >
+              {Icon && <Icon className="mr-1.5 h-3.5 w-3.5" />}
               {b ? (field.trueLabel ?? 'Yes') : (field.falseLabel ?? 'No')}
             </Button>
-          ))}
+            );
+          })}
         </div>
       );
     default:

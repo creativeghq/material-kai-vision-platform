@@ -12,6 +12,7 @@ import { HubEmptyState } from '@/components/core/hub';
 import { VIBER_PAGE, viberApi, viberDeviceState, type ViberChat, type ViberDevice, type ViberMessage } from '@/services/viberApi';
 import { formatDate, formatTime } from '@/utils/datetime';
 import { MobileFullScreen } from '../components/MobileFullScreen';
+import { ChannelIcon } from '../components/ChannelIcon';
 import { InboxFrame, LIST_COLUMN, READER_COLUMN, rowClass } from '../components/InboxFrame';
 import { MailAvatar } from '../gmail/mailParts';
 import { timeAgo } from '../inboxFormat';
@@ -131,9 +132,9 @@ export const ViberInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
   };
 
   const modeTabs = (
-    <div role="tablist" aria-label="Inbox source" className="md:hidden flex items-center gap-3 px-3 border-b border-hairline shrink-0 overflow-x-auto">
+    <div role="tablist" aria-label="Inbox source" className="md:hidden flex items-center gap-3 px-3 scroll-px-3 border-b border-hairline shrink-0 overflow-x-auto">
       {visibleModes(true).map((m) => (
-        <button key={m.key} role="tab" aria-selected={mode === m.key} onClick={() => setMode(m.key)} className="text-xs py-2 shrink-0">{m.label}</button>
+        <button key={m.key} role="tab" aria-selected={mode === m.key} onClick={() => setMode(m.key)} className="text-xs py-2 shrink-0 inline-flex items-center gap-1.5"><ChannelIcon mode={m.key} className="h-3.5 w-3.5 shrink-0" />{m.label}</button>
       ))}
     </div>
   );
@@ -175,6 +176,7 @@ export const ViberInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
         { id: 'hidden', label: 'Hidden', icon: EyeOff, count: hiddenCount },
       ]}
       activeView={view}
+      viewNote={view === 'chats' && unread > 0 ? `${unread} unread` : undefined}
       onView={(id) => goTo(id as 'chats' | 'hidden')}
     >
       <div className={`${LIST_COLUMN} ${openId ? 'hidden md:flex' : 'flex'}`}>

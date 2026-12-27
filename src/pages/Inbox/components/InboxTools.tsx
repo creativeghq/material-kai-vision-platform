@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarClock, ChevronDown, Copy, FileText, Globe, MoreHorizontal, Phone, Plus, Settings2, ShieldQuestion, Tag, TextSearch, UserRound, X } from 'lucide-react';
+import { CalendarClock, ChevronDown, Copy, FileText, Globe, MoreHorizontal, Phone, Plus, Settings2, ShieldQuestion, Tag, TextSearch, UserRound, UserRoundCheck, UserX, Users, X } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import {
   DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup,
@@ -8,27 +8,31 @@ import {
 } from '@/components/core/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/core/ui/popover';
 import { FilterBar, FilterChips, NONE_VALUE } from '@/components/core/filters';
+import { UserAvatar } from '@/components/core/ui/UserAvatar';
 import { whatsAppNumberLabel } from '@/modules/messaging/services/messagingService';
 import { inboxApi } from '@/services/inboxApi';
 import { labelDot } from '../inboxFormat';
 import type { InboxPageState } from '../useInboxPage';
+import { WhatsAppIcon } from './ChannelIcon';
 import { LabelManagerPopover, LabelSidebarRow } from './InboxLabels';
 
 const picked = 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]';
 const ANYONE = '__anyone__';
 const MINE = '__mine__';
+const itemIcon = 'w-4 h-4 mr-2 shrink-0 text-muted-foreground';
 
-/** Fields with a control of their own on the tab line; the Filters window does not offer them twice. */
+/** Fields with a control of their own beside it; the Filters window does not offer them twice. */
 const OWN_CONTROL = new Set(['label', 'assignee', 'mine', 'unread', 'wa_number']);
 
 const AssignedMenu: React.FC<{ s: InboxPageState }> = ({ s }) => {
-  const { filterValues, setFilterValues, filterGroups, assignmentCounts } = s;
+  const { filterValues, setFilterValues, filterGroups, assignmentCounts, threads } = s;
   const field = filterGroups.flatMap((g) => g.fields).find((f) => f.key === 'assignee');
   const people = field && 'options' in field ? field.options.filter((o) => o.value !== NONE_VALUE) : [];
   const chosen = Array.isArray(filterValues.assignee) ? filterValues.assignee as string[] : [];
   const value = filterValues.mine === true ? MINE : chosen.length === 1 ? chosen[0] : ANYONE;
   const label = value === MINE ? 'Mine' : value === NONE_VALUE ? 'Unassigned'
     : chosen.length > 1 ? `${chosen.length} people` : value === ANYONE ? 'Assigned' : value;
+  const TriggerIcon = value === MINE ? UserRoundCheck : value === NONE_VALUE ? UserX : UserRound;
   const pick = (v: string) => setFilterValues({
     ...filterValues,
     mine: v === MINE ? true : undefined,
@@ -38,16 +42,18 @@ const AssignedMenu: React.FC<{ s: InboxPageState }> = ({ s }) => {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm" className={`h-8 gap-1.5 text-xs max-w-[11rem] ${label === 'Assigned' ? '' : picked}`} title="Who owns the conversation">
-          <UserRound className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{label}</span><ChevronDown className="w-3 h-3 shrink-0" />
+          <TriggerIcon className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{label}</span><ChevronDown className="w-3 h-3 shrink-0" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent align="start" className="w-56">
         <DropdownMenuRadioGroup value={value} onValueChange={pick}>
-          <DropdownMenuRadioItem value={ANYONE}>Anyone</DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value={MINE}>Mine<Count n={assignmentCounts?.mine} /></DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value={NONE_VALUE}>Unassigned<Count n={assignmentCounts?.unassigned} /></DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value={ANYONE}><Users className={itemIcon} />Anyone</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value={MINE}><UserRoundCheck className={itemIcon} />Mine<Count n={assignmentCounts?.mine} /></DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value={NONE_VALUE}><UserX className={itemIcon} />Unassigned<Count n={assignmentCounts?.unassigned} /></DropdownMenuRadioItem>
           {people.length > 0 && <DropdownMenuSeparator />}
-          {people.map((p) => <DropdownMenuRadioItem key={p.value} value={p.value}>{p.label}</DropdownMenuRadioItem>)}
+          {people.map((p) => <DropdownMenuRadioItem key={p.value} value={p.value}>
+            <UserAvatar userId={threads.find((t) => t.assignee_name === p.value)?.assigned_user_id} name={p.label} className="h-5 w-5 mr-2 shrink-0 text-[8px]" />{p.label}
+          </DropdownMenuRadioItem>)}
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -70,7 +76,7 @@ const LabelsMenu: React.FC<{ s: InboxPageState }> = ({ s }) => {
           <span className="truncate">{one ? one.name : labelIds.length ? `${labelIds.length} labels` : 'Labels'}</span><ChevronDown className="w-3 h-3 shrink-0" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-64 p-1.5">
+      <PopoverContent align="start" className="w-64 p-1.5">
         <div className="max-h-72 overflow-y-auto space-y-0.5">
           {wsLabels.map((l) => (
             <LabelSidebarRow
@@ -115,10 +121,10 @@ const NumbersMenu: React.FC<{ s: InboxPageState }> = ({ s }) => {
           <Phone className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{current ? whatsAppNumberLabel(current) : 'Every Number'}</span><ChevronDown className="w-3 h-3 shrink-0" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
+      <DropdownMenuContent align="start" className="w-60">
         <DropdownMenuRadioGroup value={waNumberFilter ?? ANYONE} onValueChange={(v) => setWaNumberFilter(v === ANYONE ? null : v)}>
-          <DropdownMenuRadioItem value={ANYONE}>Every Number</DropdownMenuRadioItem>
-          {waNumbers.map((n) => <DropdownMenuRadioItem key={n.id} value={n.zernio_account_id}>{whatsAppNumberLabel(n)}</DropdownMenuRadioItem>)}
+          <DropdownMenuRadioItem value={ANYONE}><Phone className={itemIcon} />Every Number</DropdownMenuRadioItem>
+          {waNumbers.map((n) => <DropdownMenuRadioItem key={n.id} value={n.zernio_account_id}><WhatsAppIcon className="w-4 h-4 mr-2 shrink-0" />{whatsAppNumberLabel(n)}</DropdownMenuRadioItem>)}
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -134,7 +140,7 @@ function useOwnFilters(s: InboxPageState) {
   return { groups, values: filterValues, onChange: (next: typeof filterValues) => setFilterValues({ ...next, ...own }) };
 }
 
-/** What narrows the list, on the right of the folder tabs. */
+/** What narrows the list, beside the folder menu. */
 export const InboxTools: React.FC<{ s: InboxPageState }> = ({ s }) => {
   const { mode, isMember, waNumbers, previewCount } = s;
   return (
@@ -202,7 +208,7 @@ export const InboxActions: React.FC<{ s: InboxPageState }> = ({ s }) => {
           {isPlatformOperator && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuCheckboxItem checked={allWorkspaces} onCheckedChange={(v) => setAllWorkspaces(v === true)}>All workspaces</DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem checked={allWorkspaces} onCheckedChange={(v) => setAllWorkspaces(v === true)}><Globe className="w-4 h-4 mr-2" />All workspaces</DropdownMenuCheckboxItem>
             </>
           )}
         </DropdownMenuContent>

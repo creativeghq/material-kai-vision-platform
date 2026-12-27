@@ -13,6 +13,7 @@ import { gmailApi } from '@/services/gmailApi';
 import { timeAgo } from '../inboxFormat';
 import { formatDate, formatTime } from '@/utils/datetime';
 import { visibleModes, type InboxMode } from '../inboxModes';
+import { ChannelIcon } from '../components/ChannelIcon';
 import { InboxFrame, LIST_COLUMN, READER_COLUMN, rowClass } from '../components/InboxFrame';
 import { EmailFormatBar, EmailPreview } from '../components/EmailFormatBar';
 import { ComposerInsertMenu } from '../components/ComposerInsertMenu';
@@ -201,9 +202,9 @@ export const GmailInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
   };
 
   const modeTabs = (
-    <div role="tablist" aria-label="Inbox source" className="md:hidden flex items-center gap-3 px-3 border-b border-hairline shrink-0">
+    <div role="tablist" aria-label="Inbox source" className="md:hidden flex items-center gap-3 px-3 scroll-px-3 border-b border-hairline shrink-0">
       {visibleModes(true).map((m) => (
-        <button key={m.key} role="tab" aria-selected={mode === m.key} onClick={() => setMode(m.key)} className="text-xs py-2">{m.label}</button>
+        <button key={m.key} role="tab" aria-selected={mode === m.key} onClick={() => setMode(m.key)} className="text-xs py-2 inline-flex items-center gap-1.5"><ChannelIcon mode={m.key} className="h-3.5 w-3.5 shrink-0" />{m.label}</button>
       ))}
     </div>
   );
@@ -250,6 +251,7 @@ export const GmailInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
       <DropdownMenuContent align="end">
         {(accounts ?? []).map((a) => (
           <DropdownMenuItem key={a.id} onSelect={() => g.setAccountId(a.id)}>
+            <MailAvatar name={a.display_name} email={a.email} photoUrl={a.picture_url} className="h-5 w-5 mr-2 shrink-0" />
             {a.email}{a.is_shared ? ' · shared' : ''}{a.status !== 'active' ? ' (reconnect)' : ''}
           </DropdownMenuItem>
         ))}
@@ -285,6 +287,7 @@ export const GmailInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
       )}
       views={views}
       activeView={activeView}
+      viewNote={activeView === 'INBOX' && labelById.get('INBOX')?.unread ? `${labelById.get('INBOX')?.unread} unread` : undefined}
       onView={(id) => go(id === ALL_MAIL ? '' : id)}
       tools={userLabels.length > 0 && !inboxSettings.tab ? (
         <DropdownMenu>
@@ -293,11 +296,11 @@ export const GmailInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
               <Tag className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{activeLabel?.name ?? 'Labels'}</span><ChevronDown className="w-3 h-3 shrink-0" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="max-h-80 w-60 overflow-y-auto">
+          <DropdownMenuContent align="start" className="max-h-80 w-60 overflow-y-auto">
             <DropdownMenuRadioGroup value={activeLabel?.id ?? ''} onValueChange={(id) => go(id)}>
               {userLabels.map((l) => (
                 <DropdownMenuRadioItem key={l.id} value={l.id}>
-                  <span className="truncate">{l.name}</span>{!!l.unread && <span className="ml-auto pl-3 text-xs tabular-nums text-muted-foreground">{l.unread}</span>}
+                  <Tag className="w-4 h-4 mr-2 shrink-0 text-muted-foreground" /><span className="truncate">{l.name}</span>{!!l.unread && <span className="ml-auto pl-3 text-xs tabular-nums text-muted-foreground">{l.unread}</span>}
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>

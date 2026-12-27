@@ -9,12 +9,13 @@ import { visibleModes } from '../inboxModes';
 import { INBOX_VIEWS } from '../inboxViews';
 import { Button } from '@/components/core/ui/button';
 import { initials, labelDot } from '../inboxFormat';
+import { ChannelIcon, WhatsAppIcon } from './ChannelIcon';
 import { NavRow, SidebarHeading } from './InboxPrimitives';
 import { LabelManagerPopover, LabelSidebarRow } from './InboxLabels';
 import type { InboxPageState } from '../useInboxPage';
 
 
-/** The mailbox on a phone. On a computer the same things are the tabs and tools above the list. */
+/** The mailbox on a phone. On a computer the same things are the menus above the list. */
 export const InboxSidebar: React.FC<{ s: InboxPageState }> = ({ s }) => {
   const {
     isPlatformOperator,
@@ -94,11 +95,11 @@ export const InboxSidebar: React.FC<{ s: InboxPageState }> = ({ s }) => {
         </div>
       )}
 
-      <div role="tablist" data-variant="pill" aria-label="Inbox source" className="flex shrink-0 flex-wrap items-center gap-x-0.5 gap-y-1 border-b border-hairline p-2">
+      <div role="group" aria-label="Inbox source" className="flex shrink-0 flex-wrap items-center gap-x-0.5 gap-y-1 border-b border-hairline p-2">
         {visibleModes(isPlatformOperator).map((m) => (
-          <button key={m.key} role="tab" data-nav-row aria-selected={mode === m.key} onClick={() => setMode(m.key)}
-            className={`min-h-8 rounded-sm px-2 text-xs transition-colors ${mode === m.key ? 'bg-[hsl(var(--nav-active))] text-[hsl(var(--nav-active-foreground))]' : 'text-muted-foreground hover:bg-surface-hover hover:text-foreground'}`}>
-            {m.label}
+          <button key={m.key} type="button" data-nav-row aria-pressed={mode === m.key} onClick={() => setMode(m.key)}
+            className={`inline-flex items-center gap-1.5 min-h-8 rounded-sm px-2 text-xs transition-colors ${mode === m.key ? 'bg-[hsl(var(--nav-active))] text-[hsl(var(--nav-active-foreground))]' : 'text-muted-foreground hover:bg-surface-hover hover:text-foreground'}`}>
+            <ChannelIcon mode={m.key} className="h-3.5 w-3.5 shrink-0" monochrome={m.key === mode} />{m.label}
           </button>
         ))}
       </div>
@@ -181,7 +182,7 @@ export const InboxSidebar: React.FC<{ s: InboxPageState }> = ({ s }) => {
           {waNumbers.map((n) => (
             <NavRow
               key={n.id}
-              icon={<Phone className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />}
+              icon={<WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />}
               label={whatsAppNumberLabel(n)}
               dense
               active={waNumberFilter === n.zernio_account_id}

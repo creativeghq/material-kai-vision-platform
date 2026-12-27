@@ -22,6 +22,7 @@ export {
   type DateRangeValue,
   type FilterField,
   type FilterGroupDef,
+  type FilterIcon,
   type FilterOption,
   type FilterValue,
   type FilterValues,
