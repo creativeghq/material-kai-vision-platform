@@ -1307,6 +1307,8 @@ export const createManageScenesTool = (
     description:
       '3D rooms: turn a floor plan, a room photo or a render into an editable 3D room on the canvas, where the user '
       + 'rearranges it, recolours or swaps products, and renders it photo-real in any style. '
+      + 'ONLY ON REQUEST: create from a photo or render only when the person asks for a 3D room, a walkthrough, a before and after, or to move things around in the room themselves. '
+      + '"Redesign this", "make it modern" and "show it from all sides" ask for PICTURES: make the redesign with the image tool, and if it cannot be made say so, never create a room instead. That tool keeps the camera of the photo, so for the other sides say that, offer the 3D room in one sentence (it is charged) and wait for a yes. '
       + 'create: reads image_url (an image the user attached, or a render from this conversation; omit it to read the image the user attached) as kind '
       + 'plan_image (a floor plan, or a kitchen sketch or elevation with printed sizes, hand-drawn or CAD), photo (a photo of a room) or render (a generated image); it is '
       + 'charged once and takes about a minute. create with drawing (a project drawing by number, title or revision id, + page, + project when names repeat) reads one page of that '
@@ -1318,7 +1320,7 @@ export const createManageScenesTool = (
       + 'elevation_renders: renders every kitchen wall square-on (each wall charged like a render) and saves one sheet per wall with the render above its dimensioned elevation, for the client; style as for render; failing checks (a wall changed since it was rendered) come back with the PDF. '
       + 'assembly_sheets: workshop sheets, one per distinct cabinet (exploded view, panel list with sizes and edge banding, hardware), saved as a PDF into the conversation; name every failed check per cabinet. '
         + 'drawing_set: saves the drawings (dimensioned plan of any room; elevations, separate sheets labelled Electrical and Plumbing for the electrician and plumber, and cut list for a kitchen) as a PDF: on the project as a sheet for the client view and deck, or into the conversation when the room is on no project; it returns checks, electrical and plumbing, name each failure. A KITCHEN MADE FROM A DESIGN (plan, sketch or render) ALWAYS GETS ITS ELECTRICAL AND PLUMBING DRAWINGS: status, layout, price_kitchen and drawing_set all return the electrical and plumbing checks; report them every time. '
-      + 'walkthrough_video: records the walkthrough of the real plan as a video, free; it arrives in the conversation. '
+      + 'walkthrough_video: only when the person asks for a video; records the walkthrough of the real plan, free; it arrives in the conversation. '
       + 'bake_light: lights every wall, floor and ceiling of the home once with real daylight, free, so walking and the shared walkthrough look like the pictures; bake again after furniture or finishes change. '
       + 'photograph: takes one Photo Mode picture of every room, free; they arrive in the conversation and end each room of the shared walkthrough. '
       + 'room_style: the interior style free library models are matched to (room_style: ' + ROOM_STYLES.join(', ') + '). '

@@ -58,6 +58,14 @@ describe('what Room Planner did, the 3D room does', () => {
     expect(tool).toMatch(/from\('ai_model_pricing'\)\.select\('credits'\)\.eq\('model_key', 'object-3d'\)/);
   });
 
+  it('a redesign request never opens a 3D room or records a walkthrough unasked', () => {
+    const tool = read('supabase/functions/_shared/tools/scene-studio-tools.ts');
+    const rule = tool.indexOf('ONLY ON REQUEST: create from a photo or render only when the person asks');
+    expect(rule).toBeGreaterThan(-1);
+    expect(rule).toBeLessThan(tool.indexOf("'create: reads image_url"));
+    expect(tool).toContain('walkthrough_video: only when the person asks for a video');
+  });
+
   it('an unmeasured product is placed at an assumed size, and the assumption is said', () => {
     const tool = read('supabase/functions/_shared/tools/scene-studio-tools.ts');
     expect(tool).toMatch(/size_source: known \? 'manual' : 'estimated'/);
