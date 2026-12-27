@@ -238,7 +238,7 @@ export const UnifiedSearchInterface: React.FC<UnifiedSearchInterfaceProps> = ({
     void supabase.rpc('get_catalogue_covers', { p_product_ids: ids, p_workspace_id: activeWorkspaceId ?? undefined })
       .then(({ data, error }) => {
         if (cancelled || error) return;
-        const found = new Map(data.map((c) => [c.product_id, c.image_url]));
+        const found = new Map<string, string | null>(data.map((c) => [c.product_id, c.image_url]));
         setCovers(prev => ({ ...prev, ...Object.fromEntries(ids.map((id) => [id, found.get(id) ?? null])) }));
       });
     return () => { cancelled = true; };
