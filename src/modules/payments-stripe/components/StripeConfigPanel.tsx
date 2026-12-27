@@ -44,7 +44,7 @@ export const StripeConfigPanel: React.FC<Props> = (_props) => {
         <CardContent className="space-y-3">
           <div className="flex items-center gap-2 p-3 rounded-lg bg-muted/40 border border-border">
             <code className="text-xs flex-1 truncate font-mono">{webhookUrl}</code>
-            <Button size="sm" variant="ghost" onClick={() => copy(webhookUrl, 'Webhook URL')}>
+            <Button aria-label="Copy" size="sm" variant="ghost" onClick={() => copy(webhookUrl, 'Webhook URL')}>
               <Copy className="h-3.5 w-3.5" />
             </Button>
           </div>

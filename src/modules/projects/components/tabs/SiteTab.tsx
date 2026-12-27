@@ -284,7 +284,7 @@ const SnagsView: React.FC<{ projectId: string; isOwner: boolean }> = ({ projectI
           <div className="divide-y divide-hairline">
             {visible.map((s) => (
               <div key={s.id} className="p-4">
-                <div className="flex items-start gap-3">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-medium">{s.title}</p>
@@ -295,7 +295,7 @@ const SnagsView: React.FC<{ projectId: string; isOwner: boolean }> = ({ projectI
                           · {tradeName.get(s.cost_code_id) ?? 'Trade'}
                         </span>
                       )}
-                      {s.due_date && <span className="text-xs text-muted-foreground">· due {s.due_date}</span>}
+                      {s.due_date && <span className="text-xs text-muted-foreground">· due {formatDate(s.due_date)}</span>}
                     </div>
                     {s.description && <p className="mt-1 text-sm text-muted-foreground">{s.description}</p>}
                     {s.photo_paths.length > 0 && (
@@ -346,7 +346,7 @@ const SnagsView: React.FC<{ projectId: string; isOwner: boolean }> = ({ projectI
                         >
                           <Camera className="h-4 w-4" />
                         </button>
-                        <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(s)}>
+                        <button aria-label="Delete" type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(s)}>
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </>
@@ -539,11 +539,11 @@ const SiteLogView: React.FC<{ projectId: string; isOwner: boolean }> = ({ projec
                     </div>
                     {l.notes && <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{l.notes}</p>}
                     {l.photo_paths.length > 0 && (
-                      <PhotoStrip paths={l.photo_paths} urls={photoUrls} alt={(i) => `Site visit photo ${i + 1} — ${l.log_date}`} />
+                      <PhotoStrip paths={l.photo_paths} urls={photoUrls} alt={(i) => `Site visit photo ${i + 1} — ${formatDate(l.log_date)}`} />
                     )}
                   </div>
                   {isOwner && (
-                    <button type="button" className="shrink-0 text-muted-foreground hover:text-destructive" onClick={() => remove(l)}>
+                    <button aria-label="Delete" type="button" className="shrink-0 text-muted-foreground hover:text-destructive" onClick={() => remove(l)}>
                       <Trash2 className="h-4 w-4" />
                     </button>
                   )}

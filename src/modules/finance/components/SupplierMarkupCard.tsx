@@ -97,7 +97,7 @@ export const SupplierMarkupCard: React.FC<{ workspaceId: string }> = ({ workspac
                 <span>{nameForTarget(r.target_id)}</span>
                 <div className="flex items-center gap-3">
                   <span className="font-medium">+{r.markup_pct}%</span>
-                  <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(r.id)}>
+                  <button aria-label="Delete" type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(r.id)}>
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -132,7 +132,7 @@ export const SupplierMarkupCard: React.FC<{ workspaceId: string }> = ({ workspac
             <Input id={`${uid}-new-markup`} className="h-8 w-24 text-xs" type="text" inputMode="decimal" value={newMarkup}
               onChange={(e) => setNewMarkup(e.target.value)} placeholder="35" />
           </div>
-          <Button size="sm" variant="outline" onClick={addRule} disabled={busy || !newSupplier}>
+          <Button aria-label="Add" size="sm" variant="outline" onClick={addRule} disabled={busy || !newSupplier}>
             {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
           </Button>
         </div>

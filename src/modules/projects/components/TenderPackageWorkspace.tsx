@@ -149,7 +149,7 @@ export const TenderPackageWorkspace: React.FC<Props> = ({
                   <Badge variant="warning">no code</Badge>
                 )}
                 {!locked && (
-                  <Button size="sm" variant="ghost" disabled={busy}
+                  <Button aria-label="Delete" size="sm" variant="ghost" disabled={busy}
                     onClick={() => void act('Could not remove the item', () => tendersService.removeItem(i.id))}>
                     <Trash2 className="h-3.5 w-3.5 text-destructive" />
                   </Button>

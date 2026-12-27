@@ -50,15 +50,15 @@ const badgeVariants = cva(
 );
 
 export interface BadgeProps
-  extends React.HTMLAttributes<HTMLDivElement>,
+  extends React.HTMLAttributes<HTMLElement>,
     VariantProps<typeof badgeVariants> {}
 
 // A tag whose whole text is a raw value (`accepted`) renders as its name; mixed content is untouched.
 function Badge({ className, variant, children, ...props }: BadgeProps) {
   return (
-    <div data-tone={TONE[variant ?? 'default']} className={cn(badgeVariants({ variant }), className)} {...props}>
+    <span data-tone={TONE[variant ?? 'default']} className={cn(badgeVariants({ variant }), className)} {...props}>
       {typeof children === 'string' ? displayValue(children) : children}
-    </div>
+    </span>
   );
 }
 

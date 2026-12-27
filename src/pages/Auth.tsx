@@ -192,7 +192,8 @@ export const Auth: React.FC = () => {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center space-y-2 pb-6">
           <Link to="/" className="mx-auto mb-4 inline-flex items-center justify-center" aria-label="materialshub home">
-            <img src="/mh-logo.png" alt="materialshub" className="h-9 w-auto" />
+            <img src="/mh-logo.png" alt="" className="h-9 w-auto dark:hidden" />
+            <img src="/mh-logo-white.png" alt="" className="hidden h-9 w-auto dark:block" />
           </Link>
           <CardTitle className="text-[length:var(--text-section-title)] font-medium tracking-tight">
             {isResetMode

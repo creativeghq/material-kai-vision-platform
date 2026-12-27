@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Boxes, Check, FileSpreadsheet, Gauge, Loader2, Lock, Plus, RotateCw, Scissors, Timer, Unlock, X } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
@@ -211,14 +212,14 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
     const preview = await verticalGapService.applyPriceUpdate(workspaceId, priceFile.supplierId, rows, true);
     const who = priceSuppliers?.find((x) => x.id === priceFile.supplierId)?.name ?? 'this supplier';
     if (!confirm(
-      `Update ${preview.updated} price(s) for ${who}?\n\n`
-      + `${preview.unmatched} row(s) match no article code and ${preview.rejected.length} carry more than a price; those are left alone.`,
+      `Update ${countOf(preview.updated, 'price')} for ${who}?\n\n`
+      + `${countOf(preview.unmatched, 'row matches', 'rows match')} no article code and ${preview.rejected.length} carry more than a price; those are left alone.`,
     )) return;
     const res = await verticalGapService.applyPriceUpdate(
       workspaceId, priceFile.supplierId, rows,
     );
     toast({
-      title: `${res.updated} price(s) updated`,
+      title: `${countOf(res.updated, 'price')} updated`,
       description: `${res.unmatched} matched no article code, `
         + `${res.rejected.length} carried more than a price. ${res.reason}`,
       variant: res.rejected.length > 0 ? 'destructive' : undefined,
@@ -322,10 +323,10 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
       <HubSection icon={Boxes} title="Forward Contracts">
         {openBlanket && (
           <div className="mb-3 space-y-1 text-sm">
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <Badge variant={openBlanket.status === 'over_released' ? 'error' : blanketNeedsAttention(openBlanket) ? 'warning' : 'neutral'}>{BLANKET_LABEL[openBlanket.status]}</Badge>
               <span className="tabular-nums">Committed {openBlanket.committed_value} · remaining {openBlanket.remaining_value} · allowance {openBlanket.allowance_percent}%</span>
-            </p>
+            </div>
             <p className="text-muted-foreground">{openBlanket.reason}</p>
           </div>
         )}

@@ -113,7 +113,7 @@ const Design3DModal: React.FC<Design3DModalProps> = ({ design, isOpen, onClose }
                       </Badge>
                     </div>
                   </div>
-                  <Button
+                  <Button aria-label="Close"
                     variant="ghost"
                     size="icon"
                     onClick={onClose}

@@ -1,3 +1,4 @@
+import { countOf } from '../_shared/countOf.generated.ts';
 import type { DbClient } from '../_shared/supabase-client.ts';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { QuoteData, QuoteItemData, ClientData, TemplateConfig } from './types.ts';
@@ -97,7 +98,7 @@ export async function fetchQuoteData(
   if (brokenPricedItems.length > 0) {
     throw new HttpError(
       400,
-      `Cannot generate PDF: ${brokenPricedItems.length} item(s) are missing prices. Set all item prices first.`
+      `Cannot generate PDF: ${countOf(brokenPricedItems.length, 'item is', 'items are')} missing prices. Set all item prices first.`
     );
   }
 

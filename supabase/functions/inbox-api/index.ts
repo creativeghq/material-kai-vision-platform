@@ -5,6 +5,7 @@
 //   • Token actions — service-role, unauthenticated; a tokenized customer with scoped
 //                     read/reply to ONE thread, plus the token_claim conversion handshake.
 
+import { countOf } from '../_shared/countOf.generated.ts';
 import type { DbClient } from '../_shared/supabase-client.ts';
 import { jsonResponse as json } from '../_shared/http.ts';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
@@ -497,7 +498,7 @@ async function maybeRunOrderIntake(db: DbClient, threadId: string): Promise<void
         type: 'inbox_order_intake', user_id: uid, workspace_id: workspaceId,
         thread_id: threadId,
         title: 'An order arrived in the Inbox',
-        body: `${result.intake?.items.length ?? 0} line(s) read from a ${thread.channel} conversation — review and approve.`,
+        body: `${countOf(result.intake?.items.length ?? 0, 'line')} read from a ${thread.channel} conversation — review and approve.`,
         action_url: `/inbox?thread=${threadId}`,
       }),
     ).catch(() => {});
@@ -2140,7 +2141,7 @@ function orderConfirmationText(intake: OrderIntake, orderNumber: string | null):
   const totals = intakeDisplayTotal(intake.items);
   const head = orderNumber ? `Your order ${orderNumber} is confirmed.` : 'Your order is confirmed.';
   const tail = totals.unpriced > 0
-    ? `\n\nTotal so far: ${totals.net.toFixed(2)} ${intake.currency} (${totals.unpriced} item(s) still to be priced — we will follow up).`
+    ? `\n\nTotal so far: ${totals.net.toFixed(2)} ${intake.currency} (${countOf(totals.unpriced, 'item')} still to be priced — we will follow up).`
     : `\n\nTotal: ${totals.net.toFixed(2)} ${intake.currency} (excl. VAT).`;
   return `${head}\n\n${lines.join('\n')}${tail}`;
 }

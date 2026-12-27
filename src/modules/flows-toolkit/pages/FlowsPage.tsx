@@ -279,9 +279,9 @@ export default function FlowsPage() {
                   key={flow.id}
                   className="px-5 py-4 transition-colors hover:bg-[hsl(var(--accent-soft))]"
                 >
-                  <div className="flex items-center gap-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <h3 className="font-medium truncate">{flow.name}</h3>
                         <Badge variant="info">{flowTag(flow.trigger_type)}</Badge>
                         <span className={`text-xs capitalize ${statusTone(flow.status)}`}>{flow.status}</span>
@@ -309,7 +309,7 @@ export default function FlowsPage() {
                       <Button size="sm" variant="outline" className="gap-1" disabled={busy === flow.id} onClick={() => toggle(flow)}>
                         {flow.status === 'active' ? <><Pause className="h-3.5 w-3.5" />Pause</> : <><Play className="h-3.5 w-3.5" />Resume</>}
                       </Button>
-                      <Button size="sm" variant="ghost" className="text-destructive" disabled={busy === flow.id} onClick={() => remove(flow)}>
+                      <Button aria-label="Delete" size="sm" variant="ghost" className="text-destructive" disabled={busy === flow.id} onClick={() => remove(flow)}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>}

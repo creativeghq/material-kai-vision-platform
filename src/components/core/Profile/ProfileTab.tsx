@@ -420,7 +420,7 @@ function ServiceForm({
             ) : (
               <span className="flex-1 truncate">{w.title}</span>
             )}
-            <button onClick={() => removeWork(i)} className="text-muted-foreground hover:text-destructive shrink-0">
+            <button aria-label="Remove" onClick={() => removeWork(i)} className="text-muted-foreground hover:text-destructive shrink-0">
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -430,7 +430,7 @@ function ServiceForm({
             placeholder="Project title" className="flex-1 text-sm h-8" />
           <Input value={newWorkUrl} onChange={(e) => setNewWorkUrl(e.target.value)}
             placeholder="URL (optional)" className="flex-1 text-sm h-8" />
-          <Button type="button" size="sm" variant="outline" className="h-8" onClick={addWork}
+          <Button aria-label="Add" type="button" size="sm" variant="outline" className="h-8" onClick={addWork}
             disabled={!newWorkTitle.trim()}>
             <Plus className="h-3.5 w-3.5" />
           </Button>
@@ -476,7 +476,7 @@ function ServiceCard({
             </Badge>
           </div>
           <div className="flex gap-1 shrink-0">
-            <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={onEdit}>
+            <Button aria-label="Edit" size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={onEdit}>
               <Pencil className="h-3.5 w-3.5" />
             </Button>
             <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive" onClick={onUnlist}
@@ -1253,7 +1253,7 @@ export const ProfileTab: React.FC<{ heroSlot: HTMLElement | null }> = ({ heroSlo
                   onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addSkill())}
                   placeholder="e.g. AutoCAD, Sustainability, Textiles…" className="flex-1" autoFocus />
                 <Button size="sm" onClick={addSkill} disabled={!newSkill.trim()}><Plus />Add</Button>
-                <Button size="sm" variant="ghost" onClick={() => { setAddingSkill(false); setNewSkill(''); }}><X className="h-4 w-4" /></Button>
+                <Button aria-label="Close" size="sm" variant="ghost" onClick={() => { setAddingSkill(false); setNewSkill(''); }}><X className="h-4 w-4" /></Button>
               </div>
             )}
           </CardContent>

@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { Fragment, useState } from 'react';
 import { ChevronDown, ChevronRight, ShieldCheck } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
@@ -38,7 +39,7 @@ export const IngestionAuditList: React.FC<Props> = ({
         variant="filtered"
         icon={ShieldCheck}
         title="Nothing needs attention"
-        description={`All ${hiddenClean} audited document(s) passed or were marked clean.`}
+        description={`All ${countOf(hiddenClean, 'audited document')} passed or were marked clean.`}
         action={onShowClean ? <Button variant="outline" size="sm" onClick={onShowClean}>Show all documents</Button> : undefined}
       />
     ) : (

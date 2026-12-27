@@ -125,6 +125,7 @@ export const AddToMoodboardButton: React.FC<AddToMoodboardButtonProps> = ({
         variant={variant}
         size={size}
         className={className}
+        aria-label="Add to Moodboard"
       >
         {size === 'icon' ? (
           <Palette className="h-4 w-4" />

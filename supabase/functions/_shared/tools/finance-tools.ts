@@ -21,6 +21,7 @@ const MODULE_SLUG = 'sales-finance';
 // Invoice statuses that count as "owed" for the unpaid filter.
 const UNPAID_STATUSES = ['issued', 'partially_paid', 'overdue', 'sent'];
 
+import { countOf } from '../countOf.generated.ts';
 import { invoiceDisplayNumber } from '../finance/documentNumber.generated.ts';
 import { shownOf } from '../tool-result-shape.ts';
 import { serviceClient as svcClient } from '../supabase-client.ts';
@@ -99,7 +100,7 @@ export const createManageFinanceTool = (
             tool: 'manage_finance',
             input: { action, order_id, supplier_company_id, supplier_reference, document_date, vat_percent, lines },
             title: 'Record this supplier proforma?',
-            summary: `Record ${supplier.name}${supplier.vat_number ? ` (VAT ${supplier.vat_number})` : ''} proforma ${supplier_reference.trim()} as a purchase order for sales order ${sale.order_number ?? ''}: ${lines.length} line(s), ${total.toFixed(2)} ${sale.currency} at ${vat_percent}% VAT.`,
+            summary: `Record ${supplier.name}${supplier.vat_number ? ` (VAT ${supplier.vat_number})` : ''} proforma ${supplier_reference.trim()} as a purchase order for sales order ${sale.order_number ?? ''}: ${countOf(lines.length, 'line')}, ${total.toFixed(2)} ${sale.currency} at ${vat_percent}% VAT.`,
             danger: false,
             toolkit_id: 'finance',
             timestamp: Date.now(),

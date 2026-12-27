@@ -34,7 +34,7 @@ export const FlightOffersCard: React.FC<{ data: Record<string, any> }> = ({ data
       <div className="flex flex-wrap items-center gap-2 border-b border-hairline px-3 py-2 text-sm">
         <Plane className="h-4 w-4" />
         <span className="font-medium">{data.origin} → {data.destination}</span>
-        <span className="text-muted-foreground">{data.departure_date}{data.return_date ? ` – ${data.return_date}` : ''}</span>
+        <span className="text-muted-foreground">{formatDate(data.departure_date)}{data.return_date ? ` – ${formatDate(data.return_date)}` : ''}</span>
         <Badge variant="neutral">{FLIGHT_CABIN_LABELS[data.cabin as FlightCabin] ?? data.cabin}</Badge>
         {data.cached && <Badge variant="info">Checked {data.checked_at ? formatDate(data.checked_at, { withTime: true }) : 'in the last 24h'}</Badge>}
       </div>

@@ -158,7 +158,7 @@ export function AvailabilitySettings() {
           </CardTitle>
           <div className="flex items-center gap-2">
             <span className="text-sm text-muted-foreground">Accept bookings</span>
-            <Switch checked={bookingEnabled} onCheckedChange={setBookingEnabled} />
+            <Switch aria-label="Accept bookings" checked={bookingEnabled} onCheckedChange={setBookingEnabled} />
           </div>
         </div>
       </CardHeader>

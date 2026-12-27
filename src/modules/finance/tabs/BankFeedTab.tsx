@@ -435,13 +435,13 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
 
   const settleInvoice = (row: FeedRow, invoiceId: string, label?: string) => act('Settle', async () => {
     const inv = invoices.get(invoiceId) ?? pickInvoices.find((i) => i.id === invoiceId);
-    if (!window.confirm(`Record ${Number(row.amount).toFixed(2)} ${row.currency} against ${inv?.internal_number ?? label ?? 'this invoice'}? This books a payment.`)) return;
+    if (!window.confirm(`Record ${formatMoney(Math.abs(Number(row.amount)), row.currency)} against ${inv?.internal_number ?? label ?? 'this invoice'}? This books a payment.`)) return;
     await callRevolutApi('confirm-match', workspaceId, { transaction_row_id: row.id, invoice_id: invoiceId });
     setPicking(null);
     toast({ title: 'Invoice settled', description: 'Recorded through the normal payment path; any linked order updates via its invoice.' });
   });
   const settleBill = (row: FeedRow, billId: string) => act('Settle bill', async () => {
-    if (!window.confirm(`Record what is left of this ${Number(row.amount).toFixed(2)} ${row.currency} transfer against this supplier bill? This books an outgoing payment.`)) return;
+    if (!window.confirm(`Record what is left of this ${formatMoney(Math.abs(Number(row.amount)), row.currency)} transfer against this supplier bill? This books an outgoing payment.`)) return;
     const out = await callRevolutApi<{ payment_unallocated?: number }>('confirm-bill-match', workspaceId, { transaction_row_id: row.id, bill_id: billId });
     setPicking(null);
     const left = Number(out?.payment_unallocated ?? 0);
@@ -452,7 +452,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
   });
   const payPurchaseOrder = (row: FeedRow, po: PurchaseOrderPaymentCandidate) => act('Pay purchase order', async () => {
     const label = [po.order_number, po.supplier_reference ? `proforma ${po.supplier_reference}` : null].filter(Boolean).join(', ');
-    if (!window.confirm(`Record this ${Number(row.amount).toFixed(2)} ${row.currency} transfer as paying ${label}? The supplier's invoice attaches to it when it arrives.`)) return;
+    if (!window.confirm(`Record this ${formatMoney(Math.abs(Number(row.amount)), row.currency)} transfer as paying ${label}? The supplier's invoice attaches to it when it arrives.`)) return;
     const out = await callRevolutApi<{ payment_unallocated?: number; already_attached?: boolean }>('confirm-order-payment', workspaceId, { transaction_row_id: row.id, order_id: po.order_id });
     setPicking(null);
     const left = Number(out?.payment_unallocated ?? 0);
@@ -463,7 +463,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
   });
   const settlePlan = (row: FeedRow, plan: PlanCandidate) => act('Close plan', async () => {
     if (!window.confirm(
-      `Record ${Number(row.amount).toFixed(2)} ${row.currency} as the payment for "${plan.title}"? `
+      `Record ${formatMoney(Math.abs(Number(row.amount)), row.currency)} as the payment for "${plan.title}"? `
       + 'This books an outgoing payment and closes the plan.',
     )) return;
     const out = await callRevolutApi<{ outcome?: string }>('confirm-plan-match', workspaceId, {
@@ -479,7 +479,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
   });
   const bookToParty = (row: FeedRow, party: PartyLite) => act('Book payment', async () => {
     const what = row.direction === 'in' ? `received from ${party.name}` : `paid to ${party.name}`;
-    if (!window.confirm(`Record ${Number(row.amount).toFixed(2)} ${row.currency} as ${what}, on account? It lowers their balance and clears their oldest open items first.`)) return;
+    if (!window.confirm(`Record ${formatMoney(Math.abs(Number(row.amount)), row.currency)} as ${what}, on account? It lowers their balance and clears their oldest open items first.`)) return;
     await callRevolutApi('confirm-party-payment', workspaceId, party.kind === 'contact'
       ? { transaction_row_id: row.id, contact_id: party.id }
       : { transaction_row_id: row.id, company_id: party.id });
@@ -488,7 +488,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
   });
   const payDocument = (row: FeedRow, doc: BankLineDocCandidate) => act('Attach', async () => {
     const who = doc.issuer_name ?? 'this supplier';
-    if (!window.confirm(`Record this ${Number(row.amount).toFixed(2)} ${row.currency} payment against ${who}${doc.doc_number ? ` ${doc.doc_number}` : ''}? `
+    if (!window.confirm(`Record this ${formatMoney(Math.abs(Number(row.amount)), row.currency)} payment against ${who}${doc.doc_number ? ` ${doc.doc_number}` : ''}? `
       + (doc.has_bill ? 'This books an outgoing payment.' : 'This books the document as an expense and records the payment.'))) return;
     const out = await inboundService.attachPayment(doc.doc_id, { kind: 'feed_line', id: row.id });
     setPicking(null);
@@ -773,7 +773,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                     </div>
                   </TableCell>
                   <TableCell className={`whitespace-nowrap text-right font-medium tabular-nums ${r.direction === 'in' ? 'text-foreground' : ''}`}>
-                    {r.direction === 'in' ? '+' : '−'}{Number(r.amount).toFixed(2)} {r.currency}
+                    {r.direction === 'in' ? '+' : '−'}{formatMoney(Math.abs(Number(r.amount)), r.currency)}
                   </TableCell>
                   <TableCell onClick={(e) => e.stopPropagation()}>
                   <DropdownMenu>
@@ -781,7 +781,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                       <Button size="sm" variant="ghost" className="h-8 w-8 p-0" aria-label="Transaction actions"><MoreHorizontal className="h-4 w-4" /></Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuLabel className="text-xs">{Number(r.amount).toFixed(2)} {r.currency} · {PROVIDER_LABEL[r.provider as PaymentProviderSlug] ?? (r.provider === 'statement' ? 'Statement' : r.provider)}</DropdownMenuLabel>
+                      <DropdownMenuLabel className="text-xs">{formatMoney(Math.abs(Number(r.amount)), r.currency)} · {PROVIDER_LABEL[r.provider as PaymentProviderSlug] ?? (r.provider === 'statement' ? 'Statement' : r.provider)}</DropdownMenuLabel>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem onClick={() => setDetail(r)}>View Details</DropdownMenuItem>
                       {/* `ignored` is how the auto-matcher stamps both legs of an internal pocket transfer (#351 D1); the server refuses matching those. */}
@@ -872,7 +872,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                 : picking?.kind === 'purchase' ? 'Pay a Purchase Order (Proforma)'
                 : picking?.kind === 'order' ? 'Attach to an Order (Settles Its Open Invoice)'
                 : 'Match to an Invoice'}
-              {picking ? ` — ${Number(picking.row.amount).toFixed(2)} ${picking.row.currency}` : ''}
+              {picking ? ` — ${formatMoney(Math.abs(Number(picking.row.amount)), picking.row.currency)}` : ''}
             </DialogTitle>
           </DialogHeader>
           {picking?.kind !== 'plan' && (
@@ -897,7 +897,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                         {[po.order_number, po.supplier_reference ? `proforma ${po.supplier_reference}` : null, po.sales_order_number ? `for ${po.sales_order_number}` : null, po.exact_amount ? 'same amount' : null, po.same_supplier ? 'same supplier' : null].filter(Boolean).join(' · ')}
                       </span>
                     </span>
-                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">owed {Number(po.outstanding).toFixed(2)} {po.currency}</span>
+                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">owed {formatMoney(Math.abs(Number(po.outstanding)), po.currency)}</span>
                   </button>
                 ))
             ) : picking?.kind === 'expense' ? (
@@ -917,7 +917,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                         {[d.doc_number, d.issue_date ? formatDate(d.issue_date) : null, d.exact_amount ? 'same amount' : null, d.same_party ? 'same merchant' : null].filter(Boolean).join(' · ')}
                       </span>
                     </span>
-                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{Number(d.due).toFixed(2)} {d.currency}</span>
+                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{formatMoney(Math.abs(Number(d.due)), d.currency)}</span>
                   </button>
                 ))
             ) : picking?.kind === 'party' ? (
@@ -943,7 +943,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                       {p.party_matches ? ' · same counterparty' : ''}
                     </span>
                   </span>
-                  <span className="shrink-0 text-xs text-muted-foreground">{Number(p.amount).toFixed(2)} {p.currency}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{formatMoney(Math.abs(Number(p.amount)), p.currency)}</span>
                 </button>
               ))
               : picking?.kind === 'bill'
@@ -952,7 +952,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                   className="flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm hover:bg-muted"
                   onClick={() => picking && settleBill(picking.row, b.id)}>
                   <span className="font-medium">{[b.supplier_name, b.supplier_bill_number].filter(Boolean).join(' · ') || 'No number'}</span>
-                  <span className="text-xs text-muted-foreground">due {Number(b.amount_due).toFixed(2)} {b.currency}</span>
+                  <span className="text-xs text-muted-foreground">due {formatMoney(Math.abs(Number(b.amount_due)), b.currency)}</span>
                 </button>
               ))
               : pickInvoices.map((inv) => (
@@ -963,7 +963,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                     <span className="block truncate font-medium">{inv.internal_number}</span>
                     {inv.customer?.name && <span className="block truncate text-xs text-muted-foreground">{inv.customer.name}</span>}
                   </span>
-                  <span className="shrink-0 text-xs text-muted-foreground">due {Number(inv.amount_due).toFixed(2)} {inv.currency}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">due {formatMoney(Math.abs(Number(inv.amount_due)), inv.currency)}</span>
                 </button>
               ))}
             {picking?.kind === 'party' || picking?.kind === 'expense' || picking?.kind === 'purchase' ? null : picking?.kind === 'plan' ? (
@@ -971,7 +971,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                 ? <p className="px-3 py-2 text-xs text-muted-foreground">Looking for open plans of this amount…</p>
                 : pickPlans.length === 0 && (
                   <p className="px-3 py-2 text-xs text-muted-foreground">
-                    No open planned payment is for {Number(picking.row.amount).toFixed(2)} {picking.row.currency} within
+                    No open planned payment is for {formatMoney(Math.abs(Number(picking.row.amount)), picking.row.currency)} within
                     45 days of this transfer. A plan is offered only when the amount matches — otherwise this is a
                     different payment, and closing a plan with it would report the wrong thing.
                   </p>
@@ -997,7 +997,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
               <div className="space-y-3">
                 <SheetHeader>
                   <SheetTitle className="font-sans">
-                    {detail.direction === 'in' ? '+' : '−'}{formatMoney(Number(detail.amount), detail.currency)}
+                    {detail.direction === 'in' ? '+' : '−'}{formatMoney(Math.abs(Number(detail.amount)), detail.currency)}
                   </SheetTitle>
                   <SheetDescription className="flex flex-wrap items-center gap-2">
                     <span>{typeLabel(detail.type)} · {detail.direction === 'in' ? 'Money In' : 'Money Out'}</span>

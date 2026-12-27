@@ -325,7 +325,7 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ onViewDocument
                               <ExternalLink className="h-4 w-4 text-muted-foreground" />
                             </Button>
                           )}
-                          <Button variant="ghost" size="sm" onClick={() => handleEdit(category)}>
+                          <Button aria-label="Edit" variant="ghost" size="sm" onClick={() => handleEdit(category)}>
                             <Edit className="h-4 w-4" />
                           </Button>
                           <Button

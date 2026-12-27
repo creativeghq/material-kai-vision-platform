@@ -134,7 +134,7 @@ export const QuoteAnalyticsPanel: React.FC<Props> = ({
             </div>
             <div className="flex items-center gap-2">
               {togglingShare && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
-              <Switch checked={publicShareEnabled} onCheckedChange={handleToggleShare} disabled={togglingShare} />
+              <Switch aria-label="Share link is on" checked={publicShareEnabled} onCheckedChange={handleToggleShare} disabled={togglingShare} />
             </div>
           </div>
 

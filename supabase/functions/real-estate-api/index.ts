@@ -11,6 +11,7 @@
 //    fields (workspace_id, view_count, public_listing_token, published_at, …) are server-set only.
 //  • Publish runs the compliance gate (GR hard-block); toPublic() is never applied here (management
 //    sees full rows) — it is the public fn's contract.
+import { countOf } from '../_shared/countOf.generated.ts';
 import { createClient } from '@supabase/supabase-js';
 import { jsonResponse as json } from '../_shared/http.ts';
 import { corsHeaders } from '../_shared/cors.ts';
@@ -124,7 +125,7 @@ async function emitBuyerMatchAlert(supabase: any, workspaceId: string, property:
       type: 'realestate_buyer_match',
       title: `${matches.length} buyer${matches.length > 1 ? 's' : ''} match “${label}”`,
       subject: `${lead}: ${matches.length} matching buyer${matches.length > 1 ? 's' : ''}`,
-      body: `${lead} — ${matches.length} registered buyer(s) match this listing: ${names}.`,
+      body: `${lead} — ${countOf(matches.length, 'registered buyer matches', 'registered buyers match')} this listing: ${names}.`,
       action_url: `/properties/${property.id}`,
       property_id: property.id,
       match_count: matches.length,
@@ -162,7 +163,7 @@ async function emitBuyerMatchAlert(supabase: any, workspaceId: string, property:
           .update({ last_digest_at: new Date().toISOString() }).in('id', alertedReqIds);
         if (stampError) {
           console.error(
-            `[real-estate-api] last_digest_at not advanced for ${alertedReqIds.length} buyer(s) — ` +
+            `[real-estate-api] last_digest_at not advanced for ${countOf(alertedReqIds.length, 'buyer')} — ` +
             `tonight's digest will re-notify them about property ${property.id}:`, stampError.message,
           );
         }

@@ -291,7 +291,7 @@ function ScheduleDialog({ workspaceId, employees, existing, onDone }: {
               const s = shifts.find((x) => x.day === day) ?? { day, off: true };
               return (
                 <div key={day} className="flex items-center gap-3 px-3 py-2">
-                  <Switch checked={!s.off} onCheckedChange={(on) => patch(day, { off: !on, start: s.start ?? '09:00', end: s.end ?? '17:00' })} />
+                  <Switch aria-label={`${DAY_LABELS[day]} is a working day`} checked={!s.off} onCheckedChange={(on) => patch(day, { off: !on, start: s.start ?? '09:00', end: s.end ?? '17:00' })} />
                   <span className="w-24 text-sm">{DAY_LABELS[day]}</span>
                   {s.off ? (
                     <span className="text-xs text-muted-foreground">Off</span>

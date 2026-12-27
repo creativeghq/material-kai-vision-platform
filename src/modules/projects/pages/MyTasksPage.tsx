@@ -153,10 +153,10 @@ export const MyTasksPage: React.FC = () => {
                 {grouped.get(g.key)!.map((t) => (
                   <li key={t.id} className="flex flex-wrap items-center gap-x-3.5 gap-y-1 border-b border-hairline py-3 sm:flex-nowrap">
                     <Select value={t.status} onValueChange={(v) => void setStatus(t, v as TaskStatus)}>
-                      <SelectTrigger className="h-9 w-[132px] shrink-0"><SelectValue /></SelectTrigger>
+                      <SelectTrigger aria-label={`Status of ${t.title}`} className="h-9 w-[132px] shrink-0"><SelectValue /></SelectTrigger>
                       <SelectContent>{TASK_STATUSES.map((s) => <SelectItem key={s} value={s}>{TASK_STATUS_LABEL[s]}</SelectItem>)}</SelectContent>
                     </Select>
-                    <div className="min-w-0 flex-1">
+                    <div className="order-first min-w-0 basis-full sm:order-none sm:flex-1 sm:basis-0">
                       <button
                         type="button"
                         onClick={() => open(t)}

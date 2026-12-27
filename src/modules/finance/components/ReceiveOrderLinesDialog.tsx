@@ -5,6 +5,7 @@
  * pallets had nowhere to put that — and the per-line "Delivered" editor, which looks like the
  * place, writes a commercial figure and moves no stock (#320).
  */
+import { countOf } from '@/utils/countOf';
 import React, { useMemo, useState } from 'react';
 import { Loader2, PackageCheck } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -56,7 +57,7 @@ export const ReceiveOrderLinesDialog: React.FC<{
       const r = (Array.isArray(data) ? data[0] : data) as { received_lines?: number; units?: number } | null;
       toast({
         title: 'Received into stock',
-        description: `${r?.received_lines ?? 0} line(s), ${r?.units ?? 0} unit(s). The three-way match now counts these as received.`,
+        description: `${countOf(r?.received_lines ?? 0, 'line')}, ${countOf(r?.units ?? 0, 'unit')}. The three-way match now counts these as received.`,
       });
       onOpenChange(false);
       onReceived?.();

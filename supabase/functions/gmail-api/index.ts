@@ -1,4 +1,5 @@
 /** gmail-api — a person's own Gmail, live: connect, browse, read, reply, label. Gmail stays the source of truth. */
+import { countOf } from '../_shared/countOf.generated.ts';
 import { findOrCreateParty } from '../_shared/crm-party.ts';
 import { mailIdentityImages } from '../_shared/mail-identity.ts';
 import { loadEmailSignature } from '../_shared/email-signature.ts';
@@ -140,8 +141,8 @@ async function verifyTrashState(token: string, threadId: string, wantTrash: bool
     const off = msgs.filter((m) => ((m.labelIds ?? []) as string[]).includes('TRASH') !== wantTrash).length;
     const subject = gmailHeader(msgs[0], 'Subject') || null;
     return off === 0
-      ? { verified: true, detail: `${msgs.length} message(s) ${wantTrash ? 'in the Bin; Gmail erases them after 30 days' : 'restored'}`, subject }
-      : { verified: false, detail: `${off} of ${msgs.length} message(s) ${wantTrash ? 'are still outside the Bin' : 'are still in the Bin'}`, subject };
+      ? { verified: true, detail: `${countOf(msgs.length, 'message')} ${wantTrash ? 'in the Bin; Gmail erases them after 30 days' : 'restored'}`, subject }
+      : { verified: false, detail: `${off} of ${countOf(msgs.length, 'message')} ${wantTrash ? 'are still outside the Bin' : 'are still in the Bin'}`, subject };
   } catch (e) {
     return { verified: false, detail: `could not read the thread back: ${(e as Error).message}`, subject: null };
   }

@@ -7,6 +7,7 @@
  * `TimelineTab` is the append-only audit log and stays as it is — this is the plan, that is the
  * history. They answer different questions and are deliberately not merged.
  */
+import { formatDate } from '@/utils/datetime';
 import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, GanttChartSquare, Diamond, Link2, Trash2, Plus, X } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -364,14 +365,14 @@ export const ScheduleTab: React.FC<{
                             key={t.id}
                             role="button"
                             tabIndex={isOwner ? 0 : -1}
-                            aria-label={`Milestone: ${t.title}, ${t.start_date}`}
+                            aria-label={`Milestone: ${t.title}, ${formatDate(t.start_date)}`}
                             onMouseDown={(e) => isOwner && setDrag({ id: t.id, startX: e.clientX, deltaDays: 0 })}
                             onKeyDown={(e) => {
                               if (isOwner && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setEditing(t); }
                             }}
                             className={`absolute ${isOwner ? 'cursor-grab' : ''}`}
                             style={{ left: left - 6, top: i * ROW_H + ROW_H / 2 - 6, width: 12, height: 12 }}
-                            title={`${t.title} — ${t.start_date}`}
+                            title={`${t.title} — ${formatDate(t.start_date)}`}
                           >
                             <div className={`h-3 w-3 rotate-45 ${isCritical ? 'bg-[hsl(var(--accent-text))]' : 'bg-[hsl(var(--track-strong))]'}`} />
                           </div>
@@ -382,7 +383,7 @@ export const ScheduleTab: React.FC<{
                           key={t.id}
                           role="button"
                           tabIndex={isOwner ? 0 : -1}
-                          aria-label={`${t.title}: ${t.start_date} to ${t.end_date}, ${st.progress_pct}% complete`}
+                          aria-label={`${t.title}: ${formatDate(t.start_date)} to ${formatDate(t.end_date)}, ${st.progress_pct}% complete`}
                           onMouseDown={(e) => isOwner && setDrag({ id: t.id, startX: e.clientX, deltaDays: 0 })}
                           onClick={() => !dragging && isOwner && setEditing(t)}
                           onKeyDown={(e) => {
@@ -392,7 +393,7 @@ export const ScheduleTab: React.FC<{
                             isCritical ? 'bg-[hsl(var(--accent-text)/0.3)] ring-1 ring-primary/60' : 'bg-[hsl(var(--track))]'
                           }`}
                           style={{ left, width, top: i * ROW_H + 8, height: ROW_H - 16 }}
-                          title={`${t.title} — ${t.start_date} → ${t.end_date} (${st.progress_pct}%)`}
+                          title={`${t.title} — ${formatDate(t.start_date)} → ${formatDate(t.end_date)} (${st.progress_pct}%)`}
                         >
                           <div
                             className={isCritical ? 'h-full bg-[hsl(var(--accent-text)/0.7)]' : 'h-full bg-[hsl(var(--track-strong))]'}
@@ -551,7 +552,7 @@ const ScheduleEditDialog: React.FC<{
                 {myDeps.map((d) => (
                   <div key={d.id} className="flex items-center gap-2 px-3 py-1.5 text-sm">
                     <span className="min-w-0 flex-1 truncate">{titleById.get(d.predecessor_id) ?? 'Unknown task'}</span>
-                    <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => removeDep(d.id)}>
+                    <button aria-label="Delete" type="button" className="text-muted-foreground hover:text-destructive" onClick={() => removeDep(d.id)}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
@@ -567,7 +568,7 @@ const ScheduleEditDialog: React.FC<{
                 <option value="">Add a predecessor…</option>
                 {candidates.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
               </select>
-              <Button size="sm" variant="outline" onClick={addDep} disabled={!predecessor}>
+              <Button aria-label="Add" size="sm" variant="outline" onClick={addDep} disabled={!predecessor}>
                 <Plus className="h-3.5 w-3.5" />
               </Button>
             </div>

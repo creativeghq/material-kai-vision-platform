@@ -352,7 +352,7 @@ function FactoryDetailModal({
           >
             <div className="absolute -top-12 -left-12 w-72 h-72 rounded-full bg-white/10 blur-3xl pointer-events-none" />
             <div className="absolute top-3 right-3">
-              <button
+              <button aria-label="Close"
                 onClick={onClose}
                 className="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors"
               >

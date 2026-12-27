@@ -1,4 +1,5 @@
 /** Turn a myDATA inbound document's lines into stock. */
+import { countOf } from '@/utils/countOf';
 import React, { useId, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Plus, Search, X, ImagePlus, Ruler, Check, ChevronDown, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
@@ -668,7 +669,7 @@ export const ReceiveToWarehouseDialog: React.FC<{
       // carries the same token — so if it DID commit before the connection dropped, pressing
       // Receive again replays it rather than receiving the goods a second time.
       const leftBehind = createdNames.length > 0
-        ? ` ${createdNames.length} catalog product(s) were already created and still exist: `
+        ? ` ${countOf(createdNames.length, 'catalog product was', 'catalog products were')} already created and still exist: `
           + `${createdNames.slice(0, 5).join(', ')}${createdNames.length > 5 ? `, +${createdNames.length - 5} more` : ''}. `
           + 'No stock was received. Before retrying, either link those lines to the products that now exist '
           + 'or delete them, otherwise they will be created twice.'

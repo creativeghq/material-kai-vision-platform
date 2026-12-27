@@ -1042,7 +1042,7 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                   <div className="flex items-center gap-2 px-2 py-1.5 bg-violet-50 border border-violet-200 rounded text-xs text-violet-700">
                     <img src={uploadedImagePreview} alt="upload" className="w-8 h-8 rounded object-cover flex-shrink-0" />
                     <span className="flex-1 line-clamp-1">{visualSearchLoading ? 'Searching visually…' : 'Visual search results'}</span>
-                    <button onClick={() => { setUploadedImagePreview(null); setSearchResults([]); }} className="text-violet-400 hover:text-violet-700">
+                    <button aria-label="Clear" onClick={() => { setUploadedImagePreview(null); setSearchResults([]); }} className="text-violet-400 hover:text-violet-700">
                       <X className="w-3 h-3" />
                     </button>
                   </div>
@@ -1171,7 +1171,7 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                   <div className="flex items-center gap-2">
                     <div className="w-6 h-6 rounded-full border border-border" style={{ backgroundColor: colorOverride || '#888888' }} />
                     <span className="text-sm font-semibold">Custom Color</span>
-                    <button onClick={() => setSelectedMaterial(null)} className="ml-auto text-muted-foreground hover:text-foreground">
+                    <button aria-label="Clear" onClick={() => setSelectedMaterial(null)} className="ml-auto text-muted-foreground hover:text-foreground">
                       <X className="w-4 h-4" />
                     </button>
                   </div>
@@ -1234,7 +1234,7 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                           </p>
                         )}
                       </div>
-                      <button
+                      <button aria-label="Clear"
                         onClick={() => setSelectedMaterial(null)}
                         className="text-muted-foreground hover:text-foreground transition-colors flex-shrink-0"
                       >
@@ -1345,7 +1345,7 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                           <div className="w-3.5 h-3.5 rounded-full border border-border flex-shrink-0" style={{ backgroundColor: item.colorOverride }} />
                         )}
                         <span className="text-muted-foreground flex-shrink-0">{creditsFor()}cr</span>
-                        <button
+                        <button aria-label="Remove"
                           onClick={() => handleRemoveFromQueue(item.queueId)}
                           className="text-muted-foreground hover:text-destructive transition-colors flex-shrink-0"
                         >

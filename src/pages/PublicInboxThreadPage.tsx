@@ -188,7 +188,7 @@ const PublicInboxThreadPage: React.FC = () => {
         {attachment && (
           <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
             <Paperclip className="w-3 h-3" /> {attachment.name}
-            <button onClick={() => setAttachment(null)}><X className="w-3 h-3" /></button>
+            <button aria-label="Clear" onClick={() => setAttachment(null)}><X className="w-3 h-3" /></button>
           </div>
         )}
         <div className="flex items-end gap-2">
@@ -204,7 +204,7 @@ const PublicInboxThreadPage: React.FC = () => {
             className="flex-1 min-h-[44px] max-h-32 resize-none"
             disabled={status === 'closed'}
           />
-          <Button onClick={send} disabled={sending || status === 'closed' || (!draft.trim() && !attachment)}>
+          <Button aria-label="Send" onClick={send} disabled={sending || status === 'closed' || (!draft.trim() && !attachment)}>
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
           </Button>
         </div>

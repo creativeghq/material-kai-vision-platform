@@ -35,7 +35,7 @@ import {
   type ServiceHistoryRow, type WarrantyKind,
 } from '@/services/customerAssetsService';
 import { warrantyProgramsService } from '@/services/warrantyProgramsService';
-import { todayLocalISO } from '@/utils/datetime';
+import { formatDate, todayLocalISO } from '@/utils/datetime';
 import { formatMoney, parseDecimal } from '@/utils/decimal';
 import { HubEmptyState } from '@/components/core/hub';
 import { WorkPanelError, WorkPanelHeader, WorkPanelLoading } from '@/modules/crm/components/WorkPanelHeader';
@@ -236,7 +236,7 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
                     <TableCell>{row.plan_title}</TableCell>
                     <TableCell>
                       <span className={statusTone(row.is_overdue ? 'overdue' : 'due')}>
-                        {row.due_on} · {dueLabel(row)}
+                        {formatDate(row.due_on)} · {dueLabel(row)}
                       </span>
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
@@ -316,7 +316,7 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
                           warranty two months from lapsing is the one worth a phone call. */}
                       <TableCell className="text-xs">
                         {cover
-                          ? <span className={statusTone(warrantyState(cover))}>to {cover.ends_on}</span>
+                          ? <span className={statusTone(warrantyState(cover))}>to {formatDate(cover.ends_on)}</span>
                           : (a.warranties?.length ?? 0) > 0
                             ? <span className={statusTone('expired')}>expired</span>
                             : <span className="text-muted-foreground">—</span>}
@@ -340,7 +340,7 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
                       <TableCell className="text-xs">{a.installed_on || a.purchased_on || '—'}</TableCell>
                       <TableCell className="text-xs">
                         {next
-                          ? <span className={statusTone(next.is_overdue ? 'overdue' : 'due')}>{next.plan_title} · {next.due_on}</span>
+                          ? <span className={statusTone(next.is_overdue ? 'overdue' : 'due')}>{next.plan_title} · {formatDate(next.due_on)}</span>
                           : <span className="text-muted-foreground">—</span>}
                       </TableCell>
                       <TableCell className={statusTone(a.status)}>{a.status}</TableCell>
@@ -385,7 +385,7 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
                 {history.map((h) => (
                   <TableRow key={h.event_id}>
                     <TableCell className="text-xs whitespace-nowrap">
-                      {h.happened_on}
+                      {formatDate(h.happened_on)}
                       {h.was_late && <span className="ml-1 text-[hsl(var(--accent-text))]">late</span>}
                     </TableCell>
                     <TableCell className="font-medium">
@@ -472,7 +472,7 @@ const LogServiceDialog: React.FC<{
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>Log service</DialogTitle>
-          <DialogDescription>{visit.plan_title} on {visit.asset_name}, due {visit.due_on}. Saving it schedules the next one.</DialogDescription>
+          <DialogDescription>{visit.plan_title} on {visit.asset_name}, due {formatDate(visit.due_on)}. Saving it schedules the next one.</DialogDescription>
         </DialogHeader>
         <FormGrid>
           <FormField label="Done On" htmlFor="ls-on">
@@ -821,7 +821,7 @@ const AssetDetailDialog: React.FC<{
                 {warranties.map((w) => (
                   <TableRow key={w.id}>
                     <TableCell className="capitalize">{w.kind}</TableCell>
-                    <TableCell className="text-xs">{w.starts_on} → {w.ends_on}{w.start_source === 'order_date' && <span className="block text-muted-foreground">Provisional until delivery</span>}</TableCell>
+                    <TableCell className="text-xs">{formatDate(w.starts_on)} → {formatDate(w.ends_on)}{w.start_source === 'order_date' && <span className="block text-muted-foreground">Provisional until delivery</span>}</TableCell>
                     <TableCell className="font-mono text-xs">{w.policy_number || '—'}</TableCell>
                     <TableCell>
                       <WarrantyDocumentCell warranty={w} busy={busy} onChanged={onChanged} />
@@ -830,7 +830,7 @@ const AssetDetailDialog: React.FC<{
                       {warrantyState(w)}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button size="sm" variant="ghost" disabled={busy}
+                      <Button aria-label="Delete" size="sm" variant="ghost" disabled={busy}
                         onClick={() => void run(() => customerAssetsService.deleteWarranty(w.id), 'Warranty removed')}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -888,13 +888,13 @@ const AssetDetailDialog: React.FC<{
                     <TableRow key={p.id}>
                       <TableCell className="font-medium">{p.title}</TableCell>
                       <TableCell>{describeInterval(p)}</TableCell>
-                      <TableCell className="text-xs">{open?.due_on ?? '—'}</TableCell>
+                      <TableCell className="text-xs">{formatDate(open?.due_on)}</TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         {p.lead_days}d before{p.notify_customer ? ' · customer too' : ''}
                       </TableCell>
                       <TableCell className="text-right text-xs tabular-nums">{p.price_net == null ? '—' : formatMoney(Number(p.price_net))}</TableCell>
                       <TableCell className="text-right">
-                        <Button size="sm" variant="ghost" disabled={busy}
+                        <Button aria-label="Delete" size="sm" variant="ghost" disabled={busy}
                           onClick={() => void run(() => customerAssetsService.deletePlan(p.id), 'Schedule removed')}>
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -948,9 +948,9 @@ const AssetDetailDialog: React.FC<{
               <TableBody>
                 {history.map((e) => (
                   <TableRow key={e.id}>
-                    <TableCell className="text-xs">{e.due_on}</TableCell>
+                    <TableCell className="text-xs">{formatDate(e.due_on)}</TableCell>
                     <TableCell className={statusTone(e.status)}>{e.status}</TableCell>
-                    <TableCell className="text-xs">{e.completed_on || '—'}</TableCell>
+                    <TableCell className="text-xs">{formatDate(e.completed_on)}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">{e.notes || '—'}</TableCell>
                   </TableRow>
                 ))}
@@ -1024,10 +1024,10 @@ const WarrantyDocumentCell: React.FC<{
       />
       {warranty.document_path ? (
         <>
-          <Button size="sm" variant="ghost" disabled={disabled} onClick={() => void view()}>
+          <Button aria-label="Download" size="sm" variant="ghost" disabled={disabled} onClick={() => void view()}>
             {working ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
           </Button>
-          <Button size="sm" variant="ghost" disabled={disabled} onClick={() => void detach()}>
+          <Button aria-label="Delete" size="sm" variant="ghost" disabled={disabled} onClick={() => void detach()}>
             <Trash2 className="h-4 w-4" />
           </Button>
         </>

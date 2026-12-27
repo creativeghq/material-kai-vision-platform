@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useState } from 'react';
 import { Loader2, Sparkles, Undo2, X } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
@@ -23,7 +24,7 @@ export const RunEnrichmentButton: React.FC<{ workspaceId: string; onDone: () => 
       const res = await warehouseService.runIntakeEnrichment(workspaceId, 10);
       toast({
         title: res.claimed === 0 ? 'Nothing queued for enrichment' : `${res.enriched} enriched, ${res.no_source} had nowhere to look`,
-        description: res.reason ?? `${res.low_confidence} page(s) were not confidently about the `
+        description: res.reason ?? `${countOf(res.low_confidence, 'page was', 'pages were')} not confidently about the `
           + `product and ${res.failed} could not be read. ${res.note}`,
       });
       onDone();

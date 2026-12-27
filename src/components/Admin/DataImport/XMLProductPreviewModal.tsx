@@ -181,7 +181,7 @@ export const XMLProductPreviewModal: React.FC<XMLProductPreviewModalProps> = ({
                     />
                     {product.images.length > 1 && (
                       <div className="absolute bottom-2 left-0 right-0 flex items-center justify-center gap-2">
-                        <Button
+                        <Button aria-label="Previous"
                           size="sm"
                           variant="secondary"
                           onClick={prevImage}
@@ -193,7 +193,7 @@ export const XMLProductPreviewModal: React.FC<XMLProductPreviewModalProps> = ({
                         <span className="text-xs bg-black/70 text-white px-2 py-1 rounded">
                           {currentImageIndex + 1} / {product.images.length}
                         </span>
-                        <Button
+                        <Button aria-label="Next"
                           size="sm"
                           variant="secondary"
                           onClick={nextImage}

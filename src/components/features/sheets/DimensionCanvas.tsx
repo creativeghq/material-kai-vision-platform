@@ -201,7 +201,7 @@ export function DimensionCanvas({
           {dimensions.map((d, idx) => (
             <div key={idx} className="flex items-center gap-2 text-xs p-2 rounded border border-white/10">
               <span className="font-mono">{d.value} {d.unit}</span>
-              <Button variant="ghost" size="icon" className="ml-auto h-6 w-6" onClick={() => removeDimension(idx)}>
+              <Button aria-label="Delete" variant="ghost" size="icon" className="ml-auto h-6 w-6" onClick={() => removeDimension(idx)}>
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
             </div>
@@ -212,7 +212,7 @@ export function DimensionCanvas({
           {tileCallouts.map((t, idx) => (
             <div key={idx} className="flex items-center gap-2 text-xs p-2 rounded border border-white/10">
               <span className="truncate">{t.label}</span>
-              <Button variant="ghost" size="icon" className="ml-auto h-6 w-6" onClick={() => removeTile(idx)}>
+              <Button aria-label="Delete" variant="ghost" size="icon" className="ml-auto h-6 w-6" onClick={() => removeTile(idx)}>
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
             </div>

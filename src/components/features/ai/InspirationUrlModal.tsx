@@ -59,7 +59,7 @@ export function InspirationUrlModal({ onSubmit, onClose }: InspirationUrlModalPr
               <p className="text-xs text-muted-foreground">Paste a URL and find matching materials</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-muted/60 transition-colors">
+          <button aria-label="Close" onClick={onClose} className="p-1.5 rounded-lg hover:bg-muted/60 transition-colors">
             <X className="h-4 w-4" />
           </button>
         </div>

@@ -157,7 +157,7 @@ export const VirtualStagingModal: React.FC<VirtualStagingModalProps> = ({
         <DialogHeader className="px-6 pt-6 pb-4 border-b border-border">
           <div className="flex items-center gap-3">
             {step > 1 && (
-              <button
+              <button aria-label="Previous"
                 onClick={() => setStep((s) => (s - 1) as 1 | 2 | 3)}
                 className="p-1 rounded-lg hover:bg-muted transition-colors text-muted-foreground"
               >

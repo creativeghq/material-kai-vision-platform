@@ -38,7 +38,7 @@ export const CopilotPanel: React.FC<{ run: (mode: CopilotMode, question?: string
       </div>
       <form className="flex gap-1.5" onSubmit={(e) => { e.preventDefault(); if (question.trim()) void go('ask'); }}>
         <Input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask about this conversation…" className="h-8 text-xs" aria-label="Question for JARVIS" />
-        <Button type="submit" size="sm" className="h-8 text-xs shrink-0" disabled={!!busy || !question.trim()}>
+        <Button aria-label="Ask about this" type="submit" size="sm" className="h-8 text-xs shrink-0" disabled={!!busy || !question.trim()}>
           {busy === 'ask' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MessageCircleQuestion className="w-3.5 h-3.5" />}
         </Button>
       </form>

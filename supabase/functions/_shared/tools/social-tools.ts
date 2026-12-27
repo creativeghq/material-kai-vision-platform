@@ -27,6 +27,7 @@ const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 
 const MODULE_SLUG = 'social-media';
 
+import { countOf } from '../countOf.generated.ts';
 import { serviceClient as svcClient } from '../supabase-client.ts';
 import { brandDraftCheck, loadBrandContext } from '../brand-context.ts';
 import { checkCopy, composePublishedText, loadCopyRules } from '../copy-check.ts';
@@ -161,7 +162,7 @@ export const createManageSocialTool = (
         if (confirm !== true) {
           const preview = finalCaption.slice(0, 180);
           const tags = finalTags?.length ? ` ${finalTags.join(' ')}` : '';
-          const media = [finalImages?.length ? `${finalImages.length} image(s)` : '', draft?.video_url ? 'a video' : ''].filter(Boolean).join(' and ');
+          const media = [finalImages?.length ? `${countOf(finalImages.length, 'image')}` : '', draft?.video_url ? 'a video' : ''].filter(Boolean).join(' and ');
           onChunk?.({
             type: 'action_confirmation',
             tool: 'manage_social',
@@ -494,7 +495,7 @@ export const createManageSocialTool = (
         return JSON.stringify({
           success: true,
           planned,
-          message: `${planned.length} slot(s) saved as drafts with no caption yet. To write one, call generate_content with its post_id, `
+          message: `${countOf(planned.length, 'slot')} saved as drafts with no caption yet. To write one, call generate_content with its post_id, `
             + 'the angle as topic and its format. Nothing is scheduled until the user approves each post.',
         });
       }
@@ -585,7 +586,7 @@ export const createManageSocialTool = (
         return JSON.stringify({
           success: failed < drafts.length,
           drafts,
-          message: `${drafts.length - failed} draft(s) ready${done.size ? ` (${drafts.filter((d) => d.already_drafted).length} from an earlier run, not rewritten)` : ''}${failed ? `, ${failed} failed` : ''}. Nothing is published: show each draft and its warnings, then publish or schedule the ones the user approves by post_id.`,
+          message: `${countOf(drafts.length - failed, 'draft')} ready${done.size ? ` (${drafts.filter((d) => d.already_drafted).length} from an earlier run, not rewritten)` : ''}${failed ? `, ${failed} failed` : ''}. Nothing is published: show each draft and its warnings, then publish or schedule the ones the user approves by post_id.`,
         });
       }
 

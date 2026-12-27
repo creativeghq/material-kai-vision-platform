@@ -33,6 +33,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
 type B2BChunkSink = ((chunk: any) => void) | undefined;
 
+import { countOf } from '../countOf.generated.ts';
 import { debitExternalServiceCredits, debitOrRefuse, preflightOrRefuse, debitOrRefuseTracked, recordExternalServiceOutcome } from '../credit-utils.ts';
 import { describeAnthropicFailure } from './anthropic-failure.ts';
 
@@ -2107,7 +2108,7 @@ export const createEmailValidateTool = (userId: string, onProgress?: (status: st
           });
         }
 
-        onProgress?.(`Validating ${capped.length} email(s)...`);
+        onProgress?.(`Validating ${countOf(capped.length, 'email')}...`);
 
         const charge = await chargeFirst(userId, 'zerobounce-validate', 'email_validate', capped.length, { email_count: capped.length });
         if (charge.refusal) return charge.refusal;

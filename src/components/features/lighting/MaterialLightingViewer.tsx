@@ -364,7 +364,7 @@ export default function MaterialLightingViewer({
         >
           <Suspense fallback={<SceneLoader />}>
             <Environment
-              preset={currentPreset.hdri as 'apartment' | 'studio' | 'sunset' | 'warehouse' | 'forest' | 'night'}
+              files={currentPreset.hdri}
               background={false}
             />
             <SceneLighting preset={currentPreset} sunPosition={sunPosition} />
@@ -432,7 +432,7 @@ export default function MaterialLightingViewer({
               <span className="text-xs font-semibold tabular-nums text-foreground">
                 {formatTime(hour)}
               </span>
-              <Button
+              <Button aria-label="Play or pause"
                 size="icon"
                 variant="ghost"
                 className="h-6 w-6"

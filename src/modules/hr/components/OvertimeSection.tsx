@@ -187,7 +187,7 @@ export function OvertimeSection({ workspaceId, canManage }: { workspaceId: strin
                     {canManage && erganiOn && (
                       <TableCell>
                         {o.status !== 'submitted' && (
-                          <Checkbox checked={selected.has(o.id)} onCheckedChange={() => toggle(o.id)} aria-label={`Select overtime on ${o.work_date}`} />
+                          <Checkbox checked={selected.has(o.id)} onCheckedChange={() => toggle(o.id)} aria-label={`Select overtime on ${formatDate(o.work_date)}`} />
                         )}
                       </TableCell>
                     )}

@@ -15,6 +15,7 @@ const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
   ) => any;
 };
 const { z } = await import('npm:zod@3.25.76');
+import { countOf } from '../countOf.generated.ts';
 import { callerDbClient } from '../caller-client.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -48,7 +49,7 @@ export const createSourceProductTool = (
           return JSON.stringify({
             success: true, counts,
             needs_ordering: bucket(data?.needs_ordering), on_order: bucket(data?.on_order), reserved: bucket(data?.reserved),
-            message: `${counts.needs_ordering ?? 0} line(s) need ordering, ${counts.on_order ?? 0} are on order and ${counts.reserved ?? 0} are reserved from stock. Up to ${BOARD_ROWS} of each are listed here; the card shows all.`,
+            message: `${countOf(counts.needs_ordering ?? 0, 'line needs', 'lines need')} ordering, ${counts.on_order ?? 0} are on order and ${counts.reserved ?? 0} are reserved from stock. Up to ${BOARD_ROWS} of each are listed here; the card shows all.`,
           });
         }
         if (action === 'suppliers') {
@@ -146,7 +147,7 @@ export const createCreatePurchaseOrderTool = (
           reserved ? `reserve ${reserved} from warehouse stock` : '',
           onOrder ? `allocate ${onOrder} against inbound purchase orders` : '',
           bySupplier.size
-            ? `open ${bySupplier.size} draft purchase order(s) totalling ${[...bySupplier.values()].reduce((a, b) => a + b, 0).toFixed(2)} ${cur}`
+            ? `open ${countOf(bySupplier.size, 'draft purchase order')} totalling ${[...bySupplier.values()].reduce((a, b) => a + b, 0).toFixed(2)} ${cur}`
             : '',
         ].filter(Boolean);
         onChunk?.({

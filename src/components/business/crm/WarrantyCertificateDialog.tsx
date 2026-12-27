@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { HubEmptyState } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { warrantyProgramsService, type CertificateDraft, type WarrantyProgram } from '@/services/warrantyProgramsService';
-import { todayLocalISO } from '@/utils/datetime';
+import { formatDate, todayLocalISO } from '@/utils/datetime';
 
 /** Check the facts of one sold unit, then make its signed-by-hand warranty certificate. */
 export const WarrantyCertificateDialog: React.FC<{
@@ -58,7 +58,7 @@ export const WarrantyCertificateDialog: React.FC<{
         serial_number: form.serial_number.trim() || null,
         customer_address: form.customer_address.trim() || null,
       });
-      toast({ title: 'Certificate issued', description: `Covered until ${r.ends_on}. The customer sees it in their account.` });
+      toast({ title: 'Certificate issued', description: `Covered until ${formatDate(r.ends_on)}. The customer sees it in their account.` });
       if (r.url) window.open(r.url, '_blank', 'noopener,noreferrer');
       await onIssued();
       onClose();

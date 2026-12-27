@@ -167,7 +167,7 @@ const MarketplaceNetworkPage: React.FC = () => {
                       <td className="px-4 py-2">
                         {canEdit ? (
                           <Select value={d.catalog_access} onValueChange={(v) => setDrafts((s) => ({ ...s, [r.id]: { ...d, catalog_access: v } }))}>
-                            <SelectTrigger className="h-8 w-[150px]"><SelectValue /></SelectTrigger>
+                            <SelectTrigger aria-label={`Catalogue access for ${r.name}`} className="h-8 w-[150px]"><SelectValue /></SelectTrigger>
                             <SelectContent>
                               <SelectItem value="operator_catalog">Full Catalog</SelectItem>
                               <SelectItem value="own_products_only">Own Only</SelectItem>
@@ -195,7 +195,7 @@ const MarketplaceNetworkPage: React.FC = () => {
                       </td>
                       <td className="px-4 py-2 text-center">
                         {canEdit ? (
-                          <Switch checked={!!einvoicing[r.id]} onCheckedChange={(v) => toggleEinvoicing(r.id, v)} />
+                          <Switch aria-label={`e-Invoicing for ${r.name}`} checked={!!einvoicing[r.id]} onCheckedChange={(v) => toggleEinvoicing(r.id, v)} />
                         ) : (
                           <span className="text-xs text-muted-foreground">{einvoicing[r.id] ? 'on' : 'off'}</span>
                         )}
@@ -209,7 +209,7 @@ const MarketplaceNetworkPage: React.FC = () => {
                           )}
                           {canEdit && <Button size="sm" variant="ghost" onClick={() => setDiscountsFor(r)}>Discounts</Button>}
                           {canEdit && (
-                            <Button size="sm" variant="outline" onClick={() => save(r)} disabled={savingId === r.id}>
+                            <Button aria-label="Save" size="sm" variant="outline" onClick={() => save(r)} disabled={savingId === r.id}>
                               {savingId === r.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
                             </Button>
                           )}

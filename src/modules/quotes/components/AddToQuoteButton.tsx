@@ -66,6 +66,7 @@ export const AddToQuoteButton: React.FC<AddToQuoteButtonProps> = ({
         variant={variant}
         size={size}
         className={className}
+        aria-label="Add to Quote"
       >
         {size === 'icon' ? (
           <ShoppingCart className="h-4 w-4" />

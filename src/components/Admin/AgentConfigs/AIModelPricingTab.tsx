@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useState, useEffect } from 'react';
 import { formatDate as formatDateValue } from '@/utils/datetime';
 import { DollarSign, RefreshCw, Edit2, Clock, Cpu, Image, Sparkles, ToggleLeft, ToggleRight, ExternalLink, Check, X } from 'lucide-react';
@@ -304,7 +305,7 @@ export const AIModelPricingTab: React.FC = () => {
     const loggedCalls = usageByModelKey[model.model_key] ?? 0;
     if (loggedCalls > 0) {
       const ok = window.confirm(
-        `${model.model_name} already has ${loggedCalls.toLocaleString()} logged call(s).
+        `${model.model_name} already has ${countOf(loggedCalls, 'logged call')}.
 
 ` +
         'Cost reporting recomputes from the current row, so changing this price also changes ' +
@@ -728,7 +729,7 @@ export const AIModelPricingTab: React.FC = () => {
                       </span>
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
-                      <button
+                      <button aria-label="Turn on or off"
                         onClick={() => toggleAutoUpdate(model)}
                         className="flex items-center gap-1"
                       >
@@ -748,7 +749,7 @@ export const AIModelPricingTab: React.FC = () => {
                       <div className="flex items-center gap-1">
                         {editingId === model.id ? (
                           <>
-                            <Button
+                            <Button aria-label="Confirm"
                               variant="ghost"
                               size="icon"
                               onClick={saveEditing}
@@ -757,7 +758,7 @@ export const AIModelPricingTab: React.FC = () => {
                             >
                               <Check className="h-4 w-4 text-foreground" />
                             </Button>
-                            <Button
+                            <Button aria-label="Close"
                               variant="ghost"
                               size="icon"
                               onClick={cancelEditing}
@@ -768,7 +769,7 @@ export const AIModelPricingTab: React.FC = () => {
                           </>
                         ) : (
                           <>
-                            <Button
+                            <Button aria-label="Edit"
                               variant="ghost"
                               size="icon"
                               onClick={() => startEditing(model)}

@@ -236,10 +236,10 @@ export const MarketingTemplatesTab: React.FC<{ workspaceId: string }> = ({ works
                   </td>
                   <td className="py-3 px-4">
                     <div className="flex items-center justify-end gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => navigate(`/marketing/email/templates/${t.id}/edit`)}>
+                      <Button aria-label="Edit" variant="ghost" size="sm" onClick={() => navigate(`/marketing/email/templates/${t.id}/edit`)}>
                         <Pencil className="h-4 w-4" />
                       </Button>
-                      <Button variant="ghost" size="sm" onClick={() => handleDelete(t)}>
+                      <Button aria-label="Delete" variant="ghost" size="sm" onClick={() => handleDelete(t)}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>

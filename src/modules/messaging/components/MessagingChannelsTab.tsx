@@ -503,7 +503,7 @@ export const MessagingChannelsTab: React.FC = () => {
 
               <div className="flex items-center justify-between mt-4 pt-4 border-t">
                 <div className="flex items-center gap-2">
-                  <Switch checked={channel.is_active} onCheckedChange={() => handleToggleActive(channel)} />
+                  <Switch aria-label="Channel is active" checked={channel.is_active} onCheckedChange={() => handleToggleActive(channel)} />
                   <span className="text-sm text-muted-foreground">
                     {channel.is_active ? 'Active' : 'Inactive'}
                   </span>
@@ -514,10 +514,10 @@ export const MessagingChannelsTab: React.FC = () => {
                       <Check className="h-4 w-4" />
                     </Button>
                   )}
-                  <Button variant="ghost" size="sm" onClick={() => setEditingChannel(channel)}>
+                  <Button aria-label="Edit" variant="ghost" size="sm" onClick={() => setEditingChannel(channel)}>
                     <Edit2 className="h-4 w-4" />
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={() => handleDeleteChannel(channel.id)}>
+                  <Button aria-label="Delete" variant="ghost" size="sm" onClick={() => handleDeleteChannel(channel.id)}>
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>

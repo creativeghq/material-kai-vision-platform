@@ -90,7 +90,7 @@ export const VisitChargeDialog: React.FC<{ visit: VisitBilling; onClose: () => v
       <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Customer Charge</DialogTitle>
-          <DialogDescription>{visit.plan_title} on {visit.asset_name}, {visit.happened_on}. Prices are net, VAT is added on the invoice.</DialogDescription>
+          <DialogDescription>{visit.plan_title} on {visit.asset_name}, {formatDate(visit.happened_on)}. Prices are net, VAT is added on the invoice.</DialogDescription>
         </DialogHeader>
         {coveredReason && <p className="text-sm text-muted-foreground">{coveredReason}</p>}
         {visit.insured_until && <p className="text-sm text-muted-foreground">{insuranceHint(visit)}. The work is still charged, and the insurer may refund the customer.</p>}

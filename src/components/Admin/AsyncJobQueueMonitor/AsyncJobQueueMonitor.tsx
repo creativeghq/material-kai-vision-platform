@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { formatDate as formatDateValue, formatTime as formatTimeOfDay } from '@/utils/datetime';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -943,7 +944,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
       // Workers stop on 'cancelled'; 'interrupted' is a resumable state they ignore.
       const activeJobs = jobsToClear.filter(j => j.status === 'processing' || j.status === 'retrying' || j.status === 'pending');
       if (activeJobs.length > 0) {
-        toast.info(`Cancelling ${activeJobs.length} active job(s)...`);
+        toast.info(`Cancelling ${countOf(activeJobs.length, 'active job')}...`);
         const { data: cancelled, error: cancelError } = await supabase
           .from('background_jobs')
           .update({ status: 'cancelled', error: 'Job cancelled by user via Clear Queue' })
@@ -982,7 +983,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
       // the operator reads "cleared", the rows are still there, and nothing ever revisits it.
       // (#365 AD-29, same shape as the cron)
       if (failCount > 0) {
-        toast.error(`Queue partially cleared: ${resultMessage}. ${failCount} job(s) could NOT be deleted — their data is still present.`);
+        toast.error(`Queue partially cleared: ${resultMessage}. ${countOf(failCount, 'job')} could NOT be deleted — their data is still present.`);
       } else {
         toast.success(`Queue cleared: ${resultMessage}`);
       }

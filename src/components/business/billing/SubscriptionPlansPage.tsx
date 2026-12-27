@@ -1,3 +1,4 @@
+import { humanizeLabel } from '@/utils/humanize';
 import React, { useState, useEffect } from 'react';
 import { CreditCard, Check, Loader2, Crown, Zap, Star, RefreshCw, Mail } from 'lucide-react';
 
@@ -186,13 +187,13 @@ export const SubscriptionPlansPage: React.FC = () => {
                 {/* Features */}
                 {plan.features && (
                   <div className="space-y-2">
-                    {Object.entries(plan.features).map(([key, value]) => (
+                    {Object.entries(plan.features).filter(([, value]) => value !== false).map(([key, value]) => (
                       <div key={key} className="flex items-start gap-2">
                         <Check className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
                         <span className="text-sm">
                           {typeof value === 'boolean' && value
-                            ? key.replace(/_/g, ' ')
-                            : `${key.replace(/_/g, ' ')}: ${value === -1 ? 'unlimited' : value}`}
+                            ? humanizeLabel(key)
+                            : `${humanizeLabel(key)}: ${value === -1 ? 'Unlimited' : value}`}
                         </span>
                       </div>
                     ))}

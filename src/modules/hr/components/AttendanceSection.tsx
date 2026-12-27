@@ -133,7 +133,7 @@ export function AttendanceSection({ workspaceId, canManage }: { workspaceId: str
               </TableRow></TableHeader>
               <TableBody>
                 {paginate(t.rows, page).map((r) => (
-                  <TableRow key={r.employee_id} className={!r.work_today ? 'opacity-60' : ''}>
+                  <TableRow key={r.employee_id} className={!r.work_today ? 'bg-surface-sunken' : ''}>
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-2">
                         <span className="block max-w-[16rem] truncate" title={r.name}>{r.name}</span>
@@ -211,13 +211,13 @@ function SettingsDialog({ workspaceId, settings, onSaved }: { workspaceId: strin
           {/* Kiosk */}
           <div className="space-y-3">
             <div className="text-xs font-semibold text-muted-foreground flex items-center gap-1"><Smartphone className="h-3.5 w-3.5" /> Public kiosk</div>
-            <Row label="Enable public clock-in page" hint="Employees clock in by VAT number at /{workspace}/clockin"><Switch checked={s.kiosk_enabled} onCheckedChange={(v) => set('kiosk_enabled', v)} /></Row>
+            <Row label="Enable public clock-in page" hint="Employees clock in by VAT number at /{workspace}/clockin"><Switch aria-label="Enable public clock-in page" checked={s.kiosk_enabled} onCheckedChange={(v) => set('kiosk_enabled', v)} /></Row>
             {/* A PIN is mandatory as of #354 HR-6 — the kiosk is an anonymous endpoint writing a
                 statutory attendance record, and a VAT number is not a secret (it is on every
                 payslip). The switch stays visible so the requirement is stated where operators
                 look for it, but it is not a switch any more: one that no longer changes anything
                 is the same defect this audit filed against the finance digest. */}
-            <Row label="Require a PIN" hint="Always on — a VAT number alone is not proof of identity. Set each employee's PIN in HR → Employees."><Switch checked disabled /></Row>
+            <Row label="Require a PIN" hint="Always on — a VAT number alone is not proof of identity. Set each employee's PIN in HR → Employees."><Switch aria-label="Require a PIN" checked disabled /></Row>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1"><Label htmlFor={`${fieldUid}-timezone`} className="text-xs">Timezone</Label><Input id={`${fieldUid}-timezone`} value={s.timezone} onChange={(e) => set('timezone', e.target.value)} className="font-mono text-sm" /></div>
               <div className="space-y-1"><Label htmlFor={`${fieldUid}-late-grace-minutes`} className="text-xs">Late Grace (Min)</Label><Input id={`${fieldUid}-late-grace-minutes`} type="number" min={0} value={s.late_grace_minutes} onChange={(e) => set('late_grace_minutes', Number(e.target.value) || 0)} /></div>
@@ -227,9 +227,9 @@ function SettingsDialog({ workspaceId, settings, onSaved }: { workspaceId: strin
           {/* Lateness alerts */}
           <div className="space-y-3 border-t border-hairline pt-4">
             <div className="text-xs font-semibold text-muted-foreground flex items-center gap-1"><Bell className="h-3.5 w-3.5" /> Late check-in alerts</div>
-            <Row label="Enable late-check-in alerts" hint="Notify when an employee hasn't clocked in past their start + grace"><Switch checked={s.late_alert_enabled} onCheckedChange={(v) => set('late_alert_enabled', v)} /></Row>
-            <Row label="Notify workspace owner" hint="Bell + email"><Switch checked={s.notify_owner} onCheckedChange={(v) => set('notify_owner', v)} /></Row>
-            <Row label="Notify finance / admins" hint="Bell + email"><Switch checked={s.notify_finance} onCheckedChange={(v) => set('notify_finance', v)} /></Row>
+            <Row label="Enable late-check-in alerts" hint="Notify when an employee hasn't clocked in past their start + grace"><Switch aria-label="Enable late-check-in alerts" checked={s.late_alert_enabled} onCheckedChange={(v) => set('late_alert_enabled', v)} /></Row>
+            <Row label="Notify workspace owner" hint="Bell + email"><Switch aria-label="Notify workspace owner" checked={s.notify_owner} onCheckedChange={(v) => set('notify_owner', v)} /></Row>
+            <Row label="Notify finance / admins" hint="Bell + email"><Switch aria-label="Notify finance / admins" checked={s.notify_finance} onCheckedChange={(v) => set('notify_finance', v)} /></Row>
             {candidates.length > 0 && (
               <div className="space-y-1">
                 <span className="font-semibold text-foreground text-xs">Also Notify (Bell + Email)</span>

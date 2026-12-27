@@ -187,7 +187,7 @@ export const SupplierProductsTab: React.FC<SupplierProductsTabProps> = ({
             <Package className="h-10 w-10 mx-auto opacity-40" />
             <p className="text-sm">No products claimed by this supplier yet.</p>
             <p className="text-xs">
-              Pin the ingested factory name(s) under “Linked factory / manufacturer” to claim their
+              Pin the ingested factory names under “Linked factory / manufacturer” to claim their
               products — that stamps each product's <code>brand_company_id</code> to this company.
             </p>
           </div>

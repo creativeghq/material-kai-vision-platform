@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 
@@ -56,8 +57,8 @@ export const FieldMergeDialog: React.FC<Props> = ({ loser, fields, onClose, onMe
     toast({
       title: `${loser.field_name} merged into ${survivor.field_name}`,
       description: report.conflicts > 0
-        ? `${report.conflicts} product(s) hold two different values; resolve them under Conflicts.`
-        : `${report.moved} value(s) moved, ${report.equal} already matched.`,
+        ? `${countOf(report.conflicts, 'product holds', 'products hold')} two different values; resolve them under Conflicts.`
+        : `${countOf(report.moved, 'value')} moved, ${report.equal} already matched.`,
     });
     onMerged();
     onClose();
@@ -105,8 +106,8 @@ export const FieldMergeDialog: React.FC<Props> = ({ loser, fields, onClose, onMe
             </div>
             {preview && (
               <div className="text-muted-foreground">
-                {preview.products} product(s): {preview.moved} move, {preview.equal} already match,{' '}
-                <span className={preview.conflicts > 0 ? 'text-warning' : undefined}>{preview.conflicts} conflict(s)</span>.
+                {countOf(preview.products, 'product')}: {preview.moved} move, {preview.equal} already match,{' '}
+                <span className={preview.conflicts > 0 ? 'text-warning' : undefined}>{countOf(preview.conflicts, 'conflict')}</span>.
               </div>
             )}
           </div>

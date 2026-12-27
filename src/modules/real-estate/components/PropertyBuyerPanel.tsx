@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Home, Plus, Search, Trash2, Save, Sparkles, Pencil, ExternalLink, MapPin } from 'lucide-react';
@@ -190,7 +191,7 @@ export const PropertyBuyerPanel: React.FC<{ contactId: string; workspaceId: stri
           {score && <Badge variant="neutral" title={score.rationale}>Lead {score.lead_score} · Health {score.health_score}</Badge>}
           <Button size="sm" variant="ghost" className="ml-auto" disabled={scoring} onClick={async () => {
             if (!ws) return; setScoring(true);
-            try { const s = await scoreLead(ws, contactId); setScore(s); toast({ title: `Lead scored ${s.lead_score}/100`, description: `${s.rationale ?? ''} · ${s.credits} credit(s)` }); }
+            try { const s = await scoreLead(ws, contactId); setScore(s); toast({ title: `Lead scored ${s.lead_score}/100`, description: `${s.rationale ?? ''} · ${countOf(s.credits, 'credit')}` }); }
             catch (e) { toast({ title: 'Scoring failed', description: (e as Error).message, variant: 'destructive' }); }
             finally { setScoring(false); }
           }}><Sparkles className="h-4 w-4" />{scoring ? 'Scoring…' : 'AI score'}</Button>
@@ -287,7 +288,7 @@ const SearchRow: React.FC<{ ws: string | null; req: BuyerRequirement; onDelete: 
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{req.label || 'Saved search'}</div><div className="truncate text-xs text-muted-foreground">{summary || 'no criteria'}</div></div>
         <Button size="sm" variant="outline" onClick={runMatch} disabled={loading}><Search className="h-4 w-4" />{loading ? '…' : 'Match'}</Button>
-        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={onDelete}><Trash2 className="h-3.5 w-3.5" /></Button>
+        <Button aria-label="Delete" size="icon" variant="ghost" className="h-8 w-8" onClick={onDelete}><Trash2 className="h-3.5 w-3.5" /></Button>
       </div>
       {matches && (
         <div className="mt-2 border-t pt-2">

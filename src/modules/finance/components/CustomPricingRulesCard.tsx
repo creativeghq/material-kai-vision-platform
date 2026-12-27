@@ -143,7 +143,7 @@ export const CustomPricingRulesCard: React.FC<{ workspaceId: string }> = ({ work
                   <span className="text-xs capitalize">{TYPE_LABELS[r.rule_type] ?? r.rule_type}</span>
                   <span className="truncate capitalize">{describe(r)}</span>
                 </div>
-                <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(r.id)}>
+                <button aria-label="Delete" type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(r.id)}>
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -214,7 +214,7 @@ export const CustomPricingRulesCard: React.FC<{ workspaceId: string }> = ({ work
             <Label htmlFor={`${uid}-pct`} className="text-xs">% off</Label>
             <Input id={`${uid}-pct`} className="h-8 w-20 text-xs" type="text" inputMode="decimal" value={pct} onChange={(e) => setPct(e.target.value)} placeholder="0" />
           </div>
-          <Button size="sm" variant="outline" onClick={add} disabled={busy || (type !== 'cash_payment' && !cat)}>
+          <Button aria-label="Add" size="sm" variant="outline" onClick={add} disabled={busy || (type !== 'cash_payment' && !cat)}>
             {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
           </Button>
         </div>

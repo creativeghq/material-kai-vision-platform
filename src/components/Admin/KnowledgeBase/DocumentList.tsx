@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -320,7 +321,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
         toast({
           title: 'Refusing to delete a partial set',
           description:
-            `${matchCount} document(s) matched but only ${fetched} could be read back, so this ` +
+            `${countOf(matchCount, 'document')} matched but only ${fetched} could be read back, so this ` +
             'would delete part of what you confirmed. Narrow the filters and try again.',
           variant: 'destructive',
         });
@@ -480,7 +481,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
       if (error) throw await edgeError(error);
       toast({
         title: 'Embedding backfill ran',
-        description: `Embedded ${data?.succeeded ?? 0} doc(s)${data?.failed ? `, ${data.failed} failed` : ''}. ${data?.remaining ?? 0} remaining (the drain cron handles the rest).`,
+        description: `Embedded ${countOf(data?.succeeded ?? 0, 'doc')}${data?.failed ? `, ${data.failed} failed` : ''}. ${data?.remaining ?? 0} remaining (the drain cron handles the rest).`,
       });
       await loadEmbedBacklog();
       await loadDocuments();
@@ -536,7 +537,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
       <CardHeader className="space-y-3">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <CardTitle>Documents</CardTitle>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {embedBacklog > 0 && (
               <Button
                 variant="outline"

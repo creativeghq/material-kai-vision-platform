@@ -22,6 +22,7 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
 const MODULE_SLUG = 'projects';
 
+import { countOf } from '../countOf.generated.ts';
 import { PROJECT_KINDS, type ProjectKind } from '../projectKindVocabulary.generated.ts';
 import { serviceClient as svcClient } from '../supabase-client.ts';
 import { moduleGate } from './module-gate.ts';
@@ -628,7 +629,7 @@ export const createGeneratePurchaseSheetTool = (
         pdf_url: out.pdf_url,
         page_count: out.page_count,
         item_count: out.item_count,
-        message: `Purchase spec sheet ready — ${out.item_count} item(s), ${out.page_count} page(s).`,
+        message: `Purchase spec sheet ready — ${countOf(out.item_count, 'item')}, ${countOf(out.page_count, 'page')}.`,
       });
     },
     {

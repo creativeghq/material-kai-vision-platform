@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2, GitCompare, PackageX } from 'lucide-react';
@@ -39,7 +40,7 @@ export const CatalogEditionsPanel: React.FC<Props> = ({ workspaceId, onApplied }
   }, [workspaceId, load]);
 
   const handleApply = async (edition: EditionSummary) => {
-    if (!confirm(`Apply ${edition.proposed} proposed change(s)? New products go live, missing ones are retired or flagged, changed ones are updated.`)) return;
+    if (!confirm(`Apply ${countOf(edition.proposed, 'proposed change')}? New products go live, missing ones are retired or flagged, changed ones are updated.`)) return;
     setApplying(edition.documentId);
     try {
       const r = await applyEdition(edition.documentId);

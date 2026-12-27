@@ -52,9 +52,9 @@ const LeadFields: React.FC<{ form: Form; onChange: (f: Form) => void }> = ({ for
 };
 
 /** Add a lead (no `inquiry`) or edit one. A new lead always names its property. */
-const LeadDialog: React.FC<{ ws: string; inquiry?: PropertyInquiry; onClose: () => void; onSaved: () => void }> = ({ ws, inquiry, onClose, onSaved }) => {
+const LeadDialog: React.FC<{ ws: string; property?: string; inquiry?: PropertyInquiry; onClose: () => void; onSaved: () => void }> = ({ ws, property, inquiry, onClose, onSaved }) => {
   const { toast } = useToast();
-  const [propertyId, setPropertyId] = useState('');
+  const [propertyId, setPropertyId] = useState(property ?? '');
   const [form, setForm] = useState<Form>(inquiry
     ? { name: inquiry.name ?? '', email: inquiry.email ?? '', phone: inquiry.phone ?? '', message: inquiry.message ?? '' }
     : BLANK);
@@ -77,7 +77,7 @@ const LeadDialog: React.FC<{ ws: string; inquiry?: PropertyInquiry; onClose: () 
       <DialogContent>
         <DialogHeader><DialogTitle>{inquiry ? 'Edit Lead' : 'Add a Lead'}</DialogTitle></DialogHeader>
         <div className="space-y-3">
-          {!inquiry && (
+          {!inquiry && !property && (
             <div><span className="mb-1.5 block text-xs font-medium">Property They’re Interested In</span><PropertySelect ws={ws} value={propertyId} onChange={setPropertyId} /></div>
           )}
           <LeadFields form={form} onChange={setForm} />
@@ -113,18 +113,18 @@ const Summary: React.FC<{ leads: ListedLead[] }> = ({ leads }) => {
 };
 
 /** Property enquiries in the CRM's own leads list, with the property as the interest and the listing's own statuses. */
-export const PropertyLeads: React.FC<{ ws: string | null; canManage: boolean }> = ({ ws, canManage }) => {
+export const PropertyLeads: React.FC<{ ws: string | null; canManage: boolean; propertyId?: string; onChanged?: () => void }> = ({ ws, canManage, propertyId, onChanged }) => {
   const { toast } = useToast();
   const { user } = useAuth();
   const [revision, setRevision] = useState(0);
   const [dialog, setDialog] = useState<{ inquiry?: PropertyInquiry } | null>(null);
   const [converting, setConverting] = useState<string | null>(null);
-  const reload = useCallback(() => setRevision((n) => n + 1), []);
+  const reload = useCallback(() => { setRevision((n) => n + 1); onChanged?.(); }, [onChanged]);
 
   const reads = useMemo(() => ({
     revision,
-    list: (id: string) => realEstateService.listInquiries(id).then((rows) => rows.map(toLead(id))),
-  }), [revision]);
+    list: (id: string) => realEstateService.listInquiries(id, propertyId ? { property_id: propertyId } : {}).then((rows) => rows.map(toLead(id))),
+  }), [revision, propertyId]);
 
   const convert = useCallback(async (inquiryId: string) => {
     if (!ws) return;
@@ -139,13 +139,13 @@ export const PropertyLeads: React.FC<{ ws: string | null; canManage: boolean }> 
   }, [ws, toast, reload]);
 
   const source: LeadListSource = {
-    key: 'property',
+    key: propertyId ? 'property-record' : 'property',
     statuses: STATUSES,
     canEdit: canManage,
     emptyText: 'Enquiries from your public listing pages land here on their own. You can also add one by hand: a walk-in, a phone call, a referral.',
     list: reads.list,
     setStatus: async (l, to) => { await realEstateService.updateInquiry(l.workspace_id, l.id, to); },
-    remove: async (l) => { await realEstateService.deleteInquiry(l.workspace_id, l.id); },
+    remove: async (l) => { await realEstateService.deleteInquiry(l.workspace_id, l.id); onChanged?.(); },
     open: (l) => { if (canManage) setDialog({ inquiry: inquiryOf(l) }); },
     interestHeader: 'Property',
     interest: (l) => (
@@ -178,7 +178,7 @@ export const PropertyLeads: React.FC<{ ws: string | null; canManage: boolean }> 
   return (
     <>
       <LeadsPanel workspaceId={ws} source={source} />
-      {dialog && ws && <LeadDialog ws={ws} inquiry={dialog.inquiry} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); reload(); }} />}
+      {dialog && ws && <LeadDialog ws={ws} property={propertyId} inquiry={dialog.inquiry} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); reload(); }} />}
     </>
   );
 };

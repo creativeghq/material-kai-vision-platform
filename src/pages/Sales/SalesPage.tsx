@@ -212,7 +212,7 @@ export const SalesPage: React.FC = () => {
                                 crmHref={cust?.href}
                               />
                             )}
-                            <Button
+                            <Button aria-label="View"
                               variant="ghost"
                               size="icon"
                               className="h-7 w-7"

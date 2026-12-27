@@ -73,7 +73,7 @@ function ServiceRow({ service, onHire, isLast }: { service: ServiceItem; onHire:
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {hasDetails && (
-            <button className="text-xs text-muted-foreground hover:text-primary transition-colors"
+            <button aria-label="Show or hide details" className="text-xs text-muted-foreground hover:text-primary transition-colors"
               onClick={() => setExpanded((v) => !v)}>
               {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
             </button>
@@ -297,7 +297,7 @@ export function ProfileModal({ userId, onClose }: ProfileModalProps) {
                   Public Page
                 </Link>
               )}
-              <button
+              <button aria-label="Close"
                 onClick={onClose}
                 className="w-7 h-7 rounded-xs bg-card flex items-center justify-center transition-colors"
               >

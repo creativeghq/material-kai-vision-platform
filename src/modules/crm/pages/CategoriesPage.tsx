@@ -555,7 +555,7 @@ const CategoryMembersDialog: React.FC<{
               onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
               placeholder={ws ? 'Search contacts and companies by name or email' : 'Search users, contacts, companies by name or email'}
             />
-            <Button onClick={handleSearch} disabled={searching || !searchQuery.trim()}>
+            <Button aria-label="Search" onClick={handleSearch} disabled={searching || !searchQuery.trim()}>
               {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
             </Button>
           </div>
@@ -594,7 +594,7 @@ const CategoryMembersDialog: React.FC<{
                     <span className="text-[10px] text-muted-foreground capitalize">{m.source}</span>
                     <span className="font-medium truncate">{m.display_name || '(unnamed)'}</span>
                     <span className="text-xs text-muted-foreground truncate">{m.display_email || ''}</span>
-                    <Button size="sm" variant="ghost" className="ml-auto" onClick={() => handleRemove(m.id)}>
+                    <Button aria-label="Remove" size="sm" variant="ghost" className="ml-auto" onClick={() => handleRemove(m.id)}>
                       <X className="h-3 w-3 text-destructive" />
                     </Button>
                   </div>

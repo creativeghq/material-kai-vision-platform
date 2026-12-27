@@ -297,7 +297,7 @@ export const WebsiteGscPanel: React.FC<{ website: UserWebsite }> = ({ website })
   return (
     <div className="space-y-4">
       <Card className="dashboard-card">
-        <CardHeader className="flex flex-row items-start justify-between gap-3">
+        <CardHeader className="flex flex-col items-start justify-between gap-3 sm:flex-row">
           <div>
             <CardTitle className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[hsl(var(--success))]" />Search Performance</CardTitle>
             <CardDescription>
@@ -305,7 +305,7 @@ export const WebsiteGscPanel: React.FC<{ website: UserWebsite }> = ({ website })
               {summary ? <> · {summary.from} → {summary.to}</> : null}
             </CardDescription>
           </div>
-          <div className="flex items-center gap-1 flex-shrink-0 flex-wrap justify-end">
+          <div className="flex flex-wrap items-center gap-1 sm:shrink-0 sm:justify-end">
             <HubSegmented
               aria-label="Date range"
               value={String(days)}

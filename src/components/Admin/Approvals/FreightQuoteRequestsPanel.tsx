@@ -4,6 +4,7 @@
  * own SeaRates account, or enters offers manually) and the answer flows back to the tenant. Operator-
  * only — the RPCs self-gate on is_platform_operator().
  */
+import { countOf } from '@/utils/countOf';
 import React, { useId, useEffect, useState } from 'react';
 import { Loader2, Ship, Send, XCircle, Plus, Trash2, Sparkles } from 'lucide-react';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -82,7 +83,7 @@ export function FreightQuoteRequestsPanel() {
                       <td className="px-4 py-2 text-right">
                         <div className="flex items-center justify-end gap-1">
                           <Button size="sm" className="h-7 text-xs" onClick={() => setAnswer(q)}><Send className="h-3.5 w-3.5 mr-1" /> Answer</Button>
-                          <Button size="sm" variant="ghost" onClick={() => decline(q)}><XCircle className="h-4 w-4 text-destructive" /></Button>
+                          <Button aria-label="Remove" size="sm" variant="ghost" onClick={() => decline(q)}><XCircle className="h-4 w-4 text-destructive" /></Button>
                         </div>
                       </td>
                     </tr>
@@ -124,7 +125,7 @@ const AnswerDialog: React.FC<{ request: PendingQuoteRequest | null; onOpenChange
         return;
       }
       setOffers(q.offers.map((o) => ({ carrier: o.carrier ?? '', amount: o.amount != null ? String(o.amount) : '', currency: o.currency ?? 'USD', transit: o.transit_days != null ? String(o.transit_days) : '' })));
-      toast({ title: `Pulled ${q.offers.length} offer(s) from SeaRates` });
+      toast({ title: `Pulled ${countOf(q.offers.length, 'offer')} from SeaRates` });
     } catch (err: any) {
       toast({ title: 'SeaRates fetch failed', description: err?.message, variant: 'destructive' });
     } finally { setFetching(false); }
@@ -165,7 +166,7 @@ const AnswerDialog: React.FC<{ request: PendingQuoteRequest | null; onOpenChange
                 <div className="col-span-3 space-y-1"><Label htmlFor={`${uid}-amount-${i}`} className="text-xs">Price</Label><Input id={`${uid}-amount-${i}`} value={o.amount} onChange={(e) => setOffers((r) => r.map((x, j) => j === i ? { ...x, amount: e.target.value } : x))} inputMode="decimal" /></div>
                 <div className="col-span-2 space-y-1"><Label htmlFor={`${uid}-currency-${i}`} className="text-xs">Ccy</Label><Input id={`${uid}-currency-${i}`} value={o.currency} onChange={(e) => setOffers((r) => r.map((x, j) => j === i ? { ...x, currency: e.target.value } : x))} /></div>
                 <div className="col-span-1 space-y-1"><Label htmlFor={`${uid}-transit-${i}`} className="text-xs">Days</Label><Input id={`${uid}-transit-${i}`} value={o.transit} onChange={(e) => setOffers((r) => r.map((x, j) => j === i ? { ...x, transit: e.target.value } : x))} inputMode="numeric" /></div>
-                <div className="col-span-1"><Button size="sm" variant="ghost" onClick={() => setOffers((r) => r.length > 1 ? r.filter((_, j) => j !== i) : r)}><Trash2 className="h-4 w-4 text-destructive" /></Button></div>
+                <div className="col-span-1"><Button aria-label="Delete" size="sm" variant="ghost" onClick={() => setOffers((r) => r.length > 1 ? r.filter((_, j) => j !== i) : r)}><Trash2 className="h-4 w-4 text-destructive" /></Button></div>
               </div>
             ))}
             <Button size="sm" variant="outline" onClick={() => setOffers((r) => [...r, emptyRow()])}><Plus className="h-4 w-4 mr-1" /> Add offer</Button>

@@ -8,6 +8,7 @@ const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
 };
 const { z } = await import('npm:zod@3.25.76');
 
+import { countOf } from '../countOf.generated.ts';
 import { serviceClient as svcClient } from '../supabase-client.ts';
 import { mivaaAuthHeaders } from '../mivaa-caller.ts';
 import { describeUpstreamError } from '../tool-result-shape.ts';
@@ -271,7 +272,7 @@ export const createIngestCatalogTool = (
           .eq('source_document_id', job.documentId).in('name', names);
         if (!rows?.length) return JSON.stringify({ success: false, error: `Name up to ${ENRICH_BATCH} products of ${job.filename} in products.` });
         if (confirm !== true) {
-          return confirmCard(onChunk, { ...args, action, job_id: job.jobId }, `Enrich ${rows.length} product(s) from the maker's site?`,
+          return confirmCard(onChunk, { ...args, action, job_id: job.jobId }, `Enrich ${countOf(rows.length, 'product')} from the maker's site?`,
             `${rows.map((r: { name: string }) => r.name).join(', ')}. Fills empty fields only and is billed to this workspace.`);
         }
         const out = await invoke({ action: 'run', product_ids: rows.map((r: { id: string }) => r.id) });

@@ -135,7 +135,7 @@ export function PipelineErrorsPanel({ jobId, failureSummary }: Props) {
               ({errors.length} {errors.length === 1 ? 'event' : 'events'})
             </span>
           </div>
-          <Button
+          <Button aria-label="Show or hide details"
             variant="ghost"
             size="sm"
             onClick={() => setExpanded((e) => !e)}

@@ -558,14 +558,14 @@ export const MetadataManagement: React.FC = () => {
                         </TableCell>
                         <TableCell>
                           <div className="flex gap-2">
-                            <Button
+                            <Button aria-label="Edit"
                               variant="ghost"
                               size="sm"
                               onClick={() => handleEdit(item)}
                             >
                               <Edit className="h-4 w-4" />
                             </Button>
-                            <Button
+                            <Button aria-label="Delete"
                               variant="ghost"
                               size="sm"
                               onClick={() => handleDelete(item)}
@@ -716,7 +716,7 @@ export const MetadataManagement: React.FC = () => {
                 <Label>Value ({selectedItem.value_kind === 'array' || selectedItem.value_kind === 'object' ? 'JSON' : selectedItem.value_kind})</Label>
                 {selectedItem.value_kind === 'boolean' ? (
                   <div className="mt-1 flex items-center gap-2">
-                    <Switch
+                    <Switch aria-label="Value"
                       checked={editValue.trim().toLowerCase() === 'true'}
                       onCheckedChange={(v) => setEditValue(v ? 'true' : 'false')}
                     />

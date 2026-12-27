@@ -323,7 +323,7 @@ export default function MaterialComparePage() {
                 {products.map((p) => (
                   <th key={p.id} className="p-3 align-top min-w-[200px]">
                     <div className="dashboard-card p-4 text-left space-y-3 relative">
-                      <Button
+                      <Button aria-label="Remove"
                         variant="ghost"
                         size="sm"
                         className="absolute top-2 right-2 h-6 w-6 p-0 text-muted-foreground hover:text-destructive"

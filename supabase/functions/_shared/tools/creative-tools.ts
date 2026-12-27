@@ -12,6 +12,7 @@ const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
 };
 const { z } = await import('npm:zod@3.25.76');
 
+import { countOf } from '../countOf.generated.ts';
 import { moduleGate } from './module-gate.ts';
 import { serviceClient as svcClient } from '../supabase-client.ts';
 import { callerDbClient } from '../caller-client.ts';
@@ -196,7 +197,7 @@ function templateLayout(a: AssetInput, t: TemplateRow, kitCta: string | null, ph
   const problems: string[] = [];
   const missing = missingVideoCopy(t.required, copy);
   if (missing.length) problems.push(`The "${t.slug}" video needs ${missing.join(', ')}.`);
-  if (photos < t.photos_min) problems.push(`The "${t.slug}" video needs ${t.photos_min} photo(s) and has ${photos}; add reference_image_urls stored on this platform.`);
+  if (photos < t.photos_min) problems.push(`The "${t.slug}" video needs ${countOf(t.photos_min, 'photo')} and has ${photos}; add reference_image_urls stored on this platform.`);
   if (settings.music !== VIDEO_MUSIC_NONE && !tracks.has(settings.music)) problems.push(`There is no music track "${settings.music}"; call video_templates for the list.`);
   if (a.footage && !videoTakesFootage(t.scene)) problems.push(`"${t.slug}" compares two photos, so it cannot use AI footage.`);
   const footage = a.footage && !a.reference_image_urls?.some(isVideoClip) ? { footage: a.video_model ?? DEFAULT_REEL_MODEL } : {};
@@ -491,9 +492,9 @@ async function runPlan(svc: any, jwt: string, userId: string, ws: string, planId
   return JSON.stringify({
     success: true, plan: view,
     message: stopped
-      ?? (left ? `${left} asset(s) still to generate — call run again with this plan_id to continue.`
-        : rendering ? `${rendering} video(s) still rendering — call status with this plan_id in a minute to collect them.`
-        : `Plan finished${failedCount ? ` with ${failedCount} failure(s); name each one and its error` : ''}. Everything is a DRAFT post: show them, then publish or schedule with manage_social only what the user approves.`),
+      ?? (left ? `${countOf(left, 'asset')} still to generate — call run again with this plan_id to continue.`
+        : rendering ? `${countOf(rendering, 'video')} still rendering — call status with this plan_id in a minute to collect them.`
+        : `Plan finished${failedCount ? ` with ${countOf(failedCount, 'failure')}; name each one and its error` : ''}. Everything is a DRAFT post: show them, then publish or schedule with manage_social only what the user approves.`),
   });
 }
 
@@ -637,7 +638,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       onChunk?.({ type: 'creative_plan', plan: view, timestamp: Date.now() });
       return JSON.stringify({
         success: true, plan: view,
-        message: `Plan saved with ${view.assets.length} asset(s), estimated ${view.estimated_credits} credits. Nothing has been generated. `
+        message: `Plan saved with ${countOf(view.assets.length, 'asset')}, estimated ${view.estimated_credits} credits. Nothing has been generated. `
           + 'Show the plan and the estimate, change it if asked, and call approve when the user wants it made.',
       });
     }
@@ -665,7 +666,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         onChunk?.({
           type: 'action_confirmation', tool: 'manage_creative', input: { action, plan_id: input.plan_id },
           title: 'Generate campaign plan',
-          summary: `Generate "${view.title}": ${view.assets.length} asset(s), about ${Math.round((view.estimated_credits + reviewCredits) * 100) / 100} credits including the compliance review. Every result is a draft post; nothing is published.`,
+          summary: `Generate "${view.title}": ${countOf(view.assets.length, 'asset')}, about ${Math.round((view.estimated_credits + reviewCredits) * 100) / 100} credits including the compliance review. Every result is a draft post; nothing is published.`,
           timestamp: Date.now(),
         });
         return JSON.stringify({ success: true, awaiting_confirmation: true, message: "Awaiting the user's approval. Do not retry." });
@@ -706,9 +707,9 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         onChunk?.({
           type: 'action_confirmation', tool: 'manage_creative', input: { action, plan_id: input.plan_id },
           title: 'Retry failed assets',
-          summary: `Retry ${failedAssets.length} failed asset(s) in "${loaded.plan.title}", about ${Math.round(credits * 100) / 100} credits.`
+          summary: `Retry ${countOf(failedAssets.length, 'failed asset')} in "${loaded.plan.title}", about ${Math.round(credits * 100) / 100} credits.`
             + (unrefunded.length
-              ? ` ${Math.round(unrefundedCredits * 100) / 100} credits already charged for ${unrefunded.length} image(s) held because the compliance review could not run are not refunded; the retry charges again.`
+              ? ` ${Math.round(unrefundedCredits * 100) / 100} credits already charged for ${countOf(unrefunded.length, 'image')} held because the compliance review could not run are not refunded; the retry charges again.`
               : ''),
           timestamp: Date.now(),
         });

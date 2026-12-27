@@ -137,7 +137,7 @@ export function EntityPicker({
         {allowTemplateValue && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button
+              <Button aria-label="Search"
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8 shrink-0"
@@ -231,7 +231,7 @@ export function EntityPicker({
       {value && (
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button
+            <Button aria-label="Clear"
               variant="ghost"
               size="icon"
               className="h-8 w-8 shrink-0"
@@ -249,7 +249,7 @@ export function EntityPicker({
       {allowTemplateValue && (
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button
+            <Button aria-label="Use a variable"
               variant="ghost"
               size="icon"
               className="h-8 w-8 shrink-0"

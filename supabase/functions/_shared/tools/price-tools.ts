@@ -5,6 +5,7 @@
  * matches so the agent can compose a reasoning chain (list price × discount rules).
  */
 
+import { countOf } from '../countOf.generated.ts';
 import { resolveContactPricingSource } from '../crm/party-inheritance.ts';
 import { supplierLinesNote } from './price-supplier-lines.ts';
 import { wrapUntrusted } from '../untrusted.ts';
@@ -333,7 +334,7 @@ export const createPriceLookupTool = (
         // Emit a progress update for the UI
         onChunk?.({
           type: 'tool_progress',
-          status: `Found ${matches.length} price reference(s). Composing proposal...`,
+          status: `Found ${countOf(matches.length, 'price reference')}. Composing proposal...`,
           timestamp: Date.now(),
         });
 
@@ -504,7 +505,7 @@ export const createSubmitPriceProposalTool = (
             for (const [id, slug] of bySrc) docs.push({ id, title: slug, status: 'published', price_doc_type: null, metadata: { retrieval: 'structured' } });
           }
         }
-        if (docs.length < ids.length) warn.push(`${ids.length - docs.length} cited source document(s) were not found in this workspace and were dropped.`);
+        if (docs.length < ids.length) warn.push(`${countOf(ids.length - docs.length, 'cited source document was', 'cited source documents were')} not found in this workspace and were dropped.`);
         if (docs.some((d) => d.price_doc_type === 'supplier_cost_list')) {
           docs = docs.filter((d) => d.price_doc_type !== 'supplier_cost_list');
           warn.push('A cited procurement cost list was dropped: cost lists are confidential and are not a quote price source.');

@@ -130,7 +130,7 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
       const warn = verdict && prefillBlocks(verdict)
         ? '\n\nThis period is in BREACH of the pre-fill rules, which forfeits the deduction rather than raising a warning. Record it anyway?'
         : '';
-      if (!window.confirm(`Mark ${period.period_start} → ${period.period_end} as filed?${warn}`)) return;
+      if (!window.confirm(`Mark ${formatDate(period.period_start)} → ${formatDate(period.period_end)} as filed?${warn}`)) return;
     }
     const out = await greekComplianceService.setVatReturnStatus(period.id, status);
     await loadPeriodRecord(period.id);

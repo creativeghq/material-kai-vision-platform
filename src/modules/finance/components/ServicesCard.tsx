@@ -202,8 +202,8 @@ export const ServicesCard: React.FC<{ workspaceId: string }> = ({ workspaceId })
                       {s.profile_user_id ? 'Remove from profile' : 'List on my profile'}
                     </Button>
                   )}
-                  <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => startEdit(s)}><Pencil className="h-3.5 w-3.5" /></button>
-                  <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(s.id)}><Trash2 className="h-3.5 w-3.5" /></button>
+                  <button aria-label="Edit" type="button" className="text-muted-foreground hover:text-foreground" onClick={() => startEdit(s)}><Pencil className="h-3.5 w-3.5" /></button>
+                  <button aria-label="Delete" type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(s.id)}><Trash2 className="h-3.5 w-3.5" /></button>
                 </div>
               </div>
             ))}

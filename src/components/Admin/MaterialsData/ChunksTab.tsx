@@ -185,7 +185,7 @@ export const ChunksTab: React.FC<ChunksTabProps> = ({ workspaceId, jobIdFilter})
                         )}
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button
+                        <Button aria-label="View"
                           variant="ghost"
                           size="sm"
                           onClick={() => setSelectedChunk(chunk)}

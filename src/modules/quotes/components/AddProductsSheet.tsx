@@ -452,7 +452,7 @@ export const AddProductsSheet: React.FC<AddProductsSheetProps> = ({
                 className="pl-10 pr-10"
               />
               {searchQuery && (
-                <button
+                <button aria-label="Clear"
                   onClick={() => { setSearchQuery(''); setSearchResults([]); }}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
@@ -592,17 +592,17 @@ export const AddProductsSheet: React.FC<AddProductsSheetProps> = ({
                             </TableCell>
                             <TableCell>
                               <div className="flex items-center justify-center gap-1">
-                                <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleQuantityChange(product.id, -1)}>
+                                <Button aria-label="Remove one" variant="outline" size="icon" className="h-7 w-7" onClick={() => handleQuantityChange(product.id, -1)}>
                                   <Minus className="h-3 w-3" />
                                 </Button>
                                 <span className="w-6 text-center font-medium text-sm">{product.quantity}</span>
-                                <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleQuantityChange(product.id, 1)}>
+                                <Button aria-label="Add" variant="outline" size="icon" className="h-7 w-7" onClick={() => handleQuantityChange(product.id, 1)}>
                                   <Plus className="h-3 w-3" />
                                 </Button>
                               </div>
                             </TableCell>
                             <TableCell>
-                              <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => handleRemoveProduct(product.id)}>
+                              <Button aria-label="Delete" variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => handleRemoveProduct(product.id)}>
                                 <Trash2 className="h-4 w-4" />
                               </Button>
                             </TableCell>
@@ -719,11 +719,11 @@ export const AddProductsSheet: React.FC<AddProductsSheetProps> = ({
                   </div>
                   <FormField label="Quantity" htmlFor="cp-qty">
                     <div className="flex items-center gap-1">
-                      <Button variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setCustomField('quantity', Math.max(1, customForm.quantity - 1))}>
+                      <Button aria-label="Remove one" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setCustomField('quantity', Math.max(1, customForm.quantity - 1))}>
                         <Minus className="h-3 w-3" />
                       </Button>
                       <QuantityInput id="cp-qty" value={customForm.quantity} onCommit={q => setCustomField('quantity', q)} className="text-center" />
-                      <Button variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setCustomField('quantity', customForm.quantity + 1)}>
+                      <Button aria-label="Add" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setCustomField('quantity', customForm.quantity + 1)}>
                         <Plus className="h-3 w-3" />
                       </Button>
                     </div>

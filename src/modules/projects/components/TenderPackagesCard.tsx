@@ -173,7 +173,7 @@ export const TenderPackagesCard: React.FC<Props> = ({
                 <div className="ml-auto flex items-center gap-2">
                   <Input value={newName} onChange={(e) => setNewName(e.target.value)}
                     placeholder="New package" className="h-8 w-40" />
-                  <Button size="sm" variant="ghost" onClick={() => void createPackage()} disabled={busy || !newName.trim()}>
+                  <Button aria-label="Add" size="sm" variant="ghost" onClick={() => void createPackage()} disabled={busy || !newName.trim()}>
                     <Plus className="h-3.5 w-3.5" />
                   </Button>
                 </div>
@@ -191,7 +191,7 @@ export const TenderPackagesCard: React.FC<Props> = ({
                   <span>{bidders.length} bid{bidders.length === 1 ? '' : 's'} received</span>
                 )}
                 {isOwner && active.status !== 'awarded' && (
-                  <Button size="sm" variant="ghost" className="ml-auto" disabled={busy}
+                  <Button aria-label="Delete" size="sm" variant="ghost" className="ml-auto" disabled={busy}
                     onClick={() => void act('Could not delete', () => tendersService.removePackage(active.id), true)}>
                     <Trash2 className="h-3.5 w-3.5 text-destructive" />
                   </Button>

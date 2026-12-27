@@ -115,13 +115,13 @@ export const ErganiCredentialsCard: React.FC<{ workspaceId: string }> = ({ works
           </div>
           <div className="flex items-center gap-2 text-xs">
             <span className={environment === 'trial' ? 'font-medium' : 'text-muted-foreground'}>Trial</span>
-            <Switch checked={environment === 'production'} onCheckedChange={(v) => setEnvironment(v ? 'production' : 'trial')} />
+            <Switch aria-label="Production environment" checked={environment === 'production'} onCheckedChange={(v) => setEnvironment(v ? 'production' : 'trial')} />
             <span className={environment === 'production' ? 'font-medium' : 'text-muted-foreground'}>Production</span>
           </div>
         </div>
         <div className="flex items-center justify-between rounded-md border border-hairline p-3">
           <div className="text-sm">Enabled</div>
-          <Switch checked={enabled} onCheckedChange={setEnabled} />
+          <Switch aria-label="Enabled" checked={enabled} onCheckedChange={setEnabled} />
         </div>
         <div>
           <Button size="sm" onClick={save} disabled={saving}>

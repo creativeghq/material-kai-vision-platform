@@ -678,7 +678,7 @@ function renderReport(
   if (report === 'cashflow_per_day') {
     return (
       <Table headers={['Date', 'Receipts', 'Payments', 'Difference']} rows={rows.map((r: any) => [
-        r.period, formatMoney(Number(r.receipts || 0), r.currency || 'EUR'), formatMoney(Number(r.payments || 0), r.currency || 'EUR'), formatMoney(Number(r.difference || 0), r.currency || 'EUR'),
+        formatDate(r.period), formatMoney(Number(r.receipts || 0), r.currency || 'EUR'), formatMoney(Number(r.payments || 0), r.currency || 'EUR'), formatMoney(Number(r.difference || 0), r.currency || 'EUR'),
       ])} />
     );
   }
@@ -729,7 +729,7 @@ function renderReport(
   if (report === 'sales_per_day') {
     return (
       <Table headers={['Date', 'Invoices', 'Revenue', 'Margin']} rows={rows.map((r: any) => [
-        r.period, String(r.invoice_count ?? 0), formatMoney(Number(r.revenue_net || 0), r.currency || 'EUR'), formatMoney(Number(r.gross_margin || 0), r.currency || 'EUR'),
+        formatDate(r.period), String(r.invoice_count ?? 0), formatMoney(Number(r.revenue_net || 0), r.currency || 'EUR'), formatMoney(Number(r.gross_margin || 0), r.currency || 'EUR'),
       ])} />
     );
   }
@@ -861,14 +861,14 @@ function renderReport(
   if (report === 'top_customer_outstanding') {
     return (
       <Table headers={['Customer', 'Open invoices', 'Outstanding', 'Oldest due', 'Max overdue']} rows={rows.map((r: any) => [
-        r.display_name, String(r.open_invoice_count ?? 0), formatMoney(Number(r.outstanding || 0), r.currency || 'EUR'), r.oldest_due_at ?? '—', r.max_days_overdue > 0 ? `${r.max_days_overdue}d` : '—',
+        r.display_name, String(r.open_invoice_count ?? 0), formatMoney(Number(r.outstanding || 0), r.currency || 'EUR'), formatDate(r.oldest_due_at), r.max_days_overdue > 0 ? `${r.max_days_overdue}d` : '—',
       ])} />
     );
   }
   if (report === 'top_supplier_outstanding') {
     return (
       <Table headers={['Supplier', 'Open bills', 'Outstanding', 'Oldest due', 'Max overdue']} rows={rows.map((r: any) => [
-        r.display_name, String(r.open_bill_count ?? 0), formatMoney(Number(r.outstanding || 0), r.currency || 'EUR'), r.oldest_due_at ?? '—', r.max_days_overdue > 0 ? `${r.max_days_overdue}d` : '—',
+        r.display_name, String(r.open_bill_count ?? 0), formatMoney(Number(r.outstanding || 0), r.currency || 'EUR'), formatDate(r.oldest_due_at), r.max_days_overdue > 0 ? `${r.max_days_overdue}d` : '—',
       ])} />
     );
   }

@@ -4,7 +4,7 @@ import { Input } from '@/components/core/ui/input';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { Switch } from '@/components/core/ui/switch';
-import { parseDecimalOr } from '@/utils/decimal';
+import { formatMoney, parseDecimalOr } from '@/utils/decimal';
 import { evaluateFormula } from '@/utils/blueprintFormula';
 import { UnitSelect } from '@/components/features/blueprint/UnitSelect';
 import type { ProjectPlanItem } from '@/services/projectPlansService';
@@ -35,8 +35,7 @@ export interface PlanTreeEditorProps {
 }
 
 function money(n: number, currency: string) {
-  const v = Number(n ?? 0).toFixed(2);
-  return `${currency === 'EUR' ? '€' : currency + ' '}${v}`;
+  return formatMoney(Number(n ?? 0), currency);
 }
 
 export function PlanTreeEditor({ items, currency, subtotal, busy, onPatch, onDelete, onAddTask, onAddSection, onSelectOption, onAddFromLibrary, vars }: PlanTreeEditorProps) {
@@ -61,7 +60,7 @@ export function PlanTreeEditor({ items, currency, subtotal, busy, onPatch, onDel
             {it.is_selected ? <CheckCircle2 className="h-4 w-4 text-primary" /> : <Circle className="h-4 w-4 text-muted-foreground" />}
           </button>
         ) : (
-          <Switch checked={it.is_selected} disabled={off} onCheckedChange={(v) => onPatch(it.id, { is_selected: v })} />
+          <Switch aria-label="Include this line" checked={it.is_selected} disabled={off} onCheckedChange={(v) => onPatch(it.id, { is_selected: v })} />
         )}
         <Input
           className="h-8 min-w-40 flex-1"
@@ -103,7 +102,7 @@ export function PlanTreeEditor({ items, currency, subtotal, busy, onPatch, onDel
             )
             : money(it.line_total, currency)}
         </div>
-        <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" disabled={off} onClick={() => onDelete(it.id)}>
+        <Button aria-label="Delete" variant="ghost" size="icon" className="h-7 w-7 shrink-0" disabled={off} onClick={() => onDelete(it.id)}>
           <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
         </Button>
       </div>
@@ -158,7 +157,7 @@ export function PlanTreeEditor({ items, currency, subtotal, busy, onPatch, onDel
                 onBlur={(e) => { if (e.target.value !== sec.label) onPatch(sec.id, { label: e.target.value }); }}
               />
               <div className="text-sm tabular-nums text-muted-foreground">{money(secTotal, currency)}</div>
-              <Button variant="ghost" size="icon" className="h-7 w-7" disabled={busy || sec.source === 'composition'} onClick={() => onDelete(sec.id)}>
+              <Button aria-label="Delete" variant="ghost" size="icon" className="h-7 w-7" disabled={busy || sec.source === 'composition'} onClick={() => onDelete(sec.id)}>
                 <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
               </Button>
             </div>

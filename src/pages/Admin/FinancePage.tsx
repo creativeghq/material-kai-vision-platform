@@ -114,6 +114,7 @@ import { entityTemplatesService } from '@/services/entityTemplatesService';
 import { buildExpensePrefill, buildInvoicePrefill, type ExpensePrefill, type InvoicePrefill } from '@/services/templates/registry';
 import { TemplatePickerDialog } from '@/components/features/templates/TemplatePickerDialog';
 import { SaveAsTemplateDialog } from '@/components/features/templates/SaveAsTemplateDialog';
+import { humanizeLabel } from '@/utils/humanize';
 import { formatDate, localISODateOffset, toLocalISODate, todayLocalISO } from '@/utils/datetime';
 import { TravelWorkspace } from '@/modules/travel/components/TravelWorkspace';
 /**
@@ -121,6 +122,9 @@ import { TravelWorkspace } from '@/modules/travel/components/TravelWorkspace';
  * src/modules/finance/sections.ts. The document panes are the subset carrying a `docType`.
  * A `DOC_TABS` array used to live here and the launcher kept its own hand-written 10 of these 25.
  */
+
+/** Tabs with a pane; the last two point old links at Warehouse. Anything else opens the dashboard. */
+const KNOWN_TABS = new Set<string>([...Object.values(FINANCE_TAB), 'doc_dispatch', 'warehouse']);
 
 const AGE_BUCKETS: AgeBucket[] = ['current', '0-30', '31-60', '61-90', '90+'];
 
@@ -208,7 +212,8 @@ const FinancePage: React.FC = () => {
   // Tab is URL-driven so other surfaces (e.g. the CRM Account tab) can deep-link
   // straight to a view — /finance?tab=parties&party=company:<id>.
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = searchParams.get('tab') || FINANCE_TAB.dashboard;
+  const requestedTab = searchParams.get('tab');
+  const activeTab = requestedTab && KNOWN_TABS.has(requestedTab) ? requestedTab : FINANCE_TAB.dashboard;
   const autoOpenParty = searchParams.get('party');
   const onTabChange = (v: string) => {
     const p = new URLSearchParams(searchParams);
@@ -941,7 +946,7 @@ const FinancePage: React.FC = () => {
                             </Link>
                             <div className="text-xs text-muted-foreground">
                               {i.issued_at ? `Issued ${formatDate(i.issued_at)}` : 'Draft'}
-                              {i.due_at && ` · Due ${i.due_at}`}
+                              {i.due_at && ` · Due ${formatDate(i.due_at)}`}
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
@@ -1147,11 +1152,11 @@ const FinancePage: React.FC = () => {
                         <td className="px-4 py-3 text-right" onClick={(e) => isOrder && e.stopPropagation()}>
                           {isOrder ? (
                             <OrderAgingInlineEditor orderId={r.id} categoryId={r.category_id ?? null} categoryName={r.category_name ?? null} expectedDate={r.due_at} categories={incomeCats} onSaved={() => loadAll(workspaceId)}>
-                              {r.due_at ?? (r.effective_due_at
-                                ? <span className="text-muted-foreground" title="No date set — aging against the workspace's default payment terms. Click to set an explicit date.">{r.effective_due_at} · terms</span>
+                              {r.due_at ? formatDate(r.due_at) : (r.effective_due_at
+                                ? <span className="text-muted-foreground" title="No date set — aging against the workspace's default payment terms. Click to set an explicit date.">{formatDate(r.effective_due_at)} · terms</span>
                                 : <span className="text-primary">Set date</span>)}
                             </OrderAgingInlineEditor>
-                          ) : (r.due_at ?? '—')}
+                          ) : formatDate(r.due_at)}
                         </td>
                         <td className="px-4 py-3 text-right"><DaysCell row={r} /></td>
                         <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
@@ -1335,11 +1340,11 @@ const FinancePage: React.FC = () => {
                         <td className="px-4 py-3 text-right" onClick={(e) => isOrder && e.stopPropagation()}>
                           {isOrder ? (
                             <OrderAgingInlineEditor orderId={r.id} categoryId={r.category_id ?? null} categoryName={r.category_name ?? null} expectedDate={r.due_at} categories={expenseCats} onSaved={() => loadAll(workspaceId)}>
-                              {r.due_at ?? (r.effective_due_at
-                                ? <span className="text-muted-foreground" title="No date set — aging against the workspace's default payment terms. Click to set an explicit date.">{r.effective_due_at} · terms</span>
+                              {r.due_at ? formatDate(r.due_at) : (r.effective_due_at
+                                ? <span className="text-muted-foreground" title="No date set — aging against the workspace's default payment terms. Click to set an explicit date.">{formatDate(r.effective_due_at)} · terms</span>
                                 : <span className="text-primary">Set date</span>)}
                             </OrderAgingInlineEditor>
-                          ) : (r.due_at ?? '—')}
+                          ) : formatDate(r.due_at)}
                         </td>
                         <td className="px-4 py-3 text-right"><DaysCell row={r} /></td>
                         {!isAccountant && (
@@ -1565,7 +1570,7 @@ const FinancePage: React.FC = () => {
                           <td className="px-4 py-3">
                             <Link to={`/quotes/${r.id}`} className="text-primary hover:underline">{r.quote_number ?? r.name ?? r.id.slice(0, 8)}</Link>
                           </td>
-                          <td className="px-4 py-3"><span className={`text-xs ${statusTone(r.status)}`}>{r.status}</span></td>
+                          <td className="px-4 py-3"><span className={`text-xs ${statusTone(r.status)}`}>{humanizeLabel(r.status)}</span></td>
                           <td className="px-4 py-3 text-right">{formatMoney(r.grand_total ?? 0, r.currency ?? 'EUR')}</td>
                           <td className="px-4 py-3 text-right">{r.days_since_activity ?? '—'}d</td>
                           <td className="px-4 py-3 text-right">{r.next_scheduled_follow_up ? formatDate(r.next_scheduled_follow_up) : '—'}</td>

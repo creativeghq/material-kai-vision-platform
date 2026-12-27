@@ -34,7 +34,7 @@ export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ worksp
   const [syncing, setSyncing] = useState(false);
   const [savingToggle, setSavingToggle] = useState(false);
   const [page, setPage] = useState(1);
-  const provider = data?.provider_label ?? 'Your Provider';
+  const provider = data?.provider_label ?? 'Email Provider';
   const contacts = data?.contacts ?? NO_CONTACTS;
   const filter = useFilters(contacts, FILTER_GROUPS);
   const curPage = clampPage(page, filter.filtered.length);
@@ -123,7 +123,7 @@ export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ worksp
             <p className="text-sm font-medium">Auto-sync CRM contacts and companies to {provider}</p>
             <p className="text-xs text-muted-foreground">When on, new CRM addresses are pushed to your {provider} audience daily.</p>
           </div>
-          <Switch checked={!!data?.auto_sync} disabled={savingToggle} onCheckedChange={toggleAuto} />
+          <Switch aria-label="Sync CRM contacts automatically" checked={!!data?.auto_sync} disabled={savingToggle} onCheckedChange={toggleAuto} />
         </div>
 
         <div className="flex items-center gap-2 text-xs text-muted-foreground">

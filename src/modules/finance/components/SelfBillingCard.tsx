@@ -22,7 +22,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Loader2, Plus, Handshake, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { todayLocalISO } from '@/utils/datetime';
+import { formatDate, todayLocalISO } from '@/utils/datetime';
 
 interface AgreementRow {
   id: string;
@@ -255,7 +255,7 @@ export const SelfBillingCard: React.FC<{ workspaceId: string }> = ({ workspaceId
                           <TableCell className="hidden whitespace-nowrap tabular-nums md:table-cell">{r.issuer_vat_authorized_on || <HubCellEmpty />}</TableCell>
                           <TableCell>
                             {state === 'revoked' ? (
-                              <Badge variant="neutral">Revoked{r.revoked_on ? ` ${r.revoked_on}` : ''}</Badge>
+                              <Badge variant="neutral">Revoked{r.revoked_on ? ` ${formatDate(r.revoked_on)}` : ''}</Badge>
                             ) : state === 'drifted' ? (
                               <Badge variant="error">ΑΦΜ changed — re-authorize</Badge>
                             ) : state === 'incomplete' ? (

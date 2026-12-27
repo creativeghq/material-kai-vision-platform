@@ -423,7 +423,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = tru
                       } finally { setSavingCategory(false); }
                     }}
                   >
-                    <SelectTrigger className="h-9"><SelectValue placeholder="No category" /></SelectTrigger>
+                    <SelectTrigger aria-label="Category" className="h-9"><SelectValue placeholder="No category" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">No category</SelectItem>
                       {categories.map((c) => (

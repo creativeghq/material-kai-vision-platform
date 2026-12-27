@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Table,
@@ -212,11 +213,11 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({ workspaceId, jobIdFilt
       } else if (published < requested) {
         toast({
           title: 'Partly published',
-          description: `${published} of ${requested} draft(s) were published. The rest were no longer drafts or are outside your catalogue rights.`,
+          description: `${published} of ${countOf(requested, 'draft was', 'drafts were')} published. The rest were no longer drafts or are outside your catalogue rights.`,
           variant: 'destructive',
         });
       } else {
-        toast({ title: 'Published', description: `${published} product(s) are now active.` });
+        toast({ title: 'Published', description: `${countOf(published, 'product is', 'products are')} now active.` });
       }
       await loadProducts(currentPage);
       onStatsUpdate();
@@ -494,14 +495,14 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({ workspaceId, jobIdFilt
                             {publishingKey === `doc:${product.source_document_id}` ? <Loader2 className="h-4 w-4 animate-spin" /> : <Layers className="h-4 w-4" />}
                           </Button>
                         )}
-                        <Button
+                        <Button aria-label="View"
                           variant="ghost"
                           size="sm"
                           onClick={() => setSelectedProduct(product)}
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
-                        <Button
+                        <Button aria-label="Delete"
                           variant="ghost"
                           size="sm"
                           onClick={() => handleDelete(product.id)}

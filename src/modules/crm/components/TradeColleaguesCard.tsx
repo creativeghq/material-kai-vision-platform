@@ -124,7 +124,7 @@ export const TradeColleaguesCard: React.FC<{ identity: TradeIdentity }> = ({ ide
                     />
                   </TableCell>
                   <TableCell className="text-right">
-                    <Switch
+                    <Switch aria-label="Has access"
                       checked={u.is_active}
                       disabled={busy}
                       onCheckedChange={(checked) => void run('Could not change access', () =>

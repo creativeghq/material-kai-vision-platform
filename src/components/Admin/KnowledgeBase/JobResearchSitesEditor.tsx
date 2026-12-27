@@ -289,7 +289,7 @@ export function JobResearchSitesEditor() {
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground align-top break-words">{s.category || '—'}</TableCell>
                         <TableCell className="text-center align-top">
-                          <Switch checked={s.is_enabled} onCheckedChange={(checked) => onToggle(s, checked)} />
+                          <Switch aria-label="Site is enabled" checked={s.is_enabled} onCheckedChange={(checked) => onToggle(s, checked)} />
                         </TableCell>
                         <TableCell className="text-right whitespace-nowrap align-top">
                           <Button size="icon" variant="ghost" onClick={() => onEditOpen(s)} title="Edit">

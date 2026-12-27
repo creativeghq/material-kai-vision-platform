@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ChevronDown, ChevronRight, Loader2, PackageCheck, RefreshCw, Truck, Ban, List, PackagePlus, Send, Undo2, X, ScanLine } from 'lucide-react';
 import { HubCellEmpty, HubLead, HubSegmented, type HubColumn, type HubTableField } from '@/components/core/hub';
@@ -284,7 +285,7 @@ export const InboundMovementsPanel: React.FC<{ workspaceId: string }> = ({ works
             <DialogTitle>{ask?.kind === 'confirm' ? 'Confirm Receipt with AADE' : 'Reject the Movement'}</DialogTitle>
             <DialogDescription>
               {ask && `${documentLabel(ask.movement)} from ${ask.movement.issuer_name ?? ask.movement.issuer_vat ?? 'the supplier'}, `
-                + `${ask.movement.lines.length} line(s).`}
+                + `${countOf(ask.movement.lines.length, 'line')}.`}
             </DialogDescription>
           </DialogHeader>
           {ask?.kind === 'confirm' ? (

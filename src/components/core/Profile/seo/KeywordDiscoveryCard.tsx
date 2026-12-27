@@ -24,7 +24,7 @@ import {
   TableColumnHeader, nextSort, segmentOptions, type TableSort,
 } from '@/components/core/ui/table-column-header';
 import { useToast } from '@/hooks/use-toast';
-import { timeAgo } from '@/utils/datetime';
+import { formatDate, timeAgo } from '@/utils/datetime';
 import { formatNumber } from '@/utils/decimal';
 import { sourceStatusPresentation, statusPresentation } from '@/components/core/Profile/seo/seoMetrics';
 import {
@@ -310,7 +310,7 @@ export const KeywordDiscoveryCard: React.FC<{
           <CardDescription>
             Queries this site already appears for that nothing is tracking yet — with what Google
             measured, so you can see why each one is here.
-            {data.latest_date ? <> Search Console data to {data.latest_date}.</> : null}
+            {data.latest_date ? <> Search Console data to {formatDate(data.latest_date)}.</> : null}
           </CardDescription>
         </div>
         <div className="flex flex-shrink-0 items-center gap-2">

@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import { supabase } from '@/integrations/supabase/client';
 import { flowEventService } from '@/services/flows/flowEventService';
 import { ADMIN_ROLES, isAdmin as isAdminRole } from '@/auth/roles';
@@ -2040,7 +2041,7 @@ export class QuotesService {
     if ((unpricedCount ?? 0) > 0) {
       return {
         success: false,
-        error: `Please price all ${unpricedCount} "call for price" line(s) before accepting the quote.`,
+        error: `Please price every "call for price" line (${unpricedCount}) before accepting the quote.`,
       };
     }
 
@@ -2052,7 +2053,7 @@ export class QuotesService {
     if (pendingUpsells.length > 0) {
       return {
         success: false,
-        error: `Please decide on all ${pendingUpsells.length} pending extra(s) before accepting the quote.`,
+        error: `Please decide on all ${countOf(pendingUpsells.length, 'pending extra')} before accepting the quote.`,
       };
     }
 

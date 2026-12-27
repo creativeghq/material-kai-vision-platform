@@ -103,15 +103,15 @@ export const EInvoicingCard: React.FC<Props> = ({ workspaceId, onGoToIdentity })
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
-                <AlertTriangle className="h-3.5 w-3.5" /> Master key not configured
+                <AlertTriangle className="h-3.5 w-3.5" /> Not connected yet
               </span>
             )}
           </div>
           <p className="text-xs text-muted-foreground">
-            Invoices transmit through the platform's single Novus provider key — there is no per-business key to enter here.
+            Invoices transmit through the platform's own Novus account, so there is no key to enter here.
             {status?.master_key_configured
-              ? ' The operator has configured it.'
-              : ' The operator must set NOVUS_API_KEY (env or operator e-Invoicing settings) before any invoice can be transmitted.'}
+              ? ''
+              : ' Until the platform operator connects that account, no invoice can be sent to AADE.'}
           </p>
         </div>
 
@@ -123,7 +123,7 @@ export const EInvoicingCard: React.FC<Props> = ({ workspaceId, onGoToIdentity })
           </div>
           <div className="flex items-center gap-2">
             {togglingEnabled && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
-            <Switch checked={enabled} disabled={togglingEnabled} onCheckedChange={toggleEnabled} />
+            <Switch aria-label="Transmit invoices to myDATA" checked={enabled} disabled={togglingEnabled} onCheckedChange={toggleEnabled} />
           </div>
         </div>
 
@@ -134,7 +134,7 @@ export const EInvoicingCard: React.FC<Props> = ({ workspaceId, onGoToIdentity })
           </div>
           <div className="flex items-center gap-2">
             {togglingAuto && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
-            <Switch checked={fs.auto_send_to_aade !== false} disabled={togglingAuto || !enabled} onCheckedChange={toggleAutoSend} />
+            <Switch aria-label="Send to AADE automatically when an invoice is created" checked={fs.auto_send_to_aade !== false} disabled={togglingAuto || !enabled} onCheckedChange={toggleAutoSend} />
           </div>
         </div>
 

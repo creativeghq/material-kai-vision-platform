@@ -347,8 +347,8 @@ export const InboundDocPreviewDialog: React.FC<{
                   <tr>
                     <td colSpan={6} className="px-3 py-2 text-right text-muted-foreground">
                       {lineCosts === 'unallocated'
-                        ? `Billed as one total on ${detail.money.billed_on}`
-                        : `Total on ${detail.money.billed_on}`}
+                        ? `Billed as one total on ${formatDate(detail.money.billed_on)}`
+                        : `Total on ${formatDate(detail.money.billed_on)}`}
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">{formatMoney(Number(detail.money.billed_net), doc.currency)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{formatMoney(Number(detail.money.billed_vat ?? 0), doc.currency)}</td>
@@ -403,7 +403,7 @@ export const InboundDocPreviewDialog: React.FC<{
             {detail && detail.money.billed_on && Number(doc.total_gross ?? 0) === 0 && detail.money.billed_gross != null && (
               <Row label="Billed On">
                 <span title="A plain ΔΑ prices nothing — the invoice bills the goods separately. This is that invoice.">
-                  {detail.money.billed_on} — {formatMoney(Number(detail.money.billed_gross), doc.currency)}
+                  {formatDate(detail.money.billed_on)} — {formatMoney(Number(detail.money.billed_gross), doc.currency)}
                 </span>
               </Row>
             )}

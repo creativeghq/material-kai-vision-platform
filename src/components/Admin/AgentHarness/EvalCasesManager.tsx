@@ -316,10 +316,10 @@ export const EvalCasesManager: React.FC<{
             <FormSection title="Expectations" description="Regexes are matched case-insensitively against the final reply. A case with no expectations passes on any non-empty, unhedged reply.">
               <FormGrid cols={2}>
                 <FormField label="Factual Question" hint="Fails the case if the reply carries the analysis framework (MODE: / Confidence:).">
-                  <Switch checked={draft.factual} onCheckedChange={(v) => set('factual', v)} />
+                  <Switch aria-label="Factual question" checked={draft.factual} onCheckedChange={(v) => set('factual', v)} />
                 </FormField>
                 <FormField label="Expect Results" hint="When on, an expected tool that returns nothing fails the case. Off: an empty result is a valid answer.">
-                  <Switch checked={draft.expect_results} onCheckedChange={(v) => set('expect_results', v)} />
+                  <Switch aria-label="Expect results" checked={draft.expect_results} onCheckedChange={(v) => set('expect_results', v)} />
                 </FormField>
               </FormGrid>
               <FormField label="Tools That Must Be Called" optional hint="Passes when ANY one of these is called; each one called must not fail.">
@@ -353,7 +353,7 @@ export const EvalCasesManager: React.FC<{
                   <Input type="number" step={1} value={draft.sort_order} onChange={(e) => set('sort_order', e.target.value)} />
                 </FormField>
                 <FormField label="Active" hint="Inactive cases are kept but never run.">
-                  <Switch checked={draft.is_active} onCheckedChange={(v) => set('is_active', v)} />
+                  <Switch aria-label="Active" checked={draft.is_active} onCheckedChange={(v) => set('is_active', v)} />
                 </FormField>
               </FormGrid>
               <FormField label="Notes" optional>

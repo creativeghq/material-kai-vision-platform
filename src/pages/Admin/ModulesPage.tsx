@@ -177,7 +177,7 @@ const ModulesCatalogPanel: React.FC = () => {
                       <span className="text-xs text-muted-foreground">
                         {isRegistered ? (enabled ? 'Published' : 'Unpublished') : 'Not in DB'}
                       </span>
-                      <Switch
+                      <Switch aria-label={`${manifest.name} is published`}
                         checked={enabled}
                         disabled={!isRegistered || updating === manifest.slug}
                         onCheckedChange={(next) => handleToggle(manifest.slug, next)}
@@ -232,7 +232,7 @@ const ModulesCatalogPanel: React.FC = () => {
                                   {cPrice && <Badge variant="outline" className="gap-1 text-xs"><CreditCard className="h-2.5 w-2.5" />{cPrice}</Badge>}
                                 </div>
                               </div>
-                              <Switch
+                              <Switch aria-label={`${child.manifest.name} is published`}
                                 checked={cEnabled}
                                 disabled={!cReg || updating === child.manifest.slug}
                                 onCheckedChange={(next) => handleToggle(child.manifest.slug, next)}
@@ -285,7 +285,7 @@ const ModulesCatalogPanel: React.FC = () => {
                   <div className="flex items-center justify-between pt-2 border-t border-hairline">
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-muted-foreground">{row.enabled ? 'Published' : 'Unpublished'}</span>
-                      <Switch
+                      <Switch aria-label={`${row.name} is published`}
                         checked={row.enabled}
                         disabled={updating === row.slug}
                         onCheckedChange={(next) => handleToggle(row.slug, next)}

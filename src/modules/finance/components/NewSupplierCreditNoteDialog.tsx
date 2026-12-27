@@ -262,7 +262,7 @@ export const NewSupplierCreditNoteDialog: React.FC<{
                       <SelectContent>{VAT_CATEGORIES.map((v) => <SelectItem key={v.code} value={v.code}>{v.label}</SelectItem>)}</SelectContent>
                     </Select>
                     <span className="text-right text-sm tabular-nums">{formatMoney(lineTotal, currency)}</span>
-                    <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => removeLine(l.id)}><Trash2 className="h-3.5 w-3.5" /></button>
+                    <button aria-label="Delete" type="button" className="text-muted-foreground hover:text-destructive" onClick={() => removeLine(l.id)}><Trash2 className="h-3.5 w-3.5" /></button>
                   </div>
                 );
               })}

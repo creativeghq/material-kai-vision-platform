@@ -47,8 +47,6 @@ The frontend is a static Vite build; its variables are baked in at `npm run buil
 |------------|-----------|-------------|----------------|
 | `SUPABASE_URL` | GitHub secret | Supabase project URL (exposed as `process.env.SUPABASE_URL` via `define` in `vite.config.ts`) | `https://bgbavxtjlbvgplozizxu.supabase.co` |
 | `SUPABASE_ANON_KEY` | GitHub secret | Supabase anonymous/publishable key | `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...` |
-| `VITE_STRIPE_PRO_PRICE_ID` | GitHub repo variable | Stripe price ID for Pro subscription | `price_...` |
-| `VITE_STRIPE_ENTERPRISE_PRICE_ID` | GitHub repo variable | Stripe price ID for Enterprise subscription | `price_...` |
 
 The Worker itself (`cloudflare/app-worker`) has its own runtime config for the sitemap and knowledge-base prerender: `SUPABASE_URL` as a `var` in `wrangler.jsonc`, and `SUPABASE_ANON_KEY` as a Worker secret (`npx wrangler@4 secret put SUPABASE_ANON_KEY`).
 
@@ -456,11 +454,9 @@ Used by the `vies-validate` edge function (mounted in `src/components/core/Profi
 
 Add these secrets: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_CREDITS_PRODUCT_ID`, `STRIPE_PRO_PRICE_ID`, and `STRIPE_ENTERPRISE_PRICE_ID`.
 
-### **Step 5: Configure the Frontend Build Variables**
+### **Step 5: Set the Plan Prices**
 
-**Go to:** GitHub repo → Settings → Secrets and variables → Actions → **Variables**
-
-Add `VITE_STRIPE_PRO_PRICE_ID` and `VITE_STRIPE_ENTERPRISE_PRICE_ID` as repository variables. The next `build-frontend` run bakes them into the bundle; locally, put them in `.env`.
+The app shows each plan's name and price from the `subscription_plans` table, so the frontend build needs no Stripe variable. Keep each plan's `stripe_price_id` in step with the price in Stripe.
 
 ### **Step 6: Test the Integration**
 
@@ -734,7 +730,7 @@ All deployment results are displayed on the main GitHub Action page with:
 
 #### **Required Secrets by Workflow**
 
-**`deploy.yml`** (Frontend & Supabase Functions deployment): requires `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_URL` and `SUPABASE_ANON_KEY` (secrets), plus the `VITE_STRIPE_PRO_PRICE_ID` / `VITE_STRIPE_ENTERPRISE_PRICE_ID` repo variables.
+**`deploy.yml`** (Frontend & Supabase Functions deployment): requires `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_URL` and `SUPABASE_ANON_KEY` (secrets).
 
 **`ai-changelog-update.yml`** (AI-powered changelog on PR merge): requires `GH_TOKEN` and `OPENAI_API_KEY`.
 

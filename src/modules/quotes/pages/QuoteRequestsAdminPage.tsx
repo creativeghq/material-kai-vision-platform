@@ -454,7 +454,7 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-2">
-                        <Button
+                        <Button aria-label="View"
                           variant="ghost"
                           size="sm"
                           onClick={(e) => {
@@ -464,7 +464,7 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
-                        <Button
+                        <Button aria-label="Delete"
                           variant="ghost"
                           size="sm"
                           onClick={(e) => {

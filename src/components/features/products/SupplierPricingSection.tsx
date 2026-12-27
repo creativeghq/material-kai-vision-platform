@@ -122,7 +122,7 @@ export const SupplierPricingSection: React.FC<Props> = ({ productId, workspaceId
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button size="sm" variant="outline" className="h-8" onClick={load} disabled={loading}>
+          <Button aria-label="Refresh" size="sm" variant="outline" className="h-8" onClick={load} disabled={loading}>
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           </Button>
           <Button size="sm" className="h-8" onClick={() => setEditing('new')}>

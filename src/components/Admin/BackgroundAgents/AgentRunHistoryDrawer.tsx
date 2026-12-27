@@ -50,7 +50,7 @@ export function AgentRunHistoryDrawer({ agent, open, onClose }: AgentRunHistoryD
         <SheetHeader className="mb-4">
           <SheetTitle className="flex items-center justify-between gap-2">
             <span>Run History — {agent?.name}</span>
-            <Button size="icon" variant="ghost" onClick={load} disabled={loading}>
+            <Button aria-label="Refresh" size="icon" variant="ghost" onClick={load} disabled={loading}>
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             </Button>
           </SheetTitle>

@@ -260,10 +260,10 @@ export const PurchaseItemsTab: React.FC<{
                   onClick={() => genImage(it)} disabled={busy === it.id}>
                   {busy === it.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                 </Button>
-                <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setDialogItem(it)} disabled={busy === it.id}>
+                <Button aria-label="Edit" size="icon" variant="ghost" className="h-8 w-8" onClick={() => setDialogItem(it)} disabled={busy === it.id}>
                   <Pencil className="h-4 w-4" />
                 </Button>
-                <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => remove(it.id)} disabled={busy === it.id}>
+                <Button aria-label="Delete" size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => remove(it.id)} disabled={busy === it.id}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
@@ -459,7 +459,7 @@ const PurchaseItemDialog: React.FC<{
                 <div className="flex items-center gap-2 rounded-md border border-white/10 p-2">
                   <img src={imageUrl} alt="design" className="h-12 w-12 rounded object-cover" />
                   <span className="text-xs text-muted-foreground flex-1 truncate">Image attached (catalog photo or generated)</span>
-                  <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setImageUrl(null)}><X className="h-4 w-4" /></Button>
+                  <Button aria-label="Clear" size="icon" variant="ghost" className="h-7 w-7" onClick={() => setImageUrl(null)}><X className="h-4 w-4" /></Button>
                 </div>
               )}
               {!imageUrl && (

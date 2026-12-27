@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import type { BackgroundJob } from './types';
 
 export interface StageEvent {
@@ -54,8 +55,8 @@ export function jobOutcome(
 export function describeFailures(outcome: JobOutcome): string {
   const parts: string[] = [];
   if (outcome.failedStages.length > 0) {
-    parts.push(`${outcome.failedStages.length} stage(s) failed: ${outcome.failedStages.map((s) => s.replace(/_/g, ' ')).join(', ')}`);
+    parts.push(`${countOf(outcome.failedStages.length, 'stage')} failed: ${outcome.failedStages.map((s) => s.replace(/_/g, ' ')).join(', ')}`);
   }
-  if (outcome.productsFailed > 0) parts.push(`${outcome.productsFailed} product(s) failed`);
+  if (outcome.productsFailed > 0) parts.push(`${countOf(outcome.productsFailed, 'product')} failed`);
   return parts.length > 0 ? `Completed with failures — ${parts.join('; ')}` : 'Completed with failures';
 }

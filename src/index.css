@@ -894,6 +894,12 @@ All colors MUST be HSL.
     white-space: nowrap;
   }
 
+  /* On a phone a wide table scrolls; without a floor it squeezes dates and numbers into three lines. */
+  @media (max-width: 639px) {
+    :is(.table-scroll, .data-table) > table:has(> thead th:nth-child(5)):not(:has(> tbody > tr > td[colspan]:only-child)) { min-width: 44rem; }
+    :is(.table-scroll, .data-table) > table:has(> thead th:nth-child(7)):not(:has(> tbody > tr > td[colspan]:only-child)) { min-width: 60rem; }
+  }
+
   /* In an auto-layout table `truncate` never truncates: its nowrap sizes the
      column to the longest value and pushes the last columns off the card.
      Bounding it is what makes the ellipsis happen. */

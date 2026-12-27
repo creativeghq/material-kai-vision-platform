@@ -5,6 +5,7 @@
  * Fetches images from image_product_associations table
  */
 
+import { formatDate } from '@/utils/datetime';
 import React, { useState, useEffect } from 'react';
 import {
   Dialog,
@@ -1288,7 +1289,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
                       verdict?.label,
                       record.certificate_number && `No. ${record.certificate_number}`,
                       record.issuer,
-                      record.valid_until && `until ${record.valid_until}`,
+                      record.valid_until && `until ${formatDate(record.valid_until)}`,
                     ].filter(Boolean).join(' · ')
                   : `Document: ${doc?.title}`;
                 return (
@@ -2105,13 +2106,13 @@ It becomes searchable from this product and by the agents. Its visibility stays 
                   />
                   {images.length > 1 && (
                     <>
-                      <button
+                      <button aria-label="Previous"
                         onClick={handlePrevImage}
                         className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-sm bg-background/90 border border-border/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-sm hover:bg-muted"
                       >
                         <ChevronLeft className="h-4 w-4" />
                       </button>
-                      <button
+                      <button aria-label="Next"
                         onClick={handleNextImage}
                         className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-sm bg-background/90 border border-border/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-sm hover:bg-muted"
                       >
@@ -2134,7 +2135,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
                   return (
                     <div className="relative group/thumbs">
                       {/* Left arrow */}
-                      <button
+                      <button aria-label="Previous"
                         onClick={() => scrollBy(-1)}
                         className="absolute left-0 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-sm bg-background/90 border border-border/50 flex items-center justify-center opacity-0 group-hover/thumbs:opacity-100 transition-opacity shadow-sm hover:bg-muted"
                       >
@@ -2162,7 +2163,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
                         ))}
                       </div>
                       {/* Right arrow */}
-                      <button
+                      <button aria-label="Next"
                         onClick={() => scrollBy(1)}
                         className="absolute right-0 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-sm bg-background/90 border border-border/50 flex items-center justify-center opacity-0 group-hover/thumbs:opacity-100 transition-opacity shadow-sm hover:bg-muted"
                       >

@@ -2,6 +2,7 @@
 
 // deno-lint-ignore-file no-explicit-any
 
+import { countOf } from '../_shared/countOf.generated.ts';
 import { authenticate } from '../_shared/auth.ts';
 import { isWorkspaceEntitled } from '../_shared/entitlement.ts';
 import { bankFromIban } from '../_shared/bankVocabulary.generated.ts';
@@ -843,7 +844,7 @@ Deno.serve(withApiLogging('revolut-api', async (req) => {
       const { error: auditErr } = await service.from('payout_instructions').insert(auditRows);
       if (auditErr) throw new HttpError(500, `audit insert failed: ${auditErr.message}`);
       const draft = await createPaymentDraft(service, cfg, issuer, {
-        title: `Supplier bill run — ${payments.length} payment(s)`,
+        title: `Supplier bill run — ${countOf(payments.length, 'payment')}`,
         payments,
       });
       await service.from('payout_instructions')

@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { Upload, FileText, Loader2, Trash2, Plus, Sparkles, Wand2, Check, Library } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
@@ -134,7 +135,7 @@ export const CatalogSourcesPanel: React.FC<Props> = ({ catalog, onChanged }) => 
       setPartialErrors(failures);
       if (failures.length > 0) {
         toast({
-          title: `${failures.length} source PDF(s) could not be read`,
+          title: `${countOf(failures.length, 'source PDF')} could not be read`,
           description: 'The results below cover only the PDFs that were read.',
           variant: 'destructive',
         });
@@ -279,7 +280,7 @@ export const CatalogSourcesPanel: React.FC<Props> = ({ catalog, onChanged }) => 
             {partialErrors.length > 0 && (
               <div role="alert" className="rounded-sm border border-hairline bg-surface-sunken p-2 text-xs">
                 <p className="font-semibold text-[hsl(var(--text-failed))]">
-                  {partialErrors.length} source PDF(s) failed; these results are incomplete.
+                  {countOf(partialErrors.length, 'source PDF')} failed; these results are incomplete.
                 </p>
                 <ul className="mt-1 list-disc pl-4 text-muted-foreground">
                   {partialErrors.map((e) => <li key={e}>{e}</li>)}

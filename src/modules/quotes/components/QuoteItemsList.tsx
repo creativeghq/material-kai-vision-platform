@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { UNITS } from '@/lib/units';
 import { Package, Plus, Eye, Trash2, Minus, Ruler, Loader2, PenLine, Home, Wrench, Truck, ChevronDown, ChevronUp, DollarSign, Send, Calculator } from 'lucide-react';
@@ -247,7 +248,7 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
       // The supplier is notified server-side by the _notify_rfq_lifecycle DB trigger
       // (master_requests → 'in_review'); no client-side emit needed.
       toast({
-        title: `Requested prices for ${callForPriceItems.length} line(s)`,
+        title: `Requested prices for ${countOf(callForPriceItems.length, 'line')}`,
         description: 'Your supplier will price them and send them back.',
       });
       await onRefresh?.();
@@ -761,7 +762,7 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
                         <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
                           {onUpdateQuantity ? (
                             <div className="flex items-center justify-center gap-1">
-                              <Button
+                              <Button aria-label="Remove one"
                                 variant="outline" size="icon" className="h-6 w-6"
                                 disabled={isUpdating || item.quantity <= 1}
                                 onClick={e => { e.stopPropagation(); handleQuantityChange(item.id, item.quantity - 1); }}
@@ -775,7 +776,7 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
                                 className="w-14 h-6 text-center text-xs px-1"
                                 disabled={isUpdating}
                               />
-                              <Button
+                              <Button aria-label="Add"
                                 variant="outline" size="icon" className="h-6 w-6"
                                 disabled={isUpdating}
                                 onClick={e => { e.stopPropagation(); handleQuantityChange(item.id, item.quantity + 1); }}

@@ -59,7 +59,7 @@ export const PresetLighting: React.FC<Props> = ({
   return (
     <>
       <Exposure value={exposure} />
-      <Environment preset={p.hdri as never} background={showBackground} />
+      <Environment files={p.hdri} background={showBackground} />
       <ambientLight intensity={p.ambientIntensity} />
       {p.sunEnabled && (
         <directionalLight

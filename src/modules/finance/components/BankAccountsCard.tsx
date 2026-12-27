@@ -5,6 +5,7 @@
  * workspace's Revolut Business account (banking-revolut module, #315) via
  * `revolut_account_id`, which routes the synced transaction feed onto the right row.
  */
+import { countOf } from '@/utils/countOf';
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -130,7 +131,7 @@ export const BankAccountsCard: React.FC<{ workspaceId: string }> = ({ workspaceI
 
   const remove = async (r: BankAccountBalance) => {
     const msg = r.payment_count > 0
-      ? `Delete "${r.name}"? Its ${r.payment_count} payment(s) stay in history but become unassigned.`
+      ? `Delete "${r.name}"? Its ${countOf(r.payment_count, 'payment')} stay in history but become unassigned.`
       : `Delete "${r.name}"?`;
     if (!window.confirm(msg)) return;
     try { await financeService.deleteBankAccount(r.bank_account_id); await load(); }

@@ -344,10 +344,7 @@ export default function HomePage() {
           </Badge>
 
           <h1 className="font-display text-4xl sm:text-6xl font-semibold tracking-tight mb-6">
-            <span
-              className="bg-clip-text text-transparent"
-              style={{ backgroundImage: 'var(--brand-gradient)' }}
-            >
+            <span className="text-[hsl(var(--accent-text))]">
               MaterialsHub
             </span>
             <br className="hidden sm:block" />

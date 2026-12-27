@@ -486,7 +486,7 @@ export const NewDeliveryNoteDialog: React.FC<{
                         delivery line, so this must not be an integer stepper. */}
                     <MoneyInput displayDecimals={null} className="h-8 w-20 text-xs" value={l.quantity}
                       onValueChange={(v) => setQty(i, v || 1)} />
-                    <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => removeLine(i)}><Trash2 className="h-3.5 w-3.5" /></button>
+                    <button aria-label="Delete" type="button" className="text-muted-foreground hover:text-destructive" onClick={() => removeLine(i)}><Trash2 className="h-3.5 w-3.5" /></button>
                   </div>
                 ))}
               </div>

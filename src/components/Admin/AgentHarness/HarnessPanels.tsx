@@ -168,7 +168,7 @@ export const HarnessTimeline: React.FC<{ series: HarnessSeriesPoint[]; hourly: b
             contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--hairline))', fontSize: 12 }}
             labelStyle={{ color: 'hsl(var(--foreground))' }}
           />
-          <Legend wrapperStyle={{ fontSize: 11 }} />
+          <Legend formatter={(v) => <span className="text-foreground">{v}</span>} wrapperStyle={{ fontSize: 11 }} />
           <Bar yAxisId="n" dataKey="Tool calls" fill="hsl(var(--chart-2))" radius={[2, 2, 0, 0]} />
           <Bar yAxisId="n" dataKey="Turns" fill="hsl(var(--chart-1))" radius={[2, 2, 0, 0]} />
           <Line yAxisId="n" type="monotone" dataKey="Tool failures" stroke="hsl(var(--error))" strokeWidth={2} dot={false} />

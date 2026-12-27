@@ -86,7 +86,7 @@ export const BranchesCard: React.FC<{ workspaceId: string }> = ({ workspaceId })
                     {b.is_active ? 'Active' : 'Inactive'}
                   </button>
                   {b.branch_code !== 0 && (
-                    <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(b)}><Trash2 className="h-3.5 w-3.5" /></button>
+                    <button aria-label="Delete" type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(b)}><Trash2 className="h-3.5 w-3.5" /></button>
                   )}
                 </div>
               </div>

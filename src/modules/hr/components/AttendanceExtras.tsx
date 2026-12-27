@@ -81,7 +81,7 @@ export function PunchHistoryDialog({ workspaceId, employeeId, name, onChanged }:
               <SelectContent><SelectItem value="arrival">Clock In</SelectItem><SelectItem value="departure">Clock Out</SelectItem></SelectContent>
             </Select>
             <Input type="datetime-local" value={add.at} onChange={(e) => setAdd((a) => ({ ...a, at: e.target.value }))} className="flex-1" />
-            <Button onClick={addManual} disabled={busy === 'add'}>{busy === 'add' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}</Button>
+            <Button aria-label="Add" onClick={addManual} disabled={busy === 'add'}>{busy === 'add' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}</Button>
           </div>
         </div>
         {loading ? <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div> : punches.length === 0 ? (

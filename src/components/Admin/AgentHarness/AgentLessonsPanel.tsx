@@ -1,4 +1,5 @@
 /** What the agents are learning, per agent, and the lessons several workspaces reached on their own (#640). */
+import { countOf } from '@/utils/countOf';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, GraduationCap, Loader2, RefreshCw } from 'lucide-react';
@@ -91,7 +92,7 @@ export const AgentLessonsPanel: React.FC<{ days: number }> = ({ days }) => {
             A lesson stays inside the workspace that taught it; a pattern below is a proposal to edit the agent&apos;s prompt, never an automatic change.
           </CardDescription>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => void load()} disabled={loading}>
+        <Button aria-label="Refresh" variant="ghost" size="sm" onClick={() => void load()} disabled={loading}>
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
         </Button>
       </CardHeader>
@@ -234,7 +235,7 @@ export const AgentLessonsPanel: React.FC<{ days: number }> = ({ days }) => {
             {patterns.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 No lesson has been reached by {minWorkspaces} workspaces yet.
-                {data.unembedded > 0 && ` ${data.unembedded} active lesson(s) have no embedding and cannot be compared.`}
+                {data.unembedded > 0 && ` ${countOf(data.unembedded, 'active lesson has', 'active lessons have')} no embedding and cannot be compared.`}
               </p>
             ) : (
               <ul className="divide-y divide-hairline rounded-sm border border-hairline">

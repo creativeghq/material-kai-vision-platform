@@ -285,7 +285,7 @@ export const AddDealerProductDialog: React.FC<{
                   <Label className="text-xs flex items-center justify-between">
                     {labelFor(k)}
                     {!categoryFields.some((f) => f.field_name === k) && (
-                      <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => removeAttr(k)}><X className="h-3 w-3" /></button>
+                      <button aria-label="Remove" type="button" className="text-muted-foreground hover:text-destructive" onClick={() => removeAttr(k)}><X className="h-3 w-3" /></button>
                     )}
                   </Label>
                   <Input
@@ -306,7 +306,7 @@ export const AddDealerProductDialog: React.FC<{
             <div className="flex gap-2 pt-1">
               <Input className="h-8 text-xs" value={customKey} onChange={(e) => setCustomKey(e.target.value)}
                 placeholder="add attribute key…" onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustom(); } }} />
-              <Button type="button" size="sm" variant="outline" onClick={addCustom}><Plus className="h-3 w-3" /></Button>
+              <Button aria-label="Add" type="button" size="sm" variant="outline" onClick={addCustom}><Plus className="h-3 w-3" /></Button>
             </div>
           </FormSection>
 
@@ -315,7 +315,7 @@ export const AddDealerProductDialog: React.FC<{
               {files.map((f, i) => (
                 <div key={i} className="relative h-16 w-16 rounded-md overflow-hidden border border-border/60">
                   <img src={URL.createObjectURL(f)} alt={f.name} className="h-full w-full object-cover" />
-                  <button type="button" className="absolute top-0 right-0 bg-black/60 p-0.5" onClick={() => setFiles((prev) => prev.filter((_, idx) => idx !== i))}>
+                  <button aria-label="Remove" type="button" className="absolute top-0 right-0 bg-black/60 p-0.5" onClick={() => setFiles((prev) => prev.filter((_, idx) => idx !== i))}>
                     <X className="h-3 w-3 text-white" />
                   </button>
                 </div>

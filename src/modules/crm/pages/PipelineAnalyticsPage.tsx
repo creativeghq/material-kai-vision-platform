@@ -426,7 +426,7 @@ export default function PipelineAnalyticsPage() {
                               : [value, name]
                           }
                         />
-                        <Legend wrapperStyle={{ fontSize: 11 }} />
+                        <Legend formatter={(v) => <span className="text-foreground">{v}</span>} wrapperStyle={{ fontSize: 11 }} />
                         <Bar yAxisId="count" dataKey="created" name="Created" fill={CHART.muted} radius={[3, 3, 0, 0]} />
                         <Bar yAxisId="count" dataKey="won" name="Won" fill={CHART.success} radius={[3, 3, 0, 0]} />
                         <Bar yAxisId="count" dataKey="lost" name="Lost" fill={CHART.error} radius={[3, 3, 0, 0]} />

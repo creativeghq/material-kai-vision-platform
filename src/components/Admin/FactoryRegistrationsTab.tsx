@@ -188,7 +188,7 @@ export const FactoryRegistrationsTab: React.FC = () => {
                       </>
                     )}
                     {req.message && (
-                      <button
+                      <button aria-label="Show or hide details"
                         onClick={() => setExpandedId(expandedId === req.id ? null : req.id)}
                         className="text-muted-foreground hover:text-foreground"
                       >

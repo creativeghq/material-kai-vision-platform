@@ -4,6 +4,7 @@
  * Shown above the declaration lines because it changes what they MEAN: the same empty table is
  * "nothing to declare" under `not_obliged` and "nobody has ever checked" under `threshold_unknown`.
  */
+import { formatDate } from '@/utils/datetime';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, AlertTriangle, CheckCircle2, Gauge, Save } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -178,7 +179,7 @@ export const IntrastatObligationCard: React.FC<Props> = ({
                   </span>
                   {/* An unconfirmed figure is somebody's recollection until an accountant signs it. */}
                   <Badge variant={t.confirmed_on ? 'success' : 'warning'}>
-                    {t.confirmed_on ? `confirmed ${t.confirmed_on}` : 'not confirmed'}
+                    {t.confirmed_on ? `confirmed ${formatDate(t.confirmed_on)}` : 'not confirmed'}
                   </Badge>
                 </li>
               ))}

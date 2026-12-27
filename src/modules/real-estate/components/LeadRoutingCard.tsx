@@ -105,7 +105,7 @@ export const LeadRoutingCard: React.FC<{ ws: string | null; canManage: boolean }
             <span className="text-sm text-muted-foreground">priority {r.priority}</span>
             {canManage && (
               <div className="ml-auto flex items-center gap-2">
-                <Switch checked={r.is_active} onCheckedChange={(v) => toggle(r, v)} />
+                <Switch aria-label="Rule is active" checked={r.is_active} onCheckedChange={(v) => toggle(r, v)} />
                 <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-destructive" aria-label="Delete rule" title="Delete rule" onClick={() => remove(r)}><Trash2 className="h-4 w-4" /></Button>
               </div>
             )}

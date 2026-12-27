@@ -1,4 +1,5 @@
 // deno-lint-ignore-file no-explicit-any
+import { countOf } from '../_shared/countOf.generated.ts';
 import { invoiceDisplayNumber } from '../_shared/finance/documentNumber.generated.ts';
 import { saleRegimeForCountry } from '../_shared/vatCountries.generated.ts';
 import type { DbClient } from '../_shared/supabase-client.ts';
@@ -246,8 +247,8 @@ async function buyerRiskBlocks(supabase: any, invoiceId: string): Promise<string
     const overdue = openRows.filter((r: any) => r.status === 'overdue').length;
     blocks.push(
       overdue > 0
-        ? `the buyer has ${overdue} overdue invoice(s)`
-        : `the buyer has ${openRows.length} unpaid invoice(s)`,
+        ? `the buyer has ${countOf(overdue, 'overdue invoice')}`
+        : `the buyer has ${countOf(openRows.length, 'unpaid invoice')}`,
     );
   }
 

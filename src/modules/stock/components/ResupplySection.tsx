@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, Sparkles, ShoppingCart, TrendingUp, TrendingDown, Minus, AlertTriangle, ArrowLeftRight, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -67,7 +68,7 @@ export const ResupplySection: React.FC<{ workspaceId: string }> = ({ workspaceId
       // Prefer the AI-ranked list when present; else keep the deterministic order.
       setRows(res.recommendations.length ? res.recommendations : res.candidates);
       setAiRan(res.recommendations.length > 0);
-      toast({ title: 'AI forecast ready', description: `${res.recommendations.length} prioritised recommendation(s).` });
+      toast({ title: 'AI forecast ready', description: `${countOf(res.recommendations.length, 'prioritised recommendation')}.` });
     } catch (err: any) {
       toast({ title: 'AI forecast failed', description: err?.message, variant: 'destructive' });
     } finally { setAiBusy(false); }
@@ -104,7 +105,7 @@ export const ResupplySection: React.FC<{ workspaceId: string }> = ({ workspaceId
   // reorder → its supplier's draft PO). Sequential so a mid-run failure stops cleanly.
   const reorderAll = async () => {
     if (flagged.length === 0 || bulkRunning.current) return;
-    if (!confirm(`Draft replenishment POs for ${flagged.length} flagged item(s)? This costs 2 credits each (${flagged.length * 2} total).`)) return;
+    if (!confirm(`Draft replenishment POs for ${countOf(flagged.length, 'flagged item')}? This costs 2 credits each (${flagged.length * 2} total).`)) return;
     if (bulkRunning.current) return;
     bulkRunning.current = true;
     setBulkBusy(true);
@@ -120,7 +121,7 @@ export const ResupplySection: React.FC<{ workspaceId: string }> = ({ workspaceId
       }
       // Name what was NOT drafted, or the operator re-runs the whole batch and duplicates the rest.
       toast({
-        title: `${drafted} PO(s) drafted${skipped.length ? ` · ${skipped.length} not drafted` : ''}`,
+        title: `${countOf(drafted, 'PO')} drafted${skipped.length ? ` · ${skipped.length} not drafted` : ''}`,
         description: skipped.length ? skipped.slice(0, 6).join(' · ') + (skipped.length > 6 ? ` · +${skipped.length - 6} more` : '') : undefined,
         variant: skipped.length ? 'destructive' : undefined,
       });

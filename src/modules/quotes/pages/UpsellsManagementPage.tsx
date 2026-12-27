@@ -315,7 +315,7 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <div className="flex flex-col gap-0.5">
-                            <Button
+                            <Button aria-label="Move up"
                               variant="ghost"
                               size="sm"
                               className="h-5 w-5 p-0"
@@ -324,7 +324,7 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
                             >
                               <ArrowUp className="h-3 w-3" />
                             </Button>
-                            <Button
+                            <Button aria-label="Move down"
                               variant="ghost"
                               size="sm"
                               className="h-5 w-5 p-0"
@@ -343,10 +343,10 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
-                          <Button variant="ghost" size="sm" onClick={() => handleOpenEdit(upsell)}>
+                          <Button aria-label="Edit" variant="ghost" size="sm" onClick={() => handleOpenEdit(upsell)}>
                             <Edit2 className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="sm" onClick={() => setDeletingUpsell(upsell)}>
+                          <Button aria-label="Delete" variant="ghost" size="sm" onClick={() => setDeletingUpsell(upsell)}>
                             <Trash2 className="h-4 w-4 text-destructive" />
                           </Button>
                         </div>
@@ -470,7 +470,7 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
                         <TableCell className="font-medium">
                           <div className="flex items-center gap-2">
                             <div className="flex flex-col gap-0.5">
-                              <Button
+                              <Button aria-label="Move up"
                                 variant="ghost"
                                 size="sm"
                                 className="h-5 w-5 p-0"
@@ -479,7 +479,7 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
                               >
                                 <ArrowUp className="h-3 w-3" />
                               </Button>
-                              <Button
+                              <Button aria-label="Move down"
                                 variant="ghost"
                                 size="sm"
                                 className="h-5 w-5 p-0"
@@ -517,14 +517,14 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-2">
-                            <Button
+                            <Button aria-label="Edit"
                               variant="ghost"
                               size="sm"
                               onClick={() => handleOpenEdit(upsell)}
                             >
                               <Edit2 className="h-4 w-4" />
                             </Button>
-                            <Button
+                            <Button aria-label="Delete"
                               variant="ghost"
                               size="sm"
                               onClick={() => setDeletingUpsell(upsell)}

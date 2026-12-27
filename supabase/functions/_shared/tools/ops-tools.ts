@@ -18,6 +18,7 @@ const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
 };
 const { z } = await import('npm:zod@3.25.76');
 const { createClient } = await import('npm:@supabase/supabase-js@2');
+import { countOf } from '../countOf.generated.ts';
 import { callerDbClient } from '../caller-client.ts';
 export { createIngestCatalogTool } from './ingestion-tools.ts';
 export { createImportCatalogDataTool } from './data-import-tools.ts';
@@ -187,7 +188,7 @@ export const createIngestionReportTool = (userId: string, userJwt: string | unde
               type: 'action_confirmation',
               tool: 'ingestion_report',
               input: { action: 'acknowledge', document: docIds[0], correction_ids: open.map((c) => c.id) },
-              title: `Acknowledge ${open.length} open correction(s) on ${nameOf.get(docIds[0]) ?? 'this document'}?`,
+              title: `Acknowledge ${countOf(open.length, 'open correction')} on ${nameOf.get(docIds[0]) ?? 'this document'}?`,
               summary: open.map((c) => `${c.outcome === 'degraded' ? 'Degraded' : 'Needs decision'}: ${c.message}`).join('\n'),
               danger: false,
               toolkit_id: 'admin-misc',
@@ -199,7 +200,7 @@ export const createIngestionReportTool = (userId: string, userJwt: string | unde
             p_document_id: docIds[0], p_ids: open.map((c) => c.id),
           });
           if (error) return JSON.stringify({ success: false, error: error.message });
-          return JSON.stringify({ success: true, acknowledged: count, message: `${count} correction(s) acknowledged; the next audit no longer counts them.` });
+          return JSON.stringify({ success: true, acknowledged: count, message: `${countOf(count, 'correction')} acknowledged; the next audit no longer counts them.` });
         }
 
         const { data: audits } = docIds.length

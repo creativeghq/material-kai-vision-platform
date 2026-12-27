@@ -37,6 +37,8 @@
   --accentBg: hsl(var(--primary) / 0.16);
   --accentSolid: hsl(var(--primary));
   --accentText: hsl(var(--primary));
+  --basePageBg: hsl(var(--background));
+  --baseBase: hsl(var(--background));
   --baseBg: hsl(var(--background));
   --baseBgSubtle: hsl(var(--muted));
   --baseText: hsl(var(--foreground));

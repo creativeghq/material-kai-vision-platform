@@ -4,6 +4,7 @@
  * existing stock or created new, with cost from the invoice and the sale price DERIVED BY THE
  * PRICING LADDER) or ✗ dismisses it.
  */
+import { countOf } from '@/utils/countOf';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Checkbox } from '@/components/core/ui/checkbox';
@@ -412,7 +413,7 @@ export const PendingProductsCard: React.FC<{
           + `\n\nQueued by ${who}. `
           + 'They are built from the invoice data only — the text embedding and facets are filled in by '
           + 'the background passes, not at this moment.')
-      : confirm(`Dismiss all ${g.line_count} queued line(s) from ${who}? They will not be added to stock.`);
+      : confirm(`Dismiss all ${countOf(g.line_count, 'queued line')} from ${who}? They will not be added to stock.`);
     if (!ok) return;
 
     setBusyKey(g.issuer_key);
@@ -428,12 +429,12 @@ export const PendingProductsCard: React.FC<{
         });
         toast({
           title: `${res.approved} added to warehouse`,
-          description: res.failed > 0 ? `${res.failed} line(s) failed: ${res.errors[0]?.error ?? ''}` : who,
+          description: res.failed > 0 ? `${countOf(res.failed, 'line')} failed: ${res.errors[0]?.error ?? ''}` : who,
           variant: res.failed > 0 ? 'destructive' : undefined,
         });
       } else {
         const n = await warehouseService.bulkDismissPending(ids);
-        toast({ title: `${n} line(s) dismissed`, description: who });
+        toast({ title: `${countOf(n, 'line')} dismissed`, description: who });
       }
       await load();
       onChanged?.();
@@ -451,11 +452,11 @@ export const PendingProductsCard: React.FC<{
     const ok = action === 'approve'
       ? confirm(
           bulkConfirmText(pickedLines, wh?.name ?? 'the default warehouse', stockMode)
-          + `\n\nFrom ${picked.length} supplier(s): ${names}.`
+          + `\n\nFrom ${countOf(picked.length, 'supplier')}: ${names}.`
           + (notInCrm > 0 ? `\n\n${notInCrm} of them are not in CRM, so their cost is recorded with no counterparty.` : '')
           + '\n\nThey are built from the invoice data only — the text embedding and facets are filled in by '
           + 'the background passes, not at this moment.')
-      : confirm(`Dismiss all ${pickedLines} queued line(s) from ${picked.length} supplier(s)? ${names}.\n\nThey will not be added to stock.`);
+      : confirm(`Dismiss all ${countOf(pickedLines, 'queued line')} from ${countOf(picked.length, 'supplier')}? ${names}.\n\nThey will not be added to stock.`);
     if (!ok) return;
 
     let approved = 0; let failed = 0; let dismissed = 0;
@@ -484,15 +485,15 @@ export const PendingProductsCard: React.FC<{
       toast(action === 'approve'
         ? {
             title: `${approved} added to warehouse`,
-            description: failed > 0 ? `${failed} line(s) failed: ${firstError ?? ''}` : `${picked.length} supplier(s)`,
+            description: failed > 0 ? `${countOf(failed, 'line')} failed: ${firstError ?? ''}` : `${countOf(picked.length, 'supplier')}`,
             variant: failed > 0 ? 'destructive' : undefined,
           }
-        : { title: `${dismissed} line(s) dismissed`, description: `${picked.length} supplier(s)` });
+        : { title: `${countOf(dismissed, 'line')} dismissed`, description: `${countOf(picked.length, 'supplier')}` });
     } catch (err) {
       const done = action === 'approve' ? approved : dismissed;
       toast({
         title: 'Stopped partway',
-        description: `${done} line(s) were ${action === 'approve' ? 'added' : 'dismissed'} before it failed: ${(err as Error)?.message}. The rest are still queued.`,
+        description: `${countOf(done, 'line was', 'lines were')} ${action === 'approve' ? 'added' : 'dismissed'} before it failed: ${(err as Error)?.message}. The rest are still queued.`,
         variant: 'destructive',
       });
     } finally {
@@ -505,11 +506,11 @@ export const PendingProductsCard: React.FC<{
 
   const neverQueue = async (g: IntakeSupplierGroup) => {
     const who = g.issuer_name || g.issuer_vat || 'this supplier';
-    if (!confirm(`Never queue invoice lines from ${who} again?\n\nThe ${g.line_count} line(s) waiting now are dismissed, and future invoices from this VAT skip AI extraction entirely. You can undo this from “Ignored suppliers”.`)) return;
+    if (!confirm(`Never queue invoice lines from ${who} again?\n\nThe ${countOf(g.line_count, 'line')} waiting now are dismissed, and future invoices from this VAT skip AI extraction entirely. You can undo this from “Ignored suppliers”.`)) return;
     setBusyKey(g.issuer_key);
     try {
       const n = await warehouseService.setIntakeIssuerIgnored(workspaceId, g.issuer_key, g.issuer_name, true);
-      toast({ title: `${who} will no longer be queued`, description: `${n} waiting line(s) dismissed.` });
+      toast({ title: `${who} will no longer be queued`, description: `${countOf(n, 'waiting line')} dismissed.` });
       await load();
     } catch (err) {
       toast({ title: 'Failed', description: (err as Error)?.message, variant: 'destructive' });
@@ -604,7 +605,7 @@ export const PendingProductsCard: React.FC<{
             placeholder="Search every queued line — name, SKU, invoice text or supplier…"
           />
           {searchText && (
-            <button type="button" onClick={() => setSearchText('')}
+            <button aria-label="Clear" type="button" onClick={() => setSearchText('')}
               className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
               <X className="h-3.5 w-3.5" />
             </button>
@@ -1157,7 +1158,7 @@ const IntakeLineList: React.FC<{
       const blocked = ids.filter((id) => edits[id] && !pricedOf(edits[id]).ok);
       if (blocked.length > 0) {
         toast({
-          title: `${blocked.length} selected line(s) cannot be priced`,
+          title: `${countOf(blocked.length, 'selected line')} cannot be priced`,
           description: 'They are marked as VAT-inclusive with no VAT category set. Set it, or untick “includes VAT”, then add them.',
           variant: 'destructive',
         });
@@ -1191,7 +1192,7 @@ const IntakeLineList: React.FC<{
         });
       } else {
         const n = await warehouseService.bulkDismissPending(ids);
-        toast({ title: `${n} line(s) dismissed` });
+        toast({ title: `${countOf(n, 'line')} dismissed` });
       }
       setSelected(new Set());
       await afterMutation(ids.length);

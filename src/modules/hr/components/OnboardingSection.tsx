@@ -88,7 +88,7 @@ export function OnboardingSection({ workspaceId, canManage }: { workspaceId: str
                   <div className="mt-3 space-y-1">
                     {list.map((t) => (
                       <div key={t.id} className="group flex min-h-[2.5rem] items-center gap-2.5">
-                        <button disabled={!canManage || busy === t.id} onClick={() => toggle(t.id)} className="shrink-0 cursor-pointer disabled:cursor-default">
+                        <button aria-label="Mark done or not done" disabled={!canManage || busy === t.id} onClick={() => toggle(t.id)} className="shrink-0 cursor-pointer disabled:cursor-default">
                           {t.status === 'done' ? <CheckCircle2 className="h-4 w-4 text-primary" /> : <Circle className="h-4 w-4 text-muted-foreground" />}
                         </button>
                         <span className={`text-sm flex-1 ${t.status === 'done' ? 'line-through text-muted-foreground' : ''}`}>{t.title}</span>
@@ -100,7 +100,7 @@ export function OnboardingSection({ workspaceId, canManage }: { workspaceId: str
                             due {formatDate(t.due_date)}
                           </span>
                         )}
-                        {canManage && <button onClick={() => del(t.id)} className="text-muted-foreground hover:text-destructive cursor-pointer"><Trash2 className="h-3.5 w-3.5" /></button>}
+                        {canManage && <button aria-label="Delete" onClick={() => del(t.id)} className="text-muted-foreground hover:text-destructive cursor-pointer"><Trash2 className="h-3.5 w-3.5" /></button>}
                       </div>
                     ))}
                   </div>

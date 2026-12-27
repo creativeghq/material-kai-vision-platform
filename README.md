@@ -155,8 +155,6 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```bash
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_ANON_KEY=your_anon_key
-VITE_STRIPE_PRO_PRICE_ID=price_...
-VITE_STRIPE_ENTERPRISE_PRICE_ID=price_...
 ```
 
 #### **Backend (.env)**

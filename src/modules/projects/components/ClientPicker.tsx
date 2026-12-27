@@ -156,7 +156,7 @@ export const ClientPicker: React.FC<ClientPickerProps> = ({ value, onChange, dis
           )}
           <span className="text-sm truncate">{selectedLabel}</span>
         </div>
-        <Button
+        <Button aria-label="Clear"
           type="button"
           variant="ghost"
           size="sm"

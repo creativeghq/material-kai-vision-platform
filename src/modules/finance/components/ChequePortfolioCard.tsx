@@ -5,6 +5,7 @@
  * counted apart from spendable ones for the reason Soft1's flag exists: an already-committed
  * cheque must not be spent twice.
  */
+import { formatDate } from '@/utils/datetime';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, AlertTriangle, FileSignature, ArrowRightLeft } from 'lucide-react';
 import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
@@ -128,7 +129,7 @@ export const ChequePortfolioCard: React.FC<{ workspaceId: string }> = ({ workspa
               )}
               {!chequeIsUndated(c) && c.maturity_date && (
                 <span className="text-muted-foreground tabular-nums">
-                  matures {c.maturity_date}
+                  matures {formatDate(c.maturity_date)}
                 </span>
               )}
             </div>

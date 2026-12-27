@@ -74,7 +74,7 @@ export const FactoryLinkCard: React.FC<{
           Linked Brand
         </CardTitle>
         <p className="text-xs text-muted-foreground mt-1">
-          Pin this supplier to the maker name(s) on ingested products. This is what ties
+          Pin this supplier to the maker names on ingested products. This is what ties
           the supplier to the catalog — match by the names extracted during ingestion.
         </p>
       </CardHeader>
@@ -85,7 +85,7 @@ export const FactoryLinkCard: React.FC<{
             {selected.map((name) => (
               <Badge key={name} variant="secondary" className="gap-1 pr-1">
                 {name}
-                <button type="button" onClick={() => toggle(name)} className="rounded-full hover:bg-muted-foreground/20 p-0.5">
+                <button aria-label="Clear" type="button" onClick={() => toggle(name)} className="rounded-full hover:bg-muted-foreground/20 p-0.5">
                   <X className="h-3 w-3" />
                 </button>
               </Badge>

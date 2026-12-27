@@ -119,7 +119,7 @@ export const RecipientsTab: React.FC<RecipientsTabProps> = ({ campaignId }) => {
           onChange={(e) => setSearchQuery(e.target.value)}
           className="max-w-sm"
         />
-        <Button variant="outline" size="sm" onClick={loadRecipients}>
+        <Button aria-label="Refresh" variant="outline" size="sm" onClick={loadRecipients}>
           <RefreshCw className="h-4 w-4" />
         </Button>
       </div>
@@ -150,7 +150,7 @@ export const RecipientsTab: React.FC<RecipientsTabProps> = ({ campaignId }) => {
                   </td>
                   <td className="p-3">
                     {recipient.status === 'pending' && (
-                      <Button
+                      <Button aria-label="Delete"
                         variant="ghost"
                         size="sm"
                         onClick={() => handleRemoveRecipient(recipient.id)}

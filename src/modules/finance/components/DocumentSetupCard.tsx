@@ -139,7 +139,7 @@ export const DocumentSetupCard: React.FC<{ workspaceId: string }> = ({ workspace
                     </td>
                     <td className="px-4 py-3 font-mono text-xs whitespace-nowrap">{t.code}</td>
                     <td className="px-4 py-3 break-words">{t.description}</td>
-                    <td className="px-4 py-3 text-center"><Switch checked={on} onCheckedChange={(v) => toggle(t.code, v)} /></td>
+                    <td className="px-4 py-3 text-center"><Switch aria-label={`Issue ${t.code}`} checked={on} onCheckedChange={(v) => toggle(t.code, v)} /></td>
                   </tr>
                   {isOpen && (
                     <tr className="border-b border-hairline bg-surface-sunken"><td></td><td colSpan={3} className="px-4 py-3 space-y-3">
@@ -198,7 +198,7 @@ export const DocumentSetupCard: React.FC<{ workspaceId: string }> = ({ workspace
                             <button type="button" onClick={() => toggleSeriesActive(s)}>
                               <Badge variant={s.is_active ? 'default' : 'secondary'} className="text-xs cursor-pointer">{s.is_active ? 'active' : 'inactive'}</Badge>
                             </button>
-                            <Button size="sm" variant="ghost" className="h-7 px-1" onClick={() => removeSeries(s.id)}><Trash2 className="h-3.5 w-3.5 text-destructive" /></Button>
+                            <Button aria-label="Delete" size="sm" variant="ghost" className="h-7 px-1" onClick={() => removeSeries(s.id)}><Trash2 className="h-3.5 w-3.5 text-destructive" /></Button>
                           </div>
                         ))}
 

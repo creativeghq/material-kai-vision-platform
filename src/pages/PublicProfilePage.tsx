@@ -131,7 +131,7 @@ function ServiceRow({
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {hasDetails && (
-            <button
+            <button aria-label="Show or hide details"
               className="text-xs text-muted-foreground hover:text-primary transition-colors"
               onClick={() => setExpanded((v) => !v)}
             >

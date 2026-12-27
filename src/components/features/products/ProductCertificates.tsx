@@ -1,3 +1,4 @@
+import { formatDate } from '@/utils/datetime';
 import { useCallback, useEffect, useState } from 'react';
 import { FileText, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 
@@ -175,7 +176,7 @@ export function ProductCertificates({
                     <td className="hidden sm:table-cell px-3 py-2">{row.result ?? '—'}</td>
                     <td className="hidden md:table-cell px-3 py-2">{row.certificate_number ?? '—'}</td>
                     <td className="hidden md:table-cell px-3 py-2">{row.issuer ?? '—'}</td>
-                    <td className="px-3 py-2 tabular-nums whitespace-nowrap">{row.valid_until ?? '—'}</td>
+                    <td className="px-3 py-2 tabular-nums whitespace-nowrap">{formatDate(row.valid_until)}</td>
                     <td className="px-3 py-2">
                       <Badge variant={v.tone === 'success' ? 'success'
                         : v.tone === 'warning' ? 'warning'

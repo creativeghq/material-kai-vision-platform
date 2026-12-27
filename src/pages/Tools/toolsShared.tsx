@@ -109,7 +109,8 @@ export function ToolsShell({
         <div className="mx-auto flex h-16 max-w-[1380px] items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-6">
             <Link to="/" className="flex items-center" aria-label="materialshub home">
-              <img src="/mh-logo.png" alt="" aria-hidden="true" className="h-7 w-auto block" />
+              <img src="/mh-logo.png" alt="" aria-hidden="true" className="h-7 w-auto block dark:hidden" />
+              <img src="/mh-logo-white.png" alt="" aria-hidden="true" className="h-7 w-auto hidden dark:block" />
             </Link>
             <nav aria-label="Tools" className="hidden md:flex items-center gap-5 text-sm text-muted-foreground">
               <Link to="/tools" className="hover:text-foreground transition-colors">Free tools</Link>
@@ -119,7 +120,7 @@ export function ToolsShell({
           <div className="flex items-center gap-3 text-sm">
             {headerRight}
             {backTo !== '/' && (
-              <Link to={backTo} className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors">
+              <Link to={backTo} aria-label={backTo === '/tools' ? 'All tools' : 'Back'} className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors">
                 <ArrowLeft className="h-4 w-4" />
                 <span className="hidden sm:inline">{backTo === '/tools' ? 'All tools' : 'Back'}</span>
               </Link>

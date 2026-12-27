@@ -93,7 +93,7 @@ export const LevelCategoryDiscountsCard: React.FC<{ workspaceId: string }> = ({ 
                 <span className="capitalize">{labelFor(d.level_key)} · {String(d.category_key).replace(/_/g, ' ')}</span>
                 <div className="flex items-center gap-3">
                   <span className="font-medium">{d.discount_pct}% off</span>
-                  <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(d.id)}>
+                  <button aria-label="Delete" type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(d.id)}>
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -127,7 +127,7 @@ export const LevelCategoryDiscountsCard: React.FC<{ workspaceId: string }> = ({ 
             <Label htmlFor={`${uid}-new-pct`} className="text-xs">% off</Label>
             <Input id={`${uid}-new-pct`} className="h-8 w-20 text-xs" type="text" inputMode="decimal" value={newPct} onChange={(e) => setNewPct(e.target.value)} placeholder="0" />
           </div>
-          <Button size="sm" variant="outline" onClick={add} disabled={busy || !newLevel || !newCat}>
+          <Button aria-label="Add" size="sm" variant="outline" onClick={add} disabled={busy || !newLevel || !newCat}>
             {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
           </Button>
         </div>

@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import {
@@ -91,10 +92,10 @@ export const EnrichCatalogueDialog: React.FC<Props> = ({ workspaceId, documentId
             <p>{describeReport(report)}</p>
             {targets.length > 0 && results.length === 0 && (
               <p className="text-muted-foreground">
-                {report.estimate.products_to_read} product(s) will be read. Estimated cost: up to {report.estimate.credits_ceiling} credits
+                {countOf(report.estimate.products_to_read, 'product')} will be read. Estimated cost: up to {report.estimate.credits_ceiling} credits
                 (a page read and one extraction each; unused credits are refunded).
                 {targets.length - report.estimate.products_to_read > 0
-                  ? ` ${targets.length - report.estimate.products_to_read} unfinished product(s) are completed at no charge.`
+                  ? ` ${countOf(targets.length - report.estimate.products_to_read, 'unfinished product is', 'unfinished products are')} completed at no charge.`
                   : ''}
               </p>
             )}
@@ -132,7 +133,7 @@ export const EnrichCatalogueDialog: React.FC<Props> = ({ workspaceId, documentId
           {report && pending.length > 0 && (
             <Button onClick={() => { void run(); }} disabled={running}>
               {running ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
-              {results.length > 0 ? `Continue (${pending.length} left)` : `Enrich ${targets.length} product(s)`}
+              {results.length > 0 ? `Continue (${pending.length} left)` : `Enrich ${countOf(targets.length, 'product')}`}
             </Button>
           )}
         </DialogFooter>

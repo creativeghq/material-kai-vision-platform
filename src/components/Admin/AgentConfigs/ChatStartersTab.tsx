@@ -339,10 +339,10 @@ export const ChatStartersTab: React.FC = () => {
                               </p>
                             </div>
                             <div className="flex items-center gap-1">
-                              <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(r)}>
+                              <Button aria-label="Edit" size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(r)}>
                                 <Edit className="h-3.5 w-3.5" />
                               </Button>
-                              <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openDelete(r)}>
+                              <Button aria-label="Delete" size="icon" variant="ghost" className="h-7 w-7" onClick={() => openDelete(r)}>
                                 <Trash2 className="h-3.5 w-3.5 text-[hsl(var(--text-failed))]" />
                               </Button>
                             </div>
@@ -576,7 +576,7 @@ function StarterFormDialog({ form, setForm, isNew, saving, changeReason, setChan
                     <FormField label="description">
                       <Input value={v.description ?? ''} onChange={(e) => setVar(i, { description: e.target.value })} placeholder="Helper text shown in the form" />
                     </FormField>
-                    <Button size="icon" variant="ghost" onClick={() => removeVar(i)}>
+                    <Button aria-label="Delete" size="icon" variant="ghost" onClick={() => removeVar(i)}>
                       <Trash2 className="h-3.5 w-3.5 text-[hsl(var(--text-failed))]" />
                     </Button>
                   </div>

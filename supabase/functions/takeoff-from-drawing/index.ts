@@ -1,5 +1,6 @@
 /** takeoff-from-drawing — a drawing PDF becomes takeoff PROPOSALS a person confirms (#532). */
 // deno-lint-ignore-file no-explicit-any
+import { countOf } from '../_shared/countOf.generated.ts';
 import { createClient } from '@supabase/supabase-js';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
@@ -460,7 +461,7 @@ async function runAnalysis(admin: any, uid: string, ctx: Awaited<ReturnType<type
     }
 
     for (const [page, refs] of noQuantity) {
-      const note = `${refs.length} printed row(s) give no quantity: ${refs.slice(0, 8).join(', ')}${refs.length > 8 ? '…' : ''}`;
+      const note = `${countOf(refs.length, 'printed row gives', 'printed rows give')} no quantity: ${refs.slice(0, 8).join(', ')}${refs.length > 8 ? '…' : ''}`;
       const target = pages.find((p) => p.page === page);
       if (target) {
         const notes = [...(Array.isArray(target.notes) ? target.notes : []), note].slice(0, 20);
@@ -475,7 +476,7 @@ async function runAnalysis(admin: any, uid: string, ctx: Awaited<ReturnType<type
       read.status === 'failed' ? `Printed tables: ${read.error ?? 'failed'}` : null,
       read.status === 'too_large' ? 'Printed tables were not read: the file is over 6 MB.' : null,
       geometry?.truncated ? `Only the first ${pages.length} pages were analysed.` : null,
-      flagged ? `${flagged} confirmed measurement(s) on the previous revision sit in changed areas.` : null,
+      flagged ? `${countOf(flagged, 'confirmed measurement')} from the previous revision in changed areas.` : null,
     ].filter(Boolean).join(' ');
     await admin.from('project_document_revisions').update({
       takeoff_status: 'done',

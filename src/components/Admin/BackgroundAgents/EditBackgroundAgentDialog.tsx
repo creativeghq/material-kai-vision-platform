@@ -148,7 +148,7 @@ export const EditBackgroundAgentDialog: React.FC<{
             <FormSection title="Run">
               <FormGrid cols={2}>
                 <FormField label="Enabled" hint="Disabled agents are skipped by the scheduler and refused by the runner.">
-                  <Switch checked={enabled} onCheckedChange={setEnabled} />
+                  <Switch aria-label="Enabled" checked={enabled} onCheckedChange={setEnabled} />
                 </FormField>
                 <FormField
                   label="Trigger"

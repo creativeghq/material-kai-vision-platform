@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, Truck, Printer, AlertTriangle, PackageCheck, CalendarPlus, ChevronDown, ChevronRight, FileText, RotateCw, X } from 'lucide-react';
 import { escapeHtml } from '@/utils/escapeHtml';
@@ -98,7 +99,7 @@ export const DispatchBoard: React.FC<{ workspaceId: string; readOnly: boolean }>
       `Issue the dispatch note for order ${o.internal_number}?\n\n`
       + 'This takes the next legal number, deducts the stock and files it with myDATA. It cannot be undone.'
       + (short.length > 0
-        ? `\n\n${short.length} line(s) are short on stock: ${short.map((l) => l.description).slice(0, 5).join(', ')}${short.length > 5 ? '…' : ''}.`
+        ? `\n\n${countOf(short.length, 'line is', 'lines are')} short on stock: ${short.map((l) => l.description).slice(0, 5).join(', ')}${short.length > 5 ? '…' : ''}.`
         : '')
       + (!o.is_paid ? '\n\nThe order is not paid in full.' : ''));
     if (!ok) return;
@@ -111,13 +112,13 @@ export const DispatchBoard: React.FC<{ workspaceId: string; readOnly: boolean }>
         toast({
           title: 'Issued — but NO stock moved',
           description: res.skipped > 0
-            ? `${res.skipped} line(s) had no catalog product: ${res.skipped_lines.join(', ')}. Link them to products, then correct the stock manually.`
+            ? `${countOf(res.skipped, 'line')} had no catalog product: ${res.skipped_lines.join(', ')}. Link them to products, then correct the stock manually.`
             : `Order ${o.internal_number} has no stock-tracked lines.`,
           variant: 'destructive',
         });
       } else if (res.skipped > 0) {
         toast({
-          title: `Shipped ${res.moved} line(s) — ${res.skipped} skipped`,
+          title: `Shipped ${countOf(res.moved, 'line')} — ${res.skipped} skipped`,
           description: `Not stocked (no catalog product): ${res.skipped_lines.join(', ')}.`,
           variant: 'destructive',
         });

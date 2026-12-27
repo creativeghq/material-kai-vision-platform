@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 /** A ΔΑ and the ΤΙΜ that bills it, told apart and shown together. */
 
 /** What an edge means, read from this document's side. Derived in SQL by `_inbound_link_relation`. */
@@ -110,7 +111,7 @@ export function correlationCellLabel(link: InboundLinkSummary | undefined): {
   const others = link.alternatives > 0 ? ` One of ${link.alternatives + 1} candidates.` : '';
   // The half that was missing: a counterpart everybody is being offered.
   const contested = link.other_claimants > 0
-    ? ` Careful — ${name} is also offered to ${link.other_claimants} other document(s), and it can ` +
+    ? ` Careful — ${name} is also offered to ${countOf(link.other_claimants, 'other document')}, and it can ` +
       'only be the detail for one of them.'
     : '';
   const evidence = `${link.reason ?? ''}${others}${contested}`;
@@ -121,7 +122,7 @@ export function correlationCellLabel(link: InboundLinkSummary | undefined): {
       return {
         text: `Detail on ${name}`,
         title:
-          `${INBOUND_LINK_SOURCE_LABEL[link.link_source]}. The ${link.other_line_count} item(s) on ` +
+          `${INBOUND_LINK_SOURCE_LABEL[link.link_source]}. The ${countOf(link.other_line_count, 'item')} on ` +
           `${name} are what this invoice bills. Per-item cost is not stated on a delivery note, ` +
           'so the money here stays a document total.',
         actionable: false,
@@ -132,7 +133,7 @@ export function correlationCellLabel(link: InboundLinkSummary | undefined): {
       text: `${name}?`,
       title:
         `Possible match — not confirmed by anyone. ${evidence} ` +
-        `Accept it and the ${link.other_line_count} item(s) on ${name} become this document's detail.`,
+        `Accept it and the ${countOf(link.other_line_count, 'item')} on ${name} become this document's detail.`,
       actionable: true,
       // Offered, not accepted. Nothing is supplying the detail yet.
       suppliesDetail: false,

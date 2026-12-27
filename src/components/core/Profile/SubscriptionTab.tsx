@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowRight, Crown, Check, ExternalLink, Loader2, Key, Plus, X, Copy, Shield, Trash2, Lock, Megaphone } from 'lucide-react';
+import { ArrowRight, Crown, Check, ExternalLink, Loader2, Key, Plus, X, Copy, Shield, Trash2, Lock, Mail, Megaphone } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -14,11 +14,22 @@ import { StripeService } from '@/services/stripe.service';
 import { apiGatewayService, type ApiKey } from '@/services/apiGateway/apiGatewayService';
 import { ChangelogList } from './ChangelogList';
 import { ApplyForRoleCard } from './ApplyForRoleCard';
+import { SelfHostingRequestDialog } from '@/components/business/billing/SelfHostingRequestDialog';
 import { formatDate } from '@/utils/datetime';
-import { formatNumber } from '@/utils/decimal';
+import { formatMoney, formatNumber } from '@/utils/decimal';
 import { getErrorMessage } from '@/core/errors/utils';
 
 const stripeService = new StripeService();
+
+interface PlanRow {
+  id: string;
+  name: string;
+  display_name: string | null;
+  description: string | null;
+  price_in_cents: number;
+  currency: string;
+  contact_sales: boolean | null;
+}
 
 export const SubscriptionTab: React.FC = () => {
   const { user } = useAuth();
@@ -51,21 +62,20 @@ export const SubscriptionTab: React.FC = () => {
 
   const tiers = stripeService.getSubscriptionTiers();
 
-  /** The plan ids the SERVER recognises (#360 CB-12). */
-  const [planIdByName, setPlanIdByName] = useState<Record<string, string>>({});
+  /** The plans the SERVER recognises (#360 CB-12): id, name and price. */
+  const [planByName, setPlanByName] = useState<Record<string, PlanRow>>({});
+  const [selfHostingOpen, setSelfHostingOpen] = useState(false);
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       const { data } = await supabase
         .from('subscription_plans')
-        .select('id, name')
+        .select('id, name, display_name, description, price_in_cents, currency, contact_sales')
         .eq('is_active', true);
       if (cancelled) return;
-      const map: Record<string, string> = {};
-      for (const row of (data ?? []) as Array<{ id: string; name: string }>) {
-        map[String(row.name).toLowerCase()] = row.id;
-      }
-      setPlanIdByName(map);
+      const map: Record<string, PlanRow> = {};
+      for (const row of (data ?? []) as PlanRow[]) map[row.name.toLowerCase()] = row;
+      setPlanByName(map);
     })();
     return () => { cancelled = true; };
   }, []);
@@ -177,7 +187,7 @@ export const SubscriptionTab: React.FC = () => {
   };
 
   const handleSubscribe = async (tier: ReturnType<typeof stripeService.getSubscriptionTiers>[number]) => {
-    const planId = planIdByName[tier.id.toLowerCase()];
+    const planId = planByName[tier.id.toLowerCase()]?.id;
     if (!user || !planId) {
       toast({
         title: 'That plan is not available right now',
@@ -247,7 +257,7 @@ export const SubscriptionTab: React.FC = () => {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-2xl font-medium tracking-tight capitalize">{currentTier} Plan</p>
                 <span className="text-sm text-muted-foreground flex items-center gap-1">
@@ -273,7 +283,9 @@ export const SubscriptionTab: React.FC = () => {
 
       {/* Available Plans */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {tiers.map((tier) => (
+        {tiers.map((tier) => {
+          const plan = planByName[tier.id];
+          return (
           <Card
             key={tier.id}
             className={`rounded-[var(--radius-panel)] ${
@@ -282,19 +294,25 @@ export const SubscriptionTab: React.FC = () => {
           >
             <CardHeader>
               <CardTitle className="flex items-center justify-between">
-                {tier.name}
+                {plan?.display_name || tier.name}
                 <div className="flex gap-1">
                   {'popular' in tier && tier.popular && <Badge variant="neutral">Popular</Badge>}
                   {tier.id === currentTier && <Badge variant="success">Current</Badge>}
                 </div>
               </CardTitle>
               <CardDescription>
-                <span className="text-4xl font-medium tracking-tight text-foreground">{tier.currency === 'EUR' ? '€' : '$'}{tier.price}</span>
-                {tier.price > 0 && <span className="text-muted-foreground">/month</span>}
+                {plan?.contact_sales ? plan.description : (
+                  <>
+                    <span className="text-4xl font-medium tracking-tight text-foreground">
+                      {plan ? formatMoney(plan.price_in_cents / 100, plan.currency, { decimals: 0 }) : '—'}
+                    </span>
+                    {!!plan?.price_in_cents && <span className="text-muted-foreground">/month</span>}
+                  </>
+                )}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <p className="text-sm font-medium">{formatNumber(tier.monthlyCredits)} credits/month</p>
+              {!plan?.contact_sales && <><p className="text-sm font-medium">{formatNumber(tier.monthlyCredits)} credits/month</p>
               <ul className="space-y-2">
                 {tier.features.map((feature, index) => (
                   <li key={index} className="flex items-start gap-2 text-sm">
@@ -302,15 +320,18 @@ export const SubscriptionTab: React.FC = () => {
                     <span>{feature}</span>
                   </li>
                 ))}
-              </ul>
-              {tier.id !== currentTier && tier.id !== 'free' && planIdByName[tier.id.toLowerCase()] && (
+              </ul></>}
+              {plan?.contact_sales && tier.id !== currentTier && (
+                <Button onClick={() => setSelfHostingOpen(true)} className="self-start"><Mail />Request self hosting</Button>
+              )}
+              {tier.id !== currentTier && tier.id !== 'free' && plan && !plan.contact_sales && (
                 <Button
                   onClick={() => handleSubscribe(tier)}
                   disabled={loading}
                   className="self-start"
                 >
                   {loading ? <Loader2 className="animate-spin" /> : <ArrowRight />}
-                  {tier.price < (tiers.find(t => t.id === currentTier)?.price ?? 0)
+                  {tiers.indexOf(tier) < tiers.findIndex((t) => t.id === currentTier)
                     ? `Downgrade to ${tier.name}`
                     : `Subscribe to ${tier.name}`}
                 </Button>
@@ -328,8 +349,10 @@ export const SubscriptionTab: React.FC = () => {
               )}
             </CardContent>
           </Card>
-        ))}
+          );
+        })}
       </div>
+      <SelfHostingRequestDialog open={selfHostingOpen} onClose={() => setSelfHostingOpen(false)} />
 
       {/* Developer Resources — API Keys + Changes Log nested tabs */}
       <Tabs
@@ -387,7 +410,7 @@ export const SubscriptionTab: React.FC = () => {
                   </p>
                   <div className="flex items-center gap-2">
                     <code className="flex-1 text-xs font-mono break-all">{newlyCreatedKey}</code>
-                    <Button
+                    <Button aria-label="Copy"
                       size="sm"
                       variant="outline"
                       onClick={() => {
@@ -423,7 +446,7 @@ export const SubscriptionTab: React.FC = () => {
                   <Button size="sm" onClick={generateApiKey} disabled={!newKeyName.trim() || generatingKey}>
                     {generatingKey ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Create'}
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={() => { setShowNewKeyForm(false); setNewKeyName(''); }}>
+                  <Button aria-label="Close" size="sm" variant="ghost" onClick={() => { setShowNewKeyForm(false); setNewKeyName(''); }}>
                     <X className="h-4 w-4" />
                   </Button>
                 </div>
@@ -482,7 +505,7 @@ export const SubscriptionTab: React.FC = () => {
                             )}
                             <span className="hidden sm:inline">Test</span>
                           </Button>
-                          <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-destructive hover:text-destructive" onClick={() => revokeApiKey(key.id)}>
+                          <Button aria-label="Delete" size="sm" variant="ghost" className="h-8 w-8 p-0 text-destructive hover:text-destructive" onClick={() => revokeApiKey(key.id)}>
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </div>

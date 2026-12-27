@@ -12,6 +12,7 @@ const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
 };
 const { z } = await import('npm:zod@3.25.76');
 
+import { countOf } from '../countOf.generated.ts';
 import { moduleGate } from './module-gate.ts';
 import { wrapUntrusted, UNTRUSTED_FIELDS_NOTE } from '../untrusted.ts';
 import { serviceClient as svcClient } from '../supabase-client.ts';
@@ -206,7 +207,7 @@ export const createGoogleAdsDraftCampaignTool = (workspaceId: string, jwt: strin
     const errors = (d.issues ?? []).filter((i: any) => i.level === 'error');
     onChunk?.({
       type: 'google_ads_draft', draft_id: d.id, campaign: d.name, daily_budget: spec.daily_budget, bidding: titleCase(spec.bidding.strategy),
-      verdict: errors.length ? `Saved with ${errors.length} problem(s) to fix before launch.` : 'Saved. Ready to check with Google and launch paused.',
+      verdict: errors.length ? `Saved with ${countOf(errors.length, 'problem')} to fix before launch.` : 'Saved. Ready to check with Google and launch paused.',
       ad_groups: spec.ad_groups.map((g) => ({
         ad_group: g.name, keywords: g.keywords.map((k) => `${k.text} (${titleCase(k.match_type)})`).join(', '),
         headlines: g.ads[0]?.headlines.join(' | ') ?? null, descriptions: g.ads[0]?.descriptions.join(' | ') ?? null,
@@ -289,7 +290,7 @@ export const createManageGoogleAdsTool = (workspaceId: string, jwt: string | und
       const spec = normalizeGoogleAdsCampaignSpec(draft.spec);
       const keywords = spec.ad_groups.reduce((s, g) => s + g.keywords.length, 0);
       title = 'Create this campaign in Google Ads?';
-      summary = `"${spec.name}": ${spec.daily_budget} per day, ${spec.ad_groups.length} ad group(s), ${keywords} keyword(s), `
+      summary = `"${spec.name}": ${spec.daily_budget} per day, ${countOf(spec.ad_groups.length, 'ad group')}, ${countOf(keywords, 'keyword')}, `
         + `${spec.locations.map((l) => l.name || l.id).join(', ') || 'no location'}. It is created PAUSED: nothing is spent until it is enabled.`;
       payload = { action: 'launch', draft_id: draft.id };
     } else if (action === 'set_campaign_status' || action === 'set_campaign_budget' || action === 'update_campaign') {

@@ -240,7 +240,7 @@ function MasterCatalogPage() {
                               : <span className="text-muted-foreground">From our extraction</span>}
                           </td>
                           <td className="px-4 py-2 text-right whitespace-nowrap">
-                            <Button size="sm" variant="ghost" className="h-8" onClick={() => openHistory(r)}>
+                            <Button aria-label="History" size="sm" variant="ghost" className="h-8" onClick={() => openHistory(r)}>
                               <History className="h-3.5 w-3.5" />
                             </Button>
                             <Button size="sm" className="h-8 ml-1" onClick={() => setEditing(r)}>

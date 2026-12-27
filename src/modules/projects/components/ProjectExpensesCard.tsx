@@ -111,7 +111,7 @@ export const ProjectExpensesCard: React.FC<{
           <div className="divide-y divide-hairline">
             {items.map((i) => (
               <div key={i.id} className="flex items-center gap-3 p-4">
-                <div className="w-20 shrink-0 text-xs text-muted-foreground">{i.expense_date}</div>
+                <div className="w-20 shrink-0 text-xs text-muted-foreground">{formatDate(i.expense_date)}</div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm">{i.description || humanizeLabel(i.category || 'expense')}</p>
                   <p className="text-xs text-muted-foreground">

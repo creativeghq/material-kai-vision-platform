@@ -1078,7 +1078,7 @@ const ChequesTable: React.FC<{ rows: Cheque[]; readOnly: boolean; onChanged: () 
             <td className="px-4 py-3"><span className={c.direction === 'in' ? 'text-foreground' : 'text-[hsl(var(--text-failed))]'}>{c.direction === 'in' ? 'Received' : 'Issued'}</span></td>
             <td className="px-4 py-3 font-mono text-xs">{c.cheque_number ?? '—'}</td>
             <td className="px-4 py-3">{c.bank ?? '—'}</td>
-            <td className={`px-4 py-2 ${overdue(c) ? 'text-destructive font-medium' : ''}`}>{c.due_date ?? '—'}</td>
+            <td className={`px-4 py-2 ${overdue(c) ? 'text-destructive font-medium' : ''}`}>{formatDate(c.due_date)}</td>
             <td className="px-4 py-3 text-right font-medium">{formatMoney(c.amount, c.currency)}</td>
             <td className="px-4 py-3"><JobCell job={chequeJob(c)} /></td>
             <td className="px-4 py-3">

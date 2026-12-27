@@ -75,7 +75,7 @@ export function NodeConfigPanel() {
             {categoryLabels[nodeData.category]} Configuration
           </span>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => selectNode(null)}>
+        <Button aria-label="Close" variant="ghost" size="sm" onClick={() => selectNode(null)}>
           <X className="h-4 w-4" />
         </Button>
       </div>

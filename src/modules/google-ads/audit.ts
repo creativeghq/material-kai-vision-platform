@@ -1,4 +1,6 @@
 
+const countOf = (n: number, one: string, many = `${one}s`): string => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+
 export const GOOGLE_ADS_CONTROL_STATES = ['pass', 'fail', 'unknown', 'not_applicable'] as const;
 export type GoogleAdsControlState = (typeof GOOGLE_ADS_CONTROL_STATES)[number];
 
@@ -62,14 +64,14 @@ const EVALUATORS: Record<string, (e: GoogleAdsAuditEvidence, threshold: number |
     if (!e.conversionActions) return unknown('conversion actions');
     const live = e.conversionActions.filter((a) => a.enabled && a.primary);
     return live.length
-      ? { state: 'pass', finding: `${live.length} primary conversion action(s) are enabled.`, value: live.length, examples: live.map((a) => a.name).slice(0, 5) }
+      ? { state: 'pass', finding: `${countOf(live.length, 'primary conversion action is', 'primary conversion actions are')} enabled.`, value: live.length, examples: live.map((a) => a.name).slice(0, 5) }
       : { state: 'fail', finding: 'No enabled primary conversion action; bidding has nothing to optimise for.', value: 0 };
   },
   conversions_recorded: (e) => {
     if (e.spend === null || e.conversions === null) return unknown('spend and conversions');
     if (e.spend <= 0) return { state: 'not_applicable', finding: 'The account spent nothing in this window.' };
     return e.conversions > 0
-      ? { state: 'pass', finding: `${e.conversions} conversion(s) recorded.`, value: e.conversions }
+      ? { state: 'pass', finding: `${countOf(e.conversions, 'conversion')} recorded.`, value: e.conversions }
       : { state: 'fail', finding: 'Money was spent and no conversion was recorded.', value: 0 };
   },
   duplicate_primary_conversions: (e) => {
@@ -80,7 +82,7 @@ const EVALUATORS: Record<string, (e: GoogleAdsAuditEvidence, threshold: number |
     for (const a of live) seen.set(`${a.category}|${a.origin}`, [...(seen.get(`${a.category}|${a.origin}`) ?? []), a.name]);
     const dup = [...seen.values()].filter((names) => names.length > 1);
     return dup.length
-      ? { state: 'fail', finding: `${dup.length} group(s) of primary actions share a category and origin.`, value: dup.length, examples: dup.map((d) => d.join(' + ')).slice(0, 5) }
+      ? { state: 'fail', finding: `${countOf(dup.length, 'group')} of primary actions with the same category and origin.`, value: dup.length, examples: dup.map((d) => d.join(' + ')).slice(0, 5) }
       : { state: 'pass', finding: 'No two primary actions count the same thing.', value: 0 };
   },
   wasted_search_term_spend: (e, threshold) => {
@@ -107,7 +109,7 @@ const EVALUATORS: Record<string, (e: GoogleAdsAuditEvidence, threshold: number |
       }
     }
     return hits.length
-      ? { state: 'fail', finding: `${hits.length} keyword(s) are blocked by a negative in their own campaign.`, value: hits.length, examples: hits.slice(0, 5) }
+      ? { state: 'fail', finding: `${countOf(hits.length, 'keyword is', 'keywords are')} blocked by a negative in their own campaign.`, value: hits.length, examples: hits.slice(0, 5) }
       : { state: 'pass', finding: 'No negative blocks a keyword in its own campaign.', value: 0 };
   },
   zero_impression_keywords: (e, threshold) => {
@@ -131,7 +133,7 @@ const EVALUATORS: Record<string, (e: GoogleAdsAuditEvidence, threshold: number |
     if (!search.length) return { state: 'not_applicable', finding: 'The account has no enabled Search campaign.' };
     const on = search.filter((c) => c.display);
     return on.length
-      ? { state: 'fail', finding: `${on.length} Search campaign(s) also serve on the Display Network.`, value: on.length, examples: on.map((c) => c.name).slice(0, 5) }
+      ? { state: 'fail', finding: `${countOf(on.length, 'Search campaign')} also shown on the Display Network.`, value: on.length, examples: on.map((c) => c.name).slice(0, 5) }
       : { state: 'pass', finding: 'No Search campaign serves on the Display Network.', value: 0 };
   },
   ad_group_has_responsive_ad: (e) => {
@@ -139,7 +141,7 @@ const EVALUATORS: Record<string, (e: GoogleAdsAuditEvidence, threshold: number |
     if (!e.adGroups.length) return { state: 'not_applicable', finding: 'The account has no enabled Search ad group.' };
     const bare = e.adGroups.filter((g) => g.responsiveAds === 0);
     return bare.length
-      ? { state: 'fail', finding: `${bare.length} ad group(s) have no enabled responsive search ad.`, value: bare.length, examples: bare.map((g) => `${g.campaign} / ${g.name}`).slice(0, 5) }
+      ? { state: 'fail', finding: `${countOf(bare.length, 'ad group has', 'ad groups have')} no enabled responsive search ad.`, value: bare.length, examples: bare.map((g) => `${g.campaign} / ${g.name}`).slice(0, 5) }
       : { state: 'pass', finding: 'Every ad group has an enabled responsive search ad.', value: 0 };
   },
   ad_strength: (e, threshold) => {
@@ -170,7 +172,7 @@ function lostShare(e: GoogleAdsAuditEvidence, threshold: number | null, field: '
     state: over.length ? 'fail' : 'pass', value: worst,
     examples: over.map((c) => `${c.name} (${Math.round((c[field] ?? 0) * 100)}%)`).slice(0, 5),
     finding: over.length
-      ? `${over.length} campaign(s) lose more than ${threshold}% of impression share to ${cause}.`
+      ? `${countOf(over.length, 'campaign loses', 'campaigns lose')} more than ${threshold}% of impression share to ${cause}.`
       : `No campaign loses more than ${threshold}% of impression share to ${cause}.`,
   };
 }

@@ -196,7 +196,7 @@ export const WebhooksTab: React.FC = () => {
                     <td className="px-4 py-3 text-xs text-muted-foreground">{h.event_types.length}</td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">{relative(h.last_delivery_at)}</td>
                     <td className="px-4 py-3">
-                      <Switch checked={h.is_active} onCheckedChange={(v) => toggleActive(h, v)} />
+                      <Switch aria-label="Endpoint is active" checked={h.is_active} onCheckedChange={(v) => toggleActive(h, v)} />
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
@@ -300,7 +300,7 @@ export const WebhooksTab: React.FC = () => {
           </DialogHeader>
           <div className="flex items-center gap-2 rounded-md border border-border/60 bg-muted/40 p-3">
             <code className="flex-1 break-all font-mono text-xs">{revealedSecret}</code>
-            <Button size="sm" variant="outline" className="shrink-0" onClick={copySecret}>
+            <Button aria-label="Copy" size="sm" variant="outline" className="shrink-0" onClick={copySecret}>
               {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             </Button>
           </div>

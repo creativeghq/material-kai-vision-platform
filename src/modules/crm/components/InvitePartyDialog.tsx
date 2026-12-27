@@ -359,7 +359,7 @@ export const InvitePartyDialog: React.FC<Props> = ({
               <p className="text-xs text-muted-foreground">Sent. If it does not arrive, hand them this link:</p>
               <div className="flex items-center gap-2">
                 <Input readOnly value={link} className="h-8 text-xs" />
-                <Button size="sm" variant="outline"
+                <Button aria-label="Copy" size="sm" variant="outline"
                   onClick={() => { void navigator.clipboard.writeText(link); toast({ title: 'Link copied' }); }}>
                   <Copy className="h-3.5 w-3.5" />
                 </Button>

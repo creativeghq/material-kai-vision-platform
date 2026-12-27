@@ -325,8 +325,8 @@ export const BusinessIdentityCard: React.FC<Props> = ({ workspaceId, onboarding 
           </TabsList>
 
           <TabsContent value="billing">
-            <div className="flex items-start justify-between gap-2 mb-3">
-              <p className="text-xs text-muted-foreground">Shown when issuing e-invoices &amp; receipts and transmitted to myDATA — mandatory.</p>
+            <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+              <p className="min-w-0 flex-[1_1_16rem] text-xs text-muted-foreground">Shown when issuing e-invoices &amp; receipts and transmitted to myDATA — mandatory.</p>
               <div className="flex shrink-0 items-center gap-2">
                 {/* The registered address as it will be printed — checkable on a map in one click. */}
                 <AddressMapLink

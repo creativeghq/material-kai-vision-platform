@@ -2,6 +2,7 @@
 
 // deno-lint-ignore-file no-explicit-any
 
+import { countOf } from '../_shared/countOf.generated.ts';
 import { createClient } from '@supabase/supabase-js';
 import { jsonResponse } from '../_shared/http.ts';
 import { corsHeaders } from '../_shared/cors.ts';
@@ -214,7 +215,7 @@ async function prepare(db: DbClient, asset: any, body: Partial<Body>, userId: st
   const clip = typeof stored.clip_url === 'string' ? stored.clip_url : null;
   if (clip) photos.splice(Math.max(0, photos.findIndex((p) => !isVideoClip(p))), 1, clip);
   if (photos.some((p) => !ownPublic(p))) return fail('Every photo must be an image stored on this platform.', 400);
-  if (photos.length < template.photos_min) return fail(`This template needs ${template.photos_min} photo(s) and has ${photos.length}.`, 409);
+  if (photos.length < template.photos_min) return fail(`This template needs ${countOf(template.photos_min, 'photo')} and has ${photos.length}.`, 409);
 
   const [{ data: kit }, { data: identity }] = await Promise.all([
     db.from('workspace_brand_kits').select('*').eq('workspace_id', asset.workspace_id).maybeSingle(),

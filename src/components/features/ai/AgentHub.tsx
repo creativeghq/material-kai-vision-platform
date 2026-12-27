@@ -3,6 +3,7 @@
  * Replaces SearchHub with comprehensive agent orchestration
  */
 
+import { countOf } from '@/utils/countOf';
 import React, { useState, useCallback, useRef, useEffect, useMemo, memo, lazy, Suspense } from 'react';
 import { getErrorMessage } from '@/core/errors/utils';
 import {
@@ -2223,6 +2224,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
 
   // Auto-scroll to bottom when new messages or reasoning steps arrive
   useEffect(() => {
+    if (messages.length === 0) return;
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, reasoningSteps]);
 
@@ -3965,7 +3967,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                 const m: Message = {
                   id: `msg-po-created-${Date.now()}`,
                   role: 'assistant',
-                  content: `Committed sourcing: ${r.allocations_created ?? 0} allocation(s), ${r.purchase_orders_created ?? 0} draft purchase order(s).`,
+                  content: `Committed sourcing: ${countOf(r.allocations_created ?? 0, 'allocation')}, ${countOf(r.purchase_orders_created ?? 0, 'draft purchase order')}.`,
                   timestamp: new Date(),
                   agentId: selectedAgent,
                   model: selectedModel,
@@ -5871,7 +5873,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                 <div className="mt-2 text-xs text-muted-foreground">
                   {!!message.llmVisibilityData.snapshot.citations.ghost_citations && (
                     <div className="text-foreground">
-                      {message.llmVisibilityData.snapshot.citations.ghost_citations} answer(s) cited
+                      {countOf(message.llmVisibilityData.snapshot.citations.ghost_citations, 'answer')} cited
                       one of your pages as a source <em>without naming you</em>.
                     </div>
                   )}
@@ -7576,7 +7578,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                 <div className="grid shrink-0 grid-cols-2 content-center items-center justify-items-center gap-0.5 border-r border-input px-1 py-2 sm:flex sm:flex-col sm:justify-around sm:gap-1 sm:px-1.5">
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <button
+                      <button aria-label="Attach a file"
                         onClick={() => fileInputRef.current?.click()}
                         disabled={uploadingCatalogPdf}
                         className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors disabled:opacity-50"
@@ -7589,7 +7591,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
 
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <button
+                      <button aria-label="Record"
                         onClick={handleVoiceInput}
                         disabled={!voiceAvailable || transcribingVoice}
                         className={cn(
@@ -7610,7 +7612,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
 
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <button
+                      <button aria-label="Design inspiration from a web address"
                         onClick={() => setShowInspirationModal(true)}
                         className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
                       >
@@ -7717,7 +7719,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                 </div>
 
                 {/* Right panel: send button — full height */}
-                <button
+                <button aria-label="Send"
                   onClick={handleSendMessage}
                   disabled={isLoading || (!input.trim() && attachedImages.length === 0 && attachedCatalogPdfs.length === 0 && attachedDocuments.length === 0)}
                   className={cn(

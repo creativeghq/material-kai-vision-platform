@@ -1,3 +1,4 @@
+import { formatDate } from '@/utils/datetime';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { countOf } from '@/modules/finance/components/FinanceSheet';
 import { CheckCircle2, Download, Loader2, RefreshCw, UserPlus, Users } from 'lucide-react';
@@ -100,7 +101,7 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: 
     try {
       const r = await mydataBookService.importIssuedElsewhere(workspaceId);
       toast({
-        title: `Imported ${r.invoices} invoice(s) and ${r.credit_notes} credit note(s)`,
+        title: `Imported ${countOf(r.invoices, 'invoice')} and ${countOf(r.credit_notes, 'credit note')}`,
         description: r.skipped.length
           ? `${r.skipped.length} not imported: ${r.skipped.map((s) => `${s.mark} (${s.reason})`).join('; ')}`
           : 'Recorded with their MARK. Nothing was sent to AADE or to any customer.',
@@ -312,7 +313,7 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: 
               const sign = d.kind === 'credit_note' ? -1 : 1;
               return (
                 <TableRow key={d.mark}>
-                  <TableCell className="whitespace-nowrap tabular-nums">{d.issue_date}</TableCell>
+                  <TableCell className="whitespace-nowrap tabular-nums">{formatDate(d.issue_date)}</TableCell>
                   <TableCell className="whitespace-nowrap">
                     <span className="text-muted-foreground">{d.doc_type}</span> {d.doc_number ?? d.mark}
                   </TableCell>

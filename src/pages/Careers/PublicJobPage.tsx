@@ -242,7 +242,7 @@ function ApplicationForm({ slug, job, siteKey, onDone }: {
             <FileText className="h-4 w-4 text-primary shrink-0" />
             <span className="text-sm truncate flex-1">{resume.name}</span>
             <span className="text-xs text-muted-foreground shrink-0">{(resume.size / 1024 / 1024).toFixed(1)} MB</span>
-            <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => { setResume(null); if (fileRef.current) fileRef.current.value = ''; }}>
+            <Button aria-label="Clear" variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => { setResume(null); if (fileRef.current) fileRef.current.value = ''; }}>
               <X className="h-4 w-4" />
             </Button>
           </div>

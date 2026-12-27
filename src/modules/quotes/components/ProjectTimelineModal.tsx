@@ -145,7 +145,7 @@ export const ProjectTimelineModal: React.FC<ProjectTimelineModalProps> = ({
             <h2 className="text-2xl font-medium tracking-tight">Project Timeline</h2>
             <p className="text-muted-foreground mt-1">{quoteName}</p>
           </div>
-          <Button
+          <Button aria-label="Close"
             onClick={onClose}
             variant="ghost"
             size="icon"

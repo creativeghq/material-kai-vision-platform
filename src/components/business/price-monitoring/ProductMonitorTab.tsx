@@ -580,7 +580,7 @@ export const ProductMonitorTab: React.FC<ProductMonitorTabProps> = ({
               )}
               <div className="flex items-center gap-2 ml-2">
                 <span className="text-xs text-muted-foreground">Enable</span>
-                <Switch
+                <Switch aria-label="Monitor this product"
                   checked={monitoringEnabled}
                   onCheckedChange={handleToggleMonitoring}
                   disabled={isToggling || isDemo}

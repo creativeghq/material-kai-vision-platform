@@ -1,4 +1,5 @@
 /** real-estate-ical — the two halves of short-let channel sync. */
+import { countOf } from '../_shared/countOf.generated.ts';
 import { createClient } from '@supabase/supabase-js';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
@@ -121,7 +122,7 @@ Deno.serve(withApiLogging('real-estate-ical', async (req) => {
       }
       await finish(
         linkConflicts > 0 ? 'partial' : 'ok',
-        (linkConflicts > 0 ? `${linkConflicts} date conflict(s) — check for a double booking` : `${count} event(s)`)
+        (linkConflicts > 0 ? `${countOf(linkConflicts, 'date conflict')} — check for a double booking` : `${countOf(count, 'event')}`)
           + (cancelled ? `, ${cancelled} cancelled on the channel` : ''),
         count,
       );

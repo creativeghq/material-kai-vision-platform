@@ -932,6 +932,7 @@ export const EmailTemplateBuilder: React.FC<EmailTemplateBuilderProps> = ({ back
                   {(['desktop', 'tablet', 'mobile'] as DeviceView[]).map(d => (
                     <button
                       key={d}
+                      aria-label={`Preview on ${d}`}
                       onClick={() => setPreviewDevice(d)}
                       className={`px-2.5 py-1.5 transition-colors ${previewDevice === d ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'hover:bg-muted'}`}
                     >

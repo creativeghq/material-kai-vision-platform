@@ -118,7 +118,7 @@ export const ActionStatisticsModal: React.FC<ActionStatisticsModalProps> = ({
         <DialogHeader>
           <DialogTitle className="flex items-center justify-between">
             <span>Statistics: {action.action_name}</span>
-            <Button variant="ghost" size="sm" onClick={onClose}>
+            <Button aria-label="Close" variant="ghost" size="sm" onClick={onClose}>
               <X className="h-4 w-4" />
             </Button>
           </DialogTitle>

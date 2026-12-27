@@ -372,7 +372,7 @@ export const SocialAccountsTab: React.FC = () => {
                     <span className="ml-2">· synced {timeAgo(account.last_synced_at)}</span>
                   </p>
                 </div>
-                <Button
+                <Button aria-label="Delete"
                   variant="outline"
                   size="sm"
                   className="text-destructive border-destructive/30 hover:bg-destructive/10"

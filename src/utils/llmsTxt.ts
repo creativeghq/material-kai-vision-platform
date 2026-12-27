@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 /** Build an `llms.txt` for a connected website from its crawled pages (#349 C2). */
 
 export interface LlmsTxtPage {
@@ -94,7 +95,7 @@ export function buildLlmsTxt(input: LlmsTxtInput): string {
       // Said out loud rather than trimmed in silence: a truncated file that looks
       // complete is how a site's best pages quietly stop being offered.
       lines.push(
-        `- _${pages.length - maxPerSection} more page(s) in this section are not listed._`,
+        `- _${countOf(pages.length - maxPerSection, 'more page')} in this section are not listed._`,
       );
     }
   }

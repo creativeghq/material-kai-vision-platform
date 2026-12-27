@@ -42,15 +42,15 @@ export const BlueprintScope: React.FC<BlueprintScopeProps> = ({
         <Input className="h-8 flex-1" value={it.label} onChange={(e) => patch(it.id, { label: e.target.value })} />
         <UnitSelect className="w-40 shrink-0" value={it.unit} onChange={(u) => patch(it.id, { unit: u })} />
         <div className="flex items-center gap-1 text-xs text-muted-foreground">Allowance
-          <Switch checked={!!it.is_allowance} onCheckedChange={(v) => patch(it.id, { is_allowance: v })} />
+          <Switch aria-label="Allowance" checked={!!it.is_allowance} onCheckedChange={(v) => patch(it.id, { is_allowance: v })} />
         </div>
         {/* A schedule line answers HOW MANY and adds no money here — hinges, runners, gola profile.
             It is priced when the plan becomes a quote. */}
         <div className="flex items-center gap-1 text-xs text-muted-foreground">Schedule
-          <Switch checked={!!it.is_schedule} onCheckedChange={(v) => patch(it.id, { is_schedule: v })} />
+          <Switch aria-label="Schedule" checked={!!it.is_schedule} onCheckedChange={(v) => patch(it.id, { is_schedule: v })} />
         </div>
         {!readOnly && (
-          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onDeleteItem?.(it.id)}><Trash2 className="h-3.5 w-3.5 text-muted-foreground" /></Button>
+          <Button aria-label="Delete" variant="ghost" size="icon" className="h-7 w-7" onClick={() => onDeleteItem?.(it.id)}><Trash2 className="h-3.5 w-3.5 text-muted-foreground" /></Button>
         )}
       </div>
       {it.is_allowance ? (
@@ -129,7 +129,7 @@ export const BlueprintScope: React.FC<BlueprintScopeProps> = ({
               <Input className="h-8 w-20" value={d.unit ?? ''} placeholder="unit" onChange={(e) => onPatchDim?.(idx, { unit: e.target.value })} />
               <MoneyInput className="h-8 w-20 text-right" value={Number(d.default ?? 0)} displayDecimals={null} placeholder="default" onValueChange={(v) => onPatchDim?.(idx, { default: v ?? 0 })} />
               {!readOnly && (
-                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onDeleteDim?.(idx)}><Trash2 className="h-3.5 w-3.5 text-muted-foreground" /></Button>
+                <Button aria-label="Delete" variant="ghost" size="icon" className="h-8 w-8" onClick={() => onDeleteDim?.(idx)}><Trash2 className="h-3.5 w-3.5 text-muted-foreground" /></Button>
               )}
             </div>
           ))}
@@ -150,7 +150,7 @@ export const BlueprintScope: React.FC<BlueprintScopeProps> = ({
             <div className="flex items-center gap-2 px-3 py-2 bg-muted/30 rounded-t-lg">
               <Input className="h-8 flex-1 font-medium bg-transparent" value={sec.label} onChange={(e) => patch(sec.id, { label: e.target.value })} />
               {!readOnly && (
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onDeleteItem?.(sec.id)}><Trash2 className="h-3.5 w-3.5 text-muted-foreground" /></Button>
+                <Button aria-label="Delete" variant="ghost" size="icon" className="h-7 w-7" onClick={() => onDeleteItem?.(sec.id)}><Trash2 className="h-3.5 w-3.5 text-muted-foreground" /></Button>
               )}
             </div>
             <div className="p-2 space-y-1.5">

@@ -7,9 +7,6 @@ import { HubSectionTabs } from '@/components/core/hub/HubSectionTabs';
 import {
   BarChart,
   Bar,
-  PieChart,
-  Pie,
-  Cell,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -917,7 +914,7 @@ export const MarketTrendsTab: React.FC = () => {
                   <CartesianGrid {...GRID_PROPS} />
                   <XAxis type="number" tick={{ fontSize: 11 }} allowDecimals={false} />
                   <YAxis type="category" dataKey="typeLabel" width={130} tick={{ fontSize: 11 }} />
-                  <Tooltip /><Legend />
+                  <Tooltip /><Legend formatter={(v) => <span className="text-foreground">{v}</span>} />
                   <Bar dataKey="saves" name="Moodboard Saves" fill={COLORS[0]} radius={[0, 4, 4, 0]} />
                   <Bar dataKey="quotes" name="Quote Inclusions" fill={COLORS[1]} radius={[0, 4, 4, 0]} />
                 </BarChart>
@@ -1128,13 +1125,12 @@ export const MarketTrendsTab: React.FC = () => {
           <div>
             {discoveryChannels.length === 0 ? <EmptyState message="No quote source data available" /> : (
               <ResponsiveContainer width="100%" height={260}>
-                <PieChart>
-                  <Pie data={discoveryChannels} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={95} paddingAngle={3}>
-                    {discoveryChannels.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-                  </Pie>
+                <BarChart data={discoveryChannels} layout="vertical" margin={{ left: 8, right: 24 }}>
+                  <XAxis type="number" hide />
+                  <YAxis type="category" dataKey="name" width={130} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
                   <Tooltip />
-                  <Legend layout="vertical" align="right" verticalAlign="middle" iconSize={10} formatter={(v) => <span style={{ fontSize: 11 }}>{v}</span>} />
-                </PieChart>
+                  <Bar dataKey="value" name="Quotes" fill="hsl(var(--primary))" barSize={18} radius={[0, 4, 4, 0]} label={{ position: 'right', fontSize: 12, fill: 'hsl(var(--foreground))' }} />
+                </BarChart>
               </ResponsiveContainer>
             )}
           </div>

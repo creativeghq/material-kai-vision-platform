@@ -390,7 +390,7 @@ export const WritingRulesTab: React.FC = () => {
                     <Input value={draft.texts.label} onChange={(e) => setDraft({ ...draft, texts: { ...draft.texts, label: e.target.value } })} />
                   </FormField>
                   <FormField label="Active" hint="Off makes writers refuse this channel.">
-                    <Switch checked={draft.is_active} onCheckedChange={(v) => setDraft({ ...draft, is_active: v })} />
+                    <Switch aria-label="Active" checked={draft.is_active} onCheckedChange={(v) => setDraft({ ...draft, is_active: v })} />
                   </FormField>
                 </FormGrid>
               </FormSection>
@@ -411,7 +411,7 @@ export const WritingRulesTab: React.FC = () => {
                     </FormField>
                   ))}
                   <FormField label="Links Clickable">
-                    <Switch checked={draft.links_clickable} onCheckedChange={(v) => setDraft({ ...draft, links_clickable: v })} />
+                    <Switch aria-label="Links clickable" checked={draft.links_clickable} onCheckedChange={(v) => setDraft({ ...draft, links_clickable: v })} />
                   </FormField>
                 </FormGrid>
                 <FormField label="Hashtag Style" optional>

@@ -1,5 +1,6 @@
 /** Reviews on connected platform profiles (Google Business). */
 
+import { countOf } from '../../_shared/countOf.generated.ts';
 import { createClient } from '@supabase/supabase-js';
 import { jsonResponse } from '../../_shared/http.ts';
 import { authenticate, userHasWorkspaceCapability } from '../../_shared/auth.ts';
@@ -130,7 +131,7 @@ export async function handleZernioReviews(req: Request, body: any): Promise<Resp
       synced,
       // Upserts, so "synced" counts rows WRITTEN, not rows that are new. Said plainly rather than
       // letting a repeat run read as if it found everything again.
-      message: `${synced} review(s) written from ${list.length} account(s). Re-running is safe.`,
+      message: `${countOf(synced, 'review')} written from ${countOf(list.length, 'account')}. Re-running is safe.`,
       errors: errors.slice(0, 10),
     });
   }

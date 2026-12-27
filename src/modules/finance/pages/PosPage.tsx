@@ -713,8 +713,8 @@ const PosPage: React.FC = () => {
   };
 
   // Keypad button
-  const Key: React.FC<{ onClick: () => void; className?: string; children: React.ReactNode }> = ({ onClick, className, children }) => (
-    <button type="button" onClick={onClick}
+  const Key: React.FC<{ onClick: () => void; label?: string; className?: string; children: React.ReactNode }> = ({ onClick, label, className, children }) => (
+    <button type="button" onClick={onClick} aria-label={label} title={label}
       className={`flex min-h-[3.25rem] items-center justify-center rounded-md text-xl font-medium transition-colors active:scale-[0.98] ${className ?? 'border border-hairline bg-background text-foreground hover:bg-tile'}`}>
       {children}
     </button>
@@ -736,7 +736,7 @@ const PosPage: React.FC = () => {
                 <span className="font-medium">Shift open</span>
                 <span className="text-xs text-muted-foreground">since {formatTime(session.opened_at)} · float {formatMoney(session.opening_float, currency)}</span>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <Button size="sm" variant="ghost" onClick={() => cashMove('in')}>Cash in</Button>
                 <Button size="sm" variant="ghost" onClick={() => cashMove('out')}>Cash out</Button>
                 <Button size="sm" variant="ghost" onClick={() => setLostOpen(true)}>
@@ -804,14 +804,14 @@ const PosPage: React.FC = () => {
               ) : cart.map((l) => (
                 <div key={l.id} className="grid grid-cols-[1fr_64px_36px_48px_72px] items-center gap-1 px-3 py-1.5 text-xs">
                   <div className="flex items-center gap-1 truncate">
-                    <button type="button" onClick={() => removeLine(l.id)} className="text-muted-foreground hover:text-destructive"><Trash2 className="h-3 w-3" /></button>
+                    <button aria-label="Delete" type="button" onClick={() => removeLine(l.id)} className="text-muted-foreground hover:text-destructive"><Trash2 className="h-3 w-3" /></button>
                     <span className="truncate">{l.name}</span>
                   </div>
                   <span className="text-right tabular-nums">{formatMoney(l.unit_price, l.currency)}</span>
                   <span className="flex items-center justify-center gap-0.5">
-                    <button type="button" onClick={() => setQty(l.id, -1)} className="text-muted-foreground hover:text-foreground"><Minus className="h-3 w-3" /></button>
+                    <button aria-label="Remove one" type="button" onClick={() => setQty(l.id, -1)} className="text-muted-foreground hover:text-foreground"><Minus className="h-3 w-3" /></button>
                     {l.qty}
-                    <button type="button" onClick={() => setQty(l.id, 1)} className="text-muted-foreground hover:text-foreground"><Plus className="h-3 w-3" /></button>
+                    <button aria-label="Add" type="button" onClick={() => setQty(l.id, 1)} className="text-muted-foreground hover:text-foreground"><Plus className="h-3 w-3" /></button>
                   </span>
                   <span className="text-right tabular-nums">{l.line_vat}%</span>
                   <span className="text-right font-medium tabular-nums">{formatMoney(l.unit_price * l.qty, l.currency)}</span>
@@ -827,17 +827,17 @@ const PosPage: React.FC = () => {
               {pendingQty ? <span className="mr-2 text-sm text-muted-foreground">{pendingQty} ×</span> : null}
               {display || '0.00'}
             </div>
-            <Key onClick={keyBack} className="border border-hairline bg-background text-foreground hover:bg-tile"><Delete className="h-5 w-5" /></Key>
+            <Key onClick={keyBack} label="Delete last digit" className="border border-hairline bg-background text-foreground hover:bg-tile"><Delete className="h-5 w-5" /></Key>
 
             <Key onClick={() => keyDigit('7')}>7</Key>
             <Key onClick={() => keyDigit('8')}>8</Key>
             <Key onClick={() => keyDigit('9')}>9</Key>
-            <Key onClick={() => setCustOpen(true)} className="border border-hairline bg-background text-foreground hover:bg-tile"><User className="h-5 w-5" /></Key>
+            <Key onClick={() => setCustOpen(true)} label="Choose customer" className="border border-hairline bg-background text-foreground hover:bg-tile"><User className="h-5 w-5" /></Key>
 
             <Key onClick={() => keyDigit('4')}>4</Key>
             <Key onClick={() => keyDigit('5')}>5</Key>
             <Key onClick={() => keyDigit('6')}>6</Key>
-            <Key onClick={keyTimes} className="border border-hairline bg-background text-foreground hover:bg-tile">*</Key>
+            <Key onClick={keyTimes} label="Times" className="border border-hairline bg-background text-foreground hover:bg-tile">*</Key>
 
             <Key onClick={() => keyDigit('1')}>1</Key>
             <Key onClick={() => keyDigit('2')}>2</Key>
@@ -846,7 +846,7 @@ const PosPage: React.FC = () => {
 
             <Key onClick={() => keyDigit('0')}>0</Key>
             <Key onClick={keyDot}>.</Key>
-            <Key onClick={keyClear} className="border border-hairline bg-background text-foreground hover:bg-tile">x</Key>
+            <Key onClick={keyClear} label="Clear" className="border border-hairline bg-background text-foreground hover:bg-tile">x</Key>
             <Key onClick={openIssue} className="bg-primary text-primary-foreground hover:bg-primary/90 text-base font-semibold">
               {issuing ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Issue'}
             </Key>
@@ -916,7 +916,7 @@ const PosPage: React.FC = () => {
           {customer && (
             <div className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2 text-sm">
               <span>{customer.name}</span>
-              <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => setCustomer(null)}><XIcon className="h-4 w-4" /></button>
+              <button aria-label="Clear" type="button" className="text-muted-foreground hover:text-destructive" onClick={() => setCustomer(null)}><XIcon className="h-4 w-4" /></button>
             </div>
           )}
           <Input autoFocus value={custQuery} onChange={(e) => setCustQuery(e.target.value)} placeholder="Search customer name…" />

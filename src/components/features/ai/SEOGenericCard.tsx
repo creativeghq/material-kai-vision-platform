@@ -1,5 +1,6 @@
 /** SEOGenericCard — one renderer for every Wave 1B–3 chunk type. */
 
+import { countOf } from '@/utils/countOf';
 import type { ReactNode } from 'react';
 import { safeHref } from '@/utils/safeUrl';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
@@ -1465,7 +1466,7 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
       <Card>
         <Header icon="🕒" title={`Historical SERPs — "${data.keyword}"`} subtitle={`${(data.items || []).length} snapshots`} />
         <Primer>How the results page for this term has shifted over time — use it to see whether a competitor is gaining or slipping before you commit.</Primer>
-        <div className="text-[11px] text-muted-foreground">{(data.items || []).length} snapshot(s) returned. Open the conversation for the full ranking history.</div>
+        <div className="text-[11px] text-muted-foreground">{countOf((data.items || []).length, 'snapshot')} returned. Open the conversation for the full ranking history.</div>
       </Card>
     );
   }

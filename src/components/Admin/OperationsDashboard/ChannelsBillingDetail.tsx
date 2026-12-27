@@ -127,7 +127,7 @@ export const ChannelsBillingDetail: React.FC = () => {
             line currently on hold for non-payment.
           </CardDescription>
         </div>
-        <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
+        <Button aria-label="Refresh" variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
         </Button>
       </CardHeader>

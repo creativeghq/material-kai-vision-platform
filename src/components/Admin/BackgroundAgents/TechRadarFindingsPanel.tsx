@@ -106,7 +106,7 @@ export function TechRadarFindingsPanel({ subjectId }: Props) {
           <Radar className="h-4 w-4 text-primary" />
           Tech Radar findings
         </div>
-        <Button size="icon" variant="ghost" onClick={reload} disabled={loading}>
+        <Button aria-label="Refresh" size="icon" variant="ghost" onClick={reload} disabled={loading}>
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
         </Button>
       </div>

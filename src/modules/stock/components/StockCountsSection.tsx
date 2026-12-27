@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -360,7 +361,7 @@ const CountSheet: React.FC<{ countId: string; workspaceId: string; warehouseName
     if (!count) return;
     if (!confirm(
       'Post this count? It records adjustment movements for every counted line that differs from the system.'
-      + (uncounted > 0 ? `\n\n${uncounted} of ${lines.length} line(s) have no count and will be posted as not counted — no adjustment is made for them.` : ''),
+      + (uncounted > 0 ? `\n\n${uncounted} of ${countOf(lines.length, 'line has', 'lines have')} no count and will be posted as not counted — no adjustment is made for them.` : ''),
     )) return;
     try {
       setBusy(true);
@@ -375,7 +376,7 @@ const CountSheet: React.FC<{ countId: string; workspaceId: string; warehouseName
         return;
       }
       const res = await stockService.postCount(workspaceId, count.id);
-      toast({ title: `Count posted — ${res.adjusted_lines} item(s) adjusted` });
+      toast({ title: `Count posted — ${countOf(res.adjusted_lines, 'item')} adjusted` });
       onChanged();
       onClose();
     } catch (err: any) { toast({ title: 'Post failed', description: err?.message, variant: 'destructive' }); }

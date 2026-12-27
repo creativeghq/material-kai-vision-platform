@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, Sparkles } from 'lucide-react';
 import { moodStyle, urgencyLabel, urgencyIsLoud } from '@/utils/conversationMood';
@@ -189,7 +190,7 @@ export const ConversationMoodPanel: React.FC<{ thread: InboxThread; isMember: bo
                 {/* The platform's formatters, not `toLocaleString()`: that renders through the
                     BROWSER's locale, so the same instant reads differently per machine and the
                     two halves of a date disagree across the app (#329). */}
-                Read {sentiment.message_count} message(s) · {formatDate(sentiment.analysed_at)} {formatTime(sentiment.analysed_at)}
+                Read {countOf(sentiment.message_count, 'message')} · {formatDate(sentiment.analysed_at)} {formatTime(sentiment.analysed_at)}
               </span>
               <Button size="sm" variant="outline" onClick={() => run(true)} disabled={busy}>
                 {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Re-read'}

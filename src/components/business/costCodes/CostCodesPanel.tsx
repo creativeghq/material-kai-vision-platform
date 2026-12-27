@@ -129,7 +129,7 @@ export const CostCodesPanel: React.FC<Props> = ({ workspaceId }) => {
         {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
         Add
       </Button>
-      <Button variant="ghost" onClick={() => setDraft(null)} disabled={busy}>
+      <Button aria-label="Clear" variant="ghost" onClick={() => setDraft(null)} disabled={busy}>
         <X className="h-3.5 w-3.5" />
       </Button>
     </div>
@@ -200,7 +200,7 @@ export const CostCodesPanel: React.FC<Props> = ({ workspaceId }) => {
                     <Button onClick={() => void submitEdit()} disabled={busy}>
                       <Check className="h-3.5 w-3.5" /> Save
                     </Button>
-                    <Button variant="ghost" onClick={() => setEditing(null)} disabled={busy}>
+                    <Button aria-label="Clear" variant="ghost" onClick={() => setEditing(null)} disabled={busy}>
                       <X className="h-3.5 w-3.5" />
                     </Button>
                   </div>

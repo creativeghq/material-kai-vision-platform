@@ -5,6 +5,7 @@
  * mapping is built against them, and the PREVIEW says what would import, what is already held and
  * every line that could not be read — before anything is written.
  */
+import { countOf } from '@/utils/countOf';
 import React, { useCallback, useState } from 'react';
 import { AlertTriangle, FileUp, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -117,11 +118,11 @@ export const ImportStatementDialog: React.FC<{
       const data = await call(action, { mapping: mapping() });
       if (action === 'preview') { setPreview(data as Preview); return; }
       toast({
-        title: `Imported ${data.imported} transaction(s)`,
+        title: `Imported ${countOf(data.imported, 'transaction')}`,
         // Say what did NOT import and why, or a partial import reads as a complete one.
         description: [
           data.already_held ? `${data.already_held} were already on file.` : '',
-          data.problems ? `${data.problems} line(s) could not be read.` : '',
+          data.problems ? `${countOf(data.problems, 'line')} could not be read.` : '',
           data.next,
         ].filter(Boolean).join(' '),
       });
@@ -207,7 +208,7 @@ export const ImportStatementDialog: React.FC<{
                 <div className="space-y-1">
                   <div className="flex items-center gap-1.5 text-xs text-primary">
                     <AlertTriangle className="h-3.5 w-3.5" />
-                    {preview.problem_count} line(s) could not be read
+                    {countOf(preview.problem_count, 'line')} could not be read
                   </div>
                   <ul className="text-xs text-muted-foreground">
                     {preview.problems.slice(0, 5).map((p) => (

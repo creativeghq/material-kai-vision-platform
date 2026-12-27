@@ -713,7 +713,7 @@ export const CatalogBuilderPage: React.FC = () => {
           <Card>
             <CardHeader className="flex-row items-center justify-between pb-3">
               <CardTitle>Page Views & Downloads</CardTitle>
-              <Button size="sm" variant="ghost" onClick={load}><RefreshCw className="h-4 w-4" /></Button>
+              <Button aria-label="Refresh" size="sm" variant="ghost" onClick={load}><RefreshCw className="h-4 w-4" /></Button>
             </CardHeader>
             <CardContent className="p-0 overflow-x-auto">
               {viewEvents.length === 0 ? (
@@ -794,7 +794,7 @@ export const CatalogBuilderPage: React.FC = () => {
                 <Send className="h-4 w-4" /> Sends
               </CardTitle>
               <div className="flex gap-2">
-                <Button size="sm" variant="ghost" onClick={load}><RefreshCw className="h-4 w-4" /></Button>
+                <Button aria-label="Refresh" size="sm" variant="ghost" onClick={load}><RefreshCw className="h-4 w-4" /></Button>
                 {catalog.status === 'published' && (
                   <Button size="sm" onClick={() => setSendModalOpen(true)}>
                     <Send className="mr-2 h-4 w-4" /> New send

@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { FileText, Loader2, Pencil, Route, Truck } from 'lucide-react';
@@ -138,8 +139,8 @@ export const DeliveryNoteDetailPage: React.FC = () => {
     const sent = await transmitAfterIssue('delivery_note', note.id, note.workspace_id);
     const t = issuedToast(`Delivery note ${r.delivery_note_number ?? ''}`.trim(), sent);
     const stock = r.skipped > 0
-      ? `${r.moved} line(s) moved stock; not linked to a stock item: ${r.skipped_lines.join(', ')}.`
-      : `${r.moved} line(s) moved stock.`;
+      ? `${countOf(r.moved, 'line')} moved stock; not linked to a stock item: ${r.skipped_lines.join(', ')}.`
+      : `${countOf(r.moved, 'line')} moved stock.`;
     toast({ ...t, description: [t.description, stock].filter(Boolean).join(' ') });
     await load();
   });

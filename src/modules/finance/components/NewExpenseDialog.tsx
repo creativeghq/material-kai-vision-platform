@@ -3,6 +3,7 @@
 // is optional. The "Paid now" toggle flips it between an open payable and a settled cost:
 //   OFF → open payable (shows in AP with a due date)
 //   ON  → also books the outgoing payment now (settled, drops out of AP, hits cash-out)
+import { formatDate } from '@/utils/datetime';
 import React, { useId, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Plus, ScanLine, Paperclip, X } from 'lucide-react';
 import {
@@ -691,7 +692,7 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
       setScannedBank(f.bank ? {
         bank: f.bank,
         source: 'supplier_bill_scan',
-        documentLabel: [f.document_number ? `Invoice ${f.document_number}` : 'A scanned invoice', f.doc_date ? `dated ${f.doc_date}` : null]
+        documentLabel: [f.document_number ? `Invoice ${f.document_number}` : 'A scanned invoice', f.doc_date ? `dated ${formatDate(f.doc_date)}` : null]
           .filter(Boolean).join(' '),
         issuerName: f.vendor,
         confidence: f.confidence,

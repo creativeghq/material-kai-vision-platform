@@ -5,6 +5,7 @@
  * bespoke in-house system is still built and technically supported by somebody, so "this is ours,
  * not a product" does not settle it; reading the decision does.
  */
+import { formatDate } from '@/utils/datetime';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, AlertTriangle, CheckCircle2, FileCheck, Save, Plus } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -146,9 +147,9 @@ export const ErpDeclarationCard: React.FC<{ workspaceId: string }> = ({ workspac
               <div key={d.id} className="space-y-1 border-t border-hairline pt-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{d.software_name} {d.software_version}</span>
-                  {d.first_released_on && <span className="tabular-nums text-muted-foreground">released {d.first_released_on}</span>}
+                  {d.first_released_on && <span className="tabular-nums text-muted-foreground">released {formatDate(d.first_released_on)}</span>}
                   {d.filed_with_aade_on
-                    ? <Badge variant="success">filed {d.filed_with_aade_on}</Badge>
+                    ? <Badge variant="success">filed {formatDate(d.filed_with_aade_on)}</Badge>
                     : <Badge variant="warning">not filed</Badge>}
                   {d.covers_iris && <Badge variant="info">IRIS</Badge>}
                 </div>

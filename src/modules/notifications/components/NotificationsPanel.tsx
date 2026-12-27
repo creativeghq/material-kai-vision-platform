@@ -183,7 +183,8 @@ export const NotificationsPanel: React.FC = () => {
       <Button
         variant="ghost"
         size="icon"
-        className="h-10 w-10 hover:bg-white/10 relative"
+        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+        className="relative h-10 w-10"
         onClick={handleToggle}
       >
         <Bell className="w-5 h-5" />

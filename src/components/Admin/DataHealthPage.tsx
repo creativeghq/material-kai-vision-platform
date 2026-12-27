@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import { useCallback, useEffect, useMemo, useState, type FC, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { RefreshCw, ShieldCheck, AlertTriangle, Wrench, EyeOff, Loader2, ListChecks, History, Globe } from 'lucide-react';
@@ -173,7 +174,7 @@ export default function DataHealthPage() {
     try {
       const r = await svc.runKbEval();
       toast({
-        title: `KB eval: ${r.cases} question(s) scored`,
+        title: `KB eval: ${countOf(r.cases, 'question')} scored`,
         description: r.embed_failures.length ? `${r.embed_failures.length} could not be embedded: ${r.embed_failures.join(', ')}` : undefined,
       });
       await load();
@@ -186,7 +187,7 @@ export default function DataHealthPage() {
     setBusyKey(key);
     try {
       const r = await svc.healCheck(key);
-      toast({ title: `Healed ${r.healed} row(s)` });
+      toast({ title: `Healed ${countOf(r.healed, 'row')}` });
       await load();
     } catch (err: any) {
       toast({ title: 'Heal failed', description: err?.message, variant: 'destructive' });
@@ -244,7 +245,7 @@ export default function DataHealthPage() {
                   : 'No runs yet.'}
               </CardDescription>
             </div>
-            <div className="flex gap-2 shrink-0">
+            <div className="flex flex-wrap gap-2 sm:shrink-0">
               <Button variant="outline" size="sm" onClick={() => runNow(false)} disabled={running}>
                 {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />} Run checks
               </Button>
@@ -418,10 +419,10 @@ export default function DataHealthPage() {
                         <TableCell><div className="font-medium">{c.title}</div><div className="text-xs text-muted-foreground max-w-[420px] break-words">{c.description}</div></TableCell>
                         <TableCell className="hidden text-xs md:table-cell">{c.domain}</TableCell>
                         <TableCell className="hidden sm:table-cell"><span className={`text-xs capitalize ${sevTone[c.severity]}`}>{c.severity}</span></TableCell>
-                        <TableCell className="text-center"><Switch checked={c.is_enabled} onCheckedChange={(v) => toggleCheck(c.key, v)} /></TableCell>
+                        <TableCell className="text-center"><Switch aria-label={`Run ${c.title}`} checked={c.is_enabled} onCheckedChange={(v) => toggleCheck(c.key, v)} /></TableCell>
                         <TableCell className="text-center">
                           {c.can_autoheal
-                            ? <Switch checked={c.autoheal_enabled} onCheckedChange={(v) => setAutoheal(c.key, v)} />
+                            ? <Switch aria-label={`Heal ${c.title} automatically`} checked={c.autoheal_enabled} onCheckedChange={(v) => setAutoheal(c.key, v)} />
                             : <span className="text-xs text-muted-foreground">manual</span>}
                         </TableCell>
                       </TableRow>

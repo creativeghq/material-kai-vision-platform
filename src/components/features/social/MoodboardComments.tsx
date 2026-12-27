@@ -132,7 +132,7 @@ export const MoodboardComments: React.FC<MoodboardCommentsProps> = ({
                 <p className="text-sm mt-0.5 break-words">{c.content}</p>
               </div>
               {currentUserId === c.user_id && (
-                <button
+                <button aria-label="Delete"
                   onClick={() => handleDelete(c.id)}
                   className="text-muted-foreground hover:text-destructive transition-colors shrink-0 mt-1"
                 >
@@ -159,7 +159,7 @@ export const MoodboardComments: React.FC<MoodboardCommentsProps> = ({
               }
             }}
           />
-          <Button type="submit" size="sm" disabled={submitting || !text.trim()} className="self-end">
+          <Button aria-label="Send" type="submit" size="sm" disabled={submitting || !text.trim()} className="self-end">
             {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           </Button>
         </form>

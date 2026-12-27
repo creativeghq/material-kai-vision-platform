@@ -13,6 +13,7 @@
 //    `metadata`, where the supplier's own invoice facts live.
 //  - Every outcome is recorded, including "we had nowhere to look". Otherwise the same products are
 //    re-crawled nightly forever and "nothing found" is indistinguishable from "never tried".
+import { countOf } from '../_shared/countOf.generated.ts';
 import { createClient } from '@supabase/supabase-js';
 import { jsonResponse as json } from '../_shared/http.ts';
 import { corsHeaders } from '../_shared/cors.ts';
@@ -220,7 +221,7 @@ Deno.serve(withApiLogging('intake-enrich-products', async (req) => {
 
     const recErr = await record(p.product_id, 'done',
       Object.keys(values).length
-        ? `Read ${Object.keys(values).length} field(s) from ${url}.`
+        ? `Read ${countOf(Object.keys(values).length, 'field')} from ${url}.`
         : `${url} described this product and stated none of its registry fields. That is a finding, `
           + 'not a failure.',
       {

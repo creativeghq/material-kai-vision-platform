@@ -448,7 +448,7 @@ export const DrawingMarkupDialog: React.FC<Props> = ({
                 </span>
               )}
               {selectedMarkup.request_id && <Badge variant="info">RFI raised</Badge>}
-              <button
+              <button aria-label="Clear"
                 type="button"
                 className="ml-auto text-muted-foreground hover:text-foreground"
                 onClick={() => setSelected(null)}

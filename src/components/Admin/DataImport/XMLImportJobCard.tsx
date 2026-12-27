@@ -242,7 +242,7 @@ export const XMLImportJobCard: React.FC<XMLImportJobCardProps> = ({
           )}
 
           {(job.status === 'completed' || job.status === 'failed') && onDelete && (
-            <Button
+            <Button aria-label="Delete"
               variant="ghost"
               size="sm"
               onClick={() => onDelete(job.id)}

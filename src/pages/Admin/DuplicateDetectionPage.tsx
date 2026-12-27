@@ -468,7 +468,7 @@ export function DuplicateDetectionPage() {
                       <div className="flex items-center justify-end gap-1">
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Button
+                            <Button aria-label="View"
                               variant="ghost"
                               size="sm"
                               className="h-7 w-7 p-0"
@@ -484,7 +484,7 @@ export function DuplicateDetectionPage() {
                           <>
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <Button
+                                <Button aria-label="Mark done"
                                   variant="ghost"
                                   size="sm"
                                   className="h-7 w-7 p-0 text-muted-foreground hover:text-muted-foreground"
@@ -497,7 +497,7 @@ export function DuplicateDetectionPage() {
                             </Tooltip>
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <Button
+                                <Button aria-label="Delete"
                                   variant="ghost"
                                   size="sm"
                                   className="h-7 w-7 p-0 text-destructive hover:text-destructive"
@@ -514,7 +514,7 @@ export function DuplicateDetectionPage() {
                         {(pair.status === 'pending' || pair.status === 'reviewed') && (
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <Button
+                              <Button aria-label="Merge"
                                 variant="ghost"
                                 size="sm"
                                 className="h-7 w-7 p-0 text-foreground hover:text-foreground"

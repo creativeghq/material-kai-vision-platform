@@ -2105,7 +2105,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                   <div className="text-sm font-medium">Invoice with shipping</div>
                   <p className="text-xs text-muted-foreground">The invoice is also the delivery note (Τιμολόγιο – Δελτίο Αποστολής) and is filed with myDATA as one.</p>
                 </div>
-                <Switch checked={hasShipping} onCheckedChange={toggleShipping} />
+                <Switch aria-label="Invoice with shipping" checked={hasShipping} onCheckedChange={toggleShipping} />
               </div>
               {hasShipping && (
                 <FormGrid cols={4}>
@@ -2192,7 +2192,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                   return (
                     <div key={idx} className="rounded-md border border-hairline">
                       <div className="flex items-start gap-2 p-2">
-                        <button type="button" tabIndex={-1} className="mt-2 text-muted-foreground" onClick={() => update(idx, { expanded: !l.expanded })}>
+                        <button aria-label="Show or hide details" type="button" tabIndex={-1} className="mt-2 text-muted-foreground" onClick={() => update(idx, { expanded: !l.expanded })}>
                           {l.expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                         </button>
                         <div className="flex-1 space-y-1">
@@ -2295,7 +2295,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                         </div>
                         <div className="w-20 pt-2 text-right text-sm tabular-nums">{lineNet.toFixed(2)}</div>
                         <div className="w-20 pt-2 text-right text-sm font-medium tabular-nums" title="Line total including VAT">{(lineNet * (1 + linePct / 100)).toFixed(2)}</div>
-                        {lines.length > 1 && <button type="button" tabIndex={-1} className="mt-2 text-muted-foreground hover:text-destructive" onClick={() => removeLine(idx)}><Trash2 className="h-3.5 w-3.5" /></button>}
+                        {lines.length > 1 && <button aria-label="Delete" type="button" tabIndex={-1} className="mt-2 text-muted-foreground hover:text-destructive" onClick={() => removeLine(idx)}><Trash2 className="h-3.5 w-3.5" /></button>}
                       </div>
                       {l.expanded && (
                         <div className="grid grid-cols-2 gap-2 border-t border-hairline bg-muted/20 p-3 sm:grid-cols-3">

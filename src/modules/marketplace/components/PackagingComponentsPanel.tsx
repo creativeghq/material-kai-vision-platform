@@ -146,7 +146,7 @@ export const PackagingComponentsPanel: React.FC<Props> = ({ workspaceId, product
           {componentIsIncomplete(c) && (
             <span className="text-[hsl(var(--accent-text))]">incomplete</span>
           )}
-          <Button size="sm" variant="ghost" className="h-7 px-2" disabled={busy} onClick={() => remove(c.id)}>
+          <Button aria-label="Delete" size="sm" variant="ghost" className="h-7 px-2" disabled={busy} onClick={() => remove(c.id)}>
             <Trash2 className="h-3 w-3" />
           </Button>
         </div>

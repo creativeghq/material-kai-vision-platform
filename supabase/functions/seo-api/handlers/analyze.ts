@@ -1,5 +1,6 @@
 /** SEO analysis: the checks, the scores and the fix list. It reports; it never rewrites the article. */
 
+import { countOf } from '../../_shared/countOf.generated.ts';
 import { createClient } from '@supabase/supabase-js';
 import { jsonResponse } from '../../_shared/http.ts';
 import { corsHeaders } from '../../_shared/cors.ts';
@@ -509,7 +510,7 @@ export function analyzeContent(
       fixes.push({
         category: 'serp_guidelines',
         severity: 'low',
-        description: `Article has ${ownImages} image(s); every ranking page read has at least ${imgs.min} (median ${imgs.median}).`,
+        description: `Article has ${countOf(ownImages, 'image')}; every ranking page read has at least ${imgs.min} (median ${imgs.median}).`,
         suggestion: 'Add photos of the products or work the article describes.',
         affectedSection: null,
         autoFixable: false,
@@ -559,7 +560,7 @@ export function analyzeContent(
     fixes.push({
       category: 'meta_tags',
       severity: 'medium',
-      description: `${altless} image(s) with no description (alt text)`,
+      description: `${countOf(altless, 'image')} with no description (alt text)`,
       suggestion: 'Describe what each photo shows in the article language',
       affectedSection: null,
       autoFixable: false,
@@ -649,7 +650,7 @@ export function analyzeContent(
     fixes.push({
       category: 'language',
       severity: foreign.length > 5 ? 'high' : 'medium',
-      description: `${foreign.length} foreign word(s) left in the article: ${foreign.slice(0, 15).join(', ')}`,
+      description: `${countOf(foreign.length, 'foreign word')} left in the article: ${foreign.slice(0, 15).join(', ')}`,
       suggestion: "Use the article language's own term; keep a foreign word only for a brand, product or colour name, or a term searchers type that way",
       affectedSection: null,
       autoFixable: false,
@@ -691,7 +692,7 @@ export function analyzeContent(
     fixes.push({
       category: 'language',
       severity: 'medium',
-      description: `"${plan.primaryKeyword}" is written without its accents ${unaccented} time(s) in the title, description or text`,
+      description: `"${plan.primaryKeyword}" is written without its accents ${countOf(unaccented, 'time')} in the title, description or text`,
       suggestion: 'Write the keyword with its accents wherever a reader sees it; the unaccented form is only for search keywords',
       affectedSection: null,
       autoFixable: true,
@@ -1152,7 +1153,7 @@ function analyzeGEO(markdown: string, plan: ArticlePlan, contentDatedAt?: string
   const claimAttribution = Math.max(0, 5 - vagueCount * 2);
   if (vagueCount > 0) {
     recommendations.push(
-      `${vagueCount} appeal(s) to an unnamed authority ("studies show", "experts agree") — name the source or drop the claim. An unattributed statistic is a liability, not an authority signal.`,
+      `${countOf(vagueCount, 'appeal')} to an unnamed authority ("studies show", "experts agree") — name the source or drop the claim. An unattributed statistic is a liability, not an authority signal.`,
     );
   }
 

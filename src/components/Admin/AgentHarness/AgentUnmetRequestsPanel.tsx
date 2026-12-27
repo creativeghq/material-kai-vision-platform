@@ -134,7 +134,7 @@ export const AgentUnmetRequestsPanel: React.FC<{ onOpenConversation?: (id: strin
               {w}d
             </Button>
           ))}
-          <Button variant="ghost" size="sm" onClick={() => void load()} disabled={loading}>
+          <Button aria-label="Refresh" variant="ghost" size="sm" onClick={() => void load()} disabled={loading}>
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           </Button>
         </div>

@@ -239,7 +239,7 @@ function ApplicationsPipeline({ workspaceId, posting, departments, canManage, ca
             <Button variant="outline" size="sm" disabled={busyPosting} onClick={toggleStatus}>
               {posting.status === 'closed' ? <><LockOpen className="h-4 w-4" />Reopen</> : <><Lock className="h-4 w-4" />Close</>}
             </Button>
-            <Button variant="outline" size="sm" className="text-destructive hover:text-destructive" disabled={busyPosting} onClick={removePosting}>
+            <Button aria-label="Delete" variant="outline" size="sm" className="text-destructive hover:text-destructive" disabled={busyPosting} onClick={removePosting}>
               <Trash2 className="h-4 w-4" />
             </Button>
             <AddApplicantDialog workspaceId={workspaceId} postingId={posting.id} onDone={load} />
@@ -589,7 +589,7 @@ function JobDialog({ workspaceId, departments, posting, onDone, scope }: { works
                 <div key={i} className="rounded-lg border border-hairline p-2 space-y-2">
                   <div className="grid grid-cols-[1fr_auto] gap-2">
                     <Input value={r.region} onChange={(e) => updComp(i, { region: e.target.value })} placeholder="United Kingdom" className="h-8" />
-                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-destructive" onClick={() => setComp((rows) => rows.filter((_, idx) => idx !== i))}><Trash2 className="h-4 w-4" /></Button>
+                    <Button aria-label="Delete" variant="ghost" size="sm" className="h-8 w-8 p-0 text-destructive" onClick={() => setComp((rows) => rows.filter((_, idx) => idx !== i))}><Trash2 className="h-4 w-4" /></Button>
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     <Input value={r.min} inputMode="decimal" onChange={(e) => updComp(i, { min: e.target.value })} placeholder="Min" className="h-8" />

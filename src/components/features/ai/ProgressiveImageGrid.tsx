@@ -1915,7 +1915,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
             className="max-w-[95vw] max-h-[95vh] object-contain rounded-lg shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           />
-          <button
+          <button aria-label="Clear"
             className="absolute top-4 right-4 bg-white/10 hover:bg-white/20 text-white rounded-full p-2 transition-colors"
             onClick={() => setLightboxUrl(null)}
           >

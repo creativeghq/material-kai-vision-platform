@@ -183,7 +183,7 @@ export const PinterestImportModal: React.FC<PinterestImportModalProps> = ({
                     placeholder="https://www.pinterest.com/pin/123456789/"
                     onKeyDown={e => e.key === 'Enter' && handleExtract()}
                   />
-                  <Button onClick={handleExtract} disabled={extracting || !pinUrl.trim()} className="flex-shrink-0">
+                  <Button aria-label="Search" onClick={handleExtract} disabled={extracting || !pinUrl.trim()} className="flex-shrink-0">
                     {extracting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
                   </Button>
                 </div>

@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { scanForInjectionPhrasing } from './injectionReview';
 import { Save, Eye, Code, Settings2, ExternalLink, Search as SearchIcon, Plus, Trash2, Loader2, Wand2, X, Check } from 'lucide-react';
@@ -179,7 +180,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
     if (injectionFindings.length > 0) {
       const agentReadable = document.visibility !== 'private';
       const ok = window.confirm(
-        `This document contains ${injectionFindings.length} passage(s) that read as INSTRUCTIONS to a model rather than as information:\n\n` +
+        `This document contains ${countOf(injectionFindings.length, 'passage')} that read as INSTRUCTIONS to a model rather than as information:\n\n` +
         injectionFindings.slice(0, 6).map((f) => `• ${f.label}\n  "${f.excerpt.slice(0, 120)}"`).join('\n\n') +
         '\n\nKnowledge-base content is retrieved and replayed into future agent turns' +
         (agentReadable ? ', and this document is agent-readable.' : '.') +
@@ -857,7 +858,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                             placeholder="Question"
                             className="font-medium"
                           />
-                          <Button
+                          <Button aria-label="Delete"
                             type="button"
                             size="icon"
                             variant="ghost"

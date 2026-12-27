@@ -134,7 +134,7 @@ export const DocumentsTab: React.FC<{ projectId: string; isOwner: boolean }> = (
           <div className="divide-y divide-hairline">
             {docs.map((d) => (
               <div key={d.id} className="p-4">
-                <div className="flex items-start gap-3">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       {d.drawing_number && (
@@ -171,7 +171,7 @@ export const DocumentsTab: React.FC<{ projectId: string; isOwner: boolean }> = (
                       </button>
                     )}
                     {expanded.has(d.id) && (
-                      <div className="mt-2 rounded-md border border-white/10 divide-y divide-hairline">
+                      <div className="mt-2 rounded-md border border-hairline divide-y divide-hairline">
                         {d.revisions.filter((r) => !r.is_current).map((r) => (
                           <div key={r.id} className="flex items-center gap-2 px-3 py-1.5 text-sm">
                             <span className="w-14 shrink-0 text-xs text-muted-foreground">Rev {r.rev_label}</span>
@@ -196,7 +196,7 @@ export const DocumentsTab: React.FC<{ projectId: string; isOwner: boolean }> = (
                       </div>
                     )}
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
                     {d.current && (
                       <Button size="sm" variant="outline" onClick={() => open(d.current!)}>
                         <Download className="h-3.5 w-3.5 mr-1" /> Open
@@ -237,7 +237,7 @@ export const DocumentsTab: React.FC<{ projectId: string; isOwner: boolean }> = (
                         >
                           {d.client_visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                         </button>
-                        <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(d)}>
+                        <button aria-label="Delete" type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(d)}>
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </>

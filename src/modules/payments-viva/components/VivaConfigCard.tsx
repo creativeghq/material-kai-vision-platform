@@ -230,7 +230,7 @@ export const VivaConfigCard: React.FC<Props> = ({ workspaceId }) => {
           </ul>
           <div className="flex items-center gap-2">
             <code className="flex-1 text-[11px] bg-muted/40 rounded px-2 py-1.5 truncate">{returnUrl}</code>
-            <Button variant="outline" size="sm" onClick={() => void copy(returnUrl, 'Return URL copied')}>
+            <Button aria-label="Copy" variant="outline" size="sm" onClick={() => void copy(returnUrl, 'Return URL copied')}>
               <Copy className="h-3.5 w-3.5" />
             </Button>
           </div>
@@ -476,7 +476,7 @@ export const VivaConfigCard: React.FC<Props> = ({ workspaceId }) => {
             <code className="flex-1 text-[11px] bg-muted/40 rounded px-2 py-1.5 truncate">
               {vivaWebhookUrl(workspaceId)}
             </code>
-            <Button variant="outline" size="sm" onClick={() => void copy(vivaWebhookUrl(workspaceId), 'Webhook URL copied')}>
+            <Button aria-label="Copy" variant="outline" size="sm" onClick={() => void copy(vivaWebhookUrl(workspaceId), 'Webhook URL copied')}>
               <Copy className="h-3.5 w-3.5" />
             </Button>
           </div>
@@ -622,7 +622,7 @@ export const VivaConfigCard: React.FC<Props> = ({ workspaceId }) => {
               <p className="text-sm">Card (Smart Checkout)</p>
               <p className="text-xs text-muted-foreground">EUR, RON, PLN, CZK, HUF, SEK, DKK, GBP.</p>
             </div>
-            <Switch
+            <Switch aria-label="Card (Smart Checkout)"
               checked={(status?.methods ?? []).includes('card')}
               onCheckedChange={(on) => toggleMethod('card', on)}
               disabled={saving || !credsReady}
@@ -651,7 +651,7 @@ export const VivaConfigCard: React.FC<Props> = ({ workspaceId }) => {
                 </p>
               )}
             </div>
-            <Switch
+            <Switch aria-label="Offer Viva at checkout"
               checked={(status?.methods ?? []).includes('bank_reference')}
               onCheckedChange={(on) => toggleMethod('bank_reference', on)}
               disabled={saving || !credsReady}
@@ -667,7 +667,7 @@ export const VivaConfigCard: React.FC<Props> = ({ workspaceId }) => {
                   : 'Finish steps 1–3 before enabling.'}
               </p>
             </div>
-            <Switch
+            <Switch aria-label="Offer Viva at checkout"
               checked={status?.enabled ?? false}
               onCheckedChange={(on) => void save({ enabled: on })}
               disabled={saving || !fullyConnected}

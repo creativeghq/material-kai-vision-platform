@@ -106,7 +106,7 @@ export const BrandMarkupCard: React.FC<{ workspaceId: string }> = ({ workspaceId
                 <span>{nameForTarget(r.target_id)}</span>
                 <div className="flex items-center gap-3">
                   <span className="font-medium">+{r.markup_pct}%</span>
-                  <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(r.id)}>
+                  <button aria-label="Delete" type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(r.id)}>
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -133,7 +133,7 @@ export const BrandMarkupCard: React.FC<{ workspaceId: string }> = ({ workspaceId
             <Label htmlFor={`${uid}-new-markup`} className="text-xs">Markup %</Label>
             <Input id={`${uid}-new-markup`} className="h-8 text-xs w-24" type="text" inputMode="decimal" value={newMarkup} onChange={(e) => setNewMarkup(e.target.value)} placeholder="25" />
           </div>
-          <Button size="sm" variant="outline" onClick={addRule} disabled={busy || !newBrand}>
+          <Button aria-label="Add" size="sm" variant="outline" onClick={addRule} disabled={busy || !newBrand}>
             {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
           </Button>
         </div>

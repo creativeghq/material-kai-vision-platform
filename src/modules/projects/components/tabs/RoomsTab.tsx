@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { humanizeLabel } from '@/utils/humanize';
 import { Plus, Trash2, Home, Loader2, Ruler, Grid3x3 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { roomViewService } from '@/services/roomViewService';
@@ -172,7 +173,7 @@ export const RoomsTab: React.FC<RoomsTabProps> = ({ projectId, budgetCurrency, i
               disabled={creating}
               className="md:col-span-3"
             />
-            <Button onClick={handleAdd} disabled={creating || !newName.trim()} className="md:col-span-1">
+            <Button aria-label="Add" onClick={handleAdd} disabled={creating || !newName.trim()} className="md:col-span-1">
               {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
             </Button>
           </div>
@@ -206,11 +207,11 @@ export const RoomsTab: React.FC<RoomsTabProps> = ({ projectId, budgetCurrency, i
                   <div className="min-w-0">
                     <p className="font-medium truncate">{r.name}</p>
                     {r.room_type && (
-                      <p className="text-xs text-muted-foreground capitalize">{r.room_type}</p>
+                      <p className="text-xs text-muted-foreground">{ROOM_TYPE_OPTIONS.find((o) => o.value === r.room_type)?.label ?? humanizeLabel(r.room_type)}</p>
                     )}
                   </div>
                   {isOwner && (
-                    <Button variant="ghost" size="sm" onClick={() => handleDelete(r.id)}>
+                    <Button aria-label="Delete" variant="ghost" size="sm" onClick={() => handleDelete(r.id)}>
                       <Trash2 className="h-3.5 w-3.5 text-destructive" />
                     </Button>
                   )}

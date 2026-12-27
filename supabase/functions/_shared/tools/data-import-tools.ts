@@ -8,6 +8,7 @@ const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
 };
 const { z } = await import('npm:zod@3.25.76');
 
+import { countOf } from '../countOf.generated.ts';
 import { serviceClient as svcClient } from '../supabase-client.ts';
 import { callerDbClient } from '../caller-client.ts';
 import { guardedFetch, SSRFError } from '../ssrf-guard.ts';
@@ -52,7 +53,7 @@ async function callEdge(jwt: string, fn: string, payload: Record<string, unknown
 async function sourceBase64(documents: string[], attachment?: number, url?: string): Promise<{ b64?: string; error?: string }> {
   if (typeof attachment === 'number') {
     const doc = documents[attachment - 1];
-    if (!doc) return { error: `There is no attachment ${attachment}; ${documents.length} file(s) are attached.` };
+    if (!doc) return { error: `There is no attachment ${attachment}; ${countOf(documents.length, 'file is', 'files are')} attached.` };
     const comma = doc.indexOf(',');
     if (!doc.startsWith('data:') || comma < 0 || !doc.slice(0, comma).includes(';base64')) return { error: 'That attachment could not be read.' };
     return { b64: doc.slice(comma + 1) };

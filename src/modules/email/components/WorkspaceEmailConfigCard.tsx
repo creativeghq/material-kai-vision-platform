@@ -244,7 +244,7 @@ export const WorkspaceEmailConfigCard: React.FC<{ workspaceId: string; onSaved?:
         )}
         <div className="flex items-center justify-between rounded-md border border-border/60 p-3">
           <div className="text-sm">Use my {info.label} account</div>
-          <Switch checked={enabled} onCheckedChange={setEnabled} />
+          <Switch aria-label={`Use my ${info.label} account`} checked={enabled} onCheckedChange={setEnabled} />
         </div>
         {limit != null && (
           <p className="text-xs text-muted-foreground">

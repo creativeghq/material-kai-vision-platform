@@ -68,7 +68,7 @@ export const StorefrontCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
     <Card>
       <CardHeader className="flex-row items-center justify-between space-y-0">
         <CardTitle className="flex items-center gap-2"><Store className="h-4 w-4" /> Store</CardTitle>
-        <Switch checked={cfg.enabled} onCheckedChange={(v) => setCfg({ ...cfg, enabled: v })} />
+        <Switch aria-label="Store is open" checked={cfg.enabled} onCheckedChange={(v) => setCfg({ ...cfg, enabled: v })} />
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-xs text-muted-foreground">
@@ -79,7 +79,7 @@ export const StorefrontCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
         {cfg.enabled && publicUrl && (
           <div className="flex items-center gap-2 rounded-md border border-hairline bg-muted/20 px-3 py-2 text-xs">
             <span className="truncate font-mono">{publicUrl}</span>
-            <button className="ml-auto text-muted-foreground hover:text-foreground" onClick={() => { navigator.clipboard.writeText(publicUrl); toast({ title: 'Copied' }); }}><Copy className="h-3.5 w-3.5" /></button>
+            <button aria-label="Copy" className="ml-auto text-muted-foreground hover:text-foreground" onClick={() => { navigator.clipboard.writeText(publicUrl); toast({ title: 'Copied' }); }}><Copy className="h-3.5 w-3.5" /></button>
             <a className="text-muted-foreground hover:text-foreground" href={publicUrl} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /></a>
           </div>
         )}
@@ -121,7 +121,7 @@ export const StorefrontCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
                     <div className="truncate">{p.name}</div>
                     <div className="text-xs text-muted-foreground">{p.price != null ? formatMoney(p.price, p.currency) : 'No price'}</div>
                   </div>
-                  <Switch checked={p.storefront_published} onCheckedChange={() => togglePublished(p)} />
+                  <Switch aria-label={`Show ${p.name} in the store`} checked={p.storefront_published} onCheckedChange={() => togglePublished(p)} />
                 </div>
               ))}
             </div>

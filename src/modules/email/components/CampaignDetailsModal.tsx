@@ -270,7 +270,7 @@ export const CampaignDetailsModal: React.FC<CampaignDetailsModalProps> = ({
                 {humanizeLabel(campaign.status)}
               </Badge>
             </div>
-            <Button variant="ghost" size="sm" onClick={onClose}>
+            <Button aria-label="Close" variant="ghost" size="sm" onClick={onClose}>
               <X className="h-4 w-4" />
             </Button>
           </DialogTitle>
@@ -318,7 +318,7 @@ export const CampaignDetailsModal: React.FC<CampaignDetailsModalProps> = ({
           <div className="p-4 border rounded-lg bg-muted/50 space-y-3">
             <div className="flex items-center justify-between">
               <h4 className="font-medium">Send Test Email</h4>
-              <Button variant="ghost" size="sm" onClick={() => setShowTestDialog(false)}>
+              <Button aria-label="Close" variant="ghost" size="sm" onClick={() => setShowTestDialog(false)}>
                 <X className="h-4 w-4" />
               </Button>
             </div>

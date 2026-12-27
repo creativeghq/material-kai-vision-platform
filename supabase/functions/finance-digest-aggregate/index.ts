@@ -1,4 +1,5 @@
 // deno-lint-ignore-file no-explicit-any
+import { countOf } from '../_shared/countOf.generated.ts';
 import { createClient } from '@supabase/supabase-js';
 import { jsonResponse as json } from '../_shared/http.ts';
 import { formatMoney } from '../_shared/money.ts';
@@ -218,7 +219,7 @@ async function buildVariables(supabase: any, workspaceId: string): Promise<Recor
   const followUpsBlockHtml = followUpsCount > 0 ? `
     <div style="padding:0 24px 20px;">
       <div style="background:#fff7e6; border-left:3px solid #f0ad4e; padding:12px; border-radius:4px;">
-        <strong style="color:#1a1a2e;">${followUpsCount} quote(s) need a follow-up.</strong>
+        <strong style="color:#1a1a2e;">${countOf(followUpsCount, 'quote needs', 'quotes need')} a follow-up.</strong>
         <div style="margin-top:4px; font-size:12px; color:#666;">Open the Finance dashboard → Follow-ups tab.</div>
       </div>
     </div>` : '';
@@ -232,7 +233,7 @@ async function buildVariables(supabase: any, workspaceId: string): Promise<Recor
   const notInvoicedBlockHtml = notInvoiced.length > 0 ? `
     <div style="padding:0 24px 20px;">
       <div style="background:#fdecea; border-left:3px solid #cc3333; padding:12px; border-radius:4px;">
-        <strong style="color:#1a1a2e;">${notInvoiced.length} sale(s) worth ${fmtMoney(notInvoicedValue)} have no issued invoice.</strong>
+        <strong style="color:#1a1a2e;">${countOf(notInvoiced.length, 'sale')} worth ${fmtMoney(notInvoicedValue)} not invoiced yet.</strong>
         <div style="margin-top:4px; font-size:12px; color:#666;">Oldest ${notInvoicedOldest} days. Open Finance &rarr; Orders.</div>
       </div>
     </div>` : '';

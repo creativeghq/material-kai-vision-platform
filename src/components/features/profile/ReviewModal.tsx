@@ -23,7 +23,7 @@ function StarPicker({ value, onChange }: { value: number; onChange: (v: number) 
   return (
     <span className="flex items-center gap-1">
       {[1, 2, 3, 4, 5].map((i) => (
-        <button
+        <button aria-label="Give this rating"
           key={i}
           type="button"
           className="transition-transform hover:scale-110"

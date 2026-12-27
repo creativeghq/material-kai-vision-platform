@@ -1,3 +1,4 @@
+import { formatDate } from '@/utils/datetime';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FilePlus2, Loader2, Wrench } from 'lucide-react';
@@ -111,7 +112,7 @@ export const UnbilledVisitsCard: React.FC<{ workspaceId: string }> = ({ workspac
                       <Checkbox aria-label={`Select ${v.plan_title} on ${v.asset_name}`} disabled={v.billing_status !== 'unbilled' || billing}
                         checked={selected.has(v.event_id)} onCheckedChange={() => toggle(v)} />
                     </TableCell>
-                    <TableCell className="whitespace-nowrap text-xs">{v.happened_on}</TableCell>
+                    <TableCell className="whitespace-nowrap text-xs">{formatDate(v.happened_on)}</TableCell>
                     <TableCell>{v.customer_name ?? '—'}</TableCell>
                     <TableCell>{v.plan_title}<div className="text-xs text-muted-foreground">{v.asset_name}</div></TableCell>
                     <TableCell className="text-right text-xs"><VisitChargeCell visit={v} onEdit={() => setEditing(v)} /></TableCell>

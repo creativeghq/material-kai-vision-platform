@@ -3,7 +3,7 @@ import React from 'react';
 import { cn } from '@/lib/utils';
 import { formatMoney } from '@/utils/decimal';
 
-export const countOf = (n: number, one: string, many = `${one}s`): string => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+export { countOf } from '@/utils/countOf';
 
 export const wholeMoney = (n: number, currency?: string): string => formatMoney(n, currency, { decimals: 0, maxDecimals: 0 });
 

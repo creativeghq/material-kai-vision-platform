@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useId, useCallback, useEffect, useRef, useState } from 'react';
 import { CustomFieldsPanel } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom';
@@ -5,7 +6,7 @@ import { ModuleTabGate } from '@/components/core/ModuleTabGate';
 import { AssessmentPanel } from '@/components/features/assessment/AssessmentPanel';
 import type { LucideIcon } from 'lucide-react';
 import {
-  Building2, ArrowLeft, Save, Globe, EyeOff, Upload, Star, Trash2, Copy, ExternalLink, Sparkles, FileText, UserPlus, Home, Tag, MapPin, Ruler, ListChecks, Zap, Loader2, ChevronLeft, ChevronRight, Contact, CalendarClock, Image as ImageIcon, Gavel, Check, X, FileSignature, KeyRound, Wrench, Receipt, LineChart, RotateCw, Layers, Gauge, MoreHorizontal, BedDouble, Bath, DoorOpen, Percent, ClipboardCheck, Ban, CalendarPlus, Pencil, Play, Plus, RefreshCw, ShieldOff, Undo2, ArrowRight,
+  Building2, ArrowLeft, Save, Globe, EyeOff, Upload, Star, Trash2, Copy, ExternalLink, Sparkles, FileText, Home, Tag, MapPin, Ruler, ListChecks, Zap, Loader2, ChevronLeft, ChevronRight, Contact, CalendarClock, Image as ImageIcon, Gavel, Check, X, FileSignature, KeyRound, Wrench, Receipt, LineChart, RotateCw, Layers, Gauge, MoreHorizontal, BedDouble, Bath, DoorOpen, Percent, ClipboardCheck, Ban, CalendarPlus, Pencil, Play, Plus, RefreshCw, ShieldOff, Undo2, ArrowRight,
 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -36,6 +37,7 @@ import {
   type Tenancy, type RentCharge, type MaintenanceWorkOrder, type LandlordStatement, type PropertySale,
   type InvestmentMetrics, type PropertyDocument, type OpenHouse, type TenancyInspection, DOC_TYPE_LABELS,
 } from '../services/realEstateService';
+import { PropertyLeads } from '../components/PropertyLeads';
 import { ContractsSection } from '@/components/features/contracts/ContractsSection';
 import { INSPECTION_TYPES, INSPECTION_CONDITIONS } from '../realEstateVocabulary';
 import { PartySearchDropdown, partyColumns, partyRefOf } from '@/components/business/crm/PartySearchDropdown';
@@ -118,13 +120,13 @@ const DocumentsTab: React.FC<{ ws: string | null; propertyId: string; canManage:
       ) : (
         <div className="divide-y divide-hairline border-b border-hairline">
           {docs.map((d) => (
-            <div key={d.id} className="flex items-center gap-3 py-3 text-base">
+            <div key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-base">
               <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <span className="font-medium">{d.title || 'Document'}</span>
+              <span className="min-w-0 break-words font-medium">{d.title || 'Document'}</span>
               <span className="text-sm text-muted-foreground">{DOC_TYPE_LABELS[d.doc_type] ?? d.doc_type}</span>
               <span className="ml-auto text-sm text-muted-foreground">{formatDate(d.created_at)}</span>
               {d.url && <Button asChild size="sm" variant="ghost" className="text-primary"><a href={d.url} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" />Open</a></Button>}
-              {canManage && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => remove(d.id)}><Trash2 className="h-4 w-4" /></Button>}
+              {canManage && <Button aria-label="Delete" size="sm" variant="ghost" className="text-destructive" onClick={() => remove(d.id)}><Trash2 className="h-4 w-4" /></Button>}
             </div>
           ))}
         </div>
@@ -327,10 +329,14 @@ export default function PropertyWorkbench() {
     finally { setBusy(false); }
   };
 
+  const refreshLeads = useCallback(() => {
+    if (ws && id) void realEstateService.listInquiries(ws, { property_id: id }).then(setInquiries, () => undefined);
+  }, [ws, id]);
+
   const onUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []); if (!ws || !files.length) return;
     setBusy(true);
-    try { for (const f of files) await realEstateService.uploadPhoto(ws, id, f); await load(); toast({ title: `Added ${files.length} photo(s)` }); }
+    try { for (const f of files) await realEstateService.uploadPhoto(ws, id, f); await load(); toast({ title: `Added ${countOf(files.length, 'photo')}` }); }
     catch (err) { toast({ title: 'Upload failed', description: (err as Error).message, variant: 'destructive' }); }
     finally { setBusy(false); if (fileRef.current) fileRef.current.value = ''; }
   };
@@ -425,7 +431,7 @@ export default function PropertyWorkbench() {
               <DropdownMenuContent align="end">
                 <DropdownMenuItem disabled={busy} onSelect={async () => {
                   setBusy(true);
-                  try { const r = await realEstateService.generateBrochure(id); if (r.pdf_url) window.open(r.pdf_url, '_blank'); toast({ title: 'Brochure ready', description: `${r.page_count} page(s)` }); }
+                  try { const r = await realEstateService.generateBrochure(id); if (r.pdf_url) window.open(r.pdf_url, '_blank'); toast({ title: 'Brochure ready', description: `${countOf(r.page_count, 'page')}` }); }
                   catch (e) { toast({ title: 'Brochure failed', description: (e as Error).message, variant: 'destructive' }); }
                   finally { setBusy(false); }
                 }}><FileText className="mr-2 h-4 w-4" /> Brochure</DropdownMenuItem>
@@ -735,7 +741,7 @@ export default function PropertyWorkbench() {
                         try {
                           const copy = await realEstateService.draftDescription(ws, id);
                           setForm((p) => ({ ...p, title: p.title || copy.title, description_en: copy.description_en, description_el: copy.description_el }));
-                          toast({ title: 'Draft generated', description: `${copy.credits} credit(s) used — review, then Save.` });
+                          toast({ title: 'Draft generated', description: `${countOf(copy.credits, 'credit')} used — review, then Save.` });
                         } catch (e) { toast({ title: 'Generation failed', description: (e as Error).message, variant: 'destructive' }); }
                         finally { setBusy(false); }
                       }}><Sparkles className="h-4 w-4" />Generate description with AI</Button>
@@ -819,7 +825,7 @@ export default function PropertyWorkbench() {
                 <Button variant="outline" disabled={busy} onClick={async () => {
                   if (!ws) return;
                   setBusy(true);
-                  try { const r = await realEstateService.analyzePhotos(ws, id); await load(); toast({ title: 'Photos analyzed', description: `Tagged ${r.tagged}, cover auto-picked · ${r.credits} credit(s)` }); }
+                  try { const r = await realEstateService.analyzePhotos(ws, id); await load(); toast({ title: 'Photos analyzed', description: `Tagged ${r.tagged}, cover auto-picked · ${countOf(r.credits, 'credit')}` }); }
                   catch (e) { toast({ title: 'Analysis failed', description: (e as Error).message, variant: 'destructive' }); }
                   finally { setBusy(false); }
                 }}><Sparkles className="h-4 w-4" />AI tag &amp; pick cover</Button>
@@ -852,33 +858,7 @@ export default function PropertyWorkbench() {
           {/* ── Leads / inquiries ── */}
           <TabsContent value="inquiries" className="space-y-4">
             <BuyersForListing ws={ws} propertyId={id} />
-            {inquiries.length === 0 ? <HubEmptyState icon={Contact} title="No inquiries yet" description="Enquiries from the public page land here on their own once the listing is live." action={editable && !property.is_public ? <Button variant="outline" onClick={publish} disabled={busy}><Globe className="h-4 w-4" />Publish</Button> : undefined} /> : (
-              <div className="divide-y divide-hairline border-b border-hairline">
-                {inquiries.map((q) => (
-                  <div key={q.id} className="flex items-start gap-4 py-3">
-                    <div className="min-w-0 flex-1">
-                      <div className="font-medium">{q.name || 'Anonymous'} <span className="text-sm text-muted-foreground">{q.email}</span></div>
-                      {q.message && <div className="mt-0.5 text-sm text-muted-foreground line-clamp-2">{q.message}</div>}
-                      <div className="mt-0.5 text-sm text-muted-foreground">{formatDate(q.created_at, { withTime: true })}</div>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      {!q.crm_contact_id && editable && (
-                        <Button variant="outline" size="sm" disabled={busy} onClick={async () => {
-                          setBusy(true);
-                          try { await realEstateService.convertInquiry(ws!, q.id); await load(); toast({ title: 'Converted to CRM lead' }); }
-                          catch (e) { toast({ title: 'Convert failed', description: (e as Error).message, variant: 'destructive' }); }
-                          finally { setBusy(false); }
-                        }}><UserPlus className="h-4 w-4" />To lead</Button>
-                      )}
-                      <select className="h-9 rounded-sm border border-hairline bg-card px-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/20" value={q.status}
-                        onChange={async (e) => { const upd = await realEstateService.updateInquiry(ws!, q.id, e.target.value); setInquiries((prev) => prev.map((x) => x.id === q.id ? upd : x)); }}>
-                        {['new', 'contacted', 'qualified', 'viewing_booked', 'closed', 'spam'].map((s) => <option key={s} value={s}>{humanizeLabel(s)}</option>)}
-                      </select>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+            <PropertyLeads ws={ws} canManage={editable} propertyId={id} onChanged={refreshLeads} />
           </TabsContent>
 
           {/* ── Offers ── */}
@@ -977,7 +957,7 @@ export default function PropertyWorkbench() {
                       <span>{formatDate(o.starts_at, { withTime: true })}</span>
                       {o.note && <span className="text-sm text-muted-foreground">{o.note}</span>}
                       {editable && (
-                        <Button size="sm" variant="ghost" className="ml-auto text-muted-foreground hover:text-destructive" onClick={async () => {
+                        <Button aria-label="Delete" size="sm" variant="ghost" className="ml-auto text-muted-foreground hover:text-destructive" onClick={async () => {
                           try { await realEstateService.deleteOpenHouse(ws!, o.id); setOpenHouses((prev) => prev.filter((x) => x.id !== o.id)); }
                           catch (e) { toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' }); }
                         }}><Trash2 className="h-4 w-4" /></Button>
@@ -1070,7 +1050,7 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
   const genSchedule = async () => {
     if (!ws || !tenancy) return;
     setBusy(true);
-    try { const r = await realEstateService.generateRentSchedule(ws, tenancy.id, 12); toast({ title: `Added ${r.created} rent charge(s)`, description: r.skipped ? `${r.skipped} already scheduled` : undefined }); await load(); }
+    try { const r = await realEstateService.generateRentSchedule(ws, tenancy.id, 12); toast({ title: `Added ${countOf(r.created, 'rent charge')}`, description: r.skipped ? `${r.skipped} already scheduled` : undefined }); await load(); }
     catch (e) { toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' }); }
     finally { setBusy(false); }
   };
@@ -1665,7 +1645,7 @@ const OffersTab: React.FC<{ ws: string | null; propertyId: string; canManage: bo
     if (!ws) return;
     setBusy(true);
     try {
-      if (status === 'accepted') { const r = await realEstateService.acceptOffer(ws, id); toast({ title: 'Offer accepted', description: `Listing → under offer${r.cancelled_viewings ? `, ${r.cancelled_viewings} viewing(s) cancelled` : ''}.` }); onAccepted(); }
+      if (status === 'accepted') { const r = await realEstateService.acceptOffer(ws, id); toast({ title: 'Offer accepted', description: `Listing → under offer${r.cancelled_viewings ? `, ${countOf(r.cancelled_viewings, 'viewing')} cancelled` : ''}.` }); onAccepted(); }
       else await realEstateService.updateOffer(ws, id, { status });
       await load();
     } catch (e) { toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' }); }

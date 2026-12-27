@@ -160,7 +160,7 @@ export const PriceAlertPreferences: React.FC<PriceAlertPreferencesProps> = ({ pr
               <p className="text-sm font-medium">Price drop</p>
               <p className="text-xs text-muted-foreground">Median price drops ≥10% week-over-week</p>
             </div>
-            <Switch
+            <Switch aria-label="Price drop"
               checked={prefs.alert_on_price_drop}
               onCheckedChange={(checked) => updatePrefs({ alert_on_price_drop: checked })}
             />
@@ -170,7 +170,7 @@ export const PriceAlertPreferences: React.FC<PriceAlertPreferencesProps> = ({ pr
               <p className="text-sm font-medium">New retailer</p>
               <p className="text-xs text-muted-foreground">A domain we've never tracked appears in discovery</p>
             </div>
-            <Switch
+            <Switch aria-label="New retailer"
               checked={prefs.alert_on_new_retailer}
               onCheckedChange={(checked) => updatePrefs({ alert_on_new_retailer: checked })}
             />
@@ -180,7 +180,7 @@ export const PriceAlertPreferences: React.FC<PriceAlertPreferencesProps> = ({ pr
               <p className="text-sm font-medium">Promo started</p>
               <p className="text-xs text-muted-foreground">Retailer starts displaying a was/now price</p>
             </div>
-            <Switch
+            <Switch aria-label="Promo started"
               checked={prefs.alert_on_promo}
               onCheckedChange={(checked) => updatePrefs({ alert_on_promo: checked })}
             />
@@ -205,7 +205,7 @@ export const PriceAlertPreferences: React.FC<PriceAlertPreferencesProps> = ({ pr
                       </p>
                     </div>
                   </div>
-                  <Switch checked={checked} onCheckedChange={() => toggleChannel(id)} />
+                  <Switch aria-label="Use this channel" checked={checked} onCheckedChange={() => toggleChannel(id)} />
                 </div>
               );
             })}

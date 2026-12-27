@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 /**
  * Approving a queued supplier line answers TWO questions, not one (#406).
  *
@@ -85,7 +86,7 @@ export const bulkConfirmText = (
   /** What `auto` actually resolves to for these lines, when it is knowable. */
   resolved?: AdditionMode,
 ): string => {
-  const head = `Add ${count} queued line(s) to ${where}?`;
+  const head = `Add ${countOf(count, 'queued line')} to ${where}?`;
   const body = mode === 'catalog_only'
     ? 'They will be created as products with their cost, price and supplier link, and NO stock '
       + 'movement — the shelf is opened at zero.'

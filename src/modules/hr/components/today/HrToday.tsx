@@ -104,7 +104,7 @@ export const HrToday: React.FC<{
                       {tiles.map((t) => <span key={`${t.kind}-${t.i}`} className={cn('rounded-[1px]', TILE[t.kind])} style={{ height: tileHeight }} />)}
                     </span>
                     <span className="-mx-1.5 my-1.5 h-px bg-[hsl(var(--track-strong))]" />
-                    <span className="whitespace-nowrap text-center text-xs text-muted-foreground">{d.weekday} {d.number}</span>
+                    <span className="text-center text-xs text-muted-foreground sm:whitespace-nowrap">{d.weekday} {d.number}</span>
                     <span className="text-center text-sm font-semibold tabular-nums">{d.people.length === 0 ? '—' : countOf(d, 'in', 'asked')}</span>
                   </button>
                 );

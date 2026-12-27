@@ -5,6 +5,7 @@
  * than listed. A line with no date sits in its own bucket: nothing can be late if nothing was
  * promised, and sorting it to the bottom of "later" makes it read as comfortable.
  */
+import { formatDate } from '@/utils/datetime';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, AlertTriangle, TrendingDown } from 'lucide-react';
 import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
@@ -124,7 +125,7 @@ export const LineWorkQueueCard: React.FC<{ workspaceId: string }> = ({ workspace
             <ul className="space-y-0.5">
               {lost.slice(0, 8).map((l) => (
                 <li key={l.id} className="tabular-nums">
-                  {l.asked_on} — {l.description}
+                  {formatDate(l.asked_on)} — {l.description}
                   {l.quantity ? ` · ${l.quantity}${l.unit ? ` ${l.unit}` : ''}` : ''}
                   {` · ${l.outcome.replace(/_/g, ' ')}`}
                 </li>

@@ -411,7 +411,7 @@ export const MaterialCategoriesTab: React.FC = () => {
                   <TableCell className="hidden text-muted-foreground font-mono text-xs md:table-cell">{row.category_key}</TableCell>
                   <TableCell className="hidden text-muted-foreground sm:table-cell">{row.default_unit || '—'}</TableCell>
                   <TableCell>
-                    <Switch checked={row.is_active ?? false} onCheckedChange={() => toggleActive(row)} />
+                    <Switch aria-label="Category is active" checked={row.is_active ?? false} onCheckedChange={() => toggleActive(row)} />
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">

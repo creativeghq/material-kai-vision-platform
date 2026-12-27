@@ -21,7 +21,7 @@ import { projectsService } from '@/modules/projects/services/projectsService';
 import { parseDecimal } from '@/utils/decimal';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { FilterBar, optionsFromRows, useFilters, type FilterGroupDef } from '@/components/core/filters';
-import { todayLocalISO } from '@/utils/datetime';
+import { formatDate, todayLocalISO } from '@/utils/datetime';
 import { UnbilledVisitsCard } from '@/modules/finance/components/UnbilledVisitsCard';
 import { PnlExclusionToggle } from '@/modules/finance/components/PnlExclusionToggle';
 
@@ -348,7 +348,7 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
               {paginate(unbilledView, unbilledPage).map((e) => (
                 <label key={e.id} className="flex cursor-pointer items-center gap-3 px-4 py-2 text-sm hover:bg-muted/30">
                   <Checkbox checked={selected.has(e.id)} onCheckedChange={() => toggle(e.id)} />
-                  <div className="w-20 text-xs text-muted-foreground">{e.work_date}</div>
+                  <div className="w-20 text-xs text-muted-foreground">{formatDate(e.work_date)}</div>
                   <div className="min-w-0 flex-1 truncate">
                     {e.description}
                     {e.project_id && (
@@ -361,7 +361,7 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
                   <div className="w-16 text-right text-xs">{hoursOf(e.minutes)}h</div>
                   <div className="w-20 text-right tabular-nums">{formatMoney(hoursOf(e.minutes) * Number(e.hourly_rate))}</div>
                   <PnlExclusionToggle kind="time_entry" id={e.id} compact checked={(e as any).exclude_from_pnl === true} />
-                  <button type="button" className="text-muted-foreground hover:text-destructive" onClick={(ev) => { ev.preventDefault(); removeEntry(e); }}><Trash2 className="h-3.5 w-3.5" /></button>
+                  <button aria-label="Delete" type="button" className="text-muted-foreground hover:text-destructive" onClick={(ev) => { ev.preventDefault(); removeEntry(e); }}><Trash2 className="h-3.5 w-3.5" /></button>
                 </label>
               ))}
             </div>
@@ -464,7 +464,7 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
             <div className="divide-y divide-hairline">
               {paginate(billed, billedPage).map((e) => (
                 <div key={e.id} className="flex items-center gap-3 px-4 py-2 text-sm">
-                  <div className="w-20 text-xs text-muted-foreground">{e.work_date}</div>
+                  <div className="w-20 text-xs text-muted-foreground">{formatDate(e.work_date)}</div>
                   <div className="min-w-0 flex-1 truncate text-muted-foreground">{e.description}</div>
                   <span className="text-xs capitalize text-muted-foreground">billed</span>
                   <div className="w-16 text-right text-xs">{hoursOf(e.minutes)}h</div>

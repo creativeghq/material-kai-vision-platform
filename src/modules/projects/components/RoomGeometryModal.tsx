@@ -173,7 +173,7 @@ export const RoomGeometryModal: React.FC<RoomGeometryModalProps> = ({
                   </Button>
                 )}
                 {planUrl && !readOnly && (
-                  <Button size="sm" variant="ghost" onClick={handleRemovePlan}>
+                  <Button aria-label="Delete" size="sm" variant="ghost" onClick={handleRemovePlan}>
                     <Trash2 className="h-3.5 w-3.5 text-destructive" />
                   </Button>
                 )}

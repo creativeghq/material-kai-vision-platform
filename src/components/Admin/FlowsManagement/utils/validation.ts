@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import type { FlowGraphDefinition, TriggerNodeData } from '@/services/flows/types';
 import { mailRuleSpecProblem, type MailRuleSpec } from '@/modules/messaging/mailRules';
 
@@ -47,7 +48,7 @@ export function validateGraph(graph: FlowGraphDefinition): ValidationResult {
     n.type !== 'triggerNode' && !connectedNodeIds.has(n.id),
   );
   if (orphans.length > 0) {
-    warnings.push(`${orphans.length} node(s) are not connected to the flow`);
+    warnings.push(`${countOf(orphans.length, 'node is', 'nodes are')} not connected to the flow`);
   }
 
   // Trigger node should not have incoming edges

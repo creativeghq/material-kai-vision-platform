@@ -221,7 +221,7 @@ export const LabelManager: React.FC<{
               placeholder="New label"
               className="h-8 text-sm"
             />
-            <Button size="sm" className="h-8 shrink-0" onClick={create} disabled={busy || !newName.trim()}>
+            <Button aria-label="Add" size="sm" className="h-8 shrink-0" onClick={create} disabled={busy || !newName.trim()}>
               {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
             </Button>
           </div>
@@ -346,7 +346,7 @@ export const LabelAssignButton: React.FC<{
                 placeholder="Label name"
                 className="h-8 text-sm"
               />
-              <Button size="sm" className="h-8 shrink-0" onClick={create} disabled={busy || !newName.trim()}>
+              <Button aria-label="Add" size="sm" className="h-8 shrink-0" onClick={create} disabled={busy || !newName.trim()}>
                 {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
               </Button>
             </div>

@@ -519,7 +519,7 @@ const DealCard: React.FC<{
         </button>
         {canManage && (
           <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button size="sm" variant="ghost" className="h-6 w-6 p-0"><MoreVertical className="h-3.5 w-3.5" /></Button></DropdownMenuTrigger>
+            <DropdownMenuTrigger asChild><Button aria-label="More actions" size="sm" variant="ghost" className="h-6 w-6 p-0"><MoreVertical className="h-3.5 w-3.5" /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={onOpenPage}><ExternalLink className="mr-2 h-3.5 w-3.5" /> Open deal page</DropdownMenuItem>
               <DropdownMenuItem onClick={onEdit}><Pencil className="mr-2 h-3.5 w-3.5" /> Edit</DropdownMenuItem>

@@ -106,7 +106,7 @@ export const PosTerminalsCard: React.FC<{ workspaceId: string }> = ({ workspaceI
                   <button type="button" className="text-xs text-muted-foreground hover:text-foreground" onClick={() => toggle(t)}>
                     {t.is_active ? 'Active' : 'Inactive'}
                   </button>
-                  <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(t)}><Trash2 className="h-3.5 w-3.5" /></button>
+                  <button aria-label="Delete" type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(t)}><Trash2 className="h-3.5 w-3.5" /></button>
                 </div>
               </div>
             ))}

@@ -108,7 +108,7 @@ export const QuoteShareButton: React.FC<Props> = ({ quoteId, enabled, token, onC
             </div>
             <div className="flex items-center gap-1.5 pt-0.5">
               {busy && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
-              <Switch checked={enabled} onCheckedChange={toggle} disabled={busy} />
+              <Switch aria-label="Share a read-only view of this quote with anyone — no login needed" checked={enabled} onCheckedChange={toggle} disabled={busy} />
             </div>
           </div>
 

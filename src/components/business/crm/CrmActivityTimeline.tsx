@@ -338,7 +338,7 @@ export const CrmActivityTimeline: React.FC<Props> = ({ target, refreshKey = 0, o
           {isFutureMeeting && attendeeCandidates.some((p) => attendeeIds.includes(p.id) && (p.email ?? '').trim()) && (
             <label htmlFor="crm-send-invites" className="flex cursor-pointer items-center gap-1.5 pl-5 text-xs text-foreground">
               <Checkbox id="crm-send-invites" checked={sendInvites} onCheckedChange={(v) => setSendInvites(v === true)} />
-              Email a calendar invite to the selected attendee(s)
+              Email a calendar invite to the selected attendees
             </label>
           )}
           {isFutureMeeting && (

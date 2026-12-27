@@ -1,5 +1,6 @@
 /** XML Field Mapping Modal — "Fill the Gaps" */
 
+import { countOf } from '@/utils/countOf';
 import React, { useId, useEffect, useMemo, useState } from 'react';
 import {
   Dialog,
@@ -610,13 +611,13 @@ const XMLFieldMappingModal: React.FC<XMLFieldMappingModalProps> = ({
             <AlertDescription className="text-xs">
               {sanitizeNotice.targets.length > 0 && (
                 <p>
-                  <span className="font-medium">{sanitizeNotice.targets.length} mapping(s) named a field this import cannot set</span>{' '}
+                  <span className="font-medium">{countOf(sanitizeNotice.targets.length, 'mapping')} named a field this import cannot set</span>{' '}
                   — kept as extra data instead: {sanitizeNotice.targets.join(', ')}
                 </p>
               )}
               {sanitizeNotice.sources.length > 0 && (
                 <p>
-                  <span className="font-medium">{sanitizeNotice.sources.length} mapping(s) named a field this file does not contain</span>{' '}
+                  <span className="font-medium">{countOf(sanitizeNotice.sources.length, 'mapping')} named a field this file does not contain</span>{' '}
                   — dropped: {sanitizeNotice.sources.join(', ')}
                 </p>
               )}

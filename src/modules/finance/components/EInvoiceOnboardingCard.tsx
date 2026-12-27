@@ -223,7 +223,7 @@ export const EInvoiceOnboardingCard = forwardRef<EInvoiceOnboardingHandle, Props
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <Badge variant={overall.variant}>{overall.label}</Badge>
-            <Button variant="ghost" size="sm" onClick={() => void load()} disabled={busy !== null}>
+            <Button aria-label="Refresh" variant="ghost" size="sm" onClick={() => void load()} disabled={busy !== null}>
               <RefreshCw className={cn('h-3.5 w-3.5', busy === 'refresh' && 'animate-spin')} />
             </Button>
           </div>

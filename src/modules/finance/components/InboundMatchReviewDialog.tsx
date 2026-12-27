@@ -1,4 +1,5 @@
 /** Review a suggested ΔΑ ↔ invoice match side by side before anyone accepts it. */
+import { countOf } from '@/utils/countOf';
 import React from 'react';
 import { AlertTriangle, Check, Loader2, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
@@ -161,7 +162,7 @@ export const InboundMatchReviewDialog: React.FC<{
                   </CheckItem>}
               {gap != null && (
                 <CheckItem verdict={gap === 0 ? 'good' : gap <= 7 ? 'weak' : 'bad'}>
-                  Invoice issued {gap === 0 ? 'the same day as' : `${gap} day(s) after`} the delivery note.
+                  Invoice issued {gap === 0 ? 'the same day as' : `${countOf(gap, 'day')} after`} the delivery note.
                 </CheckItem>
               )}
               {rivals.length > 0 && (

@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, PackagePlus } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
@@ -83,7 +84,7 @@ export const StockProposalCard: React.FC<{ docId: string; label: string; onClose
         ))}
         {unprepared.length > 0 && (
           <p className="text-xs text-muted-foreground">
-            {unprepared.length} line(s) have no product proposal. Receive them from the supplier document in Finance → Expenses.
+            {countOf(unprepared.length, 'line has', 'lines have')} no product proposal. Receive them from the supplier document in Finance → Expenses.
           </p>
         )}
         {proposal && !proposal.can_receive && (

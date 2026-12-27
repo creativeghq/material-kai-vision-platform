@@ -539,18 +539,16 @@ jobs:
       - name: 🔧 Regenerate committed artifacts
         run: npm run gen:all
 
-      # The bundle reads exactly these four (vite.config.ts `define` + import.meta.env). All
-      # four are public values; an empty one fails here rather than shipping a dead bundle.
+      # The bundle reads exactly these two (vite.config.ts `define` + import.meta.env). Both
+      # are public values; an empty one fails here rather than shipping a dead bundle.
       - name: 🏗️ Build
         env:
           NODE_OPTIONS: --max-old-space-size=8192
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          VITE_STRIPE_PRO_PRICE_ID: ${{ vars.VITE_STRIPE_PRO_PRICE_ID }}
-          VITE_STRIPE_ENTERPRISE_PRICE_ID: ${{ vars.VITE_STRIPE_ENTERPRISE_PRICE_ID }}
         run: |
           set -euo pipefail
-          for v in SUPABASE_URL SUPABASE_ANON_KEY VITE_STRIPE_PRO_PRICE_ID VITE_STRIPE_ENTERPRISE_PRICE_ID; do
+          for v in SUPABASE_URL SUPABASE_ANON_KEY; do
             [ -n "${!v}" ] || { echo "::error::$v is empty — the bundle would ship without it"; exit 1; }
           done
           npm run build

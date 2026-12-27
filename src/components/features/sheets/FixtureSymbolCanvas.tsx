@@ -475,7 +475,7 @@ export function FixtureSymbolCanvas({
                   onChange={(e) => updateLegendLabel(idx, e.target.value)}
                   className="h-7 text-xs"
                 />
-                <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeLegendEntry(idx)}>
+                <Button aria-label="Delete" variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeLegendEntry(idx)}>
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -498,7 +498,7 @@ export function FixtureSymbolCanvas({
                       <span className="text-muted-foreground ml-auto shrink-0">
                         {mm !== null ? `${(mm / 1000).toFixed(2)} m` : '—'}
                       </span>
-                      <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => removeRun(r.id)}>
+                      <Button aria-label="Delete" variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => removeRun(r.id)}>
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
                     </div>
@@ -570,7 +570,7 @@ export function FixtureSymbolCanvas({
                 <span className="text-muted-foreground">
                   {(s.x * 100).toFixed(0)}, {(s.y * 100).toFixed(0)}
                 </span>
-                <Button variant="ghost" size="icon" className="ml-auto h-6 w-6" onClick={() => removeSymbol(idx)}>
+                <Button aria-label="Delete" variant="ghost" size="icon" className="ml-auto h-6 w-6" onClick={() => removeSymbol(idx)}>
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -833,7 +833,7 @@ function SymbolProperties({ symbol, def, onChange, onClose }: {
       <div className="flex items-center gap-2">
         <span className="font-mono text-xs">{def?.glyph || '•'}</span>
         <span className="text-xs font-medium">{def?.label || symbol.type}</span>
-        <Button variant="ghost" size="icon" className="ml-auto h-6 w-6" onClick={onClose}>
+        <Button aria-label="Close" variant="ghost" size="icon" className="ml-auto h-6 w-6" onClick={onClose}>
           <X className="h-3.5 w-3.5" />
         </Button>
       </div>
@@ -849,7 +849,7 @@ function SymbolProperties({ symbol, def, onChange, onClose }: {
         <div className="flex items-center gap-2 text-xs">
           <Package className="h-3.5 w-3.5 text-foreground shrink-0" />
           <span className="truncate">{linkedName ?? 'Loading…'}</span>
-          <Button
+          <Button aria-label="Clear"
             variant="ghost"
             size="icon"
             className="ml-auto h-6 w-6"

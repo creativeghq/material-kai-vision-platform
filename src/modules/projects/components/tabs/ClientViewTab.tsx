@@ -328,7 +328,7 @@ export const ClientViewTab: React.FC<ClientViewTabProps> = ({ projectId, project
           <CardContent className="p-5 space-y-5">
             <div className="flex items-center justify-between">
               <h4 className="font-semibold">{form.id ? 'Edit Client View' : 'New Client View'}</h4>
-              <Button variant="ghost" size="sm" onClick={() => setEditorOpen(false)}><X className="h-4 w-4" /></Button>
+              <Button aria-label="Close" variant="ghost" size="sm" onClick={() => setEditorOpen(false)}><X className="h-4 w-4" /></Button>
             </div>
 
             <div className="grid sm:grid-cols-2 gap-4">
@@ -381,7 +381,7 @@ export const ClientViewTab: React.FC<ClientViewTabProps> = ({ projectId, project
                             <span className="text-xs text-muted-foreground hidden sm:inline">{s.moodboard_title}</span>
                             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => moveSheet(id, -1)} disabled={idx === 0}>↑</Button>
                             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => moveSheet(id, 1)} disabled={idx === form.selectedSheetIds.length - 1}>↓</Button>
-                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => toggleSheet(id)}><X className="h-3.5 w-3.5" /></Button>
+                            <Button aria-label="Clear" variant="ghost" size="icon" className="h-7 w-7" onClick={() => toggleSheet(id)}><X className="h-3.5 w-3.5" /></Button>
                           </div>
                         );
                       })}
@@ -550,8 +550,8 @@ export const ClientViewTab: React.FC<ClientViewTabProps> = ({ projectId, project
                       <Button size="sm" variant="ghost" onClick={() => loadFeedback(view)}>
                         <MessageSquare className="h-3.5 w-3.5 mr-1" /> Feedback
                       </Button>
-                      <Button size="sm" variant="ghost" onClick={() => openEdit(view)}><Pencil className="h-3.5 w-3.5" /></Button>
-                      <Button size="sm" variant="ghost" className="text-destructive" disabled={busyId === view.id} onClick={() => remove(view)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                      <Button aria-label="Edit" size="sm" variant="ghost" onClick={() => openEdit(view)}><Pencil className="h-3.5 w-3.5" /></Button>
+                      <Button aria-label="Delete" size="sm" variant="ghost" className="text-destructive" disabled={busyId === view.id} onClick={() => remove(view)}><Trash2 className="h-3.5 w-3.5" /></Button>
                     </div>
                   </div>
 

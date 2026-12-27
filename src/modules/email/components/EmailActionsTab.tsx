@@ -150,7 +150,7 @@ export const EmailActionsTab: React.FC = () => {
                   </td>
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-2">
-                      <Switch
+                      <Switch aria-label="Send this email"
                         checked={action.is_active}
                         onCheckedChange={() => toggleActionStatus(action.id, action.is_active)}
                       />

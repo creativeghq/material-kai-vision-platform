@@ -1,5 +1,6 @@
 /** PriceResolutionCard */
 
+import { formatDate } from '@/utils/datetime';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 
@@ -161,7 +162,7 @@ const RowCard: React.FC<{
           <div className="min-w-0">
             <div className="text-sm font-medium truncate" title={row.item_text}>{row.item_text}</div>
             <div className="text-xs text-muted-foreground">
-              {row.supplier} · {row.price_label}{row.effective_date ? ` · list of ${row.effective_date}` : ''}{row.unit ? ` · per ${row.unit}` : ''}
+              {row.supplier} · {row.price_label}{row.effective_date ? ` · list of ${formatDate(row.effective_date)}` : ''}{row.unit ? ` · per ${row.unit}` : ''}
             </div>
           </div>
           <Badge variant={fixed ? 'success' : 'warning'}>{fixed ? 'Final purchase price' : 'List price'}</Badge>
@@ -194,7 +195,7 @@ const RowCard: React.FC<{
                   {(o.condition || o.filter) && <span className="text-muted-foreground"> — {o.condition || o.filter}</span>}
                   {o.quote && (
                     <span className="block text-xs text-muted-foreground">
-                      {o.email_date ? `${o.email_date}: ` : ''}“{o.quote.length > 160 ? `${o.quote.slice(0, 160)}…` : o.quote}”
+                      {o.email_date ? `${formatDate(o.email_date)}: ` : ''}“{o.quote.length > 160 ? `${o.quote.slice(0, 160)}…` : o.quote}”
                     </span>
                   )}
                 </span>

@@ -5,6 +5,7 @@
  * we make the product available here, and we have to hold the original beside it (art. 16(4)).
  * Superseded versions are kept: a past sale was made against the version in force then.
  */
+import { formatDate } from '@/utils/datetime';
 import React, { useEffect, useState } from 'react';
 import { Loader2, AlertTriangle, CheckCircle2, FileText, ExternalLink } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
@@ -111,7 +112,7 @@ export const DopcPanel: React.FC<{
                       <span className="ml-1.5 text-[11px] text-muted-foreground">original</span>
                     )}
                   </TableCell>
-                  <TableCell className="tabular-nums">{d.issued_on ?? '—'}</TableCell>
+                  <TableCell className="tabular-nums">{formatDate(d.issued_on)}</TableCell>
                   <TableCell>
                     <Badge variant={d.superseded_at ? 'neutral' : 'success'}>
                       {d.superseded_at ? 'Superseded' : 'In Force'}

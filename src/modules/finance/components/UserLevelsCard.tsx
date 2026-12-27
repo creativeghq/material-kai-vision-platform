@@ -100,7 +100,7 @@ export const UserLevelsCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
                     onBlur={(e) => { const v = parseDecimalOr(e.target.value, NaN); if (Number.isFinite(v) && v !== l.default_discount_pct) void saveDiscount(l, v); }}
                   />
                   <span className="text-xs text-muted-foreground">% off</span>
-                  <button type="button" className="text-muted-foreground hover:text-destructive disabled:opacity-30" onClick={() => remove(l)} disabled={l.is_default}>
+                  <button aria-label="Delete" type="button" className="text-muted-foreground hover:text-destructive disabled:opacity-30" onClick={() => remove(l)} disabled={l.is_default}>
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -118,7 +118,7 @@ export const UserLevelsCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
             <Label htmlFor={`${uid}-new-pct`} className="text-xs">% off</Label>
             <Input id={`${uid}-new-pct`} className="h-8 w-20 text-xs" type="text" inputMode="decimal" value={newPct} onChange={(e) => setNewPct(e.target.value)} placeholder="0" />
           </div>
-          <Button size="sm" variant="outline" onClick={add} disabled={busy || !newLabel.trim()}>
+          <Button aria-label="Add" size="sm" variant="outline" onClick={add} disabled={busy || !newLabel.trim()}>
             {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
           </Button>
         </div>

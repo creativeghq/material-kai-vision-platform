@@ -565,7 +565,7 @@ export const UnifiedSearchInterface: React.FC<UnifiedSearchInterfaceProps> = ({
                 Material Image {['color', 'texture', 'style', 'material', 'image'].includes(searchType) ? '(Required)' : '(Optional)'}
               </Label>
               {selectedImage && (
-                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={removeImage}>
+                <Button aria-label="Remove" variant="ghost" size="icon" className="h-8 w-8" onClick={removeImage}>
                   <X className="h-4 w-4" />
                 </Button>
               )}

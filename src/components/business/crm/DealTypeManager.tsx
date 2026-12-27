@@ -211,7 +211,7 @@ export const DealTypeManager: React.FC<Props> = ({ ws, onClose, onChanged }) => 
                       onKeyDown={(e) => { if (e.key === 'Enter' && newStage.trim()) { void guard(async () => { await dealTypesAdmin.addStage(selected.id, newStage, (stages.at(-1)?.sort ?? 0) + 10); setNewStage(''); }); } }}
                       placeholder="Add stage…" aria-label="New stage name" className="h-8 text-sm"
                     />
-                    <Button size="sm" className="h-8 px-3" disabled={busy || !newStage.trim()}
+                    <Button aria-label="Add" size="sm" className="h-8 px-3" disabled={busy || !newStage.trim()}
                       onClick={() => guard(async () => { await dealTypesAdmin.addStage(selected.id, newStage, (stages.at(-1)?.sort ?? 0) + 10); setNewStage(''); })}>
                       <Plus className="h-3.5 w-3.5" />
                     </Button>

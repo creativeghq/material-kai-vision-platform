@@ -169,7 +169,7 @@ export const TasksTab: React.FC<TasksTabProps> = ({ projectId, isOwner = true, s
             />
             {rooms.length > 0 && (
               <Select value={newRoomId || 'NONE'} onValueChange={v => setNewRoomId(v === 'NONE' ? '' : v)} disabled={creating}>
-                <SelectTrigger className="sm:w-44"><SelectValue placeholder="Room (optional)" /></SelectTrigger>
+                <SelectTrigger aria-label="Room" className="sm:w-44"><SelectValue placeholder="Room (optional)" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="NONE">No room</SelectItem>
                   {rooms.map(r => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
@@ -295,7 +295,7 @@ const TaskRow: React.FC<TaskRowProps> = ({
             </span>
           ) : (
             <Select value={task.status} onValueChange={(v) => onStatusChange(v as TaskStatus)}>
-              <SelectTrigger className="h-7 w-7 p-0 border-none bg-transparent hover:bg-muted/60 [&>svg]:hidden flex items-center justify-center shrink-0">
+              <SelectTrigger aria-label={`Status of ${task.title}`} className="h-7 w-7 p-0 border-none bg-transparent hover:bg-muted/60 [&>svg]:hidden flex items-center justify-center shrink-0">
                 <span className="flex items-center justify-center">{STATUS_ICON[task.status]}</span>
               </SelectTrigger>
               <SelectContent>
@@ -324,7 +324,7 @@ const TaskRow: React.FC<TaskRowProps> = ({
                 </Badge>
               )}
             </div>
-            <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               {roomName && (
                 <span className="flex items-center gap-1">
                   <Home className="h-3 w-3" />
@@ -352,7 +352,7 @@ const TaskRow: React.FC<TaskRowProps> = ({
                 )
               ) : (
                 <Select value={assigneeValue} onValueChange={onAssign}>
-                  <SelectTrigger className="h-6 w-auto gap-1 border-none bg-transparent px-1 text-xs hover:bg-muted/60">
+                  <SelectTrigger aria-label={`Who does ${task.title}`} className="h-6 w-auto gap-1 border-none bg-transparent px-1 text-xs hover:bg-muted/60">
                     <UserIcon className="h-3 w-3" />
                     <SelectValue placeholder="Unassigned" />
                   </SelectTrigger>
@@ -375,13 +375,13 @@ const TaskRow: React.FC<TaskRowProps> = ({
                 <Button variant="ghost" size="sm" onClick={onVisibilityToggle} title={task.visibility === 'internal' ? 'Show to client' : 'Hide from client'}>
                   {task.visibility === 'client_visible' ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
                 </Button>
-                <Button variant="ghost" size="sm" onClick={onDelete}>
+                <Button aria-label="Delete" variant="ghost" size="sm" onClick={onDelete}>
                   <Trash2 className="h-3.5 w-3.5 text-destructive" />
                 </Button>
               </>
             )}
             {(task.subtasks.length > 0 || !readOnly) && (
-              <Button variant="ghost" size="sm" onClick={onToggleExpand}>
+              <Button aria-label="Show or hide details" variant="ghost" size="sm" onClick={onToggleExpand}>
                 {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
               </Button>
             )}
@@ -400,7 +400,7 @@ const TaskRow: React.FC<TaskRowProps> = ({
                     </span>
                   ) : (
                     <Select value={sub.status} onValueChange={(v) => onSubtaskStatusChange(sub.id, v as TaskStatus)}>
-                      <SelectTrigger className="h-6 w-6 p-0 border-none bg-transparent hover:bg-muted/60 [&>svg]:hidden flex items-center justify-center shrink-0">
+                      <SelectTrigger aria-label={`Status of ${sub.title}`} className="h-6 w-6 p-0 border-none bg-transparent hover:bg-muted/60 [&>svg]:hidden flex items-center justify-center shrink-0">
                         <span className="flex items-center justify-center">{STATUS_ICON[sub.status]}</span>
                       </SelectTrigger>
                       <SelectContent>
@@ -437,10 +437,10 @@ const TaskRow: React.FC<TaskRowProps> = ({
                   </div>
                   {!readOnly && (
                     <>
-                      <Button variant="ghost" size="sm" onClick={() => onSubtaskVisibilityToggle(sub)}>
+                      <Button aria-label="Show or hide" variant="ghost" size="sm" onClick={() => onSubtaskVisibilityToggle(sub)}>
                         {sub.visibility === 'client_visible' ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
                       </Button>
-                      <Button variant="ghost" size="sm" onClick={() => onSubtaskDelete(sub.id)}>
+                      <Button aria-label="Delete" variant="ghost" size="sm" onClick={() => onSubtaskDelete(sub.id)}>
                         <Trash2 className="h-3 w-3 text-destructive" />
                       </Button>
                     </>
@@ -463,7 +463,7 @@ const TaskRow: React.FC<TaskRowProps> = ({
                   placeholder="Add a subtask..."
                   className="h-8 text-sm flex-1"
                 />
-                <Button
+                <Button aria-label="Add"
                   size="sm"
                   variant="outline"
                   onClick={() => { onAddSubtask(subtaskInput); setSubtaskInput(''); }}

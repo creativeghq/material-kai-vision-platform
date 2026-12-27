@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, MessageSquareHeart } from 'lucide-react';
 
@@ -207,7 +208,7 @@ export const InboxAIPanel: React.FC = () => {
                   ? 'Switched off platform-wide. Workspaces holding the Inbox AI add-on keep it.'
                   : subscribers === 0
                     ? 'Switched off platform-wide, and no workspace holds the Inbox AI add-on — so nothing is reading conversations anywhere.'
-                    : `Switched off platform-wide, but ${subscribers} workspace(s) hold the Inbox AI add-on and keep the feature — and keep billing for it.`}
+                    : `Switched off platform-wide, but ${countOf(subscribers, 'workspace holds', 'workspaces hold')} the Inbox AI add-on and keep the feature — and keep billing for it.`}
               </div>
             )}
 
@@ -218,7 +219,7 @@ export const InboxAIPanel: React.FC = () => {
                   // Zero is ambiguous on its own — it is either "nobody has used it" or "it has
                   // been off", and only one of those is a reason to leave it off.
                   ? `No conversation readings billed since ${formatDate(spend.since)} — either nothing has been analysed, or this was switched off.`
-                  : `${spend.calls} reading(s) since ${formatDate(spend.since)} · $${spend.usd.toFixed(2)} total · $${(spend.usd / spend.calls).toFixed(4)} each.`}
+                  : `${countOf(spend.calls, 'reading')} since ${formatDate(spend.since)} · $${spend.usd.toFixed(2)} total · $${(spend.usd / spend.calls).toFixed(4)} each.`}
             </div>
             <p className="text-xs text-muted-foreground">
               Last checked {formatDate(new Date())} {formatTime(new Date())}

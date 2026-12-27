@@ -52,9 +52,6 @@ export function calculateCreditsForAmount(dollarAmount: number): CreditQuote {
 export interface SubscriptionTier {
   id: string;
   name: string;
-  price: number;
-  currency: string;
-  priceId: string;
   monthlyCredits: number;
   features: string[];
   popular?: boolean;
@@ -166,16 +163,13 @@ export const stripeAPI = {
   },
 
   /**
-   * Get available subscription tiers
+   * What each tier includes. Its name and price come from `subscription_plans`.
    */
   getSubscriptionTiers(): SubscriptionTier[] {
     return [
       {
         id: 'free',
         name: 'Free',
-        price: 0,
-        currency: 'EUR',
-        priceId: '',
         monthlyCredits: 100,
         features: [
           '100 credits/month',
@@ -187,9 +181,6 @@ export const stripeAPI = {
       {
         id: 'pro',
         name: 'Pro',
-        price: 25,
-        currency: 'EUR',
-        priceId: import.meta.env.VITE_STRIPE_PRO_PRICE_ID || '',
         monthlyCredits: 1000,
         features: [
           '1,000 credits/month',
@@ -203,9 +194,6 @@ export const stripeAPI = {
       {
         id: 'enterprise',
         name: 'Enterprise',
-        price: 500,
-        currency: 'EUR',
-        priceId: import.meta.env.VITE_STRIPE_ENTERPRISE_PRICE_ID || '',
         monthlyCredits: 5000,
         features: [
           '5,000 credits/month',

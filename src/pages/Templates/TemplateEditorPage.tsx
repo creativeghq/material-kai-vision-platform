@@ -212,7 +212,7 @@ export const TemplateEditorPage: React.FC = () => {
                         <Label className="text-sm">{f.label}</Label>
                         {f.hint && <div className="text-xs text-muted-foreground">{f.hint}</div>}
                       </div>
-                      <Switch checked={value === true} disabled={readOnly} onCheckedChange={(v) => setPayloadKey(f.key, v)} />
+                      <Switch aria-label={f.label} checked={value === true} disabled={readOnly} onCheckedChange={(v) => setPayloadKey(f.key, v)} />
                     </div>
                   );
                 }
@@ -297,7 +297,7 @@ export const TemplateEditorPage: React.FC = () => {
                         ))}
                         {!readOnly && (
                           <div className="flex items-end">
-                            <Button variant="ghost" size="icon" className="h-8 w-8"
+                            <Button aria-label="Delete" variant="ghost" size="icon" className="h-8 w-8"
                               onClick={() => setRows(spec.table, rows.filter((_, i) => i !== idx))}>
                               <Trash2 className="h-4 w-4 text-muted-foreground" />
                             </Button>

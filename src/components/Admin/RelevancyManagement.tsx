@@ -503,10 +503,10 @@ export const RelevancyManagement: React.FC = () => {
                           <TableCell>{getRelevanceBadge(rel.relevance_score)}</TableCell>
                           <TableCell>
                             <div className="flex gap-2">
-                              <Button variant="ghost" size="sm" onClick={() => handleViewDetails(rel)}>
+                              <Button aria-label="View details" variant="ghost" size="sm" onClick={() => handleViewDetails(rel)}>
                                 <BarChart3 className="h-4 w-4" />
                               </Button>
-                              <Button variant="ghost" size="sm" onClick={() => handleDelete(rel.id, 'chunk_product_relationships')}>
+                              <Button aria-label="Delete" variant="ghost" size="sm" onClick={() => handleDelete(rel.id, 'chunk_product_relationships')}>
                                 <Trash2 className="h-4 w-4 text-[hsl(var(--text-failed))]" />
                               </Button>
                             </div>
@@ -570,10 +570,10 @@ export const RelevancyManagement: React.FC = () => {
                           <TableCell>{getRelevanceBadge(rel.overall_score)}</TableCell>
                           <TableCell>
                             <div className="flex gap-2">
-                              <Button variant="ghost" size="sm" onClick={() => handleViewDetails(rel)}>
+                              <Button aria-label="View details" variant="ghost" size="sm" onClick={() => handleViewDetails(rel)}>
                                 <BarChart3 className="h-4 w-4" />
                               </Button>
-                              <Button variant="ghost" size="sm" onClick={() => handleDelete(rel.id, 'image_product_associations')}>
+                              <Button aria-label="Delete" variant="ghost" size="sm" onClick={() => handleDelete(rel.id, 'image_product_associations')}>
                                 <Trash2 className="h-4 w-4 text-[hsl(var(--text-failed))]" />
                               </Button>
                             </div>
@@ -621,10 +621,10 @@ export const RelevancyManagement: React.FC = () => {
                           <TableCell>{getRelevanceBadge(rel.relevance_score)}</TableCell>
                           <TableCell>
                             <div className="flex gap-2">
-                              <Button variant="ghost" size="sm" onClick={() => handleViewDetails(rel)}>
+                              <Button aria-label="View details" variant="ghost" size="sm" onClick={() => handleViewDetails(rel)}>
                                 <BarChart3 className="h-4 w-4" />
                               </Button>
-                              <Button variant="ghost" size="sm" onClick={() => handleDelete(rel.id, 'chunk_image_relationships')}>
+                              <Button aria-label="Delete" variant="ghost" size="sm" onClick={() => handleDelete(rel.id, 'chunk_image_relationships')}>
                                 <Trash2 className="h-4 w-4 text-[hsl(var(--text-failed))]" />
                               </Button>
                             </div>

@@ -391,7 +391,7 @@ const TemplateUploadSlot: React.FC<{
         {uploading ? <><Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />Uploading...</> : <><Upload className="h-3.5 w-3.5 mr-2" />{hasPath ? 'Replace' : 'Upload'}</>}
       </Button>
       {hasPath && !uploading && (
-        <Button size="sm" variant="ghost" onClick={onRemove}>
+        <Button aria-label="Remove" size="sm" variant="ghost" onClick={onRemove}>
           <XIcon className="h-3.5 w-3.5" />
         </Button>
       )}

@@ -315,7 +315,7 @@ export function SheetWizardModal({ open, onClose, presetMoodboardId, presetMoodb
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {stepIdx > 0 && (
-              <button onClick={() => setStepIdx((i) => Math.max(0, i - 1))} className="p-1 rounded hover:bg-muted text-muted-foreground">
+              <button aria-label="Previous" onClick={() => setStepIdx((i) => Math.max(0, i - 1))} className="p-1 rounded hover:bg-muted text-muted-foreground">
                 <ChevronLeft className="h-4 w-4" />
               </button>
             )}
@@ -397,7 +397,7 @@ export function SheetWizardModal({ open, onClose, presetMoodboardId, presetMoodb
               >
                 <div className="grid grid-cols-4 gap-2 max-h-56 overflow-y-auto">
                   {items.filter((i) => i.image_url).map((i) => (
-                    <button key={i.id} onClick={() => toggle(imageUrls, setImageUrls, i.image_url!, 6)}
+                    <button aria-label="Confirm" key={i.id} onClick={() => toggle(imageUrls, setImageUrls, i.image_url!, 6)}
                       className={`relative aspect-square rounded overflow-hidden border-2 ${imageUrls.includes(i.image_url!) ? 'border-primary' : 'border-transparent'}`}>
                       <img src={i.image_url!} className="w-full h-full object-cover" alt="" />
                       {imageUrls.includes(i.image_url!) && <span className="absolute top-0.5 right-0.5 bg-primary rounded-full p-0.5"><Check className="h-3 w-3 text-primary-foreground" /></span>}

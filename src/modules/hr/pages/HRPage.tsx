@@ -122,7 +122,7 @@ export default function HRPage() {
       <TabsContent value="overview" forceMount={fm('overview')} className="mt-0 data-[state=inactive]:hidden"><OverviewSection {...sectionProps} active={onOverview} onTab={setTab} /></TabsContent>
 
       {!onOverview && <PageHeader icon={Users} title="HR" subtitle="Employees, org, recruiting, onboarding, documents & payroll" />}
-      <div className={onOverview ? 'hidden' : 'min-w-0 px-4 pb-8 sm:px-6'}>
+      <div className={onOverview ? 'hidden' : 'min-w-0 px-4 pb-8 pt-3 sm:px-6'}>
         <TabsContent value="employees" forceMount={fm('employees')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><EmployeesSection {...sectionProps} /></TabsContent>
         <TabsContent value="departments" forceMount={fm('departments')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><DepartmentsSection {...sectionProps} /></TabsContent>
         <TabsContent value="timeoff" forceMount={fm('timeoff')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><TimeOffSection {...sectionProps} /></TabsContent>

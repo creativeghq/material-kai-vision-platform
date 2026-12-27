@@ -208,7 +208,7 @@ export function CalloutCanvas({
                 {a.product_id && (
                   <span className="text-[10px] text-primary">linked</span>
                 )}
-                <Button
+                <Button aria-label="Delete"
                   variant="ghost"
                   size="icon"
                   className="ml-auto h-6 w-6"

@@ -58,7 +58,7 @@ export function FlowEdge({
               {label}
             </span>
           )}
-          <button
+          <button aria-label="Remove"
             onClick={handleDelete}
             className="opacity-0 hover:opacity-100 focus:opacity-100 transition-opacity p-0.5 rounded-full bg-destructive/10 hover:bg-destructive/20 text-destructive"
           >

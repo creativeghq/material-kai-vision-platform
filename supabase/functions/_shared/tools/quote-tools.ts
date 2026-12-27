@@ -15,6 +15,7 @@ const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
   ) => any;
 };
 const { z } = await import('npm:zod@3.25.76');
+import { countOf } from '../countOf.generated.ts';
 import { callerDbClient } from '../caller-client.ts';
 
 
@@ -550,7 +551,7 @@ export const createCreateQuoteTool = (
           pdf_generated: Boolean(pdfUrl),
           lines: lineSummaries.map((l) => ({ label: l.label, quantity: l.quantity ?? null, unit: l.unit ?? null, line_total: l.line_total, pricing_status: l.pricing_status })),
           ...(lineNotes.length ? { notes: lineNotes } : {}),
-          message: `Created quote${quoteNumber ? ` ${quoteNumber}` : ''} with ${lineCount} item(s), total €${round2(grandTotal).toFixed(2)}. You can review it beside this chat or any time under Quotes.`,
+          message: `Created quote${quoteNumber ? ` ${quoteNumber}` : ''} with ${countOf(lineCount, 'item')}, total €${round2(grandTotal).toFixed(2)}. You can review it beside this chat or any time under Quotes.`,
         });
       } catch (e) {
         return JSON.stringify({ success: false, error: e instanceof Error ? e.message : String(e) });
@@ -905,7 +906,7 @@ export const createConvertQuoteToOrderTool = (
           tool: 'convert_quote_to_order',
           input: { quote_id: input.quote_id },
           title: `Turn quote ${q.quote_number ?? q.name ?? ''} into an order?`,
-          summary: `${q.total_items ?? 0} line(s), ${q.grand_total ?? 0} ${q.currency ?? 'EUR'}. This marks the quote accepted, which creates the sales order and its draft pre-invoice, exactly as accepting it in Sales does.`,
+          summary: `${countOf(q.total_items ?? 0, 'line')}, ${q.grand_total ?? 0} ${q.currency ?? 'EUR'}. This marks the quote accepted, which creates the sales order and its draft pre-invoice, exactly as accepting it in Sales does.`,
           danger: true,
           toolkit_id: 'quotes',
           timestamp: Date.now(),
@@ -1018,7 +1019,7 @@ export const createQuoteRoadFreightTool = (
           tool: 'quote_road_freight',
           input: { quote_id: input.quote_id, origin, apply: true },
           title: `Add road transport from ${(est as any).origin_label ?? origin} to this quote?`,
-          summary: `${(est as any).total_kg} kg, ${(est as any).amount} ${(est as any).currency ?? 'EUR'} at cost, added as an included extra. ${(est as any).lines_excluded ? `${(est as any).lines_excluded} line(s) have no weight and are not counted.` : ''}`.trim(),
+          summary: `${(est as any).total_kg} kg, ${(est as any).amount} ${(est as any).currency ?? 'EUR'} at cost, added as an included extra. ${(est as any).lines_excluded ? `${countOf((est as any).lines_excluded, 'line has', 'lines have')} no weight and are not counted.` : ''}`.trim(),
           danger: false,
           toolkit_id: 'quotes',
           timestamp: Date.now(),

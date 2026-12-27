@@ -121,7 +121,7 @@ export const CompanyWorkspaceCard: React.FC<Props> = ({
             {status?.invite_code && (
               <div className="flex items-center gap-2">
                 <Input readOnly value={inviteUrlFor(status.invite_code)} className="h-8 text-xs" />
-                <Button size="sm" variant="outline" onClick={() => copy(inviteUrlFor(status.invite_code!))}>
+                <Button aria-label="Copy" size="sm" variant="outline" onClick={() => copy(inviteUrlFor(status.invite_code!))}>
                   <Copy className="h-3.5 w-3.5" />
                 </Button>
               </div>

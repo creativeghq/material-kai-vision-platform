@@ -21,7 +21,7 @@ import {
 } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { WorkPanelError, WorkPanelForm, WorkPanelHeader, WorkPanelLoading } from './WorkPanelHeader';
-import { localISODateOffset, todayLocalISO } from '@/utils/datetime';
+import { formatDate, localISODateOffset, todayLocalISO } from '@/utils/datetime';
 import {
   sampleLoanService, LOAN_STATUS_LABEL, describeLoan, loanIsOverdue, loanIsUnchaseable,
   type SampleLoanRow, type LoanPosition, type SampleLoanItem, type LoanStatus,
@@ -269,7 +269,7 @@ export const SampleLoansCard: React.FC<{
                         {(items[l.id] ?? []).map((i) => i.description).join(', ') || 'nothing listed'}
                       </span>
                     </TableCell>
-                    <TableCell className="hidden tabular-nums sm:table-cell">{l.loaned_on}</TableCell>
+                    <TableCell className="hidden tabular-nums sm:table-cell">{formatDate(l.loaned_on)}</TableCell>
                     <TableCell>
                       <Badge
                         variant={

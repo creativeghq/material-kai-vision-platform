@@ -14,7 +14,7 @@ import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
-import { todayLocalISO } from '@/utils/datetime';
+import { formatDate, todayLocalISO } from '@/utils/datetime';
 import {
   accessibilityService, accessibilityNeedsAttention, burdenClaimIsVoid,
   type AccessibilityPosition, type AccessibilityAssessment,
@@ -220,7 +220,7 @@ export const AccessibilityCard: React.FC<{ workspaceId: string }> = ({ workspace
             <p className="font-medium">Earlier assessments</p>
             {history.map((h) => (
               <p key={h.id} className="tabular-nums">
-                {h.assessed_on} → review due {h.next_review_due}
+                {formatDate(h.assessed_on)} → review due {formatDate(h.next_review_due)}
                 {h.disproportionate_burden_claimed ? ' · burden claimed' : ''}
               </p>
             ))}

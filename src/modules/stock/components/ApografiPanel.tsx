@@ -4,6 +4,7 @@
  * Ν.4308/2014 άρθρο 4 §4 fixes the content and §5 makes third-party stock quantity-only: valuing
  * consigned goods puts somebody else's inventory on our balance sheet.
  */
+import { countOf } from '@/utils/countOf';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Boxes, ClipboardList, Loader2, PackagePlus, Plus, ScrollText, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -87,7 +88,7 @@ export const ApografiPanel: React.FC<{ workspaceId: string }> = ({ workspaceId }
     try {
       const n = await greekComplianceService.fillApografiFromStock(workspaceId, id);
       toast(n > 0
-        ? { title: `${n} item(s) copied from stock`, description: 'Quantities are what the platform has now. Stock was not changed.' }
+        ? { title: `${countOf(n, 'item')} copied from stock`, description: 'Quantities are what the platform has now. Stock was not changed.' }
         : { title: 'The platform has no stock to copy', description: 'Approve supplier lines or import opening stock in Inventory first.' });
     } catch (err: unknown) {
       toast({ title: 'Could not fill it from stock', description: messageOf(err), variant: 'destructive' });

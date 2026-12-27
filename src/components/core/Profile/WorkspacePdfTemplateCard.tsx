@@ -196,7 +196,7 @@ export const WorkspacePdfTemplateCard: React.FC = () => {
                       {url ? 'Replace' : 'Upload'}
                     </Button>
                     {url && (
-                      <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive" disabled={isBusy} onClick={() => onClear(slot)}>
+                      <Button aria-label="Delete" size="sm" variant="ghost" className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive" disabled={isBusy} onClick={() => onClear(slot)}>
                         <Trash2 className="h-3 w-3" />
                       </Button>
                     )}

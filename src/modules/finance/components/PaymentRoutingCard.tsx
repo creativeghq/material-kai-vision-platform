@@ -77,7 +77,7 @@ export const PaymentRoutingCard: React.FC<{ workspaceId: string }> = ({ workspac
               Payments for this workspace go directly to your connected Stripe account.
               <Badge variant="secondary">Connect active</Badge>
             </div>
-            <Button size="sm" variant="ghost" onClick={refresh} disabled={busy}><RefreshCw className="h-4 w-4" /></Button>
+            <Button aria-label="Refresh" size="sm" variant="ghost" onClick={refresh} disabled={busy}><RefreshCw className="h-4 w-4" /></Button>
           </div>
         ) : (
           <>

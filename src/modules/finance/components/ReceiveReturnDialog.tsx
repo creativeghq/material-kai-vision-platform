@@ -5,6 +5,7 @@
  * Explicit on purpose: most credit notes return nothing, and inferring a physical movement from a
  * financial document would put back stock that never arrived.
  */
+import { countOf } from '@/utils/countOf';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, PackageCheck } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -74,8 +75,8 @@ export const ReceiveReturnDialog: React.FC<{
       const r = (Array.isArray(data) ? data[0] : data) as { received_lines?: number; order_lines_reversed?: number } | null;
       toast({
         title: 'Goods received back',
-        description: `${r?.received_lines ?? 0} line(s) back into stock`
-          + (r?.order_lines_reversed ? `, ${r.order_lines_reversed} order line(s) no longer counted as delivered.` : '.'),
+        description: `${countOf(r?.received_lines ?? 0, 'line')} back into stock`
+          + (r?.order_lines_reversed ? `, ${countOf(r.order_lines_reversed, 'order line')} no longer counted as delivered.` : '.'),
       });
       onOpenChange(false);
       onDone?.();

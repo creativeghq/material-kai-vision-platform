@@ -126,13 +126,13 @@ export const BookingWidget: React.FC<{
             <div className="flex items-center justify-between mb-2">
               <span className="font-medium text-sm">{MONTH_NAMES[month]} {year}</span>
               <div className="flex gap-1">
-                <button
+                <button aria-label="Previous"
                   className="p-1 rounded hover:bg-accent transition-colors"
                   onClick={() => { setViewMonth(new Date(year, month - 1, 1)); setSelectedDate(null); setSelectedSlot(null); }}
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
                 </button>
-                <button
+                <button aria-label="Next"
                   className="p-1 rounded hover:bg-accent transition-colors"
                   onClick={() => { setViewMonth(new Date(year, month + 1, 1)); setSelectedDate(null); setSelectedSlot(null); }}
                 >

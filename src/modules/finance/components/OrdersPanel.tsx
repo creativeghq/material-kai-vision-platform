@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { round2 as r2 } from '@/utils/decimal';
@@ -1158,7 +1159,7 @@ export const NewOrderModal: React.FC<{
         }
         toast({
           title: `Added to ${merged.order_number ?? 'the order'}`,
-          description: `${merged.appended} line(s) merged into the existing order.`,
+          description: `${countOf(merged.appended, 'line')} merged into the existing order.`,
         });
         onCreated(link.orderId);
         return;
@@ -1195,7 +1196,7 @@ export const NewOrderModal: React.FC<{
           items: mirrored.items,
         });
         linkNote = mirrored.unpriced.length
-          ? `Customer order drafted — ${mirrored.unpriced.length} line(s) had no catalog price and carry cost: ${mirrored.unpriced.slice(0, 3).join(', ')}.`
+          ? `Customer order drafted — ${countOf(mirrored.unpriced.length, 'line')} had no catalog price and carry cost: ${mirrored.unpriced.slice(0, 3).join(', ')}.`
           : 'Customer order drafted at their selling price.';
       }
 
@@ -1250,8 +1251,8 @@ export const NewOrderModal: React.FC<{
           if (recErr) throw recErr;
           const r = (rec ?? {}) as { received?: number; skipped?: number };
           stockNote = Number(r.skipped ?? 0) > 0
-            ? `${r.received ?? 0} line(s) stocked · ${r.skipped} skipped with no catalog product.`
-            : `${r.received ?? 0} line(s) added to stock.`;
+            ? `${countOf(r.received ?? 0, 'line')} stocked · ${r.skipped} skipped with no catalog product.`
+            : `${countOf(r.received ?? 0, 'line')} added to stock.`;
         } catch (recErr: any) {
           stockNote = `Order saved, but receiving into the warehouse failed: ${recErr?.message ?? 'unknown error'}. Receive it from the order.`;
         }
@@ -1412,7 +1413,7 @@ export const NewOrderModal: React.FC<{
                 <Button type="button" size="sm" variant={pricingMode === 'original' ? 'default' : 'outline'} className="h-7 text-xs" onClick={() => applyPricingMode('original')}>As originally ordered</Button>
               </div>
               <span className="text-xs text-muted-foreground">
-                {repricedLines.length} line(s) priced differently today
+                {countOf(repricedLines.length, 'line')} priced differently today
                 {repricedLines.slice(0, 2).map((l) => ` · ${l.description}: ${formatMoney(Number(l.original_unit_price), currency)} → ${formatMoney(Number(l.unit_price ?? 0), currency)}`).join('')}
                 {repricedLines.length > 2 ? ` · +${repricedLines.length - 2} more` : ''}
               </span>
@@ -1550,7 +1551,7 @@ export const NewOrderModal: React.FC<{
                   )}
                   <span className="text-right text-sm tabular-nums">{formatMoney(calc[i]?.gross ?? 0)}</span>
                   {locked ? <span /> : (
-                    <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => removeLine(i)}><Trash2 className="h-3.5 w-3.5" /></button>
+                    <button aria-label="Delete" type="button" className="text-muted-foreground hover:text-destructive" onClick={() => removeLine(i)}><Trash2 className="h-3.5 w-3.5" /></button>
                   )}
                 </div>
                 {short && (
@@ -1609,12 +1610,12 @@ export const NewOrderModal: React.FC<{
                 const unlinked = items.filter((l) => !l.product_id).length;
                 return unlinked > 0 ? (
                   <p className="text-xs text-primary">
-                    {unlinked} of {items.length} line(s) have no catalog product and will NOT be stocked. Link them above,
+                    {unlinked} of {countOf(items.length, 'line has', 'lines have')} no catalog product and will NOT be stocked. Link them above,
                     or receive them later from the order.
                   </p>
                 ) : (
                   <p className="text-xs text-muted-foreground">
-                    All {items.length} line(s) are linked and will be added to stock.
+                    All {countOf(items.length, 'line is', 'lines are')} linked and will be added to stock.
                   </p>
                 );
               })()}
@@ -2462,7 +2463,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
       toast({
         title: `Customer order drafted for ${v.party.name ?? 'the customer'}`,
         description: mirrored.unpriced.length
-          ? `${mirrored.unpriced.length} line(s) had no catalog price and carry cost — price them before sending: ${mirrored.unpriced.slice(0, 3).join(', ')}.`
+          ? `${countOf(mirrored.unpriced.length, 'line')} had no catalog price and carry cost — price them before sending: ${mirrored.unpriced.slice(0, 3).join(', ')}.`
           : 'Drafted at their selling price. Open it to review and confirm.',
       });
     } catch (err: any) {
@@ -2727,8 +2728,8 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
       // A line with no catalog product cannot become stock. Say which ones, loudly — reporting
       // a flat "0 lines updated" as success is exactly how goods go missing from the warehouse.
       const did = [
-        received > 0 ? `${received} line(s) stocked` : null,
-        services > 0 ? `${services} off-warehouse line(s) delivered` : null,
+        received > 0 ? `${countOf(received, 'line')} stocked` : null,
+        services > 0 ? `${countOf(services, 'off-warehouse line')} delivered` : null,
       ].filter(Boolean).join(' · ');
       toast({
         title: skipped > 0 ? (received + services > 0 ? 'Partly received' : 'Nothing received') : 'Received',
@@ -2774,7 +2775,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
       if (pre.changes.length > 0) {
         toast({
           title: "Re-priced at today's prices",
-          description: `${pre.changes.length} line(s) changed — switch back to the original prices in the form if you'd rather.`,
+          description: `${countOf(pre.changes.length, 'line')} changed — switch back to the original prices in the form if you'd rather.`,
         });
       }
     } catch (err: any) { toast({ title: 'Could not re-order', description: err?.message, variant: 'destructive' }); }
@@ -2805,7 +2806,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
         toast({
           title: made.length === 1 ? 'Purchase order drafted' : `${made.length} purchase orders drafted`,
           description: made.map((c) => `${c.supplier_name ?? 'Supplier'} · ${formatMoney(c.total, c.currency)}`).join(' · ')
-            + (short.length > 0 ? ` — ${short.length} line(s) have no supplier and were left out.` : ''),
+            + (short.length > 0 ? ` — ${countOf(short.length, 'line has', 'lines have')} no supplier and were left out.` : ''),
         });
         if (rounded.length > 0) {
           toast({
@@ -3607,7 +3608,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                     if (isSalesOrder && lineAssetsFailed) {
                       lineDetails.push({ text: 'Warranty unknown — the installed-base read failed. Reload the order.', warn: true });
                     } else if (warranty) {
-                      lineDetails.push({ text: `Under warranty until ${warranty.ends_on}.` });
+                      lineDetails.push({ text: `Under warranty until ${formatDate(warranty.ends_on)}.` });
                     } else if (isSalesOrder && lineAssets.has(it.id)) {
                       lineDetails.push({ text: 'Registered in the customer\u2019s installed base, with no warranty cover.' });
                     }
@@ -3734,7 +3735,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                         <span className="text-xs text-muted-foreground">/ {q}</span>
                         {!deliveryLocked && (
                         <DropdownMenu>
-                          <DropdownMenuTrigger asChild><button type="button" className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"><ChevronDown className="h-3 w-3" /></button></DropdownMenuTrigger>
+                          <DropdownMenuTrigger asChild><button aria-label="Set picked quantity" type="button" className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"><ChevronDown className="h-3 w-3" /></button></DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem onClick={() => void setLineDelivered(it.id, q)}>Mark fully picked</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => void setLineDelivered(it.id, Math.ceil(q / 2))}>Mark half picked</DropdownMenuItem>
@@ -3849,7 +3850,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                       <SelectTrigger className="h-8 text-xs px-1.5"><SelectValue /></SelectTrigger>
                       <SelectContent>{VAT_CATEGORIES.map((v) => <SelectItem key={v.code} value={v.code}>{v.label}</SelectItem>)}</SelectContent>
                     </Select>
-                    <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => setEditItems((ls) => ls.length > 1 ? ls.filter((_, idx) => idx !== i) : ls)}><Trash2 className="h-3.5 w-3.5" /></button>
+                    <button aria-label="Delete" type="button" className="text-muted-foreground hover:text-destructive" onClick={() => setEditItems((ls) => ls.length > 1 ? ls.filter((_, idx) => idx !== i) : ls)}><Trash2 className="h-3.5 w-3.5" /></button>
                   </div>
                   {short && (
                     <div className="px-2 pb-1.5 -mt-0.5 text-xs text-primary flex items-center gap-1">
@@ -4363,7 +4364,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                         covered the sale: the cost was booked, on that order, and saying otherwise
                         while the block directly above listed it made the panel argue with itself. */}
                     {coveredBy.length > 0
-                      ? 'No cost is booked directly on this order — what it costs to fulfil sits on the purchase order(s) above. Anything extra (freight, customs, an installer) goes here.'
+                      ? 'No cost is booked directly on this order — what it costs to fulfil sits on the purchase orders above. Anything extra (freight, customs, an installer) goes here.'
                       : 'No cost is booked against this order yet.'}
                   </p>
                 ) : fin.supplierBills.map((b) => (

@@ -41,7 +41,7 @@ export const PropertyDiscoveryTab: React.FC = () => {
         </select>
         <MoneyInput displayDecimals={null} placeholder="Max €" className="w-28" value={filters.price_max ?? null} onValueChange={(v) => set('price_max', v ?? '')} />
         <Input type="number" placeholder="Min beds" className="w-24" value={filters.bedrooms_min ?? ''} onChange={(e) => set('bedrooms_min', e.target.value === '' ? '' : Number(e.target.value))} />
-        <Button onClick={() => run(filters)} disabled={loading}>{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button>
+        <Button aria-label="Search" onClick={() => run(filters)} disabled={loading}>{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button>
       </div>
 
       {listings === null || loading

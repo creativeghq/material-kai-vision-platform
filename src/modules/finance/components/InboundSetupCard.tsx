@@ -99,7 +99,7 @@ export const InboundSetupCard: React.FC<{ workspaceId: string }> = ({ workspaceI
         </div>
         <div className="flex items-center justify-between rounded-md border border-hairline p-3">
           <div className="text-sm">Enabled</div>
-          <Switch checked={enabled} onCheckedChange={setEnabled} />
+          <Switch aria-label="Enabled" checked={enabled} onCheckedChange={setEnabled} />
         </div>
         <div className="flex items-start justify-between gap-3 rounded-md border border-hairline p-3">
           <div className="min-w-0 text-sm">
@@ -113,7 +113,7 @@ export const InboundSetupCard: React.FC<{ workspaceId: string }> = ({ workspaceI
               already in your Inbox stay there until you handle them.
             </p>
           </div>
-          <Switch checked={autoConvert} onCheckedChange={setAutoConvert} />
+          <Switch aria-label="Add received documents to Expenses automatically" checked={autoConvert} onCheckedChange={setAutoConvert} />
         </div>
         <div className="flex items-start justify-between gap-3 rounded-md border border-hairline p-3">
           <div className="min-w-0 text-sm">
@@ -127,7 +127,7 @@ export const InboundSetupCard: React.FC<{ workspaceId: string }> = ({ workspaceI
               has said no, at most 5 per sync, and never the same ΑΦΜ twice.
             </p>
           </div>
-          <Switch checked={aadeNames} onCheckedChange={setAadeNames} />
+          <Switch aria-label="Ask ΑΑΔΕ for the supplier names ΓΕΜΗ doesn't have" checked={aadeNames} onCheckedChange={setAadeNames} />
         </div>
         <div className="flex items-start justify-between gap-3 rounded-md border border-hairline p-3">
           <div className="min-w-0 text-sm">
@@ -138,7 +138,7 @@ export const InboundSetupCard: React.FC<{ workspaceId: string }> = ({ workspaceI
               or paid on its own. Each file read spends credits.
             </p>
           </div>
-          <Switch checked={emailCapture} onCheckedChange={setEmailCapture} />
+          <Switch aria-label="File emailed supplier invoices automatically" checked={emailCapture} onCheckedChange={setEmailCapture} />
         </div>
         <div>
           <Button size="sm" onClick={save} disabled={saving}>

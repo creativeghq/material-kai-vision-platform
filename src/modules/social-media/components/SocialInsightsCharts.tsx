@@ -125,7 +125,7 @@ export const DailyReachChart: React.FC<{ daily: DailyPoint[]; platforms: Platfor
                       labelFormatter={(d: string) => formatDate(d)}
                       formatter={(v: number | null, name: string) => [num(v), name]}
                     />
-                    <Legend wrapperStyle={{ fontSize: '12px' }} />
+                    <Legend formatter={(v) => <span className="text-foreground">{v}</span>} wrapperStyle={{ fontSize: '12px' }} />
                     <Line type="monotone" dataKey="impressions" name="Impressions" stroke={SERIES_1} strokeWidth={2} dot={false} />
                     <Line type="monotone" dataKey="reach" name="Reach" stroke={SERIES_2} strokeWidth={2} dot={false} />
                   </LineChart>

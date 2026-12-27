@@ -7,6 +7,7 @@
 // scope themselves from auth.uid() (the caller's own linked CRM contacts + those contacts'
 // companies); the service-role client is used only for PDF signing and `order_detail`,
 // which does its own explicit ownership check.
+import { countOf } from '../_shared/countOf.generated.ts';
 import { createClient } from '@supabase/supabase-js';
 import { jsonResponse as json } from '../_shared/http.ts';
 import { corsHeaders } from '../_shared/cors.ts';
@@ -219,7 +220,7 @@ Deno.serve(withApiLogging('finance-customer-documents', async (req) => {
         project_id: src.project_id, currency: src.currency,
         subtotal_net: subtotal, vat_amount: vat, total,
         notes: `Reorder requested by customer${src.order_number ? ` (from order ${src.order_number})` : ''}.`
-          + (changedCount > 0 ? ` Prices updated to current for ${changedCount} line(s).` : ''),
+          + (changedCount > 0 ? ` Prices updated to current for ${countOf(changedCount, 'line')}.` : ''),
       })
       .select('id, order_number')
       .single();

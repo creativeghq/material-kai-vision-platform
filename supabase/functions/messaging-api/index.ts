@@ -3,6 +3,7 @@
  * @see https://docs.zernio.com — /v1/connect/whatsapp/*, /v1/inbox/*, /v1/whatsapp/*
  */
 
+import { countOf } from '../_shared/countOf.generated.ts';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { jsonResponse } from '../_shared/http.ts';
 import { fetchImageGuardedOrNull } from '../_shared/fetch-image.ts';
@@ -1392,7 +1393,7 @@ Deno.serve(withApiLogging('messaging-api', async (req) => {
             ? 'Nothing needed repairing — every attachment is already stored.'
             : stillBroken > 0
               ? `${repaired} recovered; ${stillBroken} could not be fetched (the media may have expired on WhatsApp).`
-              : `${repaired} attachment(s) recovered.`,
+              : `${countOf(repaired, 'attachment')} recovered.`,
           errors: errors.slice(0, 10),
         });
       }
@@ -1500,7 +1501,7 @@ Deno.serve(withApiLogging('messaging-api', async (req) => {
           // Said plainly: a partial run is the normal failure here (a safety refusal on one
           // prompt, a rate limit) and "generated 9 of 12" must not read as a full cast.
           message: made.length === count
-            ? `${made.length} character(s) rendered into avatars/cast/.`
+            ? `${countOf(made.length, 'character')} rendered into avatars/cast/.`
             : `${made.length} of ${count} rendered — the rest failed, see errors.`,
           errors: errors.slice(0, 10),
         });
@@ -1761,10 +1762,10 @@ Deno.serve(withApiLogging('messaging-api', async (req) => {
           message: conversations === 0
             ? 'Zernio returned no conversations for this number.'
             : (stored + fromContacts) > 0
-              ? `${stored + fromContacts} profile photo(s) downloaded (${stored} from conversations, ${fromContacts} from contact records).`
+              ? `${countOf(stored + fromContacts, 'profile photo')} downloaded (${stored} from conversations, ${fromContacts} from contact records).`
               : (withPicture + contactsWithAvatar) === 0
-                ? `${conversations} conversation(s) and ${contactsScanned} contact record(s) checked — neither source carries a photo. WhatsApp does not hand a customer's profile picture to a business unless that contact has made it public.`
-                : `${withPicture + contactsWithAvatar} photo(s) are available and every one was already stored.`,
+                ? `${countOf(conversations, 'conversation')} and ${countOf(contactsScanned, 'contact record')} checked — neither source carries a photo. WhatsApp does not hand a customer's profile picture to a business unless that contact has made it public.`
+                : `${countOf(withPicture + contactsWithAvatar, 'photo is', 'photos are')} available and every one was already stored.`,
           errors: errors.slice(0, 10),
         });
       }
@@ -2043,7 +2044,7 @@ Deno.serve(withApiLogging('messaging-api', async (req) => {
           // it is idempotent, so the one thing the caller needs to be told is "run it again".
           stopped_early: budgetHit || undefined,
           message: budgetHit
-            ? `Imported ${imported} message(s), then Supabase's per-trace budget for nested `
+            ? `Imported ${countOf(imported, 'message')}, then Supabase's per-trace budget for nested `
               + 'function calls ran out. That is OUR platform limit — not WhatsApp, not Zernio — '
               + 'and nothing was lost: re-run this exact call to continue from here.'
             : targeted && matched === 0
@@ -2455,7 +2456,7 @@ Deno.serve(withApiLogging('messaging-api', async (req) => {
           synced: synced.length,
           channels: synced,
           message: synced.length
-            ? `Synced ${synced.length} WhatsApp account(s) from Zernio.`
+            ? `Synced ${countOf(synced.length, 'WhatsApp account')} from Zernio.`
             : 'No connected WhatsApp accounts found in Zernio. Connect a number first.',
         });
       }

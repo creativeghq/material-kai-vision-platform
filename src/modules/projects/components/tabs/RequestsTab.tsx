@@ -212,7 +212,7 @@ export const RequestsTab: React.FC<{
                   ref={(el) => { if (el && expanded && r.id === focusRequestId) el.scrollIntoView({ block: 'center' }); }}
                   className="p-4"
                 >
-                  <div className="flex items-start gap-3">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
                     <button
                       type="button"
                       className="min-w-0 flex-1 text-left"
@@ -305,7 +305,7 @@ export const RequestsTab: React.FC<{
                         </button>
                       )}
                       {isOwner && (
-                        <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(r)}>
+                        <button aria-label="Delete" type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(r)}>
                           <Trash2 className="h-4 w-4" />
                         </button>
                       )}
@@ -391,7 +391,7 @@ export const RequestsTab: React.FC<{
                           placeholder="Write a reply…"
                           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(r); } }}
                         />
-                        <Button size="sm" onClick={() => send(r)} disabled={sending || !reply.trim()}>
+                        <Button aria-label="Send" size="sm" onClick={() => send(r)} disabled={sending || !reply.trim()}>
                           {sending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
                         </Button>
                       </div>

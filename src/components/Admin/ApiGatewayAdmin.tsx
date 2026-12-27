@@ -426,7 +426,7 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
                         <div className="flex items-center gap-1 ml-3 shrink-0">
                           <Sheet>
                             <SheetTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setSelectedApiKey(key)}>
+                              <Button aria-label="Settings" variant="ghost" size="icon" className="h-8 w-8" onClick={() => setSelectedApiKey(key)}>
                                 <Settings className="h-4 w-4" />
                               </Button>
                             </SheetTrigger>
@@ -453,7 +453,7 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
                             </SheetContent>
                           </Sheet>
                           {key.is_active && (
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleRevokeKey(key.id)}>
+                            <Button aria-label="Delete" variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleRevokeKey(key.id)}>
                               <Trash2 className="h-4 w-4" />
                             </Button>
                           )}

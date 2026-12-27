@@ -3,6 +3,7 @@
 // constraints are the enforcer and the source equals them exactly. Do not re-declare —
 // `npm run vocab:mirror` regenerates the mirror and vocabularyMirrors.test.ts fails the
 // build on drift.
+import { countOf } from '../countOf.generated.ts';
 import { ABSENCE_TYPES, EMPLOYMENT_TYPES, isAbsenceType } from '../hrVocabulary.generated.ts';
 import { localISODateIn } from '../calendar.ts';
 import { stageApproval } from './approval-gate.ts';
@@ -254,7 +255,7 @@ export const createManageHrTool = (
             tool: 'manage_hr', toolkit_id: 'hr', danger: action === 'approve_absence',
             input: { action, absence_id },
             title: `${verb} ${a.employee?.contact?.name ?? 'this employee'}'s ${a.absence_type} leave?`,
-            summary: `${a.start_date} → ${a.end_date}${a.working_days != null ? `, ${a.working_days} working day(s)` : ''}.`,
+            summary: `${a.start_date} → ${a.end_date}${a.working_days != null ? `, ${countOf(a.working_days, 'working day')}` : ''}.`,
           });
         }
         const res = await callHrApi(jwt!, ws, action === 'approve_absence' ? 'approve-absence' : 'reject-absence', { absence_id });

@@ -236,7 +236,7 @@ const DocsPage: React.FC = () => {
         actions={<Button size="sm" onClick={() => openNew(scopedFilterValue(filterValues, 'category'))} className="gap-1"><Plus className="h-4 w-4" /> New doc</Button>}
       />
       <div className="px-3 sm:px-6 py-4 sm:py-6">
-        <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
           {/* List */}
           <div className="space-y-3">
             <FilterBar
@@ -309,9 +309,9 @@ const DocsPage: React.FC = () => {
               <Card>
                 <CardContent className="p-4 space-y-3">
                   <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Document title" className="text-lg font-medium" />
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Category (optional)" className="w-44" />
-                    <Input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="tags, comma, separated" className="flex-1" />
+                    <Input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="tags, comma, separated" className="min-w-0 flex-[1_1_12rem]" />
                     <Select value={status} onValueChange={setStatus}>
                       <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
                       <SelectContent>

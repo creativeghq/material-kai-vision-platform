@@ -1245,7 +1245,7 @@ export const CompanyDetailPage: React.FC = () => {
                               {company.commercial_title && (<div><span className="text-muted-foreground">Commercial title: </span><span className="text-foreground">{company.commercial_title}</span></div>)}
                               {company.legal_status && (<div><span className="text-muted-foreground">Legal form: </span><span className="text-foreground">{company.legal_status}</span></div>)}
                               {company.kad_primary && (<div><span className="text-muted-foreground">Primary activity code (KAD): </span><span className="text-foreground">{company.kad_primary}{company.kad_primary_description ? ` — ${company.kad_primary_description}` : ''}</span></div>)}
-                              {company.business_start_date && (<div><span className="text-muted-foreground">Operating since: </span><span className="text-foreground">{company.business_start_date}</span></div>)}
+                              {company.business_start_date && (<div><span className="text-muted-foreground">Operating since: </span><span className="text-foreground">{formatDate(company.business_start_date)}</span></div>)}
                               <CompanyRegistryDetails companyId={isNew ? undefined : id} kadAll={company.kad_all as KadEntry[] | null | undefined} gemiData={company.gemi_data} onContactAdded={() => loadCompany()} />
                             </div>
                           )}

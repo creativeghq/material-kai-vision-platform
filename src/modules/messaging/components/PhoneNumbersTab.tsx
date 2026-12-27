@@ -393,7 +393,7 @@ export const PhoneNumbersTab: React.FC = () => {
                       </TableCell>
                       <TableCell className="text-right">
                         {!n.broughtYourOwn && isWorkspaceManager && (
-                          <Button
+                          <Button aria-label="Delete"
                             variant="ghost"
                             size="sm"
                             onClick={() => void release(n)}

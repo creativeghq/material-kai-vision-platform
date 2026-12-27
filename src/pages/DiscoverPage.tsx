@@ -149,7 +149,7 @@ function Pagination({ page, total, onPage }: { page: number; total: number; onPa
 
   return (
     <div className="flex items-center justify-center gap-1 mt-4">
-      <button
+      <button aria-label="Previous"
         disabled={page === 1}
         onClick={() => onPage(page - 1)}
         className="h-9 w-9 rounded-sm flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
@@ -169,7 +169,7 @@ function Pagination({ page, total, onPage }: { page: number; total: number; onPa
           </button>
         ),
       )}
-      <button
+      <button aria-label="Next"
         disabled={page === total}
         onClick={() => onPage(page + 1)}
         className="h-9 w-9 rounded-sm flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
@@ -733,7 +733,7 @@ export const DiscoverPage: React.FC = () => {
                           )}
                           {httpUrlOrNull(creator.website_url) && (
                             <a href={httpUrlOrNull(creator.website_url)!} target="_blank" rel="noopener noreferrer"
-                              className="hover:text-primary" role="presentation" onClick={(e) => e.stopPropagation()}>
+                              className="hover:text-primary" aria-label="Open website" title="Open website" onClick={(e) => e.stopPropagation()}>
                               <Globe className="h-3.5 w-3.5" />
                             </a>
                           )}

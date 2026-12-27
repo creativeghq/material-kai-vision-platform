@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FINANCE_BASE } from '@/modules/finance/routes';
 import { Link } from 'react-router-dom';
@@ -135,7 +136,7 @@ export const TripExpensesPanel: React.FC<Props> = ({ workspaceId, canReview }) =
       <FinanceSheet
         note={canReview
           ? 'Review the team’s expense cards (trips, monthly expenses, …). Approve or reject each line; approved totals can post a reimbursement payable.'
-          : 'Track your expenses by card — a sales trip, a month of expenses, anything — attach receipts, and submit to finance for approval.'}
+          : undefined}
         actions={<>
           {reports.length > 0 && (
             <FilterBar groups={filterGroups} values={filterValues} onChange={setFilterValues} previewCount={previewCount} title="Filter expense cards" />
@@ -402,7 +403,7 @@ const TripCardDetail: React.FC<{
       }
       toast({
         title: invoices ? `Created ${invoices} draft invoice${invoices > 1 ? 's' : ''}` : 'Nothing billed',
-        description: skipped ? `${skipped} expense(s) skipped — no project or the project has no client.` : 'Find them in Finance → drafts to review & issue.',
+        description: skipped ? `${countOf(skipped, 'expense')} skipped — no project or the project has no client.` : 'Find them in Finance → drafts to review & issue.',
         variant: invoices ? 'default' : 'destructive',
       });
       await refreshAll();
@@ -465,7 +466,7 @@ const TripCardDetail: React.FC<{
             </h2>
             <div className="mt-0.5 text-xs text-muted-foreground">
               {[report.destination, report.purpose].filter(Boolean).join(' · ')}
-              {(report.trip_start || report.trip_end) && <> · {report.trip_start ?? '?'} → {report.trip_end ?? '?'}</>}
+              {(report.trip_start || report.trip_end) && <> · {report.trip_start ? formatDate(report.trip_start) : '?'} → {report.trip_end ? formatDate(report.trip_end) : '?'}</>}
             </div>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-1.5">
@@ -589,7 +590,7 @@ const TripCardDetail: React.FC<{
               )}
               {t.rows.map((it) => (
                 <TableRow key={it.id}>
-                  <TableCell className="hidden whitespace-nowrap sm:table-cell">{it.expense_date}</TableCell>
+                  <TableCell className="hidden whitespace-nowrap sm:table-cell">{formatDate(it.expense_date)}</TableCell>
                   <TableCell className="hidden capitalize md:table-cell">{it.category}</TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1.5">
@@ -610,7 +611,7 @@ const TripCardDetail: React.FC<{
                     </div>
                     {it.vendor && <div className="max-w-[16rem] truncate text-xs text-muted-foreground" title={it.vendor}>{it.vendor}</div>}
                     {it.review_notes && it.approval_status === 'rejected' && <div className="max-w-[20rem] break-words text-xs text-destructive">Rejected: {it.review_notes}</div>}
-                    <div className="text-xs text-muted-foreground sm:hidden">{it.expense_date}</div>
+                    <div className="text-xs text-muted-foreground sm:hidden">{formatDate(it.expense_date)}</div>
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-right font-medium tabular-nums">
                     {formatMoney(Number(it.amount), it.currency)}

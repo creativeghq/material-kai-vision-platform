@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useCallback, useEffect, useState } from 'react';
 import { CloudDownload, Layers, Loader2, PackageCheck, Plus, ScanLine, Send, Trash2, Truck, Wifi, WifiOff, ArrowRight, Ban, Camera, RefreshCw, Search, Undo2 } from 'lucide-react';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -78,7 +79,7 @@ export default function MovementScanPage() {
     if (!ws || !movementScanService.outbox(ws).length) return;
     const r = await movementScanService.flush(ws);
     setOutbox(movementScanService.outbox(ws));
-    if (r.sent) toast({ title: `${r.sent} waiting leg(s) filed with AADE` });
+    if (r.sent) toast({ title: `${countOf(r.sent, 'waiting leg')} filed with AADE` });
     for (const f of r.failed) toast({ title: `${f.label}: not filed`, description: f.reason, variant: 'destructive' });
     if (r.sent || r.failed.length) await refreshIndex();
   }, [ws, toast, refreshIndex]);
@@ -560,7 +561,7 @@ export default function MovementScanPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><PackageCheck className="h-5 w-5 text-primary" /> {hit.entry.label ?? 'Supplier Movement'}</CardTitle>
               <CardDescription>
-                {hit.entry.counterparty ?? 'Supplier'} · {hit.entry.line_count} line(s) · issued {formatDate(hit.entry.issue_date)}
+                {hit.entry.counterparty ?? 'Supplier'} · {countOf(hit.entry.line_count, 'line')} · issued {formatDate(hit.entry.issue_date)}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">

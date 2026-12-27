@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useRef, useState } from 'react';
 import { Upload, FileSpreadsheet, Loader2, CheckCircle2, AlertTriangle, Eye, X } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
@@ -44,7 +45,7 @@ export const ImportListingsDialog: React.FC<{
       const r = await realEstateService.importListings(ws, xml ? { xml } : { rows: rows ?? [] }, dryRun);
       setPreview(r);
       if (!dryRun) {
-        toast({ title: `Imported ${r.summary.created + r.summary.updated} listing(s)`, description: r.summary.skipped ? `${r.summary.skipped} skipped` : 'All rows accepted' });
+        toast({ title: `Imported ${countOf(r.summary.created + r.summary.updated, 'listing')}`, description: r.summary.skipped ? `${r.summary.skipped} skipped` : 'All rows accepted' });
         onImported();
       }
     } catch (e) {

@@ -104,7 +104,7 @@ export const CategoriesCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
                   <span className="text-xs capitalize text-muted-foreground">{humanizeLabel(c.kind)}</span>
                   {c.is_system
                     ? <span className="w-3.5" aria-hidden />
-                    : <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(c.id)}><Trash2 className="h-3.5 w-3.5" /></button>}
+                    : <button aria-label="Delete" type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(c.id)}><Trash2 className="h-3.5 w-3.5" /></button>}
                 </div>
               </div>
             ))}
@@ -127,7 +127,7 @@ export const CategoriesCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
               </SelectContent>
             </Select>
           </div>
-          <Button size="sm" variant="outline" onClick={add} disabled={busy}>
+          <Button aria-label="Add" size="sm" variant="outline" onClick={add} disabled={busy}>
             {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
           </Button>
         </div>

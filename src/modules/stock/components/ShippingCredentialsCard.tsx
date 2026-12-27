@@ -118,7 +118,7 @@ export const ShippingCredentialsCard: React.FC<{ workspaceId: string }> = ({ wor
         </div>
         <div className="flex items-center justify-between rounded-md border border-hairline p-3">
           <div className="text-sm">Enabled</div>
-          <Switch checked={enabled} onCheckedChange={setEnabled} />
+          <Switch aria-label="Enabled" checked={enabled} onCheckedChange={setEnabled} />
         </div>
         <div>
           <Button size="sm" onClick={save} disabled={saving}>

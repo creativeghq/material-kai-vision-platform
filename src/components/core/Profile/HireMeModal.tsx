@@ -210,7 +210,7 @@ export const HireMeModal: React.FC<HireMeModalProps> = ({
             {services.length > 0 && (
               <div className="space-y-2">
                 <span id="hireme-services-label" className="block text-xs text-muted-foreground font-medium">
-                  Which service(s) are you interested in?
+                  Which services are you interested in?
                 </span>
                 <div role="group" aria-labelledby="hireme-services-label" className="space-y-2">
                   {services.map((svc) => {

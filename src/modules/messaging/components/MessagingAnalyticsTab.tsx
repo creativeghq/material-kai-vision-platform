@@ -18,7 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 import { messagingService, MessagingAnalyticsResponse } from '../services';
 import type { InboxAnalyticsResponse } from '../services/types';
 import { formatNumber } from '@/utils/decimal';
-import { toLocalISODate } from '@/utils/datetime';
+import { formatDate, toLocalISODate } from '@/utils/datetime';
 
 /** Seconds → the coarsest unit that still reads honestly. */
 function formatDuration(seconds: number | undefined): string {
@@ -246,7 +246,7 @@ export const MessagingAnalyticsTab: React.FC = () => {
                   <tbody>
                     {analytics.dailyData.map((day) => (
                       <tr key={day.date} className="border-b last:border-0">
-                        <td className="py-2 px-4 text-sm">{day.date}</td>
+                        <td className="py-2 px-4 text-sm">{formatDate(day.date)}</td>
                         <td className="py-2 px-4 text-sm text-right tabular-nums">{formatNumber(day.total_sent)}</td>
                         <td className="py-2 px-4 text-sm text-right tabular-nums">{formatNumber(day.total_delivered)}</td>
                         <td className="py-2 px-4 text-sm text-right tabular-nums">{formatNumber(day.total_read)}</td>

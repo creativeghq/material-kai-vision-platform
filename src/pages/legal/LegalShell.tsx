@@ -32,7 +32,7 @@ export function LegalShell({
           <div className="flex items-center gap-2 text-sm">
             <Button asChild variant="ghost" size="sm"><Link to="/privacy">Privacy</Link></Button>
             <Button asChild variant="ghost" size="sm"><Link to="/terms">Terms</Link></Button>
-            <Button asChild variant="ghost" size="sm" className="gap-2"><Link to="/">
+            <Button asChild variant="ghost" size="sm" className="gap-2"><Link to="/" aria-label="Home">
                 <ArrowLeft className="h-4 w-4" />
                 <span className="hidden sm:inline">Home</span>
               </Link></Button>

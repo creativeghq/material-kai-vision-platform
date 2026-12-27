@@ -146,8 +146,8 @@ export const InboundLinkedDetailPanel: React.FC<{
                     <tr>
                       <td colSpan={2} className="px-3 py-1.5 text-right text-muted-foreground">
                         {money.line_costs === 'unallocated'
-                          ? `Billed as one total on ${money.billed_on} — per-item cost not stated`
-                          : `Billed on ${money.billed_on}`}
+                          ? `Billed as one total on ${formatDate(money.billed_on)} — per-item cost not stated`
+                          : `Billed on ${formatDate(money.billed_on)}`}
                       </td>
                       <td className="px-3 py-1.5 text-right font-medium tabular-nums">
                         {formatMoney(Number(money.billed_gross), currency)}

@@ -478,7 +478,7 @@ export const AppointmentsPage: React.FC = () => {
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-medium text-sm">{appt.client_name}</span>
                       {appt.service_name && (
-                        <span className="text-xs text-muted-foreground">· {appt.service_name}</span>
+                        <span className="text-xs text-muted-foreground">{appt.service_name}</span>
                       )}
                     </div>
                     <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground">

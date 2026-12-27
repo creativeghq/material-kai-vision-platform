@@ -1,6 +1,7 @@
 export interface LightingPreset {
   name: string;
   icon: string;
+  /** Served from our own site: a preset name makes drei fetch it from a third party. */
   hdri: string;
   sunEnabled: boolean;
   sunIntensity: number;
@@ -25,7 +26,7 @@ export const LIGHTING_PRESETS = {
   natural_daylight: {
     name: 'Natural Daylight',
     icon: 'Sun',
-    hdri: 'apartment',
+    hdri: '/env/lebombo_1k.hdr',
     sunEnabled: true,
     sunIntensity: 1.8,
     sunColor: '#fff5e6',
@@ -36,7 +37,7 @@ export const LIGHTING_PRESETS = {
   golden_hour: {
     name: 'Golden Hour',
     icon: 'Sunrise',
-    hdri: 'sunset',
+    hdri: '/env/venice_sunset_1k.hdr',
     sunEnabled: true,
     sunIntensity: 1.4,
     sunColor: '#ffb347',
@@ -47,7 +48,7 @@ export const LIGHTING_PRESETS = {
   overcast: {
     name: 'Overcast',
     icon: 'Cloud',
-    hdri: 'forest',
+    hdri: '/env/forest_slope_1k.hdr',
     sunEnabled: false,
     sunIntensity: 0,
     sunColor: '#c8d6e5',
@@ -58,7 +59,7 @@ export const LIGHTING_PRESETS = {
   showroom_spots: {
     name: 'Showroom Spots',
     icon: 'Lightbulb',
-    hdri: 'studio',
+    hdri: '/env/studio_small_03_1k.hdr',
     sunEnabled: false,
     sunIntensity: 0,
     sunColor: '#ffffff',
@@ -74,7 +75,7 @@ export const LIGHTING_PRESETS = {
   warm_evening: {
     name: 'Warm Evening',
     icon: 'Lamp',
-    hdri: 'warehouse',
+    hdri: '/env/empty_warehouse_01_1k.hdr',
     sunEnabled: false,
     sunIntensity: 0,
     sunColor: '#ff9f43',
@@ -90,7 +91,7 @@ export const LIGHTING_PRESETS = {
   night: {
     name: 'Night',
     icon: 'Moon',
-    hdri: 'night',
+    hdri: '/env/dikhololo_night_1k.hdr',
     sunEnabled: false,
     sunIntensity: 0,
     sunColor: '#4a6fa5',

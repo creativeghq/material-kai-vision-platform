@@ -277,7 +277,7 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({
                 <XAxis dataKey="date" />
                 <YAxis />
                 <Tooltip />
-                <Legend />
+                <Legend formatter={(v) => <span className="text-foreground">{v}</span>} />
                 <Line
                   type="monotone"
                   dataKey="price"

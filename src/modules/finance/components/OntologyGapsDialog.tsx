@@ -157,7 +157,7 @@ const GapRow: React.FC<{
             <UserPlus className="mr-1 h-3.5 w-3.5" /> Not in CRM
           </Button>
         )}
-        <Button size="sm" variant="ghost" className="h-8 rounded-sm text-muted-foreground" disabled={busy} onClick={reject}>
+        <Button aria-label="Clear" size="sm" variant="ghost" className="h-8 rounded-sm text-muted-foreground" disabled={busy} onClick={reject}>
           <X className="h-3.5 w-3.5" />
         </Button>
       </div>

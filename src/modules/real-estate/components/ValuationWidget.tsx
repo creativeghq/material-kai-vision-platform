@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useState } from 'react';
 import { formatMoney } from '@/utils/decimal';
 import { TrendingUp, CheckCircle2, Loader2, Calculator } from 'lucide-react';
@@ -45,7 +46,7 @@ export const ValuationWidget: React.FC<{ userId: string }> = ({ userId }) => {
           <div className="mt-2">
             <p className="text-sm text-muted-foreground">Indicative estimate for your property:</p>
             <p className="mt-1 text-[1.875rem] font-medium tracking-tight tabular-nums">{money(result.range_low, result.currency)} – {money(result.range_high, result.currency)}</p>
-            <p className="mt-1 text-sm text-muted-foreground">Based on {result.comps_count} comparable listing(s). A precise valuation needs an agent visit.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Based on {countOf(result.comps_count, 'comparable listing')}. A precise valuation needs an agent visit.</p>
           </div>
         ) : (
           <p className="mt-2 text-sm text-muted-foreground">One of our agents will prepare a valuation for you and get in touch.</p>

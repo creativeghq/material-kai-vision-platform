@@ -16,6 +16,7 @@ const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
 };
 const { z } = await import('npm:zod@3.25.76');
 
+import { countOf } from '../countOf.generated.ts';
 import { kitchenServices } from '../kitchenComposition.generated.ts';
 import { computeBlueprint, resolveSelection } from '../blueprint/compute.ts';
 import { absorbedGroups, deriveComposition, hasComposition, rateChoices, type ZoneDef } from '../blueprint/composition.ts';
@@ -536,7 +537,7 @@ export const createTileInstallationTool = (
         const chosen = all.filter((r) => r.source === useSource);
         const unscaled = chosen.filter((r) => r.area_m2 == null);
         if (all.some((r) => r.source !== useSource)) notes.push(`The drawings also carry measured room areas; the printed room schedule was used, not both.`);
-        if (unscaled.length) notes.push(`${unscaled.length} confirmed room(s) have no scale on their sheet and were left out: ${unscaled.map((r) => r.label ?? r.drawing).join(', ')}.`);
+        if (unscaled.length) notes.push(`${countOf(unscaled.length, 'confirmed room has', 'confirmed rooms have')} no scale on their sheet and were left out: ${unscaled.map((r) => r.label ?? r.drawing).join(', ')}.`);
         rooms = chosen.filter((r) => r.area_m2 != null).map((r) => ({
           label: r.label || r.drawing, area_m2: Number(r.area_m2), width_m: null, depth_m: null, source: `drawing ${r.drawing}`,
         }));

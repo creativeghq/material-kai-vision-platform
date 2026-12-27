@@ -1,4 +1,5 @@
 /** Every supplier with an ingested price list, and whether we know our discount on it. */
+import { formatDate } from '@/utils/datetime';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
@@ -83,7 +84,7 @@ export const FactoryPriceListsCard: React.FC<{ workspaceId: string }> = ({ works
                     </TableCell>
                     <TableCell className="text-right tabular-nums">{r.lists}</TableCell>
                     <TableCell className="text-right tabular-nums">{r.prices}</TableCell>
-                    <TableCell className="tabular-nums">{r.effective_date ?? '—'}</TableCell>
+                    <TableCell className="tabular-nums">{formatDate(r.effective_date)}</TableCell>
                     <TableCell className="text-right tabular-nums">{discountText(r)}</TableCell>
                     <TableCell className="text-right"><Button size="sm" variant="outline" onClick={() => setOpen(r.supplier)}>Open</Button></TableCell>
                   </TableRow>

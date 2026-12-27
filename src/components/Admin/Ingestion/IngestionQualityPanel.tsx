@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -179,7 +180,7 @@ export const IngestionQualityPanel: React.FC = () => {
       <AlertDialog open={confirmAll} onOpenChange={setConfirmAll}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Mark {cleanable.length} document(s) clean?</AlertDialogTitle>
+            <AlertDialogTitle>Mark {countOf(cleanable.length, 'document')} clean?</AlertDialogTitle>
             <AlertDialogDescription>
               Their current findings are recorded as reviewed and leave this list. A later re-check brings a document back
               only if it finds something new or more of the same.

@@ -128,7 +128,7 @@ export const InspectionsPanel: React.FC<{ projectId: string; isOwner: boolean }>
                     )}
                   </button>
                   {isOwner && (
-                    <button
+                    <button aria-label="Delete"
                       type="button"
                       className="shrink-0 text-muted-foreground hover:text-destructive"
                       onClick={() => remove(r)}
@@ -362,7 +362,7 @@ const NewInspectionDialog: React.FC<{
                       onChange={(e) => patch(i, { title: e.target.value })}
                       placeholder="What to look at"
                     />
-                    <button
+                    <button aria-label="Delete"
                       type="button"
                       className="shrink-0 text-muted-foreground hover:text-destructive"
                       onClick={() => setItems((l) => (l.length === 1 ? l : l.filter((_, n) => n !== i)))}

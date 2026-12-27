@@ -212,7 +212,7 @@ const StepDetail: React.FC<{
             <p className="text-xs text-muted-foreground">{definition.description}</p>
           )}
         </div>
-        <Button size="sm" variant="ghost" onClick={onClose} className="shrink-0 h-6 w-6 p-0">
+        <Button aria-label="Close" size="sm" variant="ghost" onClick={onClose} className="shrink-0 h-6 w-6 p-0">
           <X className="h-3 w-3" />
         </Button>
       </div>

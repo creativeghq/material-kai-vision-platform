@@ -27,7 +27,7 @@ function StarRating({ value, onChange, readOnly }: { value: number; onChange?: (
   return (
     <div className="flex gap-0.5">
       {[1, 2, 3, 4, 5].map((s) => (
-        <button
+        <button aria-label="Give this rating"
           key={s}
           type="button"
           disabled={readOnly}
@@ -183,10 +183,10 @@ export const MaterialReviews: React.FC<MaterialReviewsProps> = ({ productId, cur
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <span>Your review:</span>
               <StarRating value={myReview.rating} readOnly />
-              <button className="hover:text-primary" onClick={() => { setForm({ rating: myReview.rating, text: myReview.review_text ?? '' }); setEditing(true); }}>
+              <button aria-label="Edit" className="hover:text-primary" onClick={() => { setForm({ rating: myReview.rating, text: myReview.review_text ?? '' }); setEditing(true); }}>
                 <Pencil className="h-3 w-3" />
               </button>
-              <button className="hover:text-destructive" onClick={handleDelete}>
+              <button aria-label="Remove" className="hover:text-destructive" onClick={handleDelete}>
                 <X className="h-3 w-3" />
               </button>
             </div>
