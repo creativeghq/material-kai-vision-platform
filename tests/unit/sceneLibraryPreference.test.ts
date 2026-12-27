@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { resolveFinish, type LibraryLook } from '@/lib/scene/sceneSurfaces';
+import { partColours, resolveFinish, type LibraryLook } from '@/lib/scene/sceneSurfaces';
 import type { SceneProduct } from '@/services/sceneStudioService';
 
-import { catalogueRefusal, colourWords, applianceKind, judge, judgeModel, libraryUrl, queryWords, textileAccent } from '../../supabase/functions/scene-library/match';
+import { catalogueRefusal, colourWords, applianceKind, faceOf, judge, judgeModel, libraryUrl, missReason, placeFlat, styleOfPieces, queryWords, textileAccent } from '../../supabase/functions/scene-library/match';
 import { stripComments } from '../helpers/stripComments';
 
 const LIB: LibraryLook = {
@@ -110,6 +110,56 @@ describe('a furniture model is matched on proportions, real size and colour', ()
     expect(judgeModel(w, bed).fits).toBe(false);
     expect(judgeModel({ ...w, anyHeight: true }, bed).fits).toBe(true);
     expect(judgeModel({ ...w, anyHeight: true }, bed).score).toBeLessThan(judgeModel({ ...w, height_mm: 1400, anyHeight: true }, bed).score);
+  });
+});
+
+describe('a model is matched to the style of the room', () => {
+  const chair = { label: 'Chair', width_mm: 500, depth_mm: 550, height_mm: 850, true_size: true, main_hex: '#8a6a4a' };
+  const want = { width_mm: 500, depth_mm: 550, height_mm: 850, hex: '#8a6a4a', words: [], style: 'industrial' };
+  it('prefers the asked style, then an untagged piece, then another style', () => {
+    const s = (styles: string[] | null) => judgeModel(want, { ...chair, styles }).score;
+    expect(s(['industrial'])).toBeGreaterThan(s(['modern', 'industrial']));
+    expect(s(['modern', 'industrial'])).toBeGreaterThan(s([]));
+    expect(s([])).toBe(s(null));
+    expect(s([])).toBeGreaterThan(s(['classic']));
+  });
+  it('style never makes a wrong size fit', () => {
+    expect(judgeModel(want, { ...chair, width_mm: 1200, styles: ['industrial'] }).fits).toBe(false);
+  });
+  it('a room with no style follows the pieces in it once two agree', () => {
+    expect(styleOfPieces([['classic'], ['classic', 'glam'], ['modern']])).toBe('classic');
+    expect(styleOfPieces([['classic'], ['modern']])).toBeNull();
+    expect(styleOfPieces([null, []])).toBeNull();
+  });
+  it('a miss says why, and a good match is not a miss', () => {
+    expect(missReason(0, null)).toBe('nothing_like_it');
+    expect(missReason(5, null)).toBe('no_fit');
+    expect(missReason(5, { style: 'differs' })).toBe('off_style');
+    expect(missReason(5, { style: 'any' })).toBeNull();
+  });
+});
+
+describe('rugs, pictures and mirrors are matched on their face', () => {
+  it('thickness never decides: a 20 mm picture fits one drawn 50 mm thick', () => {
+    expect(faceOf('artwork', { width_mm: 600, depth_mm: 50, height_mm: 900 })).toEqual({ width_mm: 600, depth_mm: null, height_mm: 900 });
+  });
+  it('a rug laid the other way is measured turned, and turned when it is placed', () => {
+    const rug = { width_mm: 1600, depth_mm: 2300, height_mm: 10 };
+    expect(faceOf('rug', rug)).toEqual({ width_mm: 2300, depth_mm: 1600, height_mm: null });
+    expect(placeFlat('rug', { ...rug, x_mm: 0, y_mm: 0, rotation_deg: 0, elevation_mm: 0 }, { width_mm: 2400, depth_mm: 1700, height_mm: 8 }, true))
+      .toEqual({ width_mm: 2300, depth_mm: 1600, height_mm: 8, rotation_deg: 90 });
+  });
+  it('a picture keeps its back on the wall when its thickness changes', () => {
+    const p = placeFlat('artwork', { width_mm: 600, depth_mm: 60, height_mm: 900, x_mm: 1000, y_mm: 30, rotation_deg: 0, elevation_mm: 1200 }, { width_mm: 600, depth_mm: 20, height_mm: 900 }, false);
+    expect(p).toEqual({ depth_mm: 20, x_mm: 1000, y_mm: 10 });
+  });
+  it('a guessed picture takes the proportions of the real one about its centre', () => {
+    const p = placeFlat('mirror', { width_mm: 800, depth_mm: 20, height_mm: 800, x_mm: 0, y_mm: 10, rotation_deg: 0, elevation_mm: 1000 }, { width_mm: 600, depth_mm: 20, height_mm: 900 }, true);
+    expect(p.width_mm! / p.height_mm!).toBeCloseTo(600 / 900, 2);
+    expect(p.elevation_mm! + p.height_mm! / 2).toBeCloseTo(1400, -1);
+  });
+  it('a picture or mirror from the library is never recoloured', () => {
+    for (const kind of ['artwork', 'mirror']) expect(partColours({ kind, colour_hex: '#ff0000', library_asset_id: 'a', library_model: { main_hex: '#111111' } }, undefined)).toEqual([]);
   });
 });
 

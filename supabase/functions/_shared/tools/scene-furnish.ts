@@ -3,7 +3,8 @@ import { CLAUDE_FABLE } from '../claude-models.ts';
 import { debitExternalServiceCredits } from '../credit-utils.ts';
 import { loadPrompt } from '../prompt-utils.ts';
 import { serviceClient } from '../supabase-client.ts';
-import { FREE_STANDING_KINDS, SCENE_OBJECT_KINDS } from '../sceneReadSchema.generated.ts';
+import { ROOM_STYLES, ROOM_STYLE_LABELS, isRoomStyle, type RoomStyle } from '../roomStyles.generated.ts';
+import { LIBRARY_MODEL_KINDS, SCENE_OBJECT_KINDS } from '../sceneReadSchema.generated.ts';
 import { checkLayout, layoutProblems, type FurnishItem, type FurnishOpening, type FurnishRoom, type LayoutProblems } from '../sceneFurnishCheck.generated.ts';
 
 const SERVICE = 'scene-furnish';
@@ -11,8 +12,9 @@ const FURNISH_KINDS = SCENE_OBJECT_KINDS.filter((k) => !['stairs', 'tree', 'shru
 const LIBRARY_CONCURRENCY = 4;
 
 const PIECES_SCHEMA = {
-  type: 'object', additionalProperties: false, required: ['pieces'],
+  type: 'object', additionalProperties: false, required: ['style', 'pieces'],
   properties: {
+    style: { type: 'string', enum: [...ROOM_STYLES], description: 'The one interior style the brief and these pieces belong to.' },
     pieces: {
       type: 'array',
       items: {
@@ -115,7 +117,7 @@ function countProblems(p: FurnishPlan, items: FurnishItem[]): LayoutProblems {
   return total;
 }
 
-async function propose(admin: any, uid: string, ws: string, subcategory: 'propose' | 'revise', vars: Record<string, string>): Promise<Piece[]> {
+async function propose(admin: any, uid: string, ws: string, subcategory: 'propose' | 'revise', vars: Record<string, string>): Promise<{ style: string; pieces: Piece[] }> {
   let text = await loadPrompt(admin, 'generation', 'scene_furnish', subcategory);
   for (const [k, v] of Object.entries({ ...vars, kinds: FURNISH_KINDS.join(', ') })) text = text.split(`{${k}}`).join(v);
   const started = Date.now();
@@ -132,7 +134,7 @@ async function propose(admin: any, uid: string, ws: string, subcategory: 'propos
   });
   if (res.stop_reason !== 'end_turn') throw new Error(res.stop_reason === 'refusal' ? 'The designer declined the brief.' : `The layout came back incomplete (${res.stop_reason}).`);
   const json = (res.content ?? []).filter((c) => c.type === 'text').map((c) => c.text ?? '').join('');
-  return (JSON.parse(json) as { pieces: Piece[] }).pieces;
+  return JSON.parse(json) as { style: string; pieces: Piece[] };
 }
 
 export interface FurnishOutcome {
@@ -140,6 +142,7 @@ export interface FurnishOutcome {
   fixes: string[]; problems: string[]; revised: boolean;
   checks: { proposed: LayoutProblems; placed: LayoutProblems };
   credits_used: number;
+  style: RoomStyle | null;
 }
 
 /** Proposes the pieces of a brief, corrects them with the checker, asks once more if problems remain, and stands them in the room. */
@@ -159,15 +162,22 @@ export async function furnishScene(
   let checked: ReturnType<typeof checkByStorey>;
   let proposed: LayoutProblems;
   let revised = false;
+  const { data: sceneRow } = await sb.from('floor_plans').select('room_style').eq('id', sceneId).maybeSingle();
+  let style: RoomStyle | null = isRoomStyle(sceneRow?.room_style) ? sceneRow.room_style : null;
   try {
-    const vars = { plan: planText(plan), brief: brief.slice(0, 2000) };
-    const first = toItems(plan, await propose(admin, uid, ws, 'propose', vars));
+    const vars = { plan: planText(plan), brief: brief.slice(0, 2000) + (style ? `\nRoom style already chosen: ${ROOM_STYLE_LABELS[style]}.` : '') };
+    const design = await propose(admin, uid, ws, 'propose', vars);
+    const first = toItems(plan, design.pieces);
+    if (!style && isRoomStyle(design.style)) {
+      style = design.style;
+      await sb.from('floor_plans').update({ room_style: style }).eq('id', sceneId).is('room_style', null);
+    }
     if (!first.length) throw new Error('The designer proposed nothing that fits the spaces of this room.');
     proposed = countProblems(plan, [...plan.existing, ...first]);
     checked = checkByStorey(plan, [...plan.existing, ...first]);
     if (checked.problems.length) {
       const layout = JSON.stringify(checked.items.filter((i) => !i.fixed).map((i) => ({ ...i, space: plan.rooms.find((r) => r.id === i.room_id)?.name, room_id: undefined })));
-      const second = toItems(plan, await propose(admin, uid, ws, 'revise', { ...vars, layout, problems: checked.problems.map((s) => `- ${s}`).join('\n') }));
+      const second = toItems(plan, (await propose(admin, uid, ws, 'revise', { ...vars, layout, problems: checked.problems.map((s) => `- ${s}`).join('\n') })).pieces);
       if (second.length) {
         const again = checkByStorey(plan, [...plan.existing, ...second]);
         if (again.problems.length <= checked.problems.length) { checked = again; revised = true; }
@@ -192,13 +202,13 @@ export async function furnishScene(
     placed: ((rows ?? []) as any[]).map((r) => ({ id: r.id, label: r.label, kind: r.kind, space: nameOf.get(r.room_id) ?? '' })),
     fixes: checked.fixes, problems: checked.problems, revised,
     checks: { proposed, placed: countProblems(plan, checked.items) },
-    credits_used: debit.credits_debited,
+    credits_used: debit.credits_debited, style,
   };
 }
 
 /** Find-or-make for the pieces just placed: a free library model where one fits; the rest stay drawn and can be made 3D on request. */
 export async function dressFromLibrary(jwt: string, sceneId: string, placed: FurnishOutcome['placed']) {
-  const todo = placed.filter((p) => FREE_STANDING_KINDS.has(p.kind) || p.kind === 'pendant' || p.kind === 'appliance');
+  const todo = placed.filter((p) => LIBRARY_MODEL_KINDS.has(p.kind));
   const found: string[] = [];
   const drawn: string[] = [];
   for (let i = 0; i < todo.length; i += LIBRARY_CONCURRENCY) {

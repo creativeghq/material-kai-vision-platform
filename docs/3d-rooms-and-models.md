@@ -341,7 +341,7 @@ ONE "find or make" flow per missing item, in a fixed order: (1) the workspace's 
 object, make it 3D from a photo (`object-3d`, paid, unchanged). A material that nothing fits stays as it is.
 
 - **Furniture models come from Amazon Berkeley Objects (ABO), not Poly Haven** (2026-12-26). Poly Haven has 85 furniture models and
-  put a coffee cart where a nightstand was asked. `scene_library_models` indexes 4,638 vetted models: 3,556 ABO pieces (CC BY 4.0, credit
+  put a coffee cart where a nightstand was asked. `scene_library_models` indexes about 5,800 vetted models (2026-12-27; the counts in this bullet are the first round): 3,556 ABO pieces (CC BY 4.0, credit
   "Amazon.com") plus 18 plants, vases, books, toilets, a vanity and a bath that ABO does not have (Aether Assets, Objaverse) 51 hosted kitchen and plant pieces and 1,013 hosted HSSD pieces (below; licence and
   author per row). Every row pins the Hugging Face revision it was read at, so a file cannot change under us. ABO and the Aether pieces
   face +Z and are in real metres; a source that faces another way carries `turn_deg` and is turned when stored.
@@ -395,6 +395,27 @@ config says. Labels are ours (type, colour, size), because the original names ca
 written permission that the platform owner confirmed on 2026-12-27 (the letter is not in this repo). The credit says so, the licence CHECK allows
 NC for this source only, and `is_active = false` on `source = 'hssd'` withdraws the set from new picks.
 
+**Style.** Every row carries `styles`, strongest first, out of eight (`src/config/roomStyles.ts`: modern, scandinavian, mid-century, industrial,
+rustic, classic, boho, glam); empty means the piece suits any room (appliances, plants, bathroom ware). Claude Sonnet 5.6 tagged them from their
+pictures after a 60-piece trial against Haiku 5.5 and Opus 5.6. The room's style is `floor_plans.room_style`: set by the **Style** select in the
+room, the agent (`manage_scenes` action `room_style`) or the furnish designer when nobody chose one. With none, the room follows the library pieces already
+in it once two agree (`styleOfPieces`). Style only ranks: it never makes a wrong size fit, and a wrong style can still be picked when nothing
+better exists, which is then recorded as a gap. New rows need `styles`; NULL is treated as "any".
+
+**Rugs, wall art and mirrors** are matched on their face (`faceOf`): a rug on its two sides, whichever way it lies, a picture or mirror on width and
+height. `placeFlat` turns the rug when needed, gives the piece the model's thickness with its back still on the wall, and lets a piece whose size was
+a guess take the model's proportions. Pictures and mirrors are never recoloured. Wall art comes from ABO only, because the pictures themselves are
+covered by its licence; HSSD wall art was left out, and so were ABO pictures with slogans, maps, flags or patent drawings. Library mirrors show plain
+glass, not a reflection.
+
+**Gaps.** A piece (not an appliance) looked up with no good result is written to `scene_library_misses`, one row per piece, with its size, colour, style
+and reason: nothing close, wrong size or wrong style. `/admin` → Agent Harness → Quality → **3D Library Gaps** (`scene_library_gaps`, operator only) lists them by
+kind next to how many the library holds. That is the list to add models from.
+
+**RoboCasa** (2026-12-27). Kitchen pieces (fridges, microwaves, ovens, dishwashers, hoods, cookers, toasters, coffee machines, kettles, stools, plants) from
+`codepawl/robocasa365-glb`, CC BY 4.0, read from their own page at first use. The sizes the set lists do not match its meshes, so ours are measured, and
+pieces of unreal size were left out.
+
 **Appliances.** An `appliance` piece is matched by what its LABEL says (`applianceKind`: fridge, oven, microwave, dishwasher, hood, cooker), so a
 fridge never becomes an oven; a label that names none gets no automatic pick. An appliance or a plant from the library is never recoloured.
 
@@ -410,7 +431,10 @@ fridge never becomes an oven; a label that names none gets no automatic pick. An
 | `leejason2025/njc-household` (5,466), `nvidia/USDCraft-10K` | CC BY 4.0 / Apache 2.0 | Not used: AI-made or modelled by code, below ABO quality |
 | `nvidia/simready-assets` (3,285) | CC BY 4.0 | **Used**: 18 home pieces converted from USD (plants, dishwashers, fridges, gas cooker, hood, kettle, toaster, vase, coffee table, stool). The rest is food, warehouse and car parts |
 | `imagineio/PhysicalAI-SimReady-Assets` | All rights reserved | **Never** |
-| `hssd/hssd-hab` (HSSD) | CC BY-NC 4.0 + written permission | **Used**: 1,013 pieces. Without the permission a paid platform is outside this licence |
+| `codepawl/robocasa365-glb` (RoboCasa, 1,576 kitchen pieces) | CC BY 4.0 | **Used**: 399 pieces |
+| physicl, projectsim/Kaedim, ForgeCAD, UrbanVerse, Smithsonian | CC BY 4.0 or similar | Not used: shop, medical, industrial, street or museum pieces |
+| InteriorAgent, World-SimReady-Home, ShapeNet, Nfinite, IKEA scrapes | Own terms, non-commercial, gated or no licence | **Never** |
+| `hssd/hssd-hab` (HSSD) | CC BY-NC 4.0 + written permission | **Used**: 1,202 pieces. Without the permission a paid platform is outside this licence |
 
 ## 4d. Furnish from a brief (`manage_scenes` action `furnish`)
 

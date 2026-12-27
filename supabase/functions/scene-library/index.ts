@@ -6,7 +6,8 @@ import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { assertSafeUrl } from '../_shared/ssrf-guard.ts';
 import type { DbClient } from '../_shared/supabase-client.ts';
 import { simplifyGlb } from './simplify.ts';
-import { applianceKind, catalogueRefusal, judge, judgeModel, libraryUrl, queryWords, textileAccent, PALETTE_KINDS, TEXTILE_SLOTS, type LibraryWant, type ModelWant } from './match.ts';
+import { isRoomStyle } from '../_shared/roomStyles.generated.ts';
+import { applianceKind, catalogueRefusal, judge, judgeModel, libraryUrl, queryWords, textileAccent, faceOf, isFlatKind, missReason, placeFlat, styleOfPieces, PALETTE_KINDS, TEXTILE_SLOTS, type LibraryWant, type ModelWant, type StyleVerdict } from './match.ts';
 
 const SERVICE = 'scene-library';
 const BUCKET = 'generation-images';
@@ -30,8 +31,8 @@ const json = (payload: unknown, status = 200) =>
   new Response(JSON.stringify(payload), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
 type Kind = 'material' | 'model';
-type Source = 'polyhaven' | 'ambientcg' | 'abo' | 'aether' | 'objaverse' | 'imagineio' | 'simready' | 'hssd';
-const SOURCE_NAMES: Record<Source, string> = { polyhaven: 'Poly Haven', ambientcg: 'ambientCG', abo: 'Amazon Berkeley Objects', aether: 'Aether Assets', objaverse: 'Objaverse', imagineio: 'imagine.io', simready: 'NVIDIA SimReady', hssd: 'HSSD' };
+type Source = 'polyhaven' | 'ambientcg' | 'abo' | 'aether' | 'objaverse' | 'imagineio' | 'simready' | 'hssd' | 'robocasa';
+const SOURCE_NAMES: Record<Source, string> = { polyhaven: 'Poly Haven', ambientcg: 'ambientCG', abo: 'Amazon Berkeley Objects', aether: 'Aether Assets', objaverse: 'Objaverse', imagineio: 'imagine.io', simready: 'NVIDIA SimReady', hssd: 'HSSD', robocasa: 'RoboCasa' };
 const PROPS = { plant: 'Plant', vase: 'Vase', books: 'Books', cushion: 'Cushions', fruit_bowl: 'Fruit Bowl', kettle: 'Kettle', toaster: 'Toaster', coffee_machine: 'Coffee Machine' } as const;
 type Prop = keyof typeof PROPS;
 const FREE_HEIGHT: ReadonlySet<string> = new Set(['bed', 'sofa', 'armchair', 'chair', 'stool']);
@@ -45,13 +46,13 @@ type Target =
 
 interface Candidate {
   key: string; source: Source; source_id: string; label: string; thumbnail_url: string | null; source_url: string;
-  license: string; authors: string[]; score: number; fits: boolean; colour: string; stored: boolean; asset_id?: string;
+  license: string; authors: string[]; score: number; fits: boolean; colour: string; style?: StyleVerdict; stored: boolean; asset_id?: string;
   files_hash?: string; download?: string | null; colours?: string[]; model?: ModelIndexRow;
 }
 
 interface ModelIndexRow {
   source: Source; source_id: string; revision: string; kinds: string[]; label: string; main_hex: string | null; width_mm: number; depth_mm: number; height_mm: number;
-  true_size: boolean; turn_deg: number; model_url: string; preview_url: string | null; source_url: string; license: string; authors: string[]; storage_prefix: string | null;
+  true_size: boolean; turn_deg: number; model_url: string; preview_url: string | null; source_url: string; license: string; authors: string[]; storage_prefix: string | null; styles: string[] | null;
 }
 
 const SURFACE_CATEGORY: Record<string, string[]> = {
@@ -144,7 +145,7 @@ async function searchMaterials(admin: DbClient, want: LibraryWant, unreachable: 
   return [...out.sort(rank), ...live.filter((c) => !have.has(c.key)).sort(rank)].slice(0, LIST);
 }
 
-const INDEX_COLUMNS = 'source, source_id, revision, kinds, label, main_hex, width_mm, depth_mm, height_mm, true_size, turn_deg, model_url, preview_url, source_url, license, authors, storage_prefix';
+const INDEX_COLUMNS = 'source, source_id, revision, kinds, label, main_hex, width_mm, depth_mm, height_mm, true_size, turn_deg, model_url, preview_url, source_url, license, authors, storage_prefix, styles';
 const modelCandidate = (m: ModelIndexRow, want: ModelWant): Candidate => ({
   key: `${m.source}:${m.source_id}`, source: m.source, source_id: m.source_id, label: m.label, thumbnail_url: m.preview_url, source_url: m.source_url,
   license: m.license, authors: m.authors, ...judgeModel(want, m), stored: false, files_hash: m.revision, model: m,
@@ -160,7 +161,7 @@ async function searchModels(admin: DbClient, kind: string, want: ModelWant, maxH
   if (error) throw new HttpError(500, `The model library could not be read: ${error.message}`);
   const seen = new Set<string>();
   const best = ((data ?? []) as ModelIndexRow[]).map((m) => modelCandidate(m, want)).sort((a, b) => Number(b.fits) - Number(a.fits) || b.score - a.score).filter((c) => {
-    const twin = `${c.source}|${c.model!.width_mm}|${c.model!.depth_mm}|${c.model!.height_mm}`;
+    const twin = isFlatKind(kind) ? c.label.replace(/[\d"'].*$/, '') + c.model!.main_hex : `${c.source}|${c.model!.width_mm}|${c.model!.depth_mm}|${c.model!.height_mm}`;
     return !seen.has(twin) && !!seen.add(twin);
   }).slice(0, LIST);
   const { data: have } = best.length
@@ -258,6 +259,15 @@ async function accentFor(admin: DbClient, planId: string, roomId: string, host: 
   return textileAccent(soft.find((f) => f.object_id === host.id)?.colour_hex ?? host.colour_hex, palette);
 }
 
+async function placedStyle(admin: DbClient, planId: string, exceptId: string | null): Promise<string | null> {
+  const { data } = await admin.from('floor_plan_objects').select('id, library_model:scene_library_assets(source, source_id)').eq('floor_plan_id', planId).is('removed_at', null).not('library_asset_id', 'is', null).limit(200);
+  const placed = ((data ?? []) as any[]).filter((o) => o.id !== exceptId && o.library_model).map((o) => `${o.library_model.source}:${o.library_model.source_id}`);
+  if (!placed.length) return null;
+  const { data: rows } = await admin.from('scene_library_models').select('source, source_id, styles').in('source_id', [...new Set(placed.map((k) => k.slice(k.indexOf(':') + 1)))]);
+  const by = new Map(((rows ?? []) as any[]).map((r) => [`${r.source}:${r.source_id}`, r.styles as string[] | null]));
+  return styleOfPieces(placed.map((k) => by.get(k)));
+}
+
 const isUuid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v);
 
 Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
@@ -275,7 +285,7 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
   const t = body.target;
   if (!t || !['surface', 'finish', 'object', 'prop'].includes(t.kind)) throw new HttpError(400, 'target required');
 
-  const { data: plan } = await admin.from('floor_plans').select('id, workspace_id').eq('id', body.floor_plan_id).maybeSingle();
+  const { data: plan } = await admin.from('floor_plans').select('id, workspace_id, room_style').eq('id', body.floor_plan_id).maybeSingle();
   if (!plan || !(await userHasWorkspaceCapability(admin, uid, plan.workspace_id, 'moodboards.use'))) throw new HttpError(404, 'Scene not found');
   const { data: entitled } = await admin.rpc('is_workspace_entitled', { p_workspace_id: plan.workspace_id, p_module_slug: 'scene-studio' });
   if (entitled !== true) throw new HttpError(403, '3D rooms are not enabled for this workspace.');
@@ -346,16 +356,27 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
 
   const unreachable: string[] = [];
   const own = t.kind === 'object' ? object : null;
+  const roomStyle = kind === 'model' ? isRoomStyle(plan.room_style) ? plan.room_style : await placedStyle(admin, plan.id, object?.id ?? null) : null;
+  const measured = own ? { width_mm: Number(own.width_mm), depth_mm: Number(own.depth_mm), height_mm: Number(own.height_mm) } : null;
+  const face = measured ? faceOf(modelKind, measured) : null;
   const wanted: ModelWant = {
-    width_mm: Number(own?.width_mm) || null, depth_mm: Number(own?.depth_mm) || null, height_mm: Number(own?.height_mm) || null,
-    hex, words: queryWords(text), anyHeight: FREE_HEIGHT.has(modelKind),
+    width_mm: face?.width_mm || null, depth_mm: face?.depth_mm || null, height_mm: face?.height_mm || null,
+    hex, words: queryWords(text), anyHeight: FREE_HEIGHT.has(modelKind), style: roomStyle,
   };
   const candidates = kind === 'material'
     ? await searchMaterials(admin, { words: queryWords(text), category, hex }, unreachable)
     : await searchModels(admin, modelKind, wanted, t.kind === 'prop' && t.prop === 'plant' && object ? PLANT_ON_PIECE_MM : null);
   const auto = modelKind === 'appliance' ? null : candidates.find((c) => c.fits) ?? null;
   const credit = kind === 'material' ? ['Poly Haven', 'ambientCG'] : [...new Set(candidates.map((c) => SOURCE_NAMES[c.source]))];
-  if (action === 'search') return json({ success: true, kind, query: text, candidates, auto_pick: auto?.key ?? null, credit, unreachable });
+  const missed = own && measured && modelKind !== 'appliance' && !body.pick ? missReason(candidates.length, auto ? { style: auto.style ?? 'not_asked' } : null) : null;
+  if (missed) {
+    const { error } = await admin.from('scene_library_misses').upsert({
+      workspace_id: plan.workspace_id, floor_plan_id: plan.id, target_id: own.id, kind: modelKind, label: String(own.label).slice(0, 200), ...measured,
+      colour_hex: hex, room_style: roomStyle, reason: missed, created_at: new Date().toISOString(),
+    }, { onConflict: 'floor_plan_id,target_id,kind' });
+    if (error) console.error('scene_library_misses', error.message);
+  }
+  if (action === 'search') return json({ success: true, kind, query: text, candidates, auto_pick: auto?.key ?? null, credit, unreachable, room_style: roomStyle });
 
   let chosen: Candidate | null = auto;
   if (body.pick?.source || body.pick?.source_id) {
@@ -373,7 +394,7 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
     }
   }
   if (!chosen) {
-    return json({ success: false, status: unreachable.length && !candidates.length ? 'library_unreachable' : 'no_match', kind, query: text, candidates, credit, unreachable, error: unreachable.length && !candidates.length ? `${unreachable.join(' and ')} could not be reached.` : kind === 'model' ? 'No library model clearly fits. Make it 3D from a photo instead.' : 'No library material clearly fits.' });
+    return json({ success: false, status: unreachable.length && !candidates.length ? 'library_unreachable' : 'no_match', kind, query: text, candidates, credit, unreachable, error: unreachable.length && !candidates.length ? `${unreachable.join(' and ')} could not be reached.` : kind === 'model' ? isFlatKind(modelKind) ? 'No library model clearly fits. It stays as it is drawn.' : 'No library model clearly fits. Make it 3D from a photo instead.' : 'No library material clearly fits.' });
   }
   if (chosen.source === 'polyhaven' && !chosen.stored) {
     const listed = (await polyHaven())[chosen.source_id];
@@ -404,7 +425,9 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
     if (t.kind === 'object') {
       const natural = FREE_HEIGHT.has(object.kind) && object.size_source === 'estimated' && asset.height_mm && asset.width_mm && asset.depth_mm
         ? { height_mm: Math.round(asset.height_mm * Math.sqrt((Number(object.width_mm) / asset.width_mm) * (Number(object.depth_mm) / asset.depth_mm))) } : {};
-      const { error } = await admin.from('floor_plan_objects').update({ ...model, ...natural }).eq('id', object.id).eq('floor_plan_id', plan.id);
+      const flat = isFlatKind(object.kind) && !object.product_id && asset.width_mm && asset.depth_mm && asset.height_mm
+        ? placeFlat(object.kind, { ...measured!, x_mm: Number(object.x_mm), y_mm: Number(object.y_mm), rotation_deg: Number(object.rotation_deg), elevation_mm: Number(object.elevation_mm) }, asset, object.size_source === 'estimated') : {};
+      const { error } = await admin.from('floor_plan_objects').update({ ...model, ...natural, ...flat }).eq('id', object.id).eq('floor_plan_id', plan.id);
       if (error) throw new HttpError(500, error.message);
       targetId = object.id;
     } else {

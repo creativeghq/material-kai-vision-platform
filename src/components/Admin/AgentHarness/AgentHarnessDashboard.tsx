@@ -11,6 +11,7 @@ import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { supabase } from '@/integrations/supabase/client';
 import { formatDate, timeAgo } from '@/utils/datetime';
 
+import { SceneLibraryGapsPanel } from './SceneLibraryGapsPanel';
 import { AgentUnmetRequestsPanel } from './AgentUnmetRequestsPanel';
 import { ClassifierReviewPanel } from './ClassifierReviewPanel';
 import { AgentLessonsPanel } from './AgentLessonsPanel';
@@ -396,6 +397,7 @@ const AgentHarnessDashboard: React.FC = () => {
                 onRan={() => void load()}
               />
               <AgentUnmetRequestsPanel onOpenConversation={openTrace} />
+              <SceneLibraryGapsPanel days={Number(days)} />
               <ClassifierReviewPanel />
               <AgentLessonsPanel days={Number(days)} />
             </HarnessSection>

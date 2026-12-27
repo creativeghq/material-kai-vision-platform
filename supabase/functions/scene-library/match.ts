@@ -124,14 +124,64 @@ export function applianceKind(label: string): string | null {
   return APPLIANCES.find(([, words]) => words.test(plain))?.[0] ?? null;
 }
 
-export interface ModelWant { width_mm?: number | null; depth_mm?: number | null; height_mm?: number | null; hex?: string | null; words: string[]; anyHeight?: boolean }
-export interface ModelRow { label: string; width_mm: number; depth_mm: number; height_mm: number; true_size: boolean; main_hex: string | null }
+export interface ModelWant { width_mm?: number | null; depth_mm?: number | null; height_mm?: number | null; hex?: string | null; words: string[]; anyHeight?: boolean; style?: string | null }
+export interface ModelRow { label: string; width_mm: number; depth_mm: number; height_mm: number; true_size: boolean; main_hex: string | null; styles?: string[] | null }
 
 const MAX_SHAPE = Math.log(1.45);
 const MAX_SIZE = Math.log(1.6);
 const CLOSE_COLOUR = 24;
 
-export function judgeModel(want: ModelWant, m: ModelRow): { score: number; fits: boolean; colour: 'agrees' | 'differs' | 'unknown' | 'not_asked' } {
+export type StyleVerdict = 'agrees' | 'differs' | 'any' | 'not_asked';
+
+export function styleVerdict(style: string | null | undefined, styles: string[] | null | undefined): StyleVerdict {
+  if (!style) return 'not_asked';
+  if (!styles?.length) return 'any';
+  return styles.includes(style) ? 'agrees' : 'differs';
+}
+const STYLE_SCORE: Record<StyleVerdict, number> = { agrees: 1.5, differs: -2.5, any: 0, not_asked: 0 };
+
+export function styleOfPieces(pieces: Array<string[] | null | undefined>): string | null {
+  const votes = new Map<string, { n: number; w: number }>();
+  for (const styles of pieces) (styles ?? []).forEach((s, i) => { const v = votes.get(s) ?? { n: 0, w: 0 }; votes.set(s, { n: v.n + 1, w: v.w + (i === 0 ? 2 : 1) }); });
+  return [...votes.entries()].filter(([, v]) => v.n >= 2).sort((a, b) => b[1].w - a[1].w)[0]?.[0] ?? null;
+}
+
+const WALL_FLAT: ReadonlySet<string> = new Set(['artwork', 'mirror']);
+export const isFlatKind = (kind: string) => WALL_FLAT.has(kind) || kind === 'rug';
+
+interface Box { width_mm: number; depth_mm: number; height_mm: number }
+
+export function faceOf(kind: string, o: Box): { width_mm: number | null; depth_mm: number | null; height_mm: number | null } {
+  if (WALL_FLAT.has(kind)) return { width_mm: o.width_mm, depth_mm: null, height_mm: o.height_mm };
+  if (kind === 'rug') return { width_mm: Math.max(o.width_mm, o.depth_mm), depth_mm: Math.min(o.width_mm, o.depth_mm), height_mm: null };
+  return o;
+}
+
+export interface Placed extends Box { x_mm: number; y_mm: number; rotation_deg: number; elevation_mm: number }
+
+/** A flat piece takes the model's thickness with its back staying on the wall; a guessed picture also takes the model's proportions, about its own centre. */
+export function placeFlat(kind: string, o: Placed, m: Box, estimated: boolean): Partial<Placed> {
+  if (kind === 'rug') {
+    const turn = o.width_mm < o.depth_mm;
+    return { height_mm: m.height_mm, ...(turn ? { width_mm: o.depth_mm, depth_mm: o.width_mm, rotation_deg: (o.rotation_deg + 90) % 360 } : {}) };
+  }
+  if (!WALL_FLAT.has(kind)) return {};
+  const back = (o.depth_mm - m.depth_mm) / 2; const a = (o.rotation_deg * Math.PI) / 180;
+  const out: Partial<Placed> = { depth_mm: m.depth_mm, x_mm: Math.round(o.x_mm + Math.sin(a) * back), y_mm: Math.round(o.y_mm - Math.cos(a) * back) };
+  if (!estimated) return out;
+  const k = Math.sqrt((o.width_mm * o.height_mm) / (m.width_mm * m.height_mm)); const h = Math.round(m.height_mm * k);
+  return { ...out, width_mm: Math.round(m.width_mm * k), height_mm: h, ...(o.elevation_mm > 50 ? { elevation_mm: Math.max(0, Math.round(o.elevation_mm + (o.height_mm - h) / 2)) } : {}) };
+}
+
+export type MissReason = 'nothing_like_it' | 'no_fit' | 'off_style';
+
+export function missReason(found: number, auto: { style: StyleVerdict } | null): MissReason | null {
+  if (!found) return 'nothing_like_it';
+  if (!auto) return 'no_fit';
+  return auto.style === 'differs' ? 'off_style' : null;
+}
+
+export function judgeModel(want: ModelWant, m: ModelRow): { score: number; fits: boolean; colour: 'agrees' | 'differs' | 'unknown' | 'not_asked'; style: StyleVerdict } {
   const pairs: Array<[number | null | undefined, number]> = [[want.width_mm, m.width_mm], [want.depth_mm, m.depth_mm], [want.anyHeight ? null : want.height_mm, m.height_mm]];
   const off = pairs.flatMap(([w, have]) => (w && w > 0 ? [Math.log(w / have)] : []));
   const shape = off.length ? Math.max(...off) - Math.min(...off) : 0;
@@ -142,6 +192,8 @@ export function judgeModel(want: ModelWant, m: ModelRow): { score: number; fits:
   const named = new Set(queryWords(m.label));
   const words = want.words.filter((w) => named.has(w)).length;
   const taller = want.anyHeight && want.height_mm && m.true_size ? Math.abs(Math.log(want.height_mm / m.height_mm)) : 0;
-  const score = 10 - 8 * shape - 4 * size - 4 * taller - Math.min(gap ?? (a ? 40 : 0), 60) / 12 + 0.4 * Math.min(words, 4);
-  return { score: Math.round(score * 100) / 100, fits: shape <= MAX_SHAPE && size <= MAX_SIZE, colour };
+  const style = styleVerdict(want.style, m.styles);
+  const lead = style === 'agrees' && m.styles?.[0] === want.style ? 1 : 0;
+  const score = 10 + STYLE_SCORE[style] + lead - 8 * shape - 4 * size - 4 * taller - Math.min(gap ?? (a ? 40 : 0), 60) / 12 + 0.4 * Math.min(words, 4);
+  return { score: Math.round(score * 100) / 100, fits: shape <= MAX_SHAPE && size <= MAX_SIZE, colour, style };
 }

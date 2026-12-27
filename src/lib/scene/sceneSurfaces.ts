@@ -151,8 +151,10 @@ export function objectSlotFinishes(
   return out;
 }
 
+const KEEPS_ITS_COLOURS: ReadonlySet<string> = new Set(['plant', 'appliance', 'artwork', 'mirror', 'shower']);
+
 export function partColours(obj: { kind: string; colour_hex?: string | null; model_finish?: string | null; library_asset_id?: string | null; library_model?: { main_hex: string | null } | null }, slots: Partial<Record<SceneObjectSlot, Finish | null>> | undefined): PartColour[] {
-  if (obj.library_asset_id && (obj.kind === 'plant' || obj.kind === 'appliance')) return [];
+  if (obj.library_asset_id && KEEPS_ITS_COLOURS.has(obj.kind)) return [];
   const main = obj.kind === 'other' ? null : obj.library_model?.main_hex ?? null;
   const parts = slotsForKind(obj.kind).flatMap((slot, i) => {
     const to = slots?.[slot]?.hex;

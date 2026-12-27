@@ -44,6 +44,10 @@ export const FREE_STANDING_KINDS: ReadonlySet<string> = new Set([
   'wardrobe', 'cabinet', 'shelving', 'tv_unit', 'lamp', 'plant', 'toilet', 'bathtub', 'vanity',
 ]);
 
+export const LIBRARY_MODEL_KINDS: ReadonlySet<string> = new Set([
+  ...FREE_STANDING_KINDS, 'pendant', 'appliance', 'rug', 'artwork', 'mirror', 'fireplace', 'radiator', 'shower',
+]);
+
 export const canFindSimilar = (o: { kind: string; product_id?: string | null }) =>
   !o.product_id && (FREE_STANDING_KINDS.has(o.kind) || o.kind === 'pendant');
 

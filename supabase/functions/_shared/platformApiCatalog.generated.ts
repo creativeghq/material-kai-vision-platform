@@ -4664,7 +4664,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       },
       "pick": {
         "type": "object",
-        "description": "use: {source: polyhaven|ambientcg|abo|aether|objaverse|imagineio|simready|hssd, source_id} chosen from search; omitted ="
+        "description": "use: {source: polyhaven|ambientcg|abo|aether|objaverse|imagineio|simready|hssd|robocasa, source_id} chosen from search; "
       },
       "picked": {
         "type": "string",

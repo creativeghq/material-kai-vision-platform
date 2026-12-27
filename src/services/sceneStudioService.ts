@@ -1,3 +1,4 @@
+import type { RoomStyle } from '@/config/roomStyles';
 import type { ClientLook, RenderSource } from '@/config/sceneClientLook';
 import { supabase } from '@/integrations/supabase/client';
 import { KITCHEN_KINDS, runModulesOf, zoneOfKind, type KitchenLayout } from '@/lib/scene/kitchenComposition';
@@ -42,6 +43,7 @@ export interface SceneRow {
   /** CABINET_HARDWARE key; null draws bar handles. */
   cabinet_hardware: string | null;
   client_look: ClientLook;
+  room_style: RoomStyle | null;
   site_outline: Array<[number, number]> | null;
   created_at: string;
   updated_at: string;
@@ -209,7 +211,7 @@ export type ModelReference = { url: string; fallback_url?: string } | { path: st
 export interface SceneFacade { id: string; wall_id: string | null; product_id: string | null; colour_hex: string | null }
 export type RoofPatch = Partial<Omit<SceneRoof, 'id' | 'level_index'>>;
 
-const SCENE_COLUMNS = 'id, workspace_id, project_id, project_plan_id, name, default_wall_height_mm, source_kind, source_storage_path, extract_status, extract_error, extract_notes, view_camera, cabinet_hardware, client_look, site_outline, created_at, updated_at';
+const SCENE_COLUMNS = 'id, workspace_id, project_id, project_plan_id, name, default_wall_height_mm, source_kind, source_storage_path, extract_status, extract_error, extract_notes, view_camera, cabinet_hardware, client_look, room_style, site_outline, created_at, updated_at';
 const OBJECT_COLUMNS = 'id, floor_plan_id, room_id, kind, label, product_id, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, size_source, colour_hex, source, removed_at, model_status, model_storage_path, model_error, model_finish, model_updated_at, model_quality, library_asset_id, kitchen_layout, callout, callout_note, level_index, stair_shape, stair_to_level, stair_going_mm, library_model:scene_library_assets(label, main_hex, license, authors, source_url)';
 const LEVEL_COLUMNS = 'id, level_index, name, elevation_mm, height_mm';
 const toLevel = (r: Record<string, unknown>): PlanLevel => ({
@@ -527,6 +529,11 @@ export const sceneStudioService = {
 
   async setClientLook(sceneId: string, look: ClientLook): Promise<void> {
     const { error } = await supabase.from('floor_plans').update({ client_look: look }).eq('id', sceneId);
+    if (error) throw new Error(error.message);
+  },
+
+  async setRoomStyle(sceneId: string, style: RoomStyle | null): Promise<void> {
+    const { error } = await supabase.from('floor_plans').update({ room_style: style }).eq('id', sceneId);
     if (error) throw new Error(error.message);
   },
 

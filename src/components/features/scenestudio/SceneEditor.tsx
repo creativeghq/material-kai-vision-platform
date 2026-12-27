@@ -30,7 +30,7 @@ import type { FidelityRegion } from '@/lib/scene/renderFidelity';
 import { checkable, checkRender, designCrop, fidelityTargets, repairMask } from '@/components/features/scenestudio/renderCheck';
 import { RenderFidelityNotice } from '@/components/features/scenestudio/RenderFidelityNotice';
 import { RegionEditCanvas, type RegionEditResult } from '@/components/features/ai/RegionEditCanvas';
-import { SCENE_OBJECT_KINDS, SCENE_SLOT_LABELS, slotsForKind, type SceneObjectSlot, FREE_STANDING_KINDS, canFindSimilar, madeColour } from '@/lib/scene/sceneReadSchema';
+import { SCENE_OBJECT_KINDS, SCENE_SLOT_LABELS, slotsForKind, type SceneObjectSlot, FREE_STANDING_KINDS, LIBRARY_MODEL_KINDS, canFindSimilar, madeColour } from '@/lib/scene/sceneReadSchema';
 import { SlotMaterials } from '@/components/features/scenestudio/SlotMaterials';
 import { KitchenPrice } from '@/components/features/scenestudio/KitchenPrice';
 import { KitchenRunEditor } from '@/components/features/scenestudio/KitchenRunEditor';
@@ -43,6 +43,7 @@ import { SceneQuote } from '@/components/features/scenestudio/SceneQuote';
 import { KITCHEN_KINDS } from '@/lib/scene/kitchenComposition';
 import { elevationShot, elevationSignature, kitchenElevations, type DrawRun } from '@/lib/scene/kitchenDrawings';
 import { CABINET_HARDWARE, CABINET_HARDWARE_OPTIONS } from '@/config/cabinetHardware';
+import { ROOM_STYLES, ROOM_STYLE_LABELS, isRoomStyle, type RoomStyle } from '@/config/roomStyles';
 import { CLIENT_LOOKS, CLIENT_LOOK_LABELS, rendersForLook, type ClientLook } from '@/config/sceneClientLook';
 import { SCENE_READ_STATUS, SCENE_SOURCE_LABEL } from '@/lib/scene/sceneLabels';
 import type { PaintScope, SceneCanvasHandle, SceneTool } from '@/components/features/scenestudio/SceneCanvas';
@@ -689,7 +690,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     const own = finishes.filter((f) => f.object_id === o.id);
     const parts: LibraryOption[] = slotsForKind(o.kind).filter((slot) => !own.some((f) => f.slot === slot && f.product_id))
       .map((slot) => ({ label: SCENE_SLOT_LABELS[slot], target: { kind: 'finish', object_id: o.id, slot } }));
-    return FREE_STANDING_KINDS.has(o.kind) || o.kind === 'pendant' || o.kind === 'appliance' ? [{ label: '3D Model', target: { kind: 'object', object_id: o.id }, model: true }, ...parts] : parts;
+    return LIBRARY_MODEL_KINDS.has(o.kind) ? [{ label: '3D Model', target: { kind: 'object', object_id: o.id }, model: true }, ...parts] : parts;
   };
   const roomLibraryOptions = (roomId: string): LibraryOption[] => (['floor', 'walls', 'ceiling'] as const)
     .filter((surface) => !surfaces.some((s) => s.room_id === roomId && s.surface === surface && !s.wall_id && s.product_id))
@@ -1361,6 +1362,18 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     }
   };
 
+  const setRoomStyle = async (style: RoomStyle | null) => {
+    if (!data) return;
+    const previous = data.scene.room_style;
+    setData((d) => (d ? { ...d, scene: { ...d.scene, room_style: style } } : d));
+    try {
+      await sceneStudioService.setRoomStyle(data.scene.id, style);
+    } catch (e) {
+      setData((d) => (d ? { ...d, scene: { ...d.scene, room_style: previous } } : d));
+      fail('The style could not be saved', e);
+    }
+  };
+
   const setHardware = async (hardware: string) => {
     if (!data) return;
     const previous = data.scene.cabinet_hardware;
@@ -1699,7 +1712,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       options={libraryOptions(selected)}
       props={selected.room_id && PROP_HOSTS.has(selected.kind) ? { roomId: selected.room_id, onObjectId: selected.id } : null}
       onApplied={load}
-      onNoModel={() => void make3d(selected)}
+      onNoModel={canFindSimilar(selected) || selected.kind === 'appliance' ? () => void make3d(selected) : undefined}
     />
     {canFindSimilar(selected) && (
       <SimilarItem
@@ -1966,6 +1979,17 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
           contentKey={`${productsSaved}|${data.rooms.map((r) => `${r.id}:${roomArea(r.outline)}`).join(',')}|${surfaces.map((x) => `${x.id}:${x.product_id ?? ''}:${x.colour_hex ?? ''}:${x.band_to_mm ?? ''}`).join(',')}|${finishes.map((f) => `${f.object_id}:${f.slot}:${f.product_id ?? ''}:${f.colour_hex ?? ''}`).join(',')}|${objects.filter((o) => !o.removed_at && o.product_id).map((o) => `${o.id}:${o.product_id}`).join(',')}|${data.roofs.map((r) => `${r.level_index}:${r.product_id ?? ''}:${r.shape}:${r.pitch_deg}:${r.overhang_mm}`).join(',')}|${data.facades.map((f) => `${f.wall_id ?? ''}:${f.product_id ?? ''}`).join(',')}`}
           onAddProduct={() => setAdding('product')}
         />
+        <div className="space-y-1.5 border-t border-hairline pt-3">
+          <Label htmlFor={`${uid}-room-style`} className="text-xs">Style</Label>
+          <Select value={scene.room_style ?? 'follow'} onValueChange={(v) => void setRoomStyle(isRoomStyle(v) ? v : null)}>
+            <SelectTrigger id={`${uid}-room-style`} className="h-8 text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="follow" className="text-xs">Follow the Room</SelectItem>
+              {ROOM_STYLES.map((k) => <SelectItem key={k} value={k} className="text-xs">{ROOM_STYLE_LABELS[k]}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <p className="text-[11px] text-muted-foreground">Free library models are matched to this style. Pieces already in the room stay.</p>
+        </div>
         <div className="space-y-1.5 border-t border-hairline pt-3">
           <Label htmlFor={`${uid}-client-look`} className="text-xs">Client Sees</Label>
           <Select value={scene.client_look} onValueChange={(v) => { const look = CLIENT_LOOKS.find((k) => k === v); if (look) void setClientLook(look); }}>
