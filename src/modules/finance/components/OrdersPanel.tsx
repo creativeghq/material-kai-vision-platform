@@ -4739,6 +4739,19 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 <div className="mt-4">
                   <OrderCbamCard orderId={order.id} workspaceId={order.workspace_id} />
                 </div>
+                {/* Same question again for wood: which of three roles this line puts us in,
+                    derived from the CN code and the origin rather than set by hand. */}
+                <div className="mt-4">
+                  <OrderEudrCard
+                    orderId={order.id} workspaceId={order.workspace_id}
+                    isSale={order.order_type === 'sales'}
+                    customerIsBusiness={!!order.customer_company_id}
+                  />
+                </div>
+              </TabsContent>
+
+              <TabsContent value="shipping" className="mt-3">
+                <OrderShipmentsCard orderId={order.id} workspaceId={order.workspace_id} />
                 {/* #424/#440 -- the dispute record. A delivery either happened or it did not and
                     there was no evidence either way; a receipt either accepted everything or it
                     absorbed somebody else's breakage. */}
@@ -4763,23 +4776,10 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                     <ReceptionReportCard purchaseOrderId={order.id} />
                   </div>
                 )}
-                {/* Same question again for wood: which of three roles this line puts us in,
-                    derived from the CN code and the origin rather than set by hand. */}
-                <div className="mt-4">
-                  <OrderEudrCard
-                    orderId={order.id} workspaceId={order.workspace_id}
-                    isSale={order.order_type === 'sales'}
-                    customerIsBusiness={!!order.customer_company_id}
-                  />
-                </div>
               </TabsContent>
 
               {/* The paper behind the order (#378 L4). Counterparty prefilled from the order's own
                   party, so the signing email has a recipient without anyone retyping the name. */}
-              <TabsContent value="shipping" className="mt-3">
-                <OrderShipmentsCard orderId={order.id} workspaceId={order.workspace_id} />
-              </TabsContent>
-
               <TabsContent value="contracts" className="mt-3">
                 <ContractsSection
                   workspaceId={order.workspace_id}
