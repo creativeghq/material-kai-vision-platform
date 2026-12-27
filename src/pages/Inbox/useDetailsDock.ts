@@ -6,8 +6,8 @@ const WIDE = '(min-width: 1536px)';
 /** On a wide screen the customer's details stand beside the conversation; below that they slide over it. */
 export function useDetailsDock(): { wide: boolean; open: boolean; toggle: () => void } {
   const [wide, setWide] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(WIDE).matches);
-  const [open, setOpen] = useState(() => {
-    try { return localStorage.getItem(KEY) !== 'closed'; } catch { return true; }
+  const [closed, setClosed] = useState(() => {
+    try { return localStorage.getItem(KEY) === 'closed'; } catch { return false; }
   });
   useEffect(() => {
     const mql = window.matchMedia?.(WIDE);
@@ -16,9 +16,9 @@ export function useDetailsDock(): { wide: boolean; open: boolean; toggle: () => 
     mql.addEventListener('change', onChange);
     return () => mql.removeEventListener('change', onChange);
   }, []);
-  const toggle = useCallback(() => setOpen((v) => {
-    try { localStorage.setItem(KEY, v ? 'closed' : 'open'); } catch { /* per-viewer convenience only */ }
+  const toggle = useCallback(() => setClosed((v) => {
+    try { localStorage.setItem(KEY, v ? 'open' : 'closed'); } catch { /* per-viewer convenience only */ }
     return !v;
   }), []);
-  return { wide, open, toggle };
+  return { wide, open: !closed, toggle };
 }

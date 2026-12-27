@@ -1,10 +1,9 @@
 import React, { useId, useEffect, useState } from 'react';
-import { Loader2, Mail, Settings2, Check, Link2 } from 'lucide-react';
+import { Loader2, Mail, Check, Link2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Separator } from '@/components/core/ui/separator';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/core/ui/popover';
 import { Switch } from '@/components/core/ui/switch';
 import { Label } from '@/components/core/ui/label';
 import { inboxApi, type InboxAgentSettings, type UserEmailAddress } from '@/services/inboxApi';
