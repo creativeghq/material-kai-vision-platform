@@ -271,12 +271,5 @@ export class KnowledgeBaseService {
   async getProductDocuments(productId: string, workspaceId: string): Promise<{ success: boolean; documents: KBDocument[] }> {
     return this.callGateway('kb_get_product_docs', { product_id: productId, workspace_id: workspaceId });
   }
-
-  /**
-   * Health check
-   */
-  async healthCheck(): Promise<{ success: boolean; status: string }> {
-    return this.callGateway('kb_health', {});
-  }
 }
 

@@ -44,7 +44,7 @@
   --baseText: hsl(var(--foreground));
   --baseTextContrast: hsl(var(--foreground));
   --baseBorder: hsl(var(--border));
-  --baseBorderHover: hsl(var(--border));
+  --baseBorderHover: hsl(var(--muted-foreground));
 }
 
 /* Tables should read like the rest of the app */

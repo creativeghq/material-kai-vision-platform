@@ -7629,7 +7629,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                   {/* Toolkits — primary picker. Visual cards, no checkboxes. */}
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <button
+                      <button aria-label="Toolkits"
                         onClick={() => setShowToolkitPicker(true)}
                         className={cn(
                           'p-1.5 rounded-lg transition-colors relative',
@@ -7739,7 +7739,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
             <div className="mt-1.5 flex items-center justify-between gap-2 flex-wrap">
               {/* Keyboard hint is desktop-only — it costs a whole line on a phone
                   and there is no "/" affordance worth teaching on touch. */}
-              <div className="hidden text-xs text-muted-foreground/60 sm:block">
+              <div className="hidden text-xs text-muted-foreground sm:block">
                 Type <kbd className="px-1 py-0.5 rounded bg-muted/50 text-[10px]">/</kbd> to launch a workflow or invoke a specific tool
               </div>
               {/* Active toolkit chips — always visible above the chat. The Core
