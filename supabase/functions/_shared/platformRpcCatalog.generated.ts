@@ -192,6 +192,21 @@ export const PLATFORM_RPC_CATALOG: readonly PlatformRpcEntry[] = [
     ]
   },
   {
+    "name": "get_catalogue_covers",
+    "subject": "catalogue covers",
+    "args": [
+      {
+        "name": "p_product_ids",
+        "type": "uuid[]",
+        "required": true
+      },
+      {
+        "name": "p_workspace_id",
+        "type": "uuid"
+      }
+    ]
+  },
+  {
     "name": "get_channel_overview",
     "subject": "channel overview",
     "args": [

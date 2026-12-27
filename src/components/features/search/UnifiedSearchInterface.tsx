@@ -229,18 +229,18 @@ export const UnifiedSearchInterface: React.FC<UnifiedSearchInterfaceProps> = ({
     onMaterialSelect?.(result.id);
   }, [activeQuery, filteredResults, onMaterialSelect]);
 
-  // Each hit's cover from search_catalogue, the same derivation the browse grid shows.
+  // Each hit's cover by way of search_catalogue, the same derivation the browse grid shows.
   const [covers, setCovers] = useState<Record<string, string | null>>({});
   useEffect(() => {
     const ids = [...new Set(results.map(r => r.id).filter(Boolean))].filter(id => !(id in covers));
     if (ids.length === 0) return;
     let cancelled = false;
-    void Promise.all(ids.map(async (id) => {
-      const { data } = await supabase.rpc('search_catalogue', { p_product_id: id, p_limit: 1, p_workspace_id: activeWorkspaceId ?? undefined });
-      return [id, (data as Array<{ image_url: string | null }> | null)?.[0]?.image_url ?? null] as const;
-    })).then((pairs) => {
-      if (!cancelled) setCovers(prev => ({ ...prev, ...Object.fromEntries(pairs) }));
-    });
+    void supabase.rpc('get_catalogue_covers', { p_product_ids: ids, p_workspace_id: activeWorkspaceId ?? undefined })
+      .then(({ data, error }) => {
+        if (cancelled || error) return;
+        const found = new Map(data.map((c) => [c.product_id, c.image_url]));
+        setCovers(prev => ({ ...prev, ...Object.fromEntries(ids.map((id) => [id, found.get(id) ?? null])) }));
+      });
     return () => { cancelled = true; };
   }, [results, covers, activeWorkspaceId]);
 

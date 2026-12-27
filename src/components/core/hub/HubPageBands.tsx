@@ -8,13 +8,16 @@ export const HubLowerBand: React.FC<{
   showLabel: string;
   hideLabel: string;
   storageKey: string;
+  /** Told the state on mount and on every change, so a page can skip reads for a closed band. */
+  onOpenChange?: (open: boolean) => void;
   children: React.ReactNode;
-}> = ({ showLabel, hideLabel, storageKey, children }) => {
+}> = ({ showLabel, hideLabel, storageKey, onOpenChange, children }) => {
   const [open, setOpen] = React.useState(() => {
     let saved: string | null = null;
     try { saved = localStorage.getItem(storageKey); } catch { /* private mode */ }
     return saved !== 'closed';
   });
+  React.useEffect(() => { onOpenChange?.(open); }, [open, onOpenChange]);
   const toggle = () => {
     const next = !open;
     setOpen(next);

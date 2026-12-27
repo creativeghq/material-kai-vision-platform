@@ -20,6 +20,7 @@ import {
   Send as SendIcon,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { Skeleton } from '@/components/core/ui/skeleton';
 import { Tabs, TabsContent } from '@/components/core/ui/tabs';
 import { BankFeedTab } from '@/modules/finance/tabs/BankFeedTab';
 import { FINANCE_BASE, FINANCE_TAB, AR_FILTER_KEY, AP_FILTER_KEY, financeTabUrl } from '@/modules/finance/routes';
@@ -243,6 +244,11 @@ const FinancePage: React.FC = () => {
   const [cashTotals, setCashTotals] = useState<Array<{ currency: string; money_in: number; money_out: number; net: number }>>([]);
   const [bankBalances, setBankBalances] = useState<BankAccountBalance[]>([]);
   const [bankBalancesError, setBankBalancesError] = useState<string | null>(null);
+  const [balancesLoading, setBalancesLoading] = useState(true);
+  const [partError, setPartError] = useState<string | null>(null);
+  const [booksReady, setBooksReady] = useState(false);
+  const [viewReady, setViewReady] = useState({ flow: false, invoices: false, insights: false });
+  const [booksOpen, setBooksOpen] = useState(false);
   // Money received but not yet invoiced (deposits / on-account) — cash held, not yet revenue.
   const [deposits, setDeposits] = useState<Awaited<ReturnType<typeof financeService.getDepositsOnAccount>>>({ total: 0, currency: 'EUR', totals: [], rows: [] });
   // True when the uninvoiced-orders overlay failed to load, which makes every AR/AP figure on
@@ -321,6 +327,10 @@ const FinancePage: React.FC = () => {
   }, [searchParams, setSearchParams, isAccountant]);
   const [scnOpen, setScnOpen] = useState(false);
   const [scnBillId, setScnBillId] = useState<string | undefined>(undefined);
+  // A closed dialog reads nothing: each mounts the first time it is opened, then stays.
+  const invoiceDialogUsed = useOpenedOnce(newInvoiceOpen);
+  const expenseDialogUsed = useOpenedOnce(newExpenseOpen);
+  const creditDialogUsed = useOpenedOnce(scnOpen);
   /** Expense being paid from Payables — settled through the shared Record Payment dialog. */
   const [payExpenseId, setPayExpenseId] = useState<string | null>(null);
   /** Expense whose payment history is open (from the Bill # link in Payables). */
@@ -347,16 +357,32 @@ const FinancePage: React.FC = () => {
   // Dashboard-only reads: fetched when the Dashboard is open, once per workspace + period.
   const onDashboard = activeTab === FINANCE_TAB.dashboard;
   const currentSection = FINANCE_SECTIONS.find((s) => s.value === activeTab);
-  const dashFetchedKey = useRef('');
+  /** Bumped by `loadAll`, so a write re-reads the dashboard parts already on screen. */
+  const [revision, setRevision] = useState(0);
+  const partKeys = useRef(new Map<string, string>());
   useEffect(() => {
     if (!workspaceId || !onDashboard) return;
-    const key = `${workspaceId}|${dashPeriod}`;
-    if (dashFetchedKey.current === key) return;
-    dashFetchedKey.current = key;
-    void loadInsights(workspaceId, dashPeriod);
-    void loadPnl(workspaceId, dashPeriod);
-    void loadPipeline(workspaceId, dashPeriod);
-  }, [workspaceId, dashPeriod, onDashboard]);
+    const once = (part: string, key: string, load: () => Promise<void>) => {
+      if (partKeys.current.get(part) === key) return;
+      partKeys.current.set(part, key);
+      void load();
+    };
+    const byRevision = `${workspaceId}|${revision}`;
+    const byPeriod = `${workspaceId}|${dashPeriod}`;
+    once('balances', byRevision, () => loadBalances(workspaceId));
+    // The top of the page answers first; the books below follow, and only the view that is open.
+    if (loading || balancesLoading || !booksOpen) return;
+    once('books', byRevision, () => loadBooks(workspaceId));
+    if (dashView === 'position') {
+      once('pnl', byPeriod, () => loadPnl(workspaceId, dashPeriod));
+      once('pipeline', byPeriod, () => loadPipeline(workspaceId, dashPeriod));
+    } else if (dashView === 'flow') {
+      once('cashFlow', byRevision, () => loadCashFlow(workspaceId));
+    } else if (dashView === 'activity') {
+      once('invoices', byRevision, () => loadRecentInvoices(workspaceId));
+      once('insights', byPeriod, () => loadInsights(workspaceId, dashPeriod));
+    }
+  }, [workspaceId, dashPeriod, dashView, onDashboard, booksOpen, loading, balancesLoading, revision]);
 
   useEffect(() => {
     if (!workspaceId || !onDashboard) return;
@@ -470,30 +496,69 @@ const FinancePage: React.FC = () => {
         setRecentBalancesUnknown(false);
       }
     } catch { /* insights are best-effort — the core dashboard still renders */ }
-    finally { setInsightsLoading(false); }
+    finally { setInsightsLoading(false); setViewReady((v) => ({ ...v, insights: true })); }
+  };
+
+  /** A failed part is a stated failure, never a zero under a label. */
+  const partFailed = (err: unknown) => {
+    const message = (err as { message?: string } | null)?.message ?? 'Failed to load finance data';
+    setPartError(message);
+    toast({ title: 'Load failed', description: message, variant: 'destructive' });
+  };
+
+  const loadBalances = async (wsId: string) => {
+    setBalancesLoading(true);
+    try {
+      setBankBalances(await financeService.getBankAccountBalances(wsId));
+      setBankBalancesError(null);
+    } catch (err) {
+      setBankBalances([]);
+      setBankBalancesError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBalancesLoading(false);
+    }
+  };
+
+  const loadBooks = async (wsId: string) => {
+    try {
+      const [depositRows, pnlRows, totals] = await Promise.all([
+        financeService.getDepositsOnAccount(wsId),
+        financeService.getMonthlyPnl(wsId, 12),
+        financeService.getCashTotals(wsId),
+      ]);
+      setDeposits(depositRows);
+      setPnl(pnlRows);
+      setCashTotals(totals);
+      setBooksReady(true);
+    } catch (err) { partFailed(err); }
+  };
+
+  const loadCashFlow = async (wsId: string) => {
+    try { setCashFlow(await financeService.getCashFlowForecast(wsId, 90)); setViewReady((v) => ({ ...v, flow: true })); } catch (err) { partFailed(err); }
+  };
+
+  const loadRecentInvoices = async (wsId: string) => {
+    try { setRecentInvoices(await financeService.listInvoices({ workspaceId: wsId, limit: 25 })); setViewReady((v) => ({ ...v, invoices: true })); } catch (err) { partFailed(err); }
   };
 
   const loadAll = async (wsId: string) => {
     try {
       setLoading(true);
       setError(null);
+      setPartError(null);
+      if (partKeys.current.size > 0) setRevision((n) => n + 1);
       // Receivables and payables come out of `loadAgingLedger` — the ONE assembly of
       // "what is still owed": the aging views, plus confirmed-but-uninvoiced orders, plus the
       // customer credit we hold. The dashboard's Finance block reads the same function, which is
       // what stops the tile and this tab reporting different money.
-      const [ledger, depositRows, queue, pnlRows, cashRows, invoices, cats] = await Promise.all([
+      const [ledger, queue, cats] = await Promise.all([
         loadAgingLedger(wsId),
-        financeService.getDepositsOnAccount(wsId),
         financeService.getFollowUpQueue(wsId),
-        financeService.getMonthlyPnl(wsId, 12),
-        financeService.getCashFlowForecast(wsId, 90),
-        financeService.listInvoices({ workspaceId: wsId, limit: 25 }),
         financeCategoriesService.list(wsId).catch(() => [] as FinanceCategory[]),
       ]);
       // NOT swallowed: when the uninvoiced-orders overlay fails, every AR/AP figure on this page
       // is an UNDER-report rather than a smaller true number.
       setOverlayFailed(ledger.overlayFailed);
-      setDeposits(depositRows);
       setAr(ledger.ar);
       setAp(ledger.ap);
       // First finance use with no categories → seed the standard set (idempotent, once per ws).
@@ -507,18 +572,6 @@ const FinancePage: React.FC = () => {
       }
       setCategories(categoryList);
       setFollowUps(queue);
-      setPnl(pnlRows);
-      setCashFlow(cashRows);
-      setRecentInvoices(invoices);
-      setCashTotals(await financeService.getCashTotals(wsId));
-      // Per-account balances (where the money actually sits).
-      try {
-        setBankBalances(await financeService.getBankAccountBalances(wsId));
-        setBankBalancesError(null);
-      } catch (balErr) {
-        setBankBalances([]);
-        setBankBalancesError(balErr instanceof Error ? balErr.message : String(balErr));
-      }
     } catch (err: any) {
       setError(err?.message ?? 'Failed to load finance data');
       toast({ title: 'Load failed', description: err?.message, variant: 'destructive' });
@@ -653,6 +706,10 @@ const FinancePage: React.FC = () => {
       <Button asChild variant="outline" size="sm"><Link to="/warehouse" title="Stock, dispatch board and loading"><PackageCheck className="h-4 w-4" />Warehouse</Link></Button>
     </>
   );
+  const flowReady = booksReady && viewReady.flow;
+  const activityReady = viewReady.invoices && viewReady.insights;
+  // After a failure the banner says so; an empty card would read as "you have none".
+  const partSkeleton = partError ? null : <Skeleton className="h-64 w-full" />;
   const RAIL_COUNTS = { ar: ar.length, ap: ap.length, followups: followUps.length };
 
   return (
@@ -679,12 +736,12 @@ const FinancePage: React.FC = () => {
         <GlobalAdminHeader icon={currentSection?.icon ?? Wallet} title={currentSection?.label ?? 'Finance'} description="Finance" />
       )}
 
-      {error && (
+      {(error || partError) && (
         <div className={onDashboard ? 'page-gutter pt-6' : 'px-4 pt-4 sm:px-6'}>
           <Card className="border-destructive/50 bg-destructive/5">
             <CardContent className="flex items-start gap-2 text-sm text-destructive">
               <AlertCircle className="h-4 w-4 mt-0.5" />
-              <span>{error}</span>
+              <span>{error ?? partError}</span>
             </CardContent>
           </Card>
         </div>
@@ -700,11 +757,11 @@ const FinancePage: React.FC = () => {
             balancesFailed={!!bankBalancesError || !!error}
             tax={tax}
             taxFailed={taxFailed}
-            loading={loading}
+            loading={loading || balancesLoading}
             onTab={onTabChange}
           />
         </div>
-        <HubLowerBand showLabel="Show the books" hideLabel="Hide the books" storageKey="mk-finance-books">
+        <HubLowerBand showLabel="Show the books" hideLabel="Hide the books" storageKey="mk-finance-books" onOpenChange={setBooksOpen}>
           <div className="space-y-6">
             <FinanceBooks
               workspaceId={workspaceId}
@@ -725,7 +782,7 @@ const FinancePage: React.FC = () => {
                 {
                   label: 'Cash in Bank',
                   help: 'Every payment recorded as received minus every payment recorded as made, all time, per currency. It counts only payments entered here, so it is not your bank statement balance.',
-                  value: formatMoney(cashTotals[0]?.net ?? 0, cashTotals[0]?.currency),
+                  value: booksReady ? formatMoney(cashTotals[0]?.net ?? 0, cashTotals[0]?.currency) : '—',
                   tone: (cashTotals[0]?.net ?? 0) < 0 ? 'attention' : undefined,
                   note: cashTotals.length > 1
                     ? `+ ${cashTotals.slice(1).map((c) => formatMoney(c.net, c.currency)).join(' + ')} in other currencies`
@@ -750,14 +807,14 @@ const FinancePage: React.FC = () => {
                 {
                   label: 'This Month Revenue (Net)',
                   help: 'Net revenue (before VAT) of the current calendar month so far: invoices issued this month plus sales orders created this month and not yet invoiced. €0.00 means nothing has been sold yet this month. Void and fully credited invoices are excluded, and a partial credit note does not reduce it. Margin is revenue minus recorded line cost.',
-                  value: formatMoney(kpis.monthRevenue),
+                  value: booksReady ? formatMoney(kpis.monthRevenue) : '—',
                   note: kpis.monthMarginPct != null ? `${formatMoney(kpis.monthMargin)} margin · ${formatPct(kpis.monthMarginPct)}` : '—',
                 },
                 {
                   label: 'DSO',
                   help: 'Days sales outstanding: what is still owed on issued invoices, divided by net revenue from the first day of the month eleven months ago up to today, times the number of days in that window. Roughly how many days customers take to pay.',
                   value: kpis.dso != null ? `${kpis.dso}d` : '—',
-                  note: kpis.dso != null ? `${countOf(followUps.length, 'quote needs', 'quotes need')} follow-up` : 'No revenue yet',
+                  note: kpis.dso != null ? `${countOf(followUps.length, 'quote needs', 'quotes need')} follow-up` : booksReady ? 'No revenue yet' : '—',
                 },
                 nextTaxFigure(tax, taxFailed, () => navigate(`${financeTabUrl(FINANCE_TAB.planning)}&pane=taxes`)),
               ]}
@@ -821,17 +878,18 @@ const FinancePage: React.FC = () => {
             />
             </>)}
 
-            {dashView === 'flow' && (<>
+            {dashView === 'flow' && !flowReady && partSkeleton}
+            {dashView === 'flow' && flowReady && (<>
             {/* Where the money sits — live balance per bank/cash account. */}
             <BankBalancesCard rows={bankBalances} error={bankBalancesError} onManage={() => onTabChange('settings')} />
             </>)}
 
             {dashView === 'position' && (<>
             {/* Revenue trend + period-over-period growth signal (reuses the 12-mo P&L). */}
-            <RevenueTrendCard rows={pnl} />
+            {booksReady ? <RevenueTrendCard rows={pnl} /> : partSkeleton}
             </>)}
 
-            {dashView === 'flow' && (<>
+            {dashView === 'flow' && flowReady && (<>
             {/* AR / AP buckets side-by-side */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               <BucketSummary title="Receivables by age" buckets={arBuckets} viewLink="ar" onOpen={onTabChange} expected={arExpected} credit={kpis.creditHeld} money={arMoney} />
@@ -890,7 +948,8 @@ const FinancePage: React.FC = () => {
               />
             )}
 
-            {dashView === 'activity' && (<>
+            {dashView === 'activity' && !activityReady && partSkeleton}
+            {dashView === 'activity' && activityReady && (<>
             {/* Next follow-ups + Recent invoices */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               <Card>
@@ -1604,18 +1663,20 @@ const FinancePage: React.FC = () => {
           }
         }}
       />
-      <NewInvoiceDialog
-        workspaceId={workspaceId}
-        open={newInvoiceOpen}
-        onOpenChange={(v) => { setNewInvoiceOpen(v); if (!v) { setInvoicePrefill(null); setNewDocScope({}); } }}
-        initialItems={invoicePrefill?.items ?? null}
-        initialCategoryId={newDocScope.categoryId}
-        initialCustomer={newDocScope.party ?? null}
-        initialDocType={invoicePrefill?.documentType}
-        initialNotes={invoicePrefill?.notes}
-        initialCustomFields={invoicePrefill?.customFields}
-        onCreated={(invoiceId) => { setNewInvoiceOpen(false); setInvoicePrefill(null); setNewDocScope({}); navigate(`${financeBase}/invoices/${invoiceId}`); }}
-      />
+      {invoiceDialogUsed && (
+        <NewInvoiceDialog
+          workspaceId={workspaceId}
+          open={newInvoiceOpen}
+          onOpenChange={(v) => { setNewInvoiceOpen(v); if (!v) { setInvoicePrefill(null); setNewDocScope({}); } }}
+          initialItems={invoicePrefill?.items ?? null}
+          initialCategoryId={newDocScope.categoryId}
+          initialCustomer={newDocScope.party ?? null}
+          initialDocType={invoicePrefill?.documentType}
+          initialNotes={invoicePrefill?.notes}
+          initialCustomFields={invoicePrefill?.customFields}
+          onCreated={(invoiceId) => { setNewInvoiceOpen(false); setInvoicePrefill(null); setNewDocScope({}); navigate(`${financeBase}/invoices/${invoiceId}`); }}
+        />
+      )}
       {saveExpenseTemplateFor && (
         <SaveAsTemplateDialog
           entityType="expense"
@@ -1639,22 +1700,26 @@ const FinancePage: React.FC = () => {
           }
         }}
       />
-      <NewExpenseDialog
-        workspaceId={workspaceId}
-        open={newExpenseOpen}
-        onOpenChange={(v) => { setNewExpenseOpen(v); if (!v) { setExpensePrefill(null); setNewDocScope({}); } }}
-        prefill={expensePrefill ?? expenseScopePrefill(newDocScope)}
-        onCreated={async () => { setNewExpenseOpen(false); setExpensePrefill(null); setNewDocScope({}); if (workspaceId) await loadAll(workspaceId); }}
-      />
-      <NewSupplierCreditNoteDialog
-        workspaceId={workspaceId}
-        open={scnOpen}
-        onOpenChange={(v) => { setScnOpen(v); if (!v) setNewDocScope({}); }}
-        supplierBillId={scnBillId}
-        initialSupplier={scnBillId ? undefined : newDocScope.party}
-        initialCategoryId={scnBillId ? undefined : newDocScope.categoryId}
-        onCreated={async () => { setScnOpen(false); setNewDocScope({}); if (workspaceId) await loadAll(workspaceId); }}
-      />
+      {expenseDialogUsed && (
+        <NewExpenseDialog
+          workspaceId={workspaceId}
+          open={newExpenseOpen}
+          onOpenChange={(v) => { setNewExpenseOpen(v); if (!v) { setExpensePrefill(null); setNewDocScope({}); } }}
+          prefill={expensePrefill ?? expenseScopePrefill(newDocScope)}
+          onCreated={async () => { setNewExpenseOpen(false); setExpensePrefill(null); setNewDocScope({}); if (workspaceId) await loadAll(workspaceId); }}
+        />
+      )}
+      {creditDialogUsed && (
+        <NewSupplierCreditNoteDialog
+          workspaceId={workspaceId}
+          open={scnOpen}
+          onOpenChange={(v) => { setScnOpen(v); if (!v) setNewDocScope({}); }}
+          supplierBillId={scnBillId}
+          initialSupplier={scnBillId ? undefined : newDocScope.party}
+          initialCategoryId={scnBillId ? undefined : newDocScope.categoryId}
+          onCreated={async () => { setScnOpen(false); setNewDocScope({}); if (workspaceId) await loadAll(workspaceId); }}
+        />
+      )}
       {payExpenseId && (
         <RecordPaymentDialog
           workspaceId={workspaceId}
@@ -1687,6 +1752,12 @@ const FinancePage: React.FC = () => {
 // ============================================================================
 // Sub-components
 // ============================================================================
+
+function useOpenedOnce(open: boolean): boolean {
+  const used = useRef(false);
+  if (open) used.current = true;
+  return used.current;
+}
 
 const AP_HELP = 'Money we still owe suppliers on received bills, after payments and supplier credit notes allocated to them, plus purchase orders not yet billed, after payments. Supplier opening balances are not included, and an expense document received through myDATA counts only once it is entered as a supplier bill.';
 
