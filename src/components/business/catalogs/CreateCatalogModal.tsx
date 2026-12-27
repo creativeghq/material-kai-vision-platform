@@ -5,6 +5,7 @@ import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
+import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useToast } from '@/hooks/use-toast';
 import { catalogsService, type PresentationCatalog } from '@/services/catalogsService';
 
@@ -17,6 +18,7 @@ interface Props {
 export const CreateCatalogModal: React.FC<Props> = ({ open, onClose, onCreated }) => {
   const uid = useId();
   const { toast } = useToast();
+  const { activeWorkspaceId } = useWorkspace();
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');
   const [description, setDescription] = useState('');
@@ -28,9 +30,14 @@ export const CreateCatalogModal: React.FC<Props> = ({ open, onClose, onCreated }
       toast({ title: 'Title required', variant: 'destructive' });
       return;
     }
+    if (!activeWorkspaceId) {
+      toast({ title: 'Pick a workspace first', variant: 'destructive' });
+      return;
+    }
     setSubmitting(true);
     try {
       const created = await catalogsService.create({
+        workspace_id: activeWorkspaceId,
         title: title.trim(),
         subtitle: subtitle.trim() || undefined,
         description: description.trim() || undefined,

@@ -363,7 +363,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                   other half is that the operator can see it — an implicit workspace the screen
                   never states is still a guess, just a better-ordered one. (#365 AD-42) */}
               {workspaceName && (
-                <span className="ml-auto text-xs font-normal text-muted-foreground">
+                <span className="ml-auto mr-6 text-xs font-normal text-muted-foreground">
                   Workspace: <span className="text-foreground">{workspaceName}</span>
                 </span>
               )}

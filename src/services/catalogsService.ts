@@ -215,6 +215,7 @@ class CatalogsService {
   }
 
   async create(input: {
+    workspace_id: string;
     title: string;
     subtitle?: string;
     description?: string;
@@ -226,6 +227,7 @@ class CatalogsService {
     const { data, error } = await supabase
       .from('presentation_catalogs')
       .insert({
+        workspace_id: input.workspace_id,
         owner_user_id: user.id,
         title: input.title,
         subtitle: input.subtitle ?? null,

@@ -40,6 +40,7 @@ export const PaidFromSelect: React.FC<Props> = ({
   workspaceId, value, onChange, method, onMethodChange,
   accounts: accountsProp, onAccountsLoaded, disabled, label = 'Paid From', className,
 }) => {
+  const fieldId = React.useId();
   const [rows, setRows] = React.useState<BankAccountBalance[]>(accountsProp ?? []);
 
   useEffect(() => {
@@ -75,13 +76,13 @@ export const PaidFromSelect: React.FC<Props> = ({
   return (
     <div className={className}>
       <div>
-          <Label className="text-xs text-muted-foreground">{label}</Label>
+          <Label htmlFor={fieldId} className="text-xs text-muted-foreground">{label}</Label>
           <Select
             value={value || ''}
             onValueChange={onChange}
             disabled={disabled}
           >
-            <SelectTrigger className="mt-1"><SelectValue placeholder="Select an account" /></SelectTrigger>
+            <SelectTrigger id={fieldId} className="mt-1"><SelectValue placeholder="Select an account" /></SelectTrigger>
             <SelectContent>
               {grouped.map((g) => (
                 <SelectGroup key={g.kind}>

@@ -55,6 +55,12 @@ const TYPE_GROUPS: { group: string; types: SheetType[] }[] = [
   { group: 'Decks', types: ['full_deck'] },
 ];
 
+/** Built from a moodboard's own pictures and products, so a project cannot make one directly. */
+const MOODBOARD_ONLY = new Set<SheetType>(['material_board', 'color_palette', 'concept_board', 'full_deck']);
+const PROJECT_TYPE_GROUPS = TYPE_GROUPS
+  .map((g) => ({ ...g, types: g.types.filter((t) => !MOODBOARD_ONLY.has(t)) }))
+  .filter((g) => g.types.length > 0);
+
 type Mb = { id: string; title: string };
 type Item = { id: string; product_id: string | null; name: string; image_url: string | null };
 type QuoteRow = { id: string; label: string };
@@ -160,13 +166,13 @@ export function SheetWizardModal({ open, onClose, presetMoodboardId, presetMoodb
 
   // Load the type-specific data set for the chosen moodboard when we reach details.
   useEffect(() => {
-    if (!open || step !== 'details' || !moodboardId || !type) return;
+    if (!open || step !== 'details' || (!moodboardId && !presetProjectId) || !type) return;
     let cancelled = false;
     const needsItems = ['material_board', 'concept_board', 'area_breakdown', 'annotated_render', 'elevation_render_pair', 'lighting_plan', 'plumbing_plan', 'electrical_plan'].includes(type);
     const run = async () => {
       setLoadingData(true);
       try {
-        if (needsItems) {
+        if (needsItems && moodboardId) {
           const rows = await moodboardAPI.getMoodBoardItems(moodboardId);
           if (!cancelled) {
             setItems((rows || []).map((it: any) => ({
@@ -179,9 +185,8 @@ export function SheetWizardModal({ open, onClose, presetMoodboardId, presetMoodb
         }
         if (type === 'ffe_schedule') {
           const { data: { user } } = await supabase.auth.getUser();
-          const { data } = await supabase.from('quotes')
-            .select('id, quote_number, name, grand_total, currency')
-            .eq('user_id', user?.id ?? '')
+          const mine = supabase.from('quotes').select('id, quote_number, name, grand_total, currency');
+          const { data } = await (presetProjectId ? mine.eq('project_id', presetProjectId) : mine.eq('user_id', user?.id ?? ''))
             .order('created_at', { ascending: false })
             .limit(50);
           if (!cancelled) {
@@ -191,7 +196,7 @@ export function SheetWizardModal({ open, onClose, presetMoodboardId, presetMoodb
             })));
           }
         }
-        if (type === 'full_deck') {
+        if (type === 'full_deck' && moodboardId) {
           const list = await moodboardSheetsService.list(moodboardId);
           if (!cancelled) {
             setExistingSheets(list
@@ -205,7 +210,7 @@ export function SheetWizardModal({ open, onClose, presetMoodboardId, presetMoodb
     };
     void run();
     return () => { cancelled = true; };
-  }, [open, step, moodboardId, type]);
+  }, [open, step, moodboardId, presetProjectId, type]);
 
   const toggle = (arr: string[], set: (v: string[]) => void, val: string, cap?: number) => {
     if (arr.includes(val)) set(arr.filter((x) => x !== val));
@@ -274,7 +279,7 @@ export function SheetWizardModal({ open, onClose, presetMoodboardId, presetMoodb
   const canNext = (step === 'type' && !!type) || (step === 'moodboard' && !!moodboardId);
 
   const submit = async () => {
-    if (!type || !moodboardId) return;
+    if (!type || (!moodboardId && !presetProjectId)) return;
     const built = buildInitialData();
     if ('error' in built) { toast({ title: 'Almost there', description: built.error }); return; }
     setSubmitting(true);
@@ -326,7 +331,7 @@ export function SheetWizardModal({ open, onClose, presetMoodboardId, presetMoodb
         {/* STEP: type */}
         {step === 'type' && (
           <div className="space-y-3">
-            {TYPE_GROUPS.map((g) => (
+            {(presetProjectId ? PROJECT_TYPE_GROUPS : TYPE_GROUPS).map((g) => (
               <div key={g.group}>
                 <div className="text-[11px] font-medium text-muted-foreground mb-1">{g.group}</div>
                 <div className="grid grid-cols-2 gap-2">
