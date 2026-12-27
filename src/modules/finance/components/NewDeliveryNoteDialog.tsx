@@ -56,6 +56,7 @@ export const NewDeliveryNoteDialog: React.FC<{
   // Transport details
   const [transportDate, setTransportDate] = useState('');
   const [vehicleNumber, setVehicleNumber] = useState('');
+  const [transportedBy, setTransportedBy] = useState<'own' | 'carrier'>('own');
   const [movePurpose, setMovePurpose] = useState('1');
   // Structured from/to addresses (myDATA 9.3). Loading prefills from your business,
   // delivery prefills from the selected customer; both editable per note.
@@ -82,7 +83,7 @@ export const NewDeliveryNoteDialog: React.FC<{
   useEffect(() => {
     if (!open) return;
     setKind(initialKind === 'receipt' ? 'receipt' : 'dispatch'); setCustomer(''); setNotes(''); setLines([]); setBranchCode('0');
-    setTransportDate(''); setVehicleNumber(''); setMovePurpose('1');
+    setTransportDate(''); setVehicleNumber(''); setTransportedBy('own'); setMovePurpose('1');
     setFromAddr({ ...emptyAddr }); setToAddr({ ...emptyAddr }); setToUnitId(null);
     setReceivingPurpose(''); setReceivingPurposeTitle('');
     setNonObligatedRecipient(false); setWithoutDigitalTracking(false); setToWeigh(false);
@@ -111,6 +112,7 @@ export const NewDeliveryNoteDialog: React.FC<{
       setNotes(note.notes ?? '');
       setTransportDate(note.transport_date ?? '');
       setVehicleNumber(note.vehicle_number ?? '');
+      setTransportedBy(note.transported_by === 'carrier' ? 'carrier' : 'own');
       if (note.move_purpose) setMovePurpose(String(note.move_purpose));
       // An empty stored address keeps the default, which is what the myDATA builder falls back to.
       if (note.ship_from_street || note.ship_from_city) {
@@ -201,7 +203,7 @@ export const NewDeliveryNoteDialog: React.FC<{
         await deliveryNotesService.updateDraft(noteId, {
           customer_company_id: customer || null,
           branch_code: parseInt(branchCode, 10) || 0,
-          notes, transport_date: transportDate, vehicle_number: vehicleNumber,
+          notes, transport_date: transportDate, vehicle_number: vehicleNumber, transported_by: transportedBy,
           move_purpose: kind === 'dispatch' ? movePurpose : null,
           receiving_note_purpose: kind === 'receipt' ? Number(receivingPurpose) : null,
           other_receiving_note_purpose_title: kind === 'receipt' ? receivingPurposeTitle.trim() || null : null,
@@ -217,7 +219,7 @@ export const NewDeliveryNoteDialog: React.FC<{
         }, lines);
       } else id = await deliveryNotesService.create(workspaceId, {
         kind, customerCompanyId: customer || null, branchCode: parseInt(branchCode, 10) || 0, notes, lines,
-        transportDate, vehicleNumber,
+        transportDate, vehicleNumber, transportedBy,
         // A receipt note states `receivingNotePurpose`; only a dispatch carries a move purpose.
         movePurpose: kind === 'dispatch' ? movePurpose : undefined,
         mydataDocumentType: kind === 'receipt' ? receiptType : null,
@@ -331,6 +333,17 @@ export const NewDeliveryNoteDialog: React.FC<{
             <FormField label="Vehicle no.">
               <Input className="h-8 text-xs" value={vehicleNumber} onChange={(e) => setVehicleNumber(e.target.value)} placeholder="ABC-1234" />
             </FormField>
+            {kind === 'dispatch' && (
+              <FormField label="Transported By" hint={transportedBy === 'carrier' ? 'The carrier records loading and delivery with AADE.' : 'Your driver scans at loading and at delivery.'}>
+                <Select value={transportedBy} onValueChange={(v) => setTransportedBy(v as 'own' | 'carrier')}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="own">Own Vehicle</SelectItem>
+                    <SelectItem value="carrier">Carrier</SelectItem>
+                  </SelectContent>
+                </Select>
+              </FormField>
+            )}
             {kind === 'dispatch' ? (
               <FormField label="Purpose">
                 <Select value={movePurpose} onValueChange={setMovePurpose} disabled={isReturn}>

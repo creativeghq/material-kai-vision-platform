@@ -8,7 +8,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/utils/datetime';
-import { movementStatusLabel } from '@/modules/finance/services/deliveryLifecycleService';
+import { deliveryLifecycleService, movementStatusLabel } from '@/modules/finance/services/deliveryLifecycleService';
 import { MovementLifecycleDialog } from '@/modules/finance/components/MovementLifecycleDialog';
 import { deliveryNoteUrl } from '@/modules/finance/routes';
 import { movementScanService } from '../services/movementScanService';
@@ -26,6 +26,7 @@ export const MovementsInTransitCard: React.FC<{ workspaceId: string }> = ({ work
   const [rows, setRows] = useState<OwnMovementEntry[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [open, setOpen] = useState<OwnMovementEntry | null>(null);
+  const [syncing, setSyncing] = useState(false);
 
   const load = useCallback(async () => {
     setRows(null);
@@ -41,6 +42,19 @@ export const MovementsInTransitCard: React.FC<{ workspaceId: string }> = ({ work
   }, [workspaceId, toast]);
   useEffect(() => { void load(); }, [load]);
 
+  const readAade = async () => {
+    setSyncing(true);
+    try {
+      const r = await deliveryLifecycleService.syncMovements((rows ?? []).map((m) => m.id));
+      toast({ title: 'Checked with AADE', description: `${r.checked} movements checked, ${r.imported} new steps found.` });
+    } catch (e) {
+      toast({ title: 'Could not check with AADE', description: (e as Error).message, variant: 'destructive' });
+    } finally {
+      setSyncing(false);
+      await load();
+    }
+  };
+
   const columns: HubColumn<OwnMovementEntry>[] = [
     { id: 'note', header: 'Note', cell: (m) => <HubCellLink to={deliveryNoteUrl(m.id)}>{m.label ?? 'Open note'}</HubCellLink> },
     { id: 'customer', header: 'Customer', cell: (m) => m.counterparty ?? <HubCellEmpty /> },
@@ -53,7 +67,8 @@ export const MovementsInTransitCard: React.FC<{ workspaceId: string }> = ({ work
         )}
       </>
     ) },
-    { id: 'next', header: 'Next Step', cell: (m) => nextStepLabel(m.lifecycle) },
+    { id: 'next', header: 'Next Step', cell: (m) => nextStepLabel(m.lifecycle, m.transported_by) },
+    { id: 'by', header: 'Transported By', cell: (m) => (m.transported_by === 'carrier' ? 'Carrier' : 'Own Vehicle') },
     { id: 'actions', header: <span className="sr-only">Actions</span>, align: 'right', cell: (m) => (
       <Button size="sm" variant="outline" onClick={() => setOpen(m)}><Route className="h-4 w-4" />Lifecycle</Button>
     ) },
@@ -82,7 +97,9 @@ export const MovementsInTransitCard: React.FC<{ workspaceId: string }> = ({ work
         searchPlaceholder="Note or customer"
         actions={<>
           <Button size="sm" variant="outline" asChild><Link to="/warehouse/scan"><ScanLine className="h-4 w-4" />Scan</Link></Button>
-          <Button size="icon" variant="ghost" aria-label="Reload" onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
+          <Button size="sm" variant="outline" disabled={syncing || !rows?.length} onClick={() => void readAade()}>
+            <RefreshCw className={syncing ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} />Check with AADE
+          </Button>
         </>}
         empty={{
           icon: Route, title: 'Nothing in transit',

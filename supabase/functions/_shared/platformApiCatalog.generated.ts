@@ -1056,6 +1056,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
         "enum": [
           "transmit",
           "status",
+          "sync_movements",
           "group_qr",
           "reconcile"
         ],
@@ -1076,7 +1077,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       },
       "delivery_note_ids": {
         "type": "array",
-        "description": "2 to 30 of our delivery notes in one workspace, each transmitted and not cancelled."
+        "description": "1 to 30 of our delivery notes in one workspace. Files nothing with AADE."
       }
     }
   },

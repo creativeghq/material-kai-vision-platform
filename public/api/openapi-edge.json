@@ -4000,7 +4000,7 @@
         ],
         "summary": "Files a recorded movement lifecycle leg (ΨΔΑ Phase Β1) with myDATA and reads a movement's AADE status",
         "operationId": "post_finance_mydata_delivery",
-        "description": "Each leg of a delivery note's movement (start/tranship, delivery outcome, rejection, return) is its own AADE filing with its own MARK. This sends a leg recorded in delivery_note_events to the matching AADE ERP method (RegisterTransfer, ConfirmDeliveryOutcome, RejectDeliveryNote, ConfirmDeliveryReturn) under the workspace's OWN ΑΑΔΕ credentials, and stamps the MARK. A leg is claimed before the call and never sent twice; a call that dies mid-flight is recorded as indeterminate and resolved by the reconcile action, which matches it against AADE's GetDeliveryNoteStatus history.\n\n**Actions** (`action` in the body):\n- `transmit` — File one recorded lifecycle leg with AADE → `{ok, outcome: accepted|refused|indeterminate, mark?, errors?, error?}`\n- `status` — Read the movement's current status and history from AADE (GetDeliveryNoteStatus) → `{ok, status: {invoiceMark, statusCode, statusRaw, dispatchTimestamp, history: [{eventType, eventTimestamp, actorVat, mark}]}}`\n- `group_qr` — Create one AADE group QR (GenerateGroupQRCode) over several of our own transmitted delivery notes → `{ok, id, group_qr_url, count, expires_at}`\n- `reconcile` — Resolve legs whose filing outcome was lost, against AADE's history → `{ok, resolved: [{event_id, mark}], released: [event_id], aade_status?}`",
+        "description": "Each leg of a delivery note's movement (start/tranship, delivery outcome, rejection, return) is its own AADE filing with its own MARK. This sends a leg recorded in delivery_note_events to the matching AADE ERP method (RegisterTransfer, ConfirmDeliveryOutcome, RejectDeliveryNote, ConfirmDeliveryReturn) under the workspace's OWN ΑΑΔΕ credentials, and stamps the MARK. A leg is claimed before the call and never sent twice; a call that dies mid-flight is recorded as indeterminate and resolved by the reconcile action, which matches it against AADE's GetDeliveryNoteStatus history.\n\n**Actions** (`action` in the body):\n- `transmit` — File one recorded lifecycle leg with AADE → `{ok, outcome: accepted|refused|indeterminate, mark?, errors?, error?}`\n- `status` — Read the movement's current status and history from AADE (GetDeliveryNoteStatus) → `{ok, status: {invoiceMark, statusCode, statusRaw, dispatchTimestamp, history: [{eventType, eventTimestamp, actorVat, mark, vehicleNumber?, transportType?, carrierVat?, outcome?, withoutRecipient?, rejectionReason?}]}, imported} (imported: steps the carrier or customer filed that were added to our delivery note)`\n- `sync_movements` — Read back from AADE what carriers and customers filed on our own movements → `{ok, checked, imported, remaining?, error?}`\n- `group_qr` — Create one AADE group QR (GenerateGroupQRCode) over several of our own transmitted delivery notes → `{ok, id, group_qr_url, count, expires_at}`\n- `reconcile` — Resolve legs whose filing outcome was lost, against AADE's history → `{ok, resolved: [{event_id, mark}], released: [event_id], aade_status?}`",
         "security": [
           {
             "supabaseJwt": []
@@ -4110,7 +4110,31 @@
                         "description": "A supplier's movement we received; AADE is asked with the issuer's ΑΦΜ."
                       }
                     },
-                    "description": "Returns: {ok, status: {invoiceMark, statusCode, statusRaw, dispatchTimestamp, history: [{eventType, eventTimestamp, actorVat, mark}]}}"
+                    "description": "Returns: {ok, status: {invoiceMark, statusCode, statusRaw, dispatchTimestamp, history: [{eventType, eventTimestamp, actorVat, mark, vehicleNumber?, transportType?, carrierVat?, outcome?, withoutRecipient?, rejectionReason?}]}, imported} (imported: steps the carrier or customer filed that were added to our delivery note)"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "delivery_note_ids"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "sync_movements"
+                        ],
+                        "description": "Read back from AADE what carriers and customers filed on our own movements"
+                      },
+                      "delivery_note_ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "1 to 30 of our delivery notes in one workspace. Files nothing with AADE."
+                      }
+                    },
+                    "description": "Returns: {ok, checked, imported, remaining?, error?}"
                   },
                   {
                     "type": "object",

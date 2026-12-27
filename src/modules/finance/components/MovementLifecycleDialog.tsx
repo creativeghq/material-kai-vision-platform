@@ -13,6 +13,7 @@ import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Badge } from '@/components/core/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { HubEmptyState } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/utils/datetime';
@@ -107,6 +108,7 @@ export const MovementLifecycleDialog: React.FC<{
   }, [deliveryNoteId]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (adding) setRole(adding === 'ConfirmReturn' ? 'sender' : 'carrier'); }, [adding]);
 
   const reportFiling = (r: DeliveryTransmitResult) => {
     if (r.ok) {
@@ -151,9 +153,19 @@ export const MovementLifecycleDialog: React.FC<{
     try {
       const st = await deliveryLifecycleService.aadeStatus(deliveryNoteId);
       setAadeState(st.statusCode != null ? movementStatusLabel(st.statusCode) : (st.statusRaw ?? '—'));
+      await load();
     } catch (e) {
       toast({ title: 'Could not read the AADE status', description: (e as Error).message, variant: 'destructive' });
     } finally { setFiling(null); }
+  };
+
+  const changeBy = async (next: 'own' | 'carrier') => {
+    try {
+      await deliveryLifecycleService.setTransportedBy(deliveryNoteId, next);
+      await load();
+    } catch (e) {
+      toast({ title: 'Not changed', description: (e as Error).message, variant: 'destructive' });
+    }
   };
 
   const record = async () => {
@@ -185,6 +197,7 @@ export const MovementLifecycleDialog: React.FC<{
   };
 
   const offered = nextEventsFor(life);
+  const by = life?.transported_by ?? 'own';
   const pending = life?.events_pending_transmission ?? 0;
   const states = events.map((e) => deliveryFilingState(e));
   // Only a leg WE declared can be filed from here; another party's is theirs to file.
@@ -236,6 +249,18 @@ export const MovementLifecycleDialog: React.FC<{
               </span>
             </div>
 
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <Label htmlFor={`${uid}-by`} className="text-xs">Transported By</Label>
+              <Select value={by} onValueChange={(v) => void changeBy(v as 'own' | 'carrier')} disabled={events.length > 0}>
+                <SelectTrigger id={`${uid}-by`} className="h-8 w-40 text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="own">Own Vehicle</SelectItem>
+                  <SelectItem value="carrier">Carrier</SelectItem>
+                </SelectContent>
+              </Select>
+              {by === 'carrier' && <span className="text-xs text-muted-foreground">The carrier files loading and delivery. AADE status brings them in here.</span>}
+            </div>
+
             {hasUnknown && (
               <div className="flex flex-wrap items-center gap-2 rounded-md border border-hairline bg-surface-sunken p-3 text-xs text-muted-foreground">
                 <AlertTriangle className="h-4 w-4" />
@@ -257,7 +282,7 @@ export const MovementLifecycleDialog: React.FC<{
               <HubEmptyState
                 icon={Truck}
                 title="No legs recorded"
-                description="From 12 October 2026 loading, transhipment and receipt are each filings in their own right, with their own MARK."
+                description="From 1 January 2027 loading, transhipment and receipt are each filings in their own right, with their own MARK."
                 action={offered.length > 0
                   ? <Button size="sm" onClick={() => setAdding(offered[0])}>Record {EVENT_LABEL[offered[0]].toLowerCase()}</Button>
                   : undefined}

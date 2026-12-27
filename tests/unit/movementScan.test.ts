@@ -279,4 +279,14 @@ describe('receiving in one step', () => {
     const runs = vanRuns([own('a', 'ικυ-1234', '2026-12-19'), own('b', 'ΙΚΥ 1234', '2026-12-19'), own('c', null, '2026-12-19'), own('d', 'ΙΚΥ1234', '2026-12-18'), own('e', 'ΙΚΥ1234', '2026-12-18', 5)]);
     expect(runs.map((r) => r.movements.map((m) => m.id))).toEqual([['d'], ['a', 'b'], ['c']]);
   });
+
+  it('a movement an outside carrier takes is never ours to load, deliver or put on a van run', () => {
+    const own = (id: string, status: number) => ({ ...index.own[0], id, transported_by: 'carrier' as const, qr_url: `https://mydatapi.aade.gr/x?q=${id}`, lifecycle: life(status) });
+    const ix = { ...index, own: [own('a', 1), own('b', 3)] } as ScanIndex;
+    const members = groupMembers(ix.own.map((o) => o.qr_url!), ix);
+    expect(ownScanActions(life(1), 'carrier')).toEqual([]);
+    expect([...groupLegMembers(members, 'load'), ...groupLegMembers(members, 'deliver')]).toEqual([]);
+    expect(vanRuns(ix.own)).toEqual([]);
+    expect(nextStepLabel(life(1), 'carrier')).toMatch(/carrier/);
+  });
 });

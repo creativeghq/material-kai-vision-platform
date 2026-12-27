@@ -105,6 +105,36 @@ async function fetchStatus(creds: Creds, mark: string, issuerVat?: string | null
   return parseDeliveryStatus(await res.text().catch(() => ''));
 }
 
+async function importHistory(service: any, noteId: string, status: { history: unknown[] }): Promise<number> {
+  if (!status.history.length) return 0;
+  const { data, error } = await service.rpc('import_movement_history', { p_note: noteId, p_events: status.history });
+  if (error) throw new HttpError(500, `AADE answered, but saving its history failed: ${error.message}`);
+  return Number(data ?? 0);
+}
+
+async function syncMovements(service: any, userId: string, body: Record<string, unknown> | null): Promise<Response> {
+  const ids = Array.isArray(body?.delivery_note_ids) ? [...new Set((body!.delivery_note_ids as unknown[]).map(String))] : [];
+  if (!ids.length || ids.length > GROUP_MAX) throw new HttpError(400, `Send 1 to ${GROUP_MAX} delivery notes.`);
+  const { data: notes, error } = await service.from('delivery_notes').select('id, workspace_id, fiscal_mark').in('id', ids);
+  if (error) throw new HttpError(500, error.message);
+  const workspaceId = notes?.[0]?.workspace_id;
+  if (!workspaceId || notes.length !== ids.length || notes.some((n: any) => n.workspace_id !== workspaceId)) throw new HttpError(404, 'not found');
+  await legGate(service, userId, workspaceId);
+  const open = notes.filter((n: any) => n.fiscal_mark);
+  const creds = await credentialsFor(service, workspaceId);
+  let checked = 0;
+  let imported = 0;
+  for (const n of open as { id: string; fiscal_mark: string }[]) {
+    try {
+      imported += await importHistory(service, n.id, await fetchStatus(creds, n.fiscal_mark));
+      checked += 1;
+    } catch (e) {
+      return jsonResponse({ ok: false, checked, imported, remaining: open.length - checked, error: (e as Error).message });
+    }
+  }
+  return jsonResponse({ ok: true, checked, imported });
+}
+
 const GROUP_MAX = 30;
 
 async function legGate(service: any, userId: string, workspaceId: string) {
@@ -178,6 +208,7 @@ Deno.serve(withApiLogging('finance-mydata-delivery', async (req) => {
   const action = String(body?.action ?? '');
 
   if (action === 'group_qr') return await generateGroupQr(service, auth.userId, body);
+  if (action === 'sync_movements') return await syncMovements(service, auth.userId, body);
 
   let note: Subject | null = null;
   let event: (DeliveryEventForFiling & Record<string, any>) | null = null;
@@ -215,7 +246,8 @@ Deno.serve(withApiLogging('finance-mydata-delivery', async (req) => {
   if (action === 'status') {
     if (!note.fiscal_mark) throw new HttpError(409, 'The movement has no MARK yet, so AADE has no status for it.');
     const creds = await credentialsFor(service, workspaceId);
-    return jsonResponse({ ok: true, status: await fetchStatus(creds, note.fiscal_mark, note.issuer_vat) });
+    const status = await fetchStatus(creds, note.fiscal_mark, note.issuer_vat);
+    return jsonResponse({ ok: true, status, imported: note.inbound ? 0 : await importHistory(service, note.id, status) });
   }
 
   const ourVat = await ourVatFor(service, workspaceId);

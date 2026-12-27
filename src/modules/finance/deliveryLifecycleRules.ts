@@ -25,6 +25,7 @@ export interface DeliveryLifecycleState {
   carrier_partial: boolean;
   carrier_failed: boolean;
   non_obligated_recipient: boolean;
+  transported_by?: 'own' | 'carrier';
   events_pending_transmission: number;
 }
 
@@ -36,6 +37,12 @@ export interface DeliveryLifecycleState {
  */
 export function nextEventsFor(life: DeliveryLifecycleState | null): DeliveryEventTypeName[] {
   if (!life) return [];
+  // An outside carrier files its own legs; the issuer only confirms what came back (§3.2.7).
+  if (life.transported_by === 'carrier') {
+    const cameBack = [DELIVERY_STATUS_REJECTED, DELIVERY_STATUS_FAILED, DELIVERY_STATUS_IN_TRANSIT_RETURN].includes(life.status_code)
+      || (life.status_code === DELIVERY_STATUS_DELIVERED_BY_CARRIER && life.carrier_partial);
+    return cameBack ? ['ConfirmReturn'] : [];
+  }
   switch (life.status_code) {
     case DELIVERY_STATUS_REGISTERED:
       return ['RegisterTransfer'];

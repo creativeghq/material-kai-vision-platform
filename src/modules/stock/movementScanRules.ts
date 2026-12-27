@@ -10,6 +10,8 @@ export interface OwnMovementEntry {
   ship_to: string | null;
   vehicle_number: string | null;
   transport_date: string | null;
+  /** Absent on an index cached before the field existed: our own vehicle. */
+  transported_by?: 'own' | 'carrier';
   lifecycle: {
     status_code: number;
     carrier_partial: boolean;
@@ -126,7 +128,7 @@ export function fullCounts(lines: InboundMovementLine[] | undefined): ReceiptCou
 
 export function groupLegMembers(members: GroupMember[], action: OwnScanAction): OwnMovementEntry[] {
   const at = action === 'load' ? 1 : 3;
-  return members.flatMap((m) => (m.entry?.kind === 'own' && m.entry.lifecycle.status_code === at ? [m.entry] : []));
+  return members.flatMap((m) => (m.entry?.kind === 'own' && m.entry.transported_by !== 'carrier' && m.entry.lifecycle.status_code === at ? [m.entry] : []));
 }
 
 export interface VanRun { key: string; date: string | null; vehicle: string | null; movements: OwnMovementEntry[] }
@@ -134,7 +136,7 @@ export interface VanRun { key: string; date: string | null; vehicle: string | nu
 export function vanRuns(own: OwnMovementEntry[]): VanRun[] {
   const runs = new Map<string, VanRun>();
   for (const e of own) {
-    if (![1, 3].includes(e.lifecycle.status_code)) continue;
+    if (e.transported_by === 'carrier' || ![1, 3].includes(e.lifecycle.status_code)) continue;
     const vehicle = e.vehicle_number?.replace(/[\s-]/g, '').toUpperCase() || null;
     const key = `${e.transport_date ?? ''}|${vehicle ?? ''}`;
     const run = runs.get(key) ?? { key, date: e.transport_date, vehicle, movements: [] };
@@ -152,8 +154,8 @@ export function canCollect(e: Pick<InboundMovementEntry, 'cancelled' | 'receipt'
 export type OwnScanAction = 'load' | 'deliver';
 
 /** Our own movement, scanned by our driver: we are the carrier. AADE §3.2.1/§3.2.2. */
-export function ownScanActions(life: OwnMovementEntry['lifecycle'] | null): OwnScanAction[] {
-  if (!life) return [];
+export function ownScanActions(life: OwnMovementEntry['lifecycle'] | null, by: OwnMovementEntry['transported_by'] = 'own'): OwnScanAction[] {
+  if (!life || by === 'carrier') return [];
   switch (life.status_code) {
     case 1: return ['load'];
     case 3: return ['load', 'deliver'];
@@ -169,8 +171,10 @@ export function movementNeedsAttention(life: OwnMovementEntry['lifecycle']): boo
   return ![2, 8].includes(life.status_code) || life.events_pending_transmission > 0;
 }
 
-export function nextStepLabel(life: OwnMovementEntry['lifecycle']): string {
+export function nextStepLabel(life: OwnMovementEntry['lifecycle'], by: OwnMovementEntry['transported_by'] = 'own'): string {
   if (life.events_pending_transmission > 0) return 'File the recorded legs with AADE';
+  if (by === 'carrier' && life.status_code === 1) return 'Waiting for the carrier to load';
+  if (by === 'carrier' && life.status_code === 3) return 'Waiting for the carrier to deliver';
   switch (life.status_code) {
     case 1: return 'Load it on the vehicle';
     case 3: return 'Record the delivery';

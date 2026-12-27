@@ -78,6 +78,7 @@ export interface DeliveryNoteDetail extends DeliveryNote {
   mydata_document_type: string | null;
   transport_date: string | null;
   vehicle_number: string | null;
+  transported_by?: string | null;
   related_document: string | null;
   ship_from_street: string | null; ship_from_number: string | null; ship_from_postal: string | null; ship_from_city: string | null;
   ship_to_street: string | null; ship_to_number: string | null; ship_to_postal: string | null; ship_to_city: string | null;
@@ -243,6 +244,7 @@ export const deliveryNotesService = {
     transportDate?: string;
     transportTime?: string;
     vehicleNumber?: string;
+    transportedBy?: 'own' | 'carrier';
     movePurpose?: string;
     responsible?: string;
     shipFrom?: string;
@@ -275,6 +277,7 @@ export const deliveryNotesService = {
       transport_date: input.transportDate || null,
       transport_time: input.transportTime || null,
       vehicle_number: input.vehicleNumber || null,
+      transported_by: input.transportedBy ?? 'own',
       move_purpose: input.movePurpose || null,
       responsible: input.responsible || null,
       ship_from: input.shipFrom || null,

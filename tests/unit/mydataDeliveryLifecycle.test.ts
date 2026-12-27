@@ -169,7 +169,7 @@ describe('GetDeliveryNoteStatus and reconciliation', () => {
   it('parses the status and each history event\'s own fields', () => {
     const s = parseDeliveryStatus(status);
     expect(s.statusCode).toBe(3);
-    expect(s.history).toEqual([{ eventType: 'RegisterTransferReturn', eventTimestamp: '2026-10-12T08:31:00Z', actorVat: OUR_VAT, mark: '400000000000999' }]);
+    expect(s.history).toEqual([{ eventType: 'RegisterTransferReturn', eventTimestamp: '2026-10-12T08:31:00Z', actorVat: OUR_VAT, mark: '400000000000999', vehicleNumber: 'X', transportType: '2', carrierVat: OUR_VAT }]);
     expect(parseDeliveryStatus('<status>InTransit (Return)</status>').statusCode).toBe(9);
     expect(parseDeliveryStatus('<status>6</status>').statusCode).toBeNull();
   });

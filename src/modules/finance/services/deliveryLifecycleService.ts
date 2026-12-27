@@ -55,6 +55,7 @@ export interface DeliveryLifecycle {
   carrier_partial: boolean;
   carrier_failed: boolean;
   non_obligated_recipient: boolean;
+  transported_by?: 'own' | 'carrier';
   /**
    * Legs recorded and not yet filed. Surfaced rather than hidden: the offline rule makes the
    * degraded WRITE compliant, never the never-transmitting.
@@ -144,6 +145,27 @@ export const deliveryLifecycleService = {
     });
     if (error) throw await edgeError(error);
     return data as DeliveryTransmitResult;
+  },
+
+  /** Reads back what carriers and customers filed with AADE for these movements. */
+  async syncMovements(deliveryNoteIds: string[]): Promise<{ checked: number; imported: number }> {
+    const total = { checked: 0, imported: 0 };
+    for (let i = 0; i < deliveryNoteIds.length; i += 30) {
+      const { data, error } = await supabase.functions.invoke('finance-mydata-delivery', {
+        body: { action: 'sync_movements', delivery_note_ids: deliveryNoteIds.slice(i, i + 30) },
+      });
+      if (error) throw await edgeError(error);
+      const r = data as { ok: boolean; checked: number; imported: number; error?: string };
+      total.checked += r.checked;
+      total.imported += r.imported;
+      if (!r.ok) throw new Error(`${total.checked} of ${deliveryNoteIds.length} checked, then: ${r.error}`);
+    }
+    return total;
+  },
+
+  async setTransportedBy(deliveryNoteId: string, by: 'own' | 'carrier'): Promise<void> {
+    const { error } = await supabase.rpc('set_movement_transported_by', { p_note: deliveryNoteId, p_by: by });
+    if (error) throw error;
   },
 
   async aadeStatus(deliveryNoteId: string): Promise<AadeDeliveryStatus> {

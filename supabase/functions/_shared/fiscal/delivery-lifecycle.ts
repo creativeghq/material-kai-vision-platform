@@ -209,6 +209,12 @@ export interface DeliveryHistoryEvent {
   eventTimestamp: string;
   actorVat: string;
   mark: string | null;
+  vehicleNumber?: string;
+  transportType?: string;
+  carrierVat?: string;
+  outcome?: string;
+  withoutRecipient?: string;
+  rejectionReason?: string;
 }
 
 export interface DeliveryNoteStatus {
@@ -238,6 +244,12 @@ export function parseDeliveryStatus(body: string): DeliveryNoteStatus {
         eventTimestamp: tag(own, 'eventTimestamp') ?? '',
         actorVat: normalizeVat(tag(own, 'actorVat')),
         mark: tag(own, 'mark') ?? null,
+        vehicleNumber: tag(m[1], 'vehicleNumber'),
+        transportType: tag(m[1], 'transportType'),
+        carrierVat: normalizeVat(tag(m[1], 'carrierVatNumber')) || undefined,
+        outcome: tag(m[1], 'outcome')?.toUpperCase(),
+        withoutRecipient: tag(m[1], 'deliveredWithoutRecipient'),
+        rejectionReason: tag(m[1], 'rejectionReason'),
       };
     });
   return {

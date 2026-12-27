@@ -1773,7 +1773,20 @@
             "desc": "A supplier's movement we received; AADE is asked with the issuer's ΑΦΜ."
           }
         ],
-        "response": "{ok, status: {invoiceMark, statusCode, statusRaw, dispatchTimestamp, history: [{eventType, eventTimestamp, actorVat, mark}]}}"
+        "response": "{ok, status: {invoiceMark, statusCode, statusRaw, dispatchTimestamp, history: [{eventType, eventTimestamp, actorVat, mark, vehicleNumber?, transportType?, carrierVat?, outcome?, withoutRecipient?, rejectionReason?}]}, imported} (imported: steps the carrier or customer filed that were added to our delivery note)"
+      },
+      {
+        "name": "sync_movements",
+        "summary": "Read back from AADE what carriers and customers filed on our own movements",
+        "params": [
+          {
+            "name": "delivery_note_ids",
+            "type": "string[]",
+            "required": true,
+            "desc": "1 to 30 of our delivery notes in one workspace. Files nothing with AADE."
+          }
+        ],
+        "response": "{ok, checked, imported, remaining?, error?}"
       },
       {
         "name": "group_qr",

@@ -453,15 +453,21 @@ export default function MovementScanPage() {
                 State <Badge variant="neutral">{movementStatusLabel(hit.entry.lifecycle.status_code)}</Badge>
               </div>
               {!action && (
-                ownScanActions(hit.entry.lifecycle).length ? (
+                ownScanActions(hit.entry.lifecycle, hit.entry.transported_by).length ? (
                   <div className="grid grid-cols-1 gap-2">
-                    {ownScanActions(hit.entry.lifecycle).map((a) => (
+                    {ownScanActions(hit.entry.lifecycle, hit.entry.transported_by).map((a) => (
                       <Button key={a} variant="outline" className="h-14 text-base" onClick={() => setAction(a)}>
                         {a === 'load' ? <><Truck className="h-5 w-5" />Loaded on the vehicle</> : <><PackageCheck className="h-5 w-5" />Delivered</>}
                       </Button>
                     ))}
                   </div>
-                ) : <p className="text-sm text-muted-foreground">Nothing can be recorded against this movement in its current state.</p>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    {hit.entry.transported_by === 'carrier'
+                      ? 'A carrier takes this one, so the carrier records loading and delivery with AADE. If your own vehicle takes it, change Transported By in Warehouse → Dispatch → Lifecycle.'
+                      : 'Nothing can be recorded against this movement in its current state.'}
+                  </p>
+                )
               )}
               {!action && [5, 7, 8].includes(hit.entry.lifecycle.status_code) && (
                 <Button variant="outline" className="h-12 w-full" disabled={!online} onClick={() => {

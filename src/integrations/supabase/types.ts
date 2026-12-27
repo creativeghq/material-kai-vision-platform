@@ -7601,6 +7601,7 @@ export type Database = {
           to_weigh: boolean
           transport_date: string | null
           transport_time: string | null
+          transported_by: string
           updated_at: string
           vehicle_number: string | null
           without_digital_transport_tracking: boolean
@@ -7662,6 +7663,7 @@ export type Database = {
           to_weigh?: boolean
           transport_date?: string | null
           transport_time?: string | null
+          transported_by?: string
           updated_at?: string
           vehicle_number?: string | null
           without_digital_transport_tracking?: boolean
@@ -7723,6 +7725,7 @@ export type Database = {
           to_weigh?: boolean
           transport_date?: string | null
           transport_time?: string | null
+          transported_by?: string
           updated_at?: string
           vehicle_number?: string | null
           without_digital_transport_tracking?: boolean
@@ -42743,6 +42746,10 @@ export type Database = {
       }
       request_catalog_access: {
         Args: { p_factory_name?: string; p_note?: string; p_workspace_id: string }
+        Returns: undefined
+      }
+      set_movement_transported_by: {
+        Args: { p_by: string; p_note: string }
         Returns: undefined
       }
       set_workspace_catalog_access: {

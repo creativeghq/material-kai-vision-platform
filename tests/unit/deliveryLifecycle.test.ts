@@ -103,6 +103,13 @@ describe('what may happen next follows AADE, not convenience', () => {
       .toEqual(['ConfirmOutcome', 'Rejection']);
   });
 
+  it('with an outside carrier we file only the return, never loading or delivery', () => {
+    const c = (status_code: number, over = {}) => nextEventsFor(life({ status_code, transported_by: 'carrier', ...over }));
+    for (const s of [1, 3, 5, 8]) expect(c(s)).toEqual([]);
+    for (const s of [4, 7, 9]) expect(c(s)).toEqual(['ConfirmReturn']);
+    expect(c(5, { carrier_partial: true })).toEqual(['ConfirmReturn']);
+  });
+
   it('a completed movement offers nothing', () => {
     expect(nextEventsFor(life({ status_code: 8 }))).toEqual([]);
   });
