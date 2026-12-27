@@ -1472,7 +1472,7 @@ export const createSceneLibraryTool = (
       candidates: wrapUntrusted('library results', JSON.stringify(candidates.map((c) => ({ key: c.key, label: c.label, fits: c.fits, stored: c.stored })))),
       auto_pick: body.auto_pick ?? null,
       next_step: body.status === 'no_match' && target.kind === 'object' ? 'No library model fits: offer manage_scenes open with object and mode make_3d (paid, the user confirms).' : undefined,
-      credit: body.credit?.length ? `From ${body.credit.join(', ')}${candidates.some((c) => c.license !== 'CC0-1.0') ? ' (CC BY 4.0, modified)' : ' (CC0)'}.` : undefined,
+      credit: body.credit?.length ? `From ${body.credit.join(', ')}${candidates.some((c) => c.license !== 'CC0-1.0') ? ` (CC BY 4.0, modified${candidates.some((c) => c.source === 'hssd') ? '; HSSD used with permission' : ''})` : ' (CC0)'}.` : undefined,
     });
   },
   {

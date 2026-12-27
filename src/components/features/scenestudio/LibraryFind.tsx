@@ -23,6 +23,7 @@ const CREDIT: Record<string, string> = {
   'Poly Haven': 'https://polyhaven.com', ambientCG: 'https://ambientcg.com', 'Amazon Berkeley Objects': 'https://amazon-berkeley-objects.s3.amazonaws.com/index.html',
   'Aether Assets': 'https://huggingface.co/datasets/StarAtNyte1/aether-assets', Objaverse: 'https://objaverse.allenai.org',
   'NVIDIA SimReady': 'https://huggingface.co/datasets/nvidia/simready-assets',
+  HSSD: 'https://3dlg-hcvc.github.io/hssd/',
   'imagine.io': 'https://huggingface.co/datasets/imagine-io/PhysicalAI-Simready-Kitchen-Assets',
 };
 
@@ -129,7 +130,7 @@ export const LibraryFind: React.FC<Props> = ({ floorPlanId, options, props, onAp
           Used only where your catalogue has nothing. Powered by{' '}
           {(shown?.credit ?? (option && !option.model ? ['Poly Haven', 'ambientCG'] : ['Amazon Berkeley Objects'])).map((c, i) => (
             <React.Fragment key={c}>{i > 0 && ', '}<a href={CREDIT[c]} target="_blank" rel="noreferrer" className="underline">{c}</a></React.Fragment>
-          ))}. {option?.model || !options.length ? 'Models are for styling, not products you sell; most are CC BY 4.0, modified.' : 'Materials are CC0.'}
+          ))}. {option?.model || !options.length ? 'Models are for styling, not products you sell; most are CC BY 4.0, modified; HSSD models are used with permission.' : 'Materials are CC0.'}
         </p>
       </CardContent>
     </Card>

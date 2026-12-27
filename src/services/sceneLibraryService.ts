@@ -11,7 +11,7 @@ export type LibraryTarget =
   | { kind: 'prop'; room_id: string; prop: LibraryProp; on_object_id?: string | null };
 
 export interface LibraryCandidate {
-  key: string; source: 'polyhaven' | 'ambientcg' | 'abo' | 'aether' | 'objaverse' | 'imagineio' | 'simready'; source_id: string; label: string; thumbnail_url: string | null; source_url: string;
+  key: string; source: 'polyhaven' | 'ambientcg' | 'abo' | 'aether' | 'objaverse' | 'imagineio' | 'simready' | 'hssd'; source_id: string; label: string; thumbnail_url: string | null; source_url: string;
   license: string; authors: string[]; fits: boolean; stored: boolean;
 }
 

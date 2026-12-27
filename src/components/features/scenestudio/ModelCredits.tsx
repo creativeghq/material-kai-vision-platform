@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 
 const LICENCES: Record<string, { name: string; url: string }> = {
   'CC-BY-4.0': { name: 'CC BY 4.0, modified', url: 'https://creativecommons.org/licenses/by/4.0/' },
+  'CC-BY-NC-4.0': { name: 'CC BY-NC 4.0, used with permission, modified', url: 'https://creativecommons.org/licenses/by-nc/4.0/' },
   'CC0-1.0': { name: 'CC0', url: 'https://creativecommons.org/publicdomain/zero/1.0/' },
 };
 

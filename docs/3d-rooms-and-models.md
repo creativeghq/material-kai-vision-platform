@@ -341,8 +341,8 @@ ONE "find or make" flow per missing item, in a fixed order: (1) the workspace's 
 object, make it 3D from a photo (`object-3d`, paid, unchanged). A material that nothing fits stays as it is.
 
 - **Furniture models come from Amazon Berkeley Objects (ABO), not Poly Haven** (2026-12-26). Poly Haven has 85 furniture models and
-  put a coffee cart where a nightstand was asked. `scene_library_models` indexes 3,625 vetted models: 3,556 ABO pieces (CC BY 4.0, credit
-  "Amazon.com") plus 18 plants, vases, books, toilets, a vanity and a bath that ABO does not have (Aether Assets, Objaverse) and 51 hosted kitchen and plant pieces (below; licence and
+  put a coffee cart where a nightstand was asked. `scene_library_models` indexes 4,638 vetted models: 3,556 ABO pieces (CC BY 4.0, credit
+  "Amazon.com") plus 18 plants, vases, books, toilets, a vanity and a bath that ABO does not have (Aether Assets, Objaverse) 51 hosted kitchen and plant pieces and 1,013 hosted HSSD pieces (below; licence and
   author per row). Every row pins the Hugging Face revision it was read at, so a file cannot change under us. ABO and the Aether pieces
   face +Z and are in real metres; a source that faces another way carries `turn_deg` and is turned when stored.
 - **A model is matched on kind, then proportions, real size and colour** (`judgeModel` in `scene-library/match.ts`). A piece that would
@@ -384,9 +384,16 @@ object, make it 3D from a photo (`object-3d`, paid, unchanged). A material that 
   texels (the weave, stitching) is added back at up to ±8 levels (`keepDetail`), so a dyed cushion is still fabric, not plastic. Demo: sofa cushions
   #cfc5b4 (the living-room curtains), bed cushions #8fa3ad (the bedroom artwork).
 
-**Hosted copies.** 51 rows (`imagineio`, `simready`) carry `storage_prefix`: we prepared the file (upright, metres, facing +Z, about 20,000
-triangles, 1024px WebP) and keep `model.glb` + `thumb.webp` in `generation-images/scene-library/index/…`, because the originals reach 79 MB or are
-USD. `build_storage_reference_set()` lists that folder; without it the orphan cleanup would delete them. A hosted copy is never cut a second time.
+**Hosted copies.** 1,064 rows (`imagineio`, `simready`, `hssd`) carry `storage_prefix`: we prepared the file (upright, metres, facing +Z, about 20,000
+triangles, 1024px WebP) and keep `model.glb` + `thumb.webp` in `generation-images/scene-library/index/…`, because the originals reach 79 MB, are
+USD, or (HSSD) use KTX2 textures the cutter cannot read. `build_storage_reference_set()` lists that folder; without it the orphan cleanup would delete them. A hosted copy is never cut a second time.
+
+**HSSD** (2026-12-27). 1,013 pieces from `hssd/hssd-hab`, chosen for the gaps in ABO: 107 wardrobes, 33 baths, 26 toilets, 21 cookers, 16 fridges
+(eight about 60 cm wide or narrower) and 13 vanities, plus about 45 each of the common furniture. Every piece was looked at; hoods lying on
+their back, toys, shop fridges and pieces with a visible brand were left out. The published files already face +Z, whatever `front` in their
+config says. Labels are ours (type, colour, size), because the original names carry product brands. The dataset is CC BY-NC 4.0; we use it under
+written permission that the platform owner confirmed on 2026-12-27 (the letter is not in this repo). The credit says so, the licence CHECK allows
+NC for this source only, and `is_active = false` on `source = 'hssd'` withdraws the set from new picks.
 
 **Appliances.** An `appliance` piece is matched by what its LABEL says (`applianceKind`: fridge, oven, microwave, dishwasher, hood, cooker), so a
 fridge never becomes an oven; a label that names none gets no automatic pick. An appliance or a plant from the library is never recoloured.
@@ -403,7 +410,7 @@ fridge never becomes an oven; a label that names none gets no automatic pick. An
 | `leejason2025/njc-household` (5,466), `nvidia/USDCraft-10K` | CC BY 4.0 / Apache 2.0 | Not used: AI-made or modelled by code, below ABO quality |
 | `nvidia/simready-assets` (3,285) | CC BY 4.0 | **Used**: 18 home pieces converted from USD (plants, dishwashers, fridges, gas cooker, hood, kettle, toaster, vase, coffee table, stool). The rest is food, warehouse and car parts |
 | `imagineio/PhysicalAI-SimReady-Assets` | All rights reserved | **Never** |
-| HSSD | CC BY-NC 4.0 | **Never**: the licence covers any use aimed at commercial advantage, not only selling the model or the picture, so a paid platform is outside it |
+| `hssd/hssd-hab` (HSSD) | CC BY-NC 4.0 + written permission | **Used**: 1,013 pieces. Without the permission a paid platform is outside this licence |
 
 ## 4d. Furnish from a brief (`manage_scenes` action `furnish`)
 
