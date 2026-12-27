@@ -176,19 +176,20 @@ export const createPriceLookupTool = (
         if (SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
           try {
             const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-            const { data: rrows, error: rerr } = await sb.rpc('resolve_purchase_prices', {
-              p_workspace_id: workspaceId,
-              p_query: [product_name, manufacturer, sku].filter(Boolean).join(' '),
-              p_limit: 30,
-              p_per_doc: 10,
-              p_all_grades: true,
-            });
+            const priceQuery = [product_name, manufacturer, sku].filter(Boolean).join(' ');
+            const [{ data: rrows, error: rerr }, { data: hints }] = await Promise.all([
+              sb.rpc('resolve_purchase_prices', {
+                p_workspace_id: workspaceId,
+                p_query: priceQuery,
+                p_limit: 30,
+                p_per_doc: 10,
+                p_all_grades: true,
+              }),
+              sb.rpc('price_supplier_hints', { p_workspace_id: workspaceId, p_query: priceQuery }),
+            ]);
             if (rerr) resolvedError = rerr.message;
             else resolvedPrices = (rrows ?? []).map((r: any) => ({ ...r, grade: r.row_grade, section: r.row_section }));
-            if (!rerr) {
-              const { data: sh } = await sb.rpc('price_supplier_hints', { p_workspace_id: workspaceId, p_query: [product_name, manufacturer, sku].filter(Boolean).join(' ') });
-              supplierLines = sh ?? [];
-            }
+            if (!rerr) supplierLines = hints ?? [];
           } catch (e) {
             resolvedError = e instanceof Error ? e.message : String(e);
           }

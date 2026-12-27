@@ -14,6 +14,7 @@ const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 const MODEL = 'claude-haiku-5-5';
 const CANDIDATES_PER_LINE = 12;
+const LINES_AT_ONCE = 4;
 
 const MATCH_RESULT = z.object({
   lines: z.array(z.object({
@@ -92,20 +93,24 @@ Deno.serve(withApiLogging('quote-buy-prices', async (req) => {
   });
 
   const candidatesByLine = new Map<string, Candidate[]>();
-  for (const line of lines) {
-    if (!line.query.trim()) { candidatesByLine.set(line.line_id, []); continue; }
-    const { data, error } = await db.rpc('resolve_purchase_prices', {
-      p_workspace_id: workspaceId,
-      p_query: line.query,
-      p_limit: CANDIDATES_PER_LINE,
-      p_per_doc: 4,
-      p_all_grades: true,
-    });
-    if (error) return jsonResponse({ success: false, error: `The price lists could not be searched: ${error.message}` }, 500);
-    candidatesByLine.set(
-      line.line_id,
-      ((data ?? []) as Candidate[]).filter((c) => STATUS_IS_BUY_PRICE.has(c.status) && c.final_net != null),
-    );
+  for (let i = 0; i < lines.length; i += LINES_AT_ONCE) {
+    const batch = lines.slice(i, i + LINES_AT_ONCE);
+    const found = await Promise.all(batch.map((line) => line.query.trim()
+      ? db.rpc('resolve_purchase_prices', {
+        p_workspace_id: workspaceId,
+        p_query: line.query,
+        p_limit: CANDIDATES_PER_LINE,
+        p_per_doc: 4,
+        p_all_grades: true,
+      })
+      : { data: [], error: null }));
+    for (const [n, { data, error }] of found.entries()) {
+      if (error) return jsonResponse({ success: false, error: `The price lists could not be searched: ${error.message}` }, 500);
+      candidatesByLine.set(
+        batch[n].line_id,
+        ((data ?? []) as Candidate[]).filter((c) => STATUS_IS_BUY_PRICE.has(c.status) && c.final_net != null),
+      );
+    }
   }
 
   const toJudge = lines.filter((l) => (candidatesByLine.get(l.line_id) ?? []).length > 0);
