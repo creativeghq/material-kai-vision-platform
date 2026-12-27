@@ -134,7 +134,7 @@ const ComposeGmailDialog: React.FC<{ g: GmailMailboxState; onClose: () => void }
           <TrackOpensToggle on={trackOpens} onChange={setTrackOpens} />
         </div>
         {preview
-          ? <EmailPreview value={body} onEdit={() => setPreview(false)} />
+          ? <EmailPreview value={body} />
           : <Textarea ref={ref} aria-label="Message" value={body} onChange={(e) => setBody(e.target.value)} className="min-h-[180px] resize-y" />}
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <label className="inline-flex items-center gap-1 cursor-pointer text-muted-foreground hover:text-foreground">
