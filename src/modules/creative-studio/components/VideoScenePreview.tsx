@@ -105,7 +105,9 @@ export const VideoScenePreview: React.FC<{
     const tick = () => {
       const t = (performance.now() - started) / 1000;
       handle.seek(Math.min(t, handle.duration - 0.01));
-      if (music) music.volume = VIDEO_MUSIC_GAIN * Math.min(1, Math.max(0, (handle.duration - t) / 1.5));
+      const heard = audible && settings.sound ? handle.cues[next - 1] : undefined;
+      const dip = heard ? 1 - 0.5 * Math.exp((heard.at - t) / 0.25) : 1;
+      if (music) music.volume = dip * VIDEO_MUSIC_GAIN * Math.min(1, Math.max(0, (handle.duration - t) / 1.5));
       while (audible && settings.sound && handle.cues[next]?.at <= t) {
         const audio = new Audio(SOUND_URL(handle.cues[next].sound));
         audio.volume = Math.min(1, handle.cues[next].gain);

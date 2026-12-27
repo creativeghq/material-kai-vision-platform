@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { stripComments } from '../helpers/stripComments';
 import {
   VIDEO_DETAILS_MAX, VIDEO_SOUNDS, VIDEO_STYLES, VIDEO_STYLE_PARAMS, cleanVideoCopy, cleanVideoSettings, missingVideoCopy,
-  mountVideoScene, paceVideoScene, videoColors, videoContrast, videoDuration, videoFields, videoLengthProblem, videoReadSeconds, videoTakesFootage, isVideoClip, type VideoScene,
+  mountVideoScene, paceVideoScene, videoColors, videoContrast, videoDuration, videoFields, videoLengthProblem, videoReadSeconds, videoTakesFootage, isVideoClip, type SceneElement, type VideoFx, type VideoScene,
 } from '@/modules/creative-studio/videoScene';
 
 const ROOT = join(__dirname, '..', '..');
@@ -62,6 +62,40 @@ describe('Creative Studio template videos', () => {
 
   it('a length is a whole number of frames', () => {
     for (const tempo of [0.85, 1, 1.2]) expect(Math.abs(videoDuration(SCENE, tempo) * 30 % 1)).toBeLessThan(1e-6);
+  });
+
+  const mount = (layers: VideoScene['layers']) => {
+    const made: SceneElement[] = [];
+    const node = (): SceneElement => {
+      const style = { setProperty: () => undefined } as unknown as SceneElement['style'];
+      const el = { style, appendChild: () => undefined, textContent: '', src: '', alt: '', offsetHeight: 0, scrollWidth: 0, clientHeight: 0, clientWidth: 0 } as unknown as SceneElement;
+      el.ownerDocument = { createElement: node, createTextNode: () => null };
+      made.push(el);
+      return el;
+    };
+    const handle = mountVideoScene(node(), {
+      width: 1080, height: 1920, safe: { top: 0, bottom: 0, side: 0 }, scene: { duration: 8, background: 'dark', layers }, tempo: 1,
+      style: VIDEO_STYLE_PARAMS.editorial, copy: {}, photos: [], logo: {}, colors: videoColors(null), font: 'x',
+    });
+    return { handle, panel: made[1] };
+  };
+  const panel = (extra: object): VideoScene['layers'] => [{ type: 'panel', x: 0, y: 0, w: 1, h: 1, fill: 'dark', at: 2, dur: 1, ...extra }];
+
+  it('every entrance starts hidden and ends exactly in place', () => {
+    for (const fx of ['fade', 'rise', 'slide', 'wipe', 'pop', 'push', 'curtain', 'iris', 'zoom'] satisfies VideoFx[]) {
+      const { handle, panel: el } = mount(panel({ fx }));
+      handle.seek(1.9);
+      expect(el.style.visibility, fx).toBe('hidden');
+      handle.seek(5);
+      expect([undefined, 'none', 'scale(1)', 'translateX(0px)', 'translateY(0px)', 'translateX(0%)'], fx).toContain(el.style.transform);
+      expect([undefined, 'none'], fx).toContain(el.style.clipPath);
+      expect(el.style.opacity, fx).toBe('1');
+    }
+  });
+
+  it('a tap sounds when the piece lands, a whoosh when it sets off', () => {
+    expect(mount(panel({ sound: 'thud' })).handle.cues[0].at).toBeCloseTo(2.5);
+    expect(mount(panel({ sound: 'whoosh' })).handle.cues[0].at).toBeCloseTo(2);
   });
 
   it('holds a scene until its words can be read, and moves everything after it', () => {

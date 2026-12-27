@@ -59,7 +59,7 @@ export const isVideoClip = (url: string): boolean => /\.(mp4|webm|mov)(\?|$)/i.t
 export const videoTakesFootage = (scene: VideoScene): boolean => scene.layers.some((l) => l.type === 'photo' || l.type === 'slides');
 
 export type VideoColor = 'primary' | 'onPrimary' | 'accent' | 'onAccent' | 'dark' | 'light';
-export type VideoFx = 'fade' | 'rise' | 'slide' | 'wipe' | 'pop' | 'words';
+export type VideoFx = 'fade' | 'rise' | 'slide' | 'wipe' | 'pop' | 'words' | 'push' | 'curtain' | 'iris' | 'zoom';
 interface Timed { at: number; until?: number; dur?: number; fx?: VideoFx; sound?: VideoSound; gain?: number }
 interface Box { x: number; y: number; w: number; h: number }
 
@@ -325,8 +325,12 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
   const inner = { x: safe.side * W, y: safe.top * H, w: W * (1 - 2 * safe.side), h: H * (1 - safe.top - safe.bottom) };
 
   const cue = (l: Timed, offset = 0) => {
-    if (l.sound) cues.push({ at: (l.at + offset) / tempo, sound: l.sound, gain: l.gain ?? 1 });
+    if (!l.sound) return;
+    // A tap is heard when the piece arrives, about halfway through an ease-out; air moves with it.
+    const tap = l.sound === 'pop' || l.sound === 'thud' || l.sound === 'click';
+    cues.push({ at: (l.at + offset) / tempo + (tap ? (l.dur ?? 0.6) * style.pace * 0.5 : 0), sound: l.sound, gain: l.gain ?? 1 });
   };
+  const solid: VideoFx[] = ['wipe', 'words', 'push', 'curtain', 'iris'];
   const animate = (node: SceneElement, l: Timed, offset = 0, base = 1) => {
     const start = (l.at + offset) / tempo;
     const len = (l.dur ?? 0.6) * style.pace;
@@ -338,10 +342,14 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
       const p = easing(raw);
       const gone = clamp((t - end) / 0.35);
       node.style.visibility = t < start || gone >= 1 ? 'hidden' : 'visible';
-      node.style.opacity = String((fx === 'wipe' || fx === 'words' ? 1 : clamp(raw * 1.6)) * (1 - gone) * base);
+      node.style.opacity = String((solid.includes(fx) ? 1 : clamp(raw * 1.6)) * (1 - gone) * base);
       if (fx === 'rise') node.style.transform = `translateY(${px((1 - p) * go)})`;
       if (fx === 'slide') node.style.transform = `translateX(${px((p - 1) * go * 2)})`;
       if (fx === 'pop') node.style.transform = `scale(${0.7 + 0.3 * p})`;
+      if (fx === 'push') node.style.transform = `translateX(${(1 - clamp(p)) * 100}%)`;
+      if (fx === 'zoom') node.style.transform = `scale(${1 + 0.14 * (1 - clamp(p))})`;
+      if (fx === 'curtain') node.style.clipPath = raw >= 1 ? 'none' : `inset(${(1 - clamp(p)) * 100}% 0 0 0)`;
+      if (fx === 'iris') node.style.clipPath = raw >= 1 ? 'none' : `circle(${clamp(p) * 75}% at 50% 50%)`;
       if (fx === 'wipe') node.style.clipPath = raw >= 1 ? 'none' : `inset(0 ${(1 - clamp(p)) * 100}% 0 0)`;
     });
   };
