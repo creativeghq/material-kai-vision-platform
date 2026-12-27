@@ -10,6 +10,7 @@
 import { describe, it, expect } from 'vitest';
 import { SIDEBAR_NAV_ITEMS, filterNavItems, type NavGateContext } from '@/config/nav-items';
 import { PERSONA_CAPABILITIES, personaCan, type Persona } from '@/auth/capabilities';
+import { CAPABILITIES, OPERATOR_ONLY_CAPABILITIES } from '@/auth/roleCapabilities';
 
 const PERSONAS = Object.keys(PERSONA_CAPABILITIES) as Persona[];
 
@@ -72,6 +73,18 @@ describe('sidebar nav reachability', () => {
     }
     expect(broken, `capability granted but the nav entry is still filtered out: ${broken.join(', ')}`)
       .toEqual([]);
+  });
+
+  it('the operator is blocked from no area', () => {
+    expect(CAPABILITIES.filter((c) => !personaCan('operator', c))).toEqual([]);
+    const seen = new Set(filterNavItems(SIDEBAR_NAV_ITEMS, ctxFor('operator', { isSupplierWorkspace: true })).map((i) => i.id));
+    // `shared` is a guest's version of the app's own lists.
+    expect(SIDEBAR_NAV_ITEMS.map((i) => i.id).filter((id) => !seen.has(id) && id !== 'shared')).toEqual([]);
+  });
+
+  it('nobody else holds an operator-only capability', () => {
+    const leaks = PERSONAS.filter((p) => p !== 'operator' && OPERATOR_ONLY_CAPABILITIES.some((c) => personaCan(p, c)));
+    expect(leaks).toEqual([]);
   });
 
   it('the Sales portal is reachable by both sales personas', () => {

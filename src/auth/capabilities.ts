@@ -1,6 +1,6 @@
 /** Capability layer: personas and their capabilities. The per-role table is roleCapabilities.ts. */
 import {
-  BUSINESS_CAPABILITIES, OPERATOR_ONLY_CAPABILITIES, WORKSPACE_ROLE_CAPABILITIES, type Capability,
+  BUSINESS_CAPABILITIES, CAPABILITIES, WORKSPACE_ROLE_CAPABILITIES, type Capability,
 } from './roleCapabilities';
 
 /** Who the user effectively is in the active workspace. */
@@ -36,7 +36,7 @@ const roleCaps = (role: string): Capability[] => [...(WORKSPACE_ROLE_CAPABILITIE
 
 /** Persona → granted capabilities, derived from the per-role table in roleCapabilities.ts. */
 export const PERSONA_CAPABILITIES: Record<Persona, Capability[]> = {
-  operator: [...OPERATOR_ONLY_CAPABILITIES, ...BUSINESS_CAPABILITIES],
+  operator: [...CAPABILITIES],
   dealer: [...BUSINESS_CAPABILITIES],
   architect: [...BUSINESS_CAPABILITIES],
   staff: roleCaps('member'),

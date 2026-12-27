@@ -432,7 +432,7 @@ const App = () => (
                     </AuthGuard>
                   }
                 />
-                {/* Employee HR self-service. Gated by hr.self (persona 'employee' only),
+                {/* Employee HR self-service. Gated by hr.self (employees and the operator),
                     so an invited employee sees ONLY their own record and never CRM/sales/finance. */}
                 <Route
                   path="/my-hr"

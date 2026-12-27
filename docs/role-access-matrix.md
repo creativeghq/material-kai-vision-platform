@@ -32,7 +32,7 @@ Source of truth: [`src/auth/capabilities.ts`](../src/auth/capabilities.ts).
 |---|---|---|
 | Persona | Granted by | Notes |
 |---|---|---|
-| **operator** | owner/admin of the root workspace | Everything except `sales.portal`. |
+| **operator** | owner/admin of the root workspace | Every capability: no area of the app is closed to it. |
 | **dealer** / **architect** | workspace `owner`/`admin` (by the workspace's rank); else account tier `supplier` / `architect` | Full business set. |
 | **staff** | workspace `member` | Finance ops, CRM, quotes, stock, projects; no network/pricing/team. |
 | **accountant** | workspace `accountant` | `finance.manage` only; `isAccountant` restricts it further (no expense approval, no settings). |
@@ -69,15 +69,15 @@ from that file — regenerate rather than edit. The platform operator additional
 | `warehouse.manage` | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
 | `marketplace.browse` | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  |  |  |  |  |  |
 | `quotes.use` | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  |  |  |  |  |  |
-| `sales.portal` |  |  |  |  |  | ✓ | ✓ |  |  |  |  |  |  |  |
-| `sales.team.view` |  |  |  |  |  |  | ✓ |  |  |  |  |  |  |  |
+| `sales.portal` | ✓ |  |  |  |  | ✓ | ✓ |  |  |  |  |  |  |  |
+| `sales.team.view` | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |  |  |
 | `projects.use` | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `moodboards.use` | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `agent.use` | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |
 | `inbox.use` | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  |  |  |  |  |  |
 | `hr.view` | ✓ | ✓ |  |  |  |  |  | ✓ | ✓ |  |  |  |  |  |
 | `hr.manage` | ✓ | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |  |
-| `hr.self` |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |
+| `hr.self` | ✓ |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |
 | `marketing.email` | ✓ | ✓ |  |  |  |  |  |  |  |  | ✓ |  |  |  |
 | `marketing.seo` | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  | ✓ |  |  |  |
 | `realestate.view` | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  | ✓ |  |

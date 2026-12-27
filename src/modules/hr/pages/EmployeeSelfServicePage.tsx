@@ -1,12 +1,14 @@
 import { useId, useCallback, useEffect, useState } from 'react';
 import { useUrlTab } from '@/hooks/useUrlTab';
-import { UserCircle, ClipboardCheck, CalendarDays, FolderOpen, Plus, Loader2, Circle, CheckCircle2, Download, Clock, LogIn, LogOut, FileText, History, RefreshCw, Check, X } from 'lucide-react';
+import { UserCircle, ClipboardCheck, CalendarDays, FolderOpen, Plus, Loader2, Circle, CheckCircle2, Download, Clock, LogIn, LogOut, FileText, History, RefreshCw, Check, Users, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
+import { usePermissions } from '@/hooks/usePermissions';
 import { useToast } from '@/hooks/use-toast';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/core/ui/tabs';
 import { Badge } from '@/components/core/ui/badge';
-import { HubLead, HubListRow, HubSection } from '@/components/core/hub';
+import { HubEmptyState, HubLead, HubListRow, HubSection } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -28,6 +30,8 @@ export default function EmployeeSelfServicePage() {
   const [activeTab, setActiveTab] = useUrlTab(SELF_TABS, 'clock');
   const { activeWorkspaceId, activeWorkspace, loading: wsLoading } = useWorkspace();
   const { toast } = useToast();
+  const { can } = usePermissions();
+  const [noRecord, setNoRecord] = useState(false);
   const ws = activeWorkspaceId;
 
   const [profile, setProfile] = useState<SelfProfile | null>(null);
@@ -50,13 +54,17 @@ export default function EmployeeSelfServicePage() {
   const load = useCallback(async () => {
     if (!ws) { setLoading(false); return; }
     setLoading(true);
+    setNoRecord(false);
     try {
       const [p, o, t, d, pu] = await Promise.all([hrService.selfProfile(ws), hrService.selfOnboarding(ws), hrService.selfTimeoff(ws), hrService.selfDocuments(ws), hrService.selfPunches(ws).catch((err) => {
         console.error('[hr] could not read your punches', err);
         return { punches: [] as SelfPunch[], clocked_in: null as boolean | null };
       })]);
       setProfile(p.profile); setTasks(o.tasks); setAbsences(t.absences); setDocs(d.documents); setPunches(pu.punches); setCurrentlyIn(pu.clocked_in);
-    } catch (e) { toast({ title: 'Could not load your HR info', description: (e as Error).message, variant: 'destructive' }); }
+    } catch (e) {
+      if (/do not have an employee record/i.test((e as Error).message)) setNoRecord(true);
+      else toast({ title: 'Could not load your HR info', description: (e as Error).message, variant: 'destructive' });
+    }
     finally { setLoading(false); }
   }, [ws, toast]);
   useEffect(() => { void load(); }, [load]);
@@ -88,6 +96,20 @@ export default function EmployeeSelfServicePage() {
   };
 
   if (wsLoading || loading) return <div className="p-6"><Skeleton className="h-64 w-full" /></div>;
+
+  if (noRecord) return (
+    <div className="min-h-screen">
+      <PageHeader icon={UserCircle} title="My HR" subtitle={activeWorkspace?.name ? `Your record at ${activeWorkspace.name}` : 'Your employee self-service'} />
+      <div className="px-4 pb-8 sm:px-6">
+        <HubEmptyState
+          icon={UserCircle}
+          title="You have no employee record here"
+          description="Employees see their clock, leave and documents on this page. Yours appears once you are added to the team in HR."
+          action={can('hr.view') ? <Button asChild><Link to="/hr?tab=employees"><Users className="mr-2 h-4 w-4" />Open HR</Link></Button> : undefined}
+        />
+      </div>
+    </div>
+  );
 
   const name = profile?.contact?.name || 'My HR';
   const done = tasks.filter((t) => t.status === 'done').length;

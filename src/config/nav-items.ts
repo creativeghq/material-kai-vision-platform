@@ -205,8 +205,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
   // HR module: appears only when the workspace is entitled to 'hr' AND the persona holds
   // hr.view (owner/admin, not plain members — employee salary/absence data is sensitive).
   { id: 'hr', label: 'HR', path: '/hr', icon: Users, requireCapability: 'hr.view', moduleSlug: 'hr', surface: 'app', hub: 'people', description: 'Employees, absences, and HR documents.' },
-  // Employee self-service. hr.self is held ONLY by the 'employee' persona, so this shows
-  // for invited employees (never owners/admins, who use the full HR above).
+  // Employee self-service: invited employees and the operator.
   { id: 'my-hr', label: 'My HR', path: '/my-hr', icon: UserCircle, requireCapability: 'hr.self', surface: 'app', hub: 'people', description: 'Your payslips, absences, and requests.' },
   // Email Marketing: appears only when the workspace is entitled to 'email-marketing' AND
   // the persona holds marketing.email (owner/admin of a business node).
@@ -311,7 +310,7 @@ export function filterNavItems(
     // it does not bypass the gates below, so a paid module (Finance, Quotes, Real Estate)
     // still hides when the workspace isn't entitled to it (#212).
     if (ctx.isAccountant && item.id !== 'dashboard' && item.id !== 'finance') return false;
-    // The Sales portal itself MUST be in this subset: `sales.portal` is held by no other persona,
+    // The Sales portal itself MUST be in this subset: `sales.portal` is what these personas come for,
     // so omitting it here made the "Sales" entry unreachable for everyone — reps landed on /sales
     // only via the Index redirect and had no way back to it.
     if (ctx.isSalesRep && item.id !== 'dashboard' && item.id !== 'sales' && item.id !== 'quotes' && item.id !== 'travel') return false;

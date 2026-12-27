@@ -65,12 +65,12 @@ if it still differs. Platform work uses `authenticatePlatformOperator`, never a 
 | `warehouse.manage` | ✅ | ✅ | ✅ | ✅ | | | |
 | `marketplace.browse` | ✅ | ✅ | ✅ | ✅ | | ✅ | |
 | `quotes.use` | ✅ | ✅ | ✅ | ✅ | | ✅ | ✅ |
-| `sales.portal` | | | | | | ✅ | |
+| `sales.portal` | ✅ | | | | | ✅ | |
 | `projects.use` | ✅ | ✅ | ✅ | ✅ | | | ✅ |
 | `moodboards.use` | ✅ | ✅ | ✅ | ✅ | | | ✅ |
 | `agent.use` | ✅ | ✅ | ✅ | ✅ | | ✅ | ✅ |
 
-Notes: `operator` differs from `dealer`/`architect` only in the three operator-exclusive capabilities (`platform.admin`, `catalog.import`, `downstream.view`); the 11 `ALL_BUSINESS` capabilities are otherwise shared. `staff` runs day-to-day (finance, invoicing) but cannot administer the node (no `network.manage`/`pricing.manage`). `accountant` gets only `finance.manage`.
+Notes: `operator` holds every capability, including the three operator-exclusive ones (`platform.admin`, `catalog.import`, `downstream.view`) and the scoped-role ones (`sales.portal`, `sales.team.view`, `hr.self`); the 11 `ALL_BUSINESS` capabilities are otherwise shared. `staff` runs day-to-day (finance, invoicing) but cannot administer the node (no `network.manage`/`pricing.manage`). `accountant` gets only `finance.manage`.
 
 ### 1.4 `resolvePersona(inputs)` — first match wins
 
