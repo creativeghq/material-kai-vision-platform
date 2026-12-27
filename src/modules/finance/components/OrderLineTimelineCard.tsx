@@ -97,8 +97,7 @@ export const OrderLineTimelineCard: React.FC<{ orderId: string }> = ({ orderId }
       <div className="flex items-start gap-2 rounded-md border border-hairline bg-surface-sunken p-2 text-xs">
         <ListChecks className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         <p className="text-muted-foreground">
-          Each date means &ldquo;this happened on&rdquo;. Blank is not yet — never a guess derived
-          from another date.
+          The day each step really happened. Leave a date empty until it does.
         </p>
       </div>
 

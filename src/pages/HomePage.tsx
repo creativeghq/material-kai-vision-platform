@@ -289,7 +289,6 @@ function BrandMark() {
     <Link to="/home" className="flex min-w-0 shrink items-center gap-2.5" aria-label="MaterialsHub home">
       <img src="/mh-logo.png" alt="" aria-hidden="true" className="h-5 w-auto block dark:hidden sm:h-7" />
       <img src="/mh-logo-white.png" alt="" aria-hidden="true" className="h-5 w-auto hidden dark:block sm:h-7" />
-      <span aria-hidden="true" className="hidden font-display text-lg font-semibold tracking-tight md:inline">MaterialsHub</span>
     </Link>
   );
 }

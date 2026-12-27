@@ -47,7 +47,7 @@ describe('both sides of the money timeline sit on the line', () => {
   });
 
   it('the card says a blank date is not a guess', () => {
-    expect(timeline).toMatch(/never a guess derived[\s\S]{0,30}from another date/);
+    expect(timeline).toMatch(/Leave a date empty until it does/);
   });
 });
 

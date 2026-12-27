@@ -189,7 +189,7 @@ export const SalesPage: React.FC = () => {
                         </td>
                         <td className="px-3 py-2.5">
                           {cust ? (
-                            <button className="text-primary hover:underline" onClick={(e) => { e.stopPropagation(); navigate(cust.href); }}>{cust.label}</button>
+                            <button className="text-left text-primary hover:underline" onClick={(e) => { e.stopPropagation(); navigate(cust.href); }}>{cust.label}</button>
                           ) : (
                             <span className="text-muted-foreground">—</span>
                           )}
