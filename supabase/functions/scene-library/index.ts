@@ -510,7 +510,8 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
       const size = { width_mm: asset.width_mm ?? 300, depth_mm: asset.depth_mm ?? 300, height_mm: asset.height_mm ?? 300 };
       const { data, error } = await admin.from('floor_plan_objects').insert({
         floor_plan_id: plan.id, workspace_id: plan.workspace_id, room_id: room.id, kind: t.prop === 'plant' ? 'plant' : 'other', label: PROPS[t.prop],
-        product_id: null, ...propSpot(t, size), ...size, size_source: 'manual', colour_hex: hex, source: 'placed', level_index: object?.level_index ?? room.level_index ?? 0, ...model,
+        product_id: null,
+        ...propSpot(t, size), ...size, size_source: 'manual', colour_hex: hex, source: 'placed', level_index: object?.level_index ?? room.level_index ?? 0, ...model,
       }).select('id').single();
       if (error) throw new HttpError(500, error.message);
       targetId = data.id;
