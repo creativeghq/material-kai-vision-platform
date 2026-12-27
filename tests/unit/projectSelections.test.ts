@@ -123,6 +123,10 @@ describe('what the client picked is recorded once', () => {
     expect(panel).toMatch(/<HubEmptyState[\s\S]{0,400}action=\{addButton\}/);
   });
 
+  it('the allowances view is not built without a position (no finance access)', () => {
+    expect(panel).toMatch(/id: 'allowances'[^\n]*content: position && \(/);
+  });
+
   it('a failed read is unknown, not "within budget"', () => {
     expect(panel).toMatch(/not a statement that every pick is[\s\S]{0,30}inside its budget/);
   });

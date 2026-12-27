@@ -322,7 +322,7 @@ export const SelectionsTab: React.FC<Props> = ({ projectId, workspaceId, currenc
         </CardContent>
       </Card>
           ) },
-          { id: 'allowances', label: 'Allowances', icon: Tag, hidden: !(canFinance && position), content: (
+          { id: 'allowances', label: 'Allowances', icon: Tag, hidden: !(canFinance && position), content: position && (
         <Card>
           <CardHeader>
             <CardTitle>Allowances</CardTitle>
