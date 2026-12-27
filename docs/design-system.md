@@ -504,6 +504,7 @@ JARVIS bar      one line, on every page except Agent Hub and Inbox
 | Spoken headline | the page's own `h1` inside `page-head` | A sentence made from real figures ("Three decisions, then the day is yours."). Never a sample number |
 | Big number | `HubMosaicNumber` | One per page, for the figure the page is about. 8px squares, 2px apart |
 | Section | `HubSection` + `HubListRow` | 20px accent icon, 19px heading, rows separated by a hairline. No box around it |
+| Records waiting on somebody, beside a list | `HubQueueButton` | One outline button with the count, `Needs Action (5)`, in the list's own actions; the table and its hide or restore controls open in a dialog. Never a second table stacked above the list. A count that could not be read says "unknown", never 0 |
 | Icon in front of a row | `HubIconTile` | 36px, 10px corners, 18px icon. `attention` tone only when the row needs somebody |
 | Stages | `HubStageBar` | 12px tall, 4px apart. Done stages in the accent, the rest in the track colour |
 | Two sides of a balance | `HubSplitBar` | 22px tall, 3px corners |

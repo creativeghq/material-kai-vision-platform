@@ -39,6 +39,7 @@ export type { HubHeroFact } from './HubRecordHero';
 
 export { HubIconTile } from './HubIconTile';
 export { HubSection, HubListRow } from './HubSection';
+export { HubQueueButton } from './HubQueueButton';
 export { HubStageBar } from './HubStageBar';
 export { HubSplitBar } from './HubSplitBar';
 export type { HubSplitPart } from './HubSplitBar';

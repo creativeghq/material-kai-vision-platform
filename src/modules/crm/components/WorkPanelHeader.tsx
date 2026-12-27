@@ -17,7 +17,7 @@ export const WorkPanelHeader: React.FC<{
       </CardTitle>
       {description && <CardDescription className="mt-0.5 text-xs">{description}</CardDescription>}
     </div>
-    {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
+    {action && <div className="flex max-w-[60%] shrink-0 flex-wrap items-center justify-end gap-2">{action}</div>}
   </CardHeader>
 );
 

@@ -311,10 +311,10 @@ export const PartiesTab: React.FC<Props> = ({ workspaceId, statementsEnabled, au
         ]}
       />
 
-      <UnlinkedInboundIssuersCard issuers={unlinked} />
-
       <FinanceSheet
         actions={(
+          <>
+            <UnlinkedInboundIssuersCard issuers={unlinked} />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm"><Upload className="h-3.5 w-3.5" />Import opening balances <ChevronDown className="ml-1 h-3.5 w-3.5" /></Button>
@@ -324,6 +324,7 @@ export const PartiesTab: React.FC<Props> = ({ workspaceId, statementsEnabled, au
                 <DropdownMenuItem onSelect={() => setImportSide('customer')}>Customer balances (CSV)</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+          </>
         )}
         filters={(
             <FilterBar

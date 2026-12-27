@@ -37,7 +37,7 @@ import {
 import { warrantyProgramsService } from '@/services/warrantyProgramsService';
 import { formatDate, todayLocalISO } from '@/utils/datetime';
 import { formatMoney, parseDecimal } from '@/utils/decimal';
-import { HubEmptyState } from '@/components/core/hub';
+import { HubEmptyState, HubQueueButton } from '@/components/core/hub';
 import { WorkPanelError, WorkPanelHeader, WorkPanelLoading } from '@/modules/crm/components/WorkPanelHeader';
 
 interface WarrantiesTabProps {
@@ -198,76 +198,79 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* ── Coming up ─────────────────────────────────────────────────────── */}
-      {due.length > 0 && (
-        <Card>
-          <WorkPanelHeader
-            icon={Wrench}
-            title="Service coming up"
-            description={<>
-              {overdueCount > 0 && <span className="text-destructive">{overdueCount} overdue</span>}
-              {overdueCount > 0 && soonCount > 0 && ' · '}
-              {soonCount > 0 && <span>{soonCount} inside the reminder window</span>}
-              {overdueCount === 0 && soonCount === 0 && 'Nothing needs attention yet.'}
-            </>}
-          />
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Unit</TableHead>
-                  <TableHead>Service</TableHead>
-                  <TableHead>Due</TableHead>
-                  <TableHead>Where</TableHead>
-                  <TableHead className="text-right">Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {due.map((row) => (
-                  <TableRow key={row.event_id}>
-                    <TableCell className="font-medium">
-                      <button type="button" className="hover:underline text-left" onClick={() => void openDetail(row.asset_id)}>
-                        {row.asset_name}
-                      </button>
-                      {row.serial_number && (
-                        <div className="text-xs text-muted-foreground font-mono">{row.serial_number}</div>
-                      )}
-                    </TableCell>
-                    <TableCell>{row.plan_title}</TableCell>
-                    <TableCell>
-                      <span className={statusTone(row.is_overdue ? 'overdue' : 'due')}>
-                        {formatDate(row.due_on)} · {dueLabel(row)}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
-                      {[row.project_name, row.location_note].filter(Boolean).join(' · ') || '—'}
-                    </TableCell>
-                    <TableCell className="text-right whitespace-nowrap">
-                      <Button size="sm" variant="ghost" disabled={busy} onClick={() => setLogging(row)}>
-                        <CheckCircle2 className="h-4 w-4 mr-1" />Done
-                      </Button>
-                      <Button size="sm" variant="ghost" disabled={busy} aria-label={`Skip ${row.plan_title}`} onClick={() => void completeService(row.event_id, null)}>
-                        <SkipForward className="h-4 w-4" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
-
       {/* ── The register ──────────────────────────────────────────────────── */}
       <Card>
         <WorkPanelHeader
           icon={ShieldCheck}
           title="Equipment & warranties"
           description={projectId && !companyId && !contactId ? 'Units installed on this project, with their serial, warranty and service history.' : projectId ? 'Units installed on this project for this client, with their serial, warranty and service history.' : 'Units this customer owns, with their serial, warranty and service history.'}
-          action={!loading && assets.length > 0 && (
-            <Button size="sm" variant="outline" onClick={() => setAddOpen(true)}>
-              <Plus className="mr-1 h-3.5 w-3.5" /> Add unit
-            </Button>
+          action={(
+            <>
+              {due.length > 0 && (
+                <HubQueueButton
+                  icon={Wrench}
+                  title="Service Coming Up"
+                  label="Service Coming Up"
+                  count={due.length}
+                  note={<>
+                    {overdueCount > 0 && <span className="text-destructive">{overdueCount} overdue</span>}
+                    {overdueCount > 0 && soonCount > 0 && ' · '}
+                    {soonCount > 0 && <span>{soonCount} inside the reminder window</span>}
+                    {overdueCount === 0 && soonCount === 0 && 'Nothing needs attention yet.'}
+                  </>}
+                >
+                  <div className="overflow-hidden rounded-[var(--radius-panel)] border border-hairline bg-card">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Unit</TableHead>
+                          <TableHead>Service</TableHead>
+                          <TableHead>Due</TableHead>
+                          <TableHead>Where</TableHead>
+                          <TableHead className="text-right">Action</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {due.map((row) => (
+                          <TableRow key={row.event_id}>
+                            <TableCell className="font-medium">
+                              <button type="button" className="hover:underline text-left" onClick={() => void openDetail(row.asset_id)}>
+                                {row.asset_name}
+                              </button>
+                              {row.serial_number && (
+                                <div className="text-xs text-muted-foreground font-mono">{row.serial_number}</div>
+                              )}
+                            </TableCell>
+                            <TableCell>{row.plan_title}</TableCell>
+                            <TableCell>
+                              <span className={statusTone(row.is_overdue ? 'overdue' : 'due')}>
+                                {formatDate(row.due_on)} · {dueLabel(row)}
+                              </span>
+                            </TableCell>
+                            <TableCell className="text-xs text-muted-foreground">
+                              {[row.project_name, row.location_note].filter(Boolean).join(' · ') || '—'}
+                            </TableCell>
+                            <TableCell className="text-right whitespace-nowrap">
+                              <Button size="sm" variant="ghost" disabled={busy} onClick={() => setLogging(row)}>
+                                <CheckCircle2 className="h-4 w-4 mr-1" />Done
+                              </Button>
+                              <Button size="sm" variant="ghost" disabled={busy} aria-label={`Skip ${row.plan_title}`} onClick={() => void completeService(row.event_id, null)}>
+                                <SkipForward className="h-4 w-4" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </HubQueueButton>
+              )}
+              {!loading && assets.length > 0 && (
+                <Button size="sm" variant="outline" onClick={() => setAddOpen(true)}>
+                  <Plus className="mr-1 h-3.5 w-3.5" /> Add unit
+                </Button>
+              )}
+            </>
           )}
         />
         <CardContent className="p-0">

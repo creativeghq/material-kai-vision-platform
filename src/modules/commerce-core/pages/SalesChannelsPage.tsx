@@ -561,17 +561,20 @@ export default function SalesChannelsPage() {
           </Card>
           )}
 
-          {view === 'orders' && rows.filter((c) => c.platform === 'skroutz' && c.enabled).map((c) => (
-            <SkroutzQueueCard key={c.id} connection={c} />
-          ))}
-
           {view === 'payouts' && <PayoutsCard workspaceId={ws} connections={rows} />}
 
           {view === 'orders' && (<>
           <Card>
-            <CardHeader>
-              <CardTitle>Sync activity</CardTitle>
-              <CardDescription>Every inbound order, and what we did with it. This is the first thing to read when orders stop.</CardDescription>
+            <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0 sm:flex-nowrap">
+              <div className="min-w-0 space-y-1.5">
+                <CardTitle>Sync activity</CardTitle>
+                <CardDescription>Every inbound order, and what we did with it. This is the first thing to read when orders stop.</CardDescription>
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                {rows.filter((c) => c.platform === 'skroutz' && c.enabled).map((c) => (
+                  <SkroutzQueueCard key={c.id} connection={c} />
+                ))}
+              </div>
             </CardHeader>
             <CardContent className="p-0">
               {log.length === 0 ? (

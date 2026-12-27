@@ -7,10 +7,9 @@
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlarmClock, AlertTriangle, ChevronDown, ChevronUp, EyeOff, ShoppingCart, Undo2 } from 'lucide-react';
+import { AlarmClock, AlertTriangle, EyeOff, RefreshCw, ShoppingCart, Undo2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { Card, CardContent } from '@/components/core/ui/card';
-import { HubIconTile, HubListRow, HubSection } from '@/components/core/hub';
+import { HubIconTile, HubListRow, HubQueueButton } from '@/components/core/hub';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -59,7 +58,6 @@ export const OrderWorklistPanel: React.FC<{ workspaceId: string }> = ({ workspac
   const [rows, setRows] = useState<WorklistRow[] | null>(null);
   const [hidden, setHidden] = useState<DismissedRow[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
   const [showHidden, setShowHidden] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -67,7 +65,7 @@ export const OrderWorklistPanel: React.FC<{ workspaceId: string }> = ({ workspac
     if (!workspaceId) return;
     setError(null);
     const [list, gone] = await Promise.all([
-      supabase.rpc('get_order_worklist', { p_workspace_id: workspaceId, p_limit: 100 }),
+      supabase.rpc('get_order_worklist', { p_workspace_id: workspaceId, p_limit: 500 }),
       (supabase as any).rpc('get_order_worklist_dismissed', { p_workspace_id: workspaceId }),
     ]);
     if (list.error) { setError(list.error.message); setRows([]); return; }
@@ -89,7 +87,7 @@ export const OrderWorklistPanel: React.FC<{ workspaceId: string }> = ({ workspac
       if (err) throw err;
       toast({
         title: `${row.order_number ?? 'Order'} hidden from this list`,
-        description: 'The order itself is untouched. Restore it from "hidden" below.',
+        description: 'The order itself is untouched. Restore it from "hidden" at the top of the list.',
       });
       await load();
     } catch (e) {
@@ -114,12 +112,13 @@ export const OrderWorklistPanel: React.FC<{ workspaceId: string }> = ({ workspac
   // "nothing to do", which is the one thing this panel exists to stop.
   if (error) {
     return (
-      <Card>
-        <CardContent className="flex items-center gap-2 p-5 text-sm text-muted-foreground">
-          <AlertTriangle className="h-4 w-4 text-primary" />
+      <HubQueueButton icon={AlarmClock} title="Needs Action" label="Needs Action" count={null}>
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <AlertTriangle className="h-4 w-4 shrink-0 text-primary" />
           Could not read the order work list: {error}
-        </CardContent>
-      </Card>
+        </p>
+        <Button variant="outline" size="sm" className="mt-4" onClick={() => void load()}><RefreshCw className="h-4 w-4" />Try again</Button>
+      </HubQueueButton>
     );
   }
 
@@ -127,14 +126,15 @@ export const OrderWorklistPanel: React.FC<{ workspaceId: string }> = ({ workspac
   if (rows.length === 0 && hidden.length === 0) return null;
 
   const attention = rows.filter((r) => r.severity === 'attention');
-  const shown = open ? rows : rows.slice(0, 5);
 
   const orderUrl = (id: string) => `${FINANCE_BASE}/orders/${id}`;
 
   return (
-    <HubSection
+    <HubQueueButton
       icon={AlarmClock}
       title="Needs Action"
+      label="Needs Action"
+      count={rows.length}
       note={attention.length > 0 ? `${rows.length} waiting, ${attention.length} urgent` : `${rows.length} waiting`}
       actions={hidden.length > 0 && (
         <Button variant="ghost" size="sm" aria-expanded={showHidden} onClick={() => setShowHidden((v) => !v)}>
@@ -158,7 +158,7 @@ export const OrderWorklistPanel: React.FC<{ workspaceId: string }> = ({ workspac
               </TableRow>
             </TableHeader>
             <TableBody>
-              {shown.map((r) => (
+              {rows.map((r) => (
                 <TableRow key={r.order_id} className="cursor-pointer" onClick={() => navigate(orderUrl(r.order_id))}>
                   <TableCell>
                     <div className="flex min-w-0 items-center gap-3.5">
@@ -197,13 +197,6 @@ export const OrderWorklistPanel: React.FC<{ workspaceId: string }> = ({ workspac
               ))}
             </TableBody>
           </Table>
-          {rows.length > 5 && (
-            <div className="border-t border-hairline px-4 py-2">
-              <Button variant="ghost" size="sm" onClick={() => setOpen((v) => !v)}>
-                {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}{open ? 'Show fewer' : `Show all ${rows.length}`}
-              </Button>
-            </div>
-          )}
         </div>
       )}
 
@@ -230,7 +223,7 @@ export const OrderWorklistPanel: React.FC<{ workspaceId: string }> = ({ workspac
           ))}
         </div>
       )}
-    </HubSection>
+    </HubQueueButton>
   );
 };
 

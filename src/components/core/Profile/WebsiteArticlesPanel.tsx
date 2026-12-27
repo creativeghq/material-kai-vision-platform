@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CalendarClock, Check, Loader2, Plus, SearchX, Trash2, FilterX } from 'lucide-react';
 
-import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Dialog, DialogContent, DialogTitle } from '@/components/core/ui/dialog';
@@ -11,7 +10,7 @@ import {
 } from '@/components/core/ui/alert-dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { TableColumnHeader } from '@/components/core/ui/table-column-header';
-import { HubEmptyState, HubResetFilters, HubToolbar } from '@/components/core/hub';
+import { HubEmptyState, HubQueueButton, HubResetFilters, HubToolbar } from '@/components/core/hub';
 import SEOArticleViewer from '@/components/features/ai/SEOArticleViewer';
 import { useToast } from '@/hooks/use-toast';
 import { timeAgo } from '@/utils/datetime';
@@ -131,89 +130,76 @@ export const WebsiteArticlesPanel: React.FC<{ website: UserWebsite }> = ({ websi
 
   return (
     <div className="space-y-4">
-      {/*
-        Content decay (issue #349 C1). An article does not break when it goes stale —
-        it keeps ranking, keeps reading well, and simply stops being the page an
-        answer engine reaches for. Nothing in the platform revisited one, so this
-        queue is the only place the fact is visible.
-
-        `refresh_due_at` and `age_days` are DERIVED in SQL by
-        seo_article_refresh_due_at(); this component formats them and never recomputes.
-      */}
-      {dueForRefresh.length > 0 && (
-        <Card className="dashboard-card">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CalendarClock className="w-4 h-4" />
-              Due for a refresh
-              <Badge variant="warning">{dueForRefresh.length}</Badge>
-            </CardTitle>
-            <CardDescription>
-              Content updated inside the last three months is cited noticeably more often by
-              answer engines. Refresh the figures and examples, then mark it reviewed.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Title</TableHead>
-                  <TableHead>Keyword</TableHead>
-                  <TableHead className="text-right">Age</TableHead>
-                  <TableHead>Last Reviewed</TableHead>
-                  <TableHead className="text-right">Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {dueForRefresh.map((f) => (
-                  <TableRow key={f.article_id}>
-                    <TableCell className="font-medium max-w-[280px] truncate">
-                      <button
-                        type="button"
-                        onClick={() => setOpenArticleId(f.article_id)}
-                        className="text-left hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        {f.title || f.target_keyword || 'Untitled article'}
-                      </button>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground max-w-[180px] truncate">
-                      {f.target_keyword || '—'}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">{f.age_days}d</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {/* Never reviewed is a different fact from reviewed a long time ago. */}
-                      {f.last_reviewed_at ? timeAgo(f.last_reviewed_at) : 'never'}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={reviewing === f.article_id}
-                        onClick={() => void markReviewed(f.article_id)}
-                      >
-                        {reviewing === f.article_id
-                          ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          : <Check className="w-3.5 h-3.5" />}
-                        <span className="ml-1">Mark reviewed</span>
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
       <Card className="dashboard-card">
-        <CardHeader className="flex flex-row items-start justify-between gap-3">
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
           <div>
           <CardTitle>SEO Articles</CardTitle>
           <CardDescription>Articles generated for this website. Click one to open the full viewer.</CardDescription>
           </div>
-          <Button size="sm" variant="outline" className="shrink-0"
-            onClick={() => launchQuickStart('seo-article', 'Generate full article', website.id)}>
-            <Plus className="w-3.5 h-3.5 mr-1" />New article
-          </Button>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {/* Staleness is derived in SQL by seo_article_refresh_due_at(); this only formats it. */}
+            {dueForRefresh.length > 0 && (
+              <HubQueueButton icon={CalendarClock} title="Due for a Refresh" label="Due for a Refresh" count={dueForRefresh.length}>
+                <p className="mb-4 text-sm text-muted-foreground">
+                  Content updated inside the last three months is cited noticeably more often by
+                  answer engines. Refresh the figures and examples, then mark it reviewed.
+                </p>
+                <div className="overflow-hidden rounded-[var(--radius-panel)] border border-hairline bg-card">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Title</TableHead>
+                        <TableHead>Keyword</TableHead>
+                        <TableHead className="text-right">Age</TableHead>
+                        <TableHead>Last Reviewed</TableHead>
+                        <TableHead className="text-right">Action</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {dueForRefresh.map((f) => (
+                        <TableRow key={f.article_id}>
+                          <TableCell className="font-medium max-w-[280px] truncate">
+                            <button
+                              type="button"
+                              onClick={() => setOpenArticleId(f.article_id)}
+                              className="text-left hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              {f.title || f.target_keyword || 'Untitled article'}
+                            </button>
+                          </TableCell>
+                          <TableCell className="text-muted-foreground max-w-[180px] truncate">
+                            {f.target_keyword || '—'}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">{f.age_days}d</TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {/* Never reviewed is a different fact from reviewed a long time ago. */}
+                            {f.last_reviewed_at ? timeAgo(f.last_reviewed_at) : 'never'}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={reviewing === f.article_id}
+                              onClick={() => void markReviewed(f.article_id)}
+                            >
+                              {reviewing === f.article_id
+                                ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                : <Check className="w-3.5 h-3.5" />}
+                              <span className="ml-1">Mark reviewed</span>
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </HubQueueButton>
+            )}
+            <Button size="sm" variant="outline" className="shrink-0"
+              onClick={() => launchQuickStart('seo-article', 'Generate full article', website.id)}>
+              <Plus className="w-3.5 h-3.5 mr-1" />New article
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="p-0">
           {loading ? (

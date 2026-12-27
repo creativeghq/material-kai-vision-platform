@@ -2,7 +2,7 @@ import { countOf } from '@/utils/countOf';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2, GitCompare, PackageX } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/core/ui/card';
+import { HubQueueButton } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { useToast } from '@/hooks/use-toast';
@@ -60,17 +60,16 @@ export const CatalogEditionsPanel: React.FC<Props> = ({ workspaceId, onApplied }
   if (editions.length === 0 && needs.length === 0) return null;
 
   return (
-    <div className="space-y-6">
+    <>
       {editions.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <GitCompare className="h-4 w-4" />
-              Catalogue Editions
-            </CardTitle>
-            <CardDescription>Nothing changes until you apply an edition.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
+        <HubQueueButton
+          icon={GitCompare}
+          title="Catalogue Editions"
+          label="Catalogue Editions"
+          count={editions.filter((e) => e.proposed > 0).length}
+          note="Nothing changes until you apply an edition."
+        >
+          <div className="space-y-3">
             {editions.map((e) => (
               <div key={e.documentId} className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-3 last:border-0 last:pb-0">
                 <div className="min-w-0">
@@ -90,25 +89,22 @@ export const CatalogEditionsPanel: React.FC<Props> = ({ workspaceId, onApplied }
                 </Button>
               </div>
             ))}
-          </CardContent>
-        </Card>
+          </div>
+        </HubQueueButton>
       )}
       {needs.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2"><PackageX className="h-4 w-4" /> Needs a New Source</CardTitle>
-            <CardDescription>The manufacturer dropped these in a newer catalogue. Find another supplier or replace them.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {needs.map((p) => (
-              <div key={p.id} className="flex items-center justify-between border-b border-hairline py-2 text-sm last:border-b-0">
-                <Link to={`/admin/materials-data?productId=${p.id}`} className="hover:underline">{p.name}</Link>
-                <span className="text-xs text-muted-foreground">{p.discontinuedOn ?? ''}</span>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
+        <HubQueueButton icon={PackageX} title="Needs a New Source" label="Needs a New Source" count={needs.length}>
+          <p className="mb-4 text-sm text-muted-foreground">
+            The manufacturer dropped these in a newer catalogue. Find another supplier or replace them.
+          </p>
+          {needs.map((p) => (
+            <div key={p.id} className="flex items-center justify-between border-b border-hairline py-2 text-sm last:border-b-0">
+              <Link to={`/admin/materials-data?productId=${p.id}`} className="hover:underline">{p.name}</Link>
+              <span className="text-xs text-muted-foreground">{p.discontinuedOn ?? ''}</span>
+            </div>
+          ))}
+        </HubQueueButton>
       )}
-    </div>
+    </>
   );
 };

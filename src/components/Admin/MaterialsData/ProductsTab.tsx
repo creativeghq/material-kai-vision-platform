@@ -304,10 +304,9 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({ workspaceId, jobIdFilt
 
   return (
     <div className="space-y-6">
-      <CatalogEditionsPanel workspaceId={workspaceId} onApplied={() => { void loadProducts(currentPage); onStatsUpdate(); }} />
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <CardTitle className="flex items-center gap-2">
                 <Package className="h-4 w-4" />
@@ -317,14 +316,17 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({ workspaceId, jobIdFilt
                 View and manage all products from PDF, XML, and Web Scraping sources
               </CardDescription>
             </div>
-            <FilterBar
-              groups={groups}
-              values={filterValues}
-              onChange={setFilterValues}
-              previewCount={previewCount}
-              title="Filter products"
-              searchPlaceholder="Search name / SKU…"
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <CatalogEditionsPanel workspaceId={workspaceId} onApplied={() => { void loadProducts(currentPage); onStatsUpdate(); }} />
+              <FilterBar
+                groups={groups}
+                values={filterValues}
+                onChange={setFilterValues}
+                previewCount={previewCount}
+                title="Filter products"
+                searchPlaceholder="Search name / SKU…"
+              />
+            </div>
           </div>
         </CardHeader>
         <CardContent className="p-0">

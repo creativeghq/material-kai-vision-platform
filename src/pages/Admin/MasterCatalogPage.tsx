@@ -1,6 +1,6 @@
 import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Loader2, Boxes, RefreshCw, Send, Check, History, Info, Trash2, X } from 'lucide-react';
+import { Loader2, Boxes, RefreshCw, Send, Check, History, Info, Tag, Trash2, X } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -16,7 +16,7 @@ import { formatDate } from '@/utils/datetime';
 import {
   catalogMasterService, type CatalogMasterProduct, type MasterPriceDrift, type MasterChangelogEntry,
 } from '@/services/catalogMasterService';
-import { HubEmptyState } from '@/components/core/hub';
+import { HubEmptyState, HubLoadFailed, HubQueueButton } from '@/components/core/hub';
 
 /**
  * Master catalog surface (#324 phases 3–4). One page, two audiences:
@@ -44,7 +44,8 @@ function MasterCatalogPage() {
 
   const [gate, setGate] = useState<{ allowed: boolean; reason?: string; platformSupplierId?: string; legalName?: string } | null>(null);
   const [rows, setRows] = useState<CatalogMasterProduct[]>([]);
-  const [drift, setDrift] = useState<MasterPriceDrift[]>([]);
+  // undefined = not read yet, null = could not be read.
+  const [drift, setDrift] = useState<MasterPriceDrift[] | null>();
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editing, setEditing] = useState<CatalogMasterProduct | null>(null);
@@ -60,7 +61,7 @@ function MasterCatalogPage() {
         : { allowed: false };
       setGate(g);
       setRows(g.allowed && g.platformSupplierId ? await catalogMasterService.listForSupplier(g.platformSupplierId) : []);
-      setDrift(isRootWorkspace ? await catalogMasterService.priceDrift(true).catch(() => []) : []);
+      setDrift(isRootWorkspace ? await catalogMasterService.priceDrift(true).catch(() => null) : []);
     } catch (e: any) {
       toast({ title: 'Failed to load catalog', description: e?.message, variant: 'destructive' });
     } finally { setLoading(false); }
@@ -68,12 +69,13 @@ function MasterCatalogPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  // Once the rows are in, bring the linked one into view. Runs after both lists render, so it
-  // works whichever table the row landed in (operator drift, or the supplier's own products).
+  const scrollToRow = useCallback((el: HTMLTableRowElement | null) => el?.scrollIntoView({ block: 'center' }), []);
+
+  // Once the rows are in, bring the linked one into view.
   useEffect(() => {
     if (!focusId || loading) return;
     focusRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }, [focusId, loading, drift, rows]);
+  }, [focusId, loading, rows]);
 
   const accept = async (d: MasterPriceDrift) => {
     setBusyId(d.master_product_id);
@@ -115,34 +117,26 @@ function MasterCatalogPage() {
         title="Master Catalog"
         subtitle="Manufacturer-published product data outranks our catalog extraction. A published price is an offer to the operator, never a change to anyone's negotiated cost."
         actions={
-          <Button size="sm" variant="outline" onClick={load} disabled={loading}>
-            <RefreshCw className={`h-3.5 w-3.5 mr-1 ${loading ? 'animate-spin' : ''}`} /> Refresh
-          </Button>
-        }
-      />
-      <div className="p-3 sm:p-6 space-y-4">
-
-      {loading ? (
-        <div className="flex items-center gap-2 justify-center py-16 text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading…
-        </div>
-      ) : (
-        <>
-          {/* ── Operator: published asks awaiting a decision ────────────────── */}
-          {isRootWorkspace && (
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle>Price changes to review ({drift.length})</CardTitle>
-                <p className="text-xs text-muted-foreground">
+          <>
+            {/* Published asks awaiting the operator's decision. */}
+            {isRootWorkspace && drift !== undefined && (
+              <HubQueueButton
+                icon={Tag}
+                title="Price Changes to Review"
+                label="Price Changes"
+                count={drift?.length ?? null}
+                defaultOpen={Boolean(focusId && drift?.some((d) => d.master_product_id === focusId))}
+              >
+                <p className="mb-4 text-sm text-muted-foreground">
                   What each factory now asks, against what your catalog currently pays. Accepting updates
-                  your own cost only — every other workspace keeps its own negotiated price.
+                  your own cost only. Every other workspace keeps its own negotiated price.
                 </p>
-              </CardHeader>
-              <CardContent className="p-0">
-                {drift.length === 0 ? (
+                {!drift ? (
+                  <HubLoadFailed what="The published price changes" onRetry={() => void load()} />
+                ) : drift.length === 0 ? (
                   <HubEmptyState title="Nothing to review" description="A published price change appears here when a manufacturer announces one." />
                 ) : (
-                  <div className="table-scroll">
+                  <div className="table-scroll rounded-[var(--radius-panel)] border border-hairline">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b text-xs text-muted-foreground">
@@ -159,7 +153,7 @@ function MasterCatalogPage() {
                         return (
                           <tr
                             key={d.master_product_id}
-                            ref={d.master_product_id === focusId ? focusRef : undefined}
+                            ref={d.master_product_id === focusId ? scrollToRow : undefined}
                             className={`border-b last:border-0 ${d.master_product_id === focusId ? 'bg-primary/5' : ''}`}
                           >
                             <td className="px-4 py-2">
@@ -185,10 +179,22 @@ function MasterCatalogPage() {
                   </table>
                   </div>
                 )}
-              </CardContent>
-            </Card>
-          )}
+              </HubQueueButton>
+            )}
+            <Button size="sm" variant="outline" onClick={load} disabled={loading}>
+              <RefreshCw className={`h-3.5 w-3.5 mr-1 ${loading ? 'animate-spin' : ''}`} /> Refresh
+            </Button>
+          </>
+        }
+      />
+      <div className="p-3 sm:p-6 space-y-4">
 
+      {loading ? (
+        <div className="flex items-center gap-2 justify-center py-16 text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+        </div>
+      ) : (
+        <>
           {/* ── Manufacturer: my published products ─────────────────────────── */}
           <Card>
             <CardHeader className="pb-3">

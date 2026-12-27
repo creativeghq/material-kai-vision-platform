@@ -397,8 +397,6 @@ export const OrdersPanel: React.FC<{
 
   return (
     <div className="space-y-8">
-      {/* Workspace-wide, so hidden on a company, contact or project record. */}
-      {!onRecord && <OrderWorklistPanel workspaceId={workspaceId} />}
       <FinanceSheet
         title={fixedType === 'purchase' ? 'Purchase Orders' : fixedType === 'sales' ? 'Sales Orders' : onRecord ? 'Orders' : 'All Orders'}
         filters={!embedded && (
@@ -416,6 +414,8 @@ export const OrdersPanel: React.FC<{
         )}
         actions={(
           <>
+            {/* Workspace-wide, so hidden on a company, contact or project record. */}
+            {!onRecord && <OrderWorklistPanel workspaceId={workspaceId} />}
             {/* One entry point, one dropdown — the order kind is an explicit choice in the menu
                 (a "pre-order" is just a sales order saved as a draft). */}
             {fixedType === 'purchase' ? (
