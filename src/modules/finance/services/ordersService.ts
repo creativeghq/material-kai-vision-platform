@@ -1400,7 +1400,7 @@ export const ordersService = {
       // Who the bill is FROM — needed to compare it against what this order's lines say that
       // supplier's goods cost. Without it the two records of one cost cannot be reconciled at all.
       supplier_company_id: string | null; supplier_name: string | null }>;
-    payments: Array<{ id: string; direction: 'in' | 'out'; amount: number; currency: string; paid_at: string; method: string | null; reference: string | null; notes: string | null; bank_account_id: string | null; counterparty_company_id: string | null; counterparty_contact_id: string | null; counterparty_bank_account_id: string | null; counterparty_name: string | null;
+    payments: Array<{ id: string; direction: 'in' | 'out'; amount: number; currency: string; paid_at: string; method: string | null; reference: string | null; notes: string | null; settled_outside: boolean; bank_account_id: string | null; counterparty_company_id: string | null; counterparty_contact_id: string | null; counterparty_bank_account_id: string | null; counterparty_name: string | null;
       /**
        * The documents this cash actually settled, read from `payment_allocations` — the link the
        * Payments list never showed. A money-out with no expense document has NONE, and that is a
