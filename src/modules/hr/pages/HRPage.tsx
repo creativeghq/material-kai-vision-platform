@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Users, LayoutDashboard, CalendarDays, Network, Briefcase, ClipboardCheck, FolderOpen, Wallet, Clock, Receipt, Landmark, Package,
@@ -28,11 +28,12 @@ import { PayrollSection } from '../components/PayrollSection';
 import { AccountingSection } from '../components/AccountingSection';
 import { CompanyAssetsPanel } from '@/components/business/assets/CompanyAssetsPanel';
 
-// Tabs whose data loads DIRECTLY from the DB (fast, RLS-gated) are PRELOADED on page open so the
-// first click is instant — no skeleton "blink". Every tab (including the edge-backed
+// Tabs whose data loads DIRECTLY from the DB are PRELOADED a moment after the open tab, so its own
+// reads go first and a later click is still instant. Every tab (including the edge-backed
 // attendance/ergani/accounting) also stays MOUNTED once visited, so a revisit never re-flashes.
 // (Edge-backed tabs aren't preloaded — they'd fire an edge call on open even if never opened.)
 const PRELOAD_TABS = ['overview', 'employees', 'departments', 'timeoff', 'recruitment', 'onboarding', 'documents', 'payroll', 'assets'];
+const PRELOAD_AFTER_MS = 2_500;
 
 const HR_SECTIONS: HubSectionGroup[] = [
   { items: [
@@ -71,10 +72,14 @@ export default function HRPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get('tab') || 'overview';
 
-  // Which tab panels are kept in the DOM. Preloaded (direct-DB) tabs are mounted from the start so
-  // clicking them is instant; any other tab is added the first time it's opened and then stays
+  // Which tab panels are kept in the DOM. A tab is added when it is opened or preloaded, then stays
   // mounted (Radix would otherwise unmount inactive tabs and refetch — re-flashing every revisit).
-  const [mountedTabs, setMountedTabs] = useState<Set<string>>(() => new Set([tab, ...PRELOAD_TABS]));
+  const [mountedTabs, setMountedTabs] = useState<Set<string>>(() => new Set([tab]));
+  useEffect(() => {
+    if (!activeWorkspaceId) return;
+    const timer = setTimeout(() => setMountedTabs((prev) => new Set([...prev, ...PRELOAD_TABS])), PRELOAD_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [activeWorkspaceId]);
   const fm = (v: string): true | undefined => (mountedTabs.has(v) ? true : undefined);
 
   const setTab = (v: string, view?: string) => {
