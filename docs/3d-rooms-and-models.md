@@ -416,6 +416,17 @@ kind next to how many the library holds. That is the list to add models from.
 `codepawl/robocasa365-glb`, CC BY 4.0, read from their own page at first use. The sizes the set lists do not match its meshes, so ours are measured, and
 pieces of unreal size were left out.
 
+**IKEA** (2026-12-27). 3,643 pieces from `T-K-233/ikea-furniture`, read from that page (pinned revision) at first use. The models are Inter IKEA Systems B.V.'s:
+licence `Used-With-Permission`, on the platform owner's word of 2026-12-27; the wording of that permission is not in this repo. The licence CHECK allows it for
+this source only, and `is_active = false` on `source = 'ikea'` withdraws the set. The files are Draco-packed, so `simplify.ts` decodes them and always writes
+them back unpacked: the viewer has no Draco loader. Hanging lamps are stored upside down (`upside_down`). Beds are left out, because every one is a bare
+frame with no mattress; so are pictures (third-party artists), flat-lying mirrors and pieces whose size is not believable.
+
+**ArtVIP** (2026-12-27). 53 pieces from `X-Humanoid/ArtVIP` (Apache 2.0), converted from USD and hosted by us under `scene-library/index/artvip/`: lamps,
+wardrobes, hoods, desks, microwaves, chairs. Its other pieces were too heavy, plain grey or oddly sized.
+
+**One search reads up to 3,000 rows of a kind** (`INDEX_PAGES`), because PostgREST returns 1,000 at most and sofas alone are past that.
+
 **Appliances.** An `appliance` piece is matched by what its LABEL says (`applianceKind`: fridge, oven, microwave, dishwasher, hood, cooker), so a
 fridge never becomes an oven; a label that names none gets no automatic pick. An appliance or a plant from the library is never recoloured.
 
@@ -433,7 +444,13 @@ fridge never becomes an oven; a label that names none gets no automatic pick. An
 | `imagineio/PhysicalAI-SimReady-Assets` | All rights reserved | **Never** |
 | `codepawl/robocasa365-glb` (RoboCasa, 1,576 kitchen pieces) | CC BY 4.0 | **Used**: 399 pieces |
 | physicl, projectsim/Kaedim, ForgeCAD, UrbanVerse, Smithsonian | CC BY 4.0 or similar | Not used: shop, medical, industrial, street or museum pieces |
-| InteriorAgent, World-SimReady-Home, ShapeNet, Nfinite, IKEA scrapes | Own terms, non-commercial, gated or no licence | **Never** |
+| `T-K-233/ikea-furniture` (36,447) | Inter IKEA Systems B.V. + permission | **Used**: 3,643 pieces. Without the permission this set may not be used |
+| `X-Humanoid/ArtVIP` | Apache 2.0 | **Used**: 53 pieces |
+| 3D-FUTURE and GRScenes (inside `InternRobotics/InternScenes`) | Own terms, gated | Not used yet: the platform owner has to accept the terms on Hugging Face first |
+| Nfinite, Yootta | Own terms, gated | Not used yet: access is given per account |
+| Coohom model library | Own terms | Not used: its pages offer no model file, only photos and a bookmark |
+| ShapeNet | Per person, research | Not used: old simple models, no real sizes |
+| InteriorAgent, World-SimReady-Home | Own terms, non-commercial | **Never** |
 | `hssd/hssd-hab` (HSSD) | CC BY-NC 4.0 + written permission | **Used**: 1,202 pieces. Without the permission a paid platform is outside this licence |
 
 ## 4d. Furnish from a brief (`manage_scenes` action `furnish`)

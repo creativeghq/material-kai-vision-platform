@@ -1,6 +1,15 @@
 import { WebIO, type Document, type Primitive } from 'npm:@gltf-transform/core@4.5.1';
-import { EXTMeshoptCompression, EXTTextureWebP, KHRMeshQuantization, KHRTextureTransform } from 'npm:@gltf-transform/extensions@4.5.1';
+import { EXTMeshoptCompression, EXTTextureWebP, KHRDracoMeshCompression, KHRMaterialsClearcoat, KHRMaterialsIOR, KHRMaterialsSheen, KHRMaterialsSpecular, KHRMaterialsTransmission, KHRMaterialsVolume, KHRMeshQuantization, KHRTextureTransform } from 'npm:@gltf-transform/extensions@4.5.1';
+import draco3d from 'npm:draco3dgltf@1.5.7';
 import { MeshoptDecoder, MeshoptSimplifier } from 'npm:meshoptimizer@1.1.1';
+import { DRACO_WASM_BASE64 } from './dracoWasm.ts';
+
+let draco: Promise<unknown> | null = null;
+const dracoDecoder = () => (draco ??= draco3d.createDecoderModule({ wasmBinary: Uint8Array.from(atob(DRACO_WASM_BASE64), (c) => c.charCodeAt(0)) }));
+const namesDraco = (glb: Uint8Array) => {
+  const view = new DataView(glb.buffer, glb.byteOffset, glb.byteLength);
+  return new TextDecoder().decode(glb.subarray(20, 20 + view.getUint32(12, true))).includes('KHR_draco_mesh_compression');
+};
 
 const prims = (doc: Document) => doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).filter((p) => p.getIndices() && p.getAttribute('POSITION'));
 const tris = (p: Primitive) => Math.floor(p.getIndices()!.getCount() / 3);
@@ -22,14 +31,16 @@ function compact(doc: Document, p: Primitive, indices: Uint32Array) {
   if (old.listParents().every((x) => x === doc.getRoot())) old.dispose();
 }
 
-/** A GLB cut to about `budget` triangles, each primitive in proportion, and turned about its upright axis when its source faces another way. */
-export async function simplifyGlb(glb: Uint8Array, budget: number, turnDeg = 0): Promise<{ glb: Uint8Array; before: number; after: number }> {
+/** A GLB cut to about `budget` triangles, each primitive in proportion, and turned when its source faces another way or stands on its head. */
+export async function simplifyGlb(glb: Uint8Array, budget: number, turnDeg = 0, upsideDown = false): Promise<{ glb: Uint8Array; before: number; after: number }> {
   await Promise.all([MeshoptDecoder.ready, MeshoptSimplifier.ready]);
-  const io = new WebIO().registerExtensions([EXTMeshoptCompression, EXTTextureWebP, KHRMeshQuantization, KHRTextureTransform]).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+  const packed = namesDraco(glb);
+  const io = new WebIO().registerExtensions([EXTMeshoptCompression, EXTTextureWebP, KHRDracoMeshCompression, KHRMaterialsClearcoat, KHRMaterialsIOR, KHRMaterialsSheen, KHRMaterialsSpecular, KHRMaterialsTransmission, KHRMaterialsVolume, KHRMeshQuantization, KHRTextureTransform])
+    .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, ...(packed ? { 'draco3d.decoder': await dracoDecoder() } : {}) });
   const doc = await io.readBinary(glb);
   const list = prims(doc);
   const before = list.reduce((s, p) => s + tris(p), 0);
-  if (before <= budget && !turnDeg) return { glb, before, after: before };
+  if (before <= budget && !turnDeg && !upsideDown && !packed) return { glb, before, after: before };
   let after = before;
   if (before > budget) {
     const share = budget / before;
@@ -46,14 +57,14 @@ export async function simplifyGlb(glb: Uint8Array, budget: number, turnDeg = 0):
       after += out.length / 3;
     }
   }
-  if (turnDeg) {
+  if (turnDeg || upsideDown) {
     const half = (turnDeg * Math.PI) / 360;
     for (const scene of doc.getRoot().listScenes()) {
-      const turned = doc.createNode('turned').setRotation([0, Math.sin(half), 0, Math.cos(half)]);
+      const turned = doc.createNode('turned').setRotation(upsideDown ? [Math.sin(half), 0, Math.cos(half), 0] : [0, Math.sin(half), 0, Math.cos(half)]);
       for (const child of scene.listChildren()) turned.addChild(child);
       scene.addChild(turned);
     }
   }
-  doc.getRoot().listExtensionsUsed().find((e) => e.extensionName === 'EXT_meshopt_compression')?.dispose();
+  for (const e of doc.getRoot().listExtensionsUsed()) if (['EXT_meshopt_compression', 'KHR_draco_mesh_compression'].includes(e.extensionName)) e.dispose();
   return { glb: await io.writeBinary(doc), before, after };
 }

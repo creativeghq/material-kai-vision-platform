@@ -20,6 +20,7 @@ const MAX_MODEL = 8_000_000;
 const STORED_TRIS = 20_000;
 const STORED_PROP_TRIS = 8_000;
 const INDEX_ROWS = 1000;
+const INDEX_PAGES = 3;
 const LIST = 8;
 
 const corsHeaders = {
@@ -31,8 +32,8 @@ const json = (payload: unknown, status = 200) =>
   new Response(JSON.stringify(payload), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
 type Kind = 'material' | 'model';
-type Source = 'polyhaven' | 'ambientcg' | 'abo' | 'aether' | 'objaverse' | 'imagineio' | 'simready' | 'hssd' | 'robocasa';
-const SOURCE_NAMES: Record<Source, string> = { polyhaven: 'Poly Haven', ambientcg: 'ambientCG', abo: 'Amazon Berkeley Objects', aether: 'Aether Assets', objaverse: 'Objaverse', imagineio: 'imagine.io', simready: 'NVIDIA SimReady', hssd: 'HSSD', robocasa: 'RoboCasa' };
+type Source = 'polyhaven' | 'ambientcg' | 'abo' | 'aether' | 'objaverse' | 'imagineio' | 'simready' | 'hssd' | 'robocasa' | 'ikea' | 'artvip';
+const SOURCE_NAMES: Record<Source, string> = { polyhaven: 'Poly Haven', ambientcg: 'ambientCG', abo: 'Amazon Berkeley Objects', aether: 'Aether Assets', objaverse: 'Objaverse', imagineio: 'imagine.io', simready: 'NVIDIA SimReady', hssd: 'HSSD', robocasa: 'RoboCasa', ikea: 'IKEA', artvip: 'ArtVIP' };
 const PROPS = { plant: 'Plant', vase: 'Vase', books: 'Books', cushion: 'Cushions', fruit_bowl: 'Fruit Bowl', kettle: 'Kettle', toaster: 'Toaster', coffee_machine: 'Coffee Machine' } as const;
 type Prop = keyof typeof PROPS;
 const FREE_HEIGHT: ReadonlySet<string> = new Set(['bed', 'sofa', 'armchair', 'chair', 'stool']);
@@ -52,7 +53,7 @@ interface Candidate {
 
 interface ModelIndexRow {
   source: Source; source_id: string; revision: string; kinds: string[]; label: string; main_hex: string | null; width_mm: number; depth_mm: number; height_mm: number;
-  true_size: boolean; turn_deg: number; model_url: string; preview_url: string | null; source_url: string; license: string; authors: string[]; storage_prefix: string | null; styles: string[] | null;
+  true_size: boolean; turn_deg: number; upside_down: boolean; model_url: string; preview_url: string | null; source_url: string; license: string; authors: string[]; storage_prefix: string | null; styles: string[] | null;
 }
 
 const SURFACE_CATEGORY: Record<string, string[]> = {
@@ -145,22 +146,27 @@ async function searchMaterials(admin: DbClient, want: LibraryWant, unreachable: 
   return [...out.sort(rank), ...live.filter((c) => !have.has(c.key)).sort(rank)].slice(0, LIST);
 }
 
-const INDEX_COLUMNS = 'source, source_id, revision, kinds, label, main_hex, width_mm, depth_mm, height_mm, true_size, turn_deg, model_url, preview_url, source_url, license, authors, storage_prefix, styles';
+const INDEX_COLUMNS = 'source, source_id, revision, kinds, label, main_hex, width_mm, depth_mm, height_mm, true_size, turn_deg, upside_down, model_url, preview_url, source_url, license, authors, storage_prefix, styles';
 const modelCandidate = (m: ModelIndexRow, want: ModelWant): Candidate => ({
   key: `${m.source}:${m.source_id}`, source: m.source, source_id: m.source_id, label: m.label, thumbnail_url: m.preview_url, source_url: m.source_url,
   license: m.license, authors: m.authors, ...judgeModel(want, m), stored: false, files_hash: m.revision, model: m,
 });
 
 async function searchModels(admin: DbClient, kind: string, want: ModelWant, maxHeightMm: number | null): Promise<Candidate[]> {
-  let q = admin.from('scene_library_models')
-    .select(INDEX_COLUMNS)
-    .eq('is_active', true).contains('kinds', [kind]);
-  if (want.width_mm) q = q.or(`true_size.eq.false,and(width_mm.gte.${Math.round(want.width_mm * 0.6)},width_mm.lte.${Math.round(want.width_mm * 1.65)})`);
-  if (maxHeightMm) q = q.lte('height_mm', maxHeightMm);
-  const { data, error } = await q.order('source_id').limit(INDEX_ROWS);
+  const page = (n: number) => {
+    let q = admin.from('scene_library_models')
+      .select(INDEX_COLUMNS)
+      .eq('is_active', true).contains('kinds', [kind]);
+    if (want.width_mm) q = q.or(`true_size.eq.false,and(width_mm.gte.${Math.round(want.width_mm * 0.6)},width_mm.lte.${Math.round(want.width_mm * 1.65)})`);
+    if (maxHeightMm) q = q.lte('height_mm', maxHeightMm);
+    return q.order('source_id').order('source').range(n * INDEX_ROWS, (n + 1) * INDEX_ROWS - 1);
+  };
+  const pages = await Promise.all(Array.from({ length: INDEX_PAGES }, (_, n) => page(n)));
+  const error = pages.find((p) => p.error)?.error;
   if (error) throw new HttpError(500, `The model library could not be read: ${error.message}`);
+  const data = pages.flatMap((p) => p.data ?? []);
   const seen = new Set<string>();
-  const best = ((data ?? []) as ModelIndexRow[]).map((m) => modelCandidate(m, want)).sort((a, b) => Number(b.fits) - Number(a.fits) || b.score - a.score).filter((c) => {
+  const best = (data as ModelIndexRow[]).map((m) => modelCandidate(m, want)).sort((a, b) => Number(b.fits) - Number(a.fits) || b.score - a.score).filter((c) => {
     const twin = isFlatKind(kind) ? c.label.replace(/[\d"'].*$/, '') + c.model!.main_hex : `${c.source}|${c.model!.width_mm}|${c.model!.depth_mm}|${c.model!.height_mm}`;
     return !seen.has(twin) && !!seen.add(twin);
   }).slice(0, LIST);
@@ -185,7 +191,6 @@ async function modelBytes(admin: DbClient, m: ModelIndexRow): Promise<Uint8Array
   return new Uint8Array(await data.arrayBuffer());
 }
 
-/** The stored copy of one library item, downloading and storing it the first time it is ever used. */
 async function storeOnce(admin: DbClient, kind: Kind, c: Candidate): Promise<{ row: any; reused: boolean }> {
   let info: PhAsset | null = null;
   if (c.source === 'polyhaven') {
@@ -237,7 +242,7 @@ async function storeOnce(admin: DbClient, kind: Kind, c: Candidate): Promise<{ r
   } else {
     const m = c.model;
     if (!m) throw new HttpError(404, 'That library item does not exist.');
-    const cut = await simplifyGlb(await modelBytes(admin, m), m.storage_prefix ? Infinity : m.kinds.some((k) => k in PROPS) ? STORED_PROP_TRIS : STORED_TRIS, m.turn_deg);
+    const cut = await simplifyGlb(await modelBytes(admin, m), m.storage_prefix ? Infinity : m.kinds.some((k) => k in PROPS) ? STORED_PROP_TRIS : STORED_TRIS, m.turn_deg, m.upside_down);
     row.model_path = await put('model.glb', cut.glb, 'model/gltf-binary', m.model_url);
     Object.assign(row, { width_mm: m.width_mm, depth_mm: m.depth_mm, height_mm: m.height_mm, polycount: cut.after, main_hex: m.main_hex });
   }

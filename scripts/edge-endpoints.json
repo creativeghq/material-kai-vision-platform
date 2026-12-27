@@ -19703,7 +19703,7 @@
         "floor_plan_id": { "type": "string", "format": "uuid", "required": true, "description": "The 3D room." },
         "target": { "type": "object", "required": true, "description": "{kind:surface,room_id,surface} | {kind:finish,object_id,slot} | {kind:object,object_id} | {kind:prop,room_id,prop,on_object_id?}" },
         "query": { "type": "string", "description": "Plain words for what is wanted (e.g. white marble worktop); built from the target when omitted." },
-        "pick": { "type": "object", "description": "use: {source: polyhaven|ambientcg|abo|aether|objaverse|imagineio|simready|hssd|robocasa, source_id} chosen from search; omitted = the clear best match." },
+        "pick": { "type": "object", "description": "use: {source: polyhaven|ambientcg|abo|aether|objaverse|imagineio|simready|hssd|robocasa|ikea|artvip, source_id} chosen from search; omitted = the clear best match." },
         "picked": { "type": "string", "enum": ["auto", "user", "agent"], "description": "use: who chose it (recorded)." }
       }
     },

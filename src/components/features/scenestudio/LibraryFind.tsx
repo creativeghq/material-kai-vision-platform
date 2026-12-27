@@ -24,6 +24,8 @@ const CREDIT: Record<string, string> = {
   'Aether Assets': 'https://huggingface.co/datasets/StarAtNyte1/aether-assets', Objaverse: 'https://objaverse.allenai.org',
   'NVIDIA SimReady': 'https://huggingface.co/datasets/nvidia/simready-assets',
   RoboCasa: 'https://github.com/robocasa/robocasa',
+  IKEA: 'https://www.ikea.com',
+  ArtVIP: 'https://x-humanoid-artvip.github.io/',
   HSSD: 'https://3dlg-hcvc.github.io/hssd/',
   'imagine.io': 'https://huggingface.co/datasets/imagine-io/PhysicalAI-Simready-Kitchen-Assets',
 };
