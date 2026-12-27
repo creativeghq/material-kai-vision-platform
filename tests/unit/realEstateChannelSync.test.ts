@@ -18,7 +18,7 @@ describe('a channel link is stamped with its own result', () => {
     expect(src, 'the status must be decided from the per-link count')
       .toMatch(/linkConflicts > 0 \? 'partial' : 'ok'/);
     expect(src, 'and the message must quote the per-link count')
-      .toMatch(/\$\{linkConflicts\} date conflict\(s\)/);
+      .toMatch(/countOf\(linkConflicts, 'date conflict'\)/);
 
     // And the run-level total must not be what the stamp reads. `skipped` was that variable.
     expect(src, 'the run total must not decide a single link\'s status')

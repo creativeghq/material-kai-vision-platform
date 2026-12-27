@@ -47,7 +47,7 @@ describe('the model reads; it never measures', () => {
 
   it('a printed row with no quantity is reported, never stored as a zero', () => {
     expect(FN).toContain('if (qty == null)');
-    expect(FN).toContain('give no quantity');
+    expect(FN).toContain('printed rows give');
     expect(FN).not.toMatch(/num\(it\.quantity\)\s*\?\?\s*0/);
   });
 

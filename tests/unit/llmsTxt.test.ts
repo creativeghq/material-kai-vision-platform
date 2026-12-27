@@ -80,7 +80,7 @@ describe('llms.txt generation', () => {
     const pages = Array.from({ length: 8 }, (_, i) =>
       page({ url: `https://flobali.gr/blog/${i}`, title: `Post ${i}` }));
     const out = buildLlmsTxt({ ...base, pages, maxPerSection: 3 });
-    expect(out).toContain('5 more page(s) in this section are not listed');
+    expect(out).toContain('5 more pages in this section are not listed');
   });
 
   it('says there is nothing rather than emitting an empty, confident file', () => {

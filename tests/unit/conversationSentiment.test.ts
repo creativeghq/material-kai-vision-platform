@@ -251,6 +251,6 @@ describe('conversation sentiment', () => {
 
   it('warns that switching off globally does not stop add-on spend', () => {
     // Reading "off" as "no more spend" would be wrong about the operator's own bill.
-    expect(stripComments(PANEL)).toMatch(/hold the Inbox AI add-on/);
+    expect(stripComments(PANEL)).toMatch(/'workspaces hold'\)\} the Inbox AI add-on/);
   });
 });

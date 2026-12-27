@@ -95,7 +95,7 @@ export function buildLlmsTxt(input: LlmsTxtInput): string {
       // Said out loud rather than trimmed in silence: a truncated file that looks
       // complete is how a site's best pages quietly stop being offered.
       lines.push(
-        `- _${countOf(pages.length - maxPerSection, 'more page')} in this section are not listed._`,
+        `- _${countOf(pages.length - maxPerSection, 'more page')} in this section ${pages.length - maxPerSection === 1 ? 'is' : 'are'} not listed._`,
       );
     }
   }

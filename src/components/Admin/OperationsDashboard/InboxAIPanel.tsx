@@ -208,7 +208,7 @@ export const InboxAIPanel: React.FC = () => {
                   ? 'Switched off platform-wide. Workspaces holding the Inbox AI add-on keep it.'
                   : subscribers === 0
                     ? 'Switched off platform-wide, and no workspace holds the Inbox AI add-on — so nothing is reading conversations anywhere.'
-                    : `Switched off platform-wide, but ${countOf(subscribers, 'workspace holds', 'workspaces hold')} the Inbox AI add-on and keep the feature — and keep billing for it.`}
+                    : `Switched off platform-wide, but ${countOf(subscribers, 'workspace holds', 'workspaces hold')} the Inbox AI add-on, so the feature and its billing stay on there.`}
               </div>
             )}
 
