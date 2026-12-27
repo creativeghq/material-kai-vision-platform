@@ -28,6 +28,8 @@ import { encodeAttachments } from './composerAttachments';
 import { useComposerSettings } from './useComposerSettings';
 import { useMailRulesWaiting } from './components/MailRulesPanel';
 import { useInboxSettings } from './components/InboxSettingsPane';
+import { useDetailsDock } from './useDetailsDock';
+import type { InboxNavView } from './inboxViews';
 import { takeComposeEmailSeed, type ComposeEmailSeed } from './composeLink';
 
 
@@ -274,6 +276,7 @@ export function useInboxPage() {
   const [composeSeed, setComposeSeed] = useState<ComposeEmailSeed | null>(null);
   const [showAdd, setShowAdd] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
+  const detailsDock = useDetailsDock();
   /** Mobile: the mailbox (views, sources, labels) as a drawer — the desktop sidebar has no room there. */
   const [showMailbox, setShowMailbox] = useState(false);
 
@@ -390,6 +393,13 @@ export function useInboxPage() {
     if (next === 'followup') setStatusTab('snoozed');
     else if (next === 'all' && statusTab === 'snoozed') setStatusTab('open');
   }, [unreadOnly, setUnreadOnly, statusTab]);
+
+  const navView: InboxNavView = view === 'all' && statusTab === 'closed' ? 'done' : view;
+  const goToNav = useCallback((next: InboxNavView) => {
+    goToView(next === 'done' ? 'all' : next);
+    if (next === 'done') setStatusTab('closed');
+    if (next === 'all') setStatusTab('open');
+  }, [goToView]);
 
   const assignmentView: 'mine' | 'unassigned' | null = filterValues.mine === true
     ? 'mine'
@@ -1214,6 +1224,12 @@ export function useInboxPage() {
     [threads, showArchived],
   );
 
+  const unfiltered = !assignmentView && !filterValues.assignee && !sourceFilter && !String(query ?? '').trim();
+  const more = nextCursor ? '+' : '';
+  const assignmentCounts = unfiltered
+    ? { mine: `${threads.filter((t) => t.assigned_user_id === myUserId).length}${more}`, unassigned: `${threads.filter((t) => !t.assigned_user_id).length}${more}` }
+    : null;
+
   const threadTotal = nextCursor ? `${threads.length}+` : String(threads.length);
 
   const isCommentThread = activeThread?.channel === 'social'
@@ -1328,6 +1344,10 @@ export function useInboxPage() {
     setMode,
     view,
     goToView,
+    navView,
+    goToNav,
+    assignmentCounts,
+    detailsDock,
     folder,
     assignmentView,
     setAssignmentView,

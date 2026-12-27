@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlarmClock, Inbox as InboxIcon, Plus, Mail, Tag, Archive, Star, Send, FilePen, CalendarClock, TextSearch, UserRound, UserX, Copy, FileText, Phone, Globe, Settings2, ShieldQuestion } from 'lucide-react';
+import { Plus, Mail, Tag, CalendarClock, TextSearch, UserRound, UserX, Copy, FileText, Phone, Globe, Settings2, ShieldQuestion } from 'lucide-react';
 import { whatsAppNumberLabel } from '@/modules/messaging/services/messagingService';
 import { threadWhatsAppAccount } from '../inboxFilters';
 import { useToast } from '@/hooks/use-toast';
 import { inboxApi } from '@/services/inboxApi';
 import { visibleModes } from '../inboxModes';
+import { INBOX_VIEWS } from '../inboxViews';
 import { Button } from '@/components/core/ui/button';
 import { initials, labelDot } from '../inboxFormat';
 import { NavRow, SidebarHeading } from './InboxPrimitives';
@@ -13,7 +14,8 @@ import { LabelManagerPopover, LabelSidebarRow } from './InboxLabels';
 import type { InboxPageState } from '../useInboxPage';
 
 
-export const InboxSidebar: React.FC<{ s: InboxPageState; variant?: 'rail' | 'drawer' }> = ({ s, variant = 'rail' }) => {
+/** The mailbox on a phone. On a computer the same things are the tabs and tools above the list. */
+export const InboxSidebar: React.FC<{ s: InboxPageState }> = ({ s }) => {
   const {
     isPlatformOperator,
     activeWorkspaceId,
@@ -25,8 +27,9 @@ export const InboxSidebar: React.FC<{ s: InboxPageState; variant?: 'rail' | 'dra
     setLabelFilter,
     mode,
     setMode,
-    view,
-    goToView,
+    navView,
+    goToNav,
+    assignmentCounts,
     assignmentView,
     setAssignmentView,
     setShowScheduled,
@@ -35,9 +38,7 @@ export const InboxSidebar: React.FC<{ s: InboxPageState; variant?: 'rail' | 'dra
     showMessageSearch,
     setShowMessageSearch,
     threads,
-    myUserId,
     nextCursor,
-    sourceFilter,
     waNumbers,
     waNumberFilter,
     setWaNumberFilter,
@@ -47,26 +48,21 @@ export const InboxSidebar: React.FC<{ s: InboxPageState; variant?: 'rail' | 'dra
     loadLabels,
     inboxUnread,
     threadTotal,
-    query,
     setShowMailbox,
     allWorkspaces,
     setAllWorkspaces,
   } = s;
-  const drawer = variant === 'drawer';
   // In the drawer, picking where to go IS the end of the visit — even the row you are already on.
   const asideRef = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = asideRef.current;
-    if (!drawer || !el) return;
+    if (!el) return;
     const close = (e: MouseEvent) => { if ((e.target as HTMLElement).closest('[data-nav-row]')) setShowMailbox(false); };
     el.addEventListener('click', close);
     return () => el.removeEventListener('click', close);
-  }, [drawer, setShowMailbox]);
-  const thenClose = (fn: () => void) => () => { fn(); if (drawer) setShowMailbox(false); };
-  const unfiltered = !assignmentView && !sourceFilter && !String(query ?? '').trim();
+  }, [setShowMailbox]);
+  const thenClose = (fn: () => void) => () => { fn(); setShowMailbox(false); };
   const more = nextCursor ? '+' : '';
-  const mineCount = unfiltered ? `${threads.filter((t) => t.assigned_user_id === myUserId).length}${more}` : undefined;
-  const unassignedCount = unfiltered ? `${threads.filter((t) => !t.assigned_user_id).length}${more}` : undefined;
   const { toast } = useToast();
   const [address, setAddress] = useState<string | null>(null);
   useEffect(() => {
@@ -78,7 +74,7 @@ export const InboxSidebar: React.FC<{ s: InboxPageState; variant?: 'rail' | 'dra
     return () => { cancelled = true; };
   }, [mode, activeWorkspaceId]);
   return (
-    <aside ref={asideRef} onClickCapture={(e) => { if (inboxSettings.tab && (e.target as HTMLElement).closest('[data-nav-row]')) inboxSettings.close(); }} className={drawer ? 'h-full flex flex-col overflow-hidden bg-card' : 'dashboard-card md:col-span-3 lg:col-span-2 hidden md:flex flex-col overflow-hidden p-0'}>
+    <aside ref={asideRef} onClickCapture={(e) => { if (inboxSettings.tab && (e.target as HTMLElement).closest('[data-nav-row]')) inboxSettings.close(); }} className="h-full flex flex-col overflow-hidden bg-card">
       {/* Workspace header. Flat: the ladder is bg-background → bg-card → bg-surface-sunken,
           and a gradient block here would be the only thing on the page that is not on it. */}
       <div className="px-3 py-2.5 flex items-center gap-2 border-b border-hairline bg-surface-sunken shrink-0">
@@ -90,7 +86,7 @@ export const InboxSidebar: React.FC<{ s: InboxPageState; variant?: 'rail' | 'dra
           <div className="text-[11px] text-muted-foreground leading-tight">Inbox</div>
         </div>
       </div>
-      {drawer && isPlatformOperator && (
+      {isPlatformOperator && (
         <div className="px-3 pt-3">
           <Button variant={allWorkspaces ? 'default' : 'outline'} size="sm" className="w-full" onClick={thenClose(() => setAllWorkspaces((v) => !v))}>
             <Globe className="w-4 h-4 mr-1.5" /> All workspaces
@@ -131,31 +127,22 @@ export const InboxSidebar: React.FC<{ s: InboxPageState; variant?: 'rail' | 'dra
         )}
 
         <nav className="px-2 pb-1 space-y-0.5">
-          <NavRow
-            icon={<InboxIcon className="w-4 h-4 shrink-0" />}
-            label="Inbox"
-            active={!inboxSettings.tab && view === 'all'}
-            count={view === 'all' ? threadTotal : null}
-            onClick={() => goToView('all')}
-          />
-          <NavRow icon={<AlarmClock className="w-4 h-4 shrink-0" />} label="Follow Up" active={!inboxSettings.tab && view === 'followup'} onClick={() => goToView('followup')} />
-          <NavRow
-            icon={<Mail className="w-4 h-4 shrink-0" />}
-            label="Unread"
-            active={!inboxSettings.tab && view === 'unread'}
-            count={inboxUnread > 0 && view === 'all' ? `${inboxUnread}${nextCursor ? '+' : ''}` : null}
-            emphasiseCount
-            onClick={() => goToView('unread')}
-          />
-          <NavRow icon={<Star className="w-4 h-4 shrink-0" />} label="Starred" active={!inboxSettings.tab && view === 'starred'} onClick={() => goToView('starred')} />
-          <NavRow icon={<FilePen className="w-4 h-4 shrink-0" />} label="Drafts" active={!inboxSettings.tab && view === 'drafts'} onClick={() => goToView('drafts')} />
-          <NavRow icon={<Send className="w-4 h-4 shrink-0" />} label="Sent" active={!inboxSettings.tab && view === 'sent'} onClick={() => goToView('sent')} />
+          {INBOX_VIEWS.map((v) => (
+            <NavRow
+              key={v.id}
+              icon={<v.icon className="w-4 h-4 shrink-0" />}
+              label={v.label}
+              active={!inboxSettings.tab && navView === v.id}
+              count={v.id === 'all' && navView === 'all' ? threadTotal : v.id === 'unread' && inboxUnread > 0 && navView === 'all' ? `${inboxUnread}${more}` : null}
+              emphasiseCount={v.id === 'unread'}
+              onClick={() => goToNav(v.id)}
+            />
+          ))}
           <NavRow icon={<CalendarClock className="w-4 h-4 shrink-0" />} label="Scheduled" active={false} onClick={thenClose(() => setShowScheduled(true))} />
           {isMember && mode !== 'whatsapp' && rulesWaiting > 0 && (
             <NavRow icon={<ShieldQuestion className="w-4 h-4 shrink-0" />} label="To Approve" active={false} count={String(rulesWaiting)} emphasiseCount onClick={thenClose(() => inboxSettings.open('rules'))} />
           )}
           <NavRow icon={<TextSearch className="w-4 h-4 shrink-0" />} label="Search messages" active={!inboxSettings.tab && showMessageSearch} onClick={() => setShowMessageSearch(!showMessageSearch)} />
-          <NavRow icon={<Archive className="w-4 h-4 shrink-0" />} label="Archived" active={!inboxSettings.tab && view === 'archived'} onClick={() => goToView('archived')} />
           {isMember && (
             <NavRow icon={<Settings2 className="w-4 h-4 shrink-0" />} label="Settings" active={!!inboxSettings.tab} onClick={thenClose(() => inboxSettings.open('rules'))} />
           )}
@@ -168,13 +155,13 @@ export const InboxSidebar: React.FC<{ s: InboxPageState; variant?: 'rail' | 'dra
               <NavRow
                 icon={<UserRound className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />}
                 label="Mine" dense active={assignmentView === 'mine'}
-                count={mineCount}
+                count={assignmentCounts?.mine}
                 onClick={() => setAssignmentView(assignmentView === 'mine' ? null : 'mine')}
               />
               <NavRow
                 icon={<UserX className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />}
                 label="Unassigned" dense active={assignmentView === 'unassigned'}
-                count={unassignedCount}
+                count={assignmentCounts?.unassigned}
                 onClick={() => setAssignmentView(assignmentView === 'unassigned' ? null : 'unassigned')}
               />
             </nav>

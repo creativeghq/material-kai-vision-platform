@@ -46,7 +46,7 @@ describe('the inbox reply state is derived in SQL, once', () => {
   it('the age shown is measured from the FIRST unanswered message', () => {
     // `waiting_since`, not `last_message_at`. A customer who sent three messages over three days
     // has been waiting three days — rendering the newest one would report hours.
-    expect(PAGE).toMatch(/timeAgo\(t\.waiting_since/);
+    expect(PAGE).toMatch(/waitingText\(t\.waiting_since/);
   });
 });
 

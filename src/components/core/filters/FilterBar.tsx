@@ -28,12 +28,14 @@ export interface FilterBarProps {
   previewCount?: (values: FilterValues) => number | Promise<number>;
   title?: string;
   className?: string;
+  /** False when the page shows `<FilterChips>` somewhere with more room. */
+  showChips?: boolean;
   /** Extra controls (New, Export…) rendered after the Filter button. */
   children?: React.ReactNode;
 }
 
 export const FilterBar: React.FC<FilterBarProps> = ({
-  groups, values, onChange, searchKey = 'q', searchPlaceholder = 'Search…', previewCount, title, className, children,
+  groups, values, onChange, searchKey = 'q', searchPlaceholder = 'Search…', previewCount, title, className, showChips = true, children,
 }) => {
   const [open, setOpen] = useState(false);
 
@@ -60,9 +62,6 @@ export const FilterBar: React.FC<FilterBarProps> = ({
       .filter((g) => g.fields.length > 0)
   ), [groups, searchField]);
 
-  const chips = allFields
-    .filter((f) => f.key !== searchField?.key && isFieldActive(f, values[f.key]))
-    .map((f) => ({ key: f.key, label: describeValue(f, values[f.key]) }));
   const count = countActive(modalGroups, values);
 
   return (
@@ -95,31 +94,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
         </Button>
       )}
 
-      {chips.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {chips.map((c) => (
-            <button
-              key={c.key}
-              type="button"
-              onClick={() => onChange({ ...values, [c.key]: undefined })}
-              className="inline-flex items-center gap-1 border border-border/60 bg-muted/40 px-2.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-destructive/50 hover:text-foreground"
-              title="Remove filter"
-            >
-              {c.label}
-              <X className="h-3 w-3" />
-            </button>
-          ))}
-          {chips.length > 1 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-6 px-2 text-[11px] text-muted-foreground"
-              onClick={() => onChange(searchField ? { [searchField.key]: values[searchField.key] } : {})}
-            >
-              Clear all
-            </Button>
-          )}
-        </div>
+      {showChips && (
+        <FilterChips groups={groups} values={values} onChange={onChange} keepKey={searchField?.key} />
       )}
 
       {children}
@@ -133,6 +109,45 @@ export const FilterBar: React.FC<FilterBarProps> = ({
         title={title}
         previewCount={previewCount}
       />
+    </div>
+  );
+};
+
+/** The applied filters as removable chips. `keepKey` is the promoted search box, which Clear all leaves alone. */
+export const FilterChips: React.FC<{
+  groups: FilterGroupDef[];
+  values: FilterValues;
+  onChange: (values: FilterValues) => void;
+  keepKey?: string;
+}> = ({ groups, values, onChange, keepKey }) => {
+  const chips = groups.flatMap((g) => g.fields)
+    .filter((f) => f.key !== keepKey && isFieldActive(f, values[f.key]))
+    .map((f) => ({ key: f.key, label: describeValue(f, values[f.key]) }));
+  if (chips.length === 0) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {chips.map((c) => (
+        <button
+          key={c.key}
+          type="button"
+          onClick={() => onChange({ ...values, [c.key]: undefined })}
+          className="inline-flex items-center gap-1 border border-border/60 bg-muted/40 px-2.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-destructive/50 hover:text-foreground"
+          title="Remove filter"
+        >
+          {c.label}
+          <X className="h-3 w-3" />
+        </button>
+      ))}
+      {chips.length > 1 && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-6 px-2 text-[11px] text-muted-foreground"
+          onClick={() => onChange(keepKey ? { [keepKey]: values[keepKey] } : {})}
+        >
+          Clear all
+        </Button>
+      )}
     </div>
   );
 };

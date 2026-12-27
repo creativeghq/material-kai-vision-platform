@@ -1,19 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { MobileFullScreen } from '../components/MobileFullScreen';
-import { AlarmClock, AlertTriangle, Archive, BellRing, CalendarClock, Users, FilePen, Inbox as InboxIcon, Loader2, Mail, Paperclip, Plus, Search, Send, ShieldAlert, Star, Tag, Trash2, Settings2, ShieldQuestion, X } from 'lucide-react';
+import { AlarmClock, AlertTriangle, Archive, BellRing, CalendarClock, ChevronDown, Users, FilePen, Inbox as InboxIcon, Loader2, Mail, Paperclip, Plus, Search, Send, ShieldAlert, Star, Tag, Trash2, Settings2, ShieldQuestion, X, type LucideIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Textarea } from '@/components/core/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/core/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/core/ui/dropdown-menu';
 import { HubEmptyState } from '@/components/core/hub';
 import { gmailApi } from '@/services/gmailApi';
 import { timeAgo } from '../inboxFormat';
 import { formatDate, formatTime } from '@/utils/datetime';
 import { visibleModes, type InboxMode } from '../inboxModes';
-import { NavRow, SidebarHeading } from '../components/InboxPrimitives';
+import { InboxFrame, LIST_COLUMN, READER_COLUMN, rowClass } from '../components/InboxFrame';
 import { EmailFormatBar, EmailPreview } from '../components/EmailFormatBar';
 import { ComposerInsertMenu } from '../components/ComposerInsertMenu';
 import { useFileDrop } from '../useFileDrop';
@@ -40,7 +40,10 @@ import { Checkbox } from '@/components/core/ui/checkbox';
 import { FollowUpStatsLine } from '../components/FollowUpStatsLine';
 import { BulkFollowUp } from '../components/BulkFollowUp';
 
-const SYSTEM_ROWS: Array<{ id: string; label: string; icon: React.ElementType }> = [
+/** Gmail's own id for All Mail is the empty label. */
+const ALL_MAIL = '__all_mail__';
+
+const SYSTEM_ROWS: Array<{ id: string; label: string; icon: LucideIcon }> = [
   { id: 'INBOX', label: 'Inbox', icon: InboxIcon },
   { id: 'STARRED', label: 'Starred', icon: Star },
   { id: 'DRAFT', label: 'Drafts', icon: FilePen },
@@ -54,7 +57,7 @@ const GmailThreadPane: React.FC<{ g: GmailMailboxState }> = ({ g }) => {
   return (
     <MobileFullScreen
       active={isMobile && !!g.openId}
-      className={`md:dashboard-card md:col-span-5 lg:col-span-7 flex-1 min-h-0 flex flex-col overflow-hidden p-0 md:p-0 max-md:pt-[env(safe-area-inset-top)] ${g.openId ? 'flex' : 'hidden md:flex'}`}
+      className={`${READER_COLUMN} max-md:pt-[env(safe-area-inset-top)] ${g.openId ? 'flex' : 'hidden md:flex'}`}
     >
       <GmailThreadView g={g} />
     </MobileFullScreen>
@@ -198,7 +201,7 @@ export const GmailInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
   };
 
   const modeTabs = (
-    <div role="tablist" aria-label="Inbox source" className="flex items-center gap-3 px-3 border-b border-hairline shrink-0">
+    <div role="tablist" aria-label="Inbox source" className="md:hidden flex items-center gap-3 px-3 border-b border-hairline shrink-0">
       {visibleModes(true).map((m) => (
         <button key={m.key} role="tab" aria-selected={mode === m.key} onClick={() => setMode(m.key)} className="text-xs py-2">{m.label}</button>
       ))}
@@ -207,7 +210,8 @@ export const GmailInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
 
   if (accounts !== null && (accounts.length === 0 || !account)) {
     return (
-      <div className="dashboard-card md:col-span-12 flex-1 min-h-0 flex flex-col overflow-hidden p-0">
+      <InboxFrame mode={mode} setMode={setMode} isOperator>
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-card">
         {modeTabs}
         <div className="flex-1 flex items-center justify-center p-6">
           <HubEmptyState
@@ -220,88 +224,94 @@ export const GmailInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
           />
         </div>
       </div>
+      </InboxFrame>
     );
   }
 
-  return (
-    <>
-      <aside onClickCapture={(e) => { if (inboxSettings.tab && (e.target as HTMLElement).closest('[data-nav-row]')) inboxSettings.close(); }} className="dashboard-card md:col-span-3 lg:col-span-2 hidden md:flex flex-col overflow-hidden p-0">
-        {modeTabs}
-        <div className="flex-1 min-h-0 overflow-y-auto">
-          <div className="p-3 space-y-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button type="button" className="w-full flex items-center gap-2 text-left rounded-sm px-1 py-1 hover:bg-surface-hover">
-                  <MailAvatar name={account?.display_name} email={account?.email} photoUrl={account?.picture_url} className="h-8 w-8" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium truncate">{account?.display_name || 'Gmail'}</span>
-                    <span className="block text-[11px] text-muted-foreground truncate">{account?.email ?? 'Loading…'}{account?.is_shared ? ' · shared' : ''}</span>
-                  </span>
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                {(accounts ?? []).map((a) => (
-                  <DropdownMenuItem key={a.id} onSelect={() => g.setAccountId(a.id)}>
-                    {a.email}{a.is_shared ? ' · shared' : ''}{a.status !== 'active' ? ' (reconnect)' : ''}
-                  </DropdownMenuItem>
-                ))}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={g.connect}><Plus className="w-3.5 h-3.5 mr-1.5" />Connect another Gmail</DropdownMenuItem>
-                {account?.is_owner && <DropdownMenuItem onSelect={() => setSharing(true)}><Users className="w-3.5 h-3.5 mr-1.5" />Share this mailbox…</DropdownMenuItem>}
-                {account?.is_owner && <DropdownMenuItem onSelect={() => g.disconnect(account.id)}>Disconnect {account.email}</DropdownMenuItem>}
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <Button className="w-full" onClick={() => setComposing(true)} disabled={account?.status !== 'active'}>
-              <Plus className="w-4 h-4 mr-1.5" /> Compose
-            </Button>
-          </div>
-          <nav className="px-2 pb-1 space-y-0.5">
-            {SYSTEM_ROWS.map(({ id, label, icon: Icon }) => {
-              const l = labelById.get(id);
-              return (
-                <React.Fragment key={id}>
-                  <NavRow icon={<Icon className="w-4 h-4 shrink-0" />} label={label}
-                    active={!inboxSettings.tab && !g.appliedQuery && g.labelId === id}
-                    count={id === 'INBOX' && l?.unread ? String(l.unread) : id === 'DRAFT' && l?.total ? String(l.total) : null}
-                    emphasiseCount={id === 'INBOX'}
-                    onClick={() => { g.setQuery(''); g.setLabelId(id); }} />
-                  {id === 'INBOX' && (
-                    <NavRow icon={<AlarmClock className="w-4 h-4 shrink-0" />} label="Follow Up"
-                      active={!inboxSettings.tab && !g.appliedQuery && followUpView}
-                      onClick={() => { g.setQuery(''); g.setLabelId(SNOOZED_VIEW); }} />
-                  )}
-                </React.Fragment>
-              );
-            })}
-            <NavRow icon={<CalendarClock className="w-4 h-4 shrink-0" />} label="Scheduled" active={false} onClick={() => setShowScheduled(true)} />
-            {waiting > 0 && <NavRow icon={<ShieldQuestion className="w-4 h-4 shrink-0" />} label="To Approve" active={false} count={String(waiting)} emphasiseCount onClick={() => inboxSettings.open('rules')} />}
-            <NavRow icon={<Archive className="w-4 h-4 shrink-0" />} label="All Mail" active={!inboxSettings.tab && !g.appliedQuery && g.labelId === ''}
-              onClick={() => { g.setQuery(''); g.setLabelId(''); }} />
-            <NavRow icon={<Settings2 className="w-4 h-4 shrink-0" />} label="Settings" active={!!inboxSettings.tab} onClick={() => inboxSettings.open('rules')} />
-          </nav>
-          {userLabels.length > 0 && (
-            <>
-              <SidebarHeading>Labels</SidebarHeading>
-              <nav className="px-2 pb-3 space-y-0.5">
-                {userLabels.map((l) => (
-                  <NavRow key={l.id} dense label={l.name} active={!inboxSettings.tab && !g.appliedQuery && g.labelId === l.id}
-                    icon={<Tag className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />}
-                    count={l.unread ? String(l.unread) : null}
-                    onClick={() => { g.setQuery(''); g.setLabelId(l.id); }} />
-                ))}
-              </nav>
-            </>
-          )}
-        </div>
-      </aside>
+  const go = (id: string) => { inboxSettings.close(); g.setQuery(''); g.setLabelId(id); };
+  const views = [
+    ...SYSTEM_ROWS.flatMap(({ id, label, icon }) => {
+      const l = labelById.get(id);
+      const row = { id, label, icon, count: id === 'INBOX' ? l?.unread : id === 'DRAFT' ? l?.total : undefined };
+      return id === 'INBOX' ? [row, { id: SNOOZED_VIEW, label: 'Follow Up', icon: AlarmClock }] : [row];
+    }),
+    { id: ALL_MAIL, label: 'All Mail', icon: Archive },
+  ];
+  const activeView = inboxSettings.tab || g.appliedQuery ? undefined : followUpView ? SNOOZED_VIEW : g.labelId || ALL_MAIL;
+  const activeLabel = userLabels.find((l) => l.id === g.labelId);
+  const accountMenu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="sm" className="h-9 max-w-[15rem] gap-1.5 px-2" title={`${account?.email ?? 'Gmail'}${account?.is_shared ? ' · shared' : ''}`}>
+          <MailAvatar name={account?.display_name} email={account?.email} photoUrl={account?.picture_url} className="h-6 w-6" />
+          <span className="hidden truncate text-xs xl:inline">{account?.email ?? 'Loading…'}</span><ChevronDown className="w-3 h-3 shrink-0" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {(accounts ?? []).map((a) => (
+          <DropdownMenuItem key={a.id} onSelect={() => g.setAccountId(a.id)}>
+            {a.email}{a.is_shared ? ' · shared' : ''}{a.status !== 'active' ? ' (reconnect)' : ''}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => setShowScheduled(true)}><CalendarClock className="w-3.5 h-3.5 mr-1.5" />Scheduled</DropdownMenuItem>
+        <DropdownMenuItem onSelect={g.connect}><Plus className="w-3.5 h-3.5 mr-1.5" />Connect another Gmail</DropdownMenuItem>
+        {account?.is_owner && <DropdownMenuItem onSelect={() => setSharing(true)}><Users className="w-3.5 h-3.5 mr-1.5" />Share this mailbox…</DropdownMenuItem>}
+        {account?.is_owner && <DropdownMenuItem onSelect={() => g.disconnect(account.id)}><X className="w-3.5 h-3.5 mr-1.5" />Disconnect {account.email}</DropdownMenuItem>}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 
+  return (
+    <InboxFrame
+      mode={mode}
+      setMode={setMode}
+      isOperator
+      search={{ value: g.query, onChange: (v) => { inboxSettings.close(); g.setQuery(v); }, placeholder: 'Search Gmail, or from:name' }}
+      actions={(
+        <>
+          {waiting > 0 && (
+            <Button variant="outline" size="sm" className="h-9" onClick={() => inboxSettings.open('rules')}>
+              <ShieldQuestion className="w-4 h-4 mr-1.5" />To Approve <span className="ml-1.5 tabular-nums">{waiting}</span>
+            </Button>
+          )}
+          {accountMenu}
+          <Button variant="outline" size="icon" className="h-9 w-9" title="Settings" aria-label="Settings" aria-pressed={!!inboxSettings.tab}
+            onClick={() => (inboxSettings.tab ? inboxSettings.close() : inboxSettings.open('rules'))}>
+            <Settings2 className="w-4 h-4" />
+          </Button>
+          <Button size="sm" className="h-9" onClick={() => setComposing(true)} disabled={account?.status !== 'active'}><Plus className="w-4 h-4 mr-1.5" />Compose</Button>
+        </>
+      )}
+      views={views}
+      activeView={activeView}
+      onView={(id) => go(id === ALL_MAIL ? '' : id)}
+      tools={userLabels.length > 0 && !inboxSettings.tab ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm" className={`h-8 max-w-[11rem] gap-1.5 text-xs ${activeLabel ? 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : ''}`}>
+              <Tag className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{activeLabel?.name ?? 'Labels'}</span><ChevronDown className="w-3 h-3 shrink-0" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="max-h-80 w-60 overflow-y-auto">
+            <DropdownMenuRadioGroup value={activeLabel?.id ?? ''} onValueChange={(id) => go(id)}>
+              {userLabels.map((l) => (
+                <DropdownMenuRadioItem key={l.id} value={l.id}>
+                  <span className="truncate">{l.name}</span>{!!l.unread && <span className="ml-auto pl-3 text-xs tabular-nums text-muted-foreground">{l.unread}</span>}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : undefined}
+    >
       {inboxSettings.tab && account ? (
         <InboxSettingsPane workspaceId={account.workspace_id} userId={user?.id ?? null} canManage={can('workspace.manage')} tab={inboxSettings.tab}
           onTab={inboxSettings.open} onClose={inboxSettings.close} onWaitingChanged={reloadWaiting} />
       ) : (<>
-      <div className={`dashboard-card md:col-span-4 lg:col-span-3 flex-1 min-h-0 md:flex-none flex flex-col overflow-hidden p-0 ${g.openId ? 'hidden md:flex' : 'flex'}`}>
-        <div className="md:hidden">{modeTabs}</div>
-        <div className="p-3 border-b border-hairline bg-surface-sunken flex items-center gap-2 shrink-0">
+      <div className={`${LIST_COLUMN} ${g.openId ? 'hidden md:flex' : 'flex'}`}>
+        {modeTabs}
+        <div className="md:hidden p-3 border-b border-hairline bg-surface-sunken flex items-center gap-2 shrink-0">
           <div className="relative flex-1">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
             <Input value={g.query} onChange={(e) => g.setQuery(e.target.value)} placeholder="Search Gmail (from:, has:attachment…)" className="pl-9 h-9" />
@@ -360,12 +370,12 @@ export const GmailInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
           ) : (
             <>
               {g.visibleThreads.map((t) => (
-                <div key={t.id} className="group relative">
-                <span className={`absolute left-1 top-1/2 -translate-y-1/2 z-10 ${selected.size > 0 || selected.has(t.id) ? 'flex' : 'hidden md:group-hover:flex'}`}>
+                <div key={t.id} className="group relative md:px-2 md:first:pt-2">
+                <span className={`absolute left-3 top-1/2 -translate-y-1/2 z-10 ${selected.size > 0 || selected.has(t.id) ? 'flex' : 'hidden md:group-hover:flex'}`}>
                   <Checkbox aria-label={`Select ${t.subject}`} checked={selected.has(t.id)} onCheckedChange={() => toggle(t.id)} />
                 </span>
                 <button type="button" onClick={() => (selected.size > 0 ? toggle(t.id) : g.openThread(t.id))}
-                  className={`w-full text-left ${selected.size > 0 ? 'pl-8 pr-4' : 'px-4 md:group-hover:pl-8'} py-3 flex gap-3 border-b border-hairline border-l-2 transition-colors ${g.openId === t.id ? 'bg-surface-hover border-l-primary' : 'border-l-transparent hover:bg-surface-hover'}`}>
+                  className={`${rowClass(g.openId === t.id, selected.has(t.id))} ${selected.size > 0 ? 'pl-9 pr-4' : 'px-4 md:px-3 md:group-hover:pl-9'} py-3 border-b border-hairline md:border-b-0`}>
                   <MailAvatar name={t.from.name} email={t.from.address} photoUrl={t.from.photo_url} className="h-9 w-9 mt-0.5 shrink-0" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
@@ -416,6 +426,6 @@ export const GmailInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
       {composing && <ComposeGmailDialog g={g} onClose={() => setComposing(false)} />}
       {showScheduled && <ScheduledDialog onClose={() => setShowScheduled(false)} />}
       {sharing && account && <GmailShareDialog account={account} onClose={() => setSharing(false)} onSaved={() => { setSharing(false); void g.reloadAccounts(); }} />}
-    </>
+    </InboxFrame>
   );
 };

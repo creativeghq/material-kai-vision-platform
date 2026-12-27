@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { blankComments } from '../helpers/stripComments';
 import { inboxUiSource } from '../helpers/inboxSource';
+import { INBOX_VIEWS } from '@/pages/Inbox/inboxViews';
 
 /**
  * Read with LF endings.
@@ -33,19 +34,13 @@ const ZERNIO = read('supabase', 'functions', 'zernio-webhook-handler', 'index.ts
 const EMAIL = read('supabase', 'functions', '_shared', 'inbound-email.ts');
 
 describe('one status, one vocabulary', () => {
-  it('names the three the same way in the setter and in the tabs', () => {
-    // Same screen, same enum. A control that calls a value "Snoozed" while the tab beside it
-    // calls the same value "Follow-up" is two features as far as the reader is concerned.
-    for (const word of ['>Open<', '>Follow-up<', '>Done<']) {
-      expect(PAGE, `the status dropdown does not offer ${word}`).toContain(`<option value=`);
-    }
-    const select = PAGE.slice(PAGE.indexOf('<option value="open">'), PAGE.indexOf('</select>'));
-    expect(select).toContain('>Open<');
-    expect(select).toContain('>Follow-up<');
-    expect(select).toContain('>Done<');
-    // ...and the words it used to use are gone from it, not merely joined by the new ones.
-    expect(select).not.toContain('>Snoozed<');
-    expect(select).not.toContain('>Closed<');
+  it('names the views the same way on the tabs and on the buttons that move a conversation', () => {
+    const views = Object.fromEntries(INBOX_VIEWS.map((v) => [v.id, v.label]));
+    expect(views).toMatchObject({ all: 'Inbox', followup: 'Follow Up', done: 'Done' });
+    const actions = read('src', 'pages', 'Inbox', 'components', 'ConversationActions.tsx');
+    expect(actions).toMatch(/setStatus\('closed'\)[\s\S]{0,120}\/>Done\s/);
+    expect(actions).toMatch(/setStatus\('open'\)[\s\S]{0,120}\/>Reopen\s/);
+    expect(PAGE).not.toMatch(/>(Snoozed|Closed)</);
   });
 });
 

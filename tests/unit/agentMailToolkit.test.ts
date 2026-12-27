@@ -163,7 +163,8 @@ describe('review fixes (2026-10-06)', () => {
   });
 
   it('the Mine/Unassigned counts are shown only over the unfiltered list', () => {
-    const sidebar = read('src/pages/Inbox/components/InboxSidebar.tsx');
-    expect(sidebar).toContain("const unfiltered = !assignmentView && !sourceFilter && !String(query ?? '').trim();");
+    const hook = read('src/pages/Inbox/useInboxPage.ts');
+    expect(hook).toContain("const unfiltered = !assignmentView && !filterValues.assignee && !sourceFilter && !String(query ?? '').trim();");
+    expect(hook).toMatch(/const assignmentCounts = unfiltered\s*\?/);
   });
 });

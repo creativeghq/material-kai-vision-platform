@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, MessageSquare, User as UserIcon, ArrowLeft, Archive, Pin, CalendarClock, AlertTriangle } from 'lucide-react';
+import { Loader2, MessageSquare, User as UserIcon, ArrowLeft, Archive, Pin, CalendarClock, AlertTriangle, Clock } from 'lucide-react';
 import { MobileFullScreen } from './MobileFullScreen';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
@@ -15,6 +15,7 @@ import type { InboxPageState } from '../useInboxPage';
 import { InboxComposer } from './InboxComposer';
 import { useInboxComposerModel } from '../composerModel';
 import { ConversationActions } from './ConversationActions';
+import { READER_COLUMN } from './InboxFrame';
 
 export const ConversationPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
   const {
@@ -31,6 +32,14 @@ export const ConversationPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
     replyTo,
     setReplyTo,
     setShowDetails,
+    detailsDock,
+    threads,
+    nextCursor,
+    filterValues,
+    setFilterValues,
+    goToNav,
+    navView,
+    query,
     backToList,
     isMember,
     loadThreads,
@@ -57,6 +66,8 @@ export const ConversationPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
     pinnedMessage,
     isMobile,
   } = s;
+  const openDetails = () => { if (detailsDock.wide) detailsDock.toggle(); else setShowDetails(true); };
+  const waiting = threads.filter((t) => t.waiting_on === 'us' && t.status === 'open').length;
   const fullScreen = isMobile && !!activeId;
   const composerModel = useInboxComposerModel(s);
   const showMemberControls = isMember && !!activeThread;
@@ -70,16 +81,25 @@ export const ConversationPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
   return (
     <MobileFullScreen
       active={fullScreen}
-      className={`md:dashboard-card md:col-span-5 lg:col-span-7 flex-1 min-h-0 flex flex-col overflow-hidden p-0 md:p-0 ${activeId ? 'flex' : 'hidden md:flex'}`}
+      className={`${READER_COLUMN} ${activeId ? 'flex' : 'hidden md:flex'}`}
     >
       {!activeThread ? (
         <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground text-sm gap-2">
           <MessageSquare className="w-10 h-10 opacity-30" />
-          Select a conversation to get started
+          {navView === 'all' && waiting > 0 && !query.trim() && filterValues.needs_reply !== true ? (
+            <>
+              <p className="text-base text-foreground">
+                <span className="tabular-nums">{waiting}{nextCursor ? '+' : ''}</span> conversation{waiting === 1 ? ' is' : 's are'} waiting for your answer
+              </p>
+              <Button size="sm" variant="outline" onClick={() => { goToNav('all'); setFilterValues({ ...filterValues, needs_reply: true }); }}>
+                <Clock className="w-4 h-4 mr-1.5" />Show only those
+              </Button>
+            </>
+          ) : 'Select a conversation to read it'}
         </div>
       ) : (
         <>
-          <div className="px-1.5 md:px-4 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] md:py-3 border-b border-hairline bg-card md:bg-surface-sunken flex items-center gap-2 md:gap-3 shrink-0">
+          <div className="px-1.5 md:px-4 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] md:py-3 border-b border-hairline bg-card flex items-center md:flex-wrap gap-2 md:gap-x-3 shrink-0">
             {/* Mobile: back to the conversation list */}
             <button
               type="button"
@@ -89,15 +109,10 @@ export const ConversationPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            {/* Avatar and name both OPEN the profile drawer — clicking who you are talking
-                to is the affordance people reach for before they look for a button, and it
-                costs the header no width. The person icon on the right is the same action
-                for anyone who does not think to try the name. Two tight targets rather than
-                one block: the meta row under the name is read, not pressed, and a click
-                target that tall swallows the label chips beside it. */}
+            {/* The avatar and the name open the customer's details, like the Profile button. */}
             <button
               type="button"
-              onClick={() => setShowDetails(true)}
+              onClick={openDetails}
               title="Customer profile — contact, quotes, invoices & projects"
               aria-label={`Open the profile for ${threadDisplayName(activeThread)}`}
               className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -110,11 +125,11 @@ export const ConversationPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
                 showMood
               />
             </button>
-            <div className="flex-1 min-w-0">
+            <div className="flex-1 min-w-0 md:min-w-[7rem]">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowDetails(true)}
+                  onClick={openDetails}
                   title="Customer profile — contact, quotes, invoices & projects"
                   className="min-w-0 truncate text-left text-[15px] font-semibold rounded-sm hover:underline decoration-hairline underline-offset-2"
                 >
@@ -129,9 +144,7 @@ export const ConversationPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
                   before the operator starts typing. */}
               <div className="hidden md:flex items-center gap-1.5 flex-wrap mt-1">
                 <SourceTag source={inboxThreadSource(activeThread)} />
-                <span className="text-xs text-muted-foreground">
-                  {activeCount} participant{activeCount === 1 ? '' : 's'}
-                </span>
+                {activeCount > 2 && <span className="text-xs text-muted-foreground">{activeCount} participants</span>}
                 <LabelChips labels={activeThreadLabels} />
               </div>
               <div className="md:hidden text-xs text-muted-foreground truncate leading-tight">
@@ -140,18 +153,16 @@ export const ConversationPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
               </div>
             </div>
             {/* Desktop: inline member controls. Mobile: collapsed into the details sheet. */}
-            {showMemberControls && <div className="hidden md:flex items-center gap-1.5"><ConversationActions s={s} /></div>}
-            {/* Open the Customer Profile drawer (only present while a conversation is open).
-                No longer `2xl:hidden`: the profile is a drawer at EVERY width now, so this
-                is the icon half of the two ways in, not a small-screen stand-in. */}
+            {showMemberControls && <div className="hidden md:flex flex-wrap items-center gap-1.5 md:max-lg:order-last md:max-lg:w-full"><ConversationActions s={s} /></div>}
             <Button
               variant="outline" size="sm"
-              onClick={() => setShowDetails(true)}
+              onClick={openDetails}
               title="Customer profile — contact, quotes, invoices & projects"
               aria-label="Customer profile"
-              className="shrink-0 gap-1.5 max-md:h-10 max-md:w-10 max-md:p-0 max-md:border-0"
+              aria-pressed={detailsDock.wide ? detailsDock.open : undefined}
+              className="shrink-0 gap-1.5 md:h-9 md:max-[1799px]:w-9 md:max-[1799px]:p-0 aria-pressed:border-transparent aria-pressed:bg-[hsl(var(--accent-soft))] aria-pressed:text-[hsl(var(--accent-text))] max-md:h-10 max-md:w-10 max-md:p-0 max-md:border-0"
             >
-              <UserIcon className="w-4 h-4" /> <span className="hidden sm:inline">Profile</span>
+              <UserIcon className="w-4 h-4" /> <span className="hidden sm:inline md:hidden min-[1800px]:inline">Profile</span>
             </Button>
           </div>
 

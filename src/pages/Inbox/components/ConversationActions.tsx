@@ -1,16 +1,25 @@
 import React from 'react';
-import { UserPlus, Bot, CheckCircle2, ArchiveRestore, Trash2, Sparkles, Link2 } from 'lucide-react';
+import { UserPlus, Bot, CheckCheck, CheckCircle2, ChevronDown, ArchiveRestore, Trash2, Sparkles, Link2, MoreHorizontal, RotateCcw, Settings2 } from 'lucide-react';
 import { marketplaceService } from '@/services/marketplaceService';
 import { Button } from '@/components/core/ui/button';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/core/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/core/ui/alert-dialog';
 import { inboxApi, type InboxThread } from '@/services/inboxApi';
 import { askJarvisAboutThreadPrompt } from '../inboxFormat';
-import { InboxAgentSettingsButton } from './InboxAgentSettings';
 import { LabelAssignButton } from './InboxLabels';
 import { FollowUpButton } from './FollowUpButton';
 import { AssigneePicker } from './AssigneePicker';
 import type { InboxPageState } from '../useInboxPage';
 
+
+type AgentMode = 'off' | 'suggesting' | 'active';
+const AGENT_MODES: Array<{ value: AgentMode; label: string; hint: string; done: string }> = [
+  { value: 'off', label: 'Off', hint: 'You write every reply.', done: 'Assistant off for this conversation' },
+  { value: 'suggesting', label: 'Drafts Replies', hint: 'You check and send them.', done: 'The AI will draft replies here' },
+  { value: 'active', label: 'Answers Directly', hint: 'Sent to the customer without review.', done: 'The AI will answer this conversation directly' },
+];
 
 export const ConversationActions: React.FC<{ s: InboxPageState }> = ({ s }) => {
   const {
@@ -30,7 +39,34 @@ export const ConversationActions: React.FC<{ s: InboxPageState }> = ({ s }) => {
     activeWorkspaceId,
     activeThreadLabels,
     myUserId,
+    inboxSettings,
   } = s;
+  const agentMode: AgentMode = activeThread?.agent_state === 'active' || activeThread?.agent_state === 'suggesting' ? activeThread.agent_state : 'off';
+  const setAgent = async (next: AgentMode) => {
+    if (!activeThread || next === agentMode) return;
+    try {
+      await inboxApi.setAgent(activeThread.id, next);
+      setActiveThread({ ...activeThread, agent_state: next });
+      const m = AGENT_MODES.find((x) => x.value === next);
+      toast({ title: m?.done ?? 'Saved', description: next === 'off' ? undefined : m?.hint });
+    } catch (e) { toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' }); }
+  };
+  const setStatus = async (status: InboxThread['status']) => {
+    if (!activeThread) return;
+    try {
+      await inboxApi.setStatus(activeThread.id, status);
+      setActiveThread({ ...activeThread, status });
+      loadThreads({ silent: true });
+    } catch (e) { toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' }); }
+  };
+  const copyShareLink = async () => {
+    if (!activeThread) return;
+    try {
+      const { url } = await inboxApi.createShareLink(activeThread.id);
+      await navigator.clipboard.writeText(url);
+      toast({ title: 'Share link copied', description: url });
+    } catch (e) { toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' }); }
+  };
   return isMember && activeThread ? (
     <>
       {(activeThread.metadata as any)?.marketplace_inquiry_id && (
@@ -47,52 +83,36 @@ export const ConversationActions: React.FC<{ s: InboxPageState }> = ({ s }) => {
           <CheckCircle2 className="w-4 h-4 mr-1.5" /> Accept inquiry
         </Button>
       )}
-      {/* Three settings, cycled in order of how much the assistant is trusted with: nothing,
-          draft-for-review, answer-directly. `suggesting` is the one that was documented and never
-          built — without it the only way to get help was to open each thread and press Draft. */}
-      <Button
-        variant={activeThread.agent_state === 'active' ? 'default'
-          : activeThread.agent_state === 'suggesting' ? 'secondary' : 'outline'}
-        size="icon" className="h-9 w-9"
-        title={
-          activeThread.agent_state === 'active'
-            ? 'The AI answers this conversation directly — click to stop it entirely'
-            : activeThread.agent_state === 'suggesting'
-              ? 'The AI drafts replies here for you to review — click to let it answer directly'
-              : activeThread.agent_state === 'paused'
-                ? 'You took over — click to have the AI draft replies for you again'
-                : 'Have the AI draft replies here for you to review before sending'
-        }
-        onClick={async () => {
-          const next = activeThread.agent_state === 'suggesting' ? 'active'
-            : activeThread.agent_state === 'active' ? 'off' : 'suggesting';
-          try {
-            await inboxApi.setAgent(activeThread.id, next);
-            setActiveThread({ ...activeThread, agent_state: next });
-            toast({
-              title: next === 'off' ? 'Assistant off for this conversation'
-                : next === 'suggesting' ? 'The AI will draft replies here'
-                  : 'The AI will answer this conversation directly',
-              description: next === 'suggesting'
-                ? 'You will find a reply waiting to edit and send. Nothing goes out without you.'
-                : next === 'active'
-                  ? 'Replies are sent to the customer without review.'
-                  : undefined,
-            });
-          } catch (e) { toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' }); }
+      <AssigneePicker
+        threadId={activeThread.id}
+        workspaceId={activeThread.workspace_id}
+        assignedUserId={activeThread.assigned_user_id}
+        myUserId={myUserId}
+        onAssigned={(uid) => {
+          setActiveThread({ ...activeThread, assigned_user_id: uid });
+          void openThread(activeThread.id);
+          loadThreads({ silent: true });
         }}
-      >
-        <Bot className="w-4 h-4" />
-      </Button>
-      <InboxAgentSettingsButton workspaceId={activeThread.workspace_id} />
-      {/* JARVIS reads the thread itself (manage_inbox action:"read" — transcript + the customer's
-          orders, quotes and open invoices), so the prompt names the conversation and nothing
-          else. Sent as a real operator turn in the Agent Hub, not as a customer-audience draft. */}
-      <Button variant="outline" size="icon" className="h-9 w-9" title="Ask JARVIS about this conversation" asChild>
-        <a href={`/agent-hub?agent=kai&prompt=${encodeURIComponent(askJarvisAboutThreadPrompt(activeThread))}`}>
-          <Sparkles className="w-4 h-4" />
-        </a>
-      </Button>
+      />
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" size="sm" className={`h-9 gap-1.5 px-2.5 text-xs ${agentMode === 'off' ? '' : 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]'}`}
+            title="What the AI does in this conversation">
+            <Bot className="w-4 h-4" /><span className="md:max-xl:sr-only 2xl:max-[1799px]:sr-only">AI: {AGENT_MODES.find((m) => m.value === agentMode)?.label}</span><ChevronDown className="w-3 h-3" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-64">
+          <DropdownMenuRadioGroup value={agentMode} onValueChange={(v) => { void setAgent(v as AgentMode); }}>
+            {AGENT_MODES.map((m) => (
+              <DropdownMenuRadioItem key={m.value} value={m.value}>
+                <span><span className="block">{m.label}</span><span className="block text-xs text-muted-foreground">{m.hint}</span></span>
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => { s.setShowDetails(false); inboxSettings.open('assistant'); }}><Settings2 className="w-4 h-4 mr-2" />Assistant settings</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <LabelAssignButton
         workspaceId={activeThread.workspace_id}
         threadId={activeThread.id}
@@ -106,35 +126,6 @@ export const ConversationActions: React.FC<{ s: InboxPageState }> = ({ s }) => {
         recipient={{ name: s.threadDisplayName(activeThread) }}
         onChanged={() => { void openThread(activeThread.id); loadThreads({ silent: true }); }}
       />
-      {activeThread.thread_type !== 'internal' && (
-        <Button
-          variant="outline" size="icon" className="h-9 w-9"
-          title="Copy a private share link for the customer"
-          onClick={async () => {
-            try {
-              const { url } = await inboxApi.createShareLink(activeThread.id);
-              await navigator.clipboard.writeText(url);
-              toast({ title: 'Share link copied', description: url });
-            } catch (e) { toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' }); }
-          }}
-        >
-          <Link2 className="w-4 h-4" />
-        </Button>
-      )}
-      <AssigneePicker
-        threadId={activeThread.id}
-        workspaceId={activeThread.workspace_id}
-        assignedUserId={activeThread.assigned_user_id}
-        myUserId={myUserId}
-        onAssigned={(uid) => {
-          setActiveThread({ ...activeThread, assigned_user_id: uid });
-          void openThread(activeThread.id);
-          loadThreads({ silent: true });
-        }}
-      />
-      <Button variant="outline" size="icon" className="h-9 w-9" title="Add a teammate" onClick={() => setShowAdd(true)}>
-        <UserPlus className="w-4 h-4" />
-      </Button>
       {activeThread.archived_at ? (
         <>
           <Button variant="outline" size="sm" title="Restore this conversation" onClick={restoreActive}>
@@ -174,23 +165,32 @@ export const ConversationActions: React.FC<{ s: InboxPageState }> = ({ s }) => {
           <Trash2 className="w-4 h-4" />
         </Button>
       )}
-      <select
-        className="bg-card border border-hairline rounded-sm px-3 py-1.5 text-xs capitalize focus:outline-none focus:ring-2 focus:ring-ring"
-        value={activeThread.status}
-        onChange={async (e) => {
-          const status = e.target.value as InboxThread['status'];
-          await inboxApi.setStatus(activeThread.id, status).catch((err) => toast({ title: 'Failed', description: (err as Error).message, variant: 'destructive' }));
-          setActiveThread({ ...activeThread, status });
-        }}
-      >
-        {/* The words the TABS use, because they are the same three values and a control that
-            names them differently from the thing you filter by is two vocabularies for one
-            enum. "Snoozed" also promised something that did not exist until follow-ups had a
-            date: a thread that comes back on its own. */}
-        <option value="open">Open</option>
-        <option value="snoozed">Follow-up</option>
-        <option value="closed">Done</option>
-      </select>
+      {activeThread.status === 'closed' ? (
+        <Button variant="outline" size="sm" className="h-9" title="Put this conversation back in the Inbox" onClick={() => { void setStatus('open'); }}>
+          <RotateCcw className="w-4 h-4 mr-1.5" />Reopen
+        </Button>
+      ) : (
+        <Button variant="outline" size="sm" className="h-9" title="Finished: moves to Done, and comes back if they write again" onClick={() => { void setStatus('closed'); }}>
+          <CheckCheck className="w-4 h-4 mr-1.5" />Done
+        </Button>
+      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" size="icon" className="h-9 w-9" title="More" aria-label="More for this conversation"><MoreHorizontal className="w-4 h-4" /></Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-64">
+          <DropdownMenuItem asChild>
+            <a href={`/agent-hub?agent=kai&prompt=${encodeURIComponent(askJarvisAboutThreadPrompt(activeThread))}`}><Sparkles className="w-4 h-4 mr-2" />Ask JARVIS about this conversation</a>
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setShowAdd(true)}><UserPlus className="w-4 h-4 mr-2" />Add a teammate</DropdownMenuItem>
+          {activeThread.thread_type !== 'internal' && (
+            <DropdownMenuItem onSelect={() => { void copyShareLink(); }}><Link2 className="w-4 h-4 mr-2" />Copy a private share link</DropdownMenuItem>
+          )}
+          {activeThread.status === 'snoozed' && (
+            <DropdownMenuItem onSelect={() => { void setStatus('open'); }}><RotateCcw className="w-4 h-4 mr-2" />Move back to Open</DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </>
   ) : null;
 };

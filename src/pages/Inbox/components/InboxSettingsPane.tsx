@@ -58,12 +58,12 @@ const LabelsTab: React.FC<{ workspaceId: string; canManage: boolean; onChanged?:
   );
 };
 
-/** Everything about how the Inbox behaves, shown beside the mailbox sidebar. */
+/** Everything about how the Inbox behaves, shown in place of the list and the conversation. */
 export const InboxSettingsPane: React.FC<{
   workspaceId: string; userId: string | null; canManage: boolean; tab: InboxSettingsTab;
   onTab: (tab: InboxSettingsTab) => void; onClose: () => void; onWaitingChanged: () => void; onLabelsChanged?: () => void;
 }> = ({ workspaceId, userId, canManage, tab, onTab, onClose, onWaitingChanged, onLabelsChanged }) => (
-  <section className="dashboard-card md:col-span-9 lg:col-span-10 flex-1 min-h-0 flex flex-col overflow-hidden p-0">
+  <section className="bg-card flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden p-0">
     <div className="px-4 pt-4 shrink-0 space-y-2">
       <div className="flex items-start justify-between gap-3">
         <div>

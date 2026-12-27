@@ -46,6 +46,8 @@ interface PageHeaderProps {
   figures?: HubFigure[];
   /** Custom action buttons rendered on the right of the title row (e.g. "New MoodBoard") */
   actions?: React.ReactNode;
+  /** One short line instead of the tall band, for a page that is a working tool (Inbox). */
+  compact?: boolean;
   /** Extra content rendered below the title row (e.g. a tab strip or filter bar) */
   children?: React.ReactNode;
 }
@@ -89,10 +91,25 @@ export function PageHeader({
   badges,
   figures,
   actions,
+  compact = false,
   children,
 }: PageHeaderProps) {
   const trail = useAdminBreadcrumbs(breadcrumbs, title);
   const hasTrail = !!trail && trail.length > 0;
+  if (compact) {
+    return (
+      <section className="page-head px-4 pt-4 sm:px-6">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 pb-2">
+          <h1 className="flex items-center gap-2 text-xl font-semibold leading-none tracking-tight">
+            <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />{title}
+          </h1>
+          {badges}
+          {actions && <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">{actions}</div>}
+        </div>
+        {children}
+      </section>
+    );
+  }
   return (
     <section className="page-head px-4 pt-5 sm:px-6 sm:pt-7">
       {/* The title wraps rather than truncating; actions drop under it when there is no room beside it. */}

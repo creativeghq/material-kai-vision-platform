@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { MessageSquare, Bot, Mail, Phone, Building2, MapPin, FileText, FolderKanban, Tag, Users, Globe, Hash, ChevronRight, BadgeCheck, User as UserIcon, MessagesSquare, Wallet, ShoppingCart } from 'lucide-react';
+import { MessageSquare, PanelRightClose, Mail, Phone, Building2, MapPin, FileText, FolderKanban, Tag, Users, Globe, Hash, ChevronRight, BadgeCheck, User as UserIcon, MessagesSquare, Wallet, ShoppingCart } from 'lucide-react';
 import { castSeedForSender } from '@/utils/characterAvatar';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
@@ -28,7 +28,9 @@ export const DetailsRail: React.FC<{
   messages?: InboxMessage[];
   onIntakeChanged?: () => void;
   onOpenThread?: (threadId: string) => void;
-}> = ({ thread, context, participants, labels, isMember, messages = [], onIntakeChanged, onOpenThread }) => {
+  /** Given when the panel stands beside the conversation; the slide-over closes itself. */
+  onClose?: () => void;
+}> = ({ thread, context, participants, labels, isMember, messages = [], onIntakeChanged, onOpenThread, onClose }) => {
   // A channel tab only where there IS a channel identity distinct from the CRM one. An internal
   // or email thread has nothing to put in it, and an empty tab is worse than no tab.
   const hasChannelIdentity = thread.channel === 'whatsapp' || thread.channel === 'social';
@@ -39,26 +41,23 @@ export const DetailsRail: React.FC<{
   const projects = context?.projects ?? [];
   const displayName = contact?.name || thread.subject || 'Conversation';
   const quotedTotal = quotes.reduce((s, q) => s + (q.grand_total || 0), 0);
-  const subtitle = [contact?.position, company?.name].filter(Boolean).join(' · ');
   const metrics = context?.metrics ?? null;
   const invoices = context?.invoices ?? [];
   const orders = context?.orders ?? [];
   const requestedServices = inboxRequestedServices(thread);
   const hireOrder = inboxHireOrder(thread);
 
-  // Information block: who's handling it + status (real data, no fabricated priority/response-rate).
-  const agentActive = thread.agent_state === 'active';
-  const owner = thread.assigned_user_id ? participants.find((p) => p.user_id === thread.assigned_user_id) : undefined;
-  const assignee = agentActive ? 'AI Assistant'
-    : thread.assigned_user_id ? (thread.assignee_name || (owner ? labels.get(owner.id)?.label : null) || 'Assigned') : 'Unassigned';
   const conversations = context?.conversations ?? [];
-  const statusLabel = thread.status === 'snoozed' ? 'Follow-up' : thread.status === 'closed' ? 'Done' : 'Open';
-  void subtitle;
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div className="px-4 py-2.5 border-b border-hairline bg-surface-sunken flex items-center justify-between shrink-0">
-        <span className="text-sm font-semibold">Customer profile</span>
+      <div className="px-4 py-3 border-b border-hairline flex items-center justify-between shrink-0">
+        <span className="text-sm font-semibold">{thread.thread_type === 'internal' ? 'Conversation' : 'Customer profile'}</span>
+        {onClose && (
+          <button type="button" aria-label="Hide the details" title="Hide the details" onClick={onClose} className="rounded-sm p-1 text-muted-foreground hover:text-foreground">
+            <PanelRightClose className="w-4 h-4" />
+          </button>
+        )}
       </div>
       {/* Underline tabs, per the design system — a filled pill here would carry the silhouette of
           a primary button on a panel whose only real action lives further down. */}
@@ -115,11 +114,6 @@ export const DetailsRail: React.FC<{
               <Building2 className="w-3 h-3 shrink-0" /><span className="truncate">{company.name}</span>
             </div>
           )}
-          {(contact?.city || contact?.country) && (
-            <div className="inline-flex items-center gap-1 mt-0.5 text-[11px] text-muted-foreground">
-              <MapPin className="w-3 h-3 shrink-0" />{[contact?.city, contact?.country].filter(Boolean).join(', ')}
-            </div>
-          )}
           <div className="flex flex-wrap gap-1.5 mt-2">
             {contact?.is_client && <Badge variant="success" className="text-[10px]"><BadgeCheck className="w-3 h-3" />Client</Badge>}
             {contact?.lead_status && <Badge variant="neutral" className="text-[10px] capitalize">{contact.lead_status}</Badge>}
@@ -141,22 +135,6 @@ export const DetailsRail: React.FC<{
               )}
             </div>
           )}
-        </div>
-      </div>
-
-      {/* Information — status + who's handling it */}
-      <div className="p-5 border-b border-hairline space-y-2.5">
-        <SectionTitle icon={<Hash className="h-4 w-4" />}>Information</SectionTitle>
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">Status</span>
-          <Badge variant="outline" className="text-[10px]">{statusLabel}</Badge>
-        </div>
-        <div className="flex items-center justify-between text-sm gap-2">
-          <span className="text-muted-foreground shrink-0">Handled by</span>
-          <span className="inline-flex items-center gap-1.5 min-w-0">
-            {agentActive && <Bot className="w-3.5 h-3.5 text-primary shrink-0" />}
-            <span className="truncate">{assignee}</span>
-          </span>
         </div>
       </div>
 
@@ -337,7 +315,7 @@ export const DetailsRail: React.FC<{
               );
             })}
           </div>
-          {isMember && (
+          {isMember && thread.thread_type === 'internal' && (
             <p className="text-[11px] text-muted-foreground pt-3">
               This is an internal team conversation. Customers can't see it.
             </p>
@@ -359,7 +337,6 @@ export const DetailsRail: React.FC<{
             <span className="text-xs text-muted-foreground">replies by <span className="capitalize">{thread.channel}</span></span>
           </span>
         </div>
-        <Row icon={<Hash className="w-3.5 h-3.5" />}><span className="capitalize">{thread.status}</span></Row>
         {/* A priced hire opened a sales order with a draft pre-invoice; the same pay link the
             visitor got, so the member can hand it over again instead of asking Finance. */}
         {hireOrder && (

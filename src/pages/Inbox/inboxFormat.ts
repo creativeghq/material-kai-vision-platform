@@ -14,6 +14,20 @@ export function timeAgo(iso: string): string {
   return formatDate(iso);
 }
 
+/** `Waiting 5d`, or `Waiting since 12 Nov 2026` once the age is a date. */
+export function waitingText(iso: string): string {
+  const age = timeAgo(iso);
+  return /^(now|\d+[mhd])$/.test(age) ? `Waiting ${age}` : `Waiting since ${age}`;
+}
+
+/** The stored placeholders for a message with no text, in words. */
+export function previewText(raw: string | null | undefined): string {
+  const t = (raw ?? '').trim();
+  if (/^\[(attachment|media)\]$/i.test(t)) return 'File without a message';
+  if (/^\[unsupported( message)?\]$/i.test(t)) return 'WhatsApp did not pass on this message';
+  return t;
+}
+
 export function initials(name: string | null | undefined): string {
   const n = (name || '').trim();
   if (!n) return '?';

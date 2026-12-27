@@ -39,7 +39,8 @@ page, person or agent, works from it:
 | Settings, account, a person's page | `Profile` |
 | The start page | `Main` |
 | The Apps menu | `Apps` |
-| Agent Hub, Inbox (layout locked) | `Agent`, `Inbox` |
+| Agent Hub (layout locked) | `Agent` |
+| Inbox | the live page (§10); the `Inbox` board shows the older layout |
 
 This file gives the rules and the component names; the drawing gives the layout. If they disagree, the newer one
 wins and the other is corrected in the same change. The names and figures in the drawing are samples, never data.
@@ -50,7 +51,6 @@ wins and the other is corrected in the same change. The names and figures in the
 |---|---|
 | **Top menu, Apps launcher, phone bar** | Same items, order, gates and names. Source: `src/config/nav-items.ts`. |
 | **Agent Hub** | Chat, canvas, inspector, toolkit picker and composer keep their places and behaviour. |
-| **Inbox** | Folders, conversation list, conversation and details rail keep their places and behaviour. |
 | **Names and logo** | JARVIS, every menu, tab and section name, `mh-logo.png` / `mh-logo-white.png`. |
 | **Functions** | Every action, field, filter, tab and `?tab=` link a page had, it still has. |
 
@@ -547,7 +547,13 @@ of figures on the right. Their items follow as a picture grid with the name alwa
 **The public knowledge base** is lists on rules: search beside the title, topics beside popular articles, an article in
 a 52rem column with its contents on the right. `KbPublicBar` is the bar above every one of these pages.
 
-**Agent Hub and Inbox** keep their own layout (§0) and take only the parts: colours, type, buttons, rows, pictures.
+**Agent Hub** keeps its own layout (§0) and takes only the parts: colours, type, buttons, rows, pictures.
+
+**Inbox** (rebuilt 2026-12-27) is `InboxFrame`, shared by the platform, WhatsApp, Gmail and Viber: `PageHeader compact`
+with the channels, one search and Compose on the first line; the folders as underline tabs (`INBOX_VIEWS`) with
+Assigned, Labels and Filters on the second; then ONE panel holding the list, the conversation and, from 1536px, the
+customer's details. There is no left column on a computer; `InboxSidebar` is the phone's drawer. A list row says only
+what is true of that conversation: no "Unassigned", no repeated channel name.
 
 ---
 

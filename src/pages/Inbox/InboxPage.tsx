@@ -1,7 +1,4 @@
 import React from 'react';
-import { Inbox as InboxIcon, Globe } from 'lucide-react';
-import { PageHeader } from '@/components/shared/PageHeader';
-import { Button } from '@/components/core/ui/button';
 import { Sheet, SheetContent, SheetTitle } from '@/components/core/ui/sheet';
 import { scopedFilterValue } from '@/components/core/filters';
 import { ForwardDialog } from './components/MessageBubble';
@@ -12,6 +9,9 @@ import { useInboxPage } from './useInboxPage';
 import { ConversationPane } from './components/ConversationPane';
 import { ThreadListPane } from './components/ThreadListPane';
 import { InboxSidebar } from './components/InboxSidebar';
+import { InboxFrame } from './components/InboxFrame';
+import { InboxActions, InboxTools } from './components/InboxTools';
+import { INBOX_VIEWS, type InboxNavView } from './inboxViews';
 import { ConversationActions } from './components/ConversationActions';
 import { GmailInbox } from './gmail/GmailInbox';
 import { ViberInbox } from './viber/ViberInbox';
@@ -37,8 +37,13 @@ const InboxPage: React.FC = () => {
     wsLabels,
     isPlatformOperator,
     threads,
-    allWorkspaces,
-    setAllWorkspaces,
+    query,
+    setQuery,
+    navView,
+    goToNav,
+    inboxUnread,
+    nextCursor,
+    detailsDock,
     forwarding,
     setForwarding,
     activeId,
@@ -65,68 +70,72 @@ const InboxPage: React.FC = () => {
     openThread,
   } = s;
   const showMemberControls = isMember && !!activeThread;
+  const views = INBOX_VIEWS.map((v) => ({
+    ...v,
+    count: v.id === 'unread' && navView === 'all' && inboxUnread > 0 ? `${inboxUnread}${nextCursor ? '+' : ''}` : undefined,
+  }));
+  const details = activeThread && (
+    <DetailsRail
+      key={activeThread.id}
+      thread={activeThread}
+      context={context}
+      participants={participants}
+      labels={labels}
+      isMember={isMember}
+      // The channel tab derives the 24-hour service window from the last INBOUND
+      // message, so it needs the transcript, not just the thread row.
+      messages={messages}
+      // Approving writes a `system` message onto the thread; reopen so the transcript
+      // shows it without the member having to click away and back.
+      onIntakeChanged={() => { void openThread(activeThread.id); }}
+      onOpenThread={(id) => { setShowDetails(false); void openThread(id); }}
+      onClose={detailsDock.wide ? detailsDock.toggle : undefined}
+    />
+  );
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      <div className="hidden md:block">
-      <PageHeader
-        icon={InboxIcon}
-        title="Inbox"
-        subtitle="Team conversations, WhatsApp and customer chats — all in one place."
-        actions={
-          isPlatformOperator ? (
-            <Button
-              variant={allWorkspaces ? 'default' : 'outline'}
-              size="sm"
-              title="Show conversations across every workspace on the platform"
-              onClick={() => setAllWorkspaces((v) => !v)}
-            >
-              <Globe className="w-4 h-4 mr-1.5" /> All workspaces
-            </Button>
-          ) : undefined
-        }
-      />
-      </div>
-
-      {/* Desktop: 3-pane grid. Mobile: an app — full-bleed list, the conversation as a full
-          screen above it, the mailbox in a drawer and the details in a bottom sheet. */}
-      <div className="flex flex-col md:grid md:grid-cols-12 md:gap-4 flex-1 min-h-0 md:px-6 md:py-4">
-        {mode === 'gmail' ? <GmailInbox mode={mode} setMode={setMode} /> : mode === 'viber' ? <ViberInbox mode={mode} setMode={setMode} /> : (<>
-        {/* ── Column 0 · Mailbox sidebar (Compose · views · sources · labels) ── */}
-        <InboxSidebar s={s} />
-
-        {/* ── Column 1 · Message list ── */}
-        {inboxSettings.tab && isMember && activeWorkspaceId ? (
-          <InboxSettingsPane workspaceId={activeWorkspaceId} userId={s.myUserId} canManage={can('workspace.manage')} tab={inboxSettings.tab}
-            onTab={inboxSettings.open} onClose={inboxSettings.close} onWaitingChanged={reloadRulesWaiting}
-            onLabelsChanged={() => { s.loadLabels(); void loadThreads({ silent: true }); }} />
-        ) : showMessageSearch && activeWorkspaceId ? (
-          <MessageSearchPanel
-            workspaceId={activeWorkspaceId}
-            labels={wsLabels}
-            initialChannels={mode === 'whatsapp' ? ['whatsapp'] : []}
-            onOpenThread={(id) => { setShowMessageSearch(false); void openThread(id); }}
-            onClose={() => setShowMessageSearch(false)}
-          />
-        ) : (<>
-          <ThreadListPane s={s} />
-          <ConversationPane s={s} />
-        </>)}
-        </>)}
-
-        {/*
-          There is no standing profile column. It used to be a fourth pane from 2xl up; the
-          conversation is what an operator is actually working in, so the profile is a drawer
-          at every width and the conversation keeps the room. It opens from the contact's name
-          or the person icon in the conversation header — see the Sheet at the bottom of this
-          component, which is now the ONLY renderer of DetailsRail.
-        */}
-      </div>
+      {mode === 'gmail' ? <GmailInbox mode={mode} setMode={setMode} /> : mode === 'viber' ? <ViberInbox mode={mode} setMode={setMode} /> : (
+        <InboxFrame
+          mode={mode}
+          setMode={setMode}
+          isOperator={isPlatformOperator}
+          search={{ value: query, onChange: (v) => { inboxSettings.close(); setShowMessageSearch(false); setQuery(v); }, placeholder: 'Search conversations' }}
+          actions={<InboxActions s={s} />}
+          views={views}
+          activeView={inboxSettings.tab || showMessageSearch ? undefined : navView}
+          onView={(id) => { inboxSettings.close(); setShowMessageSearch(false); goToNav(id as InboxNavView); }}
+          tools={inboxSettings.tab || showMessageSearch ? undefined : <InboxTools s={s} />}
+        >
+          {inboxSettings.tab && isMember && activeWorkspaceId ? (
+            <InboxSettingsPane workspaceId={activeWorkspaceId} userId={s.myUserId} canManage={can('workspace.manage')} tab={inboxSettings.tab}
+              onTab={inboxSettings.open} onClose={inboxSettings.close} onWaitingChanged={reloadRulesWaiting}
+              onLabelsChanged={() => { s.loadLabels(); void loadThreads({ silent: true }); }} />
+          ) : showMessageSearch && activeWorkspaceId ? (
+            <MessageSearchPanel
+              workspaceId={activeWorkspaceId}
+              labels={wsLabels}
+              initialQuery={query.trim()}
+              initialChannels={mode === 'whatsapp' ? ['whatsapp'] : []}
+              onOpenThread={(id) => { setShowMessageSearch(false); void openThread(id); }}
+              onClose={() => setShowMessageSearch(false)}
+            />
+          ) : (
+            <>
+              <ThreadListPane s={s} />
+              <ConversationPane s={s} />
+              {details && detailsDock.wide && detailsDock.open && (
+                <aside aria-label="Customer profile" className="flex w-[21rem] shrink-0 flex-col overflow-hidden border-l border-hairline bg-card">{details}</aside>
+              )}
+            </>
+          )}
+        </InboxFrame>
+      )}
 
       {isMobile && !isExternalMode(mode) && (
         <Sheet open={showMailbox} onOpenChange={setShowMailbox}>
           <SheetContent side="left" className="p-0 w-[85vw] max-w-xs bg-card">
             <SheetTitle className="sr-only">Mailbox</SheetTitle>
-            <InboxSidebar s={s} variant="drawer" />
+            <InboxSidebar s={s} />
           </SheetContent>
         </Sheet>
       )}
@@ -166,11 +175,9 @@ const InboxPage: React.FC = () => {
         />
       )}
 
-      {/* Contact / CRM details rail — a slide-over on every breakpoint (bottom on mobile,
-          right on desktop), and the only place DetailsRail renders. Opened from the contact's
-          name or the person icon in the conversation header. Member controls are only surfaced
-          here on mobile, where the conversation header hides them. */}
-      {activeThread && (
+      {/* The details slide over the conversation where there is no room beside it (from below on a
+          phone, with the member controls its header has no room for). */}
+      {activeThread && !detailsDock.wide && (
         <Sheet open={showDetails} onOpenChange={setShowDetails}>
           <SheetContent
             side={isMobile ? 'bottom' : 'right'}
@@ -185,20 +192,7 @@ const InboxPage: React.FC = () => {
               </div>
             )}
             <div className="flex-1 min-h-0 overflow-y-auto">
-              <DetailsRail
-                thread={activeThread}
-                context={context}
-                participants={participants}
-                labels={labels}
-                isMember={isMember}
-                // The channel tab derives the 24-hour service window from the last INBOUND
-                // message, so it needs the transcript, not just the thread row.
-                messages={messages}
-                // Approving writes a `system` message onto the thread; reopen so the transcript
-                // shows it without the member having to click away and back.
-                onIntakeChanged={() => { void openThread(activeThread.id); }}
-                onOpenThread={(id) => { setShowDetails(false); void openThread(id); }}
-              />
+              {details}
             </div>
           </SheetContent>
         </Sheet>

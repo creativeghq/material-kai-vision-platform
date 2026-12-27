@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlarmClock, ChevronRight, Folder as FolderIcon, FolderOpen, Loader2, MessageSquare, Bot, Search, ArchiveRestore, Trash2, Clock, ShoppingCart, Send, Paperclip, Menu, X, PenSquare, Check, CheckCheck, MailOpen, RotateCcw, MoreVertical } from 'lucide-react';
+import { AlarmClock, ChevronDown, ChevronRight, Folder as FolderIcon, FolderOpen, Loader2, MessageSquare, Bot, Search, ArchiveRestore, Trash2, Clock, ShoppingCart, Send, Paperclip, Menu, X, PenSquare, Check, CheckCheck, MailOpen, RotateCcw, MoreVertical, TextSearch } from 'lucide-react';
 import { visibleModes } from '../inboxModes';
 import { Button } from '@/components/core/ui/button';
 import { HubEmptyState } from '@/components/core/hub';
@@ -15,10 +15,12 @@ import { labelDot } from '../inboxFormat';
 import { FilterBar } from '@/components/core/filters';
 import { inboxSourceMeta, inboxThreadSource } from '../inboxSource';
 import { type InboxThread, type InboxThreadStatus } from '@/services/inboxApi';
-import { whatsAppFolders } from '../whatsappFolders';
-import { timeAgo } from '../inboxFormat';
+import { NO_LABEL_FOLDER, whatsAppFolders } from '../whatsappFolders';
+import { previewText, timeAgo, waitingText } from '../inboxFormat';
+import { LIST_COLUMN, rowClass } from './InboxFrame';
+import { InboxFilterChips } from './InboxTools';
 import { formatDate } from '@/utils/datetime';
-import { LabelChips, SourceWord, ThreadAvatar } from './InboxPrimitives';
+import { LabelChips, ThreadAvatar } from './InboxPrimitives';
 import type { InboxPageState } from '../useInboxPage';
 import { FollowUpStatsLine } from './FollowUpStatsLine';
 import { BulkFollowUp } from './BulkFollowUp';
@@ -35,6 +37,8 @@ const LONG_PRESS_MS = 450;
 const EMPTY_VIEW = {
   all: { title: 'No conversations yet', description: 'Email, WhatsApp, social and enquiries from your public profile all land here, each tagged with where it came from.' },
   followup: { title: 'Nothing to follow up', description: 'Use the clock on a conversation: Boomerang brings it back to the top on a day you pick, Automatic outreach sends your message then unless they reply first.' },
+  unread: { title: 'Nothing unread', description: 'You have opened everything that came in.' },
+  done: { title: 'Nothing here is Done', description: 'Press Done on a conversation you have finished with. It comes back to the Inbox if they write again.' },
   archived: { title: 'Nothing archived', description: 'Deleted conversations rest here for 30 days before they are removed for good.' },
   starred: { title: 'Nothing starred', description: 'Star a message to keep its conversation here.' },
   sent: { title: 'Nothing sent yet', description: 'Conversations you have written in show up here.' },
@@ -48,6 +52,7 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
     loadingThreads,
     query,
     setQuery,
+    setShowMessageSearch,
     showArchived,
     statusTab,
     setStatusTab,
@@ -143,20 +148,27 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
     next.set(id, !currentlyOpen);
     return next;
   });
-  const showFolders = mode === 'whatsapp' && folderView && view === 'all' && !String(query ?? '').trim() && labelIds.length === 0;
+  const [closedDays, setClosedDays] = React.useState<ReadonlySet<string>>(new Set());
+  const toggleDay = (day: string) => setClosedDays((prev) => {
+    const next = new Set(prev);
+    if (next.has(day)) next.delete(day); else next.add(day);
+    return next;
+  });
+  const folders = mode === 'whatsapp' ? whatsAppFolders(visibleThreads, wsLabels) : [];
+  const hasFolders = folders.some((f) => f.id !== NO_LABEL_FOLDER);
+  const showFolders = hasFolders && folderView && view === 'all' && !String(query ?? '').trim() && labelIds.length === 0;
   const renderRow = (t: InboxThread) => {
               const name = threadDisplayName(t);
               const active = activeId === t.id;
               const source = inboxThreadSource(t);
-              // Unassigned is STATED, not left blank: blank also reads as "did not render".
               const assignee = t.assigned_user_id ? (t.assignee_name ?? 'Assigned') : null;
               const orderPending = (t.metadata as { order_intake?: { status?: string } } | null)
                 ?.order_intake?.status === 'pending_review';
               const selected = selectedIds.has(t.id);
               return (
                 <SwipeRow key={t.id} enabled={isMobile && isMember && !selecting} {...swipeFor(t)}>
-                <div className="group relative">
-                <span className={`absolute left-1 top-1/2 -translate-y-1/2 z-10 hidden ${selecting || selected ? 'md:flex' : 'md:group-hover:flex'}`}>
+                <div className="group relative md:px-2">
+                <span className={`absolute left-3 top-1/2 -translate-y-1/2 z-10 hidden ${selecting || selected ? 'md:flex' : 'md:group-hover:flex'}`}>
                   <Checkbox aria-label={`Select ${name}`} checked={selected} onCheckedChange={() => toggleSelected(t.id)} />
                 </span>
                 <button
@@ -165,7 +177,7 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
                     if (press.current.fired) { press.current.fired = false; return; }
                     if (selectedIds.size > 0) toggleSelected(t.id); else void openThread(t.id);
                   }}
-                  className={`w-full text-left select-none md:select-auto [-webkit-touch-callout:none] md:[-webkit-touch-callout:default] ${selecting ? 'px-4 md:pl-8' : 'px-4 md:group-hover:pl-8'} py-3 flex gap-3 border-l-[3px] border-b border-b-hairline transition-colors active:bg-surface-hover ${selected ? 'bg-primary/[0.06]' : ''} ${active ? 'md:bg-surface-hover md:border-l-primary border-l-transparent' : 'border-l-transparent hover:bg-surface-hover'}`}
+                  className={`${rowClass(active, selected)} select-none md:select-auto [-webkit-touch-callout:none] md:[-webkit-touch-callout:default] px-4 md:px-3 ${selecting ? 'md:pl-9' : 'md:group-hover:pl-9'} py-3 border-b border-b-hairline md:border-b-0`}
                 >
                   {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- touch shortcut; the row and its long-press stay the accessible way in */}
                   <div
@@ -190,7 +202,8 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
                       className={`absolute -right-0.5 -bottom-0.5 w-4 h-4 rounded-full border-2 border-card flex items-center justify-center text-white ${source.tone.dot}`}
                       title={source.label}
                     >
-                      <source.Icon className="w-2 h-2" />
+                      <source.Icon className="w-2 h-2" aria-hidden />
+                      <span className="sr-only">{source.label}</span>
                     </span>
                   </div>
                   <div className="flex-1 min-w-0">
@@ -203,22 +216,19 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
                       <div className={`text-sm truncate ${t.unread ? 'font-semibold text-foreground' : 'font-medium text-foreground/90'}`}>{t.subject}</div>
                     )}
                     {t.last_message_preview && (
-                      <div className={`text-sm md:text-xs truncate mt-0.5 ${t.unread ? 'text-foreground/70' : 'text-muted-foreground'}`}>{t.last_message_preview}</div>
+                      <div className={`text-sm md:text-[13px] truncate mt-0.5 ${t.unread ? 'text-foreground/80' : 'text-muted-foreground'}`}>{previewText(t.last_message_preview)}</div>
                     )}
-                    <div className="flex items-center gap-x-2 gap-y-1 mt-1.5 flex-wrap">
-                      <SourceWord source={source} className="hidden md:inline-flex" />
+                    <div className="flex items-center gap-x-2.5 gap-y-1 mt-1.5 flex-wrap empty:hidden">
                       {t.has_attachments && (
                         <span className="hidden md:inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                           <Paperclip className="w-3 h-3" />Files
                         </span>
                       )}
-                      {assignee ? (
+                      {assignee && (
                         <span className="hidden md:inline-flex items-center gap-1 text-[11px] text-foreground/80 truncate max-w-[9rem]" title={`Assigned to ${assignee}`}>
                           <UserAvatar userId={t.assigned_user_id} name={assignee} className="h-5 w-5 shrink-0 text-[8px]" />
                           <span className="truncate">{assignee}</span>
                         </span>
-                      ) : (
-                        <span className="hidden md:inline text-[11px] text-muted-foreground">Unassigned</span>
                       )}
                       {t.outreach?.length ? (
                         <span className="inline-flex items-center gap-1 text-[11px] text-foreground/80" title={t.outreach[0].preview}>
@@ -236,8 +246,8 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
                       {t.waiting_on === 'us' && (
                         <Badge variant="warning" className="text-[10px] py-0">
                           <Clock className="w-2.5 h-2.5" />
-                          Waiting {timeAgo(t.waiting_since || t.last_message_at)}
-                          {(t.unanswered_count ?? 0) > 1 ? ` · ${t.unanswered_count} msgs` : ''}
+                          {waitingText(t.waiting_since || t.last_message_at)}
+                          {(t.unanswered_count ?? 0) > 1 ? ` · ${t.unanswered_count} messages` : ''}
                         </Badge>
                       )}
                       {orderPending && (
@@ -254,10 +264,15 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
               );
   };
 
-  const folders = showFolders ? whatsAppFolders(visibleThreads, wsLabels) : [];
+
+  const searching = String(query ?? '').trim();
+  const chips = filterGroups.some((g) => g.fields.some((f) => !['label', 'assignee', 'mine', 'unread', 'wa_number'].includes(f.key) && filterValues[f.key] !== undefined));
+  const hasHead = selecting || !!searching || chips || view === 'followup' || hasFolders;
+  const empty = EMPTY_VIEW[view === 'all' && statusTab === 'closed' ? 'done' : view];
+  const narrowed = Object.entries(filterValues).some(([k, v]) => v !== undefined && !(k === 'unread' && view === 'unread'));
 
   return (
-    <div className={`md:dashboard-card bg-card md:col-span-4 lg:col-span-3 flex-1 min-h-0 md:flex-none flex flex-col overflow-hidden p-0 md:p-0 ${activeId ? 'hidden md:flex' : 'flex'}`}>
+    <div className={`${LIST_COLUMN} ${activeId ? 'hidden md:flex' : 'flex'}`}>
       <div className="md:hidden flex items-center gap-1 h-14 px-1.5 border-b border-hairline bg-card shrink-0">
         {selecting ? (
           <>
@@ -343,17 +358,7 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
           </>
         )}
       </div>
-      <div className="px-3 pt-1 pb-2 md:p-3 border-b border-hairline bg-card space-y-2 md:space-y-2 shrink-0">
-        <div className="hidden md:flex items-center gap-2">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-            <Input
-              value={query} onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search conversations"
-              className="pl-9 h-9"
-            />
-          </div>
-        </div>
+      <div className={`px-3 pt-1 pb-2 md:py-2 border-b border-hairline bg-card space-y-2 shrink-0 ${hasHead ? '' : 'md:hidden'}`}>
         <div role="tablist" aria-label="Inbox source" className="flex md:hidden items-center gap-5 overflow-x-auto border-b border-hairline -mx-3 px-3">
           {visibleModes(isPlatformOperator).map((m) => (
             <button key={m.key} role="tab" aria-selected={mode === m.key} onClick={() => setMode(m.key)} className="text-sm py-2.5 shrink-0">
@@ -429,10 +434,10 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
             <Button size="sm" variant="ghost" className="h-7 text-xs ml-auto" onClick={clearSelection}>Clear</Button>
           </div>
         ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 md:gap-y-1.5">
           {view === 'all' || view === 'followup' ? (
             <div className="space-y-1.5">
-            <Tabs value={statusTab} onValueChange={(v) => {
+            <Tabs className="md:hidden" value={statusTab} onValueChange={(v) => {
               if (v === 'snoozed') { goToView('followup'); return; }
               goToView('all');
               setStatusTab(v as InboxThreadStatus);
@@ -451,14 +456,14 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
                 {(['boomerang', 'outreach'] as const).map((k) => (
                   <button key={k} role="tab" aria-selected={followUpKind === k} onClick={() => setFollowUpKind(k)} className="py-1">
                     {k === 'boomerang' ? 'Boomerang' : 'Automatic outreach'}
-                    {followUpCounts && <span className="text-muted-foreground tabular-nums"> {followUpCounts[k]}{nextCursor ? '+' : ''}</span>}
+                    {followUpCounts && <span className="text-muted-foreground tabular-nums"> {followUpCounts[k]}{nextCursor && followUpCounts[k] > 0 ? '+' : ''}</span>}
                   </button>
                 ))}
               </div>
             )}
             </div>
           ) : <span />}
-          {mode === 'whatsapp' && (
+          {hasFolders && (
             <div role="tablist" aria-label="WhatsApp layout" className="flex items-center gap-3 text-xs">
               <button role="tab" aria-selected={folderView} onClick={() => chooseFolderView(true)} className="py-1 inline-flex items-center gap-1">
                 <FolderIcon className="w-3 h-3" />Folders
@@ -473,8 +478,15 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
             previewCount={previewCount}
             searchKey={null}
             title="Filter conversations"
-            className="justify-end"
+            className="justify-end md:hidden"
           />
+          <div className="hidden md:block empty:hidden"><InboxFilterChips s={s} /></div>
+          {searching.length >= 2 && (
+            <button type="button" onClick={() => setShowMessageSearch(true)}
+              className="hidden md:flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-xs text-primary hover:bg-surface-hover">
+              <TextSearch className="w-3.5 h-3.5 shrink-0" /><span className="truncate">Look inside every message for “{searching}”</span>
+            </button>
+          )}
         </div>
         )}
       </div>
@@ -531,11 +543,18 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
               description={`Nothing matching “${query}”${showArchived ? ' in the archive' : ''}.`}
               action={<Button size="sm" variant="outline" onClick={() => setQuery('')}>Clear search</Button>}
             />
+          ) : narrowed ? (
+            <HubEmptyState
+              icon={MessageSquare}
+              variant="filtered"
+              title="No conversations match your filters"
+              action={<Button size="sm" variant="outline" onClick={() => setFilterValues(view === 'unread' ? { unread: true } : {})}><X className="w-3.5 h-3.5 mr-1.5" />Clear filters</Button>}
+            />
           ) : (
             <HubEmptyState
               icon={MessageSquare}
-              title={EMPTY_VIEW[view === 'all' || view === 'unread' ? 'all' : view].title}
-              description={EMPTY_VIEW[view === 'all' || view === 'unread' ? 'all' : view].description}
+              title={empty.title}
+              description={empty.description}
             />
           )
         ) : showFolders ? folders.map((f) => {
@@ -568,7 +587,7 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
                   </div>
                   {f.latest?.last_message_preview && (
                     <div className={`text-xs truncate mt-0.5 ${fresh ? 'text-[hsl(var(--success))] font-medium' : 'text-muted-foreground'}`}>
-                      {latestName}: {f.latest.last_message_preview}
+                      {latestName}: {previewText(f.latest.last_message_preview)}
                     </div>
                   )}
                 </div>
@@ -577,12 +596,20 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
               {open && <div className="pl-3 bg-surface-sunken/40">{f.threads.map((t) => renderRow(t))}</div>}
             </div>
           );
-        }) : groupedThreads.map(([bucket, items]) => (
-          <div key={bucket}>
-            <div className="px-4 pt-3 pb-1 text-xs text-muted-foreground/70 font-medium">{bucket}</div>
-            {items.map((t) => renderRow(t))}
-          </div>
-        ))}
+        }) : groupedThreads.map(([bucket, items]) => {
+          const closed = closedDays.has(bucket);
+          return (
+            <div key={bucket} className="md:pb-1.5">
+              <button type="button" aria-expanded={!closed} onClick={() => toggleDay(bucket)}
+                className="sticky top-0 z-20 flex w-full items-center gap-2 bg-card px-4 md:px-5 pt-3 pb-1.5 text-xs font-medium text-muted-foreground hover:text-foreground">
+                <span className="flex-1 text-left">{bucket}</span>
+                <span className="tabular-nums">{items.length}{nextCursor && bucket === groupedThreads[groupedThreads.length - 1][0] ? '+' : ''}</span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${closed ? '-rotate-90' : ''}`} aria-hidden />
+              </button>
+              {!closed && items.map((t) => renderRow(t))}
+            </div>
+          );
+        })}
         {!loadingThreads && nextCursor && (
           <div className="p-3 flex justify-center">
             <Button size="sm" variant="outline" onClick={loadMoreThreads} disabled={loadingMore}>

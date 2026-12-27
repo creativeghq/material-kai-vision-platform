@@ -680,7 +680,7 @@ page-to-board table is in design doc §0. A table is the only frame around itsel
 Guarded by [tests/unit/designSystem.test.ts](tests/unit/designSystem.test.ts).
 
 **Pages are being rebuilt on this look one by one (#703).** Locked whatever a page's restyle does: the menu, Apps
-launcher and phone bar items, the Agent Hub and Inbox layouts, every name (JARVIS included), the logo, every function
+launcher and phone bar items, the Agent Hub layout, every name (JARVIS included), the logo, every function
 (design doc §0).
 
 The platform runs a **product-UI** language: flat opaque surfaces, hairline separation, dense

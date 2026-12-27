@@ -12,7 +12,7 @@ import { HubEmptyState } from '@/components/core/hub';
 import { VIBER_PAGE, viberApi, viberDeviceState, type ViberChat, type ViberDevice, type ViberMessage } from '@/services/viberApi';
 import { formatDate, formatTime } from '@/utils/datetime';
 import { MobileFullScreen } from '../components/MobileFullScreen';
-import { NavRow } from '../components/InboxPrimitives';
+import { InboxFrame, LIST_COLUMN, READER_COLUMN, rowClass } from '../components/InboxFrame';
 import { MailAvatar } from '../gmail/mailParts';
 import { timeAgo } from '../inboxFormat';
 import { visibleModes, type InboxMode } from '../inboxModes';
@@ -131,7 +131,7 @@ export const ViberInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
   };
 
   const modeTabs = (
-    <div role="tablist" aria-label="Inbox source" className="flex items-center gap-3 px-3 border-b border-hairline shrink-0 overflow-x-auto">
+    <div role="tablist" aria-label="Inbox source" className="md:hidden flex items-center gap-3 px-3 border-b border-hairline shrink-0 overflow-x-auto">
       {visibleModes(true).map((m) => (
         <button key={m.key} role="tab" aria-selected={mode === m.key} onClick={() => setMode(m.key)} className="text-xs py-2 shrink-0">{m.label}</button>
       ))}
@@ -141,7 +141,8 @@ export const ViberInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
 
   if (devices !== null && !error && devices.length === 0 && chats.length === 0) {
     return (
-      <div className="dashboard-card md:col-span-12 flex-1 min-h-0 flex flex-col overflow-hidden p-0">
+      <InboxFrame mode={mode} setMode={setMode} isOperator>
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-card">
         {modeTabs}
         <div className="flex-1 flex items-center justify-center p-6">
           <HubEmptyState icon={Smartphone} title="Connect your Viber phone"
@@ -150,6 +151,7 @@ export const ViberInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
         </div>
         {setupDialog}
       </div>
+      </InboxFrame>
     );
   }
 
@@ -162,19 +164,22 @@ export const ViberInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
   const goTo = (v: 'chats' | 'hidden') => { setView(v); open(null); };
 
   return (
-    <>
-      <aside className="dashboard-card md:col-span-3 lg:col-span-2 hidden md:flex flex-col overflow-hidden p-0">
+    <InboxFrame
+      mode={mode}
+      setMode={setMode}
+      isOperator
+      search={{ value: query, onChange: setQuery, placeholder: 'Search chats and messages' }}
+      actions={<Button variant="outline" size="sm" className="h-9" onClick={() => setSetup(true)}><Smartphone className="w-4 h-4 mr-1.5" />Phone</Button>}
+      views={[
+        { id: 'chats', label: 'Chats', icon: MessageCircle, count: unread },
+        { id: 'hidden', label: 'Hidden', icon: EyeOff, count: hiddenCount },
+      ]}
+      activeView={view}
+      onView={(id) => goTo(id as 'chats' | 'hidden')}
+    >
+      <div className={`${LIST_COLUMN} ${openId ? 'hidden md:flex' : 'flex'}`}>
         {modeTabs}
-        <nav className="p-2 space-y-0.5">
-          <NavRow icon={<MessageCircle className="w-4 h-4 shrink-0" />} label="Chats" active={view === 'chats'} count={unread ? String(unread) : null} emphasiseCount onClick={() => goTo('chats')} />
-          <NavRow icon={<EyeOff className="w-4 h-4 shrink-0" />} label="Hidden" active={view === 'hidden'} count={hiddenCount ? String(hiddenCount) : null} onClick={() => goTo('hidden')} />
-          <NavRow icon={<Smartphone className="w-4 h-4 shrink-0" />} label="Phone" active={false} onClick={() => setSetup(true)} />
-        </nav>
-      </aside>
-
-      <div className={`dashboard-card md:col-span-4 lg:col-span-3 flex-1 min-h-0 md:flex-none flex-col overflow-hidden p-0 ${openId ? 'hidden md:flex' : 'flex'}`}>
-        <div className="md:hidden">{modeTabs}</div>
-        <div className="p-3 border-b border-hairline bg-surface-sunken flex items-center gap-2 shrink-0">
+        <div className="md:hidden p-3 border-b border-hairline bg-surface-sunken flex items-center gap-2 shrink-0">
           <div className="relative flex-1">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
             <Input aria-label="Search Viber" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search chats and messages" className="pl-9 h-9" />
@@ -189,7 +194,7 @@ export const ViberInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
             <Button size="sm" variant="outline" className="h-6 text-xs" onClick={() => setSetup(true)}>Check</Button>
           </div>
         )}
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto md:p-2">
           {devices === null ? (
             <div className="flex items-center justify-center h-32 text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin" /></div>
           ) : error ? (
@@ -205,7 +210,7 @@ export const ViberInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
                 action={<Button size="sm" variant="outline" onClick={() => setSetup(true)}>Check the phone</Button>} />
           ) : shown.map((c) => (
             <button key={c.id} type="button" onClick={() => open(c.id)}
-              className={`w-full text-left px-4 py-3 flex gap-3 border-b border-hairline border-l-2 transition-colors ${openId === c.id ? 'bg-surface-hover border-l-primary' : 'border-l-transparent hover:bg-surface-hover'}`}>
+              className={`${rowClass(openId === c.id)} px-4 py-3 border-b border-hairline md:border-b-0`}>
               <MailAvatar name={c.title} className="h-9 w-9 mt-0.5 shrink-0" />
               <span className="flex-1 min-w-0">
                 <span className="flex items-center gap-2">
@@ -223,12 +228,12 @@ export const ViberInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
       </div>
 
       <MobileFullScreen active={isMobile && !!openId}
-        className={`md:dashboard-card md:col-span-5 lg:col-span-7 flex-1 min-h-0 flex-col overflow-hidden p-0 md:p-0 max-md:pt-[env(safe-area-inset-top)] ${openId ? 'flex' : 'hidden md:flex'}`}>
+        className={`${READER_COLUMN} max-md:pt-[env(safe-area-inset-top)] ${openId ? 'flex' : 'hidden md:flex'}`}>
         {!active ? (
           <div className="flex-1 flex items-center justify-center text-sm text-muted-foreground">Pick a chat to read it.</div>
         ) : (
           <>
-            <div className="px-3 py-2 border-b border-hairline bg-surface-sunken flex items-center gap-2 shrink-0">
+            <div className="px-3 py-2 border-b border-hairline flex items-center gap-2 shrink-0">
               <Button variant="ghost" size="icon" className="h-9 w-9 md:hidden" aria-label="Back" onClick={() => open(null)}><ArrowLeft className="w-4 h-4" /></Button>
               <MailAvatar name={active.title} className="h-8 w-8 shrink-0" />
               <span className="flex-1 min-w-0 text-sm font-medium truncate">{active.title}</span>
@@ -282,6 +287,6 @@ export const ViberInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </InboxFrame>
   );
 };

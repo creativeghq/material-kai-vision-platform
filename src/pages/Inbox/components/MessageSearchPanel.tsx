@@ -35,11 +35,12 @@ export const MessageSearchPanel: React.FC<{
   workspaceId: string;
   labels: InboxLabel[];
   initialChannels?: string[];
+  initialQuery?: string;
   onOpenThread: (threadId: string) => void;
   onClose: () => void;
-}> = ({ workspaceId, labels, initialChannels = [], onOpenThread, onClose }) => {
+}> = ({ workspaceId, labels, initialChannels = [], initialQuery = '', onOpenThread, onClose }) => {
   const { toast } = useToast();
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(initialQuery);
   const [channels, setChannels] = useState<string[]>(initialChannels);
   const [direction, setDirection] = useState<'in' | 'out' | null>(null);
   const [from, setFrom] = useState('');
@@ -110,7 +111,7 @@ export const MessageSearchPanel: React.FC<{
   const chip = (on: boolean) => `h-7 px-2.5 rounded-sm border text-xs ${on ? 'border-primary/50 bg-primary/[0.08] text-primary' : 'border-hairline text-muted-foreground hover:text-foreground'}`;
 
   return (
-    <section className="dashboard-card md:col-span-9 lg:col-span-10 flex-1 min-h-0 flex flex-col gap-3 overflow-hidden p-4">
+    <section className="bg-card flex-1 min-w-0 min-h-0 flex flex-col gap-3 overflow-hidden p-4">
         <div className="flex items-start justify-between gap-3 shrink-0">
           <div>
             <h2 className="text-base font-semibold font-sans">Search Messages</h2>

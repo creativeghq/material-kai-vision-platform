@@ -11,8 +11,8 @@ export interface HubTabItem {
   /** Route for a link tab. Omit and pass `onSelect` for a controlled tab. */
   to?: string;
   icon?: LucideIcon;
-  /** Right-hand count. `0` renders nothing — an empty count is noise. */
-  count?: number;
+  /** Right-hand count. `0` renders nothing — an empty count is noise. A string can say `98+`. */
+  count?: number | string;
   /** Marks a saved/pinned view (a dot before the label). */
   pinned?: boolean;
   /** Match the route as a prefix rather than exactly (a section with children). */

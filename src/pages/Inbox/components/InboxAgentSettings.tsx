@@ -103,17 +103,6 @@ export const InboxAssistantSettings: React.FC<{ workspaceId: string }> = ({ work
   );
 };
 
-export const InboxAgentSettingsButton: React.FC<{ workspaceId: string }> = ({ workspaceId }) => (
-  <Popover>
-    <PopoverTrigger asChild>
-      <Button variant="outline" size="icon" className="h-9 w-9" title="AI assistant settings">
-        <Settings2 className="w-4 h-4" />
-      </Button>
-    </PopoverTrigger>
-    <PopoverContent align="end" className="w-80"><InboxAssistantSettings workspaceId={workspaceId} /></PopoverContent>
-  </Popover>
-);
-
 /**
  * The user's own inbound email address (#342). Their address, not the workspace's — mail sent to it
  * lands in this workspace's Inbox as an `email` thread.

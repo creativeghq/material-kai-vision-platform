@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
 
 const KEY = `vbr_${'a'.repeat(48)}`;
 const db = vi.hoisted(() => ({ devices: [] as Array<Record<string, unknown>> }));
@@ -22,6 +23,8 @@ vi.mock('@/services/viberApi', async (original) => ({
 }));
 
 import { ViberInbox } from '@/pages/Inbox/viber/ViberInbox';
+
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
 
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
 const button = (text: string, within: ParentNode = document) =>
@@ -44,7 +47,7 @@ describe('connecting a Viber phone', () => {
     (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
     const host = document.body.appendChild(document.createElement('div'));
     root = createRoot(host);
-    await act(async () => { root!.render(createElement(ViberInbox, { mode: 'viber', setMode: () => undefined })); });
+    await act(async () => { root!.render(createElement(MemoryRouter, null, createElement(ViberInbox, { mode: 'viber', setMode: () => undefined }))); });
     await flush();
 
     await click(button('Connect a phone'));

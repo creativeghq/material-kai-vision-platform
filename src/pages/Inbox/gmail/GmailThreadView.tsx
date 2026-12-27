@@ -397,7 +397,7 @@ export const GmailThreadView: React.FC<{ g: GmailMailboxState }> = ({ g }) => {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      <div className="px-1.5 md:px-4 py-2 md:py-3 border-b border-hairline bg-card md:bg-surface-sunken flex items-center gap-2 md:gap-3 shrink-0">
+      <div className="px-1.5 md:px-4 py-2 md:py-3 border-b border-hairline bg-card flex items-center gap-2 md:gap-3 shrink-0">
         <button type="button" onClick={() => setOpenId(null)} aria-label="Back to conversations"
           className="md:hidden shrink-0 h-11 w-9 flex items-center justify-center rounded-sm text-foreground active:bg-surface-hover">
           <ArrowLeft className="w-5 h-5" />

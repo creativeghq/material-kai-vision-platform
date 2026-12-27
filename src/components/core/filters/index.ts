@@ -1,4 +1,4 @@
-export { FilterBar, type FilterBarProps } from './FilterBar';
+export { FilterBar, FilterChips, type FilterBarProps } from './FilterBar';
 export { FilterModal, type FilterModalProps } from './FilterModal';
 export {
   useFilters,
