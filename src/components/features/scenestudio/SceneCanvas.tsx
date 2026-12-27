@@ -17,6 +17,7 @@ import { LIVE_FINISH } from '@/lib/scene/photoFinish';
 import { wallBehind, type Stand } from '@/lib/scene/homeTour';
 import { litRoomAt, type LitRoom } from '@/lib/scene/roomLight';
 import { PhotoMode } from '@/components/features/scenestudio/PhotoMode';
+import { RestWhenStill } from '@/components/features/scenestudio/RestWhenStill';
 import { bakeLight, isBaked, loadLightMap, setBakedLevel, showBakedLight, type Bake } from '@/components/features/scenestudio/bakedLight';
 import type { AtlasLayout } from '@/lib/scene/lightmapAtlas';
 import { AssetContext } from '@/components/features/scenestudio/assetContext';
@@ -1265,6 +1266,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
     >
       <color attach="background" args={[stage?.backdrop ?? (night ? '#141821' : '#e9e6e1')]} />
       {adaptive && loaded && !photo && <PerformanceMonitor onChange={({ factor }) => setDpr(Math.round((MIN_DPR + (sharp - MIN_DPR) * factor) * 4) / 4)} factor={1} flipflops={4} onFallback={() => setDpr(Math.min(1, sharp))} />}
+      <RestWhenStill busy={!!photo || !!script || !loaded} />
       {lightmap && !photo && !wireframe && <BakedLight lightmap={lightmap} ready={bakedReady} rooms={litRooms} />}
       <RoomLighting span={span} sunHour={sunHour} night={night} rooms={litRooms} version={lightVersion} solid={lightReady} lit={lit} loaded={loaded} />
       {!wireframe && !night && windowLights.map(({ id, ...l }) => <WindowLight key={id} {...l} />)}

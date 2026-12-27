@@ -40,7 +40,8 @@ export function patchBoxProjection(shader: WebGLProgramParametersWithUniforms): 
 }
 
 /** Makes one material's reflections box-projected; the change is in its own program only. */
-export function boxProjected<M extends Material>(m: M): M {
+export function boxProjected<M extends Material>(m: M | null): M | null {
+  if (!m) return m;
   m.onBeforeCompile = (shader) => patchBoxProjection(shader);
   m.customProgramCacheKey = () => 'box-projected';
   return m;

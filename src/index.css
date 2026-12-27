@@ -1501,6 +1501,8 @@ html.light *::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foregr
   color: hsl(var(--foreground));
   border: 1px solid hsl(var(--border));
 }
+.msg-user { background-color: hsl(var(--accent)); color: hsl(var(--foreground)); border: 1px solid hsl(var(--border)); }
+.msg-user [class*="text-white"] { color: hsl(var(--foreground)); }
 .msg-assistant [class*="text-white"] { color: hsl(var(--foreground)); }
 .msg-assistant .text-white\/60,
 .msg-assistant .text-white\/70,

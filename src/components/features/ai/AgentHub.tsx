@@ -6808,7 +6808,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                       // bubble now, so a bubble only ever holds prose.
                       'min-w-0 max-w-[88%] overflow-x-auto rounded-2xl p-3.5 sm:max-w-[75%] sm:p-5',
                       message.role === 'user'
-                        ? 'bg-[#1f2937] text-white shadow-md'
+                        ? 'msg-user text-white shadow-sm'
                         : 'msg-assistant text-white shadow-sm',
                     )}
                   >
@@ -6966,8 +6966,8 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                     <UserAvatar
                       userId={userId}
                       className="w-8 h-8 flex-shrink-0"
-                      fallbackClassName="bg-[#1f2937] text-white"
-                      fallback={<User className="h-4 w-4 text-white" />}
+                      fallbackClassName="bg-accent text-foreground"
+                      fallback={<User className="h-4 w-4 text-foreground" />}
                     />
                   )}
                 </div>
@@ -7154,11 +7154,11 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                       const slotLabel = slotIdx === 0 ? 'Inspiration' : 'Your Room';
                       const slotDesc = slotIdx === 0 ? 'Style & colors to copy' : 'Layout to preserve';
                       const slotColor = slotIdx === 0
-                        ? 'border-blue-300 bg-blue-50/50'
-                        : 'border-violet-300 bg-violet-50/50';
+                        ? 'border-primary bg-accent'
+                        : 'border-hairline bg-card';
                       const labelColor = slotIdx === 0
-                        ? 'bg-blue-100 text-blue-700'
-                        : 'bg-violet-100 text-violet-700';
+                        ? 'bg-accent text-foreground'
+                        : 'bg-muted text-foreground';
 
                       return (
                         <div
@@ -7300,7 +7300,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                   {/* Floor Plan → 3D Render — guided capture (photo-first) */}
                   <button
                     onClick={() => launchInteriorQuickStart('Floor Plan → 3D')}
-                    className={`flex items-center gap-1 px-2.5 py-1 border text-xs font-medium transition-colors ${selectedGenerationMode === 'floor-plan-render' ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-700'}`}
+                    className={`flex items-center gap-1 px-2.5 py-1 border text-xs font-medium transition-colors ${selectedGenerationMode === 'floor-plan-render' ? 'border-primary bg-accent text-foreground' : 'border-hairline bg-card text-foreground hover:bg-accent'}`}
                     title="Convert a floor plan to a photorealistic eye-level interior perspective"
                   >
                     <LayoutTemplate className="w-3 h-3" />
@@ -7332,7 +7332,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                         launchInteriorQuickStart('Redesign from a Photo');
                       }
                     }}
-                    className={`flex items-center gap-1 px-2.5 py-1 border text-xs font-medium transition-colors ${(selectedGenerationMode === 'redesign' || selectedGenerationMode === 'copy-style') ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-indigo-50 hover:bg-indigo-100 border-indigo-200 text-indigo-700'}`}
+                    className={`flex items-center gap-1 px-2.5 py-1 border text-xs font-medium transition-colors ${(selectedGenerationMode === 'redesign' || selectedGenerationMode === 'copy-style') ? 'border-primary bg-accent text-foreground' : 'border-hairline bg-card text-foreground hover:bg-accent'}`}
                     title={attachedImages.length >= 2 ? 'Image 1 = inspiration style, Image 2 = your room (layout preserved)' : 'Redesign room keeping exact layout — uses Flux Depth Pro'}
                   >
                     <Layers className="w-3 h-3" />
@@ -7342,7 +7342,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                   {/* Edit Image — guided capture (photo-first), then the targeted-edit builder */}
                   <button
                     onClick={() => launchInteriorQuickStart('Edit a photo')}
-                    className={`flex items-center gap-1 px-2.5 py-1 border text-xs font-medium transition-colors ${selectedGenerationMode === 'image-edit' ? 'bg-violet-600 border-violet-600 text-white' : 'bg-violet-50 hover:bg-violet-100 border-violet-200 text-violet-700'}`}
+                    className={`flex items-center gap-1 px-2.5 py-1 border text-xs font-medium transition-colors ${selectedGenerationMode === 'image-edit' ? 'border-primary bg-accent text-foreground' : 'border-hairline bg-card text-foreground hover:bg-accent'}`}
                     title="Make targeted changes — change floor, lighting, plants, style, and more"
                   >
                     <Pencil className="w-3 h-3" />
@@ -7354,7 +7354,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                       actually have is furnished, and the stager needs it bare. */}
                   <button
                     onClick={() => launchInteriorQuickStart('Empty a room')}
-                    className={`flex items-center gap-1 px-2.5 py-1 border text-xs font-medium transition-colors ${selectedGenerationMode === 'unstage' ? 'bg-slate-600 border-slate-600 text-white' : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'}`}
+                    className={`flex items-center gap-1 px-2.5 py-1 border text-xs font-medium transition-colors ${selectedGenerationMode === 'unstage' ? 'border-primary bg-accent text-foreground' : 'border-hairline bg-card text-foreground hover:bg-accent'}`}
                     title="Remove all furniture and decor, keeping the room's architecture — do this before staging a furnished photo"
                   >
                     <Eraser className="w-3 h-3" />
@@ -7364,7 +7364,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                   {/* Virtual Staging — guided capture (photo-first), then the staging wizard */}
                   <button
                     onClick={() => launchInteriorQuickStart('Stage a room')}
-                    className="flex items-center gap-1 px-2.5 py-1 border text-xs font-medium transition-colors bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-700"
+                    className="flex items-center gap-1 px-2.5 py-1 border text-xs font-medium transition-colors border-hairline bg-card text-foreground hover:bg-accent"
                     title="Virtually stage this room with AI-generated furniture (20 credits)"
                   >
                     <Sparkles className="w-3 h-3" />
@@ -7385,14 +7385,14 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                   <Pin className="h-3 w-3" /> Pinned materials ({pinnedMaterials.length}/14)
                 </span>
                 {pinnedMaterials.map(m => (
-                  <div key={m.id} className="relative group flex items-center gap-1 bg-amber-50 border border-amber-200 rounded-full pl-1 pr-2 py-0.5">
+                  <div key={m.id} className="relative group flex items-center gap-1 border border-hairline bg-card rounded-sm pl-1 pr-2 py-0.5">
                     {m.imageUrl && (
                       <img src={m.imageUrl} alt={m.name} className="w-5 h-5 rounded-full object-cover flex-shrink-0" />
                     )}
-                    <span className="text-xs text-amber-900 max-w-[80px] truncate">{m.name}</span>
+                    <span className="text-xs text-foreground max-w-[80px] truncate">{m.name}</span>
                     <button
                       onClick={() => handleUnpinMaterial(m.id)}
-                      className="ml-0.5 text-amber-500 hover:text-amber-700"
+                      className="ml-0.5 text-muted-foreground hover:text-foreground"
                       title="Unpin"
                     >
                       <X className="h-3 w-3" />
@@ -7410,7 +7410,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
               <div className="flex gap-2 mt-2">
                 <button
                   onClick={() => setInput('Generate an interior design incorporating my pinned materials. Use their exact colors, textures, and finishes for the walls, floors, and surfaces.')}
-                  className="flex items-center gap-1 px-2.5 py-1 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-medium text-amber-800 transition-colors"
+                  className="flex items-center gap-1 px-2.5 py-1 border border-hairline bg-card hover:bg-accent text-xs font-medium text-foreground transition-colors"
                   title="Generate a design using all pinned catalog materials"
                 >
                   <Sparkles className="w-3 h-3" />
@@ -7418,7 +7418,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                 </button>
                 <button
                   onClick={() => setInput('Create a materials selection board showcasing all my pinned materials in a professional layout.')}
-                  className="flex items-center gap-1 px-2.5 py-1 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-medium text-amber-800 transition-colors"
+                  className="flex items-center gap-1 px-2.5 py-1 border border-hairline bg-card hover:bg-accent text-xs font-medium text-foreground transition-colors"
                   title="Create a professional materials board from pinned catalog materials"
                 >
                   <Layers className="w-3 h-3" />

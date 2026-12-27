@@ -807,7 +807,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
             </div>
             <div className="w-full bg-muted rounded-full h-2">
               <div
-                className="bg-blue-600 h-2 rounded-full transition-all duration-500"
+                className="bg-primary h-2 rounded-full transition-all duration-500"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -836,11 +836,11 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                 {result.status === 'pending' || result.status === 'processing' ? (
                   <div className="absolute inset-0 bg-muted animate-pulse">
                     <div className="absolute inset-0 opacity-30">
-                      <div className="absolute top-1/4 left-1/4 w-1/2 h-1/2 bg-blue-200 rounded-full blur-3xl" />
-                      <div className="absolute bottom-1/4 right-1/4 w-1/3 h-1/3 bg-purple-200 rounded-full blur-2xl" />
+                      <div className="absolute top-1/4 left-1/4 w-1/2 h-1/2 bg-primary/20 rounded-full blur-3xl" />
+                      <div className="absolute bottom-1/4 right-1/4 w-1/3 h-1/3 bg-primary/20 rounded-full blur-2xl" />
                     </div>
                     <div className="absolute inset-0 flex items-center justify-center">
-                      <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
+                      <Loader2 className="w-8 h-8 text-primary animate-spin" />
                     </div>
                   </div>
                 ) : result.status === 'completed' && result.image_urls[0] ? (
@@ -873,7 +873,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                 {/* "Edited" indicator — shown when a material replacement was applied to this image */}
                 {result.image_urls[0] && editedImages.some(e => e.sourceImageUrl === result.image_urls[0]) && (
                   <div className="absolute top-2 left-2 z-10">
-                    <Badge className="bg-violet-600 text-white text-[9px] px-1.5 py-0 shadow flex items-center gap-0.5">
+                    <Badge className="bg-primary text-primary-foreground text-[9px] px-1.5 py-0 shadow flex items-center gap-0.5">
                       <Paintbrush className="w-2.5 h-2.5" />
                       Edited
                     </Badge>
@@ -897,7 +897,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
       {editedImages.length > 0 && (
         <div className="space-y-3 mt-4">
           <div className="flex items-center gap-2">
-            <Paintbrush className="w-4 h-4 text-violet-600" />
+            <Paintbrush className="w-4 h-4 text-primary" />
             <h4 className="text-sm font-semibold text-foreground">Edited Versions</h4>
             <Badge variant="secondary" className="text-xs">{editedImages.length}</Badge>
           </div>
@@ -908,7 +908,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                 tabIndex={0}
                 onKeyDown={onEnterOrSpace(() => setSelectedImage({ url: edited.url, name: `Edited: ${edited.label}`, model_id: 'edited' }))}
                 key={edited.id}
-                className="relative rounded-xl overflow-hidden border-2 border-violet-500/30 bg-card group cursor-pointer"
+                className="relative rounded-xl overflow-hidden border-2 border-primary bg-card group cursor-pointer"
                 onClick={() => setSelectedImage({ url: edited.url, name: `Edited: ${edited.label}`, model_id: 'edited' })}
               >
                 <img
@@ -918,7 +918,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                 />
                 {/* Edited badge */}
                 <div className="absolute top-2 left-2 z-10">
-                  <Badge className="bg-violet-600 text-white text-[10px] px-1.5 py-0.5 shadow">
+                  <Badge className="bg-primary text-primary-foreground text-[10px] px-1.5 py-0.5 shadow">
                     ✏ {edited.label || 'Edited'}
                   </Badge>
                 </div>
@@ -931,7 +931,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                       pendingTabRef.current = 'products';
                       setSelectedImage({ url: edited.url, name: `Edited: ${edited.label}`, model_id: 'edited' });
                     }}
-                    className="flex items-center gap-1 px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-medium rounded transition-colors"
+                    className="flex items-center gap-1 px-2 py-1 bg-primary hover:bg-primary/90 text-primary-foreground text-[10px] font-medium rounded transition-colors"
                   >
                     <Scan className="w-3 h-3" />
                     Re-Segment
@@ -943,7 +943,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                       pendingTabRef.current = 'products';
                       setSelectedImage({ url: edited.url, name: `Edited: ${edited.label}`, model_id: 'edited' });
                     }}
-                    className="flex items-center gap-1 px-2 py-1 bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-medium rounded transition-colors"
+                    className="flex items-center gap-1 px-2 py-1 bg-primary hover:bg-primary/90 text-primary-foreground text-[10px] font-medium rounded transition-colors"
                   >
                     <RotateCcw className="w-3 h-3" />
                     Edit More
@@ -954,7 +954,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                         e.stopPropagation();
                         setQuoteQueue(edited.appliedMaterials.filter(m => !m.product_id.startsWith('__')));
                       }}
-                      className="flex items-center gap-1 px-2 py-1 bg-slate-600 hover:bg-slate-700 text-white text-[10px] font-medium rounded transition-colors"
+                      className="flex items-center gap-1 px-2 py-1 bg-primary hover:bg-primary/90 text-primary-foreground text-[10px] font-medium rounded transition-colors"
                     >
                       <ShoppingCart className="w-3 h-3" />
                       Add to Quote
@@ -1005,8 +1005,8 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                       }}
                       className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
                         editMode !== 'none'
-                          ? 'bg-violet-600 text-white'
-                          : 'bg-violet-500/10 text-violet-700 dark:text-violet-300 hover:bg-violet-500/20 border border-violet-500/20'
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-accent text-primary hover:bg-accent border border-primary'
                       }`}
                     >
                       <Paintbrush className="w-3.5 h-3.5" />
@@ -1016,7 +1016,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                     {editMode !== 'none' && onEditImage && (
                       <button
                         onClick={() => onEditImage(selectedImage.url)}
-                        className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-violet-500/10 text-violet-700 dark:text-violet-300 hover:bg-violet-500/20 border border-violet-500/20 transition-colors"
+                        className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-accent text-primary hover:bg-accent border border-primary transition-colors"
                         title="Change colors, lighting, flooring, style and more with AI"
                       >
                         <Pencil className="w-3.5 h-3.5" />
@@ -1055,11 +1055,11 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
 
               {/* Edit mode tabs */}
               {editMode !== 'none' && (
-                <div className="flex gap-1 mt-2 p-1 bg-violet-500/10 rounded-lg border border-violet-500/20">
+                <div className="flex gap-1 mt-2 p-1 bg-accent rounded-lg border border-primary">
                   <button
                     onClick={() => { setEditMode('zone-select'); }}
                     className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                      editMode === 'zone-select' ? 'bg-violet-600 text-white' : 'text-violet-600 hover:bg-violet-100'
+                      editMode === 'zone-select' ? 'bg-primary text-primary-foreground' : 'text-primary hover:bg-accent'
                     }`}
                   >
                     <Scan className="w-3.5 h-3.5" />
@@ -1068,7 +1068,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                   <button
                     onClick={() => { setEditMode('freehand'); setModalActiveTab('image'); }}
                     className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                      editMode === 'freehand' ? 'bg-violet-600 text-white' : 'text-violet-600 hover:bg-violet-100'
+                      editMode === 'freehand' ? 'bg-primary text-primary-foreground' : 'text-primary hover:bg-accent'
                     }`}
                   >
                     <Paintbrush className="w-3.5 h-3.5" />
@@ -1081,7 +1081,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
               <TabsContent value="image" className="mt-4">
                 {editMode === 'freehand' ? (
                   /* Freehand draw mode */
-                  <div className="relative bg-muted/40 rounded-xl overflow-hidden border-2 border-violet-400" style={{ minHeight: '380px' }}>
+                  <div className="relative bg-muted/40 rounded-xl overflow-hidden border-2 border-primary" style={{ minHeight: '380px' }}>
                     {selectedImage && (
                       <>
                         <img
@@ -1131,13 +1131,13 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                                 setShowMaskReview(true);
                               }
                             }}
-                            className="px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-medium rounded-lg flex items-center gap-1.5 transition-colors"
+                            className="px-3 py-1.5 bg-primary hover:bg-primary/90 text-primary-foreground text-[11px] font-medium rounded-lg flex items-center gap-1.5 transition-colors"
                           >
                             <Paintbrush className="w-3 h-3" />
                             Apply Mask →
                           </button>
                         </div>
-                        <div className="absolute top-2 left-2 bg-violet-600 text-white text-[10px] px-2 py-1 rounded-md font-medium">
+                        <div className="absolute top-2 left-2 bg-primary text-primary-foreground text-[10px] px-2 py-1 rounded-md font-medium">
                           Draw the area to replace
                         </div>
                       </>
@@ -1147,7 +1147,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                   /* Normal image view + zone-select overlays */
                   <div
                     className={`relative bg-muted/40 rounded-xl overflow-hidden border-2 transition-colors ${
-                      editMode === 'zone-select' ? 'border-violet-400' : 'border-border'
+                      editMode === 'zone-select' ? 'border-primary' : 'border-border'
                     }`}
                   >
                     {selectedImage && (
@@ -1172,7 +1172,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                             {(modalSegmenting || (!modalSegmentsLoaded && !modalSegmentError)) && (
                               <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm">
                                 <div className="bg-white rounded-xl px-5 py-3 flex items-center gap-3 shadow-lg">
-                                  <Loader2 className="w-5 h-5 animate-spin text-violet-600" />
+                                  <Loader2 className="w-5 h-5 animate-spin text-primary" />
                                   <div>
                                     <span className="text-sm font-medium block">Detecting zones…</span>
                                     <span className="text-xs text-muted-foreground">AI vision analysis — may take up to 90s</span>
@@ -1207,7 +1207,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                                   width: `${seg.bbox.w * 100}%`,
                                   height: `${seg.bbox.h * 100}%`,
                                 }}
-                                className="absolute border-2 border-transparent bg-transparent hover:bg-violet-500/30 hover:border-white/80 disabled:cursor-wait transition-all group cursor-pointer rounded-sm"
+                                className="absolute border-2 border-transparent bg-transparent hover:bg-accent hover:border-white/80 disabled:cursor-wait transition-all group cursor-pointer rounded-sm"
                                 title={`${seg.label} — click to replace`}
                               >
                                 {/* Zone label tooltip */}
@@ -1220,14 +1220,14 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                                 </span>
                                 {/* Center "+" icon on hover */}
                                 <span className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                                  <span className="w-7 h-7 rounded-full bg-violet-600 flex items-center justify-center shadow">
+                                  <span className="w-7 h-7 rounded-full bg-primary flex items-center justify-center shadow">
                                     <Paintbrush className="w-3.5 h-3.5 text-white" />
                                   </span>
                                 </span>
                               </button>
                             ))}
                             {/* Header hint */}
-                            <div className="absolute top-2 left-2 bg-violet-600 text-white text-[10px] px-2 py-1 rounded-md font-medium pointer-events-none">
+                            <div className="absolute top-2 left-2 bg-primary text-primary-foreground text-[10px] px-2 py-1 rounded-md font-medium pointer-events-none">
                               Click a zone to replace
                             </div>
                           </div>
@@ -1244,7 +1244,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                     {onGenerateVideo && selectedImage && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <button className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-xs font-medium text-rose-700 dark:text-rose-300 transition-colors shadow-sm">
+                          <button className="flex items-center gap-1.5 px-3 py-1.5 border border-hairline bg-card hover:bg-accent text-xs font-medium text-foreground transition-colors shadow-sm">
                             <Video className="w-3.5 h-3.5" />
                             Generate Video
                             <ChevronDown className="w-3 h-3" />
@@ -1304,7 +1304,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                       <button
                         onClick={() => setShowVirtualStagingModal(true)}
                         disabled={virtualStagingGenerating}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-medium text-emerald-700 disabled:opacity-50 transition-colors shadow-sm"
+                        className="flex items-center gap-1.5 px-3 py-1.5 border border-hairline bg-card hover:bg-accent text-xs font-medium text-foreground disabled:opacity-50 transition-colors shadow-sm"
                         title="Virtually stage this room with AI-generated furniture (20 credits)"
                       >
                         {virtualStagingGenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
@@ -1321,7 +1321,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                           const prompt = 'Remove every movable item from this room photo — furniture, rugs, art, lamps, plants, and personal clutter — and leave the architecture, camera angle and lighting exactly as they are.';
                           onEditImage(selectedImage.url + '|UNSTAGE|' + prompt);
                         }}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700 transition-colors shadow-sm"
+                        className="flex items-center gap-1.5 px-3 py-1.5 border border-hairline bg-card hover:bg-accent text-xs font-medium text-foreground transition-colors shadow-sm"
                         title="Remove all furniture and decor, keeping the room's architecture — do this before staging a furnished photo (6 credits)"
                       >
                         <Eraser className="w-3.5 h-3.5" />
@@ -1332,7 +1332,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                     {onEditImage && selectedImage && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <button className="flex items-center gap-1.5 px-3 py-1.5 bg-sky-50 hover:bg-sky-100 border border-sky-200 text-xs font-medium text-sky-700 transition-colors shadow-sm">
+                          <button className="flex items-center gap-1.5 px-3 py-1.5 border border-hairline bg-card hover:bg-accent text-xs font-medium text-foreground transition-colors shadow-sm">
                             <Sun className="w-3.5 h-3.5" />
                             Lighting Variants
                             <ChevronDown className="w-3 h-3 ml-0.5" />
@@ -1352,7 +1352,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                               const prompt = `Change the lighting to: ${l.value}. Keep all furniture positions, fixtures, walls, windows, doors, and architecture exactly where they are. Only modify the lighting and shadows. Photorealistic result. 24mm architectural lens, corrected verticals, no fisheye.`;
                               onEditImage(selectedImage.url + '|LIGHTING|' + prompt);
                             }}>
-                              <Sun className="w-3.5 h-3.5 mr-2 flex-shrink-0 text-sky-600" />
+                              <Sun className="w-3.5 h-3.5 mr-2 flex-shrink-0 text-primary" />
                               <div className="flex-1 min-w-0">
                                 <div className="font-medium text-xs">{l.label}</div>
                                 <div className="text-[11px] text-muted-foreground">{l.desc}</div>
@@ -1366,7 +1366,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                     {onGenerateMaterialsBoard && selectedImage && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <button className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 text-xs font-medium text-amber-700 dark:text-amber-300 transition-colors shadow-sm">
+                          <button className="flex items-center gap-1.5 px-3 py-1.5 border border-hairline bg-card hover:bg-accent text-xs font-medium text-foreground transition-colors shadow-sm">
                             <Layers className="w-3.5 h-3.5" />
                             Materials Board
                             <ChevronDown className="w-3 h-3 ml-0.5" />
@@ -1396,7 +1396,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                     {onGenerateMaterialsBoard && selectedImage && (
                       <button
                         onClick={() => onGenerateMaterialsBoard(selectedImage.url, 'photorealistic-render')}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-xs font-medium text-rose-700 dark:text-rose-300 transition-colors shadow-sm"
+                        className="flex items-center gap-1.5 px-3 py-1.5 border border-hairline bg-card hover:bg-accent text-xs font-medium text-foreground transition-colors shadow-sm"
                         title="Generate ultra-detailed magazine-quality photorealistic render (6 credits)"
                       >
                         <Camera className="w-3.5 h-3.5" />
@@ -1415,7 +1415,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                         generationId={jobId || null}
                       >
                         <button
-                          className="flex items-center gap-1.5 px-3 py-1.5 bg-pink-50 hover:bg-pink-100 border border-pink-200 text-xs font-medium text-pink-700 transition-colors shadow-sm"
+                          className="flex items-center gap-1.5 px-3 py-1.5 border border-hairline bg-card hover:bg-accent text-xs font-medium text-foreground transition-colors shadow-sm"
                           title="Save this design to a moodboard"
                         >
                           <BookmarkPlus className="w-3.5 h-3.5" />
@@ -1686,7 +1686,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                                   {onFindMaterial && (
                                     <button
                                       onClick={() => onFindMaterial(seg)}
-                                      className="flex items-center gap-1 px-2 py-1 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-[11px] font-medium transition-colors w-full justify-center"
+                                      className="flex items-center gap-1 px-2 py-1 border border-hairline bg-card text-foreground hover:bg-accent text-[11px] font-medium transition-colors w-full justify-center"
                                     >
                                       <Search className="w-3 h-3" />
                                       Find This Material
@@ -1732,7 +1732,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                                   {onFindMaterial && (
                                     <button
                                       onClick={() => onFindMaterial(seg)}
-                                      className="flex items-center gap-1 px-2 py-1 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-[11px] font-medium transition-colors"
+                                      className="flex items-center gap-1 px-2 py-1 border border-hairline bg-card text-foreground hover:bg-accent text-[11px] font-medium transition-colors"
                                     >
                                       <Search className="w-3 h-3" />
                                       Find This Material
@@ -1821,7 +1821,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
             </Button>
             <Button
               size="sm"
-              className="bg-violet-600 hover:bg-violet-700 text-white"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground"
               onClick={() => {
                 setShowMaskReview(false);
                 setShowMaterialPicker(true);

@@ -95,7 +95,7 @@ export const PlanSvg: React.FC<{ d: PlanDrawing; view: View; picked: Picked; onP
       {d.rooms.map((r) => (
         <g key={`t-${r.id}`} pointerEvents="none" textAnchor="middle" fill="#8a8780">
           <text x={r.label_at[0]} y={r.label_at[1]} fontSize={fs} fontWeight={700}>{r.name}</text>
-          <text x={r.label_at[0]} y={r.label_at[1] + fs * 1.15} fontSize={fs * 0.78}>{r.area_m2.toFixed(1).replace('.', ',')} m²</text>
+          <text x={r.label_at[0]} y={r.label_at[1] + fs * 1.15} fontSize={fs * 0.78}>{r.area_m2.toFixed(1)} m²</text>
         </g>
       ))}
 
@@ -210,7 +210,7 @@ export const PlanView2D: React.FC<PlanView2DProps> = ({ rooms, walls, openings, 
 
       <div className="pointer-events-none absolute left-3 top-12 w-52 rounded-lg border border-hairline bg-card/95 p-3 text-xs shadow-sm">
         <div className="mb-1.5 font-medium">{storeyName(levels, level)}</div>
-        <div className="mb-2 text-muted-foreground">{d.total_area_m2.toFixed(1).replace('.', ',')} m² · {d.rooms.length} spaces</div>
+        <div className="mb-2 text-muted-foreground">{d.total_area_m2.toFixed(1)} m² · {d.rooms.length} spaces</div>
         <ul className="space-y-1">
           {legend.map((l) => (
             <li key={l.key} className="flex items-center gap-2">

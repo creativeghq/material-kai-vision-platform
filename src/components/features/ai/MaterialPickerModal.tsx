@@ -876,10 +876,10 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
       <DialogContent className="max-w-5xl w-full h-[90vh] flex flex-col p-0 gap-0 overflow-hidden">
 
         {/* Header */}
-        <DialogHeader className="flex-shrink-0 px-6 py-4 border-b border-border bg-gradient-to-r from-violet-50 to-purple-50">
+        <DialogHeader className="flex-shrink-0 px-6 py-4 border-b border-border ">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-violet-600 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
                 <Paintbrush className="w-4 h-4 text-white" />
               </div>
               <div>
@@ -899,8 +899,8 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
         {/* Loading screen */}
         {applying ? (
           <div className="flex-1 flex flex-col items-center justify-center gap-6 p-8">
-            <div className="w-16 h-16 rounded-full bg-violet-100 flex items-center justify-center">
-              <Loader2 className="w-8 h-8 text-violet-600 animate-spin" />
+            <div className="w-16 h-16 rounded-full bg-accent flex items-center justify-center">
+              <Loader2 className="w-8 h-8 text-primary animate-spin" />
             </div>
             <div className="text-center space-y-1">
               <p className="font-medium text-foreground">{applyStep || 'Processing...'}</p>
@@ -909,7 +909,7 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
             {/* Progress bar */}
             <div className="w-full max-w-xs bg-muted rounded-full h-2">
               <div
-                className="bg-violet-600 h-2 rounded-full transition-all duration-500"
+                className="bg-primary h-2 rounded-full transition-all duration-500"
                 style={{ width: `${applyProgress}%` }}
               />
             </div>
@@ -957,8 +957,8 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                     }}
                     className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border text-[11px] font-medium transition-all ${
                       selectedMaterial?.id === '__custom_color__'
-                        ? 'bg-violet-600 border-violet-600 text-white'
-                        : 'bg-card border-border text-muted-foreground hover:border-violet-300 hover:text-violet-700'
+                        ? 'bg-primary border-primary text-primary-foreground'
+                        : 'bg-card border-border text-muted-foreground hover:border-primary hover:text-primary'
                     }`}
                   >
                     <Paintbrush className="w-3 h-3 flex-shrink-0" />
@@ -973,8 +973,8 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                     }}
                     className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border text-[11px] font-medium transition-all ${
                       describeExpanded
-                        ? 'bg-violet-600 border-violet-600 text-white'
-                        : 'bg-card border-border text-muted-foreground hover:border-violet-300 hover:text-violet-700'
+                        ? 'bg-primary border-primary text-primary-foreground'
+                        : 'bg-card border-border text-muted-foreground hover:border-primary hover:text-primary'
                     }`}
                   >
                     <Sparkles className="w-3 h-3 flex-shrink-0" />
@@ -986,8 +986,8 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                     onClick={() => fileInputRef.current?.click()}
                     className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border text-[11px] font-medium transition-all ${
                       uploadedImagePreview
-                        ? 'bg-violet-600 border-violet-600 text-white'
-                        : 'bg-card border-border text-muted-foreground hover:border-violet-300 hover:text-violet-700'
+                        ? 'bg-primary border-primary text-primary-foreground'
+                        : 'bg-card border-border text-muted-foreground hover:border-primary hover:text-primary'
                     }`}
                   >
                     <Camera className="w-3 h-3 flex-shrink-0" />
@@ -1004,13 +1004,13 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                       value={describeText}
                       onChange={e => setDescribeText(e.target.value)}
                       placeholder="e.g. warm terracotta floor tiles with subtle texture…"
-                      className="w-full text-xs rounded border border-border px-2 py-1.5 resize-none focus:outline-none focus:ring-1 focus:ring-violet-400"
+                      className="w-full text-xs rounded border border-border px-2 py-1.5 resize-none focus:outline-none focus:ring-1 focus:ring-primary"
                     />
                     <Button
                       size="sm"
                       onClick={handleDescribeSearch}
                       disabled={!describeText.trim() || searchLoading}
-                      className="w-full h-7 text-xs bg-violet-600 hover:bg-violet-700 text-white"
+                      className="w-full h-7 text-xs bg-primary hover:bg-primary/90 text-primary-foreground"
                     >
                       {searchLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Search'}
                     </Button>
@@ -1039,10 +1039,10 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
 
                 {/* Visual search thumbnail */}
                 {uploadedImagePreview && (
-                  <div className="flex items-center gap-2 px-2 py-1.5 bg-violet-50 border border-violet-200 rounded text-xs text-violet-700">
+                  <div className="flex items-center gap-2 px-2 py-1.5 bg-accent border border-primary rounded text-xs text-primary">
                     <img src={uploadedImagePreview} alt="upload" className="w-8 h-8 rounded object-cover flex-shrink-0" />
                     <span className="flex-1 line-clamp-1">{visualSearchLoading ? 'Searching visually…' : 'Visual search results'}</span>
-                    <button aria-label="Clear" onClick={() => { setUploadedImagePreview(null); setSearchResults([]); }} className="text-violet-400 hover:text-violet-700">
+                    <button aria-label="Clear" onClick={() => { setUploadedImagePreview(null); setSearchResults([]); }} className="text-primary hover:text-primary">
                       <X className="w-3 h-3" />
                     </button>
                   </div>
@@ -1053,7 +1053,7 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                   <button
                     onClick={() => setActiveCategory(null)}
                     className={`px-2 py-0.5 rounded text-xs font-medium transition-colors ${
-                      activeCategory === null ? 'bg-violet-600 text-white' : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                      activeCategory === null ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80'
                     }`}
                   >
                     All
@@ -1063,7 +1063,7 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                       key={cat.label}
                       onClick={() => setActiveCategory(cat)}
                       className={`px-2 py-0.5 rounded text-xs font-medium transition-colors ${
-                        activeCategory?.label === cat.label ? 'bg-violet-600 text-white' : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                        activeCategory?.label === cat.label ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80'
                       }`}
                     >
                       {cat.label}
@@ -1095,8 +1095,8 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                         onClick={() => setSelectedMaterial(mat)}
                         className={`relative rounded-lg overflow-hidden border-2 transition-all group ${
                           selectedMaterial?.id === mat.id
-                            ? 'border-violet-600 shadow-md'
-                            : 'border-transparent hover:border-violet-300'
+                            ? 'border-primary shadow-md'
+                            : 'border-transparent hover:border-primary'
                         }`}
                         title={mat.name}
                       >
@@ -1124,8 +1124,8 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                             />
                           )}
                           {selectedMaterial?.id === mat.id && (
-                            <div className="absolute inset-0 bg-violet-600/20 flex items-center justify-center">
-                              <div className="w-5 h-5 bg-violet-600 rounded-full flex items-center justify-center">
+                            <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
+                              <div className="w-5 h-5 bg-primary rounded-full flex items-center justify-center">
                                 <Check className="w-3 h-3 text-white" />
                               </div>
                             </div>
@@ -1188,7 +1188,7 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                       <button
                         key={c}
                         onClick={() => setColorOverride(c)}
-                        className={`w-7 h-7 rounded-full border-2 transition-all ${colorOverride === c ? 'border-violet-600 scale-110' : 'border-border'}`}
+                        className={`w-7 h-7 rounded-full border-2 transition-all ${colorOverride === c ? 'border-primary scale-110' : 'border-border'}`}
                         style={{ backgroundColor: c }}
                         title={c}
                         aria-label={`Paint colour ${c}`}
@@ -1245,7 +1245,7 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                     {/* Canvas preview */}
                     <div className="space-y-1.5">
                       <div className="flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-violet-600" />
+                        <Sparkles className="w-3.5 h-3.5 text-primary" />
                         <span className="text-xs font-medium text-foreground">Preview</span>
                         {previewRendering && <Loader2 className="w-3 h-3 text-muted-foreground animate-spin" />}
                       </div>
@@ -1294,7 +1294,7 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                               aria-label={`Use colour ${c}`}
                               onClick={() => setColorOverride(c)}
                               className={`w-5 h-5 rounded-full border-2 transition-all ${
-                                colorOverride === c ? 'border-violet-600 scale-110' : 'border-border'
+                                colorOverride === c ? 'border-primary scale-110' : 'border-border'
                               }`}
                               style={{ backgroundColor: c }}
                               title={c}
@@ -1314,7 +1314,7 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                         variant="outline"
                         size="sm"
                         onClick={handleAddToQueue}
-                        className="w-full text-xs border-violet-200 text-violet-700 hover:bg-violet-50"
+                        className="w-full text-xs border-primary text-primary hover:bg-accent"
                       >
                         <Plus className="w-3.5 h-3.5 mr-1.5" />
                         Add to queue ({currentItemCredits} cr) and add another
@@ -1329,7 +1329,7 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
               {queue.length > 0 && (
                 <div className="flex-shrink-0 border-t border-border p-3 bg-muted/30 space-y-2">
                   <div className="flex items-center gap-1.5">
-                    <Layers className="w-3.5 h-3.5 text-violet-600" />
+                    <Layers className="w-3.5 h-3.5 text-primary" />
                     <span className="text-xs font-medium text-foreground">Queue ({queue.length} zones)</span>
                   </div>
                   <div className="space-y-1">
@@ -1374,7 +1374,7 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                     if (selectedMaterial) handleAddToQueue();
                     onAddAnotherZone();
                   }}
-                  className="text-xs text-violet-600 hover:text-violet-700 hover:bg-violet-50"
+                  className="text-xs text-primary hover:text-primary hover:bg-accent"
                 >
                   <Plus className="w-3.5 h-3.5 mr-1.5" />
                   Add another zone
@@ -1408,7 +1408,7 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                 size="sm"
                 onClick={handleApplyAll}
                 disabled={!hasAnythingToApply}
-                className="text-xs bg-violet-600 hover:bg-violet-700 text-white disabled:opacity-50"
+                className="text-xs bg-primary hover:bg-primary/90 text-primary-foreground disabled:opacity-50"
               >
                 <Sparkles className="w-3.5 h-3.5 mr-1.5" />
                 Apply{queue.length > 0 ? ` ${queue.length + (selectedMaterial ? 1 : 0)} changes` : ''} · {totalCredits} cr

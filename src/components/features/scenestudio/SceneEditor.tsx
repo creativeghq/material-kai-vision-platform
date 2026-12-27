@@ -3,6 +3,7 @@ import React, { useId, Suspense, lazy, useCallback, useEffect, useMemo, useRef, 
 import { Box, Eye, FileText, Footprints, Grid3x3, Hand, Layers, Loader2, Map as MapIcon, Move, Package, Paintbrush, Plus, RefreshCw, RotateCw, Sparkles, Trash2, Undo2, X, Box as BoxIcon, PersonStanding, Aperture, Eraser, Film, Sun, ArrowUp, ArrowDown, Camera } from 'lucide-react';
 
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
+import { HubSegmented } from '@/components/core/hub/HubSegmented';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Progress } from '@/components/core/ui/progress';
@@ -293,6 +294,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   const [openRoof, setOpenRoof] = useState(false);
   const [outsideOpen, setOutsideOpen] = useState(false);
   const walking = walkRoomId !== undefined;
+  useEffect(() => { if (walking || touring || photo) setPlanView(false); }, [walking, touring, photo]);
   const startWalk = (roomId: string | null) => { setShowRender(false); setSelectedId(null); setTool('view'); setWalkRoomId(roomId ?? focusRoomId ?? data?.rooms[0]?.id ?? null); };
   const webgl = useMemo(hasWebGL2, []);
 
@@ -2209,12 +2211,10 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         <div className="min-w-0 space-y-3">
         <div className="relative h-[64vh] min-h-[440px] overflow-hidden rounded-md border border-hairline bg-surface-sunken" onPointerDown={() => { if (touring) setTouring(false); }}>
           {!reading && !noRoom && (
-            <div role="tablist" aria-label="View" className="absolute left-3 top-3 z-20 flex rounded-lg border border-hairline bg-card/95 p-0.5 text-xs shadow-sm">
-              {([['3D', false], ['2D Plan', true]] as const).map(([label, is2d]) => (
-                <button key={label} type="button" role="tab" aria-selected={planView === is2d} onPointerDown={(e) => e.stopPropagation()}
-                  onClick={() => { setPlanView(is2d); if (is2d) { setWalkRoomId(undefined); setTouring(false); } }}
-                  className={`rounded-md px-3 py-1.5 font-medium ${planView === is2d ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'}`}>{label}</button>
-              ))}
+            <div className="absolute left-3 top-3 z-20" onPointerDown={(e) => e.stopPropagation()}>
+              <HubSegmented aria-label="View" value={planView ? '2d' : '3d'} className="bg-card"
+                options={[{ value: '3d', label: '3D' }, { value: '2d', label: '2D Plan' }]}
+                onChange={(v) => { setPlanView(v === '2d'); if (v === '2d') { setWalkRoomId(undefined); setTouring(false); setPhoto(false); } }} />
             </div>
           )}
           {reading ? (
@@ -2289,7 +2289,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
             </Suspense>
           )}
 
-          {!reading && !noRoom && webgl && !showRender && (
+          {!reading && !noRoom && webgl && !showRender && !planView && (
             <>
               <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_60%,rgba(0,0,0,0.10))]" />
 

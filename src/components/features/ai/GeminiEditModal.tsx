@@ -205,9 +205,6 @@ const MODEL_OPTIONS = [
     description: 'Google — keeps your room intact',
     credits: 6,
     icon: Zap,
-    color: 'text-blue-500',
-    bg: 'bg-blue-50 border-blue-200',
-    active: 'bg-blue-600 border-blue-600 text-white',
   },
   {
     id: 'grok' as const,
@@ -215,9 +212,6 @@ const MODEL_OPTIONS = [
     description: 'Aurora — best spatial accuracy',
     credits: 15,
     icon: Wand2,
-    color: 'text-amber-500',
-    bg: 'bg-amber-50 border-amber-200',
-    active: 'bg-amber-500 border-amber-500 text-white',
   },
   {
     // Restored 2026-09-05. Credits mirror GENERATION_CREDIT_COSTS['gpt-image-1'].
@@ -226,9 +220,6 @@ const MODEL_OPTIONS = [
     description: 'GPT Image — strong prompt adherence',
     credits: 10,
     icon: Bot,
-    color: 'text-emerald-500',
-    bg: 'bg-emerald-50 border-emerald-200',
-    active: 'bg-emerald-600 border-emerald-600 text-white',
   },
 ] as const;
 
@@ -684,13 +675,13 @@ export const GeminiEditModal: React.FC<GeminiEditModalProps> = ({
               <div className="space-y-1.5">
                 <p className="text-xs font-medium text-muted-foreground">Generation model</p>
                 <div className="grid grid-cols-3 gap-2">
-                  {MODEL_OPTIONS.map(({ id, label, description, credits, icon: Icon, active, bg }) => (
+                  {MODEL_OPTIONS.map(({ id, label, description, credits, icon: Icon }) => (
                     <button
                       key={id}
                       onClick={() => setModelTier(id)}
                       className={cn(
                         'flex flex-col items-start gap-1 p-3 rounded-xl border-2 text-left transition-all',
-                        modelTier === id ? active : `${bg} hover:opacity-80`,
+                        modelTier === id ? 'border-primary bg-accent' : 'border-hairline bg-card hover:bg-accent',
                       )}
                     >
                       <div className="flex items-center gap-1.5 w-full">
