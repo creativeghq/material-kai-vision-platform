@@ -281,7 +281,7 @@ async function dropIfNameNotCatalogued(data: any, query: string, workspaceId: st
     console.warn('catalog_names_not_held failed', error.message);
     return data;
   }
-  if (!Array.isArray(missing) || missing.length === 0) return data;
+  if (!Array.isArray(missing) || missing.length === 0) return noteUncataloguedWords(data, query, workspaceId);
   let dropped = 0;
   for (const key of RERANKABLE_KEYS) {
     if (Array.isArray(data[key])) {
@@ -294,6 +294,18 @@ async function dropIfNameNotCatalogued(data: any, query: string, workspaceId: st
   data.guidance = `"${missing.join('", "')}" appears in supplier price lists but in no catalogue product, so the ` +
     'catalogue holds no match and the nearest-looking tiles were withheld. Say it is not catalogued yet; ' +
     'for its price use knowledge_base_search with categorySlug="pricing". Do not offer other tiles as if they were it.';
+  return data;
+}
+
+async function noteUncataloguedWords(data: Record<string, unknown>, query: string, workspaceId: string) {
+  const { data: words, error } = await supabase.rpc('catalog_names_not_held', {
+    p_workspace_id: workspaceId, p_query: query, p_max_suppliers: 100_000,
+  });
+  if (error || !Array.isArray(words) || words.length === 0) return data;
+  data.words_in_no_product = words;
+  data.guidance = `No catalogue product mentions "${words.join('", "')}", so these are the nearest products, not exact ` +
+    'matches. Offer one only if it really fits the request; if the user asked for a different kind of thing, say the ' +
+    'catalogue has none and look for it with knowledge_base_search, categorySlug="pricing".';
   return data;
 }
 
@@ -430,6 +442,7 @@ export const createSearchTool = (workspaceId: string, onChunk?: (chunk: any) => 
               top_k: Math.min(Math.max(Math.round(Number(limit) || 10), 1), 20),
               // Admin search prompts = four serial Haiku calls (~12s); the agent ranks results itself.
               use_search_prompts: false,
+              include_related_products: false,
               // Aspect bias: when the user asks for similar color/texture/style/material,
               // MIVAA weights that per-aspect embedding collection. Omitted = full 7-vector fusion.
               ...(aspect ? { aspect } : {}),

@@ -16,6 +16,12 @@ describe('a catalogue product named in the query leads material_search', () => {
     expect(fn.slice(0, 1600)).toMatch(/data\.results = pinned;/);
   });
 
+  it('a common word never hides the results: it adds a note and keeps them', () => {
+    const fn = src.slice(src.indexOf('async function noteUncataloguedWords'), src.indexOf('const MIVAA_API_KEY'));
+    expect(fn).toMatch(/p_max_suppliers/);
+    expect(fn).not.toMatch(/data\[key\] = \[\]|data\.results\s*=/);
+  });
+
   it('material_search pins AFTER the rerank, so the rerank cannot demote the named product', () => {
     const tool = src.slice(src.indexOf('export const createSearchTool'), src.indexOf('export const createVisualSearchTool'));
     expect(tool).toMatch(/pinNamedProducts\(\s*await rerankMivaaPayload\(/);
