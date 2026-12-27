@@ -132,3 +132,9 @@ export async function fetchDisplayProfiles(userIds: string[]): Promise<DisplayPr
     .map((id) => cache.get(id) ?? null)
     .filter((p): p is DisplayProfile => p !== null);
 }
+
+export async function withAuthors<T extends { user_id: string }>(rows: T[]): Promise<Array<T & { author: DisplayProfile | null }>> {
+  const people = await fetchDisplayProfiles([...new Set(rows.map((r) => r.user_id))]);
+  const byId = new Map(people.map((p) => [p.userId, p]));
+  return rows.map((r) => ({ ...r, author: byId.get(r.user_id) ?? null }));
+}

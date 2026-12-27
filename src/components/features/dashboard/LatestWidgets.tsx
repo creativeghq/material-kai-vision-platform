@@ -7,7 +7,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { ProfileModal } from '@/components/features/discover/ProfileModal';
 import ProductDetailModal from '@/components/features/products/ProductDetailModal';
 import type { Product } from '@/components/features/products/types';
-import { PROFESSIONAL_TYPE_LABELS as PROF_LABELS, detectCat } from '@/lib/materialCategories';
+import { PROFESSIONAL_TYPE_LABELS as PROF_LABELS, catLabel, detectCat } from '@/lib/materialCategories';
 import {
   PRODUCT_IMAGE_SELECT,
   getManufacturer,
@@ -64,7 +64,7 @@ function toProduct(item: LatestMaterial): Product {
     id: item.id,
     name: getProductName(item),
     description: item.description || '',
-    category: cat.charAt(0).toUpperCase() + cat.slice(1),
+    category: catLabel(cat),
     type: getMaterialCategory(meta) || '',
     status: item.status || 'active',
     images: item.image_url ? [{ url: item.image_url, alt: item.name, isPrimary: true }] : [],
@@ -325,7 +325,7 @@ function FactoryDetailModal({
       id: p.id,
       name: getProductName(p),
       description: '',
-      category: detectCat(p.metadata).charAt(0).toUpperCase() + detectCat(p.metadata).slice(1),
+      category: catLabel(detectCat(p.metadata)),
       type: getMaterialCategory(p.metadata) || '',
       status: 'active',
       images: p.image_url ? [{ url: p.image_url, alt: p.name, isPrimary: true }] : [],
@@ -377,7 +377,7 @@ function FactoryDetailModal({
                   <div className="flex flex-wrap gap-1 mt-1.5">
                     {factory.categories.slice(0, 5).map((c) => (
                       <Badge key={c} variant="neutral">
-                        {c.charAt(0).toUpperCase() + c.slice(1)}
+                        {catLabel(c)}
                       </Badge>
                     ))}
                   </div>
@@ -485,7 +485,7 @@ function FactoriesWidget() {
               <p className="text-sm font-medium truncate leading-tight">{f.name}</p>
               <p className="text-xs text-muted-foreground truncate">
                 {f.productCount} material{f.productCount !== 1 ? 's' : ''}
-                {f.categories.length > 0 ? ` · ${f.categories[0]}` : ''}
+                {f.categories.length > 0 ? ` · ${catLabel(f.categories[0])}` : ''}
               </p>
             </div>
           </button>

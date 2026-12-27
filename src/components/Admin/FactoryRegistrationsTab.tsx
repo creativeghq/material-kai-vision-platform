@@ -5,6 +5,7 @@ import { Button } from '@/components/core/ui/button';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { Textarea } from '@/components/core/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
+import { withAuthors, type DisplayProfile } from '@/services/displayProfilesService';
 import { flowEventService } from '@/services/flows/flowEventService';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
@@ -20,7 +21,7 @@ interface RegistrationRequest {
   status: string;
   rejection_reason: string | null;
   created_at: string;
-  user_profiles?: { full_name?: string; email?: string } | null;
+  author: DisplayProfile | null;
 }
 
 export const FactoryRegistrationsTab: React.FC = () => {
@@ -28,6 +29,7 @@ export const FactoryRegistrationsTab: React.FC = () => {
   const { toast } = useToast();
   const [requests, setRequests] = useState<RegistrationRequest[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
@@ -39,11 +41,12 @@ export const FactoryRegistrationsTab: React.FC = () => {
 
   const loadRequests = async () => {
     setLoading(true);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('factory_registration_requests')
-      .select('*, user_profiles(full_name)')
+      .select('*')
       .order('created_at', { ascending: false });
-    if (data) setRequests(data as RegistrationRequest[]);
+    setLoadError(error?.message ?? null);
+    if (data) setRequests((await withAuthors(data)) as RegistrationRequest[]);
     setLoading(false);
   };
 
@@ -136,7 +139,10 @@ export const FactoryRegistrationsTab: React.FC = () => {
         <Button size="sm" variant="outline" onClick={loadRequests}><RefreshCw className="h-4 w-4" />Refresh</Button>
       </div>
 
-      {requests.length === 0 ? (
+      {loadError ? (
+        <HubEmptyState variant="error" title="Could not load the requests" description={loadError}
+          action={<Button variant="outline" onClick={loadRequests}><RefreshCw />Retry</Button>} />
+      ) : requests.length === 0 ? (
         <HubEmptyState icon={Building2} title="No brand registrations" description="Requests from manufacturers to list their brand appear here for review." />
       ) : (
         <div>
@@ -154,7 +160,7 @@ export const FactoryRegistrationsTab: React.FC = () => {
                       Claims: <span className="font-medium text-foreground">{req.factory_claimed_name}</span>
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      By: {req.user_profiles?.full_name || req.user_id.slice(0, 8)} · {formatDate(req.created_at)}
+                      By: {req.author?.fullName || req.author?.email || 'Unknown user'} · {formatDate(req.created_at)}
                     </p>
                   </div>
 

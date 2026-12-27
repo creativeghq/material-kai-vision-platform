@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { creditDescription } from '@/utils/creditDescription';
 import { formatDate as formatDateValue } from '@/utils/datetime';
+import { formatNumber } from '@/utils/decimal';
 import { ArrowDown, ArrowUp, Coins, ReceiptText, RefreshCw, X } from 'lucide-react';
 import { HubEmptyState } from '@/components/core/hub';
 import { FilterBar, useFilterValues, type DateRangeValue, type FilterGroupDef } from '@/components/core/filters';
@@ -140,8 +142,8 @@ export const BillingHistoryTab: React.FC = () => {
                       {formatDate(transaction.created_at)}
                     </TableCell>
                     <TableCell>{getTransactionBadge(transaction)}</TableCell>
-                    <TableCell className="max-w-xs truncate">
-                      {transaction.description}
+                    <TableCell className="max-w-xs truncate" title={creditDescription(transaction.description)}>
+                      {creditDescription(transaction.description)}
                     </TableCell>
                     <TableCell
                       className={`text-right font-semibold ${directionTone(
@@ -149,10 +151,10 @@ export const BillingHistoryTab: React.FC = () => {
                       )}`}
                     >
                       {Number(transaction.amount ?? 0) >= 0 ? '+' : ''}
-                      {Number(transaction.amount ?? 0).toFixed(2)}
+                      {formatNumber(Number(transaction.amount ?? 0), { decimals: 2 })}
                     </TableCell>
                     <TableCell className="text-right">
-                      {(transaction.balance_after ?? 0).toFixed(2)}
+                      {formatNumber(transaction.balance_after == null ? null : Number(transaction.balance_after), { decimals: 2 })}
                     </TableCell>
                   </TableRow>
                 ))}

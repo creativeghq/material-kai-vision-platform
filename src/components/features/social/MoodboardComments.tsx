@@ -4,6 +4,7 @@ import { Button } from '@/components/core/ui/button';
 import { Textarea } from '@/components/core/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { withAuthors, type DisplayProfile } from '@/services/displayProfilesService';
 import { flowEventService } from '@/services/flows/flowEventService';
 import { UserAvatar } from '@/components/core/ui/UserAvatar';
 
@@ -12,7 +13,7 @@ interface Comment {
   content: string;
   created_at: string;
   user_id: string;
-  user_profiles?: { full_name?: string; avatar_url?: string } | null;
+  author: DisplayProfile | null;
 }
 
 interface MoodboardCommentsProps {
@@ -27,6 +28,7 @@ export const MoodboardComments: React.FC<MoodboardCommentsProps> = ({
   const { toast } = useToast();
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [text, setText] = useState('');
 
@@ -35,13 +37,14 @@ export const MoodboardComments: React.FC<MoodboardCommentsProps> = ({
   }, [moodboardId]);
 
   const loadComments = async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('moodboard_comments')
-      .select('id, content, created_at, user_id, user_profiles(full_name, avatar_url)')
+      .select('id, content, created_at, user_id')
       .eq('moodboard_id', moodboardId)
       .order('created_at', { ascending: true });
 
-    if (data) setComments(data as Comment[]);
+    setLoadFailed(!!error);
+    if (data) setComments(await withAuthors(data));
     setLoading(false);
   };
 
@@ -52,13 +55,14 @@ export const MoodboardComments: React.FC<MoodboardCommentsProps> = ({
     const { data, error } = await supabase
       .from('moodboard_comments')
       .insert({ moodboard_id: moodboardId, user_id: currentUserId, content: text.trim() })
-      .select('id, content, created_at, user_id, user_profiles(full_name, avatar_url)')
+      .select('id, content, created_at, user_id')
       .single();
 
     if (error) {
       toast({ title: 'Error', description: 'Could not post comment.', variant: 'destructive' });
     } else {
-      setComments((prev) => [...prev, data as Comment]);
+      const [posted] = await withAuthors([data]);
+      setComments((prev) => [...prev, posted]);
       const snippet = text.trim().slice(0, 100);
       setText('');
       // Notify the moodboard owner (unless they're commenting on their own board).
@@ -111,21 +115,21 @@ export const MoodboardComments: React.FC<MoodboardCommentsProps> = ({
       ) : (
         <div className="space-y-3">
           {comments.length === 0 && (
-            <p className="text-xs text-muted-foreground">No comments yet. Be the first!</p>
+            <p className="text-xs text-muted-foreground">{loadFailed ? 'The comments could not be loaded. Reload the page to try again.' : 'No comments yet. Be the first!'}</p>
           )}
           {comments.map((c) => (
             <div key={c.id} className="flex gap-3">
               <UserAvatar
                 userId={c.user_id}
-                name={c.user_profiles?.full_name}
-                avatarUrl={c.user_profiles?.avatar_url}
+                name={c.author?.fullName}
+                avatarUrl={c.author?.avatarUrl}
                 className="h-7 w-7 shrink-0 mt-0.5"
                 fallbackClassName="text-xs bg-primary/10 text-primary"
               />
               <div className="flex-1 min-w-0">
                 <div className="flex items-baseline gap-2">
                   <span className="text-xs font-semibold">
-                    {c.user_profiles?.full_name || 'User'}
+                    {c.author?.fullName || 'User'}
                   </span>
                   <span className="text-xs text-muted-foreground">{fmt(c.created_at)}</span>
                 </div>

@@ -5,6 +5,7 @@ import { Button } from '@/components/core/ui/button';
 import { Textarea } from '@/components/core/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { withAuthors, type DisplayProfile } from '@/services/displayProfilesService';
 import { flowEventService } from '@/services/flows/flowEventService';
 
 interface Review {
@@ -14,7 +15,7 @@ interface Review {
   created_at: string;
   user_id: string;
   is_verified?: boolean;
-  user_profiles?: { full_name?: string; avatar_url?: string } | null;
+  author: DisplayProfile | null;
 }
 
 interface MaterialReviewsProps {
@@ -49,6 +50,7 @@ export const MaterialReviews: React.FC<MaterialReviewsProps> = ({ productId, cur
   const { toast } = useToast();
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [myReview, setMyReview] = useState<Review | null>(null);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({ rating: 0, text: '' });
@@ -59,16 +61,18 @@ export const MaterialReviews: React.FC<MaterialReviewsProps> = ({ productId, cur
   }, [productId]);
 
   const loadReviews = async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('material_reviews')
-      .select('id, rating, review_text, created_at, user_id, is_verified, user_profiles(full_name, avatar_url)')
+      .select('id, rating, review_text, created_at, user_id, is_verified')
       .eq('product_id', productId)
       .order('created_at', { ascending: false });
 
+    setLoadFailed(!!error);
     if (data) {
-      setReviews(data as Review[]);
+      const loaded = (await withAuthors(data)) as Review[];
+      setReviews(loaded);
       if (currentUserId) {
-        const mine = (data as Review[]).find((r) => r.user_id === currentUserId);
+        const mine = loaded.find((r) => r.user_id === currentUserId);
         setMyReview(mine ?? null);
       }
     }
@@ -224,14 +228,14 @@ export const MaterialReviews: React.FC<MaterialReviewsProps> = ({ productId, cur
             <div key={r.id} className="flex gap-3">
               <UserAvatar
                 userId={r.user_id}
-                name={r.user_profiles?.full_name}
-                avatarUrl={r.user_profiles?.avatar_url}
+                name={r.author?.fullName}
+                avatarUrl={r.author?.avatarUrl}
                 className="h-7 w-7 shrink-0 mt-0.5"
                 fallbackClassName="text-xs bg-primary/10 text-primary"
               />
               <div className="flex-1">
                 <div className="flex items-baseline gap-2 flex-wrap">
-                  <span className="text-xs font-semibold">{r.user_profiles?.full_name || 'User'}</span>
+                  <span className="text-xs font-semibold">{r.author?.fullName || 'User'}</span>
                   {r.is_verified && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-surface-sunken px-1.5 py-0 text-[10px] font-medium text-foreground">
                       <BadgeCheck className="h-3 w-3" /> Verified purchase
@@ -245,7 +249,7 @@ export const MaterialReviews: React.FC<MaterialReviewsProps> = ({ productId, cur
             </div>
           ))}
           {reviews.length === 0 && (
-            <p className="text-xs text-muted-foreground">No reviews yet.</p>
+            <p className="text-xs text-muted-foreground">{loadFailed ? 'The reviews could not be loaded. Reload the page to try again.' : 'No reviews yet.'}</p>
           )}
         </div>
       )}
