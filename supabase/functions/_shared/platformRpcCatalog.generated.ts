@@ -310,6 +310,17 @@ export const PLATFORM_RPC_CATALOG: readonly PlatformRpcEntry[] = [
     ]
   },
   {
+    "name": "get_dashboard_counts",
+    "subject": "dashboard counts",
+    "args": [
+      {
+        "name": "p_workspace_id",
+        "type": "uuid",
+        "required": true
+      }
+    ]
+  },
+  {
     "name": "get_deal_documents",
     "subject": "deal documents",
     "args": [

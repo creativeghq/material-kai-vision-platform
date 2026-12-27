@@ -15,6 +15,9 @@ function dbFailure(step: string, message: string): Error {
   return new Error(`${step}: ${message.slice(0, 300)}`);
 }
 
+const SECRET_TTL_MS = 60_000;
+const secrets = new Map<string, { secret: string; at: number }>();
+
 Deno.serve(withApiLogging('ai-crawler-ingest', async (req) => {
   if (req.method !== 'POST') throw new HttpError(405, 'POST only');
   await bootstrapForFunction();
@@ -28,14 +31,20 @@ Deno.serve(withApiLogging('ai-crawler-ingest', async (req) => {
   if (raw.length > INGEST_MAX_BYTES) throw new HttpError(413, 'Delivery too large');
 
   const db = serviceClient();
-  const { data: source, error } = await db.from('website_crawler_sources')
-    .select('secret').eq('website_id', websiteId).maybeSingle();
-  if (error) throw dbFailure('crawler source lookup failed', error.message);
-  if (!source) throw new HttpError(404, 'Not found');
-
-  const ok = await verifyIngestSignature(
-    source.secret, req.headers.get('x-kai-timestamp'), req.headers.get('x-kai-signature'), raw,
+  const verify = (secret: string) => verifyIngestSignature(
+    secret, req.headers.get('x-kai-timestamp'), req.headers.get('x-kai-signature'), raw,
   );
+  const known = secrets.get(websiteId);
+  let ok = !!known && Date.now() - known.at < SECRET_TTL_MS && await verify(known.secret);
+  if (!ok) {
+    const { data: source, error } = await db.from('website_crawler_sources')
+      .select('secret').eq('website_id', websiteId).maybeSingle();
+    if (error) throw dbFailure('crawler source lookup failed', error.message);
+    secrets.delete(websiteId);
+    if (!source) throw new HttpError(404, 'Not found');
+    ok = await verify(source.secret);
+    if (ok) secrets.set(websiteId, { secret: source.secret, at: Date.now() });
+  }
   if (!ok) throw new HttpError(401, 'Invalid signature');
 
   const { data: fresh, error: replayErr } = await db.rpc('claim_webhook_signature', {

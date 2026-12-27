@@ -76,12 +76,12 @@ export default defineConfig(({ mode }) => {
     build: {
       rollupOptions: {
         output: {
+          experimentalMinChunkSize: 10_000,
           // Extract the exact package name from the resolved module path (handles
           // both scoped @org/pkg and plain pkg, and both / and \ path separators).
           manualChunks: (id) => {
             if (!id.includes('node_modules')) return undefined;
 
-            // Extract "pkg" or "@scope/pkg" from the resolved path.
             const norm = id.replace(/\\/g, '/'); // normalise Windows separators
             const tail = norm.split('node_modules/').pop();
             const m = tail?.match(/^(@[^/]+\/[^/]+|[^/]+)/);
@@ -100,7 +100,9 @@ export default defineConfig(({ mode }) => {
               'react-dom': 'vendor-react',
               'react-router-dom': 'vendor-react',
               'react-is': 'vendor-react',
-              // lucide-react, @radix-ui/*, date-fns and zod are left to Rollup so each route pulls only what it uses.
+              // One icon file: split per icon, Finance alone fetched ~90 of them.
+              'lucide-react': 'vendor-icons',
+              // @radix-ui/*, date-fns and zod are left to Rollup so each route pulls only what it uses.
               'embla-carousel-react': 'vendor-ui',
               'cmdk': 'vendor-ui',
               'vaul': 'vendor-ui',

@@ -72,8 +72,8 @@ export const EmailFormatBar: React.FC<{
   );
 };
 
-export const EmailPreview: React.FC<{ value: string; onEdit: () => void }> = ({ value, onEdit }) => (
+export const EmailPreview: React.FC<{ value: string }> = ({ value }) => (
   hasEmailMarkup(value)
-    ? <EmailHtmlView html={renderEmailMarkup(value, escapeHtml)} onShowText={onEdit} />
+    ? <EmailHtmlView html={renderEmailMarkup(value, escapeHtml)} />
     : <div className="rounded-sm border border-hairline bg-card p-3 text-sm whitespace-pre-wrap min-h-[80px]">{value || 'Nothing to preview yet.'}</div>
 );

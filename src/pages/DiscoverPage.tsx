@@ -57,6 +57,9 @@ import { getOptimizedImageUrl } from '@/utils/imageUrl';
 const PER_PAGE = 24;
 const CATALOGUE_PAGE_SIZE = 100;
 const CATALOGUE_PARALLEL_PAGES = 4;
+const CATALOGUE_FRESH_MS = 60_000;
+/** The last loaded catalogue: shown at once on the next visit, re-read behind it when older than a minute. */
+let catalogueCache: { userId: string | undefined; rows: RawProduct[]; at: number } | null = null;
 
 type ProductMode = 'browse' | 'smart';
 
@@ -486,6 +489,12 @@ export const DiscoverPage: React.FC = () => {
     // search_catalogue, not `.from('products')`: the base table's RLS is workspace
     // membership, so a direct read shows a signed-up architect only their own company.
     setProductsError(null);
+    const cached = catalogueCache?.userId === user?.id ? catalogueCache : null;
+    if (cached) {
+      setProducts(cached.rows);
+      setLoading(false);
+      if (Date.now() - cached.at < CATALOGUE_FRESH_MS) return;
+    }
     const loaded = new Map<string, RawProduct>();
     // Published once, complete: the grid sorts A–Z, so a partial list would reshuffle under the reader.
     for (let start = 0, more = true; more; start += CATALOGUE_PAGE_SIZE * CATALOGUE_PARALLEL_PAGES) {
@@ -503,7 +512,9 @@ export const DiscoverPage: React.FC = () => {
         more = (data?.length ?? 0) === CATALOGUE_PAGE_SIZE;
       }
     }
-    setProducts([...loaded.values()]);
+    const rows = [...loaded.values()];
+    catalogueCache = { userId: user?.id, rows, at: Date.now() };
+    setProducts(rows);
   }
 
   const openSeq = React.useRef(0);

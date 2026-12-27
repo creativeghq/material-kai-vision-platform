@@ -398,7 +398,6 @@ export const MessageBubble: React.FC<{
   // of ten different commenters looks like one anonymous person talking to themselves.
   const meta = (m.metadata ?? {}) as Record<string, unknown>;
   const emailHtml = typeof meta.email_html === 'string' && meta.email_html.trim() ? meta.email_html : null;
-  const [showPlain, setShowPlain] = useState(false);
   // A channel placeholder standing in for media, with nothing attached to show for it. Both
   // halves matter: once the attachment IS captured, the bubble should render the file rather
   // than keep apologising for it.
@@ -549,11 +548,10 @@ export const MessageBubble: React.FC<{
           {isAgent && <div className="flex items-center gap-1 text-[10px] text-primary mb-1"><Bot className="w-3 h-3" /> KAI assistant</div>}
           {/* `[Unsupported message]` is WhatsApp's placeholder for content it did not forward, not
               the customer's words. Reaching here means the live attachment fetch already failed. */}
-          {emailHtml && !showPlain ? (
+          {emailHtml ? (
             <EmailHtmlView
               html={emailHtml}
               sender={typeof meta.email_from === 'string' ? meta.email_from : null}
-              onShowText={m.body ? () => setShowPlain(true) : undefined}
             />
           ) : m.body && (mediaPlaceholder ? (
             <div className="flex items-start gap-1.5 text-sm text-muted-foreground italic">
@@ -562,11 +560,6 @@ export const MessageBubble: React.FC<{
             </div>
           ) : (
             <>
-              {emailHtml && (
-                <button type="button" className="mb-1 text-xs text-muted-foreground underline-offset-2 hover:underline" onClick={() => setShowPlain(false)}>
-                  Show formatted
-                </button>
-              )}
               <MessageBody body={m.body} threadId={m.thread_id} />
             </>
           ))}

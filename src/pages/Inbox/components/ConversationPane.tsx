@@ -306,7 +306,7 @@ export const ConversationPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
                     : (info?.userId != null && info.userId === myUserId);
                 })()}
                 collapsed={m.id !== lastMailId && !openMail.has(m.id)}
-                onToggle={() => setOpenMail((cur) => {
+                onToggle={m.id === lastMailId ? undefined : () => setOpenMail((cur) => {
                   const n = new Set(cur);
                   if (n.has(m.id)) n.delete(m.id); else n.add(m.id);
                   return n;
@@ -378,7 +378,7 @@ export const ConversationPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
                 const info = shown.sender_participant_id ? labels.get(shown.sender_participant_id) : undefined;
                 return (
                   <EmailMessageCard
-                    m={shown} info={info} collapsed={false} onToggle={() => undefined}
+                    m={shown} info={info} collapsed={false}
                     ours={activeThread.thread_type !== 'internal' ? (info?.kind === 'member' || info?.kind === 'agent') : (info?.userId != null && info.userId === myUserId)}
                     onAddToNote={isMember ? addToNote : undefined}
                   />

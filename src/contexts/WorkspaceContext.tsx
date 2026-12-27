@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { ADMIN_ROLES } from '@/auth/roles';
 import { workspaceManagementService, REFERRAL_STORAGE_KEY, INVITE_STORAGE_KEY } from '@/services/workspaceManagementService';
-import { ACTIVE_WORKSPACE_KEY, setRequestWorkspaceId } from '@/utils/activeWorkspace';
+import { ACTIVE_WORKSPACE_KEY, OWN_PROFILE_SELECT, setRequestWorkspaceId } from '@/utils/activeWorkspace';
 import { toast } from 'sonner';
 
 /**
@@ -160,7 +160,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         .eq('status', 'active'),
       supabase
         .from('user_profiles')
-        .select('role_id, roles(name)')
+        .select(OWN_PROFILE_SELECT)
         .eq('user_id', user.id)
         .maybeSingle(),
     ]);

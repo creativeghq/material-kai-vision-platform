@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { OWN_PROFILE_SELECT } from '@/utils/activeWorkspace';
 
 export type Theme = 'light' | 'dark';
 
@@ -93,11 +94,11 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     void (async () => {
       const { data, error } = await supabase
         .from('user_profiles')
-        .select('theme_preference')
+        .select(OWN_PROFILE_SELECT)
         .eq('user_id', user.id)
         .maybeSingle();
       if (cancelled || error || !data) return;
-      const row = data as { theme_preference?: string };
+      const row = data as unknown as { theme_preference?: string };
       if (row.theme_preference === 'light' || row.theme_preference === 'dark') {
         setThemeState(row.theme_preference);
         try {

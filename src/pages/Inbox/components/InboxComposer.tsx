@@ -330,7 +330,7 @@ export const InboxComposer: React.FC<{ m: MailComposerModel; context?: React.Rea
             </div>
           )}
           {isEmailReply && email.preview ? (
-            <div className="p-3"><EmailPreview value={draft} onEdit={() => email.setPreview(false)} /></div>
+            <div className="p-3"><EmailPreview value={draft} /></div>
           ) : (
             <div className="relative">
             {suggestion && !scrolled && (

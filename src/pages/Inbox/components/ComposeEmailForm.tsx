@@ -172,7 +172,7 @@ export const ComposeEmailForm: React.FC<{
           <ComposerInsertMenu workspaceId={workspaceId} currentText={body} recipient={{ email: to.trim() || null }} onInsert={(t) => setBody((d) => (d.trim() ? `${d.trimEnd()}\n\n${t}` : t))} />
         </div>
         {preview
-          ? <EmailPreview value={body} onEdit={() => setPreview(false)} />
+          ? <EmailPreview value={body} />
           : <Textarea ref={bodyRef} aria-label="Message" placeholder="Write your email…" value={body} onChange={(e) => setBody(e.target.value)} className="min-h-[140px] resize-y" />}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
           <TrackOpensToggle on={trackOpens} onChange={setTrackOpens} />

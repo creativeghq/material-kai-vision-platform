@@ -81,7 +81,6 @@ export class ErrorHandler {
       return error;
     }
 
-    // Handle Axios errors
     if (error && typeof error === 'object' && 'response' in error) {
       const axiosError = error as {
         response: { status: number; data?: { message?: string } };
@@ -100,7 +99,6 @@ export class ErrorHandler {
       });
     }
 
-    // Handle network errors
     if (error && typeof error === 'object' && 'request' in error) {
       const networkError = error as { code?: string };
       return new ServiceUnavailableError(
@@ -128,7 +126,6 @@ export class ErrorHandler {
       });
     }
 
-    // Handle generic errors
     const errorObj = error as Error;
     const message = errorObj.message || 'An unexpected error occurred';
     return new AppError(message, 500, false, {

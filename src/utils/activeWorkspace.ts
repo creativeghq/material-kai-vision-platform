@@ -1,5 +1,8 @@
 // Shared accessor for the active workspace id that WorkspaceContext persists, for non-hook code.
 
+/** One select for ThemeContext and WorkspaceContext, so their start-up reads are the same request. */
+export const OWN_PROFILE_SELECT = 'role_id, theme_preference, roles(name)';
+
 export const ACTIVE_WORKSPACE_KEY = (userId: string) => `mk_active_workspace_${userId}`;
 
 export function getActiveWorkspaceId(userId: string | null | undefined): string | null {

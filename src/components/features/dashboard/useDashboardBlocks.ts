@@ -47,23 +47,17 @@ const FAILED_PIPELINE: PipelineCounts = {
 // Pre-resolution state, not a failure state — `loading` distinguishes them.
 const EMPTY_CRM: CrmCounts = { total: 0, customers: 0, suppliers: 0 };
 
-/** One exact COUNT, scoped to the workspace. Returns NULL when the query failed. */
-async function countWhere(
-  table: 'orders' | 'quotes' | 'crm_companies',
-  workspaceId: string,
-  apply?: (q: any) => any,
-): Promise<number | null> {
-  let q = supabase
-    .from(table)
-    .select('id', { count: 'exact', head: true })
-    .eq('workspace_id', workspaceId);
-  if (apply) q = apply(q);
-  const { count, error } = await q;
-  if (error) {
-    console.error(`[dashboard] count(${table}) failed:`, error);
-    return null;
-  }
-  return count ?? 0;
+interface DashboardCounts {
+  orders: Record<string, number>;
+  quotes: Record<string, number>;
+  companies: { total: number; customers: number; suppliers: number };
+}
+
+/** The pipeline and CRM counts in one read; both hooks ask at once and share the request. */
+async function readCounts(workspaceId: string): Promise<DashboardCounts> {
+  const { data, error } = await supabase.rpc('get_dashboard_counts', { p_workspace_id: workspaceId });
+  if (error || !data) throw new Error(error?.message ?? 'No counts returned');
+  return data as unknown as DashboardCounts;
 }
 
 /** Sum of the buckets that resolved, or null if ANY of them failed.
@@ -90,20 +84,10 @@ export function usePipelineCounts() {
     let alive = true;
     setLoading(true);
     (async () => {
-      const [orderCounts, quoteCounts] = await Promise.all([
-        Promise.all(
-          ORDER_BUCKETS.map((s) => countWhere('orders', activeWorkspaceId, (q) => q.eq('status', s))),
-        ),
-        Promise.all(
-          QUOTE_BUCKETS.map((s) => countWhere('quotes', activeWorkspaceId, (q) => q.eq('status', s))),
-        ),
-      ]);
+      const got = await readCounts(activeWorkspaceId);
       if (!alive) return;
-
-      // `?? null`, not `?? 0`: a bucket whose query failed stays unknown rather than
-      // becoming an assertion that there are none (#385 FN-1).
-      const orders = Object.fromEntries(ORDER_BUCKETS.map((s, i) => [s, orderCounts[i] ?? null]));
-      const quotes = Object.fromEntries(QUOTE_BUCKETS.map((s, i) => [s, quoteCounts[i] ?? null]));
+      const orders: Record<string, number | null> = Object.fromEntries(ORDER_BUCKETS.map((b) => [b, got.orders[b] ?? 0]));
+      const quotes: Record<string, number | null> = Object.fromEntries(QUOTE_BUCKETS.map((b) => [b, got.quotes[b] ?? 0]));
 
       setCounts({
         orders,
@@ -112,7 +96,8 @@ export function usePipelineCounts() {
         quotesActive: sumOrNull([quotes.draft, quotes.submitted, quotes.quoted]),
       });
       setLoading(false);
-    })().catch(() => {
+    })().catch((e) => {
+      console.error('[dashboard] counts failed:', e);
       if (!alive) return;
       setCounts(FAILED_PIPELINE);
       setLoading(false);
@@ -138,13 +123,9 @@ export function useCrmCounts() {
     let alive = true;
     setLoading(true);
     (async () => {
-      const [total, customers, suppliers] = await Promise.all([
-        countWhere('crm_companies', activeWorkspaceId),
-        countWhere('crm_companies', activeWorkspaceId, (q) => q.eq('is_customer', true)),
-        countWhere('crm_companies', activeWorkspaceId, (q) => q.eq('is_supplier', true)),
-      ]);
+      const { companies } = await readCounts(activeWorkspaceId);
       if (!alive) return;
-      setCounts({ total, customers, suppliers });
+      setCounts(companies);
       setLoading(false);
     })().catch(() => {
       if (!alive) return;

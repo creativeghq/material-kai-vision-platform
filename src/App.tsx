@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { lazyWithRetry as lazy } from '@/utils/lazyWithRetry';
+import { preloadCurrentRoute } from '@/utils/preloadRoute';
 // @ts-ignore - QueryClient types are available at runtime (react-query version conflict with React 18 types)
 import { HelmetProvider } from 'react-helmet-async';
 import { BrowserRouter, Routes, Route, Navigate, useSearchParams } from 'react-router-dom';
@@ -190,6 +191,8 @@ import { buildModuleRoutes } from './modules/_core';
 // Shared with the module-route guards (ModuleGate / EntitlementGuard) so every route shows the
 // same loader while lazy chunks / entitlement checks resolve — no blank screens on navigation.
 import { PageLoader } from './components/core/PageLoader';
+
+preloadCurrentRoute();
 
 const App = () => (
   <CriticalErrorBoundary name="Application Root">

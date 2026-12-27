@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { readModuleRows } from '@/services/moduleRows';
 import type { ModuleRow } from './ModuleDefinition';
 import { syncSubscribersToEnabledSet } from './subscribers';
 
@@ -19,19 +19,12 @@ function notify() {
   for (const listener of listeners) listener(cache);
 }
 
-async function fetchRows(): Promise<ModuleRow[]> {
+async function fetchRows(force: boolean): Promise<ModuleRow[]> {
   // Supabase JS throws on network failures (Failed to fetch) instead of
   // returning { error } — wrap the whole call so the caller always gets
   // [] and the loading state can resolve cleanly.
   try {
-    const { data, error } = await supabase
-      .from('modules')
-      .select('slug, name, description, category, price_tier, icon, version, enabled, created_at, updated_at');
-    if (error) {
-      console.error('[useEnabledModules] fetch failed:', error.message || error);
-      return [];
-    }
-    return (data ?? []) as ModuleRow[];
+    return await readModuleRows<ModuleRow>(force);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error('[useEnabledModules] fetch threw:', message);
@@ -42,11 +35,11 @@ async function fetchRows(): Promise<ModuleRow[]> {
 async function loadIfStale(force = false): Promise<void> {
   const age = Date.now() - cache.fetchedAt;
   if (!force && age < STALE_MS && cache.fetchedAt > 0) return;
-  if (inflight) {
+  if (inflight && !force) {
     await inflight;
     return;
   }
-  inflight = fetchRows();
+  inflight = fetchRows(force);
   try {
     const rows = await inflight;
     cache = { rows, isLoading: false, fetchedAt: Date.now() };

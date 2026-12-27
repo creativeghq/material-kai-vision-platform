@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertTriangle, Bot, ChevronDown, Forward, Paperclip, Pin, Star } from 'lucide-react';
+import { AlertTriangle, Bot, ChevronDown, ChevronUp, Forward, Paperclip, Pin, Star } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { formatDate, formatTime } from '@/utils/datetime';
 import { EmailHtmlView } from './EmailHtmlView';
@@ -42,17 +42,11 @@ export const MailMessageCard: React.FC<{
   starred?: boolean;
   forwarded?: boolean;
   footer?: React.ReactNode;
-  plain?: boolean;
-  onPlainChange?: (v: boolean) => void;
   actions: React.ComponentProps<typeof MessageActions>;
 }> = ({
   anchorId, name, address, photoUrl, isAgent, ours, oursTag = 'you', date, to, cc, html, text, renderText, inlineImages,
   collapsed, onToggle, hasAttachments, failed, attachments, card, documents, opens, pinned, starred, forwarded, footer, actions,
-  plain: plainProp, onPlainChange,
 }) => {
-  const [plainOwn, setPlainOwn] = useState(false);
-  const plain = plainProp ?? plainOwn;
-  const setPlain = onPlainChange ?? setPlainOwn;
   const [showOriginal, setShowOriginal] = useState(false);
   const shownName = isAgent ? 'KAI assistant' : name;
 
@@ -81,7 +75,7 @@ export const MailMessageCard: React.FC<{
   return (
     <article id={anchorId} className="relative group/msg py-4 border-b border-hairline last:border-b-0 space-y-3">
       <header className="flex flex-wrap items-start gap-3 pr-8">
-        <button type="button" onClick={onToggle} disabled={!onToggle} className="flex items-center gap-3 text-left min-w-0" title={onToggle ? 'Collapse' : undefined}>
+        <button type="button" onClick={onToggle} disabled={!onToggle} aria-expanded={onToggle ? true : undefined} className="flex flex-1 items-center gap-3 text-left min-w-0" title={onToggle ? 'Close message' : undefined}>
           {isAgent
             ? <span className="h-10 w-10 rounded-full bg-primary/15 text-primary grid place-items-center shrink-0"><Bot className="w-5 h-5" /></span>
             : <MailAvatar name={name} email={address} photoUrl={photoUrl} className="h-10 w-10" />}
@@ -92,6 +86,7 @@ export const MailMessageCard: React.FC<{
             </span>
             {ours && <OpenReceipt opens={opens ?? undefined} />}
           </span>
+          {onToggle && <ChevronUp className="w-4 h-4 shrink-0 text-muted-foreground" />}
         </button>
         <div className="ml-auto flex flex-col items-end gap-1 min-w-0 max-w-full">
           {people('To', to)}
@@ -115,16 +110,16 @@ export const MailMessageCard: React.FC<{
           {showOriginal ? 'Hide original email' : 'Show original email'}<ChevronDown className={`w-3.5 h-3.5 ml-1 ${showOriginal ? 'rotate-180' : ''}`} />
         </Button>
       )}
-      {(!card || showOriginal) && (html && !plain
-        ? <EmailHtmlView html={html} sender={address} onShowText={text ? () => setPlain(true) : undefined} inlineImages={inlineImages} />
-        : text && (
-          <div className="space-y-1">
-            {html && <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => setPlain(false)}>Show formatted</Button>}
-            {renderText ? renderText(text) : <div className="text-sm leading-relaxed whitespace-pre-wrap break-words">{text}</div>}
-          </div>
-        ))}
+      {(!card || showOriginal) && (html
+        ? <EmailHtmlView html={html} sender={address} inlineImages={inlineImages} />
+        : text && (renderText ? renderText(text) : <div className="text-sm leading-relaxed whitespace-pre-wrap break-words">{text}</div>))}
       {attachments}
       {footer}
+      {onToggle && (
+        <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" onClick={onToggle}>
+          <ChevronUp className="w-3.5 h-3.5 mr-1" />Close message
+        </Button>
+      )}
     </article>
   );
 };

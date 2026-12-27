@@ -39598,6 +39598,7 @@ export type Database = {
         Args: never
         Returns: Database["public"]["Enums"]["app_role"][]
       }
+      get_dashboard_counts: { Args: { p_workspace_id: string }; Returns: Json }
       get_customer_open_balance: {
         Args: {
           p_company_id?: string

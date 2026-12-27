@@ -4,6 +4,7 @@
 // `stripe-api` edge function's `activate-module` action, which decides which
 // applies and either grants the entitlement or returns a Stripe checkout URL.
 import { supabase } from '@/integrations/supabase/client';
+import { readModuleRows } from '@/services/moduleRows';
 import { edgeErrorMessage } from '@/utils/edgeError';
 import { refreshEntitlements } from '@/hooks/useEntitlements';
 
@@ -53,9 +54,7 @@ export interface ActivateResult {
 
 /** All published (enabled) modules with their add-on pricing/catalog fields. */
 export async function fetchModuleCatalog(): Promise<ModuleCatalogRow[]> {
-  const { data, error } = await supabase.from('modules').select('*').eq('enabled', true);
-  if (error) throw new Error(error.message);
-  return (data ?? []) as ModuleCatalogRow[];
+  return (await readModuleRows<ModuleCatalogRow>()).filter((m) => m.enabled);
 }
 
 /** Slugs the active workspace has an explicit ENABLED entitlement row for. */

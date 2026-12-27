@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { getRequestWorkspaceId } from '@/utils/activeWorkspace';
+import { shareReads } from './sharedReads';
 
-// Get environment variables directly from process.env (injected by Vite)
 const supabaseUrl = process.env.SUPABASE_URL || '';
 const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || '';
 
@@ -26,7 +26,7 @@ const fetchWithWorkspace: typeof fetch = (input, init) => {
 };
 
 export const supabase = (createClient as any)(supabaseUrl, supabaseAnonKey, {
-  global: { fetch: fetchWithWorkspace },
+  global: { fetch: shareReads(fetchWithWorkspace) },
   auth: {
     autoRefreshToken: true,
     persistSession: true,

@@ -21,7 +21,7 @@ export const EmailMessageCard: React.FC<{
   info?: ParticipantLabel;
   ours: boolean;
   collapsed: boolean;
-  onToggle: () => void;
+  onToggle?: () => void;
   starred?: boolean;
   opens?: MailOpens;
   onAttachmentsRepaired?: () => void;
@@ -40,7 +40,6 @@ export const EmailMessageCard: React.FC<{
   const photo = info?.avatarUrl || castAvatarSrc(castSeedForSender(m, info?.label), info?.avatarSlot);
   const html = typeof meta.email_html === 'string' && meta.email_html.trim() ? meta.email_html : null;
   const [urls, setUrls] = useState<Record<string, string>>({});
-  const [plain, setPlain] = useState(false);
   const isPinned = typeof meta.pinned_at === 'string' && !!meta.pinned_at;
   const { to, cc } = emailRecipientsOf(meta);
   const inlineCids = useMemo(() => referencedCids(html), [html]);
@@ -52,7 +51,7 @@ export const EmailMessageCard: React.FC<{
       if (!u) throw new Error('unsigned');
       return (await fetch(u)).blob();
     },
-  })), !collapsed && !!html && !plain);
+  })), !collapsed && !!html);
   const attachments = (m.attachments || []).filter((a) => !a.content_id || !inlineImages?.[normalizeCid(a.content_id)]);
 
   useEffect(() => {
@@ -90,8 +89,6 @@ export const EmailMessageCard: React.FC<{
       inlineImages={inlineImages}
       collapsed={collapsed}
       onToggle={onToggle}
-      plain={plain}
-      onPlainChange={setPlain}
       hasAttachments={attachments.length > 0}
       opens={opens}
       card={hasMailCard(card) ? <MailCardView card={card} /> : undefined}

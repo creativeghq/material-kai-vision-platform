@@ -45,13 +45,12 @@ const GmailMessageCard: React.FC<{
   onReply: () => void; onForward: () => void;
 }> = ({ m, mine, accountId, collapsed, onToggle, onReply, onForward }) => {
   const { toast } = useToast();
-  const [plain, setPlain] = useState(false);
   const cids = useMemo(() => referencedCids(m.html), [m.html]);
   const parts = m.attachments.filter((a) => a.contentId && cids.has(normalizeCid(a.contentId)));
   const inlineImages = useInlineImages(`${m.id}|${[...cids].join(',')}`, parts.map((a) => ({
     cid: a.contentId!, mime: a.mimeType, size: a.size,
     load: () => gmailApi.attachment(accountId, m.id, a.attachmentId).then((r) => base64ToBlob(r.data_base64, a.mimeType)),
-  })), !collapsed && !!m.html && !plain);
+  })), !collapsed && !!m.html);
   const listed = m.attachments.filter((a) => {
     const cid = a.contentId ? normalizeCid(a.contentId) : null;
     if (cid && inlineImages?.[cid]) return false;
@@ -106,8 +105,6 @@ const GmailMessageCard: React.FC<{
       inlineImages={inlineImages}
       collapsed={collapsed}
       onToggle={onToggle}
-      plain={plain}
-      onPlainChange={setPlain}
       hasAttachments={files.length > 0}
       card={!mine && documents.length === 0 && hasMailCard(card) ? <MailCardView card={card} /> : undefined}
       documents={(
