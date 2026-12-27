@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { warehouseService, type OperatorCatalogMatch } from '@/services/warehouseService';
-import { catalogGrantsService } from '@/services/catalogGrantsService';
+import { catalogAccessService } from '@/services/catalogAccessService';
 import { UPLOAD_CATEGORIES } from '@/lib/categoryFieldRegistry';
 import {
   dealerProductsService, routeByDestination, type CategoryField, type ManualImageRef,
@@ -59,12 +59,10 @@ export const AddDealerProductDialog: React.FC<{
   const [dupeDismissed, setDupeDismissed] = useState(false);
   const [requested, setRequested] = useState<string | null>(null);
 
-  /** Ask the operator for this factory. RLS only lets a dealer insert status='requested',
-   *  so this cannot self-grant — the operator approves. */
   const requestAccess = async (factory: string | null) => {
     if (!activeWorkspaceId) return;
     try {
-      await catalogGrantsService.request(activeWorkspaceId, factory);
+      await catalogAccessService.request(activeWorkspaceId, factory);
       setRequested(factory ?? '*');
       toast({ title: 'Access requested', description: factory ? `Asked for ${factory}.` : 'Asked for the full catalog.' });
     } catch (err: any) {

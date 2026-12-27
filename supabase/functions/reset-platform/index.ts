@@ -227,7 +227,7 @@ const TABLES_TO_CLEAR = [
   'profile_reviews',               // Reviews left on profiles
   // Public-profile contact requests are Inbox threads now (source: public_profile) — cleared
   // with inbox_threads, not from a table of their own.
-  'factory_access_requests',       // Factory data-access requests
+  'workspace_catalog_grants',      // Catalog access lines and requests
   'factory_registration_requests', // Factory registration requests
   'role_upgrade_requests',         // Role-upgrade requests
   'user_follows',                  // Follow graph

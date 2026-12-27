@@ -9312,56 +9312,6 @@ export type Database = {
         }
         Relationships: []
       }
-      factory_access_requests: {
-        Row: {
-          created_at: string
-          decided_at: string | null
-          decided_by: string | null
-          factory_user_id: string
-          id: string
-          message: string | null
-          rejection_reason: string | null
-          requester_user_id: string
-          requester_workspace_id: string
-          status: string
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          decided_at?: string | null
-          decided_by?: string | null
-          factory_user_id: string
-          id?: string
-          message?: string | null
-          rejection_reason?: string | null
-          requester_user_id: string
-          requester_workspace_id: string
-          status?: string
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          decided_at?: string | null
-          decided_by?: string | null
-          factory_user_id?: string
-          id?: string
-          message?: string | null
-          rejection_reason?: string | null
-          requester_user_id?: string
-          requester_workspace_id?: string
-          status?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "factory_access_requests_requester_workspace_id_fkey"
-            columns: ["requester_workspace_id"]
-            isOneToOne: false
-            referencedRelation: "workspaces"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       factory_price_terms: {
         Row: {
           company_id: string
@@ -35182,6 +35132,7 @@ export type Database = {
       }
       workspace_catalog_grants: {
         Row: {
+          category_id: string | null
           factory_name: string | null
           granted_at: string | null
           granted_by: string | null
@@ -35193,6 +35144,7 @@ export type Database = {
           workspace_id: string
         }
         Insert: {
+          category_id?: string | null
           factory_name?: string | null
           granted_at?: string | null
           granted_by?: string | null
@@ -35204,6 +35156,7 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          category_id?: string | null
           factory_name?: string | null
           granted_at?: string | null
           granted_by?: string | null
@@ -39430,99 +39383,6 @@ export type Database = {
           username: string
         }[]
       }
-      get_accessible_factory_products: {
-        Args: { p_limit?: number; p_offset?: number; p_workspace_id: string }
-        Returns: {
-          attributes: Json
-          attributes_raw: Json
-          avg_rating: number | null
-          barcode: string | null
-          brand_company_id: string | null
-          category: string | null
-          category_id: string | null
-          confidence_score: number | null
-          cost: number | null
-          cost_currency: string | null
-          cost_source: string | null
-          cost_updated_at: string | null
-          country_of_origin: string | null
-          cpv_code: string | null
-          created_at: string | null
-          created_by: string | null
-          created_from_type: string | null
-          default_warranty_months: number | null
-          description: string | null
-          embedding_metadata: Json | null
-          embedding_model: string | null
-          enforce_moq: boolean
-          external_sku: string | null
-          facet_canonicalization_version: number
-          id: string
-          import_batch_id: string | null
-          is_serviceable: boolean
-          item_type: string
-          layout_analyzed: boolean | null
-          layout_detected: boolean | null
-          layout_detection_date: string | null
-          layout_stats: Json | null
-          long_description: string | null
-          markup_percent: number | null
-          master_product_id: string | null
-          measurement_unit_code: number | null
-          metadata: Json | null
-          mydata_income_classification_category: string | null
-          mydata_income_classification_category_retail: string | null
-          mydata_income_classification_type: string | null
-          mydata_income_classification_type_retail: string | null
-          mydata_vat_category: number | null
-          name: string
-          notes: string | null
-          numeric_specs: Json | null
-          prices_include_vat: boolean
-          product_url: string | null
-          profile_user_id: string | null
-          properties: Json | null
-          quality_assessment: string | null
-          quality_metrics: Json | null
-          quality_score: number | null
-          review_count: number
-          search_tsv: unknown
-          search_vector: unknown
-          sku: string | null
-          source_chunks: Json | null
-          source_document_id: string | null
-          source_job_id: string | null
-          source_type: string | null
-          specifications: Json | null
-          status: string | null
-          supplier_company_id: string | null
-          supply_mode: string
-          tables_extracted: boolean | null
-          taric_classified_at: string | null
-          taric_code: string | null
-          taric_code_suggested: string | null
-          taric_confidence: number | null
-          taric_reasoning: string | null
-          taric_source: string | null
-          taric_status: string
-          text_embedding_1024: unknown
-          text_embedding_1024_model: string | null
-          text_embedding_schema_version: number | null
-          total_layout_regions: number | null
-          total_tables: number | null
-          total_tables_extracted: number | null
-          updated_at: string | null
-          warranty: string | null
-          work_category: string | null
-          workspace_id: string
-        }[]
-        SetofOptions: {
-          from: "*"
-          to: "products"
-          isOneToOne: false
-          isSetofReturn: true
-        }
-      }
       get_asset_book_values: {
         Args: { p_asset_ids: string[] }
         Returns: {
@@ -42623,10 +42483,6 @@ export type Database = {
         Args: { p_action: string; p_suggestion_id: string }
         Returns: Json
       }
-      review_factory_access_request: {
-        Args: { p_decision: string; p_reason?: string; p_request_id: string }
-        Returns: undefined
-      }
       revoke_supplier_claim: {
         Args: { p_platform_supplier_id: string; p_reason?: string }
         Returns: Json
@@ -42867,6 +42723,31 @@ export type Database = {
           score: number
         }[]
       }
+      catalog_access_options: { Args: { p_workspace_id: string }; Returns: Json }
+      decide_catalog_request: {
+        Args: { p_approve: boolean; p_request_id: string }
+        Returns: undefined
+      }
+      get_catalog_access: {
+        Args: { p_workspace_id?: string }
+        Returns: {
+          can_edit: boolean
+          catalog_access: string
+          limited_by: string[]
+          requests: Json
+          rules: Json
+          workspace_id: string
+          workspace_name: string
+        }[]
+      }
+      request_catalog_access: {
+        Args: { p_factory_name?: string; p_note?: string; p_workspace_id: string }
+        Returns: undefined
+      }
+      set_workspace_catalog_access: {
+        Args: { p_access: string; p_rules?: Json; p_workspace_id: string }
+        Returns: undefined
+      }
       search_catalogue: {
         Args: {
           p_category_id?: string
@@ -42874,6 +42755,7 @@ export type Database = {
           p_offset?: number
           p_product_id?: string
           p_query?: string
+          p_workspace_id?: string
         }
         Returns: {
           attributes: Json
@@ -43334,7 +43216,6 @@ export type Database = {
       update_child_workspace_settings: {
         Args: {
           p_can_supply_products?: boolean
-          p_catalog_access?: string
           p_discount_pct?: number
           p_workspace_id: string
         }
@@ -43491,10 +43372,6 @@ export type Database = {
       }
       wipe_unprotected_kb_docs: { Args: never; Returns: number }
       withdraw_listing: { Args: { p_id: string }; Returns: undefined }
-      workspace_can_view_factory: {
-        Args: { p_factory: string; p_workspace_id: string }
-        Returns: boolean
-      }
       workspace_inbound_status: {
         Args: { p_workspace_id: string }
         Returns: Json

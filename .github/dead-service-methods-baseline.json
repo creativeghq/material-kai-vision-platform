@@ -1,5 +1,5 @@
 {
-  "total": 103,
+  "total": 99,
   "files": {
     "src/modules/email/services/campaignService.ts": [
       "getCampaignStats",
@@ -71,10 +71,6 @@
     "src/services/billing.service.ts": [
       "getCreditTransactions"
     ],
-    "src/services/catalogGrantsService.ts": [
-      "addToMyCatalog",
-      "listGranted"
-    ],
     "src/services/catalogsService.ts": [
       "previewSend",
       "publicUrlFor"
@@ -93,10 +89,6 @@
     ],
     "src/services/dataIntegrityService.ts": [
       "reopenFinding"
-    ],
-    "src/services/factoryAccessService.ts": [
-      "accessibleProducts",
-      "listFactories"
     ],
     "src/services/fiscalConnectorService.ts": [
       "listConnectors",

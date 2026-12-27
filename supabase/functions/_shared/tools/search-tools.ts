@@ -74,6 +74,8 @@ function projectProductRow(r: any): Record<string, unknown> {
     stock: r.stock,
     tags: Array.isArray(r.tags) ? r.tags.slice(0, 8) : undefined,
     matched_by: r.matched_by,
+    shared_from: r.shared_from,
+    page: r.shared_from ? `/discover?product=${r.id ?? r.product_id}` : undefined,
   };
   for (const k of Object.keys(out)) if (out[k] === undefined || out[k] === null || out[k] === '') delete out[k];
   return out;
@@ -131,10 +133,13 @@ const toCandidate = (r: any, i: number): RerankCandidate => ({
 async function describeEmptyResult(
   corpus: 'products' | 'kb_docs',
   workspaceId: string,
+  shared = false,
 ): Promise<Record<string, unknown>> {
   let size: number | null = null;
   try {
-    const q = supabase.from(corpus).select('id', { count: 'exact', head: true }).eq('workspace_id', workspaceId);
+    const q = shared
+      ? supabase.rpc('catalog_search_products', { p_workspace_id: workspaceId, p_include_shared: true }, { count: 'exact', head: true })
+      : supabase.from(corpus).select('id', { count: 'exact', head: true }).eq('workspace_id', workspaceId);
     const { count, error } = corpus === 'kb_docs' ? await q.eq('status', 'published') : await q;
     if (!error) size = count ?? 0;
   } catch { /* leave null — unknown, not empty */ }
@@ -235,17 +240,18 @@ async function rerankMivaaPayload(
 
 /** A catalogue product named verbatim in the query IS the result; vector neighbours are dropped. */
 // deno-lint-ignore no-explicit-any
-async function pinNamedProducts(data: any, query: string, workspaceId: string): Promise<any> {
+async function pinNamedProducts(data: any, query: string, workspaceId: string, shared: boolean): Promise<any> {
   if (!data || typeof data !== 'object') return data;
   const { data: named, error } = await supabase.rpc('catalog_series_in_query', {
     p_workspace_id: workspaceId,
     p_query: query,
+    p_include_shared: shared,
   });
   if (error) {
     console.warn('catalog name match failed', error.message);
     return data;
   }
-  if (!Array.isArray(named) || named.length === 0) return dropIfNameNotCatalogued(data, query, workspaceId);
+  if (!Array.isArray(named) || named.length === 0) return dropIfNameNotCatalogued(data, query, workspaceId, shared);
   // deno-lint-ignore no-explicit-any
   const existing: any[] = Array.isArray(data.results) ? data.results : [];
   // deno-lint-ignore no-explicit-any
@@ -261,6 +267,7 @@ async function pinNamedProducts(data: any, query: string, workspaceId: string): 
       metadata: n.metadata ?? {},
       image_url: n.image_url ?? undefined,
       factory: n.factory ?? undefined,
+      shared_from: n.is_shared ? 'MaterialsHub' : undefined,
     }),
     matched_by: 'name',
   }));
@@ -272,16 +279,17 @@ async function pinNamedProducts(data: any, query: string, workspaceId: string): 
 }
 
 // deno-lint-ignore no-explicit-any
-async function dropIfNameNotCatalogued(data: any, query: string, workspaceId: string): Promise<any> {
+async function dropIfNameNotCatalogued(data: any, query: string, workspaceId: string, shared: boolean): Promise<any> {
   const { data: missing, error } = await supabase.rpc('catalog_names_not_held', {
     p_workspace_id: workspaceId,
     p_query: query,
+    p_include_shared: shared,
   });
   if (error) {
     console.warn('catalog_names_not_held failed', error.message);
     return data;
   }
-  if (!Array.isArray(missing) || missing.length === 0) return noteUncataloguedWords(data, query, workspaceId);
+  if (!Array.isArray(missing) || missing.length === 0) return noteUncataloguedWords(data, query, workspaceId, shared);
   let dropped = 0;
   for (const key of RERANKABLE_KEYS) {
     if (Array.isArray(data[key])) {
@@ -297,9 +305,9 @@ async function dropIfNameNotCatalogued(data: any, query: string, workspaceId: st
   return data;
 }
 
-async function noteUncataloguedWords(data: Record<string, unknown>, query: string, workspaceId: string) {
+async function noteUncataloguedWords(data: Record<string, unknown>, query: string, workspaceId: string, shared: boolean) {
   const { data: words, error } = await supabase.rpc('catalog_names_not_held', {
-    p_workspace_id: workspaceId, p_query: query, p_max_suppliers: 100_000,
+    p_workspace_id: workspaceId, p_query: query, p_max_suppliers: 100_000, p_include_shared: shared,
   });
   if (error || !Array.isArray(words) || words.length === 0) return data;
   data.words_in_no_product = words;
@@ -384,11 +392,11 @@ async function getDebitCredits() {
   return _debitCredits;
 }
 
-async function coloursNearHexes(hexes: string[] | undefined, workspaceId: string) {
+async function coloursNearHexes(hexes: string[] | undefined, workspaceId: string, shared: boolean) {
   const wanted = (hexes ?? []).filter((h) => /^#?[0-9a-f]{6}$/i.test(h.trim())).slice(0, 4);
   const results = await Promise.all(wanted.map(async (hex) => {
     const { data, error } = await supabase.rpc('search_products_by_colour_hex', {
-      p_hex: hex.trim(), p_max_delta_e: 10, p_limit: 10, p_workspace_id: workspaceId,
+      p_hex: hex.trim(), p_max_delta_e: 10, p_limit: 10, p_workspace_id: workspaceId, p_include_shared: shared,
     });
     if (error) {
       console.warn('colour hex search failed', error.message);
@@ -404,7 +412,7 @@ async function coloursNearHexes(hexes: string[] | undefined, workspaceId: string
  * Supports optional search_spec for explainable search — the LLM fills in the spec
  * which is emitted to the frontend via onChunk for display in SearchSpecCard
  */
-export const createSearchTool = (workspaceId: string, onChunk?: (chunk: any) => void) => {
+export const createSearchTool = (workspaceId: string, onChunk?: (chunk: any) => void, shared = false) => {
   return tool(
     async ({ query, limit = 10, search_spec, aspect }) => {
       try {
@@ -443,6 +451,7 @@ export const createSearchTool = (workspaceId: string, onChunk?: (chunk: any) => 
               // Admin search prompts = four serial Haiku calls (~12s); the agent ranks results itself.
               use_search_prompts: false,
               include_related_products: false,
+              include_shared_catalogue: shared,
               // Aspect bias: when the user asks for similar color/texture/style/material,
               // MIVAA weights that per-aspect embedding collection. Omitted = full 7-vector fusion.
               ...(aspect ? { aspect } : {}),
@@ -465,15 +474,16 @@ export const createSearchTool = (workspaceId: string, onChunk?: (chunk: any) => 
             await rerankMivaaPayload(data, query, 'material_search_rerank'),
             query,
             workspaceId,
+            shared,
           );
           // Say WHY it is empty, so the agent stops guessing synonyms at an empty catalogue.
           const hitCount = RERANKABLE_KEYS.reduce(
             (n, k) => n + (Array.isArray(ranked?.[k]) ? ranked[k].length : 0),
             0,
           );
-          const colourMatches = await coloursNearHexes(search_spec?.color_hex, workspaceId);
+          const colourMatches = await coloursNearHexes(search_spec?.color_hex, workspaceId, shared);
           if (hitCount === 0 && colourMatches.length === 0 && !ranked?.not_in_catalogue) {
-            Object.assign(ranked ?? {}, await describeEmptyResult('products', workspaceId));
+            Object.assign(ranked ?? {}, await describeEmptyResult('products', workspaceId, shared));
           }
           if (colourMatches.length) Object.assign(ranked ?? {}, { colour_hex_matches: colourMatches });
           return JSON.stringify(fenceSearchPayload(ranked));
@@ -499,7 +509,7 @@ export const createSearchTool = (workspaceId: string, onChunk?: (chunk: any) => 
     },
     {
       name: 'material_search',
-      description: 'Search for materials, products, and technical information using RAG. Uses multi_vector strategy (7-vector fusion) for best accuracy. ALWAYS provide a search_spec to explain your interpretation of the query — this helps users understand why results were selected.',
+      description: 'Search for materials, products, and technical information using RAG. Uses multi_vector strategy (7-vector fusion) for best accuracy. A row with shared_from is not this business’s own product: it comes from that catalogue, so say so and link its page. ALWAYS provide a search_spec to explain your interpretation of the query — this helps users understand why results were selected.',
       schema: z.object({
         query: z.string().describe('Search query - be specific and detailed'),
         limit: z.number().optional().describe('Maximum number of results to return (1-20, default 10)'),
@@ -528,7 +538,7 @@ export const createSearchTool = (workspaceId: string, onChunk?: (chunk: any) => 
  * convention used elsewhere: both are strings, so a reordered call site would type-check
  * perfectly while metering the wrong subject and scoping results to a user id.
  */
-export const createVisualSearchTool = (workspaceId: string, images: string[], userId?: string) => {
+export const createVisualSearchTool = (workspaceId: string, images: string[], userId?: string, shared = false) => {
   return tool(
     async ({ query, aspect }) => {
       try {
@@ -590,6 +600,7 @@ export const createVisualSearchTool = (workspaceId: string, images: string[], us
                 ? {
                     query_image: base64Data,
                     workspace_id: workspaceId,
+                    include_shared_catalogue: shared,
                     limit: 10,
                     // The endpoint's own default is 0.5. Aspect strings are short
                     // descriptors ("matte honed, fine grain"), so their cosine scores sit
@@ -606,6 +617,7 @@ export const createVisualSearchTool = (workspaceId: string, images: string[], us
                     query: query || '',
                     workspace_id: workspaceId,
                     image_base64: base64Data,
+                    include_shared_catalogue: shared,
                     top_k: 10,
                     use_search_prompts: false,
                   },
@@ -1100,6 +1112,7 @@ export const createInspirationUrlTool = (
   userId: string,
   workspaceId: string,
   onChunk?: (chunk: any) => void,
+  shared = false,
 ) => {
   return tool(
     async ({ url, focus = 'all' }) => {
@@ -1245,6 +1258,7 @@ export const createInspirationUrlTool = (
               workspace_id: workspaceId,
               top_k: 10,
               use_search_prompts: false,
+              include_shared_catalogue: shared,
             }),
             signal: searchController.signal,
           });

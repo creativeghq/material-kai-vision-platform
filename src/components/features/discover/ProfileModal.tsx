@@ -124,6 +124,7 @@ interface PublicProfile {
   skill_tags: string[];
   profile_views: number;
   professional_type: string | null;
+  brand: string | null;
 }
 
 interface ReviewStats {
@@ -185,7 +186,7 @@ export function ProfileModal({ userId, onClose }: ProfileModalProps) {
     try {
       const { data: profileData } = await supabase
         .from('user_profiles')
-        .select('user_id, full_name, company, bio, avatar_url, location, website_url, services, skill_tags, featured_moodboard_id, profile_views, professional_type, is_public')
+        .select('user_id, full_name, company, bio, avatar_url, location, website_url, services, skill_tags, featured_moodboard_id, profile_views, professional_type, is_public, factory_verified, factory_claimed_name')
         .eq('user_id', uid)
         .eq('is_public', true)
         .maybeSingle();
@@ -201,6 +202,7 @@ export function ProfileModal({ userId, onClose }: ProfileModalProps) {
         skill_tags: profileData.skill_tags ?? [],
         profile_views: profileData.profile_views ?? 0,
         professional_type: profileData.professional_type ?? null,
+        brand: profileData.factory_verified ? profileData.factory_claimed_name ?? null : null,
       });
 
       const [
@@ -368,7 +370,7 @@ export function ProfileModal({ userId, onClose }: ProfileModalProps) {
                       <Mail className="h-3.5 w-3.5" />Hire me
                     </Button>
                     {/* Request access to this factory's catalog (verified-factory profiles only). */}
-                    <RequestFactoryAccessButton factoryUserId={profile.user_id} show={profile.professional_type === 'supplier' && !isOwnProfile} />
+                    <RequestFactoryAccessButton brand={profile.brand} show={profile.professional_type === 'supplier' && !isOwnProfile} />
                   </div>
                 </div>
 

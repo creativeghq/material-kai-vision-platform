@@ -113,7 +113,6 @@ describe('price upserts name the variant in their conflict target', () => {
    */
   const UPSERT_SITES = [
     'src/modules/finance/services/servicesService.ts',
-    'src/services/catalogGrantsService.ts',
     'src/services/marketplacePricingService.ts',
   ];
 

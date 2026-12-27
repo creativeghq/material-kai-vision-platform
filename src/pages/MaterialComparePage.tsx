@@ -11,6 +11,7 @@ import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { Skeleton } from '@/components/core/ui/skeleton';
 import { SectionHeader } from '@/components/shared/SectionHeader';
+import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useToast } from '@/hooks/use-toast';
 import { getManufacturer } from '@/utils/productMetadata';
 import { resolveUploadCategory } from '@/lib/categoryFieldRegistry';
@@ -86,6 +87,7 @@ export default function MaterialComparePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { activeWorkspaceId } = useWorkspace();
   const registry = useFieldRegistry();
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -174,14 +176,14 @@ export default function MaterialComparePage() {
   const searchProducts = useCallback(async (query: string) => {
     if (!query.trim()) { setSearchResults([]); return; }
     setSearching(true);
-    const { data } = await supabase.rpc('search_catalogue', { p_query: query, p_limit: 12 });
+    const { data } = await supabase.rpc('search_catalogue', { p_query: query, p_limit: 12, p_workspace_id: activeWorkspaceId ?? undefined });
     const taken = new Set(ids);
     setSearchResults(((data ?? []) as Array<{ id: string; name: string; description: string | null }>)
       .filter((r) => !taken.has(r.id))
       .slice(0, 8)
       .map((r) => ({ id: r.id, name: r.name, description: r.description ?? '' })));
     setSearching(false);
-  }, [ids]);
+  }, [ids, activeWorkspaceId]);
 
   useEffect(() => {
     const timer = setTimeout(() => searchProducts(searchQuery), 300);

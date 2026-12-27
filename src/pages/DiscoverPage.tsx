@@ -380,6 +380,7 @@ function resolveTab(raw: string | null, canMarketplace: boolean, realEstate: boo
 
 export const DiscoverPage: React.FC = () => {
   const { user } = useAuth();
+  const { activeWorkspaceId } = useWorkspace();
   // The catalog (Products tab) is open to anyone who reaches this page (clients building
   // moodboards/quotes included). The network-discovery tabs — Profiles, Marketplace —
   // stay marketplace-only. CapabilityGuard blocks render until permissions load, so `can` is
@@ -441,7 +442,7 @@ export const DiscoverPage: React.FC = () => {
     }
     Promise.all(tasks).finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canMarketplace]);
+  }, [canMarketplace, activeWorkspaceId]);
 
   async function loadCreators() {
     const { data } = await supabase
@@ -503,6 +504,7 @@ export const DiscoverPage: React.FC = () => {
           supabase.rpc('search_catalogue', {
             p_limit: CATALOGUE_PAGE_SIZE,
             p_offset: start + i * CATALOGUE_PAGE_SIZE,
+            p_workspace_id: activeWorkspaceId ?? undefined,
           }),
         ),
       );
@@ -554,6 +556,7 @@ export const DiscoverPage: React.FC = () => {
     const { data: rows, error } = await supabase.rpc('search_catalogue', {
       p_product_id: id,
       p_limit: 1,
+      p_workspace_id: activeWorkspaceId ?? undefined,
     });
     const data = rows?.[0];
     if (error || !data) {

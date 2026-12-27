@@ -3,10 +3,10 @@
 Three related B2B surfaces that sit on top of the [capability system](capabilities-and-tenancy.md) and the workspace hierarchy:
 
 1. **Sales Portal (#201)** — a stripped-down quote/order surface for invited sales reps.
-2. **Marketplace catalog access (#196)** — supplier→factory catalog access requests with operator approval.
+2. **Catalog access** — which shared products each account sees.
 3. **Master-request parent inbox (#177)** — procurement routing/escalation up the workspace tree.
 
-> ⚠️ Naming caution: there are **two unrelated "catalog access" concepts** — the B2B factory-access request flow (`factory_access_requests`, §2) and the public presentation-catalog **email gate** (`catalog-access` edge function, §3). They share a word but nothing else.
+> ⚠️ Naming caution: there are **two unrelated "catalog access" concepts** — which shared products an account sees (§2) and the public presentation-catalog **email gate** (`catalog-access` edge function, §3). They share a word but nothing else.
 
 ---
 
@@ -39,24 +39,29 @@ The CRM contact/company detail pages render an **Account** tab mounting `Custome
 
 ---
 
-## 2. Marketplace catalog access — factory access requests (#196)
+## 2. Catalog access: which shared products an account sees
 
-A `factory` (a `user_profiles` row with `factory_verified=true`, `professional_type='supplier'`) exposes its catalog; a supplier workspace requests access; the **platform operator** (root-workspace admin) approves/rejects. The approved request **is** the grant.
+Products belong to one workspace. Any other account sees them only through **one rule in SQL**, `workspace_shared_products` (built on `_catalog_scope`). The assistant, Discover, product pages, Compare and dealer listings all ask it. Never decide visibility anywhere else.
 
-### Flow
-1. **Supplier applies** — `RequestFactoryAccessButton` (`src/components/features/discover/RequestFactoryAccessButton.tsx`) → `factoryAccessService.requestAccess(workspaceId, factoryUserId, message?)` inserts a `pending` `factory_access_requests` row. Button reflects state (request / requested / approved).
-2. **Operator reviews** — `FactoryAccessRequestsTab` (`src/components/Admin/FactoryAccessRequestsTab.tsx`) in `AdminPanel` → `factoryAccessService.review(requestId, decision, reason?)` → `review_factory_access_request(p_request_id, p_decision, p_reason)` RPC (validates caller is admin of the root workspace; sets status + `decided_by`/`decided_at`/`rejection_reason`).
-3. **Grant takes effect** — `get_accessible_factory_products(p_workspace_id)` (SECURITY DEFINER, validates `is_workspace_member`) returns `products` from the factory's workspace for every `approved` request. It finds the factory's workspace by joining `workspace_members WHERE user_id=factory_user_id AND role IN ('owner','admin')`.
+### What an account can be given
+| Choice | Stored as |
+|---|---|
+| Full Catalog (default for a new account) | `workspaces.catalog_access = 'operator_catalog'` |
+| Chosen Brands and Categories | `own_products_only` + granted rows in `workspace_catalog_grants` |
+| Own Products Only | `own_products_only`, no granted rows |
 
-### `factory_access_requests`
-`requester_workspace_id`, `requester_user_id`, `factory_user_id`, `status` (pending/approved/rejected/revoked), `message`, `decided_by`, `decided_at`, `rejection_reason`. RLS: requester members insert + withdraw (pending only); factory user reads own; root admin reads all. Approval/rejection only via RPC.
+One row is one line: a brand, a category, or both. Both on one line must both match; separate lines add up. Limits pass down: every limited account above also applies, so an account below can never see more than its parent. Only active products are shared, and never cost, margin, supplier prices or drafts.
 
-> Separate axis: `workspaces.catalog_access` (`operator_catalog` | `own_products_only`, default `operator_catalog`) is an operator-set per-workspace policy (managed via `MarketplaceNetworkPage`) controlling whether a child can browse the full operator catalog — distinct from factory access requests.
+### Who decides
+The owner or admin of the parent workspace, on **Network** (`CatalogAccessDialog` → `set_workspace_catalog_access`). The options offered are only what the parent itself can see (`catalog_access_options`).
 
-### Gaps
-- `get_accessible_factory_products` assumes the factory user is owner/admin of their workspace (a `member`-only factory returns nothing).
-- No notification on submit or on approve/reject (operator/requester must poll).
-- No DB UNIQUE on `(requester_workspace_id, factory_user_id)` — multiple pending requests possible.
+An account asks from a brand's profile (`RequestFactoryAccessButton`) or the dealer product form (`request_catalog_access`). The request shows on Network and in Admin → Approvals (`CatalogAccessRequests`), and `decide_catalog_request` turns it into a line.
+
+### Search
+- MIVAA search takes `include_shared_catalogue`. `shared_catalogue_sources` returns the allowed product ids per owner, and each owner is searched only within them. Rows carry `shared_from`.
+- The assistant sets it when the person's role has `marketplace.browse`. **A turn answering a customer (Inbox, website chat) never does**: it uses only the business's own products.
+- The operator workspace searches only its own catalogue.
+- Public brand pages on the website are separate and visible to everyone.
 
 ---
 

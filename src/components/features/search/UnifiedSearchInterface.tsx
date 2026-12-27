@@ -236,13 +236,13 @@ export const UnifiedSearchInterface: React.FC<UnifiedSearchInterfaceProps> = ({
     if (ids.length === 0) return;
     let cancelled = false;
     void Promise.all(ids.map(async (id) => {
-      const { data } = await supabase.rpc('search_catalogue', { p_product_id: id, p_limit: 1 });
+      const { data } = await supabase.rpc('search_catalogue', { p_product_id: id, p_limit: 1, p_workspace_id: activeWorkspaceId ?? undefined });
       return [id, (data as Array<{ image_url: string | null }> | null)?.[0]?.image_url ?? null] as const;
     })).then((pairs) => {
       if (!cancelled) setCovers(prev => ({ ...prev, ...Object.fromEntries(pairs) }));
     });
     return () => { cancelled = true; };
-  }, [results, covers]);
+  }, [results, covers, activeWorkspaceId]);
 
   useEffect(() => {
     localStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify(values));
@@ -356,6 +356,7 @@ export const UnifiedSearchInterface: React.FC<UnifiedSearchInterfaceProps> = ({
         query: effectiveQuery.trim(),
         workspace_id: workspaceId,
         limit: 15,
+        include_shared_catalogue: true,
         image_base64: imageBase64,
         enableQueryUnderstanding: true,
         // Aspect modes bias retrieval toward that per-aspect vector; text/image/hybrid
@@ -426,6 +427,7 @@ export const UnifiedSearchInterface: React.FC<UnifiedSearchInterfaceProps> = ({
           workspace_id: workspaceId,
           strategy: 'multi_vector',
           top_k: 8,
+          include_shared_catalogue: true,
         });
 
         if (!quickResponse.success) {

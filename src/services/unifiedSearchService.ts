@@ -37,6 +37,7 @@ export interface UnifiedSearchRequest {
 
   // Workspace and filtering
   workspace_id: string;              // Required for scoped search
+  include_shared_catalogue?: boolean; // Also the products other accounts share with this one
   document_ids?: string[];           // Filter by specific documents
   material_filters?: Record<string, any>;  // Material property filters
 
@@ -199,6 +200,7 @@ export class UnifiedSearchService {
         include_related_products: request.include_related_products !== false,
         related_products_limit: request.related_products_limit || 3,
         include_content: request.include_content !== false,
+        include_shared_catalogue: request.include_shared_catalogue === true,
         // Aspect bias — backend weights image_<aspect>_embeddings when present.
         ...(request.aspect ? { aspect: request.aspect } : {}),
       };
@@ -261,6 +263,7 @@ export class UnifiedSearchService {
     query: string;
     workspace_id: string;
     limit?: number;
+    include_shared_catalogue?: boolean;
     filters?: Record<string, any>;
     enableQueryUnderstanding?: boolean;  // Auto-extract filters from natural language (default: true, set to false to disable)
     image_url?: string;  // Optional image URL for visual search component
@@ -273,6 +276,7 @@ export class UnifiedSearchService {
       strategy: 'multi_vector',
       material_filters: params.filters,
       top_k: params.limit,
+      include_shared_catalogue: params.include_shared_catalogue,
       enable_query_understanding: params.enableQueryUnderstanding,
       image_url: params.image_url,
       image_base64: params.image_base64,

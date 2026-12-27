@@ -122,9 +122,9 @@ describe('#352 A5 — sub-agent calls are metered', () => {
     // returns without charging, so an unpassed userId means every Opus sub-agent call debited
     // exactly nothing — and a zero in the credit ledger is a plausible number that nothing
     // raises. The silent-zero family.
-    expect(src).toContain('createResearchAnalysisTool(workspaceId, userId)');
-    expect(src).toContain('createBusinessAnalysisTool(workspaceId, userId)');
-    expect(src).toContain('createProductAnalysisTool(workspaceId, userId)');
+    expect(src).toContain('createResearchAnalysisTool(workspaceId, userId, sharedCatalogue)');
+    expect(src).toContain('createBusinessAnalysisTool(workspaceId, userId, sharedCatalogue)');
+    expect(src).toContain('createProductAnalysisTool(workspaceId, userId, sharedCatalogue)');
   });
 
   it('the analytics factory gets its arguments the right way round', () => {

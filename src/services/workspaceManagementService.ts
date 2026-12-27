@@ -93,11 +93,10 @@ export const workspaceManagementService = {
   /** Edit a direct child's per-edge settings (caller must own/admin the parent). */
   async updateChildSettings(
     workspaceId: string,
-    patch: { catalogAccess?: 'operator_catalog' | 'own_products_only'; canSupplyProducts?: boolean; discountPct?: number },
+    patch: { canSupplyProducts?: boolean; discountPct?: number },
   ): Promise<void> {
     const { error } = await supabase.rpc('update_child_workspace_settings', {
       p_workspace_id: workspaceId,
-      p_catalog_access: patch.catalogAccess ?? null,
       p_can_supply_products: patch.canSupplyProducts ?? null,
       p_discount_pct: patch.discountPct ?? null,
     });

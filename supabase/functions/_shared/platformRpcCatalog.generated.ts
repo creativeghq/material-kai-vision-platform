@@ -156,6 +156,16 @@ export const PLATFORM_RPC_CATALOG: readonly PlatformRpcEntry[] = [
     ]
   },
   {
+    "name": "get_catalog_access",
+    "subject": "catalog access",
+    "args": [
+      {
+        "name": "p_workspace_id",
+        "type": "uuid"
+      }
+    ]
+  },
+  {
     "name": "get_catalog_master_price_drift",
     "subject": "catalog master price drift",
     "args": [
@@ -2617,6 +2627,10 @@ export const PLATFORM_RPC_CATALOG: readonly PlatformRpcEntry[] = [
       },
       {
         "name": "p_product_id",
+        "type": "uuid"
+      },
+      {
+        "name": "p_workspace_id",
         "type": "uuid"
       }
     ]

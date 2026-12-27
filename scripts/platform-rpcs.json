@@ -129,6 +129,15 @@
     ]
   },
   {
+    "name": "get_catalog_access",
+    "args": [
+      {
+        "name": "p_workspace_id",
+        "type": "uuid"
+      }
+    ]
+  },
+  {
     "name": "get_catalog_master_price_drift",
     "args": [
       {
@@ -2440,6 +2449,10 @@
       },
       {
         "name": "p_product_id",
+        "type": "uuid"
+      },
+      {
+        "name": "p_workspace_id",
         "type": "uuid"
       }
     ]

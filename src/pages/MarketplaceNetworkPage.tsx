@@ -1,18 +1,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Loader2, Network, Save, Link2 } from 'lucide-react';
+import { Loader2, Network, Save, Link2, Settings2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Input } from '@/components/core/ui/input';
 import { CustomerPriceTermsCard } from '@/components/features/pricing/CustomerPriceTermsCard';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Switch } from '@/components/core/ui/switch';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { useToast } from '@/hooks/use-toast';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { workspaceManagementService } from '@/services/workspaceManagementService';
-import { CatalogGrantRequestsCard } from '@/modules/finance/components/CatalogGrantRequestsCard';
+import { CatalogAccessDialog } from '@/components/features/network/CatalogAccessDialog';
+import { CatalogAccessRequests } from '@/components/features/network/CatalogAccessRequests';
+import { accessLabel, catalogAccessService, type CatalogAccess } from '@/services/catalogAccessService';
 
 interface WsRow {
   id: string;
@@ -21,7 +22,6 @@ interface WsRow {
   is_root: boolean;
   kind?: 'operator' | 'reseller' | 'consumer';
   can_supply_products: boolean;
-  catalog_access: 'operator_catalog' | 'own_products_only';
   parent_discount_pct?: number | null;
 }
 
@@ -34,11 +34,13 @@ const MarketplaceNetworkPage: React.FC = () => {
   const { toast } = useToast();
   const { memberships, refresh } = useWorkspace();
   const [rows, setRows] = useState<WsRow[]>([]);
-  const [drafts, setDrafts] = useState<Record<string, { catalog_access: string; discount_pct: string }>>({});
+  const [drafts, setDrafts] = useState<Record<string, { discount_pct: string }>>({});
   const [einvoicing, setEinvoicing] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
+  const [accounts, setAccounts] = useState<CatalogAccess[]>([]);
+  const [accessFor, setAccessFor] = useState<CatalogAccess | null>(null);
   const [discountsFor, setDiscountsFor] = useState<WsRow | null>(null);
 
   // Workspaces the caller owns/admins → their direct children are editable.
@@ -55,14 +57,15 @@ const MarketplaceNetworkPage: React.FC = () => {
   const load = async () => {
     setLoading(true);
     try {
-      const [data, ent] = await Promise.all([
+      const [data, ent, access] = await Promise.all([
         workspaceManagementService.listManageable() as Promise<WsRow[]>,
         workspaceManagementService.getEntitlements('e-invoicing'),
+        catalogAccessService.listManaged(),
       ]);
       setRows(data);
       setEinvoicing(ent);
+      setAccounts(access);
       setDrafts(Object.fromEntries(data.map((r) => [r.id, {
-        catalog_access: r.catalog_access,
         discount_pct: r.parent_discount_pct == null ? '' : String(r.parent_discount_pct),
       }])));
     } catch (err: any) {
@@ -81,7 +84,6 @@ const MarketplaceNetworkPage: React.FC = () => {
       const rawD = (d.discount_pct ?? '').trim();
       const discountPct = rawD === '' ? null : Math.min(100, Math.max(0, parseInt(rawD, 10) || 0));
       await workspaceManagementService.updateChildSettings(row.id, {
-        catalogAccess: d.catalog_access as any,
         discountPct: discountPct ?? undefined,
       });
       toast({ title: `Updated ${row.name}` });
@@ -155,8 +157,8 @@ const MarketplaceNetworkPage: React.FC = () => {
                 )}
                 {paginate(childRows, page).map((r) => {
                   const canEdit = editable(r);
+                  const access = accounts.find((a) => a.workspace_id === r.id);
                   const d = drafts[r.id] ?? {
-                    catalog_access: r.catalog_access,
                     discount_pct: r.parent_discount_pct == null ? '' : String(r.parent_discount_pct),
                   };
                   return (
@@ -165,17 +167,11 @@ const MarketplaceNetworkPage: React.FC = () => {
                       <td className="px-4 py-2"><span className="text-xs text-muted-foreground">{rankOf(r)}</span></td>
                       <td className="px-4 py-2 text-muted-foreground">{r.parent_workspace_id ? (nameById[r.parent_workspace_id] ?? '—') : '—'}</td>
                       <td className="px-4 py-2">
-                        {canEdit ? (
-                          <Select value={d.catalog_access} onValueChange={(v) => setDrafts((s) => ({ ...s, [r.id]: { ...d, catalog_access: v } }))}>
-                            <SelectTrigger aria-label={`Catalogue access for ${r.name}`} className="h-8 w-[150px]"><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="operator_catalog">Full Catalog</SelectItem>
-                              <SelectItem value="own_products_only">Own Only</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        ) : (
-                          <span className="text-muted-foreground">{r.catalog_access === 'own_products_only' ? 'Own Only' : 'Full Catalog'}</span>
-                        )}
+                        {access?.can_edit ? (
+                          <Button size="sm" variant="ghost" className="max-w-[16rem]" title={accessLabel(access)} onClick={() => setAccessFor(access)}>
+                            <Settings2 className="h-4 w-4" /><span className="truncate">{accessLabel(access)}</span>
+                          </Button>
+                        ) : <span className="text-muted-foreground">{access ? accessLabel(access) : '—'}</span>}
                       </td>
                       <td className="px-4 py-2">
                         {canEdit ? (
@@ -226,10 +222,14 @@ const MarketplaceNetworkPage: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Per-factory grants sit directly under the coarse per-workspace switch above, because
-          they are the fine-grained version of the same decision: "Full Catalog" is the
-          all-factories case, a grant is one factory. */}
-      <CatalogGrantRequestsCard workspaceIds={childRows.map((r) => r.id)} />
+      {accounts.some((a) => a.requests.length > 0) && <CatalogAccessRequests accounts={accounts} onDecided={() => void load()} />}
+      {accessFor && (
+        <CatalogAccessDialog
+          access={accessFor}
+          onClose={() => setAccessFor(null)}
+          onSaved={() => { setAccessFor(null); void load(); void refresh(); }}
+        />
+      )}
       <Dialog open={!!discountsFor} onOpenChange={(v) => { if (!v) setDiscountsFor(null); }}>
         <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
           <DialogHeader><DialogTitle>{discountsFor?.name}</DialogTitle></DialogHeader>

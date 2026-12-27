@@ -1,57 +1,56 @@
-/**
- * supplier-facing entry point to request access to a factory's catalog. Renders on a
- * verified-factory profile (not your own). Submits a factory_access_request from your active
- * workspace; the operator reviews it. Reflects the current state (request / pending / granted).
- */
+/** On a brand's profile: ask for its products when this account's catalog access does not include them. */
 import React, { useEffect, useState } from 'react';
-import { KeyRound, Check, Loader2 } from 'lucide-react';
+import { Check, Clock, KeyRound, Loader2 } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
-import { factoryAccessService, type FactoryAccessStatus } from '@/services/factoryAccessService';
+import { catalogAccessService, type CatalogAccess, type CatalogRule } from '@/services/catalogAccessService';
 
-export const RequestFactoryAccessButton: React.FC<{ factoryUserId: string; show: boolean }> = ({ factoryUserId, show }) => {
+export const RequestFactoryAccessButton: React.FC<{ brand: string | null; show: boolean }> = ({ brand, show }) => {
   const { toast } = useToast();
   const { activeWorkspaceId } = useWorkspace();
-  const [status, setStatus] = useState<FactoryAccessStatus | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [access, setAccess] = useState<CatalogAccess | null>(null);
+  const [asked, setAsked] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!show || !activeWorkspaceId) { setLoading(false); return; }
-    let cancelled = false;
-    factoryAccessService.listMine(activeWorkspaceId)
-      .then((rows) => { if (!cancelled) setStatus(rows.find((r) => r.factory_user_id === factoryUserId)?.status ?? null); })
-      .catch(() => {})
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [show, activeWorkspaceId, factoryUserId]);
+    setAccess(null);
+    setAsked(false);
+    if (!show || !brand || !activeWorkspaceId) return;
+    let live = true;
+    catalogAccessService.get(activeWorkspaceId)
+      .then((a) => { if (live) setAccess(a); })
+      .catch((e: unknown) => console.warn('catalog access unread', e));
+    return () => { live = false; };
+  }, [show, activeWorkspaceId, brand]);
 
-  if (!show || loading || !activeWorkspaceId) return null;
+  if (!show || !brand || !access || !activeWorkspaceId) return null;
+  const covers = (r: CatalogRule) => (r.factory_name ?? '').trim().toLowerCase() === brand.trim().toLowerCase();
 
-  if (status === 'approved') {
-    return <Badge className="bg-tile text-foreground border-hairline gap-1"><Check className="h-3 w-3" /> Catalog access</Badge>;
+  if (access.catalog_access === 'operator_catalog' || access.rules.some(covers)) {
+    return <Badge variant="success" className="gap-1"><Check className="h-3 w-3" />In your catalog</Badge>;
   }
-  if (status === 'pending') {
-    return <Badge variant="outline" className="gap-1"><Loader2 className="h-3 w-3" /> Access requested</Badge>;
+  if (asked || access.requests.some(covers)) {
+    return <Badge variant="neutral" className="gap-1"><Clock className="h-3 w-3" />Access requested</Badge>;
   }
 
   const request = async () => {
+    setBusy(true);
     try {
-      setBusy(true);
-      await factoryAccessService.requestAccess(activeWorkspaceId, factoryUserId);
-      setStatus('pending');
-      toast({ title: 'Access requested', description: 'The operator will review your request.' });
-    } catch (e: any) {
-      toast({ title: 'Request failed', description: e?.message, variant: 'destructive' });
-    } finally { setBusy(false); }
+      await catalogAccessService.request(activeWorkspaceId, brand);
+      setAsked(true);
+      toast({ title: 'Access requested', description: `Asked for ${brand}.` });
+    } catch (e: unknown) {
+      toast({ title: 'Request failed', description: e instanceof Error ? e.message : undefined, variant: 'destructive' });
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
-    <Button variant="outline" size="sm" className="gap-2 px-4" onClick={request} disabled={busy}>
-      {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <KeyRound className="h-3.5 w-3.5" />}
-      {status === 'rejected' ? 'Request access again' : 'Request catalog access'}
+    <Button variant="outline" size="sm" onClick={request} disabled={busy}>
+      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}Request catalog access
     </Button>
   );
 };

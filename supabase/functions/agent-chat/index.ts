@@ -65,7 +65,7 @@ let debitAgentChatTurn: any, refundAgentChatTurn: any, getAgentTurnCost: any;
 let isPartnerApiKeyAccess: any, isEndpointAllowed: any;
 let getToolPrompt: any;
 let extractTextContent: any;
-let authenticate: any, isAdminAccess: any, isPlatformOperator: any, authFailureStatus: any;
+let authenticate: any, isAdminAccess: any, isPlatformOperator: any, userHasWorkspaceCapability: any, authFailureStatus: any;
 let getSkillsForAgent: any, getSkillContent: any, formatSkillsForSystemPrompt: any;
 let emitFlowEvent: any;
 let aiCallLogger: any;
@@ -126,6 +126,7 @@ async function initRuntime() {
   authFailureStatus = authMod.authFailureStatus;
   isAdminAccess = authMod.isAdminAccess;
   isPlatformOperator = authMod.isPlatformOperator;
+  userHasWorkspaceCapability = authMod.userHasWorkspaceCapability;
   isPartnerApiKeyAccess = authMod.isPartnerApiKeyAccess;
   isEndpointAllowed = authMod.isEndpointAllowed;
   getSkillsForAgent = skillsMod.getSkillsForAgent;
@@ -2332,6 +2333,9 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
     }
   };
 
+  const sharedCatalogue = !forCustomer && !!workspaceId
+    && await userHasWorkspaceCapability(supabase, userId, workspaceId, 'marketplace.browse');
+
   // Build tool instances for a given set of tool IDs. Called at startup with
   // the full resolved set, and again by the in-run loader (load_toolkit) when
   // the agent pulls a new toolkit mid-conversation. The body shadows
@@ -2784,12 +2788,12 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
     // Always make material_search available — let the LLM decide when to use it.
     // Previously gated behind keyword matching for interior-designer, but this caused
     // queries like "Harmony tiles" to have no search tool available, returning no results.
-    tools.push(createSearchTool(workspaceId, onChunk));
+    tools.push(createSearchTool(workspaceId, onChunk, sharedCatalogue));
   }
 
   // Inspiration URL analysis (all users) — scrape a design URL and find matching materials
   if (config.tools.includes('analyze_inspiration_url')) {
-    tools.push(createInspirationUrlTool(userId, workspaceId, onChunk));
+    tools.push(createInspirationUrlTool(userId, workspaceId, onChunk, sharedCatalogue));
   }
 
   // Presentation sheet generator (all users; per-sheet credit cost handled inside the tool)
@@ -3457,7 +3461,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
 
   // Visual search (image similarity via CLIP/SigLIP) — only when images are attached
   if (config.tools.includes('visual_search') && images.length > 0) {
-    tools.push(createVisualSearchTool(workspaceId, images, userId));
+    tools.push(createVisualSearchTool(workspaceId, images, userId, sharedCatalogue));
   }
 
   // --- Interior Designer tools ---
@@ -3554,16 +3558,16 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   if (isAdmin) {
     // Sub-agent orchestration tools.
     if (config.tools.includes('research_analysis')) {
-      tools.push(createResearchAnalysisTool(workspaceId, userId));
+      tools.push(createResearchAnalysisTool(workspaceId, userId, sharedCatalogue));
     }
     if (config.tools.includes('analytics_analysis')) {
       tools.push(createAnalyticsAnalysisTool(userId, workspaceId));
     }
     if (config.tools.includes('business_analysis')) {
-      tools.push(createBusinessAnalysisTool(workspaceId, userId));
+      tools.push(createBusinessAnalysisTool(workspaceId, userId, sharedCatalogue));
     }
     if (config.tools.includes('product_analysis')) {
-      tools.push(createProductAnalysisTool(workspaceId, userId));
+      tools.push(createProductAnalysisTool(workspaceId, userId, sharedCatalogue));
     }
 
     // B2B Research tools — onChunk wired so the search + save_to_crm tools

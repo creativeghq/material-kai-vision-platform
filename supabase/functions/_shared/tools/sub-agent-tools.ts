@@ -189,7 +189,7 @@ async function runSubAgent(
  * Sub-Agent Tool: Research Analysis
  * Performs deep research and analysis on materials and industry trends
  */
-export const createResearchAnalysisTool = (workspaceId: string, userId?: string) => {
+export const createResearchAnalysisTool = (workspaceId: string, userId?: string, shared = false) => {
   return tool(
     async ({ query, context }) => {
       try {
@@ -204,7 +204,7 @@ export const createResearchAnalysisTool = (workspaceId: string, userId?: string)
           maxTokens: 2048,
         });
 
-        const run = await runSubAgent('research_analysis', researchModel, [createSearchTool(workspaceId)], [
+        const run = await runSubAgent('research_analysis', researchModel, [createSearchTool(workspaceId, undefined, shared)], [
           // The persona is a MESSAGE. Passed as a call option it is silently dropped —
           // these sub-agents ran with no system prompt at all until 2026-08-11.
           ...(systemPrompt ? [{ role: 'system' as const, content: systemPrompt }] : []),
@@ -299,7 +299,7 @@ export const createAnalyticsAnalysisTool = (userId?: string, workspaceId?: strin
  * Sub-Agent Tool: Business Analysis
  * Business intelligence, market analysis, and trend identification
  */
-export const createBusinessAnalysisTool = (workspaceId: string, userId?: string) => {
+export const createBusinessAnalysisTool = (workspaceId: string, userId?: string, shared = false) => {
   return tool(
     async ({ query, focus }) => {
       try {
@@ -313,7 +313,7 @@ export const createBusinessAnalysisTool = (workspaceId: string, userId?: string)
           maxTokens: 2048,
         });
 
-        const run = await runSubAgent('business_analysis', businessModel, [createSearchTool(workspaceId)], [
+        const run = await runSubAgent('business_analysis', businessModel, [createSearchTool(workspaceId, undefined, shared)], [
           // The persona is a MESSAGE. Passed as a call option it is silently dropped —
           // these sub-agents ran with no system prompt at all until 2026-08-11.
           ...(systemPrompt ? [{ role: 'system' as const, content: systemPrompt }] : []),
@@ -353,7 +353,7 @@ export const createBusinessAnalysisTool = (workspaceId: string, userId?: string)
  * Sub-Agent Tool: Product Analysis
  * Product management, catalog operations, and recommendations
  */
-export const createProductAnalysisTool = (workspaceId: string, userId?: string) => {
+export const createProductAnalysisTool = (workspaceId: string, userId?: string, shared = false) => {
   return tool(
     async ({ query, productCategory }) => {
       try {
@@ -367,7 +367,7 @@ export const createProductAnalysisTool = (workspaceId: string, userId?: string) 
           maxTokens: 2048,
         });
 
-        const run = await runSubAgent('product_analysis', productModel, [createSearchTool(workspaceId)], [
+        const run = await runSubAgent('product_analysis', productModel, [createSearchTool(workspaceId, undefined, shared)], [
           // The persona is a MESSAGE. Passed as a call option it is silently dropped —
           // these sub-agents ran with no system prompt at all until 2026-08-11.
           ...(systemPrompt ? [{ role: 'system' as const, content: systemPrompt }] : []),
