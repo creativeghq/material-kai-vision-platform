@@ -1,5 +1,6 @@
 import React, { useId, useEffect, useState } from 'react';
 import { Loader2, Mail, Check, Link2 } from 'lucide-react';
+import { HubLoadFailed } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -20,6 +21,7 @@ export const InboxAssistantSettings: React.FC<{ workspaceId: string }> = ({ work
   const [saving, setSaving] = useState<string | null>(null);
   const [settings, setSettings] = useState<InboxAgentSettings | null>(null);
   const [canEdit, setCanEdit] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     setLoading(true);
@@ -27,7 +29,7 @@ export const InboxAssistantSettings: React.FC<{ workspaceId: string }> = ({ work
       .then((r) => { setSettings(r.settings); setCanEdit(r.can_edit); })
       .catch((e) => toast({ title: 'Failed to load settings', description: (e as Error).message, variant: 'destructive' }))
       .finally(() => setLoading(false));
-  }, [workspaceId, toast]);
+  }, [workspaceId, toast, attempt]);
 
   const update = async (key: keyof InboxAgentSettings, value: boolean) => {
     if (!settings) return;
@@ -53,7 +55,9 @@ export const InboxAssistantSettings: React.FC<{ workspaceId: string }> = ({ work
           a fraction of a researched one.
         </div>
       </div>
-      {loading || !settings ? (
+      {!loading && !settings ? (
+        <HubLoadFailed what="The assistant settings" onRetry={() => setAttempt((n) => n + 1)} className="py-6" />
+      ) : loading || !settings ? (
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading…
         </div>

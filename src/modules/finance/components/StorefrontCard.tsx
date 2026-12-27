@@ -3,6 +3,7 @@
  * priced products are published. The buyer flow lands on the existing /pay token → Stripe Connect.
  */
 import React, { useId, useEffect, useState } from 'react';
+import { HubLoadFailed } from '@/components/core/hub';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -60,6 +61,7 @@ export const StorefrontCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
   const publishedCount = products.filter((p) => p.storefront_published).length;
   const filtered = products.filter((p) => p.name.toLowerCase().includes(search.trim().toLowerCase()));
 
+  if (!loading && !cfg) return <Card><CardContent><HubLoadFailed what="The store settings" onRetry={() => void load()} /></CardContent></Card>;
   if (loading || !cfg) {
     return <Card><CardContent className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></CardContent></Card>;
   }

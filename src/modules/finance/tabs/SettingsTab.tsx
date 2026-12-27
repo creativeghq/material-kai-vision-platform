@@ -13,7 +13,7 @@ import { FormField, FormGrid, FormSection, FormSwitchRow } from '@/components/co
 import { ACTIVE_EMAIL_PROVIDER } from '@/modules/email/emailProviders';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
-import { HubSegmented } from '@/components/core/hub';
+import { HubLoadFailed, HubSegmented } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/usePermissions';
 import { supabase } from '@/integrations/supabase/client';
@@ -248,6 +248,7 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
     }
   };
 
+  if (!loading && !settings) return <HubLoadFailed what="The finance settings" onRetry={() => void load()} />;
   if (loading || !settings) {
     return <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
   }

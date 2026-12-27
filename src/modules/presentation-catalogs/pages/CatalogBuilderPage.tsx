@@ -20,6 +20,7 @@ import {
   ChevronUp,
   ChevronDown,
 } from 'lucide-react';
+import { HubLoadFailed } from '@/components/core/hub';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { getErrorMessage } from '@/core/errors/utils';
 import { Button } from '@/components/core/ui/button';
@@ -326,6 +327,7 @@ export const CatalogBuilderPage: React.FC = () => {
   const handleMove = (sectionId: string, materialId: string | null, delta: -1 | 1) =>
     runBodyEdit(() => catalogsService.moveNode(catalog!.id, sectionId, materialId, delta));
 
+  if (!loading && !catalog) return <HubLoadFailed what="This catalogue" onRetry={() => void load()} />;
   if (loading || !catalog) {
     return (
       <div className="px-3 sm:px-6 py-8">

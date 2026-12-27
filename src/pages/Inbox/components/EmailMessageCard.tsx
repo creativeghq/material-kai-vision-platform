@@ -81,6 +81,7 @@ export const EmailMessageCard: React.FC<{
       ours={ours}
       oursTag="us"
       date={m.created_at}
+      failed={meta.delivery_status === 'failed' || meta.delivery_status === 'relay_failed'}
       to={to.map((address) => ({ address }))}
       cc={cc.map((address) => ({ address }))}
       html={html}

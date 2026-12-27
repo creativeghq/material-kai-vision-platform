@@ -133,6 +133,7 @@ export function useInboxPage() {
   const threadsRef = useRef(threads);
   threadsRef.current = threads;
   const [loadingThreads, setLoadingThreads] = useState(true);
+  const [threadsFailed, setThreadsFailed] = useState(false);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -224,7 +225,7 @@ export function useInboxPage() {
   const [activeThread, setActiveThread] = useState<InboxThread | null>(null);
   const [waWindow, setWaWindow] = useState<WhatsAppWindow | null>(null);
   const [context, setContext] = useState<InboxThreadContext | null>(null);
-  const [loadingThread, setLoadingThread] = useState(false);
+  const [loadingThread, setLoadingThread] = useState(() => !!searchParams.get('thread'));
 
   const [draft, setDraft] = useState('');
   const draftRef = useRef(draft);
@@ -419,10 +420,12 @@ export function useInboxPage() {
       const { threads, next_cursor } = await inboxApi.listThreads(listRequest);
       setThreads(threads);
       setNextCursor(next_cursor ?? null);
+      setThreadsFailed(false);
     } catch (e) {
       // A background refresh that fails says nothing: the rows on screen are still the last
       // good answer, and a toast per dropped socket event would be its own kind of blink.
       if (!opts?.silent) {
+        setThreadsFailed(true);
         toast({ title: 'Could not load inbox', description: (e as Error).message, variant: 'destructive' });
       }
     } finally {
@@ -696,6 +699,7 @@ export function useInboxPage() {
       }
     } catch (e) {
       if (stale()) return;
+      if (!refresh) setActiveThread(null);
       toast({ title: 'Could not open conversation', description: (e as Error).message, variant: 'destructive' });
     } finally {
       if (!stale()) setLoadingThread(false);
@@ -929,7 +933,13 @@ export function useInboxPage() {
       });
       if (tracked && sent?.message?.id) setMessageOpens((cur) => ({ ...cur, [sent.message.id]: { count: 0, first_opened_at: null, last_opened_at: null } }));
       sendToken.current = null;
-      resetComposer();
+      threadCache.current.delete(activeId);
+      // Another conversation may be open by now; its draft and messages are not ours to touch.
+      if (loadedThreadId.current === activeId) {
+        const delivered = sent?.message;
+        if (delivered) setMessages((prev) => (prev.some((x) => x.id === delivered.id) ? prev : [...prev, delivered]));
+        resetComposer();
+      }
       if (sendFollowUp && !isNote) {
         const plan = sendFollowUp;
         setSendFollowUp(null);
@@ -1305,6 +1315,7 @@ export function useInboxPage() {
     threads,
     setThreads,
     loadingThreads,
+    threadsFailed,
     setLoadingThreads,
     query,
     setQuery,

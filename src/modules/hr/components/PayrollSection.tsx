@@ -23,7 +23,7 @@ import { SectionHeader, EmptyState, hrMoney } from './_shared';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { parseDecimal, parseDecimalOr } from '@/utils/decimal';
 import { statusBadgeVariant } from '@/utils/recordDisplay';
-import { HUB_FILTER_ALL, HubCellEmpty, HubCellLink, HubFilterSelect, HubResetFilters, HubSortButton, HubToolbar, useHubTable, type HubTableField } from '@/components/core/hub';
+import { HUB_FILTER_ALL, HubCellEmpty, HubCellLink, HubFilterSelect, HubLoadFailed, HubResetFilters, HubSortButton, HubToolbar, useHubTable, type HubTableField } from '@/components/core/hub';
 
 const money = (n: number | null | undefined, c: string) => hrMoney(n, c, { minDecimals: 0 });
 const PAYROLL_STATUS_LABELS: Record<string, string> = { draft: 'Draft', approved: 'Approved', paid: 'Paid' };
@@ -241,6 +241,7 @@ function PayrollRunDetail({ workspaceId, runId, canManage, onBack }: { workspace
     finally { release(); setBusy(false); }
   };
 
+  if (!loading && !run) return <HubLoadFailed what="This payroll run" onRetry={() => void load()} />;
   if (loading || !run) return <Skeleton className="h-64 w-full" />;
   const editable = run.status === 'draft' && canManage;
   const cur = run.currency;
@@ -427,6 +428,7 @@ function PayrollSettingsDialog({ workspaceId, open, onOpenChange: setOpen }: { w
   const uid = useId();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [s, setS] = useState<PayrollSettings | null>(null);
   const [gr2026Preset, setGr2026Preset] = useState<BracketReductions | null>(null);
@@ -434,14 +436,14 @@ function PayrollSettingsDialog({ workspaceId, open, onOpenChange: setOpen }: { w
   const upd = (k: keyof PayrollSettings, v: unknown) => setS((p) => (p ? { ...p, [k]: v } : p));
 
   const loadSettings = useCallback(async () => {
-    setLoading(true);
+    setLoading(true); setFailed(false);
     try {
       const res = await hrService.getPayrollSettings(workspaceId);
       setS(res.settings);
       setRates(Object.fromEntries(OVERTIME_RATE_KINDS.map((k) => [k, res.overtime_rates.find((r) => r.kind === k)?.premium_pct ?? null])) as Record<OvertimeRateKind, number | null>);
       setGr2026Preset(res.presets?.greek_2026_bracket_reductions ?? null);
     }
-    catch (e) { toast({ title: 'Failed to load settings', description: (e as Error).message, variant: 'destructive' }); }
+    catch (e) { setFailed(true); toast({ title: 'Failed to load settings', description: (e as Error).message, variant: 'destructive' }); }
     finally { setLoading(false); }
   }, [workspaceId, toast]);
   useEffect(() => { if (open) void loadSettings(); }, [open, loadSettings]);
@@ -476,7 +478,7 @@ function PayrollSettingsDialog({ workspaceId, open, onOpenChange: setOpen }: { w
       <DialogTrigger asChild><Button size="sm" variant="outline"><Settings2 className="h-4 w-4" />Settings</Button></DialogTrigger>
       <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
         <DialogHeader><DialogTitle>Payroll Settings</DialogTitle></DialogHeader>
-        {loading || !s ? <Skeleton className="h-40 w-full" /> : (
+        {!loading && !s && failed ? <HubLoadFailed what="The payroll settings" onRetry={() => void loadSettings()} className="py-6" /> : loading || !s ? <Skeleton className="h-40 w-full" /> : (
           <div className="space-y-5">
             <p className="text-xs text-muted-foreground">Defaults are the Greek 2026 rates. These change yearly — adjust as needed. Set country to “None” to disable auto-tax and enter deductions manually.</p>
             <FormSection title="General">

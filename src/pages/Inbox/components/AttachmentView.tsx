@@ -128,7 +128,7 @@ export const AttachmentTranscript: React.FC<{
     ? (t.error ?? 'transcription failed')
     : t?.status === 'skipped' ? enrichmentReasonText(t.reason) : null;
   return (
-    <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground">
+    <div className="mt-1 flex items-center gap-2 text-[11px] opacity-80">
       <span className="truncate">{why ? `Not transcribed: ${why}` : 'Not transcribed yet'}</span>
       {canRun && (
         <Button size="sm" variant="outline" className="h-6 shrink-0 px-2 text-[11px]" disabled={running} onClick={run}>
@@ -218,7 +218,7 @@ export const AttachmentDocumentTag: React.FC<{
   // A PDF that was never read is offered the reader; a photo that was never read is a photo.
   if (!why && family === 'image') return null;
   return (
-    <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground">
+    <div className="mt-1 flex items-center gap-2 text-[11px] opacity-80">
       <span className="truncate">{why ? `Not read: ${why}` : 'Not read yet'}</span>
       {canRun && (
         <Button size="sm" variant="outline" className="h-6 shrink-0 px-2 text-[11px]" disabled={running} onClick={run}>
@@ -303,7 +303,7 @@ export const AttachmentView: React.FC<{
   // nothing when clicked reads as a broken link rather than as a file still loading.
   if (!href) {
     return (
-      <div className="flex items-center gap-1 text-xs mt-1 text-muted-foreground">
+      <div className="flex items-center gap-1 text-xs mt-1 opacity-80">
         <Paperclip className="w-3 h-3 shrink-0" />
         <span className="truncate">{name}</span>
         <span className="opacity-70">· preparing…</span>

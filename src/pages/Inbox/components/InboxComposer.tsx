@@ -153,7 +153,7 @@ export const InboxComposer: React.FC<{ m: MailComposerModel; context?: React.Rea
       )}
 
       {leadBlocked && (
-        <div className="text-xs bg-orange-500/10 dark:bg-orange-500/15 border border-orange-500/25 dark:border-orange-500/30 text-orange-800 dark:text-orange-300 rounded-sm px-3 py-2">
+        <div className="text-xs bg-[hsl(var(--warning-bg))] border border-warning/25 text-foreground rounded-sm px-3 py-2">
           A lead form has no conversation to reply into. Contact them with the details they gave
           {meta?.contact_email ? ` (${String(meta.contact_email)})` : ''}{meta?.contact_phone ? ` (${String(meta.contact_phone)})` : ''},
           or add them to the CRM from the side panel. Internal notes are still allowed.
@@ -161,13 +161,11 @@ export const InboxComposer: React.FC<{ m: MailComposerModel; context?: React.Rea
       )}
 
       {channel === 'whatsapp' && waWindow && !waWindow.open && !isNote && (
-        <div className="text-xs bg-[hsl(var(--warning-bg))] border border-warning/25 text-warning rounded-sm px-3 py-2">
+        <div className="text-xs bg-[hsl(var(--warning-bg))] border border-warning/25 text-foreground rounded-sm px-3 py-2">
           {waWindow.last_inbound_at ? (
             <>
-              WhatsApp 24-hour reply window has closed — this customer last wrote on{' '}
-              {formatDate(waWindow.last_inbound_at)} at {formatTime(waWindow.last_inbound_at)}.
-              Only a message from THEM re-opens it: your own replies do not, including
-              the ones you send from your phone.
+              <strong>The WhatsApp 24-hour reply window has closed.</strong> They last wrote on{' '}
+              {formatDate(waWindow.last_inbound_at)} at {formatTime(waWindow.last_inbound_at)}; only a new message from them opens it again.
             </>
           ) : waWindow.source === 'unknown' ? (
             <>
@@ -180,11 +178,7 @@ export const InboxComposer: React.FC<{ m: MailComposerModel; context?: React.Rea
               window has opened.
             </>
           )}{' '}
-          Meta blocks freeform replies sent from here — an approved template is required
-          to {waWindow.last_inbound_at ? 're-open' : 'open'} the conversation.{' '}
-          <strong>You can still message them from the WhatsApp Business app on your
-          phone</strong>, which is not subject to this window; it will sync back into
-          this thread. (Internal notes are still allowed.)
+          Send an approved template, or write from the WhatsApp Business app on your phone: it shows up here too. Private notes still work.
           {isMember && templates && (
             <div className="mt-2">
               <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => templates.setOpen(true)}>Send a template</Button>

@@ -283,9 +283,9 @@ All colors MUST be HSL.
     --accent-foreground: 45 12% 90%;
 
     /* Amber - Vibrant warm highlight */
-    --amber: 32 100% 65%;       /* Slightly toned amber */
-    --amber-bg: 32 80% 15%;     /* Dark amber background */
-    --amber-foreground: 32 100% 85%; /* Light amber text */
+    --amber: var(--accent-text);
+    --amber-bg: var(--accent-soft);
+    --amber-foreground: var(--accent-text);
 
     /* Destructive - Red for dark theme */
     --destructive: 0 70% 50%;  /* Red */
@@ -356,9 +356,9 @@ All colors MUST be HSL.
     --success-foreground: 0 0% 100%;
     --success-bg: 142 50% 12%;  /* Dark green bg */
 
-    --warning: 32 100% 55%;  /* Amber */
-    --warning-foreground: 0 0% 100%;
-    --warning-bg: 32 60% 12%;  /* Dark amber bg */
+    --warning: var(--accent-text);
+    --warning-foreground: var(--primary-foreground);
+    --warning-bg: var(--accent-soft);
 
     --error: 0 70% 55%;  /* Red */
     --error-foreground: 0 0% 100%;
@@ -477,9 +477,9 @@ All colors MUST be HSL.
     --accent-foreground: 23 45% 10%;
 
     /* Amber */
-    --amber: 32 90% 42%;
-    --amber-bg: 32 90% 92%;
-    --amber-foreground: 32 90% 28%;
+    --amber: var(--accent-text);
+    --amber-bg: var(--accent-soft);
+    --amber-foreground: var(--accent-text);
 
     /* Destructive — warm terracotta on cream */
     --destructive: 350 70% 40%;  /* #ad1f36 — crimson, apart from the orange */
@@ -533,9 +533,9 @@ All colors MUST be HSL.
     --success-foreground: 0 0% 100%;
     --success-bg: 142 55% 92%;
 
-    --warning: 32 90% 40%;
+    --warning: var(--accent-text);
     --warning-foreground: 0 0% 100%;
-    --warning-bg: 32 85% 92%;
+    --warning-bg: var(--accent-soft);
 
     --error: 0 72% 46%;
     --error-foreground: 0 0% 100%;
@@ -1493,6 +1493,9 @@ html.light .stat-bubble {
 }
 html.light *::-webkit-scrollbar-thumb { background: hsl(var(--muted-foreground) / 0.3); }
 html.light *::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground) / 0.5); }
+
+/* --destructive is a FILL; as text on the dark panels it measures 3.1:1. */
+.dark .text-destructive { color: hsl(var(--text-failed)); }
 
 /* CHAT ASSISTANT BUBBLE (AgentHub): an ordinary card in BOTH modes; its children were written for a
    dark slab, so their white shades map to the theme's ink here. */

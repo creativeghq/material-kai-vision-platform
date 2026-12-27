@@ -3,6 +3,7 @@ import { Loader2, MessageSquare, User as UserIcon, ArrowLeft, Archive, Pin, Cale
 import { MobileFullScreen } from './MobileFullScreen';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
+import { HubLoadFailed } from '@/components/core/hub';
 import { inboxThreadSource } from '../inboxSource';
 import { formatDate, formatTime } from '@/utils/datetime';
 import { inboxApi } from '@/services/inboxApi';
@@ -85,6 +86,13 @@ export const ConversationPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
     >
       {!activeThread ? (
         <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground text-sm gap-2">
+          {activeId && loadingThread ? <Loader2 className="w-5 h-5 animate-spin" /> : activeId ? (
+            <>
+              <HubLoadFailed what="This conversation" onRetry={() => void openThread(activeId)} className="pb-3" />
+              <Button variant="ghost" onClick={backToList}><ArrowLeft className="w-4 h-4" />Back to the list</Button>
+            </>
+          ) : (
+            <>
           <MessageSquare className="w-10 h-10 opacity-30" />
           {navView === 'all' && waiting > 0 && !query.trim() && filterValues.needs_reply !== true ? (
             <>
@@ -96,6 +104,8 @@ export const ConversationPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
               </Button>
             </>
           ) : 'Select a conversation to read it'}
+            </>
+          )}
         </div>
       ) : (
         <>

@@ -1,6 +1,7 @@
 /** Revolut Business BYOK setup card (#315). */
 import React, { useCallback, useEffect, useState } from 'react';
 import { Copy, Landmark, Loader2, RefreshCw } from 'lucide-react';
+import { HubLoadFailed } from '@/components/core/hub';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -154,6 +155,9 @@ export const RevolutConfigCard: React.FC<Props> = ({ workspaceId }) => {
     });
   };
 
+  if (!loading && !status) {
+    return <Card><CardContent><HubLoadFailed what="The Revolut settings" onRetry={() => { setLoading(true); void refresh(); }} /></CardContent></Card>;
+  }
   if (loading || !status) {
     return (
       <Card>

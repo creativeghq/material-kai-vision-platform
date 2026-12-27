@@ -2,7 +2,7 @@ import React from 'react';
 import { AlarmClock, ChevronDown, ChevronRight, Folder as FolderIcon, FolderOpen, Loader2, MessageSquare, Bot, Search, ArchiveRestore, Trash2, Clock, ShoppingCart, Send, Paperclip, Menu, X, PenSquare, Check, CheckCheck, MailOpen, RotateCcw, MoreVertical, TextSearch } from 'lucide-react';
 import { visibleModes } from '../inboxModes';
 import { Button } from '@/components/core/ui/button';
-import { HubEmptyState } from '@/components/core/hub';
+import { HubEmptyState, HubLoadFailed } from '@/components/core/hub';
 import { Badge } from '@/components/core/ui/badge';
 import { statusTone } from '@/utils/statusTone';
 import { Input } from '@/components/core/ui/input';
@@ -51,6 +51,7 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
     isPlatformOperator,
     activeWorkspaceId,
     loadingThreads,
+    threadsFailed,
     query,
     setQuery,
     setShowMessageSearch,
@@ -529,6 +530,8 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
         )}
         {loadingThreads ? (
           <div className="flex items-center justify-center h-32 text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin" /></div>
+        ) : threadsFailed && visibleThreads.length === 0 ? (
+          <HubLoadFailed what="Your conversations" onRetry={() => void loadThreads()} />
         ) : visibleThreads.length === 0 ? (
           /*
             Three different facts, and only one of them has an action. A search that matched

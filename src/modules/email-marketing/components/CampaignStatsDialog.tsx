@@ -7,7 +7,7 @@
 import React, { useEffect, useState } from 'react';
 import { RefreshCw, Loader2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
-import { HubFigures } from '@/components/core/hub';
+import { HubFigures, HubLoadFailed } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { marketingService, type CampaignStats } from '../services/marketingService';
@@ -71,7 +71,9 @@ export const CampaignStatsDialog: React.FC<Props> = ({ campaignId, campaignName,
       <DialogContent className="max-w-lg">
         <DialogHeader><DialogTitle className="truncate">{campaignName} — stats</DialogTitle></DialogHeader>
 
-        {loading || !stats ? (
+        {!loading && !stats ? (
+          <HubLoadFailed what="The results" onRetry={() => void load()} className="py-6" />
+        ) : loading || !stats ? (
           <div className="py-8 text-center text-muted-foreground">Loading…</div>
         ) : (
           <HubFigures figures={CELLS.map((c) => ({ label: c.label, value: stats[c.key] }))} />

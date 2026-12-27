@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Bot, ChevronDown, Forward, Paperclip, Pin, Star } from 'lucide-react';
+import { AlertTriangle, Bot, ChevronDown, Forward, Paperclip, Pin, Star } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { formatDate, formatTime } from '@/utils/datetime';
 import { EmailHtmlView } from './EmailHtmlView';
@@ -30,6 +30,8 @@ export const MailMessageCard: React.FC<{
   collapsed: boolean;
   onToggle?: () => void;
   hasAttachments: boolean;
+  /** The mail server refused it: said on the folded row too, where the footer is hidden. */
+  failed?: boolean;
   attachments?: React.ReactNode;
   /** Stands in for the email's own text, which stays one click away. */
   card?: React.ReactNode;
@@ -45,7 +47,7 @@ export const MailMessageCard: React.FC<{
   actions: React.ComponentProps<typeof MessageActions>;
 }> = ({
   anchorId, name, address, photoUrl, isAgent, ours, oursTag = 'you', date, to, cc, html, text, renderText, inlineImages,
-  collapsed, onToggle, hasAttachments, attachments, card, documents, opens, pinned, starred, forwarded, footer, actions,
+  collapsed, onToggle, hasAttachments, failed, attachments, card, documents, opens, pinned, starred, forwarded, footer, actions,
   plain: plainProp, onPlainChange,
 }) => {
   const [plainOwn, setPlainOwn] = useState(false);
@@ -61,6 +63,7 @@ export const MailMessageCard: React.FC<{
         <MailAvatar name={name} email={address} photoUrl={photoUrl} className="h-8 w-8" />
         <span className="text-sm font-medium shrink-0">{ours ? 'You' : shownName}</span>
         <span className="text-xs text-muted-foreground truncate flex-1">– {(text ?? '').replace(/\s+/g, ' ').slice(0, 160)}</span>
+        {failed && <span className="inline-flex shrink-0 items-center gap-1 text-xs text-destructive"><AlertTriangle className="w-3.5 h-3.5" />Not delivered</span>}
         {hasAttachments && <Paperclip className="w-3.5 h-3.5 text-muted-foreground shrink-0" />}
         <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">{stamp(date)}</span>
       </button>

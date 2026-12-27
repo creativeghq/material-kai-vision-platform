@@ -12,6 +12,7 @@ import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
 import {
   HubEmptyState, HubFigures, HubToolbar, HubFilterSelect, HubResetFilters, HubSortButton, HubCellEmpty, useHubTable,
   HUB_FILTER_ALL, type HubTableField, type HubSort,
+  HubLoadFailed,
 } from '@/components/core/hub';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { Checkbox } from '@/components/core/ui/checkbox';
@@ -449,6 +450,7 @@ const TripCardDetail: React.FC<{
     catch (err: any) { toast({ title: 'Delete failed', description: err?.message, variant: 'destructive' }); }
   };
 
+  if (!loading && !report) return <HubLoadFailed what="This expense card" onRetry={() => void reload()} />;
   if (loading || !report) {
     return <div className="flex justify-center py-16"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
   }
