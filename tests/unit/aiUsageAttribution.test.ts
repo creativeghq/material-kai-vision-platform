@@ -158,10 +158,10 @@ describe('ai-client books what it spends', () => {
     ['generate-region-edit', "task: 'region_edit', userId, workspaceId: body.workspace_id ?? undefined, logUsage: false"],
     ['generate-virtual-staging', "task: 'virtual_staging', ...owner, logUsage: false"],
     ['generate-social-image', 'task: operationType, logUsage: false'],
-    ['object-3d', 'chargedSeparately: true'],
+    ['_shared/object-3d.ts', 'chargedSeparately: true'],
     ['surface-texture', 'chargedSeparately: true'],
   ])('%s does not count one image twice', (fn, needle) => {
-    expect(stripComments(readFileSync(join(FN_DIR, fn, 'index.ts'), 'utf8'))).toContain(needle);
+    expect(stripComments(readFileSync(join(FN_DIR, fn.endsWith('.ts') ? fn : `${fn}/index.ts`), 'utf8'))).toContain(needle);
   });
 
   it('builds the logging client lazily, not at module load', () => {
