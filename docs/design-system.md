@@ -527,7 +527,7 @@ came in, bank, latest records.
 chart beside the selected week · lower band with Waiting for You, Who Owes Whom, Tax and myDATA · Open Documents as
 a table with a joined switch above it and a total row under it.
 
-**Lists copy Quotes.** Headline with the one main button · section tabs with the filter bar · the table straight
+**Lists copy Quotes.** Title with the one main button · where money matters, the big number with its figures beside it (`HubLead`) · section tabs with the filter bar · the table straight
 under them, first column a small picture and a two-line name. What needs attention is said in the row itself ("in 2
 days" under the expiry date), never by repeating the records in a strip above the table.
 

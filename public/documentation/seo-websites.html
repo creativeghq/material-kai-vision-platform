@@ -46,18 +46,19 @@
   <p>After that, the index is kept fresh by the <strong>Page crawl</strong> <a href="#schedules">schedule</a> and by <strong>Recrawl</strong>. Each run reads the pages search demand points to first, then uses spare capacity to work through sitemap pages it hasn't read yet. The article writer also reads unread pages on its topic before writing.</p>
 
   <h2>The website page</h2>
-  <p>The header shows the domain, the page count and last crawl, with <strong>Visit</strong> and <strong>Recrawl</strong>. A failed crawl shows as a red banner. Under it sits the <strong>Search market</strong>, then four counters (<strong>Articles</strong>, <strong>Keyword Research</strong>, <strong>Toolkit Runs</strong>, <strong>Domain Audits</strong>) that each open their section. A rail on the left (a strip on a phone) holds ten sections; a section with several panes shows them as tabs across the top. The open pane is in the address as <code>?section=…&amp;view=…</code>, so any of them can be bookmarked or linked. Older links that named a section from before the rail was regrouped still land on the right pane.</p>
+  <p>The header shows the domain, the page count and last crawl, with <strong>Visit</strong> and <strong>Recrawl</strong>. A failed crawl shows as a red banner. Beside the name are the visits and Google clicks of the last 28 days. Under it is one row of section tabs; a group such as <strong>Search</strong> opens its sections beneath it, and a section with several views shows them as small tabs. The <strong>Search market</strong> is stated above the open section. The open pane is in the address as <code>?section=…&amp;view=…</code>, so any of them can be bookmarked or linked. Older links that named a section from before the sections were regrouped still land on the right pane.</p>
 
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/seo/website-dashboard.png" alt="The per-site SEO dashboard">
-    <figcaption>The website record page (<code>/websites/:id</code>) — headline counters, the section rail, and the Overview opening on <strong>What to do next</strong>.</figcaption>
+    <figcaption>The website record page (<code>/websites/:id</code>) — headline figures, the section tabs, and the Overview: your visits, the pages that brought them in, and how often AI assistants name you.</figcaption>
   </figure>
 
   <div class="table-wrap"><table>
     <thead><tr><th>Group</th><th>Section</th><th>Tabs inside it</th></tr></thead>
     <tbody>
       <tr><td>—</td><td><a href="#overview"><strong>Overview</strong></a></td><td>—</td></tr>
-      <tr><td rowspan="2"><strong>Search</strong></td><td><a href="#gsc"><strong>Search performance</strong></a></td><td>Queries · <a href="#cannibalisation">Cannibalisation</a></td></tr>
+      <tr><td rowspan="3"><strong>Search</strong></td><td><strong>Page Families</strong></td><td>Report · Families</td></tr>
+      <tr><td><a href="#gsc"><strong>Search performance</strong></a></td><td>Queries · Positions · Indexing · <a href="#cannibalisation">Cannibalisation</a></td></tr>
       <tr><td><strong>Keywords</strong></td><td><a href="#rank-tracker">Tracked</a> · <a href="#serp-features">SERP features</a> · <a href="#keyword-research">Research</a></td></tr>
       <tr><td><strong>Audience</strong></td><td><strong>Audience</strong></td><td>Overview · Pages · Geography · Devices &amp; Events · Products &amp; Ads · Funnel · Retention. All from Google Analytics; see <a href="seo-website-analytics.html">Website Analytics</a>.</td></tr>
       <tr><td rowspan="3"><strong>Visibility</strong></td><td><a href="seo-ai-citations.html"><strong>AI Citations</strong></a></td><td>1. Where you stand · 2. What we ask · 3. Find questions · 4. Put them on pages · 5. Beyond the chat</td></tr>

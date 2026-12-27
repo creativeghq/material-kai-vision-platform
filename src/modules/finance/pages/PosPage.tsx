@@ -715,7 +715,7 @@ const PosPage: React.FC = () => {
   // Keypad button
   const Key: React.FC<{ onClick: () => void; className?: string; children: React.ReactNode }> = ({ onClick, className, children }) => (
     <button type="button" onClick={onClick}
-      className={`flex min-h-[3.25rem] items-center justify-center rounded-md text-xl font-medium transition-colors active:scale-[0.98] ${className ?? 'bg-neutral-700 text-white hover:bg-neutral-600'}`}>
+      className={`flex min-h-[3.25rem] items-center justify-center rounded-md text-xl font-medium transition-colors active:scale-[0.98] ${className ?? 'border border-hairline bg-background text-foreground hover:bg-tile'}`}>
       {children}
     </button>
   );
@@ -772,46 +772,46 @@ const PosPage: React.FC = () => {
 
       {/* ── Two-panel register ── */}
       <div className="grid grid-cols-1 gap-3 p-3 sm:p-6 lg:grid-cols-[minmax(0,460px)_1fr]">
-        {/* LEFT — transaction + keypad (dark register) */}
-        <div className={`overflow-hidden rounded-xl border border-neutral-800 bg-neutral-900 text-white ${mobilePane === 'register' ? '' : 'hidden'} lg:block`}>
+        {/* LEFT — transaction + keypad  */}
+        <div className={`overflow-hidden rounded-xl border border-hairline bg-card text-foreground ${mobilePane === 'register' ? '' : 'hidden'} lg:block`}>
           {/* top bar */}
-          <div className="flex items-center gap-2 bg-neutral-950/60 px-3 py-2">
+          <div className="flex items-center gap-2 bg-surface-sunken px-3 py-2">
             <button type="button" onClick={() => setDocTypeOpen(true)}
               className="flex flex-col items-center rounded-md bg-primary text-primary-foreground px-3 py-1 text-sm font-semibold leading-tight hover:bg-primary/90">
               {dt.shortEn}
             </button>
-            <div className="flex items-center gap-2 text-neutral-600 dark:text-neutral-400">
-              <CreditCard className={`h-4 w-4 ${selectedTerminal ? 'text-[hsl(var(--on-photo-accent))]' : ''}`} />
-              <Wifi className="h-4 w-4 text-[hsl(var(--on-photo-accent))]" />
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <CreditCard className={`h-4 w-4 ${selectedTerminal ? 'text-[hsl(var(--accent-text))]' : ''}`} />
+              <Wifi className="h-4 w-4 text-[hsl(var(--accent-text))]" />
               <ScanLine className="h-4 w-4" />
             </div>
-            <div className="ml-auto rounded bg-neutral-700 px-3 py-1 text-right text-lg font-semibold tabular-nums">
+            <div className="ml-auto rounded bg-background px-3 py-1 text-right text-lg font-semibold tabular-nums">
               {formatMoney(totals.total, currency)}
             </div>
           </div>
-          <div className="bg-neutral-800 px-3 py-1 text-center text-[11px] font-semibold tracking-wide text-neutral-300">
+          <div className="border-t border-hairline px-3 py-1 text-center text-xs font-semibold text-muted-foreground">
             {dt.labelEn}{customer ? ` · ${customer.name}` : ''}
           </div>
 
           {/* line-items table */}
           <div className="min-h-[180px]">
-            <div className="grid grid-cols-[1fr_64px_36px_48px_72px] gap-1 bg-neutral-950 px-3 py-1.5 text-[11px] font-semibold text-neutral-300">
-              <span>DESCRIPTION</span><span className="text-right">PRICE</span><span className="text-center">*</span><span className="text-right">VAT%</span><span className="text-right">TOTAL</span>
+            <div className="grid grid-cols-[1fr_64px_36px_48px_72px] gap-1 bg-[hsl(var(--table-head))] px-3 py-1.5 text-xs font-semibold text-foreground">
+              <span>Description</span><span className="text-right">Price</span><span className="text-center">*</span><span className="text-right">VAT %</span><span className="text-right">Total</span>
             </div>
-            <div className="max-h-[34vh] divide-y divide-neutral-800 overflow-auto bg-white text-neutral-900">
+            <div className="max-h-[34vh] divide-y divide-hairline overflow-auto">
               {cart.length === 0 ? (
-                <div className="px-3 py-10 text-center text-xs text-neutral-600 dark:text-neutral-400">—</div>
+                <div className="px-3 py-10 text-center text-xs text-muted-foreground">—</div>
               ) : cart.map((l) => (
                 <div key={l.id} className="grid grid-cols-[1fr_64px_36px_48px_72px] items-center gap-1 px-3 py-1.5 text-xs">
                   <div className="flex items-center gap-1 truncate">
-                    <button type="button" onClick={() => removeLine(l.id)} className="text-neutral-600 dark:text-neutral-400 hover:text-destructive"><Trash2 className="h-3 w-3" /></button>
+                    <button type="button" onClick={() => removeLine(l.id)} className="text-muted-foreground hover:text-destructive"><Trash2 className="h-3 w-3" /></button>
                     <span className="truncate">{l.name}</span>
                   </div>
                   <span className="text-right tabular-nums">{formatMoney(l.unit_price, l.currency)}</span>
                   <span className="flex items-center justify-center gap-0.5">
-                    <button type="button" onClick={() => setQty(l.id, -1)} className="text-neutral-600 dark:text-neutral-400 hover:text-neutral-900"><Minus className="h-3 w-3" /></button>
+                    <button type="button" onClick={() => setQty(l.id, -1)} className="text-muted-foreground hover:text-foreground"><Minus className="h-3 w-3" /></button>
                     {l.qty}
-                    <button type="button" onClick={() => setQty(l.id, 1)} className="text-neutral-600 dark:text-neutral-400 hover:text-neutral-900"><Plus className="h-3 w-3" /></button>
+                    <button type="button" onClick={() => setQty(l.id, 1)} className="text-muted-foreground hover:text-foreground"><Plus className="h-3 w-3" /></button>
                   </span>
                   <span className="text-right tabular-nums">{l.line_vat}%</span>
                   <span className="text-right font-medium tabular-nums">{formatMoney(l.unit_price * l.qty, l.currency)}</span>
@@ -821,34 +821,34 @@ const PosPage: React.FC = () => {
           </div>
 
           {/* keypad */}
-          <div className="grid grid-cols-[1fr_1fr_1fr_84px] gap-1.5 bg-neutral-900 p-2">
+          <div className="grid grid-cols-[1fr_1fr_1fr_84px] gap-1.5 border-t border-hairline p-2">
             {/* amount display spans first 3 cols */}
-            <div className="col-span-3 flex items-center justify-end rounded-md bg-neutral-950 px-4 py-3 text-2xl font-semibold tabular-nums">
-              {pendingQty ? <span className="mr-2 text-sm text-neutral-600 dark:text-neutral-400">{pendingQty} ×</span> : null}
+            <div className="col-span-3 flex items-center justify-end rounded-md bg-surface-sunken px-4 py-3 text-2xl font-semibold tabular-nums">
+              {pendingQty ? <span className="mr-2 text-sm text-muted-foreground">{pendingQty} ×</span> : null}
               {display || '0.00'}
             </div>
-            <Key onClick={keyBack} className="bg-red-500/90 text-white hover:bg-red-500"><Delete className="h-5 w-5" /></Key>
+            <Key onClick={keyBack} className="border border-hairline bg-background text-foreground hover:bg-tile"><Delete className="h-5 w-5" /></Key>
 
             <Key onClick={() => keyDigit('7')}>7</Key>
             <Key onClick={() => keyDigit('8')}>8</Key>
             <Key onClick={() => keyDigit('9')}>9</Key>
-            <Key onClick={() => setCustOpen(true)} className="bg-neutral-700 text-white hover:bg-neutral-600"><User className="h-5 w-5" /></Key>
+            <Key onClick={() => setCustOpen(true)} className="border border-hairline bg-background text-foreground hover:bg-tile"><User className="h-5 w-5" /></Key>
 
             <Key onClick={() => keyDigit('4')}>4</Key>
             <Key onClick={() => keyDigit('5')}>5</Key>
             <Key onClick={() => keyDigit('6')}>6</Key>
-            <Key onClick={keyTimes} className="bg-neutral-700 text-white hover:bg-neutral-600">*</Key>
+            <Key onClick={keyTimes} className="border border-hairline bg-background text-foreground hover:bg-tile">*</Key>
 
             <Key onClick={() => keyDigit('1')}>1</Key>
             <Key onClick={() => keyDigit('2')}>2</Key>
             <Key onClick={() => keyDigit('3')}>3</Key>
-            <Key onClick={cycleVat} className="bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))] hover:bg-tile text-base font-semibold">{vatRate.toFixed(2)} %</Key>
+            <Key onClick={cycleVat} className="bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))] hover:bg-tile text-base font-semibold">{Number(vatRate)}%</Key>
 
             <Key onClick={() => keyDigit('0')}>0</Key>
             <Key onClick={keyDot}>.</Key>
-            <Key onClick={keyClear} className="bg-neutral-700 text-white hover:bg-neutral-600">x</Key>
+            <Key onClick={keyClear} className="border border-hairline bg-background text-foreground hover:bg-tile">x</Key>
             <Key onClick={openIssue} className="bg-primary text-primary-foreground hover:bg-primary/90 text-base font-semibold">
-              {issuing ? <Loader2 className="h-5 w-5 animate-spin" /> : 'ISSUE'}
+              {issuing ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Issue'}
             </Key>
           </div>
         </div>

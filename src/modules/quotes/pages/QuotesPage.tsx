@@ -44,7 +44,7 @@ import { DeliveryTrailCell } from '@/components/features/finance/DeliveryTrailCe
 import { fetchDeliveryTrails, type DeliveryTrail } from '@/services/documentDeliveryService';
 import { formatMoney } from '@/utils/decimal';
 import { QuotePipelineSummaryPanel } from '../components/QuotePipelineSummaryPanel';
-import { expiresSoon, wholeMoney } from '../utils/waitingQuotes';
+import { expiresSoon } from '../utils/waitingQuotes';
 import { costStatusNote, type QuoteEconomics, type QuotePipelineSummary } from '../utils/quoteEconomics';
 
 type QuotesTab = typeof QUOTES_TAB[keyof typeof QUOTES_TAB];
@@ -197,10 +197,6 @@ export const QuotesPage: React.FC = () => {
     return () => { cancelled = true; };
   }, [visibleQuoteIds.join(','), quotes]);
   const showMoney = economics.size > 0;
-  const waiting = summary?.status === 'ok' ? summary.buckets?.open : undefined;
-  const headline = activeTab === 'quotes' && waiting && waiting.count > 0
-    ? `${wholeMoney(waiting.value, summary?.currency)} is waiting for a signature.`
-    : 'My Quotes';
 
   const handleViewQuote = (quoteId: string) => {
     navigate(quoteUrl(quoteId));
@@ -236,8 +232,7 @@ export const QuotesPage: React.FC = () => {
     <div className="min-h-screen">
       <PageHeader
         icon={ShoppingCart}
-        title={headline}
-        subtitle={headline === 'My Quotes' ? undefined : 'My Quotes'}
+        title="My Quotes"
         actions={
           activeTab === 'quotes' ? (
             <Button onClick={() => setShowCreateModal(true)}>
@@ -281,6 +276,7 @@ export const QuotesPage: React.FC = () => {
               </div>
             ) : (
               <>
+        {activeWorkspaceId && quotes.length > 0 && <QuotePipelineSummaryPanel summary={summary} />}
         <section aria-label="Quotes">
           <div className="mb-3.5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <HubSectionTabs
@@ -417,7 +413,6 @@ export const QuotesPage: React.FC = () => {
             )}
           </div>
         </section>
-        {activeWorkspaceId && <QuotePipelineSummaryPanel summary={summary} />}
               </>
             )}
           </TabsContent>

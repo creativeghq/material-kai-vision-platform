@@ -1,29 +1,29 @@
 /* ============================================================
    MaterialsHub Documentation — design system
    ============================================================ */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geologica:wght@400;500;600;700&display=swap');
 
 :root {
   /* palette */
-  --bg: #f6f7f9;
+  --bg: #fbf9f3;
   --surface: #ffffff;
-  --surface-2: #fbfbfd;
-  --ink: #15161a;
-  --ink-soft: #3c3f46;
-  --muted: #71757f;
-  --faint: #9aa0aa;
-  --border: #e8eaef;
-  --border-strong: #d8dbe2;
+  --surface-2: #fdfbf7;
+  --ink: #25170e;
+  --ink-soft: #4a3a2e;
+  --muted: #6a5a4e;
+  --faint: #9a8b7d;
+  --border: #e9e1d6;
+  --border-strong: #ddd3c6;
 
-  --brand: #8a2b5f;
-  --brand-ink: #6f2350;
-  --blue: #2b5fa8;
-  --accent: #b4471f;
-  --brand-grad: linear-gradient(120deg, #2b5fa8 0%, #8a2b5f 100%);
-  --brand-tint: rgba(138, 43, 95, .08);
-  --blue-tint: rgba(43, 95, 168, .08);
+  --brand: #60462f;
+  --brand-ink: #4c3625;
+  --blue: #7d5f43;
+  --accent: #60462f;
+  --brand-grad: linear-gradient(120deg, #7d5f43 0%, #60462f 100%);
+  --brand-tint: rgba(96, 70, 47, .08);
+  --blue-tint: rgba(203, 178, 144, .08);
 
-  --code-bg: #f3f4f7;
+  --code-bg: #f5efe6;
 
   --header-h: 60px;
   --sidebar-w: 280px;
@@ -31,9 +31,9 @@
   --radius: 14px;
   --radius-sm: 9px;
 
-  --shadow-sm: 0 1px 2px rgba(20,22,30,.05);
-  --shadow: 0 1px 3px rgba(20,22,30,.06), 0 10px 30px rgba(20,22,30,.06);
-  --shadow-lg: 0 18px 50px rgba(20,22,30,.14);
+  --shadow-sm: 0 1px 2px rgba(37, 23, 14,.05);
+  --shadow: 0 1px 3px rgba(37, 23, 14,.06), 0 10px 30px rgba(37, 23, 14,.06);
+  --shadow-lg: 0 18px 50px rgba(37, 23, 14,.14);
 
   --maxw: 780px;
 }
@@ -42,7 +42,7 @@
 html { scroll-behavior: smooth; }
 body {
   margin: 0;
-  font-family: "Inter", "Open Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: "Geologica", "Open Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   color: var(--ink);
   background: var(--bg);
   line-height: 1.7;

@@ -27,7 +27,7 @@
   <p><strong>What it is —</strong> the tab for <strong>managing company accounts and business relationships</strong>. <strong>Why it matters —</strong> a company is your billing counter-party. The legal name, address and VAT number you confirm here are exactly what appears on an invoice, so this is the record that makes your documents legally correct. It's also where the Greek registry lookup and the EU VIES validation live, so getting a company on file properly means no re-typing, no mismatched names, and no rejected myDATA submissions because a VAT number was wrong.</p>
 
   <h2>The company detail page — the Account tab</h2>
-  <p><strong>What it is —</strong> clicking a company opens its detail page, where a company is treated as an <strong>Account</strong> you trade with over time. Its tabs are <strong>Activity</strong>, <strong>Details</strong>, <strong>Account</strong>, <strong>Contacts</strong>, <strong>Work</strong> (everything booked against the company — see below), <strong>Social &amp; Web</strong>, <strong>Signals</strong> (open roles, technologies used and buying-intent signals read from the company's website — needs the Signals modules and a website on the company) and — for suppliers — <strong>Products</strong> and <strong>Market</strong> (documented below). <strong>Details</strong> has its own side list: <em>Address &amp; Phone</em>, <em>Tax &amp; VAT</em>, <em>Commercial &amp; VAT</em>, <em>Categories</em> and, for suppliers, <em>Supplier profile</em>. Orders <em>drive</em> the Account, so everything money-related lives together on the one <strong>Account</strong> tab. The <strong>account overview is pinned at the top</strong> — the balance, aging and money on account stay on screen — and below it a <strong>tab strip</strong> holds the detail, so switching between, say, Orders and Payments never scrolls the balance away:</p>
+  <p><strong>What it is —</strong> clicking a company opens its detail page, where a company is treated as an <strong>Account</strong> you trade with over time. The page opens with the logo, the name and the headline figures; below them is one row of section tabs: <strong>Activity</strong>, <strong>Contacts</strong>, <strong>Details</strong>, <strong>Account</strong>, <strong>Work</strong> (everything booked against the company — see below), <strong>Social &amp; Web</strong>, <strong>Signals</strong> (open roles, technologies used and buying-intent signals read from the company's website — needs the Signals modules and a website on the company) and — for suppliers — <strong>Products</strong> and <strong>Market</strong> (documented below). <strong>Details</strong> opens its own sections beneath the tabs: <em>Company Details</em>, <em>Address &amp; Phone</em>, <em>Tax &amp; VAT</em>, <em>Commercial &amp; VAT</em>, <em>Categories</em> and, for suppliers, <em>Supplier Profile</em>, <em>Price Lists</em> and <em>Warranty</em>. Orders <em>drive</em> the Account, so everything money-related lives together on the one <strong>Account</strong> tab. The <strong>account overview is pinned at the top</strong> — the balance, aging and money on account stay on screen — and below it a <strong>tab strip</strong> holds the detail, so switching between, say, Orders and Payments never scrolls the balance away:</p>
   <p>The pinned overview leads with the <strong>Account balance</strong> — a <strong>single, two-directional figure</strong>: outstanding invoices <em>plus</em> un-invoiced order cash, <em>less</em> any credit you're holding for them, <em>less</em> what you owe them as a supplier — shown as <strong>“due to us”</strong>, <strong>“in their favour”</strong> (they've paid ahead / you owe them) or <strong>“settled”</strong>, alongside <strong>aging</strong> and <strong>money on account</strong>.</p>
   <p><strong>Opening balance and payments on account.</strong> Under the overview, one bar per side the party is on — <em>Opening balance · as customer</em> and/or <em>as supplier</em>:</p>
   <ul class="feat">
@@ -48,12 +48,12 @@
     </tbody>
   </table></div>
   <p>The same account component is mounted on both the company and the <a href="crm-contacts.html">contact</a> record, so the two can't drift on what an account contains.</p>
-  <p>The detail page uses a <strong>two-column layout</strong> with <strong>collapsible sidebar sections</strong>, and a unified <strong>Activity</strong>/Notes view records what's happened.</p>
+  <p>The <strong>Activity</strong> section is the single record of what's happened: notes, calls, meetings, emails and documents in one feed.</p>
   <div class="callout"><p><strong>Taking a customer's margin across all their orders.</strong> The account shows how much of this customer's <strong>margin</strong> you've taken and how much is left. You can now <strong>take it across every order at once</strong> from here — enter an amount and it spreads <strong>oldest order first</strong>, recording a share against each order (never a vague party-level lump), so each order still reports its own truth and each share stays <strong>separately reversible</strong>. The cap is the same figure the per-order control uses; a party trading in mixed currencies is refused rather than summed into a meaningless total.</p></div>
   <div class="callout"><p><strong>Business vs solopreneur.</strong> A contact who runs a business can be promoted to (or linked with) a <strong>business</strong> Account; when that happens, the financials (orders, invoices, balance) <strong>roll up to the business</strong> rather than the individual, and the individual contact's financial tabs are hidden in favour of a “Check Company” link to the Account. This keeps one customer's money in one place instead of split across a person and their company.</p></div>
 
   <h2>The Work tab — deals, projects and after-sale</h2>
-  <p><strong>What it is —</strong> one tab answering “what is going on with this company?”, with a section rail grouped by purpose:</p>
+  <p><strong>What it is —</strong> one tab answering “what is going on with this company?”, with its sections grouped by purpose:</p>
   <div class="table-wrap"><table>
     <thead><tr><th>Group</th><th>Sections</th></tr></thead>
     <tbody>
@@ -63,7 +63,7 @@
       <tr><td><strong>Showroom</strong></td><td><strong>Samples</strong> on loan.</td></tr>
     </tbody>
   </table></div>
-  <p>Alongside those, the rail lists the company's other records in the same groups — quotes, orders, invoices, payments, contracts, moodboards and so on — read-only, each linking to its own page. Deals used to be a card on the Contacts tab; they now live here. Old links to <code>?tab=warranties</code> or <code>?tab=projects</code> open the Work tab.</p>
+  <p>Alongside those, the tab lists the company's other records in the same groups — quotes, orders, invoices, payments, contracts, moodboards and so on — read-only, each linking to its own page. Deals used to be a card on the Contacts tab; they now live here. Old links to <code>?tab=warranties</code> or <code>?tab=projects</code> open the Work tab.</p>
 
   <h2>The Contacts tab — people, agencies and the factories they represent</h2>
   <p><strong>Attached Contacts</strong> lists the people at this company, with their job title. A person's title is kept in one place — on the person — so the title you type when attaching someone is the one shown on their own record too.</p>
@@ -77,11 +77,11 @@
   </ul>
 
   <h2>The Market tab — competitive &amp; market intelligence <span class="badge gated">suppliers only</span></h2>
-  <p><strong>What it is —</strong> a market-intelligence view that appears as an extra tab on a company's detail page <strong>only when the company is flagged as a supplier</strong>. <strong>Why it matters —</strong> for the brands you buy from, it answers four questions — each of which costs money or a round-trip, so they're asked one at a time — organised as a <strong>four-item sub-tab rail</strong>: <strong>Demand</strong>, <strong>Pricing</strong>, <strong>Competitors</strong> and <strong>Financial</strong>. (This is where the platform's supplier analytics now live — the old standalone Supplier Analytics page was retired into here; a separate, platform-wide <a href="market-trends.html">Market Trends</a> page covers buyer demand across the <em>whole</em> platform.)</p>
+  <p><strong>What it is —</strong> a market-intelligence view that appears as an extra tab on a company's detail page <strong>only when the company is flagged as a supplier</strong>. <strong>Why it matters —</strong> for the brands you buy from, it answers four questions — each of which costs money or a round-trip, so they're asked one at a time — organised as <strong>four small tabs</strong>: <strong>Demand</strong>, <strong>Pricing</strong>, <strong>Competitors</strong> and <strong>Financial</strong>. (This is where the platform's supplier analytics now live — the old standalone Supplier Analytics page was retired into here; a separate, platform-wide <a href="market-trends.html">Market Trends</a> page covers buyer demand across the <em>whole</em> platform.)</p>
 
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/crm/company-market.png" alt="The Market tab on a supplier company">
-    <figcaption>The Market tab (suppliers only) — a sub-tab rail: <strong>Demand</strong> (the default), <strong>Pricing</strong>, <strong>Competitors</strong> and <strong>Financial</strong>.</figcaption>
+    <figcaption>The Market tab (suppliers only) — four small tabs: <strong>Demand</strong> (the default), <strong>Pricing</strong>, <strong>Competitors</strong> and <strong>Financial</strong>.</figcaption>
   </figure>
 
   <h3>Demand</h3>
@@ -162,7 +162,7 @@
   <div class="callout"><p><strong>Best-effort, never blocking.</strong> If ΓΕΜΗ has no record or is briefly unavailable, the ΑΑΔΕ result still stands — the status line shows <em>“Checking ΓΕΜΗ registry…”</em> during the pass and simply moves on if there's nothing to add. For non-Greek EU companies the flow uses <strong>VIES</strong> instead, then fills soft profile fields from a web-search enrichment.</p></div>
 
   <h2>Company fields in detail</h2>
-  <figure><img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/crm/company-form.png" alt="The New Company form"><figcaption>The New Company form — grouped sections.</figcaption></figure>
+  <figure><img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/crm/company-form.png" alt="Adding a business"><figcaption>Adding a business — look it up by VAT number or type its name, then <strong>Continue</strong> to the full form.</figcaption></figure>
   <p>The New Company form is organised into groups. Required fields are marked with <strong>*</strong>. Each group below explains <em>what</em> it captures, <em>why</em> you'd fill it in, and where the data surfaces.</p>
 
   <h3>Company Information</h3>

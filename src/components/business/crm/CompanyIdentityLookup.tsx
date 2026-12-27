@@ -270,7 +270,7 @@ export const CompanyIdentityLookup: React.FC<Props> = ({
           </p>
         )}
         {!showManual && !value.verified && (
-          <button type="button" className="text-[11px] text-primary hover:underline" onClick={() => setManualOpen(true)}>
+          <button type="button" className="mt-1 block text-xs text-[hsl(var(--accent-text))] hover:underline" onClick={() => setManualOpen(true)}>
             Enter the address manually
           </button>
         )}

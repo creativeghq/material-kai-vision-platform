@@ -13,11 +13,11 @@
   <div class="routes"><span class="badge route">/finance</span> <span class="badge route">/finance/invoices/:id</span> <span class="badge gated">finance.manage</span></div>
   <p class="lead">Finance is the complete back-office of your workspace: revenue and profit, what you're owed and what you owe, the full set of financial documents, Greek e-invoicing, expenses and VAT, planning and reporting — all in one place. This page is your orientation: it teaches you how to <em>read</em> the Dashboard at a glance, then points you to the focused sub-pages for everything deeper.</p>
 
-  <div class="callout"><p><strong>How to open it:</strong> top navigation → <strong>Finance</strong>. The <strong>Dashboard</strong> tab opens first; use the tab bar across the top for everything else.</p></div>
+  <div class="callout"><p><strong>How to open it:</strong> top navigation → <strong>Finance</strong>. The <strong>Dashboard</strong> tab opens first; use the section tabs across the top for everything else: <strong>Documents</strong> and <strong>Tools</strong> each open their own sections beneath.</p></div>
 
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/finance/finance.png" alt="Finance Dashboard">
-    <figcaption>The Finance Dashboard — revenue, profit, receivables, payables and the follow-up queue.</figcaption>
+    <figcaption>The Finance Dashboard — the money in the bank, what is still to come in and go out, and the next thirteen weeks.</figcaption>
   </figure>
 
   <h2>What it is</h2>
@@ -27,15 +27,32 @@
   <p>Most of your business decisions come down to two questions: <em>how much money is the business actually making</em>, and <em>is cash coming in fast enough to cover what's going out</em>. The Dashboard answers both without you opening a spreadsheet. Once you can read it, you'll spot an overdue customer, a thin-margin month, or a slow-collection problem the moment you log in — instead of finding out at the end of the quarter.</p>
 
   <h2>How to read the Dashboard</h2>
-  <p>The Dashboard has three layers: a row of <strong>KPI cards</strong> that is always visible, one <strong>period selector</strong> that governs everything below it, and four <strong>views</strong> — <strong>Position</strong>, <strong>Flow</strong>, <strong>Spend</strong> and <strong>Activity</strong> — each answering one question. Switch views with the underline tabs under the period selector; only one view is on screen at a time.</p>
+  <p>The Dashboard has two halves. The top answers <em>“where is my cash, and where is it going?”</em>; <strong>the books</strong> underneath hold the detail, and you can hide them with the handle between the two.</p>
 
-  <h3>The KPI cards</h3>
-  <p>Across the top, five cards give you the headline numbers. Read them left to right as a quick health check:</p>
+  <h3>Cash today and the next thirteen weeks</h3>
   <ul class="feat">
-    <li><strong>Cash in bank</strong> — your actual cash position: <strong>all payments in minus all payments out</strong>. Where AR/AP show what's <em>promised</em>, this shows what you <em>have</em>. Its subtext flags any cash <em>“not yet invoiced”</em> — see deposits below.</li>
-    <li><strong>AR outstanding</strong> — what customers currently owe you, with the overdue part underneath (or <em>"All on schedule"</em>). Customer credit you hold is stated separately and never netted into this figure.</li>
-    <li><strong>AP outstanding</strong> — what you currently owe suppliers, with a count of open bills.</li>
-    <li><strong>This month revenue (net)</strong> — net revenue for the current month, with its margin and margin %.</li>
+    <li><strong>The headline and the big number</strong> — one sentence on what matters most today (for example, how much is late from your customers), then the money in your accounts now.</li>
+    <li><strong>Beside it</strong> — <strong>Still to Come In</strong>, <strong>Still to Pay</strong>, <strong>Next Tax</strong> and <strong>In Thirteen Weeks</strong>, the balance you would have if everything were paid on its due date. Click one to open its section.</li>
+    <li><strong>The thirteen-week chart</strong> — every open invoice, bill, order and tax payment on the week it falls due. Bars above the line come in, bars below go out, and the line on top is your running bank balance. Click a week and the panel beside the chart lists what is due that week.</li>
+    <li><strong>What the chart leaves out</strong> is written under it: items already late, items with no due date, and costs that have no document yet, such as payroll and rent.</li>
+  </ul>
+
+  <h3>The books</h3>
+  <ul class="feat">
+    <li><strong>Waiting for you</strong> — the documents and quotes that need you, each with its next step.</li>
+    <li><strong>Who owes whom</strong> — what customers owe you and what you owe suppliers, split into late, due in 30 days and later.</li>
+    <li><strong>Tax and myDATA</strong> — the next tax payment and how many of your recent documents ΑΑΔΕ accepted.</li>
+    <li><strong>Open documents</strong> — every invoice, bill and order with money still to settle, with a switch for <em>Receivables</em> or <em>Payables</em>.</li>
+  </ul>
+  <p>Below those come the <strong>headline figures</strong>, one <strong>period selector</strong> that governs everything under it, and four <strong>views</strong> — <strong>Position</strong>, <strong>Flow</strong>, <strong>Spend</strong> and <strong>Activity</strong> — each answering one question. Switch views with the tabs under the period selector; only one view is on screen at a time.</p>
+
+  <h3>The headline figures</h3>
+  <p>Five figures, read left to right as a quick health check:</p>
+  <ul class="feat">
+    <li><strong>Cash in Bank</strong> — your actual cash position: <strong>all payments in minus all payments out</strong>. Where AR/AP show what's <em>promised</em>, this shows what you <em>have</em>. Its subtext flags any cash <em>“not yet invoiced”</em> — see deposits below.</li>
+    <li><strong>AR Outstanding</strong> — what customers currently owe you, with the overdue part underneath (or <em>"All on schedule"</em>). Customer credit you hold is stated separately and never netted into this figure.</li>
+    <li><strong>AP Outstanding</strong> — what you currently owe suppliers, with a count of open bills.</li>
+    <li><strong>This Month Revenue (Net)</strong> — net revenue for the current month, with its margin and margin %.</li>
     <li><strong>DSO</strong> — <em>Days Sales Outstanding</em>: roughly how many days it takes to collect what you're owed. Lower is better. It also shows how many quotes need follow-up.</li>
   </ul>
 
@@ -84,12 +101,12 @@
   </div>
 
   <h2>The full tab map</h2>
-  <p>Behind the Dashboard, Finance is organised as a section rail down the side (a strip across the top on a phone), in three groups. This map shows you everything available so you know where each job lives:</p>
+  <p>Behind the Dashboard, Finance is organised as one row of section tabs across the top. <strong>Documents</strong> and <strong>Tools</strong> are groups: pick one and its sections open beneath it. This map shows you everything available so you know where each job lives:</p>
   <div class="table-wrap">
   <table>
     <thead><tr><th>Group</th><th>Sections</th></tr></thead>
     <tbody>
-      <tr><td>(top)</td><td>Dashboard · Receivables · Payables · Bank Feed · Supplier Portal</td></tr>
+      <tr><td>(on the row)</td><td>Dashboard · Receivables · Payables · Bank Feed · Supplier Portal</td></tr>
       <tr><td>Documents</td><td>Orders · Invoices · Receipts · Credit Notes · Payments · Expenses · By Supplier · By Kind &amp; VAT · Delivery Notes · Cheques</td></tr>
       <tr><td>Tools</td><td>Planning · Expense Cards · Travel · Assets · Time &amp; Billing · AI Assessment · Reports · VAT Return · myDATA Book (ΑΑΔΕ) · myDATA Transmissions · Customers &amp; Suppliers · Follow-Ups · Sourcing · Settings</td></tr>
     </tbody>

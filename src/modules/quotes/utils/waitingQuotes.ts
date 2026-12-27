@@ -1,10 +1,6 @@
-import { formatMoney } from '@/utils/decimal';
 import type { QuoteWithItems } from '../services/QuotesService';
 
 const DAY = 86_400_000;
-
-export const wholeMoney = (n: number, currency?: string | null) =>
-  formatMoney(n, currency || 'EUR', { decimals: 0, maxDecimals: 0 });
 
 /** "in 2 days" for a quote still waiting on the customer that runs out within three days. */
 export function expiresSoon(q: Pick<QuoteWithItems, 'status' | 'expires_at'>): string | null {
