@@ -2,15 +2,12 @@ import { createClient } from '@supabase/supabase-js';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
-import { loadPrompt } from '../_shared/prompt-utils.ts';
-import { generateImageWithGemini } from '../_shared/ai-client.ts';
 import { debitExternalServiceCredits } from '../_shared/credit-utils.ts';
-import { fetchImageGuarded } from '../_shared/fetch-image.ts';
 import type { DbClient } from '../_shared/supabase-client.ts';
 import { captureException } from '../_shared/sentry.ts';
 import { assertEditableSource } from '../_shared/image-edit-gate.ts';
+import { BUCKET, generate, markFailed, productTable, publicUrl, statedSize, type Charge, type Target } from '../_shared/object-3d.ts';
 
-const BUCKET = 'generation-images';
 const STALE_MS = 15 * 60 * 1000;
 const SERVICE = 'object-3d';
 const PREMIUM_SERVICE = 'object-3d-premium';
@@ -26,30 +23,6 @@ const corsHeaders = {
 const json = (payload: unknown, status = 200) =>
   new Response(JSON.stringify(payload), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
-const publicUrl = (admin: DbClient, path: string) => admin.storage.from(BUCKET).getPublicUrl(path).data.publicUrl as string;
-
-interface Target {
-  kind: 'product' | 'variant' | 'scene_object';
-  finish?: { text: string; imageUrl: string | null };
-  variantKey?: string;
-  id: string;
-  rowId: string;
-  what: string;
-  noun: string;
-  workspaceId: string;
-  folder: string;
-  source: { url?: string; fallbackUrl?: string; path?: string; maskPath?: string };
-  /** The source is another product's photo: it gives the shape, and is always redrawn alone on white. */
-  reference?: boolean;
-  colourHex?: string;
-  linkObjectId?: string;
-  sizeM?: { width: number; depth: number; height: number };
-  /** The size the piece is drawn at; MIVAA refuses a mesh whose proportions are far from it. */
-  fitSizeM?: { width: number; depth: number; height: number };
-  premium?: boolean;
-  previousPath?: string;
-}
-
 /** Only a GLB mesh is a finished model; a splat left from before #617 is made again. */
 const isMesh = (path: string | null | undefined): path is string => !!path && /\.glb$/i.test(path);
 
@@ -57,28 +30,6 @@ const objectNoun = (kind?: string): string => {
   const noun = (kind ?? '').replace(/_/g, ' ').trim().toLowerCase();
   return /^[\p{L} ]{2,40}$/u.test(noun) ? noun : '';
 };
-
-const statedSize = (w: unknown, d: unknown, h: unknown): Target['sizeM'] => {
-  const m = [w, d, h].map((v) => Number(v) / 1000);
-  return m.every((v) => Number.isFinite(v) && v > 0.01 && v <= 20) ? { width: m[0], depth: m[1], height: m[2] } : undefined;
-};
-
-const MIME_EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
-
-interface Charge { uid: string; credits: number; transactionId: string | null; workspaceId: string }
-
-async function refund(admin: DbClient, charge: Charge, reason: string, meta: Record<string, unknown>) {
-  if (charge.credits <= 0) return;
-  const { error } = await admin.rpc('refund_credits', {
-    p_user_id: charge.uid,
-    p_amount: charge.credits,
-    p_operation_type: 'object_3d_refund',
-    p_description: `3D generation failed: ${reason.slice(0, 120)}`,
-    p_metadata: { ...meta, refunds_transaction_id: charge.transactionId },
-    p_workspace_id: charge.workspaceId,
-  });
-  if (error) void captureException(new Error(`object-3d refund failed: ${error.message}`), { tags: { function: SERVICE } });
-}
 
 async function refundLost(admin: DbClient, t: Target, claimedAt: string | null) {
   const since = claimedAt ? new Date(Date.parse(claimedAt) - 5 * 60 * 1000).toISOString() : null;
@@ -89,78 +40,9 @@ async function refundLost(admin: DbClient, t: Target, claimedAt: string | null) 
   if (error) void captureException(new Error(`object-3d lost-run refund failed: ${error.message}`), { tags: { function: SERVICE } });
 }
 
-const productTable = (t: Target) => (t.kind === 'variant' ? 'product_3d_model_variants' : 'product_3d_models');
-
 async function sha32(text: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
-}
-
-async function markFailed(admin: DbClient, t: Target, message: string) {
-  const msg = message.slice(0, 500);
-  if (t.previousPath && t.kind === 'scene_object') {
-    await admin.from('floor_plan_objects').update({
-      model_status: 'ready', model_storage_path: t.previousPath, model_error: msg, model_updated_at: new Date().toISOString(),
-    }).eq('id', t.rowId);
-    return;
-  }
-  if (t.previousPath) {
-    await admin.from(productTable(t)).update({ status: 'ready', storage_path: t.previousPath, error: msg }).eq('id', t.rowId);
-    if (t.linkObjectId) {
-      await admin.from('floor_plan_objects').update({
-        model_status: 'ready', model_storage_path: t.previousPath, model_error: msg, model_updated_at: new Date().toISOString(),
-      }).eq('id', t.linkObjectId);
-    }
-    return;
-  }
-  if (t.linkObjectId) {
-    await admin.from('floor_plan_objects').update({ model_status: 'failed', model_error: msg, model_updated_at: new Date().toISOString() }).eq('id', t.linkObjectId);
-  }
-  const { error } = t.kind !== 'scene_object'
-    ? await admin.from(productTable(t)).update({ status: 'failed', error: msg }).eq('id', t.rowId)
-    : await admin.from('floor_plan_objects').update({ model_status: 'failed', model_error: msg, model_updated_at: new Date().toISOString() }).eq('id', t.rowId);
-  if (error) console.error('[object-3d] could not mark failed:', error.message);
-}
-
-async function readSource(admin: DbClient, t: Target): Promise<{ bytes: Uint8Array; mimeType: string }> {
-  if (t.source.path) {
-    const { data, error } = await admin.storage.from(BUCKET).download(t.source.path);
-    if (error || !data) throw new Error('The object image could not be read.');
-    return { bytes: new Uint8Array(await data.arrayBuffer()), mimeType: data.type || 'image/png' };
-  }
-  try {
-    return await fetchImageGuarded(t.source.url!);
-  } catch (err) {
-    if (!t.source.fallbackUrl) throw err;
-    return await fetchImageGuarded(t.source.fallbackUrl);
-  }
-}
-
-async function store(admin: DbClient, path: string, bytes: Uint8Array, mimeType: string): Promise<void> {
-  const { error } = await admin.storage.from(BUCKET).upload(path, bytes, { contentType: mimeType, upsert: false });
-  if (error) throw new Error(`The object image could not be stored: ${error.message}`);
-}
-
-/** The image SAM 3D reads: a finish variant is repainted first, a plain model uses the photo or capture as it is. */
-async function modelInput(admin: DbClient, t: Target, charge: Charge, stamp: number): Promise<{ imagePath: string; maskPath: string | null; cleanBackground?: boolean }> {
-  if (t.finish || t.reference) {
-    const images = [(await readSource(admin, t)).bytes];
-    if (t.finish?.imageUrl) images.push((await fetchImageGuarded(t.finish.imageUrl)).bytes);
-    const prompt = (await loadPrompt(admin, 'generation', 'object_3d', 'clean_shot_finish'))
-      .split('{object}').join(t.what).split('{finish}').join(t.finish?.text ?? (t.colourHex ? `main body in colour ${t.colourHex}` : 'in its own colours and materials, unchanged'));
-    const shot = await generateImageWithGemini(
-      { text: prompt, images },
-      { task: 'object-3d-clean-shot', userId: charge.uid, workspaceId: charge.workspaceId, chargedSeparately: true },
-    );
-    const path = `${t.folder}/${stamp}-finish.png`;
-    await store(admin, path, Uint8Array.from(atob(shot.base64), (c) => c.charCodeAt(0)), shot.mimeType || 'image/png');
-    return { imagePath: path, maskPath: null, cleanBackground: true };
-  }
-  if (t.source.path) return { imagePath: t.source.path, maskPath: t.source.maskPath ?? null };
-  const photo = await fetchImageGuarded(t.source.url!);
-  const path = `${t.folder}/${stamp}-source.${MIME_EXT[photo.mimeType] ?? 'jpg'}`;
-  await store(admin, path, photo.bytes, photo.mimeType);
-  return { imagePath: path, maskPath: null };
 }
 
 /** A matching object in the same room that already has a model in this finish: twins share it rather than paying for a second. */
@@ -173,40 +55,6 @@ async function readyTwin(admin: DbClient, objectId: string, finishText: string):
   const hit = ((data ?? []) as Array<{ model_storage_path: string | null; model_finish: string | null }>)
     .find((r) => isMesh(r.model_storage_path) && (r.model_finish ?? '') === finishText);
   return hit?.model_storage_path ?? null;
-}
-
-async function generate(admin: DbClient, t: Target, charge: Charge): Promise<void> {
-  try {
-    const stamp = Date.now();
-    const { imagePath, maskPath, cleanBackground } = await modelInput(admin, t, charge, stamp);
-    if (t.kind !== 'scene_object') {
-      await admin.from(productTable(t)).update({ input_image_path: imagePath, source_image_url: t.source.url ?? null }).eq('id', t.rowId);
-    } else {
-      await admin.from('floor_plan_objects').update({ model_source_url: publicUrl(admin, imagePath) }).eq('id', t.rowId);
-    }
-    const res = await fetch(`${Deno.env.get('MIVAA_GATEWAY_URL') || 'https://v1api.materialshub.gr'}/api/internal/object3d/generate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-cron-secret': Deno.env.get('CRON_SECRET') || '' },
-      body: JSON.stringify({
-        target: t.kind, row_id: t.rowId, image_path: imagePath, mask_path: maskPath, prompt: t.noun,
-        product_id: t.kind === 'scene_object' ? null : t.id,
-        size_m: t.kind === 'product' ? t.sizeM ?? null : null,
-        fit_size_m: t.fitSizeM ?? null,
-        out_path: `${t.folder}/${stamp}.glb`, link_object_id: t.linkObjectId ?? null,
-        model_finish: t.finish?.text ?? null,
-        clean_background: !!cleanBackground,
-        premium: !!t.premium,
-        previous_path: t.previousPath ?? null,
-        refund: { user_id: charge.uid, credits: charge.credits, transaction_id: charge.transactionId, workspace_id: charge.workspaceId },
-      }),
-    });
-    if (res.status !== 202) throw new Error(`The 3D generator did not accept the job (HTTP ${res.status}).`);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    await markFailed(admin, t, message);
-    await refund(admin, charge, message, { target: t.kind, id: t.id });
-    void captureException(err instanceof Error ? err : new Error(message), { tags: { function: SERVICE }, extra: { target: t.kind, id: t.id } });
-  }
 }
 
 Deno.serve(withApiLogging(SERVICE, async (req: Request) => {

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
 
 const ROOT = join(__dirname, '..', '..');
-const EDGE = stripComments(readFileSync(join(ROOT, 'supabase', 'functions', 'object-3d', 'index.ts'), 'utf8'));
+const EDGE = [['object-3d', 'index.ts'], ['_shared', 'object-3d.ts']].map((p) => stripComments(readFileSync(join(ROOT, 'supabase', 'functions', ...p), 'utf8'))).join('\n');
 const EDITOR = stripComments(readFileSync(join(ROOT, 'src', 'components', 'features', 'scenestudio', 'SceneEditor.tsx'), 'utf8'));
 
 describe('object-3d makes a GLB mesh', () => {

@@ -445,7 +445,20 @@ a part (a mixer, a lampshade cover), never a piece. A product counts as **ready*
 - Free models are never deleted: the library is shared by every workspace, and a kind comes back by itself when its products go.
 - Choosing an own product puts the product itself on the piece at its own size, back on the wall (`placeOwn`); it is then on the bill of materials like any product.
 - Rooms already dressed with a free model are not changed. The piece says how many the workspace now sells and offers *See Yours* (`scene_own_kinds`).
-- Products with a photo and a size but no model get *Make N in 3D*, ten at a time, at the normal `object-3d` price. Nothing is made without that press.
+- Products with a photo and a size but no model get *Make N in 3D*, ten at a time, at the normal `object-3d` price, for whoever does not want to wait for the nightly job.
+
+**The nightly job** (2026-12-27, background agent `product-3d-models`, module `scene-studio`). Runs every 10 minutes between 01:00 and 05:00 UTC, a few products a run, until
+`config.daily_limit` (50) are started that day. Switch, progress per kind and waiting photos: *Your Products in 3D* on /admin; schedule and limits: Agent Ops, Background Agents.
+- `product_3d_due` lists the workspace's active products that have a scene kind, a stated size and a photo but no GLB row. Tiles, paint and flooring have no kind; rugs and artwork are drawn, so they are left out.
+- One Claude turn (prompt `generation/object_3d/photo_check`, JSON-schema output) picks the best of up to four photos or refuses. A refusal is written to `product_3d_queue` with its
+  reason and is not asked again until the product's photos change or a person presses *Use this photo*. A failed model waits in the same list; nothing is retried by itself.
+- The model is made by the same code as Make 3D (`_shared/object-3d.ts`), without a debit: both costs are logged as platform work. The queue row is written before the paid call.
+- Free models are never deleted by it. Once `min_ready` of a kind are ready, the rule above hides them.
+
+**What the assistant picked** (2026-12-27). Every pick stores the next three candidates in `scene_library_uses.others`. The room's side panel lists the picks nobody has looked at under
+*Picked for You*: a picture swaps it in, *Keep* stamps `reviewed_at`. A pick leaves the list by itself once the piece is changed or removed (`openPicks`), and the same pick on several pieces is one entry.
+
+**The Materials tab** lists catalogue products and boards, then *Free, Not Sold by You* for library materials and models. A plain colour is never listed as a material.
 
 **Where the files are** (2026-12-27). Every set is in our storage under `scene-library/index/<source>/<id>/`. ABO, IKEA, RoboCasa, Aether and Objaverse are copied as
 published, so they are still cut to 20,000 triangles when first used (`COPIED_AS_IS`); the others were cut before upload.

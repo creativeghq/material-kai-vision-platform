@@ -49,6 +49,7 @@ const RUNNER_FACTS: Record<string, RunnerFacts> = {
   },
   'social-insights-sync': { usesModel: false, usesPrompt: false, keys: [] },
   'lead-conversation-sync': { usesModel: true, usesPrompt: false, keys: [['batch_size', 'leads read per run, default 20, max 50']] },
+  'product-3d-models': { usesModel: true, usesPrompt: false, keys: [['daily_limit', 'products made in 3D per day'], ['batch_size', 'products per run, max 10']] },
   'tech-radar': { usesModel: false, usesPrompt: false, keys: [['subject_id', 'tech_radar_subjects.id (required)'], ['force', 'review even if not due']] },
 };
 

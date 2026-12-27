@@ -1483,6 +1483,7 @@ export const createSceneLibraryTool = (
       used: body.asset ? { label: body.asset.label, source: body.asset.source, licence: body.asset.license, reused: body.asset.reused } : undefined,
       candidates: wrapUntrusted('library results', JSON.stringify(candidates.map((c) => ({ key: c.key, label: c.label, fits: c.fits, stored: c.stored })))),
       auto_pick: body.auto_pick ?? null,
+      others_offered: body.others?.length && target.kind !== 'prop' ? { count: body.others.length, where: 'the room\'s side panel, under Picked for You, one click swaps' } : undefined,
       own_products: body.own ? { kind: body.own.kind, in_catalogue: body.own.products, ready_in_3d: body.own.ready, one_fits: body.own.fits, without_3d_model: body.own.can_make } : undefined,
       next_step: body.status === 'no_match' && target.kind === 'object' ? objRow && ['rug', 'artwork', 'mirror'].includes(objRow.kind) ? 'No library model fits; it stays as it is drawn. A catalogue product can take its place.' : 'No library model fits: offer manage_scenes open with object and mode make_3d (paid, the user confirms).' : undefined,
       credit: body.credit?.length ? `From ${body.credit.join(', ')}${candidates.some((c) => c.source !== 'catalogue' && c.license !== 'CC0-1.0') ? ` (CC BY 4.0, modified${candidates.some((c) => c.source === 'hssd') ? '; HSSD used with permission' : ''})` : ' (CC0)'}.` : undefined,

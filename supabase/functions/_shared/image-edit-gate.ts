@@ -47,7 +47,7 @@ interface AnthropicResponse {
 }
 
 /** Fetch an image URL into a base64 content block the Messages API accepts. */
-async function fetchAsImageBlock(url: string): Promise<{ media_type: string; data: string } | null> {
+export async function fetchAsImageBlock(url: string): Promise<{ media_type: string; data: string } | null> {
   const { bytes: buf, mimeType } = await fetchImageGuarded(url, { maxBytes: MAX_IMAGE_BYTES, timeoutMs: TIMEOUT_MS });
   const mediaType = mimeType.split(';')[0].trim();
   if (!/^image\/(jpeg|png|webp|gif)$/.test(mediaType)) return null;

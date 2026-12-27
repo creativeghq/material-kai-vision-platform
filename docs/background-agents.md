@@ -53,6 +53,7 @@ chain triggers: child agents with parent_agent_id auto-dispatch on completion
 | `tech-radar` | Tech Radar | Watches the tech landscape for a tracked solution and surfaces ring-scored improvement ideas |
 | `embedding-backfill` | Embedding Backfill | Repairs products/chunks/images whose embeddings failed at creation; leaves a settling or deferred ingestion alone and never re-embeds an image excluded from products |
 | `lead-conversation-sync` | Lead Conversation Sync | Keeps each open, auto-tracked lead's conversation summary, status and follow-up date in step with its email / WhatsApp thread; stops on a lead once someone changes its status by hand |
+| `product-3d-models` | Products to 3D | Checks the photos of new products and makes their 3D models, up to `daily_limit` a day, no credits charged (see `docs/3d-rooms-and-models.md` §4c) |
 
 The registry is `RUNNERS` in `_shared/agents/registry.ts`. The Field Roles review is NOT a background runner: `run_field_registry_review_cron()` starts real JARVIS turns in agent-chat (toolkit `field-registry`) only when the queue has work.
 

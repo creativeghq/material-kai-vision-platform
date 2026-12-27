@@ -221,5 +221,5 @@ export async function dressFromLibrary(jwt: string, sceneId: string, placed: Fur
       (res?.ok && body.success === true ? found : drawn).push(p.label);
     }));
   }
-  return { library_models: found, drawn_shapes: drawn };
+  return { library_models: found, drawn_shapes: drawn, swap: found.length ? 'The room\'s side panel lists these under Picked for You, each with up to 3 others to swap in with one click. Tell the user.' : undefined };
 }

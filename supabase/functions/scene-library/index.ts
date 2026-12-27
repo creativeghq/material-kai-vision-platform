@@ -23,6 +23,7 @@ const INDEX_ROWS = 1000;
 const INDEX_PAGES = 3;
 const LIST = 8;
 const MAKE_AT_ONCE = 10;
+const OTHERS = 3;
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -460,6 +461,14 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
     if (!listed) throw new HttpError(404, 'That library item does not exist.');
     chosen.authors = Object.keys(listed.authors ?? {}); chosen.thumbnail_url ??= listed.thumbnail_url ?? null; chosen.label = listed.name ?? chosen.label;
   }
+  const picked = body.picked === 'agent' ? 'agent' : body.picked === 'user' ? 'user' : 'auto';
+  const others = shown.filter((c) => c.key !== chosen!.key).slice(0, OTHERS).map(({ key, source, source_id, label, thumbnail_url, fits }) => ({ key, source, source_id, label, thumbnail_url, fits }));
+  const recordUse = async (what: { asset_id: string } | { product_id: string }, target_id: string) => {
+    const { error } = await admin.from('scene_library_uses').insert({
+      workspace_id: plan.workspace_id, floor_plan_id: plan.id, ...what, target_kind: t.kind, target_id, query: text, score: chosen!.score, picked, others, created_by: uid,
+    });
+    if (error) console.error('scene_library_uses', error.message);
+  };
   if (chosen.own && isReady(chosen.own)) {
     const p = chosen.own;
     const piece = { product_id: p.product_id, label: p.name.slice(0, 200), library_asset_id: null, model_status: null, model_storage_path: null, model_error: null, model_finish: null, size_source: 'manual' };
@@ -475,10 +484,10 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
       if (error) throw new HttpError(500, error.message);
       id = data.id;
     }
-    return json({ success: true, kind, target_kind: t.kind, target_id: id, credit: [], own: stock, asset: { id: null, label: p.name, source: 'catalogue', source_id: p.product_id, source_url: '', license: '', authors: [], bytes: 0, reused: true } });
+    await recordUse({ product_id: p.product_id }, id);
+    return json({ success: true, kind, target_kind: t.kind, target_id: id, others, credit: [], own: stock, asset: { id: null, label: p.name, source: 'catalogue', source_id: p.product_id, source_url: '', license: '', authors: [], bytes: 0, reused: true } });
   }
   const { row: asset, reused } = await storeOnce(admin, kind, chosen);
-  const picked = body.picked === 'agent' ? 'agent' : body.picked === 'user' ? 'user' : 'auto';
   let targetId = '';
 
   if (t.kind === 'surface') {
@@ -517,12 +526,9 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
       targetId = data.id;
     }
   }
-  await admin.from('scene_library_uses').insert({
-    workspace_id: plan.workspace_id, floor_plan_id: plan.id, asset_id: asset.id, target_kind: t.kind, target_id: targetId,
-    query: text, score: chosen.score, picked, created_by: uid,
-  });
+  await recordUse({ asset_id: asset.id }, targetId);
   return json({
-    success: true, kind, target_kind: t.kind, target_id: targetId, credit,
+    success: true, kind, target_kind: t.kind, target_id: targetId, others, credit,
     asset: { id: asset.id, label: asset.label, source: asset.source, source_id: asset.source_id, source_url: asset.source_url, license: asset.license, authors: asset.authors, bytes: asset.bytes, reused },
   });
 }));

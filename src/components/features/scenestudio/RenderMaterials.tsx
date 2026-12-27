@@ -7,6 +7,7 @@ import { COLOUR_ROLE_LABELS, type ColourRole } from '@/lib/scene/colourPlan';
 import { SCENE_SLOT_LABELS } from '@/lib/scene/sceneReadSchema';
 import { colourOptions } from '@/lib/scene/sceneSurfaces';
 import { decorLabel, decorOfRow } from '@/lib/scene/boardDecor';
+import type { LibraryLook } from '@/lib/scene/sceneSurfaces';
 import type { SceneObject, SceneObjectFinish, SceneProduct, SceneSurface } from '@/services/sceneStudioService';
 
 interface Row {
@@ -15,13 +16,15 @@ interface Row {
   where: string;
   material: { key: string; name: string; imageUrl: string | null } | null;
   colour: { name: string; hex: string; imageUrl: string | null } | null;
+  /** From the free library: shown in the room, not something the workspace sells. */
+  free?: { key: string; name: string; imageUrl: string | null };
 }
 
 const SURFACE_LABELS: Record<string, string> = { floor: 'Floor', ceiling: 'Ceiling', walls: 'Walls', wall: 'Wall', splash: 'Splashback', zone: 'Wall Area' };
 
-type FinishRow = Pick<SceneObjectFinish, 'product_id' | 'colour_hex'> & { decor_brand?: string | null; decor_code?: string | null; decor_name?: string | null };
+type FinishRow = Pick<SceneObjectFinish, 'product_id' | 'colour_hex'> & { decor_brand?: string | null; decor_code?: string | null; decor_name?: string | null; library?: LibraryLook | null };
 
-function describe(f: FinishRow | null, products: Record<string, SceneProduct>): Pick<Row, 'material' | 'colour'> {
+function describe(f: FinishRow | null, products: Record<string, SceneProduct>): Pick<Row, 'material' | 'colour' | 'free'> {
   const product = f?.product_id ? products[f.product_id] : undefined;
   if (product) {
     const option = f?.colour_hex ? colourOptions(product).find((o) => o.hex === f.colour_hex!.toLowerCase()) : undefined;
@@ -32,7 +35,8 @@ function describe(f: FinishRow | null, products: Record<string, SceneProduct>): 
   }
   const decor = decorOfRow(f);
   if (decor) return { material: { key: `d:${decor.brand ?? ''}:${decor.code ?? ''}`, name: decorLabel(decor), imageUrl: null }, colour: null };
-  return { material: null, colour: null };
+  const lib = f?.library;
+  return { material: null, colour: null, free: lib ? { key: `l:${lib.id}`, name: lib.label, imageUrl: lib.albedoUrl } : undefined };
 }
 
 export function renderMaterialRows(
@@ -42,9 +46,11 @@ export function renderMaterialRows(
   for (const o of objects) {
     if (o.removed_at) continue;
     if (o.product_id) rows.push({ key: `o-${o.id}`, objectId: o.id, where: o.label, ...describe({ product_id: o.product_id, colour_hex: null }, products) });
+    const model = !o.product_id && o.library_asset_id ? { key: `m:${o.library_asset_id}`, name: o.library_model?.label ?? o.label, imageUrl: null } : undefined;
+    if (model) rows.push({ key: `m-${o.id}`, objectId: o.id, where: o.label, material: null, colour: null, free: model });
     const own = finishes.filter((f) => f.object_id === o.id);
     for (const f of own) rows.push({ key: `f-${f.id}`, objectId: o.id, where: `${o.label} · ${SCENE_SLOT_LABELS[f.slot]}`, ...describe(f, products) });
-    if (!o.product_id && !own.length) rows.push({ key: `c-${o.id}`, objectId: o.id, where: o.label, material: null, colour: null });
+    if (!o.product_id && !model && !own.length) rows.push({ key: `c-${o.id}`, objectId: o.id, where: o.label, material: null, colour: null });
   }
   const roomName = (id: string) => rooms.find((r) => r.id === id)?.name ?? 'Room';
   for (const s of surfaces) {
@@ -89,7 +95,8 @@ export const MaterialsPanel: React.FC<{
   const [showUnchosen, setShowUnchosen] = useState(false);
   const pick = (r: Row) => (r.objectId ? onPickObject(r.objectId) : onPickSurface());
   const chosen = rows.filter((r) => r.material);
-  const unchosen = rows.filter((r) => !r.material).sort((a, b) => a.where.localeCompare(b.where));
+  const unchosen = rows.filter((r) => !r.material && !r.free).sort((a, b) => a.where.localeCompare(b.where));
+  const free = groupBy(rows.filter((r) => r.free), (r) => r.free!.key).sort((a, b) => a[1][0].free!.name.localeCompare(b[1][0].free!.name));
   const materials = groupBy(chosen, (r) => r.material!.key).sort((a, b) => a[1][0].material!.name.localeCompare(b[1][0].material!.name));
   const colours = groupBy(chosen.filter((r) => r.colour), (r) => `${r.material!.key}|${r.colour!.hex}`)
     .sort((a, b) => a[1][0].colour!.name.localeCompare(b[1][0].colour!.name));
@@ -118,6 +125,20 @@ export const MaterialsPanel: React.FC<{
                 </span>
               </button>
             ))}
+            {free.length > 0 && (
+              <section className="space-y-1.5 border-t border-hairline pt-2">
+                <h4 className="text-xs font-semibold">Free, Not Sold by You ({free.length})</h4>
+                {free.map(([key, group]) => (
+                  <button key={key} type="button" onClick={() => pick(group[0])} className="flex w-full items-center gap-2 rounded-sm text-left hover:bg-surface-sunken">
+                    <Thumb imageUrl={group[0].free!.imageUrl} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs">{group[0].free!.name}</span>
+                      <span className="block truncate text-[11px] text-muted-foreground">{usedOn(group)}</span>
+                    </span>
+                  </button>
+                ))}
+              </section>
+            )}
           </TabsContent>
           <TabsContent value="colours" className="mt-2 space-y-1.5">
             {colours.map(([key, group]) => (

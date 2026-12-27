@@ -11,6 +11,7 @@ import { ModelHealthCheckAgent }    from './model-health-check-agent.ts';
 import { TechRadarAgent }           from './tech-radar-agent.ts';
 import { EmbeddingBackfillAgent }   from './embedding-backfill-agent.ts';
 import { LeadConversationSyncAgent } from './lead-conversation-sync-agent.ts';
+import { Product3dModelsAgent }     from './product-3d-models-agent.ts';
 import { isModuleEnabled, moduleSupabaseClient } from '../modules/registry.ts';
 
 const RUNNERS: AgentRunner[] = [
@@ -24,6 +25,7 @@ const RUNNERS: AgentRunner[] = [
   new TechRadarAgent(),
   new EmbeddingBackfillAgent(),
   new LeadConversationSyncAgent(),
+  new Product3dModelsAgent(),
 ];
 
 /**
@@ -37,6 +39,7 @@ const RUNNERS: AgentRunner[] = [
 export const MODULE_AGENT_SLUG: Readonly<Record<string, string>> = {
   'social-analytics-sync': 'social-media',
   'social-insights-sync':  'social-media',
+  'product-3d-models':     'scene-studio',
 };
 
 /** Keyed map for fast O(1) lookup by agent_type */

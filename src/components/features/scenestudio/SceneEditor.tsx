@@ -36,6 +36,7 @@ import { SlotMaterials } from '@/components/features/scenestudio/SlotMaterials';
 import { KitchenPrice } from '@/components/features/scenestudio/KitchenPrice';
 import { KitchenRunEditor } from '@/components/features/scenestudio/KitchenRunEditor';
 import { KitchenDrawingsDialog, type DrawingSetSaved } from '@/components/features/scenestudio/KitchenDrawingsDialog';
+import { AgentPicks } from '@/components/features/scenestudio/AgentPicks';
 import { MaterialsPanel, renderMaterialRows } from '@/components/features/scenestudio/RenderMaterials';
 import { walkPlanOf, type WalkthroughPayload } from '@/components/features/scenestudio/ScrollWalkthrough';
 import { roomPoses, type Pose } from '@/lib/scene/walkthroughTimeline';
@@ -2573,6 +2574,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
 
         <aside aria-label="Materials and styles" className="relative min-w-0">
           <div className="custom-scrollbar space-y-3 md:absolute md:inset-0 md:overflow-y-auto">
+            {!editing && !viewingRender && <AgentPicks floorPlanId={id} objects={objects} finishes={finishes} surfaces={surfaces} readKey={data} onPickObject={setSelectedId} onApplied={load} />}
             {editing ? sidePanel : materialsPanel}
             <ModelCredits objects={objects} />
             <StylePanel

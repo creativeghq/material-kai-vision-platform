@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { edgeError } from '@/utils/edgeError';
+import type { PickUse } from '@/lib/scene/agentPicks';
 
 export const LIBRARY_PROPS = { plant: 'Plant', vase: 'Vase', books: 'Books', cushion: 'Cushions', fruit_bowl: 'Fruit Bowl', kettle: 'Kettle', toaster: 'Toaster', coffee_machine: 'Coffee Machine' } as const;
 export type LibraryProp = keyof typeof LIBRARY_PROPS;
@@ -33,8 +34,21 @@ export const sceneLibraryService = {
     if (error) throw new Error(error.message);
     return Object.fromEntries(((data ?? []) as Array<{ kind: string; ready: number }>).map((r) => [r.kind, Number(r.ready)]));
   },
+  /** What the agent picked in this room and nobody has looked at yet, newest first. */
+  async agentPicks(floorPlanId: string): Promise<PickUse[]> {
+    const { data, error } = await supabase.from('scene_library_uses' as never)
+      .select('id, asset_id, product_id, target_kind, target_id, others, asset:scene_library_assets(label)')
+      .eq('floor_plan_id', floorPlanId).eq('picked', 'agent').is('reviewed_at', null).order('created_at', { ascending: false }).limit(200);
+    if (error) throw new Error(error.message);
+    return (data ?? []) as unknown as PickUse[];
+  },
+  async keepPicks(ids: string[]): Promise<void> {
+    const { data, error } = await supabase.from('scene_library_uses' as never).update({ reviewed_at: new Date().toISOString() } as never).in('id', ids).select('id');
+    if (error) throw new Error(error.message);
+    if (!data?.length) throw new Error('You cannot change this room.');
+  },
   search: (floorPlanId: string, target: LibraryTarget, query?: string) =>
     call<LibrarySearch>({ action: 'search', floor_plan_id: floorPlanId, target, query: query || undefined }),
-  use: (floorPlanId: string, target: LibraryTarget, pick: LibraryCandidate | null, query?: string) =>
+  use: (floorPlanId: string, target: LibraryTarget, pick: { source: string; source_id: string } | null, query?: string) =>
     call<LibraryUse>({ action: 'use', floor_plan_id: floorPlanId, target, query: query || undefined, picked: pick ? 'user' : 'auto', pick: pick ? { source: pick.source, source_id: pick.source_id } : undefined }),
 };
