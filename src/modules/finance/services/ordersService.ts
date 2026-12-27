@@ -18,6 +18,10 @@ export const ORDER_PAYMENT_LABEL: Record<OrderPaymentStatus, string> = {
   unpaid: 'Unpaid', partial: 'Partially Paid', paid: 'Paid',
 };
 
+/** The delivered part of a line: its price incl. VAT, and how much of that is paid. */
+export interface LinePurchase { quantity: number; unit_price: number; net: number; vat: number; order_number: string | null }
+export interface DeliveredValue { value: number; paid: number; due: number }
+
 export interface Order {
   /** Left out of every total: P&L, cash, receivables and payables. */
   exclude_from_pnl?: boolean;
@@ -744,6 +748,27 @@ export const ordersService = {
         };
       })
       .filter((r) => r.outstanding > 0.005);
+  },
+
+  /** What was bought for each sold line. A line bought in several parts, or a purchase line shared by several, is left out. */
+  async linePurchases(salesOrderId: string): Promise<Map<string, LinePurchase>> {
+    const { data, error } = await supabase.from('order_items')
+      .select('quantity, unit_price, net_value, vat_amount, covers_item_ids, orders!inner(order_number, status, covers_order_id)')
+      .eq('orders.covers_order_id', salesOrderId).neq('orders.status', 'cancelled').not('covers_item_ids', 'is', null);
+    if (error) throw error;
+    const rows = (data ?? []) as unknown as Array<{ quantity: number; unit_price: number; net_value: number; vat_amount: number; covers_item_ids: string[]; orders: { order_number: string | null } }>;
+    const seen = new Map<string, number>();
+    for (const r of rows) for (const id of r.covers_item_ids) seen.set(id, (seen.get(id) ?? 0) + 1);
+    return new Map(rows.filter((r) => r.covers_item_ids.length === 1 && seen.get(r.covers_item_ids[0]) === 1)
+      .map((r) => [r.covers_item_ids[0], { quantity: Number(r.quantity), unit_price: Number(r.unit_price), net: Number(r.net_value), vat: Number(r.vat_amount), order_number: r.orders.order_number }]));
+  },
+
+  async deliveredValue(orderId: string): Promise<Map<string, DeliveredValue>> {
+    const { data, error } = await supabase.rpc('get_order_delivered_value', { p_order_id: orderId });
+    if (error) throw error;
+    return new Map((data ?? []).map((r) => [r.order_item_id, {
+      value: Number(r.delivered_value), paid: Number(r.delivered_paid), due: Number(r.delivered_due),
+    }]));
   },
 
   /**

@@ -19112,6 +19112,7 @@ export type Database = {
         Row: {
           cost_code_id: string | null
           country_of_origin: string | null
+          covers_item_ids: string[] | null
           created_at: string
           description: string
           configured_options: Json | null
@@ -19146,6 +19147,7 @@ export type Database = {
         Insert: {
           cost_code_id?: string | null
           country_of_origin?: string | null
+          covers_item_ids?: string[] | null
           created_at?: string
           description: string
           configured_options?: Json | null
@@ -19180,6 +19182,7 @@ export type Database = {
         Update: {
           cost_code_id?: string | null
           country_of_origin?: string | null
+          covers_item_ids?: string[] | null
           created_at?: string
           description?: string
           configured_options?: Json | null
@@ -39857,6 +39860,15 @@ export type Database = {
         }[]
       }
       get_order_customs_preview: { Args: { p_order_id: string }; Returns: Json }
+      get_order_delivered_value: {
+        Args: { p_order_id: string }
+        Returns: {
+          delivered_due: number
+          delivered_paid: number
+          delivered_value: number
+          order_item_id: string
+        }[]
+      }
       get_order_settlements: {
         Args: { p_order_ids: string[] }
         Returns: {

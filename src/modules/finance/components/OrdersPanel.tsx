@@ -38,6 +38,7 @@ import { OrderWorklistPanel } from './OrderWorklistPanel';
 import { SupplierProformaDialog } from './SupplierProformaDialog';
 import { ReceiveOrderLinesDialog } from './ReceiveOrderLinesDialog';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle , DialogDescription } from '@/components/core/ui/dialog';
+import { DeliveredQuantityDialog } from '@/modules/finance/components/DeliveredQuantityDialog';
 import { OrderLineEditDialog } from '@/modules/finance/components/OrderLineEditDialog';
 import { OrderCustomsCard } from '@/modules/finance/components/OrderCustomsCard';
 import { OrderCbamCard } from '@/modules/finance/components/OrderCbamCard';
@@ -102,7 +103,7 @@ import { PaymentRowActions } from '@/modules/finance/components/PaymentRowAction
 import { formatDate, todayLocalISO, toLocalISODate } from '@/utils/datetime';
 import {
   ordersService, ORDER_STATUS_LABEL, ORDER_PAYMENT_LABEL, propertyLabel,
-  type OrderType, type OrderStatus, type OrderPaymentStatus, type OrderListRow, type OrderItem, type Order,
+  type OrderType, type OrderStatus, type OrderPaymentStatus, type OrderListRow, type OrderItem, type Order, type DeliveredValue, type LinePurchase,
   type ThreeWayMatch, type ThreeWayMatchStatus, type OrderLinkTarget, type OrderBalance,
 } from '@/modules/finance/services/ordersService';
 import { invoiceGenerationErrorMessage } from '@/modules/finance/utils/invoiceGateMessage';
@@ -1816,7 +1817,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
   // Money-in modal (received / customer refund). `{ amount }` seeds it; null = closed.
   // `expenseId` targets ONE attached expense rather than the order: paying a supplier bill used
   // to mean opening its ledger first, while Payables and Planning pay in one click.
-  const [payInOpen, setPayInOpen] = useState<{ amount?: number; expenseId?: string } | null>(null);
+  const [payInOpen, setPayInOpen] = useState<{ amount?: number; expenseId?: string; purchase?: { id: string; order_number: string | null; currency: string; supplier_company_id: string | null } } | null>(null);
   const [editing, setEditing] = useState(false);
   const [editItems, setEditItems] = useState<Line[]>([]);
   /** Which edit-row has the KB price drawer open (#347 phase 5.3). */
@@ -1829,6 +1830,11 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
   // Per-LINE warehouse identity (which catalog product / is it stock at all) — see LineStockDialog.
   const [stockPick, setStockPick] = useState<OrderItem | null>(null);
   const [lineEdit, setLineEdit] = useState<OrderItem | null>(null);
+  /** Sold line → what was bought for it, as printed on the supplier's document. */
+  const [linePurchases, setLinePurchases] = useState<Map<string, LinePurchase>>(new Map());
+  const [deliveredEdit, setDeliveredEdit] = useState<OrderItem | null>(null);
+  /** What the delivered part of each line is worth and how much of it is paid. Null = could not be read. */
+  const [deliveredValue, setDeliveredValue] = useState<Map<string, DeliveredValue> | null>(null);
   // Per-LINE myDATA exemption cause. Only meaningful on a 0%-VAT sales line — see VatExemptionDialog.
   const [vatExemptPick, setVatExemptPick] = useState<OrderItem | null>(null);
   /** The customer's STANDING exemption cause, if they carry one. A line with none inherits it, so
@@ -1927,6 +1933,8 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
             )
           : Promise.resolve({ ok: true as const, rows: [] as OrderAssetRow[] }),
       ]);
+      setDeliveredValue(await ordersService.deliveredValue(id).catch(() => null));
+      setLinePurchases(await ordersService.linePurchases(id).catch(() => new Map<string, LinePurchase>()));
       setProductNames(prodNames);
       setLineAssets(new Map(
         assetRows.rows.filter((a) => a.source_order_item_id).map((a) => [a.source_order_item_id as string, a]),
@@ -3548,7 +3556,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                   {/* On a PURCHASE order the price paid IS the cost, so Cost and Cost total repeat
                       Price and Net verbatim and Profit is 0 by construction — three columns that
                       can only ever restate the two beside them. Margin belongs to a sale. */}
-                  <div className={`grid ${isSalesOrder ? 'grid-cols-[minmax(240px,1.7fr)_44px_52px_120px_82px_92px_84px_94px_88px_84px_96px]' : 'grid-cols-[minmax(240px,1.7fr)_44px_52px_120px_82px_92px_84px_96px]'} gap-2 bg-muted/40 px-3 py-1.5 text-xs font-medium text-muted-foreground ${isSalesOrder ? 'min-w-[1040px]' : 'min-w-[760px]'}`}>
+                  <div className={`grid ${isSalesOrder ? 'grid-cols-[minmax(240px,1.7fr)_44px_52px_150px_82px_92px_84px_94px_88px_84px_96px]' : 'grid-cols-[minmax(240px,1.7fr)_44px_52px_150px_82px_92px_84px_96px]'} gap-2 bg-muted/40 px-3 py-1.5 text-xs font-medium text-muted-foreground ${isSalesOrder ? 'min-w-[1080px]' : 'min-w-[800px]'}`}>
                     <span>Item</span><span className="text-right">Qty</span><span>Unit</span><span className="text-right">Delivered</span><span className="text-right" title={isSalesOrder ? 'Sell price per unit (excl. VAT)' : 'Cost per unit — what we pay the supplier (excl. VAT)'}>{isSalesOrder ? 'Price' : 'Cost/unit'}</span><span className="text-right" title="Net = price × qty (excl. VAT)">Net</span>{isSalesOrder && <><span className="text-right" title="Cost per unit — what this costs us">Cost</span><span className="text-right" title="Cost total = cost/unit × qty">Cost total</span><span className="text-right" title="Profit = net − cost total (excl. VAT)">Profit</span></>}<span className="text-right" title="VAT amount on this line">VAT</span><span className="text-right" title="Total = net + VAT">Total</span>
                   </div>
                   {items.map((it) => {
@@ -3575,6 +3583,10 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                     // with no myDATA exemption cause refuses to invoice; a stock line with no
                     // product is skipped by receive_order_into_warehouse) is discovered as a red
                     // toast long after the operator moved on.
+                    const supplierPurchases = isSalesOrder && it.supplier_company_id
+                      ? coveredBy.filter((c) => c.supplier_company_id === it.supplier_company_id) : [];
+                    const bought = linePurchases.get(it.id);
+                    const worth = del > 0 ? deliveredValue?.get(it.id) : undefined;
                     const needsCatalogLink = !!it.update_warehouse && !it.product_id;
                     const needsVatReason = isSalesOrder && Number(it.vat_percent ?? 0) === 0
                       && it.vat_exemption_category == null && partyVatExemption == null;
@@ -3616,7 +3628,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                       lineDetails.push({ text: `Supplier cost settled on ${linePaidOnPo.order_number ?? 'the covering purchase order'}.` });
                     }
                     return (
-                    <div key={it.id} className={`grid ${isSalesOrder ? 'grid-cols-[minmax(240px,1.7fr)_44px_52px_120px_82px_92px_84px_94px_88px_84px_96px]' : 'grid-cols-[minmax(240px,1.7fr)_44px_52px_120px_82px_92px_84px_96px]'} gap-2 border-t border-hairline px-3 py-1.5 text-sm items-center ${isSalesOrder ? 'min-w-[1040px]' : 'min-w-[760px]'}`}>
+                    <div key={it.id} className={`grid ${isSalesOrder ? 'grid-cols-[minmax(240px,1.7fr)_44px_52px_150px_82px_92px_84px_94px_88px_84px_96px]' : 'grid-cols-[minmax(240px,1.7fr)_44px_52px_150px_82px_92px_84px_96px]'} gap-2 border-t border-hairline px-3 py-1.5 text-sm items-center ${isSalesOrder ? 'min-w-[1080px]' : 'min-w-[800px]'}`}>
                       <span className="min-w-0 flex items-start gap-1.5">
                         {/*
                           * Everything the line used to say in a strip of chips under its
@@ -3640,6 +3652,21 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                                 order regardless of the line's state. The label changes with the
                                 state ("Link a catalog product" vs "Stock handling"); the row does
                                 not move, so the menu is navigable by muscle memory. */}
+                            {linesEditable && (
+                              <DropdownMenuItem disabled={saving} onClick={() => setLineEdit(it)}>
+                                <Pencil className="h-3.5 w-3.5 mr-2" /> Edit this line
+                              </DropdownMenuItem>
+                            )}
+                            {!deliveryLocked && (
+                              <DropdownMenuItem disabled={saving} onClick={() => setDeliveredEdit(it)}>
+                                <PackageCheck className="h-3.5 w-3.5 mr-2" /> Enter delivered quantity
+                              </DropdownMenuItem>
+                            )}
+                            {isSalesOrder && outstanding > 0.005 && (
+                              <DropdownMenuItem disabled={saving} onClick={() => setPayInOpen({ amount: Math.min(gross, outstanding) })}>
+                                <Wallet className="h-3.5 w-3.5 mr-2" /> Record customer payment for this line
+                              </DropdownMenuItem>
+                            )}
                             <DropdownMenuItem disabled={saving} onClick={() => setStockPick(it)}>
                               <Package className="h-3.5 w-3.5 mr-2" />
                               {needsCatalogLink ? 'Link a catalog product' : 'Stock handling'}
@@ -3670,8 +3697,18 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                             {/* Records a supplier bill + payment on the order. Offered only while
                                 this line's supplier is actually owed — once settled, WHERE it was
                                 settled is a detail below, not an action to repeat. */}
+                            {/* Bought on its own purchase order → pay THAT one; a new expense would book the cost twice. */}
+                            {supplierPurchases.filter((c) => (c.outstanding ?? 0) > 0.005).map((c) => (
+                              <DropdownMenuItem key={c.id} disabled={saving} onClick={() => {
+                                if (c.has_invoice === false) setPayInOpen({ amount: c.outstanding ?? undefined, purchase: c });
+                                else navigate(`${financeBase}/orders/${c.id}`);
+                              }}>
+                                <Receipt className="h-3.5 w-3.5 mr-2" />
+                                Mark the supplier paid · {c.order_number} · {formatMoney(c.outstanding ?? 0, c.currency)} due
+                              </DropdownMenuItem>
+                            ))}
                             {lineCost != null && lineCost > 0.005 && order.order_type === 'sales'
-                              && lineSupplierOwed > 0.005 && (
+                              && supplierPurchases.length === 0 && lineSupplierOwed > 0.005 && (
                               <DropdownMenuItem disabled={saving} onClick={() => openLinePayment(it)}>
                                 <Receipt className="h-3.5 w-3.5 mr-2" /> Mark the supplier paid
                               </DropdownMenuItem>
@@ -3736,14 +3773,15 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                           ? `Deliveries are recorded once the order leaves ${order.status}. Confirm it first.`
                           : 'Picking progress only — this does not move warehouse stock. Stock moves when the goods get their document: issue the invoice, or a Δελτίο Αποστολής from the Dispatch board.'}>
                         <Input key={`${it.id}-${it.quantity_delivered}`}
-                          className={`h-6 w-9 text-right text-xs px-0.5 tabular-nums border-0 shadow-none bg-transparent rounded hover:bg-muted/60 focus-visible:bg-muted focus-visible:ring-1 ${delTone} ${deliveryLocked ? 'opacity-50' : ''}`}
-                          type="number" step="1" min="0" defaultValue={del} disabled={saving || deliveryLocked}
+                          className={`h-6 w-16 text-right text-xs px-0.5 tabular-nums border-0 shadow-none bg-transparent rounded hover:bg-muted/60 focus-visible:bg-muted focus-visible:ring-1 ${delTone} ${deliveryLocked ? 'opacity-50' : ''}`}
+                          type="number" step="any" min="0" max={q} defaultValue={del} disabled={saving || deliveryLocked}
                           onBlur={(e) => { const v = Number(e.target.value); if (Number.isFinite(v) && v !== del) void setLineDelivered(it.id, v); }} />
                         <span className="text-xs text-muted-foreground">/ {q}</span>
                         {!deliveryLocked && (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild><button aria-label="Set picked quantity" type="button" className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"><ChevronDown className="h-3 w-3" /></button></DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => setDeliveredEdit(it)}>Enter delivered quantity…</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => void setLineDelivered(it.id, q)}>Mark fully picked</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => void setLineDelivered(it.id, Math.ceil(q / 2))}>Mark half picked</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => void setLineDelivered(it.id, 0)}>Mark not picked</DropdownMenuItem>
@@ -3763,8 +3801,10 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                       <span className="text-right tabular-nums" title="Net = price × qty (excl. VAT, after discount)">{formatMoney(Number(it.net_value), order.currency)}</span>
                       {isSalesOrder && (
                         <>
-                          <span className="text-right tabular-nums text-muted-foreground" title="Cost per Unit">{it.unit_cost != null ? formatMoney(Number(it.unit_cost), order.currency) : '—'}</span>
-                          <span className="text-right tabular-nums text-muted-foreground" title="Cost total (cost/unit × qty) — what this line costs us">{lineCost != null ? formatMoney(lineCost, order.currency) : '—'}</span>
+                          <span className="text-right tabular-nums text-muted-foreground" title={bought ? `Supplier price on ${bought.order_number ?? 'the purchase order'}` : 'Cost per Unit'}>{bought ? formatMoney(bought.unit_price, order.currency) : it.unit_cost != null ? formatMoney(Number(it.unit_cost), order.currency) : '—'}</span>
+                          <span className="text-right tabular-nums text-muted-foreground" title="Cost total — what this line costs us, excl. VAT">
+                            {bought ? formatMoney(bought.net, order.currency) : lineCost != null ? formatMoney(lineCost, order.currency) : '—'}
+                          </span>
                           <span className={`text-right tabular-nums ${lineProfit == null ? 'text-muted-foreground' : lineProfit >= 0 ? 'text-foreground' : 'text-destructive'}`} title="Profit on this line (excl. VAT) + margin % of net">
                             {lineProfit != null ? formatMoney(lineProfit, order.currency) : '—'}
                             {lineProfit != null && Number(it.net_value) > 0 && (
@@ -3775,6 +3815,21 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                       )}
                       <span className="text-right tabular-nums text-muted-foreground" title={`VAT ${Number(it.vat_percent ?? 0)}%`}>{formatMoney(Number(it.vat_amount), order.currency)}</span>
                       <span className="text-right tabular-nums font-medium" title="Line total incl. VAT (price × qty + VAT)">{formatMoney(gross, order.currency)}</span>
+                      {bought && (
+                        <span className="col-span-full pl-6 text-xs tabular-nums text-muted-foreground">
+                          Bought {bought.quantity}{it.measurement_unit_code ? ` ${unitLabel}` : ''} × {formatMoney(bought.unit_price, order.currency)} = {formatMoney(bought.net, order.currency)}
+                          {bought.vat > 0.005 && <> + {formatMoney(bought.vat, order.currency)} VAT</>}
+                          {' · '}supplier total <span className="text-foreground">{formatMoney(bought.net + bought.vat, order.currency)}</span>
+                          {bought.order_number && ` · ${bought.order_number}`}
+                        </span>
+                      )}
+                      {worth && (
+                        <span className="col-span-full pl-6 text-xs tabular-nums text-muted-foreground">
+                          Delivered {del}{it.measurement_unit_code ? ` ${unitLabel}` : ''} of {q} · worth <span className="text-foreground">{formatMoney(worth.value, order.currency)}</span>
+                          {' · '}{isSalesOrder ? 'customer paid' : 'we paid'} <span className="text-foreground">{formatMoney(worth.paid, order.currency)}</span>
+                          {worth.due > 0.005 && <> · <span className="text-primary">{formatMoney(worth.due, order.currency)} still due for it</span></>}
+                        </span>
+                      )}
                     </div>
                     );
                   })}
@@ -4822,8 +4877,13 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
         </DialogFooter>
       </DialogContent>
 
+      {deliveredEdit && (
+        <DeliveredQuantityDialog item={deliveredEdit} saving={saving} onClose={() => setDeliveredEdit(null)}
+          onSave={(qty) => { void setLineDelivered(deliveredEdit.id, qty).then(() => setDeliveredEdit(null)); }} />
+      )}
+
       {lineEdit && order && (
-        <OrderLineEditDialog item={lineEdit} currency={order.currency} isSales={isSalesOrder} soldLockedReason={soldLockedReason}
+        <OrderLineEditDialog item={lineEdit} bought={linePurchases.get(lineEdit.id) ?? null} currency={order.currency} isSales={isSalesOrder} soldLockedReason={soldLockedReason}
           hasDraftInvoice={!!fin?.invoices.some((i) => i.status === 'draft')}
           onClose={() => setLineEdit(null)}
           onSaved={() => { setLineEdit(null); void load(order.id); onChanged(); }} />
@@ -5009,7 +5069,15 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
         workspaceId={order.workspace_id}
         open={!!payInOpen}
         onOpenChange={(o) => { if (!o) setPayInOpen(null); }}
-        {...(payInOpen?.expenseId
+        {...(payInOpen?.purchase ? {
+            orderId: payInOpen.purchase.id,
+            orderLabel: payInOpen.purchase.order_number ?? undefined,
+            side: 'supplier' as const,
+            initialCounterparty: { companyId: payInOpen.purchase.supplier_company_id, contactId: null },
+            orderCurrency: payInOpen.purchase.currency,
+            defaultAmount: payInOpen.amount,
+          }
+          : payInOpen?.expenseId
           /**
            * The expense flow refuses to be order-scoped — `allowExpense` is
            * `payingExpense && !orderId && !presetInvoiceId` — so passing both loaded NO expenses
@@ -5037,7 +5105,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
               ? (fin?.invoices ?? []).find((iv) => Number(iv.amount_due) > 0)?.id
               : undefined,
           })}
-        onSaved={() => { setPayInOpen(null); void load(order.id); onChanged(); }}
+        onSaved={() => { setPayInOpen(null); setReloadCovers((n) => n + 1); void load(order.id); onChanged(); }}
       />
     )}
     {connectEmailGate}

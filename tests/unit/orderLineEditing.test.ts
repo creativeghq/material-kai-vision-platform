@@ -19,6 +19,15 @@ describe('editing one order line', () => {
   });
 });
 
+it('a supplier bought from on its own purchase order is paid there, not booked again as an expense', () => {
+  expect(panel).toMatch(/supplierPurchases\.length === 0 && lineSupplierOwed/);
+  expect(panel).toMatch(/orderId: payInOpen\.purchase\.id/);
+});
+
+it('the worth of a delivery is derived in SQL', () => {
+  expect(service).toContain("rpc('get_order_delivered_value'");
+});
+
 describe('what a sales order cost', () => {
   it('counts the bills booked FOR the order, in the ledger and in what suppliers are owed', () => {
     expect(service.match(/and\(covers_order_id\.eq\.\$\{orderId\},order_id\.is\.null\)/g)?.length).toBe(2);

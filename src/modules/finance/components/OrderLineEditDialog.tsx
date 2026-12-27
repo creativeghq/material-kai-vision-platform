@@ -9,12 +9,13 @@ import { MoneyInput } from '@/components/core/ui/money-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { UNITS } from '@/lib/units';
-import { ordersService, type OrderItem } from '@/modules/finance/services/ordersService';
+import { ordersService, type LinePurchase, type OrderItem } from '@/modules/finance/services/ordersService';
 import { VAT_CATEGORIES } from '@/modules/finance/vatVocabulary';
 import { formatMoney } from '@/modules/finance/services/financeService';
 
 interface Props {
   item: OrderItem;
+  bought: LinePurchase | null;
   currency: string;
   isSales: boolean;
   /** Why only the cost may change, or null when the whole line may. */
@@ -25,7 +26,7 @@ interface Props {
 }
 
 /** Edit one order line in place, without rewriting the others. */
-export const OrderLineEditDialog: React.FC<Props> = ({ item, currency, isSales, soldLockedReason, hasDraftInvoice, onClose, onSaved }) => {
+export const OrderLineEditDialog: React.FC<Props> = ({ item, bought, currency, isSales, soldLockedReason, hasDraftInvoice, onClose, onSaved }) => {
   const { toast } = useToast();
   const [description, setDescription] = useState(item.description);
   const [quantity, setQuantity] = useState<number | null>(Number(item.quantity));
@@ -101,7 +102,9 @@ export const OrderLineEditDialog: React.FC<Props> = ({ item, currency, isSales, 
             </FormGrid>
           </FormSection>
           {isSales && (
-            <FormSection title="What It Costs You" description="Without VAT. Fill either one; the customer never sees it.">
+            <FormSection title="What It Costs You" description={bought
+              ? `The supplier charges ${bought.quantity} × ${formatMoney(bought.unit_price, currency)} on ${bought.order_number ?? 'its purchase order'}. Below it is spread over the ${qty} you sell.`
+              : 'Without VAT. Fill either one; the customer never sees it.'}>
               <FormGrid cols={2}>
                 <FormField label="Cost per Unit" optional>
                   <MoneyInput value={cost} displayDecimals={4} onValueChange={setCost} />
