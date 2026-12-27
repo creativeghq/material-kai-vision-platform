@@ -127,6 +127,9 @@ export const OrderWorklistPanel: React.FC<{ workspaceId: string }> = ({ workspac
 
   const attention = rows.filter((r) => r.severity === 'attention');
 
+  const waiting = (r: WorklistRow) => (
+    <Badge variant={TONE[r.severity] ?? 'neutral'}>{r.age_days} {r.age_days === 1 ? 'day' : 'days'}</Badge>
+  );
   const orderUrl = (id: string) => `${FINANCE_BASE}/orders/${id}`;
 
   return (
@@ -146,7 +149,7 @@ export const OrderWorklistPanel: React.FC<{ workspaceId: string }> = ({ workspac
         <p className="text-sm text-muted-foreground">Nothing is waiting, apart from what you have hidden.</p>
       ) : (
         <div className="overflow-hidden rounded-[var(--radius-panel)] border border-hairline bg-card">
-          <Table>
+          <Table className="max-sm:!min-w-0 max-sm:[&_td]:px-2 max-sm:[&_th]:px-2">
             <TableHeader>
               <TableRow>
                 <TableHead>What to Do</TableHead>
@@ -162,7 +165,7 @@ export const OrderWorklistPanel: React.FC<{ workspaceId: string }> = ({ workspac
                 <TableRow key={r.order_id} className="cursor-pointer" onClick={() => navigate(orderUrl(r.order_id))}>
                   <TableCell>
                     <div className="flex min-w-0 items-center gap-3.5">
-                      <HubIconTile icon={r.severity === 'attention' ? AlertTriangle : ShoppingCart} tone={r.severity === 'attention' ? 'attention' : 'neutral'} />
+                      <HubIconTile icon={r.severity === 'attention' ? AlertTriangle : ShoppingCart} tone={r.severity === 'attention' ? 'attention' : 'neutral'} className="max-sm:hidden" />
                       <div className="min-w-0">
                         <Link to={orderUrl(r.order_id)} onClick={(e) => e.stopPropagation()} className="font-medium hover:text-primary hover:underline">
                           {r.next_action ?? 'Open the order'}
@@ -170,13 +173,14 @@ export const OrderWorklistPanel: React.FC<{ workspaceId: string }> = ({ workspac
                         <p className="text-sm text-muted-foreground">
                           <span className="md:hidden">{r.customer_name ?? '—'} · </span>{r.detail ?? '—'}
                         </p>
+                        <div className="sm:hidden">{waiting(r)}</div>
                       </div>
                     </div>
                   </TableCell>
                   <TableCell className="hidden md:table-cell">{r.customer_name ?? '—'}</TableCell>
                   <TableCell className="hidden whitespace-nowrap lg:table-cell">{r.order_number ?? '—'}</TableCell>
                   <TableCell className="hidden whitespace-nowrap sm:table-cell">
-                    <Badge variant={TONE[r.severity] ?? 'neutral'}>{r.age_days} {r.age_days === 1 ? 'day' : 'days'}</Badge>
+                    {waiting(r)}
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-right font-medium tabular-nums">{formatMoney(r.total, r.currency || 'EUR')}</TableCell>
                   {!readOnly && (
