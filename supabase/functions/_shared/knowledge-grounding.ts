@@ -6,13 +6,11 @@
 /** Sections below this cosine score are noise, and noise in the system prompt is worse than absence. */
 const RELEVANCE_FLOOR = 0.45;
 
-/** How many sections to inject. Beyond this the prompt is padding, not grounding. */
 const MAX_SECTIONS = 4;
 
 /** Hard cap on injected characters — a 250-section manual must not eat the context window. */
 const MAX_CHARS = 11000;
 
-/** Per-section cap, so one long section cannot crowd out three relevant ones. */
 const MAX_SECTION_CHARS = 1800;
 
 /** How many DOCUMENTS get read out into continuous text before the turn starts. */
@@ -53,6 +51,8 @@ export async function groundTurnInWorkspaceKnowledge(opts: {
   userInput: string;
   /** Set when this turn runs a tool deterministically — there is no model turn to ground. */
   isDirectToolRun?: boolean;
+  /** The turn's routing verdict: the answer is in the user's own live records, not in documents. */
+  answeredFromRecords?: boolean;
   // deno-lint-ignore no-explicit-any
   onChunk?: (chunk: any) => void;
   /**
@@ -66,10 +66,12 @@ export async function groundTurnInWorkspaceKnowledge(opts: {
   // deno-lint-ignore no-explicit-any
   observability?: { supabase: any; userId?: string | null; workspaceId?: string | null; agentId?: string | null; conversationId?: string | null; turnId?: string | null };
 }): Promise<GroundingOutcome> {
-  const { tools, userInput, isDirectToolRun, onChunk, observability } = opts;
+  const { tools, userInput, isDirectToolRun, answeredFromRecords, onChunk, observability } = opts;
 
   // ── The skip list. Every entry is a structural fact, not a judgement about the message. ──
   if (isDirectToolRun) return { ...EMPTY, skippedReason: 'direct_tool_run' };
+  // The tool stays bound, so the agent can still look something up if the records are not enough.
+  if (answeredFromRecords) return { ...EMPTY, skippedReason: 'answered_from_records' };
   const query = (userInput ?? '').trim();
   if (!query) return { ...EMPTY, skippedReason: 'no_user_text' };
 

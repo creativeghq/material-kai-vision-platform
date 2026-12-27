@@ -151,3 +151,103 @@ export const createFindRecordsTool = (
     },
   );
 };
+
+const DAY_ROWS = new Set(['tasks', 'appointments', 'projects', 'finance', 'quotes', 'crm', 'deals', 'realestate', 'warehouse', 'hr', 'inbox']);
+const DAY_ROWS_PER_SECTION = 4;
+const DAY_KIND: Record<string, string> = {
+  tasks: 'project', projects: 'project', finance: 'invoice', quotes: 'quote', crm: 'contact', appointments: 'contact',
+  deals: 'deal', realestate: 'property', warehouse: 'product', hr: 'person', inbox: 'inbox_thread',
+};
+
+type PulseItem = { title: string; subtitle?: string; status?: string; date?: string; url?: string; tone?: string; value?: number; currency?: string };
+type PulseSection = {
+  key: string; title: string; status: string; note: string | null;
+  metrics: Array<{ label: string; value: number | null; currency?: string | null }>;
+  items: PulseItem[];
+};
+
+/** One compact read of everything waiting on the user, the late rows first. */
+export const createMyDayTool = (
+  workspaceId: string,
+  userJwt?: string,
+  onChunk?: (c: any) => void,
+  userId = '',
+) => tool(
+  async () => {
+    if (!userJwt || !workspaceId) {
+      return JSON.stringify({ success: false, error: 'Your day needs a signed-in user and an active workspace.' });
+    }
+    const sb = callerDbClient(userJwt, userId, workspaceId);
+    const from = new Date();
+    from.setUTCHours(0, 0, 0, 0);
+    const [pulse, meetings] = await Promise.all([
+      sb.rpc('get_workspace_pulse', { p_workspace_id: workspaceId }),
+      sb.from('crm_meetings')
+        .select('id, subject, meeting_at, location', { count: 'exact' })
+        .eq('workspace_id', workspaceId)
+        .neq('status', 'cancelled')
+        .gte('meeting_at', from.toISOString())
+        .lte('meeting_at', new Date(from.getTime() + 8 * 86400000).toISOString())
+        .order('meeting_at', { ascending: true })
+        .limit(10),
+    ]);
+    if (pulse.error) {
+      console.error('[my_day] get_workspace_pulse:', pulse.error.message);
+      return JSON.stringify({ success: false, error: 'Your day could not be read right now.' });
+    }
+
+    const records: Array<{ kind: string; id: string; title: string; subtitle: string | null; badge: string | null; path: string | null }> = [];
+    const meetingRows = (meetings.data ?? []) as Array<{ id: string; subject: string; meeting_at: string; location: string | null }>;
+    for (const m of meetingRows) {
+      records.push({
+        kind: 'contact', id: `meeting-${m.id}`, title: m.subject, badge: 'Meeting', path: '/profile?tab=schedule&section=calendar',
+        subtitle: [m.meeting_at.slice(0, 16).replace('T', ' ') + ' UTC', m.location].filter(Boolean).join(' · '),
+      });
+    }
+
+    const sections = ((pulse.data as { sections?: PulseSection[] } | null)?.sections ?? [])
+      .filter((s) => s.key !== 'today')
+      .map((s) => {
+        if (s.status !== 'ok') return { section: s.title, could_not_read: true };
+        const rows = DAY_ROWS.has(s.key)
+          ? [...s.items].sort((a, b) => Number(b.tone === 'attention') - Number(a.tone === 'attention')).slice(0, DAY_ROWS_PER_SECTION)
+          : [];
+        rows.forEach((i, n) => {
+          if (i.tone === 'attention') {
+            records.push({
+              kind: DAY_KIND[s.key] ?? 'project', id: `${s.key}-${n}`, title: i.title, badge: s.title, path: i.url ?? null,
+              subtitle: [i.date, i.subtitle].filter(Boolean).join(' · ') || null,
+            });
+          }
+        });
+        return {
+          section: s.title,
+          figures: Object.fromEntries(s.metrics.map((m) => [m.label, m.currency ? `${m.value} ${m.currency}` : m.value])),
+          rows: rows.map((i) => ({
+            title: i.title.slice(0, 90), about: i.subtitle?.slice(0, 90), status: i.status, date: i.date,
+            amount: i.value == null ? undefined : `${i.value} ${i.currency}`, late: i.tone === 'attention' || undefined, path: i.url,
+          })),
+          note: s.note ?? undefined,
+        };
+      });
+
+    onChunk?.({ type: 'my_day', data: { count: records.length, records } });
+    return JSON.stringify({
+      success: true,
+      meetings: meetings.error
+        ? { could_not_read: true }
+        : { next_7_days: meetings.count ?? meetingRows.length, rows: meetingRows.map((m) => ({ subject: m.subject, at: m.meeting_at, where: m.location ?? undefined })) },
+      sections,
+      note: 'Complete for this user: each section lists its first rows, and its figures give the full counts. An empty section means nothing is waiting there. '
+        + 'Lead with what is late or due today, link each row with its path, and leave out sections with nothing in them.',
+    });
+  },
+  {
+    name: 'my_day',
+    description:
+      'The user\'s day in ONE read: CRM meetings and booked appointments (their calendar), tasks, projects, unpaid invoices, quotes, lead follow-ups, deals, '
+      + 'stock, HR and open conversations, with what is late first. Use it FIRST and usually alone for "what needs me today", "what is on my calendar", '
+      + '"what is late", "plan my day" and similar. It reads live records, so no document search is needed.',
+    schema: z.object({}),
+  },
+);

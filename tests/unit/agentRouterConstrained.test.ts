@@ -33,6 +33,14 @@ describe('#463 — routeToSpecialist is constrained by the server and logged (in
   });
 });
 
+describe('the router also says where the answer lives', () => {
+  it('turns the document search off only on its own verdict, never on a failure', () => {
+    expect(body).toMatch(/answer_source: z\.enum\(\['documents', 'records'\]\)/);
+    expect(body).toMatch(/const unrouted = \{ specialist: null, answeredFromRecords: false \}/);
+    expect(body).not.toMatch(/return null;/);
+  });
+});
+
 describe('a routed turn runs only a specialist the caller may open', () => {
   const exec = src.slice(src.indexOf('async function executeAgent('));
   const routing = exec.slice(exec.indexOf('else if (ORCHESTRATOR_IDS.has(agentId))'), exec.indexOf('let config = AGENT_CONFIGS[agentId];'));

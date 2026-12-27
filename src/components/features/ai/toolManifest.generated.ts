@@ -2193,6 +2193,13 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     ],
   },
   {
+    name: 'my_day',
+    file: 'supabase/functions/_shared/tools/record-search-tools.ts',
+    factory: 'createMyDayTool',
+    description: 'The user\'s day in ONE read: CRM meetings and booked appointments (their calendar), tasks, projects, unpaid invoices, quotes, lead follow-ups, deals, stock, HR and open conversations, with what is late first. Use it FI…',
+    params: [],
+  },
+  {
     name: 'ops_cases',
     file: 'supabase/functions/_shared/tools/ops-desk-tools.ts',
     factory: 'createOpsCasesTool',

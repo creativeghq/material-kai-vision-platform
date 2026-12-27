@@ -59,7 +59,7 @@ describe('#463 — every verdict is stored when the model makes it, so calibrati
     const router = between(chat, 'async function routeToSpecialist(', 'interface AgentConfig');
     const record = router.indexOf("classifier: 'agent_router'");
     expect(record).toBeGreaterThan(-1);
-    expect(record).toBeLessThan(router.indexOf("if (specialist === 'none' || confidence < minConfidence) return null;"));
+    expect(record).toBeLessThan(router.indexOf("if (specialist === 'none' || confidence < minConfidence) return {"));
     expect(router).toMatch(/options: \['none', \.\.\.slugs\]/);
   });
 });

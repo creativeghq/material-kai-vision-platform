@@ -1,15 +1,17 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowDownCircle, ArrowUpCircle, Building2, CalendarDays, ChartLine, FileText, History,
-  Info, Landmark, Lightbulb, RefreshCw, ShoppingCart, TrendingUp, Truck, UserRound, Wallet,
+  AlertTriangle, ArrowDownCircle, ArrowRight, ArrowUpCircle, Building2, CalendarDays, ChartLine, FileText, History,
+  Info, Landmark, Lightbulb, RefreshCw, ShoppingCart, Sparkles, TrendingUp, Truck, UserRound, Wallet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { HubEmptyState, HubListRow, HubMosaicNumber, HubSection, HubSplitBar } from '@/components/core/hub';
 import { AgentAvatar } from '@/components/features/ai/AgentAvatar';
+import { INSIGHT_ACTIONS } from '@/config/insightTopics';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
+import { usePermissions } from '@/hooks/usePermissions';
 import { getDashboardInsights, type DashboardInsights, type InsightTone } from '@/services/dashboardInsightsService';
 import { FINANCE_BASE, FINANCE_TAB, financeTabUrl } from '@/modules/finance/routes';
 import type { AgingRow } from '@/modules/finance/services/financeService';
@@ -147,6 +149,7 @@ const TONE_ICON: Record<InsightTone, LucideIcon> = { warning: AlertTriangle, pos
 
 const Insights: React.FC = () => {
   const { activeWorkspaceId, loading: resolving } = useWorkspace();
+  const { can } = usePermissions();
   const [data, setData] = React.useState<DashboardInsights | null>(null);
   const [busy, setBusy] = React.useState(true);
   const load = React.useCallback(async (force: boolean) => {
@@ -183,12 +186,25 @@ const Insights: React.FC = () => {
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {data.insights.map((ins) => {
             const Icon = TONE_ICON[ins.tone] ?? Info;
+            const action = ins.topic ? INSIGHT_ACTIONS[ins.topic] : undefined;
             return (
-              <article key={ins.title} className={cn('rounded-[1.25rem] border border-hairline p-5', ins.tone === 'warning' ? 'bg-[hsl(var(--accent-soft))]' : 'bg-card')}>
+              <article key={ins.title} className={cn('flex flex-col rounded-[1.25rem] border border-hairline p-5', ins.tone === 'warning' ? 'bg-[hsl(var(--accent-soft))]' : 'bg-card')}>
                 <h3 className="flex items-start gap-2.5 text-base font-medium leading-snug">
                   <Icon className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[hsl(var(--accent-text))]" aria-hidden="true" />{ins.title}
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{ins.body}</p>
+                {action && (
+                  <div className="mt-auto flex flex-wrap gap-2 pt-4">
+                    {can('agent.use') && (
+                      <Button asChild variant="outline">
+                        <Link to={`/agent-hub?q=${encodeURIComponent(action.prompt)}`}><Sparkles className="h-4 w-4" />{action.ask}</Link>
+                      </Button>
+                    )}
+                    <Button asChild variant="ghost">
+                      <Link to={action.to}><ArrowRight className="h-4 w-4" />{action.open}</Link>
+                    </Button>
+                  </div>
+                )}
               </article>
             );
           })}

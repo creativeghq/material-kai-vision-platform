@@ -49,6 +49,15 @@ const KAI_TOOLS: AgentToolEntry[] = [
     ],
   },
   {
+    id: 'my_day', name: 'What Needs Me Today', category: 'Search',
+    desc: 'Your day in one read: meetings, appointments, tasks, projects, unpaid invoices, quotes, lead follow-ups, deals and open conversations, with what is late first.',
+    examples: [
+      'What needs me today?',
+      'What is on my calendar this week?',
+      'What is late?',
+    ],
+  },
+  {
     id: 'my_agent_lessons', name: 'What I Have Learned', category: 'Search',
     desc: 'The working rules this assistant has learned in your workspace from conversations that went wrong or were corrected. List them, or retire one that is wrong (owner or admin, with your approval).',
     examples: [
@@ -1661,10 +1670,16 @@ export const TOOLKITS: ToolkitDefinition[] = [
     icon: 'Compass',
     alwaysOn: true,
     tool_ids: [
-      'find_records', 'my_agent_lessons',
+      'find_records', 'my_day', 'my_agent_lessons',
       'knowledge_base_search', 'read_document_section', 'material_search', 'visual_search', 'analyze_inspiration_url',
     ],
     quick_starts: [
+      {
+        label: 'My Day', description: 'Meetings, tasks, invoices, quotes and leads', icon: 'CalendarDays',
+        prompt: 'What needs me today?',
+        done: 'Here is your day.',
+        run: { tool: 'my_day' },
+      },
       {
         label: 'Find a record', description: 'Look anything up by name or number', icon: 'Search',
         prompt: 'Find the record called Tsatsos.',

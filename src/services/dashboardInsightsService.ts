@@ -8,6 +8,7 @@
  * so callers can render the result directly without special-casing errors.
  */
 
+import type { InsightTopic } from '@/config/insightTopics';
 import { supabase } from '@/integrations/supabase/client';
 
 export type InsightTone = 'info' | 'positive' | 'warning' | 'tip';
@@ -16,6 +17,8 @@ export interface DashboardInsight {
   title: string;
   body: string;
   tone: InsightTone;
+  /** Absent only when the figures could not be read, so there is nothing to act on. */
+  topic?: InsightTopic;
 }
 
 export interface DashboardInsights {

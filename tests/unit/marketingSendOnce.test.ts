@@ -50,6 +50,13 @@ describe('a failed video is refunded at most once', () => {
 describe('dashboard insights never narrate numbers they could not read', () => {
   const src = read('supabase/functions/dashboard-insights/index.ts');
 
+  it('every insight about real figures carries a topic, and the dashboard turns it into an action', () => {
+    expect(src).toMatch(/topic: z\.enum\(INSIGHT_TOPICS\)/);
+    const fallback = src.slice(src.indexOf('function buildFallbackInsights'), src.indexOf('function buildDegradedInsights'));
+    expect(fallback.match(/topic: '/g)?.length).toBe(fallback.match(/title: '/g)?.length);
+    expect(read('src/components/features/dashboard/BackOffice.tsx')).toMatch(/INSIGHT_ACTIONS\[ins\.topic\]/);
+  });
+
   it('reads the snapshot with the caller JWT so RLS decides what a role sees', () => {
     expect(src).toMatch(/userDb\.rpc\('dashboard_workspace_snapshot'/);
     expect(src).not.toMatch(/admin\.rpc\('dashboard_workspace_snapshot'/);

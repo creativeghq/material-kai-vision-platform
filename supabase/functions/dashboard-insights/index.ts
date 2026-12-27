@@ -9,6 +9,7 @@ import { withApiLogging } from '../_shared/api-logger.ts';
 import { authenticate } from '../_shared/auth.ts';
 import { generateStructuredWithClaude, z } from '../_shared/ai-client.ts';
 import { loadPrompt } from '../_shared/prompt-utils.ts';
+import { INSIGHT_TOPICS, type InsightTopic } from '../_shared/insightTopics.generated.ts';
 // deno-lint-ignore no-explicit-any
 type SB = any;
 
@@ -27,12 +28,14 @@ const InsightsSchema = z.object({
         title: z.string().describe('3-6 word label'),
         body: z.string().describe('One or two concrete sentences using the provided numbers.'),
         tone: z.enum(TONES),
+        topic: z.enum(INSIGHT_TOPICS).describe('What the insight is about. It decides the action offered to the user.'),
       }),
     )
     .min(2)
     .max(5),
 });
 type Insights = z.infer<typeof InsightsSchema>;
+type Panel = { headline: string; insights: Array<{ title: string; body: string; tone: Tone; topic?: InsightTopic }> };
 
 interface Snapshot {
   workspace_name: string;
@@ -111,6 +114,7 @@ function buildFallbackInsights(snap: Snapshot): Insights {
       title: 'Overdue invoices',
       body: `${f.overdue_count} invoice${f.overdue_count !== 1 ? 's are' : ' is'} past due — chase payment to keep cash flow healthy.`,
       tone: 'warning',
+      topic: 'overdue_invoices',
     });
   }
   if (f.outstanding_total > 0) {
@@ -118,6 +122,7 @@ function buildFallbackInsights(snap: Snapshot): Insights {
       title: 'Outstanding receivables',
       body: `${fmtMoney(f.outstanding_total, f.currency)} is awaiting payment across ${f.outstanding_count} invoice${f.outstanding_count !== 1 ? 's' : ''}.`,
       tone: f.overdue_count > 0 ? 'warning' : 'info',
+      topic: 'receivables',
     });
   }
   if (snap.tasks.overdue > 0) {
@@ -125,12 +130,14 @@ function buildFallbackInsights(snap: Snapshot): Insights {
       title: 'Tasks overdue',
       body: `You have ${snap.tasks.overdue} task${snap.tasks.overdue !== 1 ? 's' : ''} past their due date and ${snap.tasks.due_soon} due this week.`,
       tone: 'warning',
+      topic: 'tasks',
     });
   } else if (snap.tasks.due_soon > 0) {
     out.push({
       title: 'Tasks this week',
       body: `${snap.tasks.due_soon} task${snap.tasks.due_soon !== 1 ? 's are' : ' is'} due in the next 7 days.`,
       tone: 'info',
+      topic: 'tasks',
     });
   }
   if (snap.projects.active > 0) {
@@ -141,6 +148,7 @@ function buildFallbackInsights(snap: Snapshot): Insights {
         ? `${snap.projects.active} project${snap.projects.active !== 1 ? 's are' : ' is'} in progress — “${nextName}” is next up.`
         : `${snap.projects.active} project${snap.projects.active !== 1 ? 's are' : ' is'} currently in progress.`,
       tone: 'positive',
+      topic: 'projects',
     });
   }
   if (snap.inbox.open_threads > 0) {
@@ -148,6 +156,7 @@ function buildFallbackInsights(snap: Snapshot): Insights {
       title: 'Inbox needs attention',
       body: `${snap.inbox.open_threads} open conversation${snap.inbox.open_threads !== 1 ? 's are' : ' is'} waiting in your inbox.`,
       tone: 'info',
+      topic: 'inbox',
     });
   }
   if (snap.quotes.open > 0) {
@@ -155,6 +164,7 @@ function buildFallbackInsights(snap: Snapshot): Insights {
       title: 'Open quotes',
       body: `${snap.quotes.open} quote${snap.quotes.open !== 1 ? 's are' : ' is'} open — follow up to move them toward acceptance.`,
       tone: 'tip',
+      topic: 'quotes',
     });
   }
 
@@ -163,11 +173,13 @@ function buildFallbackInsights(snap: Snapshot): Insights {
       title: 'Get started',
       body: 'Add materials to your catalog or create your first project to start seeing tailored insights here.',
       tone: 'tip',
+      topic: 'catalogue',
     });
     out.push({
       title: 'Explore the platform',
       body: 'Use the Agent Hub to compare specs across manufacturers, or browse Discover for new materials and factories.',
       tone: 'info',
+      topic: 'catalogue',
     });
   }
 
@@ -182,7 +194,7 @@ function buildFallbackInsights(snap: Snapshot): Insights {
 }
 
 /** What the panel says when the numbers could not be read: unknown, never an empty workspace. */
-function buildDegradedInsights(): Insights {
+function buildDegradedInsights(): Panel {
   return {
     headline: 'Your workspace figures could not be read right now.',
     insights: [
@@ -230,7 +242,9 @@ serve(
         .eq('user_id', userId)
         .eq('workspace_id', workspaceId)
         .maybeSingle();
-      if (cached && new Date(cached.expires_at).getTime() > Date.now()) {
+      // A row written before insights had a topic offers no action, so it is generated again.
+      const actionable = (cached?.insights as Panel | null)?.insights?.every((i) => i.topic);
+      if (cached && actionable && new Date(cached.expires_at).getTime() > Date.now()) {
         return json({ ...cached, cached: true });
       }
     }

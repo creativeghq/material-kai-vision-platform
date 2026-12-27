@@ -326,7 +326,7 @@ const REASONING_STEP_TONE: Record<'thinking' | 'tool_call' | 'tool_result' | 'it
 
 const TOOL_EMOJI: Record<string, string> = {
   material_search: '🧱', visual_search: '🖼️', knowledge_base_search: '📚', read_document_section: '📖',
-  find_records: '🗂️', load_toolkit: '🧰', request_input: '📝', price_lookup: '💶', factory_pricing: '🏭',
+  find_records: '🗂️', my_day: '🗓️', load_toolkit: '🧰', request_input: '📝', price_lookup: '💶', factory_pricing: '🏭',
   customer_discounts: '🏷️', set_product_price: '💶', submit_price_proposal: '💶', create_quote: '🧾',
   list_my_quotes: '🧾', manage_finance: '📊', contact_discovery: '👥', company_website_scrape: '🌐',
 };
@@ -401,6 +401,7 @@ function withDataFileMime(name: string, dataUrl: string): string {
 const AGENT_RESULT_TITLES: Record<string, string> = {
   // The capability ledger. Renders through the generic structured card below.
   workspace_capabilities: 'What this workspace can do',
+  my_day: 'Your Day',
   scene_library_result: 'Free Library',
   writer_bench_board: 'Writer Benchmark',
   ingestion_report: 'Ingestion Corrections',
@@ -2300,6 +2301,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
       knowledge_base_search: 'Searching the knowledge base',
       read_document_section: 'Reading the document',
       find_records: 'Searching your records',
+      my_day: 'Reading your day',
       load_toolkit: 'Loading More Tools',
       b2b_company_search: 'Researching companies',
       b2b_manufacturer_search: 'Researching manufacturers',

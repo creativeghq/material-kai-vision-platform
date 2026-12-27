@@ -196,6 +196,8 @@ describe('knowledge grounding: the skip list is facts, never a judgement about t
 
     expect((await groundTurnInWorkspaceKnowledge({ tools: t, userInput: 'x', isDirectToolRun: true })).skippedReason)
       .toBe('direct_tool_run');
+    expect((await groundTurnInWorkspaceKnowledge({ tools: t, userInput: 'What needs me today?', answeredFromRecords: true })).skippedReason)
+      .toBe('answered_from_records');
     expect((await groundTurnInWorkspaceKnowledge({ tools: t, userInput: '   ' })).skippedReason)
       .toBe('no_user_text');
     expect((await groundTurnInWorkspaceKnowledge({ tools: [], userInput: 'x' })).skippedReason)
