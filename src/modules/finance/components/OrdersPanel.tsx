@@ -3543,7 +3543,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 {linesEditable && (
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs text-muted-foreground">
-                      {soldLockedReason ?? 'Press the pencil on a line to change its details, price or cost.'}
+                      {soldLockedReason ?? 'Open the three dots on a line to change its details, price or cost.'}
                     </p>
                     {editable && (
                       <Button size="sm" variant="outline" onClick={startEdit} disabled={saving}>
@@ -3733,13 +3733,6 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                             )}
                           </DropdownMenuContent>
                         </DropdownMenu>
-                        {linesEditable && (
-                          <button type="button" aria-label={`Edit ${it.description}`} title="Edit this line" disabled={saving}
-                            className="mt-0.5 shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                            onClick={() => setLineEdit(it)}>
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                        )}
                         <span className="min-w-0">
                           <span className="block truncate">{it.description}</span>
                           {/* #6/#7 — who supplies this line (and therefore who we owe). The one
