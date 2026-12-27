@@ -2265,7 +2265,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
     if (order.order_type === 'sales') t.push('suppliers');
     t.push('invoices', 'expenses', 'payments');
     if (order.order_type === 'purchase') t.push('match');
-    t.push('customs');
+    t.push('customs', 'shipping');
     // `contracts.order_id` has existed since contracts shipped and `contracts-api` has always
     // accepted it; the panel was mounted on employees, projects and the standalone page only, so a
     // supply agreement governing THIS order sat invisible from it (#378 L4). Both directions are
