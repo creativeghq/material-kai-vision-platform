@@ -2567,7 +2567,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     name: 'scene_library',
     file: 'supabase/functions/_shared/tools/scene-studio-tools.ts',
     factory: 'createSceneLibraryTool',
-    description: 'Free library materials (Poly Haven, ambientCG) and real-size furniture models (Amazon Berkeley Objects, imagine.io kitchen appliances, and vetted plants, books and bathroom pieces) for a 3D room, ONLY where the catalo…',
+    description: 'Free library materials (Poly Haven, ambientCG) and real-size furniture models (Amazon Berkeley Objects, imagine.io kitchen appliances, and vetted plants, books and bathroom pieces) for a 3D room. The workspace\'s own p…',
     params: [
       { name: 'action', type: 'enum', enum: ['search', 'use', 'add_prop'], optional: false, description: 'search lists, use applies, add_prop places a prop.' },
       { name: 'scene_id', type: 'string', optional: true, description: 'The 3D room.' },
