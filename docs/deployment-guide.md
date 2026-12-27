@@ -781,7 +781,7 @@ Use UFW to set default deny for incoming, default allow for outgoing, then expli
 
 ### Application Monitoring
 
-**Health Check Endpoints**: Test the frontend health at `https://your-domain.com/api/health`, the MIVAA service at `https://your-mivaa-service.com/health`, and the database health at `https://your-mivaa-service.com/api/v1/health`.
+**Health Check Endpoints**: Test the frontend at `https://your-domain.com/health` (signed in), the MIVAA service at `https://your-mivaa-service.com/health`, and the database health at `https://your-mivaa-service.com/api/v1/health`.
 
 ### Logging Configuration
 

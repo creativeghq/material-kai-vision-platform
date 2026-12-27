@@ -2,6 +2,7 @@ import * as React from 'react';
 
 import { cn } from '@/lib/utils';
 import { Label } from '@/components/core/ui/label';
+import { Select, SelectTrigger } from '@/components/core/ui/select';
 import { Switch } from '@/components/core/ui/switch';
 
 /** A titled group of fields. A form with eight or more fields is split into these. */
@@ -51,6 +52,11 @@ const FormGrid = ({
 
 const OptionalTag = () => <span className="ml-1 font-normal text-muted-foreground">(optional)</span>;
 
+/** `Select` draws no element of its own, so the label's id has to land on its trigger. */
+const withTriggerId = (select: React.ReactElement<{ children?: React.ReactNode }>, id: string) =>
+  React.cloneElement(select, undefined, React.Children.map(select.props.children, (child) =>
+    React.isValidElement<{ id?: string }>(child) && child.type === SelectTrigger ? React.cloneElement(child, { id: child.props.id ?? id }) : child));
+
 /**
  * Label above control, optional hint below. Without `htmlFor`, a single child with no `id` gets a
  * generated one so the label still targets it.
@@ -75,7 +81,8 @@ const FormField = ({
   let target = htmlFor;
   if (!target && React.isValidElement<{ id?: string }>(children) && typeof children.type !== 'symbol') {
     target = children.props.id ?? generated;
-    if (!children.props.id) control = React.cloneElement(children, { id: generated });
+    if (children.type === Select) control = withTriggerId(children as React.ReactElement<{ children?: React.ReactNode }>, target);
+    else if (!children.props.id) control = React.cloneElement(children, { id: generated });
   }
   return (
     <div className={cn('min-w-0 space-y-1', className)}>

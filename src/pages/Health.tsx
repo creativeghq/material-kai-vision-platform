@@ -1,302 +1,71 @@
-/**
- * Health Check Page Component
- *
- * Provides a web interface for health and readiness checks
- * Also serves as API endpoints when accessed programmatically
- */
+import React, { useCallback, useEffect, useState } from 'react';
+import { Activity, CheckCircle, RefreshCw, XCircle } from 'lucide-react';
 
-import React, { useState, useEffect } from 'react';
-import {
-  Activity,
-  CheckCircle,
-  XCircle,
-  AlertTriangle,
-  Clock,
-} from 'lucide-react';
-
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { PageHeader } from '@/components/shared/PageHeader';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
-import { SectionHeader } from '@/components/shared/SectionHeader';
-import { formatDate, formatTime } from '@/utils/datetime';
-import {
-  healthCheck,
-  readinessCheck,
-  type HealthStatus,
-  type ReadinessStatus,
-} from '@/api/health';
+import { supabase } from '@/integrations/supabase/client';
+import { formatTime } from '@/utils/datetime';
+
+interface Check { name: string; ok: boolean; detail: string }
+
+const REFRESH_MS = 30_000;
+
+/** Only what a browser can really test: that the database and the sign-in service answer. */
+async function runChecks(): Promise<Check[]> {
+  const started = performance.now();
+  const [db, auth] = await Promise.all([
+    supabase.from('workspaces').select('id').limit(1),
+    supabase.auth.getUser(),
+  ]);
+  const ms = Math.round(performance.now() - started);
+  return [
+    { name: 'Database', ok: !db.error, detail: db.error ? db.error.message : `Answered in ${ms} ms` },
+    { name: 'Sign-In', ok: !auth.error, detail: auth.error ? auth.error.message : 'Your session is valid' },
+  ];
+}
 
 const HealthPage: React.FC = () => {
-  const [healthStatus, setHealthStatus] = useState<HealthStatus | null>(null);
-  const [readinessStatus, setReadinessStatus] =
-    useState<ReadinessStatus | null>(null);
+  const [checks, setChecks] = useState<Check[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [lastChecked, setLastChecked] = useState<Date | null>(null);
 
-  const runHealthCheck = async () => {
+  const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const [health, readiness] = await Promise.all([
-        healthCheck(),
-        readinessCheck(),
-      ]);
-
-      setHealthStatus(health);
-      setReadinessStatus(readiness);
-      setLastChecked(new Date());
-    } catch (error) {
-      console.error('Health check failed:', error);
+      setChecks(await runChecks());
+    } catch (e) {
+      setChecks([{ name: 'Connection', ok: false, detail: e instanceof Error ? e.message : 'No answer' }]);
     } finally {
+      setLastChecked(new Date());
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    runHealthCheck();
-
-    // Auto-refresh every 30 seconds
-    const interval = setInterval(runHealthCheck, 30000);
-    return () => clearInterval(interval);
   }, []);
 
-  const getStatusIcon = (status: string | boolean) => {
-    if (typeof status === 'boolean') {
-      return status ? (
-        <CheckCircle className="w-5 h-5 text-foreground" />
-      ) : (
-        <XCircle className="w-5 h-5 text-[hsl(var(--text-failed))]" />
-      );
-    }
-
-    switch (status) {
-      case 'healthy':
-        return <CheckCircle className="w-5 h-5 text-foreground" />;
-      case 'degraded':
-        return <AlertTriangle className="w-5 h-5 text-[hsl(var(--accent-text))]" />;
-      case 'unhealthy':
-        return <XCircle className="w-5 h-5 text-[hsl(var(--text-failed))]" />;
-      default:
-        return <Clock className="w-5 h-5 text-muted-foreground" />;
-    }
-  };
-
-  const getStatusBadge = (status: string | boolean) => {
-    if (typeof status === 'boolean') {
-      return (
-        <Badge variant={status ? 'default' : 'destructive'}>
-          {status ? 'Ready' : 'Not Ready'}
-        </Badge>
-      );
-    }
-
-    const variant =
-      status === 'healthy'
-        ? 'default'
-        : status === 'degraded'
-          ? 'secondary'
-          : 'destructive';
-
-    return (
-      <Badge variant={variant}>
-        {status.charAt(0).toUpperCase() + status.slice(1)}
-      </Badge>
-    );
-  };
+  useEffect(() => {
+    void refresh();
+    const timer = setInterval(() => void refresh(), REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [refresh]);
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <SectionHeader
+    <div className="mx-auto max-w-3xl space-y-6 p-6">
+      <PageHeader
         icon={Activity}
         title="System Health Status"
-        actions={
-          <>
-            {lastChecked && (
-              <span className="text-sm text-muted-foreground">
-                Last checked: {formatTime(lastChecked)}
-              </span>
-            )}
-            <Button
-              onClick={runHealthCheck}
-              onKeyDown={(e) => e.key === 'Enter' && runHealthCheck()}
-              disabled={loading}
-            >
-              {loading ? 'Checking...' : 'Refresh'}
-            </Button>
-          </>
-        }
+        subtitle={lastChecked ? `Last checked ${formatTime(lastChecked)}` : 'Checking now'}
+        actions={<Button variant="outline" onClick={() => void refresh()} disabled={loading}><RefreshCw className="h-4 w-4" />Refresh</Button>}
       />
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Health Status */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <span>Health Status</span>
-              {healthStatus && getStatusIcon(healthStatus.status)}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {healthStatus ? (
-              <>
-                <div className="flex items-center justify-between">
-                  <span>Overall Status:</span>
-                  {getStatusBadge(healthStatus.status)}
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span>Database:</span>
-                    <div className="flex items-center space-x-2">
-                      {getStatusIcon(healthStatus.checks.database)}
-                      <span className="text-sm">
-                        {healthStatus.checks.database}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <span>Memory:</span>
-                    <div className="flex items-center space-x-2">
-                      {getStatusIcon(healthStatus.checks.memory)}
-                      <span className="text-sm">
-                        {healthStatus.checks.memory}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <span>Dependencies:</span>
-                    <div className="flex items-center space-x-2">
-                      {getStatusIcon(healthStatus.checks.dependencies)}
-                      <span className="text-sm">
-                        {healthStatus.checks.dependencies}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-4 border-t space-y-1 text-sm text-muted-foreground">
-                  <div>Version: {healthStatus.version}</div>
-                  <div>Uptime: {Math.floor(healthStatus.uptime)}s</div>
-                  <div>
-                    Timestamp:{' '}
-                    {formatDate(healthStatus.timestamp, { withTime: true })}
-                  </div>
-                </div>
-
-                {healthStatus.details && (
-                  <div className="pt-4 border-t">
-                    <h4 className="font-medium mb-2">Details:</h4>
-                    <div className="space-y-1 text-sm">
-                      {healthStatus.details.database && (
-                        <div>Database: {healthStatus.details.database}</div>
-                      )}
-                      {healthStatus.details.memory && (
-                        <div>
-                          Memory:{' '}
-                          {Math.round(healthStatus.details.memory.percentage)}%
-                          used
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="text-center py-4">
-                <Clock className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
-                <p>Loading health status...</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Readiness Status */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <span>Readiness Status</span>
-              {readinessStatus && getStatusIcon(readinessStatus.ready)}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {readinessStatus ? (
-              <>
-                <div className="flex items-center justify-between">
-                  <span>Ready for Traffic:</span>
-                  {getStatusBadge(readinessStatus.ready)}
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span>Database:</span>
-                    <div className="flex items-center space-x-2">
-                      {getStatusIcon(readinessStatus.checks.database)}
-                      <span className="text-sm">
-                        {readinessStatus.checks.database
-                          ? 'Ready'
-                          : 'Not Ready'}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <span>Configuration:</span>
-                    <div className="flex items-center space-x-2">
-                      {getStatusIcon(readinessStatus.checks.configuration)}
-                      <span className="text-sm">
-                        {readinessStatus.checks.configuration
-                          ? 'Ready'
-                          : 'Not Ready'}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <span>Dependencies:</span>
-                    <div className="flex items-center space-x-2">
-                      {getStatusIcon(readinessStatus.checks.dependencies)}
-                      <span className="text-sm">
-                        {readinessStatus.checks.dependencies
-                          ? 'Ready'
-                          : 'Not Ready'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-4 border-t space-y-1 text-sm text-muted-foreground">
-                  <div>
-                    Timestamp:{' '}
-                    {formatDate(readinessStatus.timestamp, { withTime: true })}
-                  </div>
-                </div>
-
-                {readinessStatus.details && (
-                  <div className="pt-4 border-t">
-                    <h4 className="font-medium mb-2">Details:</h4>
-                    <div className="space-y-1 text-sm">
-                      {readinessStatus.details.database && (
-                        <div>Database: {readinessStatus.details.database}</div>
-                      )}
-                      {readinessStatus.details.configuration && (
-                        <div>
-                          Config: {readinessStatus.details.configuration}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="text-center py-4">
-                <Clock className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
-                <p>Loading readiness status...</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+      <ul className="divide-y divide-hairline border-y border-hairline" aria-live="polite">
+        {(checks ?? []).map((c) => (
+          <li key={c.name} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+            {c.ok ? <CheckCircle aria-hidden="true" className="h-5 w-5" /> : <XCircle aria-hidden="true" className="h-5 w-5 text-[hsl(var(--text-failed))]" />}
+            <span className="font-medium">{c.name}</span>
+            <span className="min-w-0 flex-1 break-words text-sm text-muted-foreground">{c.detail}</span>
+            <Badge variant={c.ok ? 'success' : 'error'}>{c.ok ? 'Working' : 'Not Working'}</Badge>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 };
