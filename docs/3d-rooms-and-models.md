@@ -341,7 +341,7 @@ ONE "find or make" flow per missing item, in a fixed order: (1) the workspace's 
 object, make it 3D from a photo (`object-3d`, paid, unchanged). A material that nothing fits stays as it is.
 
 - **Furniture models come from Amazon Berkeley Objects (ABO), not Poly Haven** (2026-12-26). Poly Haven has 85 furniture models and
-  put a coffee cart where a nightstand was asked. `scene_library_models` indexes about 5,800 vetted models (2026-12-27; the counts in this bullet are the first round): 3,556 ABO pieces (CC BY 4.0, credit
+  put a coffee cart where a nightstand was asked. `scene_library_models` indexes about 14,100 vetted models (2026-12-27; the counts in this bullet are the first round): 3,556 ABO pieces (CC BY 4.0, credit
   "Amazon.com") plus 18 plants, vases, books, toilets, a vanity and a bath that ABO does not have (Aether Assets, Objaverse) 51 hosted kitchen and plant pieces and 1,013 hosted HSSD pieces (below; licence and
   author per row). Every row pins the Hugging Face revision it was read at, so a file cannot change under us. ABO and the Aether pieces
   face +Z and are in real metres; a source that faces another way carries `turn_deg` and is turned when stored.
@@ -425,9 +425,23 @@ frame with no mattress; so are pictures (third-party artists), flat-lying mirror
 **ArtVIP** (2026-12-27). 53 pieces from `X-Humanoid/ArtVIP` (Apache 2.0), converted from USD and hosted by us under `scene-library/index/artvip/`: lamps,
 wardrobes, hoods, desks, microwaves, chairs. Its other pieces were too heavy, plain grey or oddly sized.
 
+**3D-FUTURE** (2026-12-27, source `futuremodels`). 3,523 pieces, 707 of them beds that come made up, from the original zips in `JIAQI-CHEN/3D-Front`: real
+metres, one picture per piece. Hosted by us under `scene-library/index/futuremodels/`. The GLB copies of this set elsewhere (InternScenes,
+`mostafafaheem/furniture`) are scaled to 2 m and multiply each picture by its own average colour, so dark pieces turn black: do not use them. About one
+piece in eight had a black shadow sheet under it, removed before upload (a ceiling light keeps its flat underside).
+
+**GRScenes** (2026-12-27, source `grscenes`). 671 pieces from `InternRobotics/InternScenes`, for what was missing: 114 curtains and blinds, ceiling lights,
+plants, wall art, washing machines, sinks. Its files mix millimetres and centimetres, so each was set to metres by what its type can measure.
+
+**Coohom** (2026-12-27, source `coohom`). 380 pieces built by SAM 3D from the photos and sizes on Coohom's model pages; no file was taken from their viewer.
+A photo is segmented by a box round the whole piece, not by a word: "shelf" took one shelf of a bookcase. Every result was compared with its photo and
+133 were refused (a missing pot, basin or surround). `true_size = false` where its proportions differ from the listed size by more than 22%.
+
+**Curtains** are matched on width and drop only (`faceOf`), never on how deep the folds are.
+
 **One search reads up to 3,000 rows of a kind** (`INDEX_PAGES`), because PostgREST returns 1,000 at most and sofas alone are past that.
 
-**Appliances.** An `appliance` piece is matched by what its LABEL says (`applianceKind`: fridge, oven, microwave, dishwasher, hood, cooker), so a
+**Appliances.** An `appliance` piece is matched by what its LABEL says (`applianceKind`: fridge, oven, microwave, dishwasher, washing machine, hood, cooker), so a
 fridge never becomes an oven; a label that names none gets no automatic pick. An appliance or a plant from the library is never recoloured.
 
 ### Model sets looked at on Hugging Face (2026-12-26)
@@ -446,11 +460,13 @@ fridge never becomes an oven; a label that names none gets no automatic pick. An
 | physicl, projectsim/Kaedim, ForgeCAD, UrbanVerse, Smithsonian | CC BY 4.0 or similar | Not used: shop, medical, industrial, street or museum pieces |
 | `T-K-233/ikea-furniture` (36,447) | Inter IKEA Systems B.V. + permission | **Used**: 3,643 pieces. Without the permission this set may not be used |
 | `X-Humanoid/ArtVIP` | Apache 2.0 | **Used**: 53 pieces |
-| 3D-FUTURE and GRScenes (inside `InternRobotics/InternScenes`) | Own terms, gated | Not used yet: the platform owner has to accept the terms on Hugging Face first |
-| Nfinite, Yootta | Own terms, gated | Not used yet: access is given per account |
-| Coohom model library | Own terms | Not used: its pages offer no model file, only photos and a bookmark |
+| `JIAQI-CHEN/3D-Front` (3D-FUTURE originals, 16,563) | Alibaba + permission | **Used**: 3,523 pieces |
+| `InternRobotics/InternScenes` (GRScenes, 8,936) | InternRobotics + permission | **Used**: 671 pieces |
+| Yootta World-SimReady-Home | Own terms, gated | Not used: 500 whole rooms for robots, not separate pieces |
+| Nfinite | Own terms, gated | Not used yet: access is approved by hand |
+| Coohom model library | Coohom + permission | **Used**: 380 pieces built from its photos |
 | ShapeNet | Per person, research | Not used: old simple models, no real sizes |
-| InteriorAgent, World-SimReady-Home | Own terms, non-commercial | **Never** |
+| InteriorAgent | Own terms, non-commercial | **Never** |
 | `hssd/hssd-hab` (HSSD) | CC BY-NC 4.0 + written permission | **Used**: 1,202 pieces. Without the permission a paid platform is outside this licence |
 
 ## 4d. Furnish from a brief (`manage_scenes` action `furnish`)

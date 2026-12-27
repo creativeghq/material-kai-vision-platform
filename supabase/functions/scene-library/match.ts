@@ -115,7 +115,7 @@ export function textileAccent(host: string | null | undefined, room: Array<strin
 }
 
 const APPLIANCES: ReadonlyArray<[string, RegExp]> = [
-  ['microwave', /microwave|μικροκυμ/], ['dishwasher', /dish ?washer|πλυντηριο πιατων/], ['fridge', /fridge|refrigerator|freezer|ψυγει/],
+  ['washing_machine', /washing machine|clothes washer|πλυντηριο ρουχων/], ['microwave', /microwave|μικροκυμ/], ['dishwasher', /dish ?washer|πλυντηριο πιατων/], ['fridge', /fridge|refrigerator|freezer|ψυγει/],
   ['hood', /hood|extractor|chimney|απορροφητηρ/], ['cooker', /cooker|range|stove|κουζινα/], ['oven', /oven|φουρν/],
 ];
 
@@ -152,7 +152,7 @@ export const isFlatKind = (kind: string) => WALL_FLAT.has(kind) || kind === 'rug
 interface Box { width_mm: number; depth_mm: number; height_mm: number }
 
 export function faceOf(kind: string, o: Box): { width_mm: number | null; depth_mm: number | null; height_mm: number | null } {
-  if (WALL_FLAT.has(kind)) return { width_mm: o.width_mm, depth_mm: null, height_mm: o.height_mm };
+  if (WALL_FLAT.has(kind) || kind === 'curtain') return { width_mm: o.width_mm, depth_mm: null, height_mm: o.height_mm };
   if (kind === 'rug') return { width_mm: Math.max(o.width_mm, o.depth_mm), depth_mm: Math.min(o.width_mm, o.depth_mm), height_mm: null };
   return o;
 }

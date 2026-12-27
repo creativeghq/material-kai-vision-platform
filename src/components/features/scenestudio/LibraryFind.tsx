@@ -26,6 +26,9 @@ const CREDIT: Record<string, string> = {
   RoboCasa: 'https://github.com/robocasa/robocasa',
   IKEA: 'https://www.ikea.com',
   ArtVIP: 'https://x-humanoid-artvip.github.io/',
+  '3D-FUTURE': 'https://tianchi.aliyun.com/specials/promotion/alibaba-3d-future',
+  GRScenes: 'https://huggingface.co/datasets/InternRobotics/InternScenes',
+  Coohom: 'https://www.coohom.com/model-library',
   HSSD: 'https://3dlg-hcvc.github.io/hssd/',
   'imagine.io': 'https://huggingface.co/datasets/imagine-io/PhysicalAI-Simready-Kitchen-Assets',
 };

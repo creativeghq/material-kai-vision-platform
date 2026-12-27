@@ -69,6 +69,7 @@ describe('an appliance only ever takes the same appliance', () => {
     expect(applianceKind('Fridge-freezer')).toBe('fridge');
     expect(applianceKind('Built-in Microwave Oven')).toBe('microwave');
     expect(applianceKind('Πλυντήριο Πιάτων')).toBe('dishwasher');
+    expect(applianceKind('Πλυντήριο Ρούχων')).toBe('washing_machine');
     expect(applianceKind('Extractor Hood')).toBe('hood');
     expect(applianceKind('Appliance')).toBeNull();
   });
@@ -142,6 +143,9 @@ describe('a model is matched to the style of the room', () => {
 describe('rugs, pictures and mirrors are matched on their face', () => {
   it('thickness never decides: a 20 mm picture fits one drawn 50 mm thick', () => {
     expect(faceOf('artwork', { width_mm: 600, depth_mm: 50, height_mm: 900 })).toEqual({ width_mm: 600, depth_mm: null, height_mm: 900 });
+  });
+  it('a curtain is judged on its width and drop, not on how full its folds are', () => {
+    expect(faceOf('curtain', { width_mm: 2400, depth_mm: 120, height_mm: 2600 })).toEqual({ width_mm: 2400, depth_mm: null, height_mm: 2600 });
   });
   it('a rug laid the other way is measured turned, and turned when it is placed', () => {
     const rug = { width_mm: 1600, depth_mm: 2300, height_mm: 10 };

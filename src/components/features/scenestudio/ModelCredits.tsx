@@ -7,7 +7,7 @@ const LICENCES: Record<string, { name: string; url: string }> = {
   'CC-BY-4.0': { name: 'CC BY 4.0, modified', url: 'https://creativecommons.org/licenses/by/4.0/' },
   'CC-BY-NC-4.0': { name: 'CC BY-NC 4.0, used with permission, modified', url: 'https://creativecommons.org/licenses/by-nc/4.0/' },
   'Apache-2.0': { name: 'Apache 2.0, modified', url: 'https://www.apache.org/licenses/LICENSE-2.0' },
-  'Used-With-Permission': { name: 'used with permission, modified', url: 'https://www.ikea.com' },
+  'Used-With-Permission': { name: 'used with permission, modified', url: '' },
   'CC0-1.0': { name: 'CC0', url: 'https://creativecommons.org/publicdomain/zero/1.0/' },
 };
 
@@ -24,7 +24,7 @@ export const ModelCredits: React.FC<{ objects: Array<Pick<SceneObject, 'library_
           return (
             <li key={m.source_url}>
               <a href={m.source_url} target="_blank" rel="noreferrer" className="underline">{m.label}</a>, {m.authors.join(', ')},{' '}
-              {licence ? <a href={licence.url} target="_blank" rel="noreferrer" className="underline">{licence.name}</a> : m.license}
+              {licence ? <a href={licence.url || m.source_url} target="_blank" rel="noreferrer" className="underline">{licence.name}</a> : m.license}
             </li>
           );
         })}
