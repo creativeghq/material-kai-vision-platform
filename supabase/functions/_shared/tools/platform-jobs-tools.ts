@@ -84,8 +84,8 @@ export const createPlatformJobsTool = (onChunk?: (chunk: unknown) => void) => to
       const on = action === 'switch_on';
       if (job.enabled === on) return JSON.stringify({ success: true, message: `${job.name} is already ${on ? 'on' : 'off'}.` });
       if (confirm !== true) return ask({ action, job_key: job.key }, `Switch ${job.name} ${on ? 'on' : 'off'}?`, job.description);
-      const { error: e } = await db.from('background_agents').update({ enabled: on, updated_at: new Date().toISOString() }).eq('id', agentId);
-      return e ? fail(e.message) : JSON.stringify({ success: true, message: `${job.name} is ${on ? 'on' : 'off'}.` });
+      const { error: switchErr } = await db.from('background_agents').update({ enabled: on, updated_at: new Date().toISOString() }).eq('id', agentId);
+      return switchErr ? fail(switchErr.message) : JSON.stringify({ success: true, message: `${job.name} is ${on ? 'on' : 'off'}.` });
     }
 
     if (!job.enabled) return fail(`${job.name} is off. Switch it on first.`);
