@@ -1483,14 +1483,15 @@ export const createSceneLibraryTool = (
       used: body.asset ? { label: body.asset.label, source: body.asset.source, licence: body.asset.license, reused: body.asset.reused } : undefined,
       candidates: wrapUntrusted('library results', JSON.stringify(candidates.map((c) => ({ key: c.key, label: c.label, fits: c.fits, stored: c.stored })))),
       auto_pick: body.auto_pick ?? null,
+      own_products: body.own ? { kind: body.own.kind, in_catalogue: body.own.products, ready_in_3d: body.own.ready, one_fits: body.own.fits, without_3d_model: body.own.can_make } : undefined,
       next_step: body.status === 'no_match' && target.kind === 'object' ? objRow && ['rug', 'artwork', 'mirror'].includes(objRow.kind) ? 'No library model fits; it stays as it is drawn. A catalogue product can take its place.' : 'No library model fits: offer manage_scenes open with object and mode make_3d (paid, the user confirms).' : undefined,
-      credit: body.credit?.length ? `From ${body.credit.join(', ')}${candidates.some((c) => c.license !== 'CC0-1.0') ? ` (CC BY 4.0, modified${candidates.some((c) => c.source === 'hssd') ? '; HSSD used with permission' : ''})` : ' (CC0)'}.` : undefined,
+      credit: body.credit?.length ? `From ${body.credit.join(', ')}${candidates.some((c) => c.source !== 'catalogue' && c.license !== 'CC0-1.0') ? ` (CC BY 4.0, modified${candidates.some((c) => c.source === 'hssd') ? '; HSSD used with permission' : ''})` : ' (CC0)'}.` : undefined,
     });
   },
   {
     name: 'scene_library',
     description:
-      'Free library materials (Poly Haven, ambientCG) and real-size furniture models (Amazon Berkeley Objects, imagine.io kitchen appliances, and vetted plants, books and bathroom pieces) for a 3D room, ONLY where the catalogue has nothing: a surface or part '
+      'Free library materials (Poly Haven, ambientCG) and real-size furniture models (Amazon Berkeley Objects, imagine.io kitchen appliances, and vetted plants, books and bathroom pieces) for a 3D room. The workspace\'s own products with a 3D model always come first (source catalogue), and once it has enough of a kind the free ones are offered only when none fits: say so when own_products shows it. A surface or part '
       + 'that already has a catalogue product, or a product with its own 3D model, is always kept and refused here. '
       + 'search: the closest library items for a surface (room + area), a part of an object (object + part), or an object with no 3D model (object), nothing stored. '
       + 'use: puts the clear best match (or pick, a key from search) on it; each item is downloaded once and reused by every room. '

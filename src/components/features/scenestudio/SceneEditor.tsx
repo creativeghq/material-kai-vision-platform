@@ -68,6 +68,7 @@ import { STAIR_DEFAULT_GOING_MM, STAIR_DEFAULT_WIDTH_MM, stairLayout, stairRise 
 import { LIGHT_PRESETS } from '@/lib/scene/lightPresets';
 import { SimilarItem } from '@/components/features/scenestudio/SimilarItem';
 import { LibraryFind, type LibraryOption } from '@/components/features/scenestudio/LibraryFind';
+import { sceneLibraryService } from '@/services/sceneLibraryService';
 import { ModelCredits } from '@/components/features/scenestudio/ModelCredits';
 import { ClientChoices, type LayoutPreview, type ChoiceDraft, type ChoiceTarget } from '@/components/features/scenestudio/ClientChoices';
 import { SURFACE_LABELS, type SceneChoice } from '@/lib/scene/clientChoices';
@@ -687,8 +688,27 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
 
   const inProgress = (o: SceneObject) => o.model_status === 'processing' && !modelStalled(o);
 
+  const [ownKinds, setOwnKinds] = useState<Record<string, number>>({});
+  const sellingWorkspace = data?.scene.workspace_id;
+  useEffect(() => {
+    if (!sellingWorkspace) return;
+    let live = true;
+    sceneLibraryService.ownKinds(sellingWorkspace).then((k) => { if (live) setOwnKinds(k); }, (e) => console.error('scene_own_kinds', e));
+    return () => { live = false; };
+  }, [sellingWorkspace]);
+  const makeOwn3d = async (productIds: string[], kind: string): Promise<number> => {
+    if (!sellingWorkspace) return 0;
+    let started = 0;
+    for (const productId of productIds) {
+      try { await sceneStudioService.make3d({ product_id: productId, workspace_id: sellingWorkspace, object_kind: kind }); started++; }
+      catch (e) { if (!started) throw e; console.error('make3d', productId, e); }
+    }
+    return started;
+  };
+
   const libraryOptions = (o: SceneObject): LibraryOption[] => {
-    if (o.product_id || modelUrls[o.id] || inProgress(o)) return [];
+    if (o.product_id || inProgress(o)) return [];
+    if (modelUrls[o.id]) return o.library_asset_id && ownKinds[o.kind] ? [{ label: '3D Model', target: { kind: 'object', object_id: o.id }, model: true, ownReady: ownKinds[o.kind] }] : [];
     const own = finishes.filter((f) => f.object_id === o.id);
     const parts: LibraryOption[] = slotsForKind(o.kind).filter((slot) => !own.some((f) => f.slot === slot && f.product_id))
       .map((slot) => ({ label: SCENE_SLOT_LABELS[slot], target: { kind: 'finish', object_id: o.id, slot } }));
@@ -1714,6 +1734,8 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       options={libraryOptions(selected)}
       props={selected.room_id && PROP_HOSTS.has(selected.kind) ? { roomId: selected.room_id, onObjectId: selected.id } : null}
       onApplied={load}
+      onMakeOwn={makeOwn3d}
+      makeCredits={credits3d.standard}
       onNoModel={canFindSimilar(selected) || selected.kind === 'appliance' ? () => void make3d(selected) : undefined}
     />
     {canFindSimilar(selected) && (

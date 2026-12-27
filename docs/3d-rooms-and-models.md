@@ -336,7 +336,7 @@ stuck `processing` > 30 min.
 
 ## 4c. Free library materials, models and styling props (`scene-library`)
 
-ONE "find or make" flow per missing item, in a fixed order: (1) the workspace's own catalogue material or model always wins;
+ONE "find or make" flow per missing item, in a fixed order: (1) the workspace's own catalogue material or model always wins, see *Own products first*;
 (2) a library item: materials from Poly Haven and ambientCG (searched live, CC0), models from our index `scene_library_models`; (3) for an
 object, make it 3D from a photo (`object-3d`, paid, unchanged). A material that nothing fits stays as it is.
 
@@ -436,6 +436,19 @@ plants, wall art, washing machines, sinks. Its files mix millimetres and centime
 **Coohom** (2026-12-27, source `coohom`). 380 pieces built by SAM 3D from the photos and sizes on Coohom's model pages; no file was taken from their viewer.
 A photo is segmented by a box round the whole piece, not by a word: "shelf" took one shelf of a bookcase. Every result was compared with its photo and
 133 were refused (a missing pot, basin or surround). `true_size = false` where its proportions differ from the listed size by more than 22%.
+
+**Own products first** (2026-12-27). A search for a piece reads the workspace's own products of that kind before the free library. `scene_own_products` finds them;
+`product_scene_kind` says what kind a product is, from its product type or else its name (English and Greek), by the patterns in `scene_kind_rules`. Kind `none` is
+a part (a mixer, a lampshade cover), never a piece. A product counts as **ready** only with a GLB and a real size, so 200 sinks without models change nothing.
+- `ownFirst` (`match.ts`) decides. From `system_settings.scene_library_own_first.min_ready` ready products of a kind (10; edited on the 3D Library Gaps panel in /admin)
+  the free ones of that kind are no longer offered **in that workspace**, unless none of its own fits; then they are shown as not sold and a person picks. Furnishing by the agent still takes one.
+- Free models are never deleted: the library is shared by every workspace, and a kind comes back by itself when its products go.
+- Choosing an own product puts the product itself on the piece at its own size, back on the wall (`placeOwn`); it is then on the bill of materials like any product.
+- Rooms already dressed with a free model are not changed. The piece says how many the workspace now sells and offers *See Yours* (`scene_own_kinds`).
+- Products with a photo and a size but no model get *Make N in 3D*, ten at a time, at the normal `object-3d` price. Nothing is made without that press.
+
+**Where the files are** (2026-12-27). Every set is in our storage under `scene-library/index/<source>/<id>/`. ABO, IKEA, RoboCasa, Aether and Objaverse are copied as
+published, so they are still cut to 20,000 triangles when first used (`COPIED_AS_IS`); the others were cut before upload.
 
 **Curtains** are matched on width and drop only (`faceOf`), never on how deep the folds are.
 

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { partColours, resolveFinish, type LibraryLook } from '@/lib/scene/sceneSurfaces';
 import type { SceneProduct } from '@/services/sceneStudioService';
 
-import { catalogueRefusal, colourWords, applianceKind, faceOf, judge, judgeModel, libraryUrl, missReason, placeFlat, styleOfPieces, queryWords, textileAccent } from '../../supabase/functions/scene-library/match';
+import { catalogueRefusal, colourWords, applianceKind, faceOf, judge, judgeModel, libraryUrl, missReason, ownFirst, placeFlat, placeOwn, styleOfPieces, queryWords, textileAccent } from '../../supabase/functions/scene-library/match';
 import { stripComments } from '../helpers/stripComments';
 
 const LIB: LibraryLook = {
@@ -47,6 +47,42 @@ describe('the library refuses anything the catalogue already covers', () => {
   it('choosing a catalogue material or a colour clears the library one', () => {
     const src = stripComments(readFileSync('src/services/sceneStudioService.ts', 'utf8'));
     expect(src.match(/library_asset_id: null/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('own products come before free models', () => {
+  const mine = [{ id: 'mine', fits: true }, { id: 'mine-too-big', fits: false }];
+  const free = [{ id: 'free', fits: true }];
+  const ask = { ready: 2, minReady: 10, unattended: false, list: 8 };
+  it('an own product that fits is picked, with the free ones still offered while few are ready', () => {
+    const r = ownFirst(mine, free, ask);
+    expect(r.auto?.id).toBe('mine');
+    expect(r.candidates.map((c) => c.id)).toEqual(['mine', 'free', 'mine-too-big']);
+    expect(r.retired).toBe(false);
+  });
+  it('with enough ready the free ones are gone', () => {
+    const r = ownFirst(mine, free, { ...ask, ready: 10 });
+    expect(r.retired).toBe(true);
+    expect(r.candidates.map((c) => c.id)).toEqual(['mine', 'mine-too-big']);
+  });
+  it('with enough ready but none that fits, free ones are offered and never picked for a person', () => {
+    const none = [{ id: 'mine-too-big', fits: false }];
+    expect(ownFirst(none, free, { ...ask, ready: 12 })).toMatchObject({ auto: null, candidates: [{ id: 'free' }, { id: 'mine-too-big' }] });
+    expect(ownFirst(none, free, { ...ask, ready: 12, unattended: true }).auto?.id).toBe('free');
+  });
+  it('a workspace with no products of the kind is served as before, and an unset limit never hides the library', () => {
+    expect(ownFirst([], free, { ...ask, ready: 0 }).auto?.id).toBe('free');
+    expect(ownFirst(mine, free, { ...ask, ready: 50, minReady: 0 }).retired).toBe(false);
+  });
+  it('an own product keeps its size with its back on the wall, and a ceiling light keeps its top', () => {
+    const at = { x_mm: 0, y_mm: 300, rotation_deg: 0, elevation_mm: 0, width_mm: 600, depth_mm: 600, height_mm: 800 };
+    expect(placeOwn('sink', at, { width_mm: 500, depth_mm: 400, height_mm: 200 })).toEqual({ x_mm: 0, y_mm: 200 });
+    expect(placeOwn('pendant', { ...at, elevation_mm: 2000, height_mm: 500 }, { width_mm: 300, depth_mm: 300, height_mm: 300 })).toEqual({ elevation_mm: 2200 });
+  });
+  it('a piece that is already a product is never offered another one, and sets copied as published are still cut down', () => {
+    const src = stripComments(readFileSync('supabase/functions/scene-library/index.ts', 'utf8'));
+    expect(src).toContain("modelKind !== 'appliance' && !own?.product_id ? await ownProducts(");
+    expect(src).toContain('m.storage_prefix && !COPIED_AS_IS.has(m.source) ? Infinity');
   });
 });
 

@@ -173,6 +173,26 @@ export function placeFlat(kind: string, o: Placed, m: Box, estimated: boolean): 
   return { ...out, width_mm: Math.round(m.width_mm * k), height_mm: h, ...(o.elevation_mm > 50 ? { elevation_mm: Math.max(0, Math.round(o.elevation_mm + (o.height_mm - h) / 2)) } : {}) };
 }
 
+export function placeOwn(kind: string, o: Placed, m: Box): Partial<Placed> {
+  if (kind === 'rug') return o.width_mm < o.depth_mm !== m.width_mm < m.depth_mm ? { rotation_deg: (o.rotation_deg + 90) % 360 } : {};
+  if (kind === 'pendant') return { elevation_mm: Math.max(0, Math.round(o.elevation_mm + o.height_mm - m.height_mm)) };
+  const back = (o.depth_mm - m.depth_mm) / 2; const a = (o.rotation_deg * Math.PI) / 180;
+  return {
+    x_mm: Math.round(o.x_mm + Math.sin(a) * back), y_mm: Math.round(o.y_mm - Math.cos(a) * back),
+    ...(WALL_FLAT.has(kind) ? { elevation_mm: Math.max(0, Math.round(o.elevation_mm + (o.height_mm - m.height_mm) / 2)) } : {}),
+  };
+}
+
+export function ownFirst<T extends { fits: boolean }>(own: T[], free: T[], s: { ready: number; minReady: number; unattended: boolean; list: number }): { candidates: T[]; auto: T | null; retired: boolean } {
+  const retired = s.minReady > 0 && s.ready >= s.minReady;
+  const fitting = own.filter((c) => c.fits);
+  const offered = retired && fitting.length ? [] : free;
+  return {
+    candidates: [...fitting, ...offered, ...own.filter((c) => !c.fits)].slice(0, s.list), retired,
+    auto: fitting[0] ?? (retired && !s.unattended ? null : free.find((c) => c.fits) ?? null),
+  };
+}
+
 export type MissReason = 'nothing_like_it' | 'no_fit' | 'off_style';
 
 export function missReason(found: number, auto: { style: StyleVerdict } | null): MissReason | null {

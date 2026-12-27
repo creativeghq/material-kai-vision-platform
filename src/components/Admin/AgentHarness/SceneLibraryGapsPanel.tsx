@@ -1,8 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Save } from 'lucide-react';
 
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
+import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { Input } from '@/components/core/ui/input';
+import { Label } from '@/components/core/ui/label';
+import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { formatDate } from '@/utils/datetime';
 
@@ -11,6 +15,36 @@ interface GapRow {
 }
 
 const kindLabel = (k: string) => k.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
+const OWN_FIRST = 'scene_library_own_first';
+
+const OwnFirstSetting: React.FC = () => {
+  const { toast } = useToast();
+  const [value, setValue] = useState('');
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    void supabase.from('system_settings').select('setting_value').eq('setting_key', OWN_FIRST).maybeSingle()
+      .then(({ data, error }) => { if (error) toast({ title: 'The setting could not be read', description: error.message, variant: 'destructive' }); else setValue(String((data?.setting_value as { min_ready?: number } | null)?.min_ready ?? '')); });
+  }, [toast]);
+  const n = Number(value);
+  const valid = Number.isInteger(n) && n >= 1 && n <= 1000;
+  const save = async () => {
+    setSaving(true);
+    const { data, error } = await supabase.from('system_settings').update({ setting_value: { min_ready: n } }).eq('setting_key', OWN_FIRST).select('id');
+    setSaving(false);
+    toast(error || !data?.length ? { title: 'Not saved', description: error?.message ?? 'The setting was not found.', variant: 'destructive' } : { title: `Free models step back at ${n} own products` });
+  };
+  return (
+    <div className="mb-4 flex flex-wrap items-end gap-2">
+      <div className="space-y-1">
+        <Label htmlFor="own-first">Own Products Needed Per Kind</Label>
+        <Input id="own-first" type="number" min={1} max={1000} className="w-32" value={value} onChange={(e) => setValue(e.target.value)} />
+      </div>
+      <Button variant="outline" className="gap-1.5" disabled={!valid || saving} onClick={() => void save()}><Save className="h-4 w-4" />Save</Button>
+      <p className="text-xs text-muted-foreground">Once a business has this many of a kind ready in 3D, its rooms stop offering free ones, unless none of its own fits.</p>
+    </div>
+  );
+};
 
 /** Pieces of 3D rooms the free model library had nothing good for. Counted by `scene_library_gaps`; this only formats. */
 export const SceneLibraryGapsPanel: React.FC<{ days: number }> = ({ days }) => {
@@ -30,6 +64,7 @@ export const SceneLibraryGapsPanel: React.FC<{ days: number }> = ({ days }) => {
         <CardDescription>Pieces in 3D rooms where the free library had no good model in the last {days} days, most asked first. This is the list to add models from.</CardDescription>
       </CardHeader>
       <CardContent>
+        <OwnFirstSetting />
         {error ? <p className="text-sm text-destructive">{error}</p>
           : !rows ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Loading" />
           : rows.length === 0 ? <HubEmptyState variant="empty" title="No gaps in this period" description="Every piece looked up in a 3D room found a model that fits, or none was looked up." />
