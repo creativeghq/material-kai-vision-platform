@@ -1284,7 +1284,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       // Tech Radar (Pepper's background brain — research-scored improvement ideas; internal = 0 cr)
       'review_solution', 'track_tech_radar', 'list_tech_radar', 'update_finding',
       'field_review_queue', 'field_review_apply',
-      'ops_cases', 'ask_stark', 'ask_veritas', 'server_maintenance_status', 'request_server_maintenance', 'writer_bench',
+      'ops_cases', 'ask_stark', 'ask_veritas', 'server_maintenance_status', 'request_server_maintenance', 'writer_bench', 'platform_jobs',
       // Knowledge-graph traversal (all users; 0 cr — DB-only RPC reads over existing relational edges).
       // supplier_overview carries finance data and is admin/owner-gated at injection time.
       'product_provenance', 'product_price_history', 'projects_using_product',
@@ -3458,7 +3458,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   }
 
   if (isAdmin && config.tools.some((t: string) => t === 'ops_cases' || t === 'ask_stark' || t === 'ask_veritas'
-        || t === 'server_maintenance_status' || t === 'request_server_maintenance' || t === 'writer_bench')
+        || t === 'server_maintenance_status' || t === 'request_server_maintenance' || t === 'writer_bench' || t === 'platform_jobs')
       && await isPlatformOperator(supabase, userId)) {
     const opsDeskMod = await import('../_shared/tools/ops-desk-tools.ts');
     if (config.tools.includes('ops_cases')) tools.push(opsDeskMod.createOpsCasesTool());
@@ -3467,6 +3467,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
     if (config.tools.includes('server_maintenance_status')) tools.push(opsDeskMod.createServerMaintenanceStatusTool());
     if (config.tools.includes('request_server_maintenance')) tools.push(opsDeskMod.createRequestServerMaintenanceTool(onChunk));
     if (config.tools.includes('writer_bench')) tools.push(opsDeskMod.createWriterBenchTool(userId, onChunk));
+    if (config.tools.includes('platform_jobs')) tools.push((await import('../_shared/tools/platform-jobs-tools.ts')).createPlatformJobsTool(onChunk));
   }
 
   // Visual search (image similarity via CLIP/SigLIP) — only when images are attached

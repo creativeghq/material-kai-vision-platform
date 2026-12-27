@@ -279,7 +279,7 @@ say why to everyone else. `increment_flow_run_stats` and `flows.run_count` are g
 - **`delay` is durable.** Up to 25s runs inline; anything longer (seconds/minutes/hours/days, max
   365 days — longer is refused with the reason, never shrunk) parks the branch in
   `flow_run_waits` and the run reads `waiting` (`automation_run_status` / `automation_step_status`
-  both carry `waiting`). `cron_dispatch('minute')` posts `flow-engine` `resume-waits` when
+  both carry `waiting`). the `flow-waits` job ([platform-jobs.md](platform-jobs.md)) posts `flow-engine` `resume-waits` when
   `cron_has_due_work('flow-waits')`; `claim_due_flow_waits` flips each due wait to `resumed` in one
   `UPDATE … FOR UPDATE SKIP LOCKED`, so a retried tick cannot resume it twice. The resumed walk
   starts at the delay's next nodes with the saved context, is **not billed again**, and settles the

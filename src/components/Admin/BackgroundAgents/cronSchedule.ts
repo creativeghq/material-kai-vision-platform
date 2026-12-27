@@ -57,11 +57,14 @@ export function describeCron(expr: string): string | null {
     if (step(mi) && h === '*') return `Every ${step(mi)} minutes`;
     if (INT.test(mi) && h === '*') return `Every hour at :${pad(mi)}`;
     if (INT.test(mi) && step(h)) return `Every ${step(h)} hours at :${pad(mi)}`;
+    if (INT.test(mi) && /^\d+(,\d+)+$/.test(h)) return `Every day at ${h.split(',').map((x) => `${pad(x)}:${pad(mi)}`).join(', ')} UTC`;
     if (INT.test(mi) && INT.test(h)) return `Every day at ${pad(h)}:${pad(mi)} UTC`;
   }
   if (INT.test(mi) && INT.test(h) && dom === '*' && mon === '*' && INT.test(dow)) {
     return `Every ${DOW[Number(dow)]} at ${pad(h)}:${pad(mi)} UTC`;
   }
+  if (INT.test(mi) && INT.test(h) && dom === '*' && mon === '*' && dow === '1-5') return `Weekdays at ${pad(h)}:${pad(mi)} UTC`;
+  if (INT.test(mi) && INT.test(h) && step(dom) && mon === '*' && dow === '*') return `Every ${step(dom)} days at ${pad(h)}:${pad(mi)} UTC`;
   if (INT.test(mi) && INT.test(h) && INT.test(dom) && mon === '*' && dow === '*') {
     return `Day ${dom} of every month at ${pad(h)}:${pad(mi)} UTC`;
   }

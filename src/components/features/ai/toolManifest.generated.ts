@@ -2257,6 +2257,20 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     ],
   },
   {
+    name: 'platform_jobs',
+    file: 'supabase/functions/_shared/tools/platform-jobs-tools.ts',
+    factory: 'createPlatformJobsTool',
+    description: 'The platform\'s background jobs: every scheduled job and background agent, what it does, whether its last run really worked, and when it runs next.',
+    params: [
+      { name: 'action', type: 'enum', enum: ['list', 'history', 'switch_on', 'switch_off', 'run_now', 'products_3d', 'use_photo'], optional: false, description: 'What to do.' },
+      { name: 'show', type: 'enum', enum: ['all', 'failing', 'agents'], optional: true, description: 'For list: which jobs. Default all.' },
+      { name: 'search', type: 'string', optional: true, description: 'For list: words from the job\'s name, area or description.' },
+      { name: 'job_key', type: 'string', optional: true, description: 'For history, switch_on, switch_off, run_now: the key from list.' },
+      { name: 'product_id', type: 'string', optional: true, description: 'For use_photo: a product_id from products_3d to_check.' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set: the Approve/Decline card sets confirm:true on approval.' },
+    ],
+  },
+  {
     name: 'price_lookup',
     file: 'supabase/functions/_shared/tools/price-tools.ts',
     factory: 'createPriceLookupTool',

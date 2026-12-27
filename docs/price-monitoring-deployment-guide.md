@@ -181,8 +181,8 @@ SELECT cron.schedule(
 ### Verify
 
 ```sql
-SELECT * FROM cron.job;
-SELECT * FROM cron.job_run_details ORDER BY start_time DESC LIMIT 10;
+SELECT key, schedule, next_run_at FROM public.platform_jobs WHERE key LIKE 'price-%';
+SELECT * FROM public.platform_job_runs WHERE job_key LIKE 'price-%' ORDER BY started_at DESC LIMIT 10;
 ```
 
 ## Step 5: End-to-End Test
@@ -279,7 +279,7 @@ supabase functions logs monitoring-cron --tail
 - `SELECT * FROM cron.job;` — confirm scheduled
 - Verify `CRON_SECRET` matches between cron config and edge function secret
 - `supabase functions list` — confirm deployed
-- `SELECT * FROM cron.job_run_details ORDER BY start_time DESC LIMIT 10;`
+- `SELECT * FROM public.platform_job_runs WHERE job_key LIKE 'price-%' ORDER BY started_at DESC LIMIT 10;`
 
 #### Edge function returns 401
 
@@ -347,7 +347,7 @@ SELECT cron.schedule('price-monitoring-hourly', '0 * * * *', $$ ... $$);
 
 ### Daily
 
-- `SELECT * FROM cron.job_run_details ORDER BY start_time DESC LIMIT 10;`
+- `SELECT * FROM public.platform_job_runs WHERE job_key LIKE 'price-%' ORDER BY started_at DESC LIMIT 10;`
 - Check edge function error logs
 - Monitor credit consumption
 

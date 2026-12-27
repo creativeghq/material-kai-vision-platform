@@ -12,7 +12,7 @@ Background agents are long-running tasks that run outside the request/response c
 
 **Edge Functions:**
 - `background-agent-runner` — Universal executor for all agent types
-- `agent-scheduler-cron` — pg_cron every minute; dispatches agents due to run
+- `agent-scheduler-cron` — started every minute by the job engine ([platform-jobs.md](platform-jobs.md)); dispatches agents due to run
 - `auto-recovery-cron` — Every 5 minutes; detects and recovers stuck runs
 
 ---

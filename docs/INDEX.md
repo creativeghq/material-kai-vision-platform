@@ -127,6 +127,8 @@ Complete documentation for Material Kai Vision Platform.
 
 **[flows-notification-system.md](flows-notification-system.md)** - Flows engine for notifications, emails & automations (emit an event, never hardcode a send)
 
+**[platform-jobs.md](platform-jobs.md)** - Background Jobs: the one list, engine and history of every scheduled job
+
 **[background-agents.md](background-agents.md)** - Background Agent Framework ✨ NEW
 - 6 registered agent types (kai-task, product-enrichment, material-tagger, social sync, factory-enrichment)
 - Trigger types: cron, event, manual, chain

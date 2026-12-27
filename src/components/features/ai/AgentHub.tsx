@@ -404,6 +404,7 @@ const AGENT_RESULT_TITLES: Record<string, string> = {
   my_day: 'Your Day',
   scene_library_result: 'Free Library',
   writer_bench_board: 'Writer Benchmark',
+  platform_jobs_board: 'Background Jobs',
   ingestion_report: 'Ingestion Corrections',
   quote_road_freight: 'Road Transport',
   ingestion_job: 'Catalogue Ingestion',

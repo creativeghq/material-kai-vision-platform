@@ -21,7 +21,7 @@ import { DataFields } from '@/components/shared/DataFields';
 import { ConversationTraceSheet } from '../AgentHarness/ConversationTraceSheet';
 import { failTone, fmtInt, fmtMs, fmtPct, fmtUsd, ratio } from '../AgentHarness/harnessFormat';
 import { BackgroundAgentsPage } from '../BackgroundAgents/BackgroundAgentsPage';
-import { CronJobsPanel } from '../CronJobsPanel';
+import { PlatformJobsPanel } from '../PlatformJobsPanel';
 import { refreshAdminAttention } from './adminAttention';
 import {
   ACTOR_LABEL, OUTCOME_LABEL, SOURCE_LABEL, STATUS_META,
@@ -384,7 +384,7 @@ const ProcessesTab: React.FC<{ desk: OpsDesk; onTrace: (id: string) => void }> =
       </CardContent>
     </Card>
 
-    <CronJobsPanel />
+    <PlatformJobsPanel />
 
     <p className="text-xs text-muted-foreground">
       Document processing jobs have their own page: <Link to="/admin/async-queue-monitor" className="text-primary hover:underline">Job Queue</Link>.

@@ -233,6 +233,18 @@ await check('db.table-grants', ['DB_KEY'], async () => {
   return 'every table is granted to the roles its policies name';
 });
 
+await check('db.platform-jobs', ['DB_KEY'], async () => {
+  const { res, json } = await http(`${SUPABASE_URL}/rest/v1/rpc/lint_platform_jobs`, {
+    method: 'POST',
+    headers: { apikey: DB_KEY, Authorization: `Bearer ${DB_KEY}`, 'Content-Type': 'application/json' },
+    body: '{}',
+  });
+  assert(res.ok, `rpc lint_platform_jobs → ${res.status} ${(JSON.stringify(json) || '').slice(0, 140)}`);
+  assert(Array.isArray(json), 'lint did not return an array');
+  assert(json.length === 0, `${json.length} job problem(s): ` + json.slice(0, 6).map((r) => `${r.job_key}: ${r.problem}`).join(' | '));
+  return 'every scheduled job is on the list and runs once';
+});
+
 await check('db.rls-per-row-helpers', ['DB_KEY'], async () => {
   const { res, json } = await http(`${SUPABASE_URL}/rest/v1/rpc/lint_per_row_rls_helpers`, {
     method: 'POST',

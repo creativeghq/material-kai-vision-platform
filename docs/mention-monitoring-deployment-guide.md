@@ -191,10 +191,10 @@ Run a fresh LLM probe for <product_id>
 ### Quick check — cron is firing
 
 ```sql
-SELECT jobname, last_started_at, last_finished_at, last_run_status
-FROM cron.job_run_details
-WHERE jobname LIKE '%mention%'
-ORDER BY last_started_at DESC
+SELECT job_key, started_at, finished_at, status, http_status, result
+FROM public.platform_job_runs
+WHERE job_key LIKE '%mention%'
+ORDER BY started_at DESC
 LIMIT 10;
 ```
 
@@ -226,12 +226,10 @@ Each adapter checks for an empty key on init and silently disables itself — pa
 
 **"youtube: search failed: 400 quotaExceeded"** → daily quota burned. Either wait 24h or request a quota raise. The pipeline auto-recovers on the next cron tick.
 
-**Do NOT debug these by looking for `failed` rows in `cron.job_run_details`.** These jobs run
-`SELECT net.http_post(...)`, and pg_net is fire-and-forget — that status only reports whether the
-ENQUEUE worked, so it reads `succeeded` no matter what the target does. It stayed at 181/181
-succeeded through 261 real HTTP 500s (audit #305 finding 3).
+**Read the outcome in `platform_job_runs`** (Admin → Agent Ops → Processes), which holds what the
+function answered. `cron.job_run_details` only covers the engine lanes ([platform-jobs.md](platform-jobs.md)).
 
-Check the effect instead:
+Then check the effect:
 - `api_usage_logs` where `request_path` starts `monitoring-cron` — now logged **per task**, e.g. `monitoring-cron?task=mention-refresh`
 - the function logs at https://supabase.com/dashboard/project/bgbavxtjlbvgplozizxu/functions/monitoring-cron/logs
 - the `ops.silent_zero` and `ops.monitoring_stalled` integrity checks, which now cover exactly this

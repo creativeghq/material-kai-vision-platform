@@ -39429,34 +39429,8 @@ export type Database = {
         Args: { p_limit?: number; p_product_id: string; p_workspace_id: string }
         Returns: Json
       }
-      get_cron_job_status: {
-        Args: never
-        Returns: {
-          active: boolean
-          failures_24h: number
-          jobid: number
-          jobname: string
-          last_invocation_status: number
-          last_run_duration_ms: number
-          last_run_message: string
-          last_run_started_at: string
-          last_run_status: string
-          runs_24h: number
-          schedule: string
-          target_function: string
-        }[]
-      }
-      get_cron_run_history: {
-        Args: { p_jobname: string; p_limit?: number }
-        Returns: {
-          duration_ms: number
-          end_time: string
-          return_message: string
-          runid: number
-          start_time: string
-          status: string
-        }[]
-      }
+      admin_platform_jobs: { Args: never; Returns: Json }
+      admin_platform_job_runs: { Args: { p_key: string; p_limit?: number }; Returns: Json }
       get_current_user_roles: {
         Args: never
         Returns: Database["public"]["Enums"]["app_role"][]

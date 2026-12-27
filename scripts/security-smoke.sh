@@ -51,7 +51,7 @@ declare -A BODIES=(
   [should_trigger_alert]='{"p_alert_id":"00000000-0000-0000-0000-000000000000","p_old_price":1,"p_new_price":2}'
   [resolve_brand_company]='{"p_workspace_id":"00000000-0000-0000-0000-000000000000","p_name":"x"}'
   [workspace_quota]='{"p_workspace_id":"00000000-0000-0000-0000-000000000000","p_key":"x"}'
-  [get_cron_run_history]='{"p_jobname":"x","p_limit":5}'
+  [admin_platform_job_runs]='{"p_key":"x","p_limit":5}'
   [tenant_purity_audit]='{}'
   [storage_orphan_summary]='{}'
 )

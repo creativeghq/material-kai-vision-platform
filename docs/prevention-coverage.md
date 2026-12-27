@@ -708,7 +708,8 @@ looked different at 20 rows and at 900.
   (`flow_runs!inner(status,created_at)`), so the reported number stays true with a fixed-length URL.
 - **What caught it:** `ops.cron_reported_success_but_no_effect`. pg_cron reported `succeeded` for
   two weeks because it only sees that `net.http_post` was enqueued — the invocation's own status is
-  invisible to it. That probe is the only thing standing between this class and silence.
+  invisible to it. Since 2026-12-27 the job engine records the function's own answer on every run
+  ([platform-jobs.md](platform-jobs.md)), so the probe was retired for the live `scheduled_job` case.
 - **Guarded** by [tests/unit/jobCleanupCron.test.ts](../tests/unit/jobCleanupCron.test.ts), which
   also counts `console.error` calls against `failures.push` calls — `generation_3d` was still
   swallowing its error two months after AD-29 removed that shape from the other ten blocks.
@@ -877,7 +878,7 @@ is a genuine *backstop* rather than a restatement of the constraint.
 | `finance.payment_over_allocated` | allocation 500 against a payment of 100 |
 | `finance.quote_totals_drift` | `grand_total` moved off its derivation |
 | `ops.integrity_registry_broken` | registry row naming a `detect_fn` that does not exist |
-| `ops.cron_reported_success_but_no_effect` | fired on the real 2026-08-12 sweep failure; cleared on the fix |
+| `scheduled_job` case (`ops_sync_cases`; replaced `ops.cron_reported_success_but_no_effect`) | 2026-12-27: a job calling a function that does not exist and a job dividing by zero both recorded `failed` with the real reason |
 | `ops_upsert_arbiter_uninferable` | fired on `uq_customer_assets_order_item`; cleared on the fix |
 | `ops.silent_zero_probe_missing` | detector stubbed to an empty body in-txn — 15 findings, one per rostered probe |
 

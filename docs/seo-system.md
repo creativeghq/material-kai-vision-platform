@@ -581,7 +581,7 @@ allow-set so the two files cannot contradict each other again.
 
 | Job | Schedule (UTC) | Does |
 |---|---|---|
-Read from `cron.job` on 2026-11-27. Several names still say "weekly" while the job fires daily: the cadence is the website's collector schedule (§8.1), and the cron only asks what is due.
+Read from the timers on 2026-11-27 (now on the job engine, `platform_jobs`). Several names still say "weekly" while the job fires daily: the cadence is the website's collector schedule (§8.1), and the cron only asks what is due.
 
 | Job | Schedule (UTC) | Does |
 |---|---|---|

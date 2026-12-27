@@ -3,7 +3,7 @@ export type CaseActor = 'system' | 'jarvis' | 'stark' | 'veritas' | 'operator';
 
 export interface OpsCase {
   id: string;
-  source_kind: 'integrity_check' | 'provider' | 'job' | 'background_agent' | 'agent_tool' | 'server' | 'platform_health';
+  source_kind: 'integrity_check' | 'provider' | 'job' | 'background_agent' | 'agent_tool' | 'server' | 'platform_health' | 'writer_bench' | 'scheduled_job';
   source_key: string;
   title: string;
   summary: string | null;
@@ -109,6 +109,8 @@ export const SOURCE_LABEL: Record<OpsCase['source_kind'], string> = {
   agent_tool: 'Agent Tool',
   server: 'Server',
   platform_health: 'GPU Watch',
+  writer_bench: 'Writer Benchmark',
+  scheduled_job: 'Scheduled Job',
 };
 
 export const ACTOR_LABEL: Record<CaseActor, string> = {
