@@ -29,7 +29,7 @@ import {
 
 import {
   VIDEO_DETAILS_MAX, VIDEO_DETAIL_CHARS, VIDEO_MAX_PHOTOS, VIDEO_STYLES, VIDEO_TEMPLATE_SERVICE, VIDEO_TEMPO_RATES, VIDEO_TEMPOS,
-  VIDEO_MUSIC_NONE, cleanVideoCopy, cleanVideoSettings, isVideoClip, missingVideoCopy, videoDuration, videoFields, videoTakesFootage, type VideoScene, type VideoStyle, type VideoTempo,
+  VIDEO_MUSIC_NONE, cleanVideoCopy, cleanVideoSettings, isVideoClip, missingVideoCopy, paceVideoScene, videoDuration, videoFields, videoLengthProblem, videoTakesFootage, type VideoScene, type VideoStyle, type VideoTempo,
 } from '../creative-studio/videoScene.generated.ts';
 
 const MODULE_SLUG = 'creative-studio';
@@ -200,8 +200,12 @@ function templateLayout(a: AssetInput, t: TemplateRow, kitCta: string | null, ph
   if (photos < t.photos_min) problems.push(`The "${t.slug}" video needs ${countOf(t.photos_min, 'photo')} and has ${photos}; add reference_image_urls stored on this platform.`);
   if (settings.music !== VIDEO_MUSIC_NONE && !tracks.has(settings.music)) problems.push(`There is no music track "${settings.music}"; call video_templates for the list.`);
   if (a.footage && !videoTakesFootage(t.scene)) problems.push(`"${t.slug}" compares two photos, so it cannot use AI footage.`);
+  const tempo = VIDEO_TEMPO_RATES[settings.tempo];
+  const paced = paceVideoScene(t.scene, copy, tempo, Math.min(photos, t.photos_max));
+  const tooLong = videoLengthProblem(paced, tempo);
+  if (tooLong) problems.push(`The "${t.slug}" video: ${tooLong}`);
   const footage = a.footage && !a.reference_image_urls?.some(isVideoClip) ? { footage: a.video_model ?? DEFAULT_REEL_MODEL } : {};
-  return { problems, layout: { template: t.slug, ...settings, ...copy, ...footage }, seconds: Math.round(videoDuration(t.scene, VIDEO_TEMPO_RATES[settings.tempo])) };
+  return { problems, layout: { template: t.slug, ...settings, ...copy, ...footage }, seconds: Math.round(videoDuration(paced, tempo)) };
 }
 
 function orderAssets(assets: AssetInput[]): AssetInput[] {

@@ -4,7 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CREATIVE_FORMAT_PIXELS, FONTSOURCE_PINS, brandFontFamilies, fontsourceUrl, type CreativeAspectRatio } from '../creativeVocabulary';
 import {
-  VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, VIDEO_SAFE_AREA, VIDEO_STYLE_PARAMS, VIDEO_TEMPO_RATES, mountVideoScene, videoColors,
+  VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, VIDEO_SAFE_AREA, VIDEO_STYLE_PARAMS, VIDEO_TEMPO_RATES, mountVideoScene, paceVideoScene, videoColors,
   type SceneElement, type VideoCopy, type VideoScene, type VideoSceneHandle, type VideoSettings,
 } from '../videoScene';
 
@@ -55,12 +55,15 @@ export const VideoScenePreview: React.FC<{
   poster?: number;
   audible?: boolean;
   onEnd?: () => void;
+  onProblem?: (problem: string | null) => void;
   className?: string;
-}> = ({ scene, settings, copy, photos, brand, ratio = '9:16', playing, poster = 0.38, audible = false, onEnd, className }) => {
+}> = ({ scene, settings, copy, photos, brand, ratio = '9:16', playing, poster = 0.38, audible = false, onEnd, onProblem, className }) => {
   const frame = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const [handle, setHandle] = useState<VideoSceneHandle | null>(null);
   const size = CREATIVE_FORMAT_PIXELS[ratio];
+  const report = useRef(onProblem);
+  report.current = onProblem;
   const inputs = JSON.stringify({ scene, style: settings.style, tempo: settings.tempo, copy, photos, brand, ratio });
 
   useEffect(() => {
@@ -71,9 +74,11 @@ export const VideoScenePreview: React.FC<{
     void loadFonts(input.brand.font, style.serif).then((font) => {
       if (!live || !stage.current) return;
       mounted = mountVideoScene(stage.current as unknown as SceneElement, {
-        ...CREATIVE_FORMAT_PIXELS[ratio], safe: VIDEO_SAFE_AREA[ratio], scene: input.scene, tempo: VIDEO_TEMPO_RATES[settings.tempo], style,
+        ...CREATIVE_FORMAT_PIXELS[ratio], safe: VIDEO_SAFE_AREA[ratio], scene: paceVideoScene(input.scene, input.copy, VIDEO_TEMPO_RATES[settings.tempo], input.photos.length),
+        tempo: VIDEO_TEMPO_RATES[settings.tempo], style,
         copy: input.copy, photos: input.photos, logo: input.brand.logo, colors: videoColors(input.brand), font,
       });
+      report.current?.(mounted.problems[0] ?? null);
       setHandle(mounted);
     });
     return () => { live = false; setHandle(null); mounted?.destroy(); };

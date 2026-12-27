@@ -15,7 +15,7 @@ import type { CreativeAspectRatio } from '../creativeVocabulary';
 import type { VideoTemplate, VideoTrack } from '../services/creativeStudioService';
 import {
   VIDEO_COPY_LABELS, VIDEO_COPY_LIMITS, VIDEO_DETAILS_MAX, VIDEO_DETAIL_CHARS, VIDEO_MUSIC_NONE, VIDEO_STYLES, VIDEO_STYLE_LABELS, VIDEO_TEMPOS, VIDEO_TEMPO_LABELS,
-  cleanVideoCopy, missingVideoCopy, videoFields, type VideoCopy, type VideoSettings, type VideoStyle, type VideoTempo,
+  VIDEO_TEMPO_RATES, cleanVideoCopy, missingVideoCopy, paceVideoScene, videoDuration, videoFields, videoLengthProblem, type VideoCopy, type VideoSettings, type VideoStyle, type VideoTempo,
 } from '../videoScene';
 import { VideoScenePreview, type VideoBrand } from './VideoScenePreview';
 
@@ -40,6 +40,7 @@ export const VideoTemplateDialog: React.FC<{
   const [settings, setSettings] = useState<VideoSettings>(initial.settings);
   const [name, setName] = useState(initial.name);
   const [playing, setPlaying] = useState(false);
+  const [misfit, setMisfit] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const stop = useCallback(() => setPlaying(false), []);
 
@@ -49,7 +50,10 @@ export const VideoTemplateDialog: React.FC<{
   const words = cleanVideoCopy({ ...copy, details: details.split('\n') });
   const missing = missingVideoCopy(template.required, words);
   const optional = (f: string) => !template.required.includes(f);
-  const blocked = busy || (mode === 'library' ? !name.trim() : missing.length > 0);
+  const tempo = VIDEO_TEMPO_RATES[settings.tempo];
+  const paced = paceVideoScene(template.scene, words, tempo, photos.length);
+  const problem = videoLengthProblem(paced, tempo) ?? misfit;
+  const blocked = busy || (mode === 'library' ? !name.trim() : missing.length > 0 || Boolean(problem));
 
   const submit = async () => {
     setBusy(true);
@@ -133,8 +137,11 @@ export const VideoTemplateDialog: React.FC<{
           <div className="space-y-2">
             <VideoScenePreview
               scene={template.scene} settings={settings} copy={words} photos={photos} brand={brand} ratio={ratio}
-              playing={playing} audible onEnd={stop}
+              playing={playing} audible onEnd={stop} onProblem={setMisfit}
             />
+            <p className={problem ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'} role={problem ? 'alert' : undefined}>
+              {problem ?? `${Math.round(videoDuration(paced, tempo))} seconds, timed so every line can be read.`}
+            </p>
             <Button variant="outline" size="sm" className="w-full" onClick={() => setPlaying((p) => !p)}>
               {playing ? <Square className="mr-1 h-3.5 w-3.5" /> : <Play className="mr-1 h-3.5 w-3.5" />}{playing ? 'Stop' : 'Play with sound'}
             </Button>

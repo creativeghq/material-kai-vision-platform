@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { stripComments } from '../helpers/stripComments';
 import {
   VIDEO_DETAILS_MAX, VIDEO_SOUNDS, VIDEO_STYLES, VIDEO_STYLE_PARAMS, cleanVideoCopy, cleanVideoSettings, missingVideoCopy,
-  mountVideoScene, videoColors, videoContrast, videoDuration, videoFields, videoTakesFootage, isVideoClip, type VideoScene,
+  mountVideoScene, paceVideoScene, videoColors, videoContrast, videoDuration, videoFields, videoLengthProblem, videoReadSeconds, videoTakesFootage, isVideoClip, type VideoScene,
 } from '@/modules/creative-studio/videoScene';
 
 const ROOT = join(__dirname, '..', '..');
@@ -62,6 +62,48 @@ describe('Creative Studio template videos', () => {
 
   it('a length is a whole number of frames', () => {
     for (const tempo of [0.85, 1, 1.2]) expect(Math.abs(videoDuration(SCENE, tempo) * 30 % 1)).toBeLessThan(1e-6);
+  });
+
+  it('holds a scene until its words can be read, and moves everything after it', () => {
+    const scene: VideoScene = {
+      duration: 9, background: 'dark', layers: [
+        { type: 'photo', x: 0, y: 0, w: 1, h: 1, photo: 0, at: 0 },
+        { type: 'stack', x: 0, y: 0, w: 1, h: 1, anchor: 'top', align: 'left', gap: 10, at: 0, items: [
+          { type: 'text', field: 'headline', size: 100, color: 'light', at: 0.2, until: 2.1 },
+          { type: 'text', field: 'subhead', size: 40, color: 'light', at: 0.9, until: 2.1 },
+        ] },
+        { type: 'panel', x: 0, y: 0, w: 1, h: 1, fill: 'primary', at: 7 },
+      ],
+    };
+    const words = { headline: 'Apartment renovation in the centre of Athens', subhead: 'x'.repeat(20) + ' ' + 'word '.repeat(18).trim() };
+    for (const tempo of [0.85, 1, 1.2]) {
+      const paced = paceVideoScene(scene, words, tempo, 1);
+      const stack = paced.layers[1] as Extract<VideoScene['layers'][number], { type: 'stack' }>;
+      const by = stack.items[0].until! - 2.1;
+      expect(stack.items[0].until! / tempo).toBeGreaterThanOrEqual(0.2 / tempo + videoReadSeconds(words.headline) + videoReadSeconds(words.subhead) - 1e-6);
+      expect(stack.items[1].until).toBeCloseTo(stack.items[0].until!);
+      expect(paced.layers[2].at).toBeCloseTo(7 + by);
+      expect(paced.duration).toBeCloseTo(9 + by);
+      expect(paceVideoScene(paced, words, tempo, 1)).toEqual(paced);
+    }
+    expect(paceVideoScene(scene, { headline: 'Tivoli' }, 1, 1)).toEqual(scene);
+  });
+
+  it('gives every captioned slide time for its own caption', () => {
+    const scene: VideoScene = { duration: 12, background: 'dark', layers: [{ type: 'slides', x: 0, y: 0, w: 1, h: 1, captions: true, at: 0, until: 10 }] };
+    const caption = 'Porcelain floor sixty by one hundred twenty cm';
+    const paced = paceVideoScene(scene, { details: ['Kitchen', caption] }, 1, 5);
+    expect(paced.layers[0].until! / 5).toBeGreaterThanOrEqual(videoReadSeconds(caption) + 0.45);
+    expect(paceVideoScene(scene, { details: ['Kitchen', caption] }, 1, 2)).toEqual(scene);
+  });
+
+  it('refuses words that need more than the longest video, before anything is claimed or charged', () => {
+    expect(videoLengthProblem({ ...SCENE, duration: 30 }, 1)).toBeNull();
+    expect(videoLengthProblem({ ...SCENE, duration: 31 }, 1)).toMatch(/31 seconds/);
+    const fn = read('supabase/functions/render-template-video/index.ts');
+    const prepare = fn.slice(fn.indexOf('async function prepare('), fn.indexOf('async function start('));
+    expect(prepare).toMatch(/if \(tooLong\) return fail\(tooLong, 400\)/);
+    expect(read('supabase/functions/_shared/creative-studio/video-page.ts')).toMatch(/scene\.problems\.length\) throw/);
   });
 
   it('every sound a template can name is a published file', () => {

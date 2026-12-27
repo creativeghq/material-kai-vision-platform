@@ -30,6 +30,7 @@ html,body{margin:0;padding:0;overflow:hidden}*{box-sizing:border-box}</style></h
     const scene = (${mountVideoScene.toString()})(document.getElementById('scene'), { ...${data}, clips: window.__clips });
     await Promise.all([...document.images].map((i) => i.decode()));
     scene.fit();
+    if (scene.problems.length) throw new Error(scene.problems[0]);
     window.__scene = scene;
   } catch (e) { window.__sceneError = String((e && e.message) || e); }
 })();

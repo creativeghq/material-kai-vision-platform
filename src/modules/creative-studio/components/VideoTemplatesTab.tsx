@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { HubEmptyState, HubTabNav, type HubTabItem } from '@/components/core/hub';
 
 import { creativeStudioService, type SavedVideoTemplate, type VideoTemplate, type VideoTrack } from '../services/creativeStudioService';
-import { VIDEO_CATEGORIES, VIDEO_CATEGORY_LABELS, cleanVideoSettings, type VideoCopy } from '../videoScene';
+import { VIDEO_CATEGORIES, VIDEO_CATEGORY_LABELS, VIDEO_TEMPO_RATES, cleanVideoSettings, paceVideoScene, videoDuration, type VideoCopy } from '../videoScene';
 import { VideoScenePreview, type VideoBrand } from './VideoScenePreview';
 import { VideoTemplateDialog, type VideoDraft } from './VideoTemplateDialog';
 
@@ -32,7 +32,8 @@ function TemplateCard({ item, brand, onOpen, onUse, onDelete }: {
   const stop = useCallback(() => setPlaying(false), []);
   const { template, saved } = item;
   const draft = useMemo(() => draftOf({ template, saved }), [template, saved]);
-  const seconds = Math.round(template.scene.duration);
+  const seconds = Math.round(videoDuration(
+    paceVideoScene(template.scene, draft.copy, VIDEO_TEMPO_RATES[draft.settings.tempo], template.sample.photos.length), VIDEO_TEMPO_RATES[draft.settings.tempo]));
   const photos = template.photos_min === template.photos_max ? `${template.photos_min}` : `${template.photos_min}–${template.photos_max}`;
   return (
     <div className="flex flex-col gap-2 rounded-md border border-hairline bg-card p-2">

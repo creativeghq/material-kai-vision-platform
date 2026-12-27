@@ -19,7 +19,7 @@ import { CREATIVE_FORMAT_PIXELS, type CreativeAspectRatio } from '../_shared/cre
 import { videoPageHtml } from '../_shared/creative-studio/video-page.ts';
 import {
   VIDEO_FPS, VIDEO_SAFE_AREA, VIDEO_STYLE_PARAMS, VIDEO_TEMPO_RATES, cleanVideoCopy, cleanVideoSettings, missingVideoCopy,
-  VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, isVideoClip, videoColors, videoDuration, VIDEO_TEMPLATE_SERVICE, type VideoCopy, type VideoScene, type VideoSettings,
+  VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, isVideoClip, paceVideoScene, videoColors, videoDuration, videoLengthProblem, VIDEO_TEMPLATE_SERVICE, type VideoCopy, type VideoScene, type VideoSettings,
 } from '../_shared/creative-studio/videoScene.generated.ts';
 
 const MODULE_SLUG = 'creative-studio';
@@ -221,6 +221,10 @@ async function prepare(db: DbClient, asset: any, body: Partial<Body>, userId: st
     db.from('workspace_brand_kits').select('*').eq('workspace_id', asset.workspace_id).maybeSingle(),
     db.from('finance_settings').select('business_name, business_logo_path').eq('workspace_id', asset.workspace_id).maybeSingle(),
   ]);
+  const tempo = VIDEO_TEMPO_RATES[settings.tempo];
+  const scene = paceVideoScene(template.scene as unknown as VideoScene, copy, tempo, Math.min(photos.length, template.photos_max));
+  const tooLong = videoLengthProblem(scene, tempo);
+  if (tooLong) return fail(tooLong, 400);
   let compliance: unknown = null;
   if (JSON.stringify(copy) !== JSON.stringify(storedCopy)) {
     const checked = await reviewPlan(db, { userId, workspaceId: asset.workspace_id, meta: { plan_id: asset.plan_id, asset_id: asset.id } }, [
@@ -235,14 +239,13 @@ async function prepare(db: DbClient, asset: any, body: Partial<Body>, userId: st
 
   const ratio = (asset.aspect_ratio ?? '9:16') as CreativeAspectRatio;
   const logo = (path: string | null | undefined) => (path ? db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl : null);
-  const scene = template.scene as unknown as VideoScene;
   const shown = photos.slice(0, template.photos_max);
   const spec = {
-    ...CREATIVE_FORMAT_PIXELS[ratio], safe: VIDEO_SAFE_AREA[ratio], scene, tempo: VIDEO_TEMPO_RATES[settings.tempo], style: VIDEO_STYLE_PARAMS[settings.style],
+    ...CREATIVE_FORMAT_PIXELS[ratio], safe: VIDEO_SAFE_AREA[ratio], scene, tempo, style: VIDEO_STYLE_PARAMS[settings.style],
     copy, photos: shown, colors: videoColors(kit), font: kit?.font_family ?? null,
     logo: { light: logo(kit?.logo_storage_path ?? identity?.business_logo_path), dark: logo(kit?.logo_dark_storage_path), name: identity?.business_name ?? null },
   };
-  return { template, copy, settings, photos: shown, spec, seconds: videoDuration(scene, spec.tempo), compliance };
+  return { template, copy, settings, photos: shown, spec, seconds: videoDuration(scene, tempo), compliance };
 }
 
 async function start(db: DbClient, asset: any, plan: any, body: Body, userId: string, jwt: string): Promise<Response> {

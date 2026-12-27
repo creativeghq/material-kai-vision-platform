@@ -46,6 +46,8 @@ export const VIDEO_DETAILS_MAX = 5;
 export const VIDEO_DETAIL_CHARS = 48;
 export const VIDEO_MAX_PHOTOS = 5;
 export const VIDEO_FPS = 30;
+/** The renderer's own ceiling. */
+export const VIDEO_MAX_SECONDS = 30;
 export const VIDEO_MUSIC_NONE = 'none';
 export const VIDEO_MUSIC_GAIN = 0.45;
 export const isVideoClip = (url: string): boolean => /\.(mp4|webm|mov)(\?|$)/i.test(url);
@@ -69,7 +71,7 @@ export type VideoStackItem = Timed & (
 export type VideoLayer = Timed & (
   | (Box & { type: 'photo'; photo: number; radius?: number; zoom?: [number, number]; fit?: 'cover' | 'contain' })
   | (Box & { type: 'slides'; radius?: number; zoom?: [number, number]; captions?: boolean; size?: number })
-  | (Box & { type: 'compare'; before: number; after: number; reveal: [number, number]; labels?: boolean; size?: number })
+  | (Box & { type: 'compare'; before: number; after: number; reveal: [number, number]; labels?: boolean; size?: number; zoom?: [number, number] })
   | (Box & { type: 'panel'; fill: VideoColor; opacity?: number; radius?: number })
   | { type: 'scrim'; from: 'top' | 'bottom' | 'full'; opacity: number; extent?: number }
   | (Box & { type: 'stack'; anchor: 'top' | 'center' | 'bottom'; align: 'left' | 'center'; gap: number; items: VideoStackItem[] })
@@ -97,6 +99,8 @@ export interface VideoSceneSpec {
 export interface VideoSceneHandle {
   duration: number;
   cues: Array<{ at: number; sound: VideoSound; gain: number }>;
+  /** Set by `fit`: why the words cannot be shown at a readable size. */
+  problems: string[];
   seek: (t: number) => void;
   fit: () => void;
   destroy: () => void;
@@ -185,6 +189,83 @@ export function videoDuration(scene: VideoScene, tempo: number): number {
   return Math.round((scene.duration / tempo) * VIDEO_FPS) / VIDEO_FPS;
 }
 
+/** Seconds one line needs: 0.3 a word or 17 characters a second, whichever is longer. */
+export function videoReadSeconds(text: string): number {
+  return Math.max(0.5, text.split(/\s+/).filter(Boolean).length * 0.3, text.length / 17);
+}
+
+const VIDEO_MIN_ON_SCREEN = 1.2;
+type VideoLine = { at: number; end: number; text: string };
+
+function videoLines(scene: VideoScene, copy: VideoCopy): VideoLine[] {
+  const lines: VideoLine[] = [];
+  const add = (at: number, end: number | undefined, text: string | undefined) => { if (text) lines.push({ at, end: end ?? scene.duration, text }); };
+  scene.layers.forEach((l, i) => {
+    if (l.type === 'compare' && l.labels) {
+      const cover = scene.layers.slice(i + 1).find((o) => (o.type === 'panel' || o.type === 'photo') && o.w >= 1 && o.h >= 1);
+      add(l.at + 0.3, l.reveal[0], copy.details?.[0]);
+      add((l.reveal[0] + l.reveal[1]) / 2 + 0.35, l.until ?? cover?.at, copy.details?.[1]);
+    }
+    if (l.type !== 'stack') return;
+    for (const it of l.items) {
+      if (it.type === 'text') add(it.at, it.until, copy[it.field]);
+      if (it.type === 'price') add(it.at, it.until, copy.price);
+      if (it.type === 'button') add(it.at, it.until, copy.cta);
+      if (it.type === 'list') copy.details?.forEach((d, n) => add(it.at + n * it.stagger, it.until, d));
+    }
+  });
+  return lines;
+}
+
+function holdVideoScene(scene: VideoScene, from: number, by: number): VideoScene {
+  const move = (t: number) => (t >= from - 1e-6 ? t + by : t);
+  const timed = <T extends { at: number; until?: number }>(l: T): T => ({ ...l, ...(l.at == null ? {} : { at: move(l.at) }), ...(l.until == null ? {} : { until: move(l.until) }) });
+  return {
+    ...scene,
+    duration: scene.duration + by,
+    layers: scene.layers.map((l) => {
+      const next = timed(l);
+      if (next.type === 'compare') return { ...next, reveal: [move(next.reveal[0]), move(next.reveal[1])] };
+      return next.type === 'stack' ? { ...next, items: next.items.map(timed) } : next;
+    }),
+  };
+}
+
+/** Holds each part of a scene until its words can be read one after the other; never shortens it. */
+export function paceVideoScene(scene: VideoScene, copy: VideoCopy, tempo: number, photos: number): VideoScene {
+  let out = scene;
+  let after = 0;
+  for (;;) {
+    const lines = videoLines(out, copy).sort((a, b) => a.at - b.at);
+    const end = Math.min(...lines.map((l) => l.end).filter((e) => e > after + 1e-6));
+    if (!Number.isFinite(end)) break;
+    let read = 0;
+    let shown = 0;
+    for (const l of lines.filter((x) => Math.abs(x.end - end) < 1e-6)) {
+      read = Math.max(read, l.at / tempo) + videoReadSeconds(l.text);
+      shown = Math.max(shown, l.at / tempo + VIDEO_MIN_ON_SCREEN);
+    }
+    const by = Math.max(0, Math.max(read, shown) * tempo - end);
+    if (by > 0) out = holdVideoScene(out, end, by);
+    after = end + by;
+  }
+  for (let i = 0; i < out.layers.length; i++) {
+    const l = out.layers[i];
+    if (l.type !== 'slides' || !l.captions || !photos) continue;
+    const until = l.until ?? out.duration;
+    const longest = Math.max(0, ...(copy.details ?? []).slice(0, photos).map((d) => Math.max(VIDEO_MIN_ON_SCREEN, videoReadSeconds(d)) + 0.1));
+    const by = longest ? ((longest * tempo + 0.45) * photos) - (until - l.at) : 0;
+    // The headline over the slides leaves just before they do, so the hold starts ahead of both.
+    if (by > 0) out = holdVideoScene(out, until - 0.5, by);
+  }
+  return out;
+}
+
+export function videoLengthProblem(paced: VideoScene, tempo: number): string | null {
+  const seconds = Math.ceil(videoDuration(paced, tempo));
+  return seconds > VIDEO_MAX_SECONDS ? `These words need ${seconds} seconds to read and a video is at most ${VIDEO_MAX_SECONDS}. Shorten the longest lines.` : null;
+}
+
 /** The slice of the DOM the engine touches; Deno has no DOM types, and it ships this same file. */
 export interface SceneElement {
   style: { [property: string]: string } & { setProperty: (name: string, value: string) => void };
@@ -212,6 +293,8 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
   const doc = root.ownerDocument;
   const { width: W, height: H, safe, scene, style, copy, photos, colors } = spec;
   const unit = Math.min(W, H * 0.8) / 1000;
+  // Below this a line is a smudge on a phone, so the stack reports a problem instead of shrinking on.
+  const smallest = 36 * unit;
   const tempo = spec.tempo > 0 ? spec.tempo : 1;
   const duration = scene.duration / tempo;
   const cues: VideoSceneHandle['cues'] = [];
@@ -231,6 +314,7 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
     return node;
   };
   const px = (n: number) => `${n}px`;
+  const type = (size: number) => `font-size:max(${px(Math.min(smallest, size * unit))},calc(${px(size * unit)} * var(--k,1)));`;
   const boxCss = (b: Box, area: { x: number; y: number; w: number; h: number }) =>
     `position:absolute;left:${px(area.x + b.x * area.w)};top:${px(area.y + b.y * area.h)};width:${px(b.w * area.w)};height:${px(b.h * area.h)};`;
   const frame = { x: 0, y: 0, w: W, h: H };
@@ -332,7 +416,9 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
     });
   };
   const tag = (parent: SceneElement, text: string, size: number, fill: string, color: string, css: string) =>
-    el(parent, `background:${fill};color:${color};font-weight:700;font-size:calc(${px(size * unit)} * var(--k,1));line-height:1.1;padding:0.5em 0.8em;white-space:nowrap;${css}`, text);
+    el(parent, `background:${fill};color:${color};font-weight:700;${type(size)}line-height:1.1;padding:0.5em 0.8em;white-space:nowrap;${css}`, text);
+
+  const wrap = `position:absolute;white-space:normal;overflow-wrap:anywhere;max-width:${px(inner.w)};`;
 
   const coveredAt = (l: VideoLayer) => {
     const over = scene.layers.slice(scene.layers.indexOf(l) + 1).find((o) => (o.type === 'panel' || (o.type === 'photo' && Boolean(photos[o.photo]))) && o.w >= 1 && o.h >= 1);
@@ -360,7 +446,7 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
         animate(node, step); cue(step);
         const caption = l.captions ? copy.details?.[i] : null;
         if (caption) {
-          const chip = tag(root, caption, l.size ?? 40, colors.light, colors.dark, `position:absolute;left:${px(inner.x)};top:${px(inner.y + inner.h * 0.9)};`);
+          const chip = tag(root, caption, l.size ?? 40, colors.light, colors.dark, `${wrap}left:${px(inner.x)};bottom:${px(H - inner.y - inner.h)};`);
           animate(chip, { at: at + 0.35, until: i === photos.length - 1 ? l.until : at + span - 0.1, fx: 'rise', dur: 0.45 });
         }
       });
@@ -369,9 +455,10 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
       const after = photos[l.after];
       if (!before || !after) continue;
       const node = el(root, `${boxCss(l, frame)}overflow:hidden;`);
-      image(node, before, 'cover');
+      const span: [number, number] = [l.at / tempo, (l.until ?? coveredAt(l)) / tempo];
+      drift(image(node, before, 'cover'), l.zoom, ...span);
       const top = el(node, 'position:absolute;inset:0;');
-      image(top, after, 'cover');
+      drift(image(top, after, 'cover'), l.zoom, ...span);
       const bar = el(node, `position:absolute;top:0;bottom:0;width:${px(8 * unit)};margin-left:${px(-4 * unit)};background:${colors.light};`);
       const [from, to] = [l.reveal[0] / tempo, l.reveal[1] / tempo];
       draws.push((t) => {
@@ -384,7 +471,7 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
       if (l.sound) cues.push({ at: from, sound: l.sound, gain: l.gain ?? 1 });
       animate(node, { ...l, sound: undefined });
       if (l.labels) {
-        const place = `position:absolute;left:${px(inner.x)};top:${px(inner.y)};`;
+        const place = `${wrap}left:${px(inner.x)};top:${px(inner.y)};`;
         const mid = (l.reveal[0] + l.reveal[1]) / 2;
         if (copy.details?.[0]) animate(tag(root, copy.details[0], l.size ?? 44, colors.dark, colors.light, place), { at: l.at + 0.3, until: mid, fx: 'fade' });
         if (copy.details?.[1]) animate(tag(root, copy.details[1], l.size ?? 44, colors.accent, colors.onAccent, place), { at: mid + 0.35, until: l.until, fx: 'pop' });
@@ -404,7 +491,7 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
       const align = l.align === 'center' ? 'center' : 'flex-start';
       const inside = el(box, `display:flex;flex-direction:column;align-items:${align};text-align:${l.align};gap:calc(${px(l.gap * unit)} * var(--k,1));max-width:100%;`);
       for (const it of l.items) {
-        const size = 'size' in it ? `font-size:calc(${px(it.size * unit)} * var(--k,1));` : '';
+        const size = 'size' in it ? type(it.size) : '';
         if (it.type === 'text') {
           const text = copy[it.field];
           if (!text) continue;
@@ -449,16 +536,20 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
   }
 
   /** Shrinks a stack until every line is inside its box; long Greek copy is the usual reason. */
+  const problems: string[] = [];
   const fit = () => {
+    problems.length = 0;
     for (const s of stacks) {
+      let fits = false;
       for (let k = 1; k >= 0.4; k -= 0.04) {
         s.box.style.setProperty('--k', String(k));
-        if (s.el.offsetHeight <= s.box.clientHeight + 1 && s.el.scrollWidth <= s.box.clientWidth + 1) break;
+        if (s.el.offsetHeight <= s.box.clientHeight + 1 && s.el.scrollWidth <= s.box.clientWidth + 1) { fits = true; break; }
       }
+      if (!fits) problems.push('The words do not fit at a readable size. Shorten the longest lines.');
     }
   };
   const seek = (t: number) => { for (const d of draws) d(t); };
   fit();
   seek(0);
-  return { duration, cues: cues.filter((c) => c.at < duration).sort((a, b) => a.at - b.at), seek, fit, destroy: () => { for (const p of players) p.pause?.(); root.textContent = ''; } };
+  return { duration, cues: cues.filter((c) => c.at < duration).sort((a, b) => a.at - b.at), problems, seek, fit, destroy: () => { for (const p of players) p.pause?.(); root.textContent = ''; } };
 }
