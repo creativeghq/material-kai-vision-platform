@@ -151,7 +151,7 @@ Two paths: (1) **subscription** — owner holds an active Stripe plan whose `sub
 Two `auth.users` INSERT triggers: `create_user_profile_on_signup` (creates `user_profiles` + `user_credits`) and `handle_new_user_workspace_assignment` (creates a child workspace of root named `<email-prefix>'s workspace`, slug `ws-<uid>`, with the new user as `owner`). Every signup gets their own personal workspace — they are **not** added to root.
 
 ### Settings / branding (#174)
-`/settings` is **retired** — it redirects to `/finance` (`App.tsx`). Branding/members/plan now live inside the Finance module. **`finance_settings` is the canonical branding store** (business identity incl. EN variants, contact/branding lines, banking, invoice numbering, myDATA defaults — see [finance §7](finance-system.md#7-key-db-tables)); catalog branding was repointed to it ("Option A cutover").
+`/settings` is **retired** — it redirects to `/profile` (`App.tsx`). Branding/members/plan now live inside the Finance module. **`finance_settings` is the canonical branding store** (business identity incl. EN variants, contact/branding lines, banking, invoice numbering, myDATA defaults — see [finance §7](finance-system.md#7-key-db-tables)); catalog branding was repointed to it ("Option A cutover").
 
 ### Tenancy guard RPCs (all `SECURITY DEFINER`)
 - **`is_workspace_member(workspace_id) → bool`** — active member where `user_id = auth.uid()`.

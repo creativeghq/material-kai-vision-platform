@@ -502,7 +502,7 @@ const App = () => (
                 {/* Workspace Settings retired — its content merged into Finance → Settings
                     (branding → Business identity, members → Team) and User Profile (credits).
                     Redirect old bookmarks/notifications to Finance. */}
-                <Route path="/settings" element={<Navigate to="/finance" replace />} />
+                <Route path="/settings" element={<Navigate to="/profile" replace />} />
                 <Route
                   path="/pos"
                   element={
