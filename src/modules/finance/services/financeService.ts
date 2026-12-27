@@ -2484,7 +2484,7 @@ const _financeServiceCore = {
       const orderWs = (order.data as { workspace_id: string } | null)?.workspace_id;
       if (!billWs || !orderWs || billWs !== orderWs) throw new Error('Expense and order are not in the same workspace.');
     }
-    const { error } = await supabase.from('supplier_bills').update({ order_id: orderId }).eq('id', supplierBillId);
+    const { error } = await supabase.from('supplier_bills').update(orderId ? { order_id: orderId } : { order_id: null, covers_order_id: null }).eq('id', supplierBillId);
     if (error) throw error;
   },
 

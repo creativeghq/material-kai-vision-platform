@@ -34,7 +34,7 @@ export async function loadAgingLedger(workspaceId: string): Promise<AgingLedger>
     const uninvoiced = await ordersService.listUninvoicedOutstanding({ workspaceId });
     const nowUtc = new Date();
     const todayUtcMs = Date.UTC(nowUtc.getUTCFullYear(), nowUtc.getUTCMonth(), nowUtc.getUTCDate());
-    ap = [...ap, ...uninvoiced.filter((o) => o.order_type === 'purchase').map((o): AgingRow => ({
+    ap = [...ap, ...uninvoiced.filter((o) => o.order_type === 'purchase' && !o.exclude_from_pnl).map((o): AgingRow => ({
       id: o.id,
       workspace_id: workspaceId,
       total: o.total,

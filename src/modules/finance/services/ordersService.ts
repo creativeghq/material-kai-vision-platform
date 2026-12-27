@@ -19,6 +19,8 @@ export const ORDER_PAYMENT_LABEL: Record<OrderPaymentStatus, string> = {
 };
 
 export interface Order {
+  /** Left out of every total: P&L, cash, receivables and payables. */
+  exclude_from_pnl?: boolean;
   id: string;
   workspace_id: string;
   order_type: OrderType;
@@ -670,7 +672,7 @@ export const ordersService = {
     workspaceId: string;
     companyId?: string;
     contactId?: string;
-  }): Promise<Array<{ id: string; order_number: string | null; order_type: OrderType; party_name: string | null; total: number; settled: number; outstanding: number; currency: string; status: OrderStatus; created_at: string; category_id: string | null; category_name: string | null; expected_payment_date: string | null; due_date: string | null; due_from_terms: boolean }>> {
+  }): Promise<Array<{ id: string; order_number: string | null; order_type: OrderType; party_name: string | null; total: number; settled: number; outstanding: number; currency: string; status: OrderStatus; created_at: string; category_id: string | null; category_name: string | null; expected_payment_date: string | null; due_date: string | null; due_from_terms: boolean; exclude_from_pnl: boolean }>> {
     // Paged until exhausted. `list()` delegates to listPage with a DEFAULT limit of 500 and
     // discards `count`, so past 500 orders un-invoiced receivables/payables simply stopped
     // appearing in AR/AP — real overdue money vanished from both tabs with no truncation signal
@@ -738,6 +740,7 @@ export const ordersService = {
           expected_payment_date: o.expected_payment_date ?? null,
           due_date: o.expected_payment_date ?? dueFromTerms(o.created_at),
           due_from_terms: !o.expected_payment_date,
+          exclude_from_pnl: o.exclude_from_pnl === true,
         };
       })
       .filter((r) => r.outstanding > 0.005);
@@ -836,14 +839,15 @@ export const ordersService = {
       };
     });
 
+    const counted = active.filter((o) => !o.exclude_from_pnl);
     return {
       rows,
       stats: {
-        count: active.length,
-        ordered: active.reduce((a, o) => a + Number(o.total), 0),
-        owedNet: uninvoiced.reduce(
+        count: counted.length,
+        ordered: counted.reduce((a, o) => a + Number(o.total), 0),
+        owedNet: uninvoiced.filter((o) => !o.exclude_from_pnl).reduce(
           (a, o) => a + (o.order_type === 'purchase' ? -o.outstanding : o.outstanding), 0),
-        settledUninvoiced: rows.filter((r) => !r.invoiced).reduce((a, r) => a + r.settled, 0),
+        settledUninvoiced: rows.filter((r) => !r.invoiced && !r.exclude_from_pnl).reduce((a, r) => a + r.settled, 0),
       },
     };
   },
@@ -1413,6 +1417,8 @@ export const ordersService = {
     creditApplied: Array<{ allocation_id: string; payment_id: string; direction: 'in' | 'out'; amount: number; currency: string; paid_at: string; counterparty_name: string | null;
       /** The WHOLE payment this slice came off, so the row can say where it came from. */
       payment_amount: number }>;
+    /** Payments that settled one of this order's costs without being tagged to the order itself. */
+    billPayments: Array<{ allocation_id: string; supplier_bill_id: string; amount: number; currency: string; paid_at: string; settled_outside: boolean; payee: string | null }>;
     /**
      * Credit an operator has taken back OFF this order. The sweep re-places every unallocated
      * remainder in the workspace on the next recorded payment, so an un-apply is only durable
@@ -1423,13 +1429,16 @@ export const ordersService = {
   }> {
     const { data: sharedBills } = await supabase.from('supplier_bill_orders').select('supplier_bill_id').eq('order_id', orderId);
     const sharedBillIds = (sharedBills ?? []).map((b) => b.supplier_bill_id);
-    const billsQuery = supabase.from('supplier_bills').select('id, supplier_bill_number, status, total, amount_due, currency, supplier_company_id, supplier_name');
+    // Costs booked straight on this order, and costs booked FOR it. One that sits on a covering
+    // purchase order is that order's own and is counted there.
+    const billScope = [`order_id.eq.${orderId}`, `and(covers_order_id.eq.${orderId},order_id.is.null)`,
+      ...(sharedBillIds.length ? [`id.in.(${sharedBillIds.join(',')})`] : [])].join(',');
     const [inv, bills, pay, alloc, settlement, blocks] = await Promise.all([
       supabase.from('invoices').select('id, internal_number, status, total, amount_due, currency').eq('order_id', orderId),
-      sharedBillIds.length ? billsQuery.or(`order_id.eq.${orderId},id.in.(${sharedBillIds.join(',')})`) : billsQuery.eq('order_id', orderId),
+      supabase.from('supplier_bills').select('id, supplier_bill_number, status, total, amount_due, currency, supplier_company_id, supplier_name').or(billScope),
       // The allocations come with the payment: the target is whichever *_id FK is set, and each
       // one is embedded so the row can NAME what it settled without a second lookup.
-      supabase.from('payments').select(`id, direction, amount, currency, paid_at, method, reference, notes, bank_account_id, counterparty_company_id, counterparty_contact_id, counterparty_bank_account_id, counterparty_name,
+      supabase.from('payments').select(`id, direction, amount, currency, paid_at, method, reference, notes, settled_outside, bank_account_id, counterparty_company_id, counterparty_contact_id, counterparty_bank_account_id, counterparty_name,
         allocations:payment_allocations(id, amount, invoice_id, supplier_bill_id, order_id,
           invoice:invoices(internal_number),
           supplier_bill:supplier_bills(supplier_bill_number, supplier_name),
@@ -1450,18 +1459,28 @@ export const ordersService = {
       if (res?.error) throw new Error(`Could not read the order's ${what}: ${res.error.message ?? 'unknown error'}`);
     }
 
-    const rawPayments = (pay.data ?? []) as unknown as Array<{ id: string; direction: 'in' | 'out'; amount: number; currency: string; paid_at: string; method: string | null; reference: string | null; notes: string | null; bank_account_id: string | null; counterparty_company_id: string | null; counterparty_contact_id: string | null; counterparty_bank_account_id: string | null; counterparty_name: string | null; allocations: SettlementEmbed[] | null }>;
+    const rawPayments = (pay.data ?? []) as unknown as Array<{ id: string; direction: 'in' | 'out'; amount: number; currency: string; paid_at: string; method: string | null; reference: string | null; notes: string | null; settled_outside: boolean; bank_account_id: string | null; counterparty_company_id: string | null; counterparty_contact_id: string | null; counterparty_bank_account_id: string | null; counterparty_name: string | null; allocations: SettlementEmbed[] | null }>;
     type AllocRow = { id: string; amount: number; payment_id: string; payments: { direction: 'in' | 'out'; order_id: string | null; currency: string; amount: number; paid_at: string; counterparty_company_id: string | null; counterparty_contact_id: string | null } | null };
     const allocRows = (alloc.data ?? []) as unknown as AllocRow[];
     // Credit rows = allocations whose source payment is tagged to a DIFFERENT order (or none) — i.e.
     // on-account money re-homed here. Order-tagged payments are already in `rawPayments`, so exclude
     // them to avoid double-listing.
     const creditAllocs = allocRows.filter((a) => a.payments && a.payments.order_id !== orderId);
+    // Cash that paid one of this order's costs without carrying the order's own id.
+    const orderBillRows = (bills.data ?? []) as Array<{ id: string; supplier_bill_number: string | null; supplier_company_id: string | null; supplier_name: string | null }>;
+    const orderBillById = new Map(orderBillRows.map((b) => [b.id, b]));
+    const { data: billAllocs, error: billAllocsError } = orderBillRows.length
+      ? await supabase.from('payment_allocations')
+        .select('id, amount, supplier_bill_id, payments!inner(order_id, currency, paid_at, settled_outside)').in('supplier_bill_id', orderBillRows.map((b) => b.id))
+      : { data: [], error: null };
+    if (billAllocsError) throw new Error(`Could not read the order's cost payments: ${billAllocsError.message}`);
+    type BillAllocRow = { id: string; amount: number; supplier_bill_id: string; payments: { order_id: string | null; currency: string; paid_at: string; settled_outside: boolean } };
+    const billAllocRows = ((billAllocs ?? []) as unknown as BillAllocRow[]).filter((a) => a.payments.order_id !== orderId);
     // Resolve the counterparty (who the cash went to / came from) so the UI can show it.
     // Money-in → the order's customer; money-out → the supplier paid. Both land in counterparty_company_id;
     // a bare contact customer/supplier lands in counterparty_contact_id instead.
     const blockRows = (blocks?.data ?? []) as Array<{ payment: { counterparty_company_id: string | null; counterparty_contact_id: string | null } | null }>;
-    const companyIds = [...rawPayments.map((p) => p.counterparty_company_id), ...creditAllocs.map((a) => a.payments!.counterparty_company_id), ...blockRows.map((b) => b.payment?.counterparty_company_id ?? null)].filter(Boolean) as string[];
+    const companyIds = [...orderBillRows.map((b) => b.supplier_company_id), ...rawPayments.map((p) => p.counterparty_company_id), ...creditAllocs.map((a) => a.payments!.counterparty_company_id), ...blockRows.map((b) => b.payment?.counterparty_company_id ?? null)].filter(Boolean) as string[];
     const contactIds = [...rawPayments.map((p) => p.counterparty_contact_id), ...creditAllocs.map((a) => a.payments!.counterparty_contact_id), ...blockRows.map((b) => b.payment?.counterparty_contact_id ?? null)].filter(Boolean) as string[];
     const [companyNames, contactNames] = await Promise.all([
       this.getCompanyNames(companyIds).catch(() => new Map<string, string>()),
@@ -1482,6 +1501,14 @@ export const ordersService = {
       payment_amount: Number(a.payments!.amount),
       counterparty_name: nameFor(a.payments!.counterparty_company_id, a.payments!.counterparty_contact_id),
     }));
+    const billPayments = billAllocRows.map((a) => {
+      const bill = orderBillById.get(a.supplier_bill_id);
+      return {
+        allocation_id: a.id, supplier_bill_id: a.supplier_bill_id, amount: Number(a.amount), currency: a.payments.currency,
+        paid_at: a.payments.paid_at, settled_outside: a.payments.settled_outside,
+        payee: nameFor(bill?.supplier_company_id ?? null, null) ?? bill?.supplier_name ?? null,
+      };
+    });
     type BlockRow = { id: string; payment_id: string; payment: { amount: number; currency: string; paid_at: string; counterparty_company_id: string | null; counterparty_contact_id: string | null } | null };
     const creditBlocks = ((blocks?.data ?? []) as BlockRow[])
       .filter((b) => b.payment)
@@ -1497,12 +1524,14 @@ export const ordersService = {
     const received = rawPayments.filter((p) => p.direction === 'in').reduce((s, p) => s + Number(p.amount), 0)
       + creditApplied.filter((c) => c.direction === 'in').reduce((s, c) => s + c.amount, 0);
     const paid_out = rawPayments.filter((p) => p.direction === 'out').reduce((s, p) => s + Number(p.amount), 0)
-      + creditApplied.filter((c) => c.direction === 'out').reduce((s, c) => s + c.amount, 0);
+      + creditApplied.filter((c) => c.direction === 'out').reduce((s, c) => s + c.amount, 0)
+      + billPayments.reduce((s, p) => s + p.amount, 0);
     // Canonical settlement — already direction-resolved by the RPC.
     const b = ((settlement.data ?? []) as OrderBalance[])[0];
     return {
       invoices: (inv.data ?? []) as Array<{ id: string; internal_number: string | null; status: string; total: number; amount_due: number; currency: string }>,
-      supplierBills: (bills.data ?? []) as Array<{ id: string; supplier_bill_number: string | null; status: string; total: number; amount_due: number; currency: string; supplier_company_id: string | null; supplier_name: string | null }>,
+      supplierBills: ((bills.data ?? []) as Array<{ id: string; supplier_bill_number: string | null; status: string; total: number; amount_due: number; currency: string; supplier_company_id: string | null; supplier_name: string | null }>)
+        .map((b) => ({ ...b, supplier_name: nameFor(b.supplier_company_id, null) ?? b.supplier_name })),
       // `profit: received - paid_out` was here and is DELETED, not renamed. It was cash wearing
       // the word profit, with no readers left — both would-be call sites already recompute it
       // netting the covering order's cash. A field named profit that holds cash only has to be
@@ -1513,7 +1542,7 @@ export const ordersService = {
       settled_in: Number(b?.settled_in ?? 0), settled_out: Number(b?.settled_out ?? 0),
       settled: Number(b?.settled ?? 0), outstanding: Number(b?.outstanding ?? 0),
       payment_status: (b?.payment_status ?? 'unpaid') as OrderPaymentStatus,
-      creditApplied, creditBlocks,
+      creditApplied, creditBlocks, billPayments,
     };
   },
 
@@ -2005,6 +2034,15 @@ export const ordersService = {
     return Number(data ?? 0);
   },
 
+  /** Change one line in place. SQL decides what may still change and keeps the draft invoice in step. */
+  async updateLine(itemId: string, patch: {
+    description?: string; quantity?: number; unit_price?: number; measurement_unit_code?: string | null;
+    vat_percent?: number; unit_cost?: number | null;
+  }): Promise<void> {
+    const { error } = await supabase.rpc('update_order_line', { p_item_id: itemId, p_patch: patch });
+    if (error) throw error;
+  },
+
   /** Set / clear the supplier on a specific ORDER LINE (the "+ supplier" picker). Also seeds the
    * product's default supplier when it doesn't have one yet, so future lines auto-fill. */
   async setOrderItemSupplier(itemId: string, supplierCompanyId: string | null, productId?: string | null): Promise<void> {
@@ -2132,7 +2170,7 @@ export const ordersService = {
 
     // (a) allocations against supplier bills belonging to this order
     const { data: orderBills } = await supabase.from('supplier_bills')
-      .select('id, supplier_company_id').eq('order_id', orderId);
+      .select('id, supplier_company_id').or(`order_id.eq.${orderId},and(covers_order_id.eq.${orderId},order_id.is.null)`);
     const billOwner = new Map<string, string>();
     for (const b of (orderBills ?? []) as Array<{ id: string; supplier_company_id: string | null }>) {
       if (b.supplier_company_id) billOwner.set(b.id, b.supplier_company_id);

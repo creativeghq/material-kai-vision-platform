@@ -48,8 +48,8 @@ export const PnlExclusionToggle: React.FC<Props> = ({ kind, id, checked, onChang
         type="button"
         disabled={locked || saving}
         title={lockedReason ?? (excluded
-          ? 'Left out of P&L, revenue, expense and profit totals. Press to count it again.'
-          : 'Leave out of P&L, revenue, expense and profit totals. VAT, myDATA, balances and cash still count it.')}
+          ? 'Left out of P&L, cash, receivable and payable totals. Press to count it again.'
+          : 'Leave this and its payments out of P&L, cash, receivable and payable totals. VAT, myDATA and the bank balance still count it.')}
         onClick={(e) => { e.stopPropagation(); e.preventDefault(); void toggle(); }}
         className={`inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 hover:bg-muted ${locked || saving ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}
       >
@@ -58,7 +58,7 @@ export const PnlExclusionToggle: React.FC<Props> = ({ kind, id, checked, onChang
       </button>
       {!compact && (
         <span className="text-xs text-muted-foreground">
-          {lockedReason ?? (excluded ? '— excluded; still counts for VAT, myDATA, balances and cash' : '— still counts for VAT, myDATA, balances and cash')}
+          {lockedReason ?? (excluded ? '— out of every total; still counts for VAT, myDATA and the bank balance' : '— also leaves cash, receivable and payable totals; still counts for VAT and myDATA')}
         </span>
       )}
     </span>

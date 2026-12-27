@@ -7,7 +7,7 @@ import { FINANCE_BASE, ORDERS_FILTER_KEY } from '@/modules/finance/routes';
 import { AllocateProfitDialog } from '@/modules/finance/components/AllocateProfitDialog';
 import { MYDATA_EXEMPTION_CATEGORIES, mydataExemptionLabel } from '@/lib/mydataExemptionCategories';
 import { suggestVatExemption, type ExemptionSuggestion, type SupplyKind } from '@/modules/finance/utils/vatExemptionRules';
-import { FileCheck2, Loader2, Plus, ShoppingCart, Coins, CalendarDays, Trash2, Search, Truck, Banknote, FileText, Receipt, PackageCheck, ChevronDown, MoreHorizontal, MoreVertical, CheckCircle2, Pencil, Package, FileClock, Building2, ArrowDownLeft, ArrowUpRight, Send, AlertTriangle, RotateCcw, PackagePlus, Link2, Unlink, Layers, MessageSquare, ShieldCheck, Percent, TrendingUp, Wallet } from 'lucide-react';
+import { FileCheck2, Loader2, Plus, ShoppingCart, Coins, CalendarDays, Trash2, Search, Truck, Banknote, FileText, Receipt, PackageCheck, ChevronDown, MoreHorizontal, MoreVertical, CheckCircle2, Pencil, Package, FileClock, Building2, ArrowDownLeft, ArrowUpRight, Send, AlertTriangle, RotateCcw, PackagePlus, Link2, Unlink, Layers, MessageSquare, ShieldCheck, Percent, TrendingUp, Wallet, Eye, EyeOff } from 'lucide-react';
 import { WarrantyCertificateDialog } from '@/components/business/crm/WarrantyCertificateDialog';
 import { warrantyProgramsService } from '@/services/warrantyProgramsService';
 import { CustomFieldTabContents, CustomFieldTabTriggers } from '@/components/business/custom-fields/CustomFieldsPanel';
@@ -38,7 +38,7 @@ import { OrderWorklistPanel } from './OrderWorklistPanel';
 import { SupplierProformaDialog } from './SupplierProformaDialog';
 import { ReceiveOrderLinesDialog } from './ReceiveOrderLinesDialog';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle , DialogDescription } from '@/components/core/ui/dialog';
-import { PnlExclusionToggle } from '@/modules/finance/components/PnlExclusionToggle';
+import { OrderLineEditDialog } from '@/modules/finance/components/OrderLineEditDialog';
 import { OrderCustomsCard } from '@/modules/finance/components/OrderCustomsCard';
 import { OrderCbamCard } from '@/modules/finance/components/OrderCbamCard';
 import { OrderEudrCard } from '@/modules/finance/components/OrderEudrCard';
@@ -1760,6 +1760,13 @@ export const orderPartyRef = (o: Pick<Order, 'order_type' | 'customer_company_id
  *  documents, fulfilment, editing — and read as one flat list of thirteen verbs it was scanned end
  *  to end every time. Headings ONLY: no entry carries a second explanatory line, because a menu is
  *  a list of verbs and what an action means belongs in the panel it opens (or its tooltip). */
+const HeaderFact: React.FC<{ label: string; htmlFor?: string; children: React.ReactNode }> = ({ label, htmlFor, children }) => (
+  <div className="min-w-0 space-y-1 border-l border-hairline pl-3">
+    <dt className="text-xs text-muted-foreground">{htmlFor ? <Label htmlFor={htmlFor} className="text-xs text-muted-foreground">{label}</Label> : label}</dt>
+    <dd className="break-words text-sm text-foreground">{children}</dd>
+  </div>
+);
+
 const MenuGroup: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <DropdownMenuLabel className="text-xs text-muted-foreground">{children}</DropdownMenuLabel>
 );
@@ -1821,6 +1828,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
   const [supplierPick, setSupplierPick] = useState<{ itemId: string; productId: string | null; label: string; currentId: string | null } | null>(null);
   // Per-LINE warehouse identity (which catalog product / is it stock at all) — see LineStockDialog.
   const [stockPick, setStockPick] = useState<OrderItem | null>(null);
+  const [lineEdit, setLineEdit] = useState<OrderItem | null>(null);
   // Per-LINE myDATA exemption cause. Only meaningful on a 0%-VAT sales line — see VatExemptionDialog.
   const [vatExemptPick, setVatExemptPick] = useState<OrderItem | null>(null);
   /** The customer's STANDING exemption cause, if they carry one. A line with none inherits it, so
@@ -2310,11 +2318,12 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
 
   /** What this SALE still owes a supplier — the one rule, used everywhere the figure appears. */
   const supplierOwedAfterCover = useCallback((s: { supplier_company_id: string; owed: number }) => {
-    const po = coveredBy.find((c) => c.supplier_company_id === s.supplier_company_id);
+    const pos = coveredBy.filter((c) => c.supplier_company_id === s.supplier_company_id);
+    const known = pos.length > 0 && pos.every((c) => c.outstanding != null);
     // An unread settlement falls back to the LINE's own owed figure rather than to `total` — the
     // covering PO's outstanding is unknown, so deferring to it would state a number we do not
     // have (#351 A3).
-    return { po, owed: Math.max(0, po && po.outstanding != null ? po.outstanding : s.owed) };
+    return { po: pos[0], owed: Math.max(0, known ? pos.reduce((a, c) => a + (c.outstanding ?? 0), 0) : s.owed) };
   }, [coveredBy]);
 
   // The customer's standing exemption cause. Read from whichever party the sale is with, in the
@@ -2584,6 +2593,28 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
     || (order?.order_type === 'purchase' && (fin?.supplierBills.length ?? 0) > 0);
   const editable = !!order && order.status !== 'cancelled' && order.status !== 'fulfilled'
     && !derivedDocExists;
+  /** Why the sold side of a line is frozen. Cost stays editable; `update_order_line` enforces the same. */
+  const soldLockedReason = order?.status === 'fulfilled'
+    ? 'This order is completed, so only the cost can change.'
+    : fin?.invoices.some((i) => i.status !== 'draft' && i.status !== 'void')
+      ? 'An invoice is already issued for this order, so only the cost can change. Correct the invoice with a credit note.'
+      : null;
+  const linesEditable = !!order && !!fin && order.status !== 'cancelled'
+    && (order.order_type === 'sales' || (!soldLockedReason && !fin.supplierBills.some((b) => b.status !== 'void')));
+  const pnlExcluded = order?.exclude_from_pnl === true;
+  const togglePnlExclusion = async () => {
+    if (!order) return;
+    setSaving(true);
+    try {
+      await financeService.setDocumentPnlExclusion('order', order.id, !pnlExcluded);
+      toast(pnlExcluded
+        ? { title: 'Included in P&L' }
+        : { title: 'Excluded from P&L', description: 'The order, its purchases, costs and payments are out of every total. VAT, myDATA and the bank balance still count them.' });
+      await load(order.id); onChanged();
+    } catch (err: unknown) {
+      toast({ title: 'Could not change the P&L setting', description: (err as { message?: string })?.message, variant: 'destructive' });
+    } finally { setSaving(false); }
+  };
   /** A document or settled cash exists — the order's classification is already copied onto it. */
   const metaFrozen = !!fin && (fin.invoices.length > 0 || fin.supplierBills.length > 0);
   /**
@@ -3048,19 +3079,15 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
 
   // The CRM record this order is with — same derivation the name fetch used.
   const party = order ? orderPartyRef(order) : null;
+  // Derived, not the cached column: it sits beside the outstanding figure and must agree with it.
+  const payStatus = fin?.payment_status ?? order?.payment_status ?? 'unpaid';
 
   return (
     <>
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-[1400px] w-[95vw] min-h-[70vh] max-h-[92vh] grid-rows-[auto_1fr_auto] overflow-y-auto">
-        {/*
-          * A DOCUMENT header, not a dialog caption: an icon tile, the order number, and ONE line
-          * of facts under it — direction · party · date · what it is worth · how much of it is
-          * settled. Everything the list row states about an order, in the list's own order, read
-          * left to right in a single pass.
-          */}
         <DialogHeader className="space-y-0 pr-8 text-left">
-          <div className="flex items-start gap-x-4 border-b border-hairline pb-4">
+          <div className="flex items-start gap-x-4 pb-4">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
               {/* The direction of the trade, said once more in a glyph: a sale goes out of the
                   basket, a purchase arrives as goods. */}
@@ -3069,78 +3096,12 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
               <DialogTitle>Order {order?.order_number ?? order?.id.slice(0, 8)}</DialogTitle>
+              {order && (
+                <Badge variant={payStatus === 'paid' ? 'success' : payStatus === 'partial' ? 'warning' : 'neutral'}>{ORDER_PAYMENT_LABEL[payStatus]}</Badge>
+              )}
+              {pnlExcluded && <Badge variant="neutral" title="Left out of P&L, cash, receivable and payable totals">Excluded from P&amp;L</Badge>}
               {order && !loading && (
               <div className="ml-auto flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-2">
-                <Label htmlFor={`${uid}-filing-kind`} className="text-xs text-muted-foreground">Order For</Label>
-                <Select value={filingKind} onValueChange={(v) => changeFilingKind(v as OrderFilingKind)}>
-                  <SelectTrigger id={`${uid}-filing-kind`} className="h-8 w-28 text-xs" disabled={saving}><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="general">General</SelectItem>
-                    <SelectItem value="project">Project</SelectItem>
-                    <SelectItem value="trip">Trip</SelectItem>
-                    {(realEstate || filedUnder === 'property') && <SelectItem value="property">Property</SelectItem>}
-                  </SelectContent>
-                </Select>
-                </span>
-                {filingKind !== 'general' && (
-                  <OrderLinkPicker key={filingKind}
-                    workspaceId={order.workspace_id}
-                    value={filingValue}
-                    onChange={(v) => void fileOrderUnder(v)}
-                    currency={order.currency}
-                    allowProject={filingKind === 'project'}
-                    allowTrip={filingKind === 'trip'}
-                    allowProperty={filingKind === 'property'}
-                    allowCustomer={false}
-                    allowMerge={false}
-                    allowCostOf={false}
-                    compact
-                    disabled={saving}
-                  />
-                )}
-                {/* Who this purchase was bought FOR. Purchase-only and deliberately separate from
-                    Project: they answer different questions and write different columns, and the
-                    one control that tried to do both printed a customer's order number under the
-                    word "Project". Projects are switched off here for the same reason.
-                    Sales orders are excluded — a sale IS the customer's order; pointing it at
-                    another one would invert the direction the whole link is defined by. */}
-                {order.order_type === 'purchase' && (
-                  <span className="inline-flex items-center gap-2">
-                    <Label htmlFor={`${uid}-covers-value`} className="text-xs text-muted-foreground">For Customer</Label>
-                    <OrderLinkPicker id={`${uid}-covers-value`}
-                      workspaceId={order.workspace_id}
-                      value={coversValue}
-                      onChange={(v) => void linkToCustomer(v)}
-                      currency={order.currency}
-                      allowProject={false}
-                      allowCustomer
-                      allowRaiseCustomerOrder
-                      allowMerge={false}
-                      allowCostOf={false}
-                      compact
-                      disabled={saving}
-                    />
-                  </span>
-                )}
-                <span className="inline-flex items-center gap-2">
-                <Label htmlFor={`${uid}-status`} className="text-xs text-muted-foreground">Status</Label>
-                {/* Only the statuses a human actually owns. `partially_fulfilled` and `fulfilled`
-                    are DERIVED from the delivered quantities — deliver_order_line and
-                    receive_order_into_warehouse recompute them on every delivery edit — so setting
-                    them by hand was reverted by the next tick, and meanwhile an order could sit at
-                    'Completed' with 0/10 delivered. Cancel is blocked once a document or settled
-                    cash exists, because cancelling then leaves an issued invoice behind it. */}
-                <Select value={order.status} onValueChange={(v: any) => changeStatus(v)}>
-                  <SelectTrigger id={`${uid}-status`} className="h-8 w-44 text-xs" disabled={saving}><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {(Object.keys(ORDER_STATUS_LABEL) as OrderStatus[])
-                      .filter((st) => st === order.status || !DERIVED_ORDER_STATUSES.has(st))
-                      .filter((st) => st !== 'cancelled' || cancellable)
-                      .map((st) => <SelectItem key={st} value={st}>{ORDER_STATUS_LABEL[st]}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-                </span>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button size="sm" variant="outline" disabled={saving}>
@@ -3281,98 +3242,117 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                     <DropdownMenuItem onClick={() => setSaveTemplateOpen(true)}>
                       <Layers className="h-3.5 w-3.5 mr-2" /> Save as template
                     </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => void togglePnlExclusion()}>
+                      {pnlExcluded ? <Eye className="h-3.5 w-3.5 mr-2" /> : <EyeOff className="h-3.5 w-3.5 mr-2" />}
+                      {pnlExcluded ? 'Include in P&L' : 'Exclude from P&L'}
+                    </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
               )}
               </div>
               <DialogDescription className="sr-only">Order form.</DialogDescription>
-              {order && (
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-                  <span className={`font-medium ${order.order_type === 'sales' ? 'text-foreground' : 'text-muted-foreground'}`}>
-                    {order.order_type === 'sales' ? 'Sales order' : 'Purchase Order'}
-                  </span>
-                  {/* Who the order is with, one click from their CRM record — the header named a
-                      number and nothing else, so answering "who is this for?" meant leaving the
-                      order. */}
-                  {party && (
-                    <>
-                      <span aria-hidden>·</span>
-                      <span>{party.role === 'customer' ? 'Customer' : 'Supplier'}</span>
-                      <Link
-                        to={`/crm/${party.kind === 'company' ? 'companies' : 'contacts'}/${party.id}`}
-                        className="font-medium text-primary hover:underline"
-                      >
-                        {partyName ?? 'Open CRM record'}
-                      </Link>
-                    </>
-                  )}
-                  <span aria-hidden>·</span>
-                  <span>{formatDate(order.created_at)}</span>
-                  {/* What the order is WORTH, and how much of it is actually settled — carried at
-                      the end of the same line, where the sentence has already said whose order it
-                      is and when. Both are READ, never recomputed: `order.total` is the stored
-                      order total and `outstanding` comes straight off `get_order_settlements`
-                      (see the const above). */}
-                  <span aria-hidden>·</span>
-                  <span className="text-sm font-semibold tabular-nums text-foreground" title="Order Total">
-                    {formatMoney(Number(order.total), order.currency)}
-                  </span>
-                  <span aria-hidden>·</span>
-                  {/* DERIVED, not the cached `orders.payment_status` column. The list one click up
-                      has read the derivation since the "Paid beside a non-zero Outstanding" fix;
-                      this header kept reading the cache, which is the same bug one screen deeper —
-                      and it now sits directly beside the figure it describes. */}
-                  <span className={`font-medium ${statusTone(fin?.payment_status ?? order.payment_status)}`}>
-                    {ORDER_PAYMENT_LABEL[fin?.payment_status ?? order.payment_status]}
-                  </span>
-                  {/* The money still moving, in the same vocabulary and the same tones the list
-                      uses: a cancelled order is not debt, an over-settled one is not a balance, and
-                      a sales shortfall is money to COLLECT where a purchase shortfall is money to
-                      PAY. Gated on `fin` so a settlement that never arrived stays silent instead of
-                      printing a confident zero. */}
-                  {fin && order.status !== 'cancelled' && (outstanding < -0.005 ? (
-                    <>
-                      <span aria-hidden>·</span>
-                      <span className="font-medium tabular-nums text-primary" title="More has been settled than this order is worth">
-                        Overpaid {formatMoney(Math.abs(outstanding), order.currency)}
-                      </span>
-                    </>
-                  ) : outstanding > 0.005 ? (
-                    <>
-                      <span aria-hidden>·</span>
-                      <span className={`font-medium tabular-nums ${order.order_type === 'sales' ? 'text-primary' : 'text-[hsl(var(--text-failed))]'}`}>
-                        {formatMoney(outstanding, order.currency)}
-                        <span className="ml-1 font-normal">{order.order_type === 'sales' ? 'still to collect' : 'still to pay'}</span>
-                      </span>
-                    </>
-                  ) : null)}
-                  {order.source_quote_id && (
-                    <>
-                      <span aria-hidden>·</span>
-                      <Link to={`/quotes/manage/${order.source_quote_id}`} className="font-medium text-primary hover:underline">
-                        Quote {sourceQuoteNumber ?? ''}
-                      </Link>
-                    </>
-                  )}
-                  {/* Supplier round-trip on a PO: paired = sent in-app; supplier_status comes back from
-                      their portal ack/ship or their mirror order's progress. Plain colored words. */}
-                  {order.order_type === 'purchase' && (order.paired_order_id || order.supplier_status) && (
-                    <span className="text-xs" title={order.supplier_eta ? `Supplier ETA ${order.supplier_eta}` : undefined}>
-                      {order.supplier_status === 'shipped'
-                        ? <span className="font-medium text-foreground">Supplier shipped</span>
-                        : order.supplier_status === 'acknowledged'
-                          ? <span className="font-medium text-muted-foreground">Supplier acknowledged{order.supplier_eta ? ` · ETA ${order.supplier_eta}` : ''}</span>
-                          : <span className="text-muted-foreground">Sent in-app · awaiting acknowledgement</span>}
-                    </span>
-                  )}
-                  {(order as any).exclude_from_pnl === true && <span className="text-[11px]">· Excluded from P&amp;L</span>}
-                  <PnlExclusionToggle kind="order" id={order.id} compact checked={(order as any).exclude_from_pnl === true}
-                    onChanged={() => { void load(order.id); onChanged(); }} />
-                </div>
-              )}
+              <p className="text-sm text-muted-foreground">
+                {order?.order_type === 'purchase' ? 'Purchase Order' : 'Sales Order'}
+                {order && ` · ${formatDate(order.created_at)}`}
+              </p>
             </div>
           </div>
+          {order && (
+            <dl className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-x-6 gap-y-4 border-b border-hairline py-4">
+              {party && (
+                <HeaderFact label={party.role === 'customer' ? 'Customer' : 'Supplier'}>
+                  <Link to={`/crm/${party.kind === 'company' ? 'companies' : 'contacts'}/${party.id}`}
+                    className="font-medium text-primary hover:underline">
+                    {partyName ?? 'Open CRM record'}
+                  </Link>
+                </HeaderFact>
+              )}
+              <HeaderFact label="Order Total">
+                <span className="font-semibold tabular-nums">{formatMoney(Number(order.total), order.currency)}</span>
+              </HeaderFact>
+              {fin && order.status !== 'cancelled' && (
+                <HeaderFact label={outstanding < -0.005 ? 'Overpaid' : order.order_type === 'sales' ? 'Still to Collect' : 'Still to Pay'}>
+                  <span className={`font-semibold tabular-nums ${outstanding > 0.005 && order.order_type === 'purchase' ? 'text-[hsl(var(--text-failed))]' : Math.abs(outstanding) > 0.005 ? 'text-primary' : ''}`}>
+                    {formatMoney(Math.abs(outstanding), order.currency)}
+                  </span>
+                </HeaderFact>
+              )}
+              {order.source_quote_id && (
+                <HeaderFact label="Quote">
+                  <Link to={`/quotes/manage/${order.source_quote_id}`} className="font-medium text-primary hover:underline">
+                    {sourceQuoteNumber ?? 'Open quote'}
+                  </Link>
+                </HeaderFact>
+              )}
+              {order.order_type === 'purchase' && (order.paired_order_id || order.supplier_status) && (
+                <HeaderFact label="Supplier Status">
+                  {order.supplier_status === 'shipped' ? 'Shipped'
+                    : order.supplier_status === 'acknowledged' ? `Acknowledged${order.supplier_eta ? ` · ETA ${order.supplier_eta}` : ''}`
+                      : 'Sent in-app, awaiting acknowledgement'}
+                </HeaderFact>
+              )}
+              <HeaderFact label="Status" htmlFor={`${uid}-status`}>
+                {/* Only the statuses a person owns: the fulfilled ones are derived from delivered quantities. */}
+                <Select value={order.status} onValueChange={(v: any) => changeStatus(v)}>
+                  <SelectTrigger id={`${uid}-status`} className="h-8 text-xs" disabled={saving || loading}><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {(Object.keys(ORDER_STATUS_LABEL) as OrderStatus[])
+                      .filter((st) => st === order.status || !DERIVED_ORDER_STATUSES.has(st))
+                      .filter((st) => st !== 'cancelled' || cancellable)
+                      .map((st) => <SelectItem key={st} value={st}>{ORDER_STATUS_LABEL[st]}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </HeaderFact>
+              <HeaderFact label="Order For" htmlFor={`${uid}-filing-kind`}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Select value={filingKind} onValueChange={(v) => changeFilingKind(v as OrderFilingKind)}>
+                    <SelectTrigger id={`${uid}-filing-kind`} className="h-8 text-xs" disabled={saving || loading}><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="general">General</SelectItem>
+                      <SelectItem value="project">Project</SelectItem>
+                      <SelectItem value="trip">Trip</SelectItem>
+                      {(realEstate || filedUnder === 'property') && <SelectItem value="property">Property</SelectItem>}
+                    </SelectContent>
+                  </Select>
+                  {filingKind !== 'general' && (
+                    <OrderLinkPicker key={filingKind}
+                      workspaceId={order.workspace_id}
+                      value={filingValue}
+                      onChange={(v) => void fileOrderUnder(v)}
+                      currency={order.currency}
+                      allowProject={filingKind === 'project'}
+                      allowTrip={filingKind === 'trip'}
+                      allowProperty={filingKind === 'property'}
+                      allowCustomer={false}
+                      allowMerge={false}
+                      allowCostOf={false}
+                      compact
+                      disabled={saving}
+                    />
+                  )}
+                </div>
+              </HeaderFact>
+              {/* Who this purchase was bought FOR. A sale IS the customer's order, so purchases only. */}
+              {order.order_type === 'purchase' && (
+                <HeaderFact label="For Customer" htmlFor={`${uid}-covers-value`}>
+                  <OrderLinkPicker id={`${uid}-covers-value`}
+                    workspaceId={order.workspace_id}
+                    value={coversValue}
+                    onChange={(v) => void linkToCustomer(v)}
+                    currency={order.currency}
+                    allowProject={false}
+                    allowCustomer
+                    allowRaiseCustomerOrder
+                    allowMerge={false}
+                    allowCostOf={false}
+                    compact
+                    disabled={saving}
+                  />
+                </HeaderFact>
+              )}
+            </dl>
+          )}
         </DialogHeader>
         {!loading && !order && loadFailed && orderId ? (
           <HubLoadFailed what="This order" onRetry={() => void load(orderId)} />
@@ -3552,6 +3532,18 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
 
             {!editing ? (
               <>
+                {linesEditable && (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs text-muted-foreground">
+                      {soldLockedReason ?? 'Press the pencil on a line to change its details, price or cost.'}
+                    </p>
+                    {editable && (
+                      <Button size="sm" variant="outline" onClick={startEdit} disabled={saving}>
+                        <Pencil className="h-3.5 w-3.5 mr-1.5" /> Edit items
+                      </Button>
+                    )}
+                  </div>
+                )}
                 <div className="rounded-md border border-hairline overflow-x-auto">
                   {/* On a PURCHASE order the price paid IS the cost, so Cost and Cost total repeat
                       Price and Net verbatim and Profit is 0 by construction — three columns that
@@ -3704,6 +3696,13 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                             )}
                           </DropdownMenuContent>
                         </DropdownMenu>
+                        {linesEditable && (
+                          <button type="button" aria-label={`Edit ${it.description}`} title="Edit this line" disabled={saving}
+                            className="mt-0.5 shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                            onClick={() => setLineEdit(it)}>
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                         <span className="min-w-0">
                           <span className="block truncate">{it.description}</span>
                           {/* #6/#7 — who supplies this line (and therefore who we owe). The one
@@ -4386,7 +4385,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                       title="Open this expense — what's been paid against it"
                       onClick={() => setPaymentsExpenseId(b.id)}
                     >
-                      {b.supplier_bill_number ?? b.id.slice(0, 8)} · {humanizeLabel(b.status)}
+                      {[b.supplier_name, b.supplier_bill_number].filter(Boolean).join(' · ') || b.id.slice(0, 8)} · {humanizeLabel(b.status)}
                     </button>
                     <span className="flex items-center gap-2">
                       <span className="tabular-nums">{formatMoney(Number(b.total), b.currency)} <span className="text-xs text-muted-foreground">due {formatMoney(Number(b.amount_due), b.currency)}</span></span>
@@ -4434,7 +4433,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
             {/* Attached payments. "No cash has moved" is a real and important answer about an
                 order — it is the difference between unpaid and unknown — so the tab states it
                 instead of disappearing. */}
-            {(!fin || (fin.payments.length === 0 && fin.creditApplied.length === 0 && fin.creditBlocks.length === 0)) && (
+            {(!fin || (fin.payments.length === 0 && fin.billPayments.length === 0 && fin.creditApplied.length === 0 && fin.creditBlocks.length === 0)) && (
               <div className="rounded-md border border-hairline">
                 <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-b border-hairline px-3 py-1 text-xs font-medium text-muted-foreground">
                   <span>Payments &amp; expenses</span>
@@ -4453,7 +4452,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 </p>
               </div>
             )}
-            {fin && (fin.payments.length > 0 || fin.creditApplied.length > 0 || fin.creditBlocks.length > 0) && (
+            {fin && (fin.payments.length > 0 || fin.billPayments.length > 0 || fin.creditApplied.length > 0 || fin.creditBlocks.length > 0) && (
               <div className="rounded-md border border-hairline">
                 <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-b border-hairline px-3 py-1 text-xs font-medium text-muted-foreground">
                   <span>Payments &amp; expenses</span>
@@ -4539,6 +4538,21 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                     </button>
                   </div>
                 ))}
+                {fin.billPayments.map((p) => (
+                  <div key={p.allocation_id} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 border-t border-hairline px-3 py-1.5 text-sm first:border-t-0">
+                    <span className="min-w-0 flex-1 basis-56">
+                      <span className="block truncate">Paid to {p.payee ?? 'supplier'}</span>
+                      <span className="text-xs text-muted-foreground">{formatDate(p.paid_at)} · Expense{p.settled_outside ? ' · outside our accounts' : ''}</span>
+                    </span>
+                    <span className="flex items-center gap-2 shrink-0">
+                      <span className="tabular-nums text-[hsl(var(--text-failed))]">{formatMoney(p.amount, p.currency)}</span>
+                      <Button size="sm" variant="ghost" className="h-6 px-1.5 text-xs text-muted-foreground hover:text-foreground"
+                        title="Open this expense" aria-label="Open this expense" onClick={() => setPaymentsExpenseId(p.supplier_bill_id)}>
+                        <Receipt className="h-3 w-3" />
+                      </Button>
+                    </span>
+                  </div>
+                ))}
                 {fin.payments.map((p) => {
                   const acctName = p.bank_account_id ? bankAccounts.find((a) => a.id === p.bank_account_id)?.name : null;
                   // Who the cash moved between: money-in came FROM the customer, money-out went TO the supplier.
@@ -4554,7 +4568,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                       </span>
                       {/* Account only — the method is derived from it, so printing both said
                           "Postbank BG · Bank Payment" and taught the reader nothing twice. */}
-                      <span className="text-xs text-muted-foreground">{formatDate(p.paid_at)} · {p.direction === 'in' ? 'Payment' : 'Expense'}{acctName ? ` · ${acctName}` : ''}</span>
+                      <span className="text-xs text-muted-foreground">{formatDate(p.paid_at)} · {p.direction === 'in' ? 'Payment' : 'Expense'}{acctName ? ` · ${acctName}` : p.settled_outside ? ' · outside our accounts' : ''}</span>
                       {/*
                         * What the cash actually settled. An expense opens its settlement ledger —
                         * the Expenses tab beside this one lists the same bill, and the two used to
@@ -4807,6 +4821,13 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
           <Button variant="outline" onClick={onClose}>Close</Button>
         </DialogFooter>
       </DialogContent>
+
+      {lineEdit && order && (
+        <OrderLineEditDialog item={lineEdit} currency={order.currency} isSales={isSalesOrder} soldLockedReason={soldLockedReason}
+          hasDraftInvoice={!!fin?.invoices.some((i) => i.status === 'draft')}
+          onClose={() => setLineEdit(null)}
+          onSaved={() => { setLineEdit(null); void load(order.id); onChanged(); }} />
+      )}
 
       {supplierPick && (
         <SupplierPickerDialog

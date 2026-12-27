@@ -41909,6 +41909,10 @@ export type Database = {
         Args: { p_max_workspaces?: number }
         Returns: Json
       }
+      update_order_line: {
+        Args: { p_item_id: string; p_patch: Json }
+        Returns: Json
+      }
       receive_order_into_warehouse: {
         Args: { p_order: string; p_warehouse?: string }
         Returns: Json

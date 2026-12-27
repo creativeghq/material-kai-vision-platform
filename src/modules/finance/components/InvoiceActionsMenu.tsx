@@ -262,7 +262,7 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
       const next = !pnlExcluded;
       await financeService.setDocumentPnlExclusion('invoice', invoiceId, next);
       setPnlExcluded(next);
-      toast({ title: next ? 'Excluded from P&L' : 'Included in P&L', description: next ? 'Still counted for VAT, myDATA and what the customer owes.' : undefined });
+      toast({ title: next ? 'Excluded from P&L' : 'Included in P&L', description: next ? 'Left out of every total. VAT and myDATA still count it.' : undefined });
       onChanged?.();
     } catch (err: any) {
       toast({ title: 'Failed', description: err?.message, variant: 'destructive' });
