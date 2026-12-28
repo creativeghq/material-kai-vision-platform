@@ -5,9 +5,10 @@
  */
 import React, { useId, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Loader2, Plus, Trash2, SlidersHorizontal } from 'lucide-react';
+import { Loader2, Percent, Plus, Trash2, SlidersHorizontal } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
+import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
@@ -50,6 +51,7 @@ export const CustomPricingRulesCard: React.FC<{ workspaceId: string }> = ({ work
   // `?rule=` opens on one kind of rule: this card is the last of a long section.
   const linkedRule = useSearchParams()[0].get('rule');
   const cardRef = useRef<HTMLDivElement>(null);
+  const pctRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (loading || !linkedRule || !(linkedRule in TYPE_LABELS)) return;
     setType(linkedRule as typeof type);
@@ -143,7 +145,15 @@ export const CustomPricingRulesCard: React.FC<{ workspaceId: string }> = ({ work
         {loading ? (
           <div className="flex justify-center py-4"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>
         ) : rules.length === 0 ? (
-          <p className="text-xs text-muted-foreground">No custom rules yet.</p>
+          <HubEmptyState
+            className="py-6"
+            title="No custom rules yet"
+            action={(
+              <Button size="sm" variant="outline" onClick={() => { setType('cash_payment'); pctRef.current?.focus(); }}>
+                <Percent className="mr-1.5 h-4 w-4" />Add a paid upfront discount
+              </Button>
+            )}
+          />
         ) : (
           <div className="space-y-2">
             {rules.map((r) => (
@@ -221,7 +231,7 @@ export const CustomPricingRulesCard: React.FC<{ workspaceId: string }> = ({ work
           )}
           <div className="space-y-1">
             <Label htmlFor={`${uid}-pct`} className="text-xs">% off</Label>
-            <Input id={`${uid}-pct`} className="h-8 w-20 text-xs" type="text" inputMode="decimal" value={pct} onChange={(e) => setPct(e.target.value)} placeholder="0" />
+            <Input ref={pctRef} id={`${uid}-pct`} className="h-8 w-20 text-xs" type="text" inputMode="decimal" value={pct} onChange={(e) => setPct(e.target.value)} placeholder="0" />
           </div>
           <Button size="sm" variant="outline" onClick={add} disabled={busy || (NEEDS_CATEGORY.has(type) && !cat)}>
             {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Plus className="mr-1.5 h-4 w-4" />}Add rule
