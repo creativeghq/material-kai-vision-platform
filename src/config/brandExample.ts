@@ -1,0 +1,17 @@
+export const BRAND_EXAMPLE = {
+  website: 'Corner Café',
+  positioning: 'The neighbourhood café for slow weekend breakfasts.',
+  icp: 'People who live within ten minutes on foot, families at weekends.',
+  messaging_pillars: 'everything baked here, open early',
+  active_hypotheses: 'short videos bring more bookings than photos',
+  tone_attributes: 'warm, simple, a little playful',
+  personality_traits: 'friendly, unhurried',
+  terminology_preferences: 'flat white, not "milk coffee"',
+  avoid_list: 'cheap, best in town',
+  writing_style: 'Short sentences. Speak to one person. No exclamation marks.',
+  proprietary_data: 'we have roasted our own coffee since 2012',
+  owned_examples: 'our spring brunch menu',
+  colour: '#8A4B2A',
+  default_cta: 'Book a table',
+  market: 'Greece, el',
+} as const;

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2, Pipette, Upload, X } from 'lucide-react';
 
+import { WebsiteBrandGuide } from '@/components/core/Profile/WebsiteBrandGuide';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -89,6 +90,7 @@ export const BrandKitTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
     }
   };
 
+  const voiceSite = siteId ?? websites[0]?.id ?? null;
   const ownLogo = Boolean(form.logo_storage_path || form.logo_dark_storage_path);
   const inheritedLogo = ownLogo ? null : logoPublicUrl(used?.logo_storage_path);
   const inherited = (field: BrandKitColorField) => (siteId && !form.color_primary ? used?.[field] ?? null : null);
@@ -123,13 +125,16 @@ export const BrandKitTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Brand Kit</CardTitle>
-        <CardDescription>
-          How your creatives look. How they sound comes from the brand voice of your website in{' '}
-          <Link className="text-primary underline" to="/profile?tab=websites">Profile → Websites</Link>
-          {used?.name ? `, and they are signed as ${used.name}.` : '.'}
-        </CardDescription>
+      <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
+        <div className="space-y-1.5">
+          <CardTitle>Brand Kit</CardTitle>
+          <CardDescription>
+            How your creatives look. How they sound is set in the{' '}
+            <Link className="text-primary underline" to={voiceSite ? `/websites/${voiceSite}?section=articles&view=brand` : '/profile?tab=websites'}>Brand Profile</Link> of the website
+            {used?.name ? `, and they are signed as ${used.name}.` : '.'}
+          </CardDescription>
+        </div>
+        <WebsiteBrandGuide websiteId={voiceSite} />
       </CardHeader>
       <CardContent className="space-y-6">
         {websites.length > 0 && (
@@ -189,7 +194,7 @@ export const BrandKitTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
             <FormField label="Tagline" optional hint="Up to 160 characters.">
               <Input value={form.tagline ?? ''} placeholder={taken('tagline')} maxLength={160} onChange={(e) => set('tagline', text(e.target.value))} />
             </FormField>
-            <FormField label="Default Call to Action" optional hint="Up to 60 characters, e.g. Book a showroom visit.">
+            <FormField label="Default Call to Action" optional hint="Up to 60 characters, e.g. Book a table.">
               <Input value={form.default_cta ?? ''} placeholder={taken('default_cta')} maxLength={60} onChange={(e) => set('default_cta', text(e.target.value))} />
             </FormField>
           </FormGrid>

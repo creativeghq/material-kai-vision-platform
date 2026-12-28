@@ -73,6 +73,11 @@ describe('it is actually applied, and reachable', () => {
     expect(DASH).toMatch(/<WebsiteBrandProfilePanel websiteId=\{website\.id\}/);
   });
 
+  it('both screens that set a brand explain it with the example', () => {
+    expect(PANEL).toContain('<WebsiteBrandGuide websiteId={websiteId} />');
+    expect(readFileSync('src/modules/creative-studio/components/BrandKitTab.tsx', 'utf8')).toContain('<WebsiteBrandGuide websiteId={voiceSite} />');
+  });
+
   it('blank AI disclosure means NOT STATED, never "human wrote it"', () => {
     // The one field where a wrong default is a false claim about authorship.
     expect(PANEL).toMatch(/<option value="">Not stated<\/option>/);

@@ -12,6 +12,8 @@ import { Input } from '@/components/core/ui/input';
 import { Textarea } from '@/components/core/ui/textarea';
 import { FormField, FormGrid, FormSection } from '@/components/core/ui/form-layout';
 import { userWebsitesService, type CompetitorRow } from '@/services/userWebsitesService';
+import { WebsiteBrandGuide } from '@/components/core/Profile/WebsiteBrandGuide';
+import { BRAND_EXAMPLE as EX } from '@/config/brandExample';
 import { platformLabel } from '@/components/core/icons/PlatformIcon';
 import {
   BRAND_FIELD_LABELS, BRAND_SOURCE_LABELS, type BrandProposableField, type BrandProposalOp, type BrandProposalSource,
@@ -272,31 +274,34 @@ export const WebsiteBrandProfilePanel: React.FC<{ websiteId: string; onOpenCompe
             <CardTitle className="flex items-center gap-2"><ShieldCheck className="h-4 w-4" /> Brand profile</CardTitle>
             <CardDescription>
               {ownVoice
-                ? 'This website has its own profile; the workspace default does not apply to its articles.'
-                : 'This website uses the workspace default, which every agent, social post, campaign and inbox draft writes from.'}
+                ? 'This website has its own voice. Its articles, posts and videos use it instead of the company\'s.'
+                : 'This website uses the company\'s voice, shared by every website that has none of its own. A change here changes them all.'}
               {' '}A brief that names its own author always wins.
             </CardDescription>
             <Button
               variant="link" size="sm" className="h-auto px-0"
               onClick={() => (ownVoice ? void revertToDefault() : setOwnVoice(true))}
             >
-              {ownVoice ? 'Use the workspace default instead' : 'Give this website its own voice'}
+              {ownVoice ? 'Use the company\'s voice instead' : 'Give this website its own voice'}
             </Button>
           </div>
-          <Button onClick={() => void save()} disabled={saving || loadFailed}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            <span className="ml-2">Save</span>
-          </Button>
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            <WebsiteBrandGuide websiteId={websiteId} />
+            <Button onClick={() => void save()} disabled={saving || loadFailed}>
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              <span className="ml-2">Save</span>
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="space-y-6">
           <FormSection title="Positioning" description="Who we are for and what we say. Agents use it to decide what to write, never as copy to repeat.">
             <FormGrid cols={1}>
-              {area('Positioning', 'positioning', 'The specialist for large-format porcelain in Northern Greece.')}
-              {area('Ideal customer', 'icp', 'Architects and contractors fitting out 5+ unit residential projects.')}
+              {area('Positioning', 'positioning', EX.positioning)}
+              {area('Ideal customer', 'icp', EX.icp)}
             </FormGrid>
             <FormGrid>
-              {list('Messaging Pillars', 'messaging_pillars', 'stock in Thessaloniki, technical support')}
-              {list('Active Hypotheses', 'active_hypotheses', 'architects respond to case studies', 'Comma-separated. What we are testing right now.')}
+              {list('Messaging Pillars', 'messaging_pillars', EX.messaging_pillars)}
+              {list('Active Hypotheses', 'active_hypotheses', EX.active_hypotheses, 'Comma-separated. What we are testing right now.')}
             </FormGrid>
             <FormField label="Competitors" hint="Read from this website's tracked competitors. Agents use them to differentiate.">
               <div className="flex flex-wrap items-center gap-2">
@@ -312,10 +317,10 @@ export const WebsiteBrandProfilePanel: React.FC<{ websiteId: string; onOpenCompe
 
           <FormSection title="Voice">
             <FormGrid>
-              {list('Tone', 'tone_attributes', 'practical, direct, warm')}
-              {list('Personality', 'personality_traits', 'expert, no-nonsense')}
-              {list('Preferred Terminology', 'terminology_preferences', 'porcelain tile, not "ceramic"')}
-              {list('Words to Avoid', 'avoid_list', 'cheap, revolutionary',
+              {list('Tone', 'tone_attributes', EX.tone_attributes)}
+              {list('Personality', 'personality_traits', EX.personality_traits)}
+              {list('Preferred Terminology', 'terminology_preferences', EX.terminology_preferences)}
+              {list('Words to Avoid', 'avoid_list', EX.avoid_list,
                 'Comma-separated words or exact phrases. Every generated draft is checked for them; a draft that uses one is flagged, and the inbox assistant will not send it on its own.')}
             </FormGrid>
             <FormField label="Learned from your edits">
@@ -336,14 +341,14 @@ export const WebsiteBrandProfilePanel: React.FC<{ websiteId: string; onOpenCompe
                 </p>
               )}
             </FormField>
-            {area('Writing Style', 'writing_style', 'Short paragraphs, concrete numbers, no marketing adjectives.')}
+            {area('Writing Style', 'writing_style', EX.writing_style)}
             {list('Example Content', 'example_content_urls', 'https://…/our-best-article',
               'Comma-separated links to pieces that sound right. Article briefs read them as the voice to match.')}
             <FormField label="Social Accounts in This Voice" hint="Each connected account picks the website whose voice it writes in.">
               <div className="flex flex-wrap items-center gap-2">
                 {accounts?.length
                   ? accounts.map((a) => <Badge key={a.id} variant="neutral">{platformLabel(a.platform)}{a.handle ? ` · ${a.handle}` : ''}</Badge>)
-                  : <span className="text-xs text-muted-foreground">{accounts ? 'No social account writes as this website yet; they use the workspace default.' : 'Could not read the social accounts.'}</span>}
+                  : <span className="text-xs text-muted-foreground">{accounts ? 'No social account writes as this website yet; they use the company\'s voice.' : 'Could not read the social accounts.'}</span>}
                 <Button variant="outline" size="sm" asChild>
                   <Link to="/profile?tab=social-accounts">Manage social accounts</Link>
                 </Button>
@@ -356,7 +361,7 @@ export const WebsiteBrandProfilePanel: React.FC<{ websiteId: string; onOpenCompe
               {text('Author name', 'author_name')}
               {text('Author title', 'author_title', 'Technical Director')}
               {text('Author page URL', 'author_url', 'https://…/about/name')}
-              {text('Publisher', 'publisher_name')}
+              {text('Publisher', 'publisher_name', EX.website)}
               {text('Reviewed by', 'reviewed_by', 'who checks it before publishing')}
               <FormField label="AI disclosure" htmlFor="ai_disclosure">
                 <select
@@ -381,8 +386,8 @@ export const WebsiteBrandProfilePanel: React.FC<{ websiteId: string; onOpenCompe
             description="What you know that a competitor cannot copy. This is the part the model must not invent — leave it blank rather than guess."
           >
             <FormGrid>
-              {list('Proprietary data', 'proprietary_data', 'installation data from 400 projects')}
-              {list('Owned examples', 'owned_examples', 'our Thessaloniki showroom fit-out')}
+              {list('Proprietary data', 'proprietary_data', EX.proprietary_data)}
+              {list('Owned examples', 'owned_examples', EX.owned_examples)}
               {area('Methodology', 'methodology')}
               {area('Credentials', 'credentials')}
             </FormGrid>
