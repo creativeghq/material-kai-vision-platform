@@ -6,12 +6,14 @@
  * invoice + fiscal-submit + payment + cashier-shift (X/Z) machinery.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
+import { PackageX, FileText, Lock, ArrowUpFromLine, ArrowDownToLine,
   Store,
   Loader2, Trash2, Search, Printer, CheckCircle2, Wrench, Package,
   Delete, User, Wifi, CreditCard, ScanLine, X as XIcon, Plus, Minus,
   Mail, Smartphone, ShoppingBag,
 } from 'lucide-react';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { QRCodeSVG } from 'qrcode.react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Checkbox } from '@/components/core/ui/checkbox';
@@ -737,13 +739,13 @@ const PosPage: React.FC = () => {
                 <span className="text-xs text-muted-foreground">since {formatTime(session.opened_at)} · float {formatMoney(session.opening_float, currency)}</span>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                <Button size="sm" variant="ghost" onClick={() => cashMove('in')}>Cash in</Button>
-                <Button size="sm" variant="ghost" onClick={() => cashMove('out')}>Cash out</Button>
-                <Button size="sm" variant="ghost" onClick={() => setLostOpen(true)}>
-                  Asked for something we had not got
-                </Button>
-                <Button size="sm" variant="outline" onClick={showX}>X report</Button>
-                <Button size="sm" variant="outline" className="text-destructive" onClick={closeShift}>Close (Z)</Button>
+                <Button size="sm" variant="outline" onClick={() => cashMove('in')}><ArrowDownToLine className="h-4 w-4" />Cash in</Button>
+                <Button size="sm" variant="outline" onClick={() => cashMove('out')}><ArrowUpFromLine className="h-4 w-4" />Cash out</Button>
+                <Button size="sm" variant="outline" onClick={closeShift}><Lock className="h-4 w-4" />Close (Z)</Button>
+                <HubMoreMenu>
+                  <DropdownMenuItem onSelect={() => void showX()}><FileText />X report</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setLostOpen(true)}><PackageX />Asked for something we had not got</DropdownMenuItem>
+                </HubMoreMenu>
               </div>
             </>
           ) : (

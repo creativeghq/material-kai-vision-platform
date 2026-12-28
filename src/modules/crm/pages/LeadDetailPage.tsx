@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Building2, Inbox, ArrowRightCircle, FileText, Link2, Loader2, Mail, MessagesSquare, Pencil, Phone, Plus, Trash2, Unlink, UserPlus, Package, ListChecks, RefreshCw, X } from 'lucide-react';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { CustomFieldsPanel } from '@/components/business/custom-fields/CustomFieldsPanel';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -204,9 +206,6 @@ export const LeadDetailPage: React.FC = () => {
       actions={
         <>
           {!converted && (
-            <Button variant="outline" size="sm" onClick={() => setEditForm(leadToForm(lead))}><Pencil className="mr-1.5 h-4 w-4" />Edit</Button>
-          )}
-          {!converted && (
             <Button size="sm" onClick={() => setConverting(lead)}><ArrowRightCircle className="mr-1.5 h-4 w-4" />Convert to contact</Button>
           )}
           {emailInInbox && (
@@ -215,7 +214,10 @@ export const LeadDetailPage: React.FC = () => {
           {lead.phone && (
             <Button asChild size="sm" variant="outline"><a href={`tel:${lead.phone}`}><Phone className="h-4 w-4" />Call</a></Button>
           )}
-          <Button variant="ghost" size="icon" onClick={() => void remove()} aria-label="Delete lead"><Trash2 className="h-4 w-4" /></Button>
+          <HubMoreMenu>
+            {!converted && <DropdownMenuItem onSelect={() => setEditForm(leadToForm(lead))}><Pencil />Edit</DropdownMenuItem>}
+            <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void remove()}><Trash2 />Delete lead</DropdownMenuItem>
+          </HubMoreMenu>
         </>
       }
       overlays={

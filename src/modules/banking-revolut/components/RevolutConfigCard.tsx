@@ -1,6 +1,8 @@
 /** Revolut Business BYOK setup card (#315). */
 import React, { useCallback, useEffect, useState } from 'react';
-import { Copy, Landmark, Loader2, RefreshCw } from 'lucide-react';
+import { Unplug, Tags, Webhook, Copy, Landmark, Loader2, RefreshCw } from 'lucide-react';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { HubLoadFailed } from '@/components/core/hub';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -274,24 +276,24 @@ export const RevolutConfigCard: React.FC<Props> = ({ workspaceId }) => {
               {status.webhook_ready
                 ? <span className="text-success">· webhook active</span>
                 : <span className="text-warning">· webhook missing</span>}
-              <Button size="sm" variant="outline" disabled={busy !== null}
-                onClick={() => run('Register webhook', async () => { await callRevolutApi('register-webhook', workspaceId); await refresh(); })}>
-                {status.webhook_ready ? 'Re-register webhook' : 'Register webhook'}
-              </Button>
-              <Button size="sm" variant="outline" disabled={busy !== null}
-                onClick={() => run('Sync labels', async () => {
-                  const out = await callRevolutApi<{ created: number; total: number }>('sync-labels', workspaceId);
-                  toast({ title: 'Labels synced', description: `${out.created} new ${out.created === 1 ? 'label' : 'labels'} of ${out.total} categories.` });
-                })}>
-                Sync labels
-              </Button>
               <Button size="sm" variant="outline" onClick={syncNow} disabled={busy !== null}>
                 {busy === 'Sync' ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <RefreshCw className="mr-1 h-3 w-3" />}
                 Sync now
               </Button>
-              <Button size="sm" variant="ghost" className="text-destructive" onClick={disconnect} disabled={busy !== null}>
-                Disconnect
-              </Button>
+              {!status.webhook_ready && (
+                <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => run('Register webhook', async () => { await callRevolutApi('register-webhook', workspaceId); await refresh(); })}><Webhook className="h-4 w-4" />Register webhook</Button>
+              )}
+              <HubMoreMenu busy={busy !== null && busy !== 'Sync'}>
+                {status.webhook_ready && (
+                  <DropdownMenuItem disabled={busy !== null} onSelect={() => void run('Register webhook', async () => { await callRevolutApi('register-webhook', workspaceId); await refresh(); })}><Webhook />Re-register webhook</DropdownMenuItem>
+                )}
+                <DropdownMenuItem disabled={busy !== null}
+                  onSelect={() => void run('Sync labels', async () => {
+                    const out = await callRevolutApi<{ created: number; total: number }>('sync-labels', workspaceId);
+                    toast({ title: 'Labels synced', description: `${out.created} new ${out.created === 1 ? 'label' : 'labels'} of ${out.total} categories.` });
+                  })}><Tags />Sync labels</DropdownMenuItem>
+                <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={busy !== null} onSelect={() => void disconnect()}><Unplug />Disconnect</DropdownMenuItem>
+              </HubMoreMenu>
             </div>
           ) : (
             <Button size="sm" onClick={authorize} disabled={busy !== null || !status.has_client_id || !status.has_keypair}>

@@ -50,3 +50,4 @@ export { HubLowerBand } from './HubPageBands';
 export { HubNotice } from './HubNotice';
 export { HubSectionTabs, type HubSectionGroup, type HubSectionItem } from './HubSectionTabs';
 export * from './HubFigures';
+export { HubMoreMenu } from './HubMoreMenu';

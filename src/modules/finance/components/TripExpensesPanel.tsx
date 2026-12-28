@@ -8,6 +8,8 @@ import {
   Plus, Loader2, Trash2, Paperclip, Send, FileText, Check, X, ExternalLink, MapPin, UserPlus,
   ShoppingCart, Receipt, ScanLine, BadgeCheck, Plane,
 } from 'lucide-react';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
 import {
   HubEmptyState, HubFigures, HubToolbar, HubFilterSelect, HubResetFilters, HubSortButton, HubCellEmpty, useHubTable,
@@ -492,21 +494,21 @@ const TripCardDetail: React.FC<{
               </>
             )}
             {canEditItems && <Button size="sm" variant="outline" onClick={() => setAddOpen(true)}><Plus className="h-3.5 w-3.5 mr-1" /> Expense</Button>}
-            {canEditItems && travelAvailable && (
-              <Button size="sm" variant="outline" onClick={() => setFlightOpen(true)}><Plane className="h-3.5 w-3.5 mr-1" /> Flight</Button>
-            )}
-            {canReview && billableEligible.length > 0 && (
-              <Button size="sm" variant="outline" disabled={busy} onClick={billToClient} title="Create a draft customer invoice from the approved billable expenses">
-                <FileText className="h-3.5 w-3.5 mr-1" /> Bill to client ({billableEligible.length})
-              </Button>
-            )}
             {canEditItems && report.item_count > 0 && (
               <Button size="sm" disabled={busy} onClick={submit}><Send className="h-3.5 w-3.5 mr-1" /> Submit</Button>
             )}
-            <Button size="sm" variant="ghost" disabled={busy} onClick={downloadPdf} title="Download PDF"><FileText className="h-3.5 w-3.5" /></Button>
-            {isOwner && isDraft && (
-              <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-destructive" onClick={deleteCard} title="Delete card"><Trash2 className="h-3.5 w-3.5" /></Button>
-            )}
+            <HubMoreMenu busy={busy}>
+              {canEditItems && travelAvailable && <DropdownMenuItem onSelect={() => setFlightOpen(true)}><Plane />Add a flight</DropdownMenuItem>}
+              {canReview && billableEligible.length > 0 && (
+                <DropdownMenuItem disabled={busy} onSelect={() => void billToClient()} title="Create a draft customer invoice from the approved billable expenses">
+                  <FileText />Bill to client ({billableEligible.length})
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem disabled={busy} onSelect={() => void downloadPdf()}><FileText />Download PDF</DropdownMenuItem>
+              {isOwner && isDraft && (
+                <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void deleteCard()}><Trash2 />Delete card</DropdownMenuItem>
+              )}
+            </HubMoreMenu>
           </div>
         </div>
 

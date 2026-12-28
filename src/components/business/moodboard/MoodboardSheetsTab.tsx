@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, FileText, Loader2, ExternalLink, Pencil, Trash2, AlertCircle, RotateCw, Copy, Share2, Check } from 'lucide-react';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
 import { Button } from '@/components/core/ui/button';
 import { Card } from '@/components/core/ui/card';
 import {
@@ -405,28 +406,10 @@ export function MoodboardSheetsTab({ moodboardId, moodboardTitle, onOpenRoomView
                   <Pencil className="h-3.5 w-3.5" />
                   <span className="text-xs">Edit</span>
                 </Button>
-                <Button
-                  size="sm" variant="ghost" className="h-7 px-2 gap-1"
-                  onClick={() => handleDuplicate(sheet)}
-                  disabled={duplicatingId === sheet.id}
-                  title="Duplicate as a draft"
-                >
-                  {duplicatingId === sheet.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Copy className="h-3.5 w-3.5" />}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-7 px-2 gap-1 ml-auto text-[hsl(var(--text-failed))] hover:text-[hsl(var(--text-failed))]"
-                  onClick={() => handleDelete(sheet)}
-                  disabled={deletingId === sheet.id}
-                  title="Delete (PDF removed too)"
-                >
-                  {deletingId === sheet.id ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Trash2 className="h-3.5 w-3.5" />
-                  )}
-                </Button>
+                <HubMoreMenu compact label="More actions" busy={duplicatingId === sheet.id || deletingId === sheet.id}>
+                  <DropdownMenuItem disabled={duplicatingId === sheet.id} onSelect={() => void handleDuplicate(sheet)}><Copy />Duplicate as a draft</DropdownMenuItem>
+                  <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={deletingId === sheet.id} onSelect={() => void handleDelete(sheet)}><Trash2 />Delete sheet and PDF</DropdownMenuItem>
+                </HubMoreMenu>
               </div>
             </Card>
           ))}

@@ -16,7 +16,8 @@ import { QuoteApprovalsCard } from '../components/QuoteApprovalsCard';
 import { HubEmptyState, HubPanel, HubRecordPage } from '@/components/core/hub';
 import { cn } from '@/lib/utils';
 import { QuoteStatusBadge } from '@/lib/quoteStatus';
-import { QuoteDownloadButtons } from '../components/QuoteDownloadButtons';
+import { QuoteMoreMenu } from '../components/QuoteMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { QuoteShareButton } from '../components/QuoteShareButton';
 import { QuoteEmailButton } from '../components/QuoteEmailButton';
 import { trackQuoteView } from '@/services/quoteAnalyticsService';
@@ -331,16 +332,12 @@ export const QuoteDetailCustomerPage: React.FC = () => {
                   onChange={loadQuoteDetails}
                 />
                 <QuoteEmailButton quoteId={quote.id} onSent={loadQuoteDetails} />
-                <QuoteDownloadButtons
-                  quoteId={quote.id}
-                  quoteNumber={quote.quote_number}
-                  viewContext="customer"
-                />
               </>
             )}
-            <Button variant="outline" size="sm" onClick={() => setSaveTemplateOpen(true)}>
-              <Layers className="h-4 w-4" /> Save as template
-            </Button>
+            <QuoteMoreMenu quoteId={quote.id} quoteNumber={quote.quote_number} viewContext="customer"
+              hasPdf={(quote.items?.length || quote.total_items || 0) > 0}>
+              <DropdownMenuItem onSelect={() => setSaveTemplateOpen(true)}><Layers />Save as template</DropdownMenuItem>
+            </QuoteMoreMenu>
           </>
         }
         left={quote.custom_request_text ? (

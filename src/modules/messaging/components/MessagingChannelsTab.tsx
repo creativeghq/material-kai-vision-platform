@@ -6,6 +6,8 @@
 
 import React, { useId, useState, useEffect } from 'react';
 import { Plus, MessageCircle, Check, Trash2, Edit2, RefreshCw, Download, Loader2, KeyRound, AlertTriangle, Webhook, HeartPulse, History, X } from 'lucide-react';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { Button } from '@/components/core/ui/button';
 import { HubEmptyState } from '@/components/core/hub';
 import { Badge } from '@/components/core/ui/badge';
@@ -309,19 +311,6 @@ export const MessagingChannelsTab: React.FC = () => {
         subtitle="Connect WhatsApp Business numbers via Zernio (Meta Cloud API)"
         actions={
           <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={loadChannels} disabled={loading}>
-              <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
-              Refresh
-            </Button>
-            <Button variant="outline" onClick={handleBackfill} disabled={backfilling}
-              title="Pull conversation history from Zernio — webhooks carry no history, so anything that arrived before the webhook was registered is only there">
-              <History className={`h-4 w-4 mr-2 ${backfilling ? 'animate-spin' : ''}`} />
-              {backfilling ? 'Importing...' : 'Import history'}
-            </Button>
-            <Button variant="outline" onClick={handleCheckHealth} disabled={checkingHealth}>
-              <HeartPulse className={`h-4 w-4 mr-2 ${checkingHealth ? 'animate-pulse' : ''}`} />
-              {checkingHealth ? 'Checking...' : 'Check health'}
-            </Button>
             <Button variant="outline" onClick={handleSyncChannels} disabled={syncing}>
               <Download className={`h-4 w-4 mr-2 ${syncing ? 'animate-pulse' : ''}`} />
               {syncing ? 'Syncing...' : 'Sync from Zernio'}
@@ -332,6 +321,15 @@ export const MessagingChannelsTab: React.FC = () => {
                 : <Plus className="h-4 w-4 mr-2" />}
               Connect WhatsApp
             </Button>
+            <HubMoreMenu size="default" busy={loading || backfilling || checkingHealth}>
+              <DropdownMenuItem onSelect={() => void loadChannels()} disabled={loading}><RefreshCw />Refresh</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void handleBackfill()} disabled={backfilling} title="Bring in conversations from before this number was connected">
+                <History />{backfilling ? 'Importing...' : 'Import history'}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void handleCheckHealth()} disabled={checkingHealth}>
+                <HeartPulse />{checkingHealth ? 'Checking...' : 'Check health'}
+              </DropdownMenuItem>
+            </HubMoreMenu>
           </div>
         }
       />

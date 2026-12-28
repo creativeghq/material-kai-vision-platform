@@ -3,6 +3,8 @@ import {
   Loader2, Plus, FileText, Share2, Link2, Trash2, RefreshCw, Eye,
   MessageSquare, Check, Pencil, X, ExternalLink, GripVertical, Presentation, FileImage, Mail,
 } from 'lucide-react';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/core/ui/dropdown-menu';
 import { DeliveryTrailCell } from '@/components/features/finance/DeliveryTrailCell';
 import { fetchDeliveryTrails, type DeliveryTrail } from '@/services/documentDeliveryService';
 import { SendClientViewDialog } from './SendClientViewDialog';
@@ -518,40 +520,42 @@ export const ClientViewTab: React.FC<ClientViewTabProps> = ({ projectId, project
                       )}
                     </div>
                     <div className="flex flex-wrap gap-1.5">
-                      <Button size="sm" variant="outline" disabled={busyId === view.id} onClick={() => doGenerate(view.id)}>
-                        {busyId === view.id ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5 mr-1" />}
-                        {view.pdf_storage_path ? 'Regenerate' : 'Generate'}
-                      </Button>
-                      {view.pdf_storage_path && (
-                        <Button size="sm" variant="ghost" disabled={busyId === view.id} onClick={() => openPdf(view)}>
-                          <FileText className="h-3.5 w-3.5 mr-1" /> PDF
+                      {view.pdf_storage_path ? (
+                        <Button size="sm" variant="outline" disabled={busyId === view.id} onClick={() => openPdf(view)}>
+                          <FileText className="h-3.5 w-3.5" />PDF
+                        </Button>
+                      ) : (
+                        <Button size="sm" variant="outline" disabled={busyId === view.id} onClick={() => doGenerate(view.id)}>
+                          <RefreshCw className="h-3.5 w-3.5" />Generate
                         </Button>
                       )}
                       {view.public_share_enabled ? (
                         <>
-                          <Button size="sm" variant="ghost" onClick={() => copyExisting(view)}>
-                            <Link2 className="h-3.5 w-3.5 mr-1" /> Copy link
-                          </Button>
-                          <Button size="sm" variant="ghost" onClick={() => setSending(view)}>
-                            <Mail className="h-3.5 w-3.5 mr-1" /> Send by email
-                          </Button>
-                          {view.public_share_token && (
-                            <Button asChild size="sm" variant="ghost">
-                              <a href={`/cv/${view.public_share_token}`} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5 mr-1" /> Open</a>
-                            </Button>
-                          )}
-                          <Button size="sm" variant="ghost" className="text-muted-foreground" disabled={busyId === view.id} onClick={() => revoke(view)}>Disable link</Button>
+                          <Button size="sm" variant="outline" onClick={() => copyExisting(view)}><Link2 className="h-3.5 w-3.5" />Copy link</Button>
+                          <Button size="sm" variant="outline" onClick={() => setSending(view)}><Mail className="h-3.5 w-3.5" />Send by email</Button>
                         </>
                       ) : (
                         <Button size="sm" variant="outline" disabled={busyId === view.id || !view.pdf_storage_path} onClick={() => share(view)}>
-                          <Share2 className="h-3.5 w-3.5 mr-1" /> Share
+                          <Share2 className="h-3.5 w-3.5" />Share
                         </Button>
                       )}
-                      <Button size="sm" variant="ghost" onClick={() => loadFeedback(view)}>
-                        <MessageSquare className="h-3.5 w-3.5 mr-1" /> Feedback
-                      </Button>
-                      <Button aria-label="Edit" size="sm" variant="ghost" onClick={() => openEdit(view)}><Pencil className="h-3.5 w-3.5" /></Button>
-                      <Button aria-label="Delete" size="sm" variant="ghost" className="text-destructive" disabled={busyId === view.id} onClick={() => remove(view)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                      <HubMoreMenu busy={busyId === view.id}>
+                        <DropdownMenuItem onSelect={() => openEdit(view)}><Pencil />Edit</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => void loadFeedback(view)}><MessageSquare />Feedback</DropdownMenuItem>
+                        {view.pdf_storage_path && (
+                          <DropdownMenuItem disabled={busyId === view.id} onSelect={() => void doGenerate(view.id)}><RefreshCw />Regenerate PDF</DropdownMenuItem>
+                        )}
+                        {view.public_share_enabled && view.public_share_token && (
+                          <DropdownMenuItem asChild>
+                            <a href={`/cv/${view.public_share_token}`} target="_blank" rel="noreferrer"><ExternalLink />Open client page</a>
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuSeparator />
+                        {view.public_share_enabled && (
+                          <DropdownMenuItem disabled={busyId === view.id} onSelect={() => void revoke(view)}><X />Disable link</DropdownMenuItem>
+                        )}
+                        <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={busyId === view.id} onSelect={() => void remove(view)}><Trash2 />Delete</DropdownMenuItem>
+                      </HubMoreMenu>
                     </div>
                   </div>
 

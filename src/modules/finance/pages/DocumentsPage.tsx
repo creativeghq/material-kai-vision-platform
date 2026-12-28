@@ -8,7 +8,7 @@
 import { useSupplierInvoiceUpload } from '@/modules/finance/components/useSupplierInvoiceUpload';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { Loader2, Plus, FileText, Receipt, Wallet, Tags, Repeat, Pause, Play, Trash2, Truck, ChevronDown, ChevronRight, Send, Building2, CreditCard, Code2, Eye, FilePlus2, FileUp } from 'lucide-react';
+import { Ban, Loader2, Plus, FileText, Receipt, Wallet, Tags, Repeat, Pause, Play, Trash2, Truck, ChevronDown, ChevronRight, Send, Building2, CreditCard, Code2, Eye, FilePlus2, FileUp } from 'lucide-react';
 import { CardTerminalPaymentDialog } from '@/modules/finance/components/CardTerminalPaymentDialog';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
@@ -1338,34 +1338,10 @@ const DeliveryNotesTable: React.FC<{ rows: DeliveryNote[]; readOnly: boolean; on
                     {busy === d.id ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Send to myDATA'}
                   </Button>
                 )}
-                {d.status !== 'draft' && (
-                  <Button size="sm" variant="ghost" disabled={busy === d.id} onClick={() => genPdf(d.id)} title="Download PDF">
-                    {busy === d.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}
-                  </Button>
-                )}
-                {/* ΨΔΑ Phase Β1 (#407): loading, transhipment and receipt are each filings with
-                    their own MARK from 12/10/2026, so the movement has a lifecycle to record
-                    rather than a single status. Offered on a dispatch that has left draft. */}
-                {d.status !== 'draft' && d.kind === 'dispatch' && (
-                  <Button
-                    size="sm" variant="ghost" title="Movement lifecycle"
-                    onClick={() => setLifecycleFor({ id: d.id, number: d.delivery_note_number ?? null })}
-                  >
-                    <Truck className="h-3.5 w-3.5" />
-                  </Button>
-                )}
                 {/* A return is refunded by the SUPPLIER's credit note; invoicing it would bill them for their own goods. */}
                 {!readOnly && d.status === 'issued' && d.kind === 'dispatch' && !d.return_of_inbound_document_id && (
                   <Button size="sm" variant="outline" disabled={busy === d.id} onClick={() => toInvoice(d.id)}>
                     {busy === d.id ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Create invoice'}
-                  </Button>
-                )}
-                {/* A movement document is the ONE thing myDATA lets us withdraw. An invoice or a
-                    receipt is immutable once transmitted and is corrected by a credit note, so
-                    there is deliberately no equivalent button on those tables. */}
-                {!readOnly && d.fiscal_mark && !d.fiscal_cancellation_mark && (
-                  <Button size="sm" variant="ghost" disabled={busy === d.id} onClick={() => setCancelling(d)}>
-                    {busy === d.id ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Cancel at myDATA'}
                   </Button>
                 )}
                 <DocumentRowMenu
@@ -1373,10 +1349,17 @@ const DeliveryNotesTable: React.FC<{ rows: DeliveryNote[]; readOnly: boolean; on
                   actions={[
                     { label: 'Open', icon: Eye, onSelect: () => navigate(deliveryNoteUrl(d.id)) },
                     ...(d.status !== 'draft' ? [
-                      { label: 'Download PDF', icon: FileText, onSelect: () => void genPdf(d.id) },
+                      { label: 'Download PDF', icon: FileText, disabled: busy === d.id, onSelect: () => void genPdf(d.id) },
+                      ...(d.kind === 'dispatch' ? [{
+                        label: 'Movement lifecycle', icon: Truck,
+                        onSelect: () => setLifecycleFor({ id: d.id, number: d.delivery_note_number ?? null }),
+                      }] : []),
                       ...customerLinkMenuActions('delivery_note', d.id, `Delivery note ${d.delivery_note_number ?? ''}`.trim(), toast,
                         d.return_of_inbound_document_id ? 'supplier' : 'customer'),
                     ] : []),
+                    // Only a movement document can be withdrawn at myDATA; an invoice takes a credit note.
+                    ...(!readOnly && d.fiscal_mark && !d.fiscal_cancellation_mark
+                      ? [{ label: 'Cancel at myDATA', icon: Ban, disabled: busy === d.id, onSelect: () => setCancelling(d) }] : []),
                   ]}
                 />
               </div>

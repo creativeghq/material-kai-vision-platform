@@ -241,6 +241,9 @@ JARVIS bar and a phone.
 - **Only as wide as its label.** Never `w-full` in a card or a toolbar. A full-width button belongs in a
   phone sheet or a sign-in form.
 - Two solid buttons on a screen means one of them is wrong.
+- **At most three labelled buttons in one row**, then `HubMoreMenu`: the main action, the two used most, and everything else
+  under **More**. Delete, disconnect and other rare actions always go in the menu. Several ways of adding one thing are one
+  solid menu (`solid`, e.g. Add expense). Do not hide a single leftover action: a menu of one is worse than a button.
 - **A chosen option is soft, never solid**: `bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]`. This covers a
   filter that is on, a chosen chip, the Note / Call / Meeting switch and an item in the Apps menu. A solid accent fill
   is only for the main button.

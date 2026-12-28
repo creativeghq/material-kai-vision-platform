@@ -19,6 +19,8 @@ import {
   Boxes,
   Send as SendIcon,
 } from 'lucide-react';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Skeleton } from '@/components/core/ui/skeleton';
 import { Tabs, TabsContent } from '@/components/core/ui/tabs';
@@ -1307,11 +1309,11 @@ const FinancePage: React.FC = () => {
                       }}>
                       {draftAllBusy ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <SendIcon className="h-4 w-4 mr-1" />} Draft all due
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => { setScnBillId(undefined); setNewDocScope(agingScope('ap', ap, apValues, categories)); setScnOpen(true); }}><FileMinus className="h-4 w-4 mr-1" /> Supplier credit note</Button>
-                    <Button variant="outline" size="sm" onClick={() => setExpenseTemplatePickerOpen(true)}>
-                      <Layers className="h-4 w-4 mr-1" /> From template
-                    </Button>
-                    <Button size="sm" onClick={() => { setNewDocScope(agingScope('ap', ap, apValues, categories)); setNewExpenseOpen(true); }}><ArrowUpCircle className="h-4 w-4 mr-1" /> Add expense</Button>
+                    <HubMoreMenu label="Add expense" icon={Plus} solid>
+                      <DropdownMenuItem onSelect={() => { setNewDocScope(agingScope('ap', ap, apValues, categories)); setNewExpenseOpen(true); }}><ArrowUpCircle />Add expense</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => setExpenseTemplatePickerOpen(true)}><Layers />Expense from template</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => { setScnBillId(undefined); setNewDocScope(agingScope('ap', ap, apValues, categories)); setScnOpen(true); }}><FileMinus />Supplier credit note</DropdownMenuItem>
+                    </HubMoreMenu>
                 </>
               )}
             >
@@ -1420,21 +1422,11 @@ const FinancePage: React.FC = () => {
                                 <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setPayRevolutBillId(r.id)} title="Pay this bill FROM your Revolut account — drafted for approval in the Revolut app by default; the bank feed settles the bill when it executes">
                                   <SendIcon className="h-3.5 w-3.5 mr-1" /> Pay via Revolut
                                 </Button>
-                                <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => { setScnBillId(r.id); setScnOpen(true); }} title="Record a supplier credit note against this bill">
-                                  <FileMinus className="h-3.5 w-3.5 mr-1" /> Credit
-                                </Button>
-                                {/* Also where an already-booked cost is attached to the order,
-                                    job, building or trip it belongs to (#378 L1) — the title says
-                                    so, because an action nobody can find is not an action. */}
-                                <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => setEditBillId(r.id)} title="Edit details — bill #, dates, what it's for (order / project / building / trip), category, notes">
-                                  <Pencil className="h-3.5 w-3.5" />
-                                  <span className="sr-only">Edit details</span>
-                                </Button>
-                                {/* Recurring bill you re-enter by hand? Keep its shape (#322). */}
-                                <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => setSaveExpenseTemplateFor({ id: r.id, name: r.party_name ?? null })} title="Save as a reusable expense template">
-                                  <Layers className="h-3.5 w-3.5" />
-                                  <span className="sr-only">Save as template</span>
-                                </Button>
+                                <HubMoreMenu compact label="More actions">
+                                  <DropdownMenuItem onSelect={() => { setScnBillId(r.id); setScnOpen(true); }}><FileMinus />Record a supplier credit note</DropdownMenuItem>
+                                  <DropdownMenuItem onSelect={() => setEditBillId(r.id)}><Pencil />Edit details, or link to an order, project or trip</DropdownMenuItem>
+                                  <DropdownMenuItem onSelect={() => setSaveExpenseTemplateFor({ id: r.id, name: r.party_name ?? null })}><Layers />Save as template</DropdownMenuItem>
+                                </HubMoreMenu>
                               </span>
                             )}
                           </td>

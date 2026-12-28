@@ -405,6 +405,10 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
             <DropdownMenuItem onSelect={() => void generateMaterialList()}>
               <Package className="h-3.5 w-3.5 mr-2" /> Generate material list
             </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void deletePlan()}>
+              <Trash2 className="h-3.5 w-3.5 mr-2" /> Delete plan
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
         {plan.status === 'approved' ? (
@@ -416,9 +420,6 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
             <FileText className="h-3.5 w-3.5 mr-1" /> Create quote
           </Button>
         )}
-        <Button variant="ghost" size="icon" className="h-8 w-8" disabled={busy} onClick={deletePlan} aria-label="Delete plan" title="Delete plan">
-          <Trash2 className="h-4 w-4 text-muted-foreground" />
-        </Button>
       </div>
 
       {busy && (

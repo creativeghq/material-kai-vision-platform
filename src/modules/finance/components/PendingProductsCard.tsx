@@ -17,6 +17,8 @@ import {
   Loader2, Check, X, PackagePlus, ChevronRight, ChevronDown, Search, Ban, Undo2, Building2,
   SlidersHorizontal, UserPlus, AlertTriangle, FileText, Link2, PackageSearch,
 } from 'lucide-react';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
 import {
   warehouseService, INTAKE_LINE_PAGE_SIZE,
@@ -805,15 +807,11 @@ export const PendingProductsCard: React.FC<{
                           {busy ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Check className="h-3.5 w-3.5 mr-1" />}
                           Add all
                         </Button>
-                        <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={busy}
-                          onClick={() => runBulk(g, 'dismiss')}>
-                          <X className="h-3.5 w-3.5 mr-1" /> Dismiss all
-                        </Button>
-                        <Button size="sm" variant="ghost" className="h-7 text-xs text-muted-foreground" disabled={busy}
-                          title="Never queue lines from this supplier — future invoices skip extraction entirely"
-                          onClick={() => neverQueue(g)}>
-                          <Ban className="h-3.5 w-3.5" />
-                        </Button>
+                        <HubMoreMenu compact label="More actions">
+                          <DropdownMenuItem disabled={busy} onSelect={() => void runBulk(g, 'dismiss')}><X />Dismiss all</DropdownMenuItem>
+                          <DropdownMenuItem disabled={busy} onSelect={() => void neverQueue(g)}
+                            title="Never queue lines from this supplier — future invoices skip extraction entirely"><Ban />Never queue this supplier</DropdownMenuItem>
+                        </HubMoreMenu>
                       </div>
                     </div>
 

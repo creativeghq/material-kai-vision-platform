@@ -1,26 +1,31 @@
-/** QuoteDownloadButtons — Preview and Download both show the server-rendered quote PDF. */
+/** QuoteMoreMenu — Preview and Download both show the server-rendered quote PDF; children are further menu items. */
 
 import React, { useState } from 'react';
-import { Download, Eye, Loader2 } from 'lucide-react';
-import { Button } from '@/components/core/ui/button';
+import { Download, Eye } from 'lucide-react';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
 import { quotePDFService } from '../services/QuotePDFService';
 import { trackQuoteDownload } from '@/services/quoteAnalyticsService';
 
-interface QuoteDownloadButtonsProps {
+interface QuoteMoreMenuProps {
   quoteId: string;
   quoteNumber?: string | null;
   /** Called when the user clicks "Preview" — defaults to opening the preview page. */
   onPreview?: () => void;
   /** Who is downloading — used for analytics attribution. */
   viewContext?: 'customer' | 'admin';
+  hasPdf: boolean;
+  children?: React.ReactNode;
 }
 
-export const QuoteDownloadButtons: React.FC<QuoteDownloadButtonsProps> = ({
+export const QuoteMoreMenu: React.FC<QuoteMoreMenuProps> = ({
   quoteId,
   quoteNumber,
   onPreview,
   viewContext = 'customer',
+  hasPdf,
+  children,
 }) => {
   const { toast } = useToast();
   const [generating, setGenerating] = useState(false);
@@ -55,25 +60,14 @@ export const QuoteDownloadButtons: React.FC<QuoteDownloadButtonsProps> = ({
   };
 
   return (
-    <div className="flex items-center gap-2">
-      <Button variant="outline" size="sm" onClick={handlePreview}>
-        <Eye className="h-4 w-4" />
-        Preview
-      </Button>
-
-      <Button variant="outline" size="sm" onClick={handleDownloadPDF} disabled={generating}>
-        {generating ? (
-          <>
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Preparing…
-          </>
-        ) : (
-          <>
-            <Download className="h-4 w-4" />
-            Download PDF
-          </>
-        )}
-      </Button>
-    </div>
+    <HubMoreMenu busy={generating}>
+      {hasPdf && <DropdownMenuItem onSelect={handlePreview}><Eye />Preview</DropdownMenuItem>}
+      {hasPdf && (
+        <DropdownMenuItem onSelect={() => void handleDownloadPDF()} disabled={generating}>
+          <Download />{generating ? 'Preparing…' : 'Download PDF'}
+        </DropdownMenuItem>
+      )}
+      {children}
+    </HubMoreMenu>
   );
 };

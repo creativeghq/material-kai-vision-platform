@@ -398,23 +398,23 @@ export const MoodBoardDetailPage: React.FC = () => {
             {moodboard.description && <p className="mt-3 max-w-[38em] text-lg leading-snug">{moodboard.description}</p>}
             <div className="mt-6 flex flex-wrap items-center gap-2">
               <Button size="sm" onClick={() => setShowProductSearch(true)}><Search />Add products</Button>
-              <Button size="sm" variant="outline" onClick={() => setShowPinterestImport(true)}>
-                <PlatformIcon platform="pinterest" className="h-4 w-4" monochrome />Import from Pinterest
-              </Button>
               {relatedQuotes.length === 0 && (
                 <Button size="sm" variant="outline" onClick={handleCreateProposal} disabled={creatingProposal || items.length === 0}>
                   {creatingProposal ? <Loader2 className="animate-spin" /> : <FileText />}Generate quote
                 </Button>
               )}
-              <Button size="sm" variant="outline" onClick={handleToggleShare} disabled={sharingToggle}>
-                {moodboard.isPublic ? <LockKeyhole /> : <Globe />}{moodboard.isPublic ? 'Make private' : 'Share'}
-              </Button>
-              {moodboard.isPublic && <Button size="sm" variant="outline" onClick={handleCopyShareLink}><Link />Copy link</Button>}
+              {moodboard.isPublic
+                ? <Button size="sm" variant="outline" onClick={handleCopyShareLink}><Link />Copy link</Button>
+                : <Button size="sm" variant="outline" onClick={handleToggleShare} disabled={sharingToggle}><Globe />Share</Button>}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button size="sm" variant="outline" aria-label="More actions"><MoreHorizontal /></Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => setShowPinterestImport(true)}><PlatformIcon platform="pinterest" className="mr-2 h-4 w-4" monochrome />Import from Pinterest</DropdownMenuItem>
+                  {moodboard.isPublic && (
+                    <DropdownMenuItem disabled={sharingToggle} onSelect={() => void handleToggleShare()}><LockKeyhole className="mr-2 h-4 w-4" />Make private</DropdownMenuItem>
+                  )}
                   <DropdownMenuItem onSelect={() => void handleToggleComplete()}>
                     {moodboard.status === 'completed' ? <RotateCcw className="mr-2 h-4 w-4" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
                     <span>

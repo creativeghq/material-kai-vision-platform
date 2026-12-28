@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Plus, PackagePlus, PackageMinus, Trash2, AlertTriangle, Search, Package, X, ArrowLeftRight, Store, Coins, Tag, Boxes, Upload, ReceiptText, Warehouse as WarehouseIcon } from 'lucide-react';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { FormField, FormGrid, FormSection } from '@/components/core/ui/form-layout';
@@ -262,26 +264,21 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
       const available = it ? it.qty_on_hand - it.qty_reserved : 0;
       return (
         <div className="flex items-center justify-end">
-          {r.additions.length > 0 && (
-            <Button size="sm" variant="ghost" title="Invoice lines and undo" aria-label="Invoice lines and undo" onClick={() => setLinesFor(r)}><ReceiptText className="h-4 w-4" /></Button>
-          )}
           {it && (
             <>
               <Button size="sm" variant="ghost" title="Receive stock" aria-label="Receive stock" onClick={() => move(it, 'in')}><PackagePlus className="h-4 w-4" /></Button>
               <Button size="sm" variant="ghost" title="Issue stock" aria-label="Issue stock" onClick={() => move(it, 'out')}><PackageMinus className="h-4 w-4" /></Button>
-              <Button size="sm" variant="ghost" title="Transfer to another warehouse" aria-label="Transfer to another warehouse" onClick={() => transfer(it)}><ArrowLeftRight className="h-4 w-4" /></Button>
-              <Button size="sm" variant="ghost" title="Edit codes & myDATA classification" aria-label="Edit codes and myDATA classification" onClick={() => setEditItem(it)}><Tag className="h-4 w-4" /></Button>
-              {listed ? (
-                <>
-                  <Button size="sm" variant="ghost" title="Record a marketplace sale (decrements stock)" aria-label="Record a marketplace sale" onClick={() => sellListing(it)}><Coins className="h-4 w-4" /></Button>
-                  <Button size="sm" variant="ghost" title={`Listed €${listed.price} · ${listed.qty_remaining} ${it.unit} — withdraw`} aria-label="Withdraw from the marketplace" onClick={() => unlist(it)}><Store className="h-4 w-4" /></Button>
-                </>
-              ) : (
-                <Button size="sm" variant="ghost" title={available > 0 ? 'List to Marketplace' : 'No available stock to list'} aria-label="List to Marketplace" disabled={available <= 0} onClick={() => setListItem(it)}><Store className="h-4 w-4" /></Button>
-              )}
-              <Button size="sm" variant="ghost" title="Delete" aria-label="Delete" onClick={() => remove(it)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
             </>
           )}
+          <HubMoreMenu compact label="More actions">
+            {r.additions.length > 0 && <DropdownMenuItem onSelect={() => setLinesFor(r)}><ReceiptText />Invoice lines and undo</DropdownMenuItem>}
+            {it && <DropdownMenuItem onSelect={() => void transfer(it)}><ArrowLeftRight />Transfer to another warehouse</DropdownMenuItem>}
+            {it && <DropdownMenuItem onSelect={() => setEditItem(it)}><Tag />Edit codes and myDATA classification</DropdownMenuItem>}
+            {it && listed && <DropdownMenuItem onSelect={() => void sellListing(it)}><Coins />Record a marketplace sale</DropdownMenuItem>}
+            {it && listed && <DropdownMenuItem onSelect={() => void unlist(it)}><Store />Withdraw from the marketplace (€{listed.price}, {listed.qty_remaining} {it.unit})</DropdownMenuItem>}
+            {it && !listed && <DropdownMenuItem disabled={available <= 0} onSelect={() => setListItem(it)}><Store />{available > 0 ? 'List to Marketplace' : 'No available stock to list'}</DropdownMenuItem>}
+            {it && <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void remove(it)}><Trash2 />Delete</DropdownMenuItem>}
+          </HubMoreMenu>
         </div>
       );
     } },
@@ -341,9 +338,11 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
         </>}
         actions={<>
           <RunEnrichmentButton workspaceId={workspaceId} onDone={() => load(selectedWh, true)} />
-          <Button size="sm" variant="outline" onClick={() => setAddWhOpen(true)}><WarehouseIcon className="h-4 w-4" /> Add warehouse</Button>
-          <Button size="sm" variant="outline" onClick={() => setImportOpen(true)} disabled={!target}><Upload className="h-4 w-4" /> Import</Button>
           <Button size="sm" onClick={() => setAddOpen(true)} disabled={!target}><Plus /> Add item</Button>
+          <HubMoreMenu>
+            <DropdownMenuItem onSelect={() => setImportOpen(true)} disabled={!target}><Upload />Import opening stock</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setAddWhOpen(true)}><WarehouseIcon />Add warehouse</DropdownMenuItem>
+          </HubMoreMenu>
         </>}
         empty={{
           icon: WarehouseIcon, title: 'No stock items yet',

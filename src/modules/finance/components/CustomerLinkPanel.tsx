@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Copy, ExternalLink, Loader2, Mail, MessageCircle, RefreshCw } from 'lucide-react';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { Button } from '@/components/core/ui/button';
 import { HubPanel } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
@@ -59,11 +61,11 @@ export const CustomerLinkPanel: React.FC<{
           </Button>
         )}
         <Button size="sm" variant="outline" className="gap-1.5" onClick={() => void h.copy()}><Copy className="h-3.5 w-3.5" /> Copy</Button>
-        <Button size="sm" variant="outline" className="gap-1.5" onClick={() => void h.open()}><ExternalLink className="h-3.5 w-3.5" /> Open</Button>
         <Button size="sm" variant="outline" className="gap-1.5" onClick={() => void h.whatsapp()}><MessageCircle className="h-3.5 w-3.5" /> WhatsApp</Button>
-        <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => void rotate()} disabled={!!busy}>
-          {busy === 'rotate' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} New link
-        </Button>
+        <HubMoreMenu busy={busy === 'rotate'}>
+          <DropdownMenuItem onSelect={() => void h.open()}><ExternalLink />Open</DropdownMenuItem>
+          <DropdownMenuItem disabled={!!busy} onSelect={() => void rotate()}><RefreshCw />New link</DropdownMenuItem>
+        </HubMoreMenu>
         {extra}
       </div>
       {connectEmailGate}

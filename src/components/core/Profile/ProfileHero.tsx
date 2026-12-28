@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import {
   Briefcase, Building2, Camera, Check, Copy, ExternalLink, Eye, EyeOff, Globe, Loader2, Mail, MapPin, Pencil, Plus, Star,
 } from 'lucide-react';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { HubFigures, HubIconTile } from '@/components/core/hub';
@@ -91,14 +93,16 @@ export const ProfileHero: React.FC<ProfileHeroProps> = (p) => {
               <Button variant="outline" asChild>
                 <Link to={`/u/${p.userId}`} target="_blank" rel="noopener noreferrer"><ExternalLink />View public page</Link>
               </Button>
-              <Button variant="outline" onClick={p.onCopyLink}>
-                {p.copied ? <Check /> : <Copy />}{p.copied ? 'Copied' : 'Copy link'}
-              </Button>
             </>
           )}
-          <Button variant="outline" onClick={() => p.onTogglePublic(!p.isPublic)}>
-            {p.isPublic ? <EyeOff /> : <Eye />}{p.isPublic ? 'Hide page' : 'Show page'}
-          </Button>
+          {p.isPublic ? (
+            <HubMoreMenu size="default">
+              <DropdownMenuItem onSelect={p.onCopyLink}>{p.copied ? <Check /> : <Copy />}{p.copied ? 'Copied' : 'Copy link'}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => p.onTogglePublic(false)}><EyeOff />Hide page</DropdownMenuItem>
+            </HubMoreMenu>
+          ) : (
+            <Button variant="outline" onClick={() => p.onTogglePublic(true)}><Eye />Show page</Button>
+          )}
           <span aria-live="polite" className="ml-2 inline-flex items-center gap-2 text-sm text-muted-foreground">
             <span aria-hidden="true" className={`h-2 w-2 rounded-[2px] ${p.isPublic ? 'bg-[hsl(var(--accent-text))]' : 'bg-[hsl(var(--track))]'}`} />
             {p.isPublic ? 'Anyone can find your page' : 'Private, only you can see it'}

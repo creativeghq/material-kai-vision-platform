@@ -8,7 +8,7 @@ import { stripComments } from '../helpers/stripComments';
 const ROOT = join(__dirname, '..', '..');
 const src = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8'));
 
-const BUTTONS = 'src/modules/quotes/components/QuoteDownloadButtons.tsx';
+const BUTTONS = 'src/modules/quotes/components/QuoteMoreMenu.tsx';
 const PREVIEW = 'src/modules/quotes/pages/QuotePreviewPage.tsx';
 const SERVICE = 'src/modules/quotes/services/QuotePDFService.ts';
 const RENDERER = 'supabase/functions/generate-quote-pdf/index.ts';

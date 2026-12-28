@@ -3,6 +3,8 @@ import { useParams, useNavigate, useSearchParams, useLocation } from 'react-rout
 import { useRecordFormKey } from '@/modules/crm/hooks/useRecordFormKey';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { ArrowLeft, Mail, Phone, Building2, MapPin, Calendar, User, FileText, Save, Link as LinkIcon, Unlink, UserPlus, Receipt, Percent, Tag, Tags, Send, Wallet, Clock, MessageSquare, MessageCircle, X, ChevronDown, Sparkles, Loader2, RefreshCw, FolderKanban , Wrench, Merge, Home, Package, ListPlus, LifeBuoy, Gift, Globe, Landmark } from 'lucide-react';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { HubSectionTabs, HubSubViews, type HubSectionGroup } from '@/components/core/hub';
 import { CUSTOM_FIELDS_TAB, CustomFieldTabContents, CustomFieldsPanel, useCreateFormCustomFields, useCustomFieldTabs } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/core/ui/collapsible';
@@ -786,18 +788,17 @@ const ContactRecord: React.FC = () => {
                     }}>
             {openingWhatsApp ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageCircle className="h-4 w-4" />}WhatsApp
           </Button>
-          <Button variant="outline" onClick={() => setMainTab('activity')}><MessageSquare className="h-4 w-4" />Note</Button>
-          <Button variant="outline" onClick={() => setMainTab('activity')}><Calendar className="h-4 w-4" />Meeting</Button>
-          <Button variant="ghost" onClick={runResearch} disabled={researchBusy}
-            title={primaryCompany?.id && !greekAfm(contact.vat_number, contact.country_code)
-                  ? `Refresh ${primaryCompany.name} from ΑΑΔΕ + ΓΕΜΗ and re-run business research`
-                  : 'Refresh from ΑΑΔΕ + ΓΕΜΗ registries and re-run business research (website, phone, socials)'}>
-            {researchBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-            {researchBusy ? 'Researching…' : 'Refresh research'}
-          </Button>
-          <Button variant="ghost" onClick={() => setShowMerge(true)} title="Merge a duplicate of this contact into one record">
-            <Merge className="h-4 w-4" />Merge
-          </Button>
+          <HubMoreMenu size="default" busy={researchBusy}>
+            <DropdownMenuItem onSelect={() => setMainTab('activity')}><MessageSquare />Note</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setMainTab('activity')}><Calendar />Meeting</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void runResearch()} disabled={researchBusy}
+              title={primaryCompany?.id && !greekAfm(contact.vat_number, contact.country_code)
+                ? `Refresh ${primaryCompany.name} from ΑΑΔΕ + ΓΕΜΗ and re-run business research`
+                : 'Refresh from ΑΑΔΕ + ΓΕΜΗ registries and re-run business research (website, phone, socials)'}>
+              <RefreshCw />{researchBusy ? 'Researching…' : 'Refresh research'}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setShowMerge(true)}><Merge />Merge a duplicate</DropdownMenuItem>
+          </HubMoreMenu>
           {researchStatus && <p className="w-full text-sm text-muted-foreground">{researchStatus}</p>}
         </>
       )}

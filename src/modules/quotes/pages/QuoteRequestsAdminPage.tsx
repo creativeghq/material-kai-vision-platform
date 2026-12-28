@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { FileText, FilterX, RotateCw, Loader2, Eye, Plus, Trash2, UserPlus, ListChecks, Gift, Settings, Inbox, X } from 'lucide-react';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@/components/core/ui/button';
@@ -341,27 +343,11 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
                 previewCount={previewCount}
                 title="Filter quote requests"
               />
-              <Button
-                variant="outline"
-                onClick={() => setShowTimelinePanel(true)}
-              >
-                <ListChecks className="h-4 w-4" />
-                Global timeline elements
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => setShowUpsellsPanel(true)}
-              >
-                <Gift className="h-4 w-4" />
-                Global upsells elements
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => setShowSettingsPanel(true)}
-              >
-                <Settings className="h-4 w-4" />
-                Quote settings
-              </Button>
+              <HubMoreMenu label="Settings" icon={Settings} size="default">
+                <DropdownMenuItem onSelect={() => setShowTimelinePanel(true)}><ListChecks />Global timeline elements</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setShowUpsellsPanel(true)}><Gift />Global upsells elements</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setShowSettingsPanel(true)}><Settings />Quote settings</DropdownMenuItem>
+              </HubMoreMenu>
               <Button
                 onClick={openCreateForRequester}
               >

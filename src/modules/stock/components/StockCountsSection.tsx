@@ -4,6 +4,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft, Boxes, CheckCircle2, ClipboardCheck, ClipboardList, Eye, EyeOff, Loader2, PackagePlus, Plus, Snowflake, X, XCircle,
 } from 'lucide-react';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { FormField } from '@/components/core/ui/form-layout';
@@ -463,14 +465,14 @@ const CountSheet: React.FC<{ countId: string; workspaceId: string; warehouseName
           {countNeedsFreezing(drift) && (
             <Button size="sm" variant="outline" onClick={freeze} disabled={busy}><Snowflake className="h-4 w-4" /> Freeze before counting</Button>
           )}
-          <Button size="sm" variant="outline" onClick={() => setReveal((r) => !r)}>
-            {reveal ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}{reveal ? 'Hide expected' : 'Show expected'}
-          </Button>
           <Button size="sm" variant="outline" onClick={() => setFoundOpen(true)}><PackagePlus className="h-4 w-4" /> Add a found item</Button>
-          <Button size="sm" variant="outline" onClick={cancel} disabled={busy}><XCircle className="h-4 w-4" /> Cancel count</Button>
           <Button size="sm" onClick={post} disabled={busy || lines.length === 0}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />} Post count
           </Button>
+          <HubMoreMenu>
+            <DropdownMenuItem onSelect={() => setReveal((r) => !r)}>{reveal ? <EyeOff /> : <Eye />}{reveal ? 'Hide expected' : 'Show expected'}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void cancel()} disabled={busy}><XCircle />Cancel count</DropdownMenuItem>
+          </HubMoreMenu>
         </> : undefined}
         empty={{
           icon: Boxes, title: 'The platform has no stock here',

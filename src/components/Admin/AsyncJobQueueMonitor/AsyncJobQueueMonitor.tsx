@@ -59,6 +59,8 @@ import {
   BarChart3,
   ClipboardList,
 } from 'lucide-react';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import {
   Dialog,
   DialogContent,
@@ -1349,28 +1351,6 @@ export const AsyncJobQueueMonitor: React.FC = () => {
 
                 {/* Control Buttons */}
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleClearQueue}
-                    disabled={clearingQueue || jobs.filter(j => j.status === 'pending' || j.status === 'failed').length === 0}
-                    className="text-[hsl(var(--error))]"
-                    title="Cancel all pending and failed jobs"
-                  >
-                    {clearingQueue ? (
-                      <><RefreshCw className="w-3.5 h-3.5 mr-1.5 animate-spin" />Clearing...</>
-                    ) : (
-                      <><XCircle className="w-3.5 h-3.5 mr-1.5" />Clear Queue ({jobs.filter(j => j.status === 'pending' || j.status === 'failed').length})</>
-                    )}
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={() => setShowDeleteJobModal(true)} title="Delete a specific job by ID">
-                    <Trash2 className="w-3.5 h-3.5 mr-1.5" />
-                    Delete Job by ID
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={() => setShowTempCleanupModal(true)} title="Clean up temporary files to free disk space">
-                    <Trash2 className="w-3.5 h-3.5 mr-1.5" />
-                    Cleanup Temp Files
-                  </Button>
                   <Button variant="outline" className={autoRefresh ? 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : undefined} size="sm" onClick={() => setAutoRefresh(!autoRefresh)} aria-pressed={autoRefresh}>
                     <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${autoRefresh ? 'animate-spin' : ''}`} />
                     {autoRefresh ? 'Auto-refresh On' : 'Auto-refresh Off'}
@@ -1379,6 +1359,17 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                     <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
                     Refresh Now
                   </Button>
+                  <HubMoreMenu busy={clearingQueue}>
+                    <DropdownMenuItem
+                      onSelect={() => void handleClearQueue()}
+                      disabled={clearingQueue || jobs.filter(j => j.status === 'pending' || j.status === 'failed').length === 0}
+                      title="Cancel all pending and failed jobs"
+                    >
+                      <XCircle />Clear Queue ({jobs.filter(j => j.status === 'pending' || j.status === 'failed').length})
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setShowDeleteJobModal(true)}><Trash2 />Delete Job by ID</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setShowTempCleanupModal(true)}><Trash2 />Cleanup Temp Files</DropdownMenuItem>
+                  </HubMoreMenu>
                 </div>
               </div>
             </CardHeader>
@@ -2054,42 +2045,6 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                         Validate Pipeline
                       </Button>
                     )}
-                    {/* Fill missing TEXT embeddings (chunk text_embedding_1024 — Voyage AI) */}
-                    {selectedJob.document_id && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 text-xs"
-                        disabled={pipelineActionLoading !== null}
-                        onClick={() => handleRegenerateTextEmbeddings(selectedJob)}
-                        title="Generate Voyage AI text embeddings for any document chunks that are missing them"
-                      >
-                        {pipelineActionLoading === 'text-embeddings' ? (
-                          <RefreshCw className="h-3 w-3 mr-1.5 animate-spin" />
-                        ) : (
-                          <FileText className="h-3 w-3 mr-1.5" />
-                        )}
-                        Fill Text
-                      </Button>
-                    )}
-                    {/* Fill missing IMAGE embeddings (visual SLIG + 4 specialized + understanding) */}
-                    {selectedJob.document_id && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 text-xs"
-                        disabled={pipelineActionLoading !== null}
-                        onClick={() => handleRegenerateImageEmbeddings(selectedJob)}
-                        title="Regenerate the 6 image embedding vectors (visual SLIG, color, texture, style, material, understanding) for every image in this document. Idempotent — safe to re-run."
-                      >
-                        {pipelineActionLoading === 'image-embeddings' ? (
-                          <RefreshCw className="h-3 w-3 mr-1.5 animate-spin" />
-                        ) : (
-                          <ImageIcon className="h-3 w-3 mr-1.5" />
-                        )}
-                        Fill Images
-                      </Button>
-                    )}
                     {/* One-click: fill BOTH text and image embeddings */}
                     {selectedJob.document_id && (
                       <Button
@@ -2107,6 +2062,18 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                         )}
                         Fill All Embeddings
                       </Button>
+                    )}
+                    {selectedJob.document_id && (
+                      <HubMoreMenu busy={pipelineActionLoading === 'text-embeddings' || pipelineActionLoading === 'image-embeddings'}>
+                        <DropdownMenuItem disabled={pipelineActionLoading !== null} onSelect={() => void handleRegenerateTextEmbeddings(selectedJob)}
+                          title="Generate Voyage AI text embeddings for any document chunks that are missing them">
+                          <FileText />Fill Text
+                        </DropdownMenuItem>
+                        <DropdownMenuItem disabled={pipelineActionLoading !== null} onSelect={() => void handleRegenerateImageEmbeddings(selectedJob)}
+                          title="Regenerate the 6 image embedding vectors for every image in this document. Safe to re-run.">
+                          <ImageIcon />Fill Images
+                        </DropdownMenuItem>
+                      </HubMoreMenu>
                     )}
                   </div>
                   {/* Validation results */}

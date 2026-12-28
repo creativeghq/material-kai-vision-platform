@@ -1,6 +1,8 @@
 /** The editable 3D room, hosted in the interior designer's canvas (#564). Renders go back into the conversation. */
 import React, { useId, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Eye, FileText, Footprints, Grid3x3, Hand, Layers, Loader2, Map as MapIcon, Move, Package, Paintbrush, Plus, RefreshCw, RotateCw, Sparkles, Trash2, Undo2, X, Box as BoxIcon, PersonStanding, Aperture, Eraser, Film, Sun, ArrowUp, ArrowDown, Camera } from 'lucide-react';
+import { Maximize2, Box, Eye, FileText, Footprints, Grid3x3, Hand, Layers, Loader2, Map as MapIcon, Move, Package, Paintbrush, Plus, RefreshCw, RotateCw, Sparkles, Trash2, Undo2, X, Box as BoxIcon, PersonStanding, Aperture, Eraser, Film, Sun, ArrowUp, ArrowDown, Camera } from 'lucide-react';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { HubSegmented } from '@/components/core/hub/HubSegmented';
@@ -2088,9 +2090,11 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         <>
           <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setShowRender(false)}><Layers className="h-3.5 w-3.5" />Back to 3D</Button>
           <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => { setShowRender(false); canvasRef.current?.setPose(viewingRender.camera as unknown as Parameters<SceneCanvasHandle['setPose']>[0]); }}><Eye className="h-3.5 w-3.5" />Edit from this view</Button>
-          <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => setAreaEditing(true)}><Paintbrush className="h-3.5 w-3.5" />Change an area</Button>
-          <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => setDrawingsOpen(true)}><FileText className="h-3.5 w-3.5" />Drawings</Button>
-          <a className="px-2 py-1.5 text-xs text-muted-foreground underline" href={viewingRender.image_url} target="_blank" rel="noreferrer">Full size</a>
+          <HubMoreMenu>
+            <DropdownMenuItem onSelect={() => setAreaEditing(true)}><Paintbrush />Change an area</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setDrawingsOpen(true)}><FileText />Drawings</DropdownMenuItem>
+            <DropdownMenuItem asChild><a href={viewingRender.image_url} target="_blank" rel="noreferrer"><Maximize2 />Full size</a></DropdownMenuItem>
+          </HubMoreMenu>
         </>
       )}
     />

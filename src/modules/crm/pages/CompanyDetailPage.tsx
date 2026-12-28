@@ -5,6 +5,8 @@ import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { ModuleTabGate } from '@/components/core/ModuleTabGate';
 import { CompanySignalsPanel } from '@/components/signals/CompanySignalsPanel';
 import { Mail, ArrowLeft, Building2, MapPin, Globe, Save, Users, Trash2, Plus, Receipt, Percent, Package, Tag, Tags, Send, ShieldCheck, Loader2, Wallet, MessageSquare, Phone, ChevronDown, Clock, TrendingUp, RefreshCw, FolderKanban, Layers , Wrench, Kanban, PackageOpen, Radar, ListPlus, Merge, Gift, Landmark, FilterX, Pencil, X } from 'lucide-react';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { MergeRecordsDialog } from '@/components/business/crm/MergeRecordsDialog';
 import { crmMergeService } from '@/services/crmMergeService';
 import { CUSTOM_FIELDS_TAB, CustomFieldTabContents, CustomFieldsPanel, useCreateFormCustomFields, useCustomFieldTabs } from '@/components/business/custom-fields/CustomFieldsPanel';
@@ -884,15 +886,14 @@ const CompanyRecord: React.FC = () => {
           ) : (
             <Button variant="outline" disabled><Phone className="h-4 w-4" />Call</Button>
           )}
-          <Button variant="outline" onClick={() => setMainTab('activity')}><MessageSquare className="h-4 w-4" />Note</Button>
-          <Button variant="ghost" onClick={() => runResearch({ silentSkip: true })} disabled={aadeBusy}
-            title="Refresh from ΑΑΔΕ + ΓΕΜΗ registries and re-run business research (website, phone, socials)">
-            {aadeBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-            {aadeBusy ? 'Researching…' : 'Refresh research'}
-          </Button>
-          <Button variant="ghost" onClick={() => setShowMerge(true)} title="Merge a duplicate of this company into one record">
-            <Merge className="h-4 w-4" />Merge
-          </Button>
+          <HubMoreMenu size="default" busy={aadeBusy}>
+            <DropdownMenuItem onSelect={() => setMainTab('activity')}><MessageSquare />Note</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void runResearch({ silentSkip: true })} disabled={aadeBusy}
+              title="Refresh from ΑΑΔΕ + ΓΕΜΗ registries and re-run business research (website, phone, socials)">
+              <RefreshCw />{aadeBusy ? 'Researching…' : 'Refresh research'}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setShowMerge(true)}><Merge />Merge a duplicate</DropdownMenuItem>
+          </HubMoreMenu>
           {(researchStatus || (researchSummary && !aadeBusy)) && (
             <p className="w-full text-sm text-muted-foreground">{researchStatus || researchSummary}</p>
           )}

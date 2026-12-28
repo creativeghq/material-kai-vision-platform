@@ -1,7 +1,6 @@
 import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
-  ArrowLeft,
   Loader2,
   MessageSquare,
   FileDown,
@@ -20,6 +19,8 @@ import {
   ChevronUp,
   ChevronDown,
 } from 'lucide-react';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { HubLoadFailed } from '@/components/core/hub';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { getErrorMessage } from '@/core/errors/utils';
@@ -346,15 +347,10 @@ export const CatalogBuilderPage: React.FC = () => {
         title={catalog.title}
         subtitle={catalog.subtitle || ''}
         icon={BookOpen}
+        breadcrumbs={[{ label: 'Catalogs', to: '/catalogs' }, { label: catalog.title }]}
         actions={
           <div className="flex gap-2 flex-wrap items-center">
             <Badge variant={STATUS_VARIANT[catalog.status]}>{catalog.status}</Badge>
-            <Button variant="outline" size="sm" onClick={() => navigate('/catalogs')}>
-              <ArrowLeft className="mr-2 h-4 w-4" /> Back
-            </Button>
-            <Button variant="outline" size="sm" onClick={handleOpenAgent}>
-              <MessageSquare className="mr-2 h-4 w-4" /> Open in KAI
-            </Button>
             <Button variant="outline" size="sm" onClick={handleGeneratePdf} disabled={busyAction === 'pdf' || totalMaterials === 0}>
               {busyAction === 'pdf' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
               Generate PDF
@@ -365,21 +361,17 @@ export const CatalogBuilderPage: React.FC = () => {
                 Publish
               </Button>
             ) : (
-              <Button size="sm" variant="outline" onClick={handleUnpublish} disabled={busyAction === 'unpublish'}>
-                {busyAction === 'unpublish' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Archive className="mr-2 h-4 w-4" />}
-                Archive
-              </Button>
-            )}
-            {catalog.status === 'published' && (
               <Button size="sm" onClick={() => setSendModalOpen(true)}>
                 <Send className="mr-2 h-4 w-4" /> Send to customers
               </Button>
             )}
-            {publicUrl && (
-              <Button size="sm" variant="ghost" onClick={() => window.open(publicUrl, '_blank')} title="Open public page">
-                <ExternalLink className="h-4 w-4" />
-              </Button>
-            )}
+            <HubMoreMenu busy={busyAction === 'unpublish'}>
+              <DropdownMenuItem onSelect={() => void handleOpenAgent()}><MessageSquare />Open in KAI</DropdownMenuItem>
+              {publicUrl && <DropdownMenuItem onSelect={() => window.open(publicUrl, '_blank')}><ExternalLink />Open public page</DropdownMenuItem>}
+              {catalog.status === 'published' && (
+                <DropdownMenuItem disabled={busyAction === 'unpublish'} onSelect={() => void handleUnpublish()}><Archive />Archive</DropdownMenuItem>
+              )}
+            </HubMoreMenu>
           </div>
         }
       />

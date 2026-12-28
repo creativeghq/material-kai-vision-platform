@@ -6,7 +6,7 @@ import { ModuleTabGate } from '@/components/core/ModuleTabGate';
 import { AssessmentPanel } from '@/components/features/assessment/AssessmentPanel';
 import type { LucideIcon } from 'lucide-react';
 import {
-  Building2, ArrowLeft, Save, Globe, EyeOff, Upload, Star, Trash2, Copy, ExternalLink, Sparkles, FileText, Home, Tag, MapPin, Ruler, ListChecks, Zap, Loader2, ChevronLeft, ChevronRight, Contact, CalendarClock, Image as ImageIcon, Gavel, Check, X, FileSignature, KeyRound, Wrench, Receipt, LineChart, RotateCw, Layers, Gauge, MoreHorizontal, BedDouble, Bath, DoorOpen, Percent, ClipboardCheck, Ban, CalendarPlus, Pencil, Play, Plus, RefreshCw, ShieldOff, Undo2, ArrowRight,
+  Building2, Save, Globe, EyeOff, Upload, Star, Trash2, Copy, ExternalLink, Sparkles, FileText, Home, Tag, MapPin, Ruler, ListChecks, Zap, Loader2, ChevronLeft, ChevronRight, Contact, CalendarClock, Image as ImageIcon, Gavel, Check, X, FileSignature, KeyRound, Wrench, Receipt, LineChart, RotateCw, Layers, Gauge, MoreHorizontal, BedDouble, Bath, DoorOpen, Percent, ClipboardCheck, Ban, CalendarPlus, Pencil, Play, Plus, RefreshCw, ShieldOff, Undo2, ArrowRight,
 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -420,7 +420,6 @@ export default function PropertyWorkbench() {
       left={null}
       actions={
           <>
-            <Button variant="ghost" onClick={() => navigate('/properties')}><ArrowLeft className="h-4 w-4" />Portfolio</Button>
             {editable && (property.is_public
               ? <Button variant="outline" onClick={unpublish} disabled={busy}><EyeOff className="h-4 w-4" />Unpublish</Button>
               : <Button variant="secondary" onClick={publish} disabled={busy}><Globe className="h-4 w-4" />Publish</Button>)}
