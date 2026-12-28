@@ -1354,6 +1354,13 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
       toast({ title: 'Choose the colour and size', description: variantProblems.join(' · '), variant: 'destructive' });
       return;
     }
+    // Blank is "not stated yet"; a free line is an explicit 0. A 9.x movement document prices nothing.
+    const unpriced = documentType.startsWith('9.') ? undefined : clean.find((l) => !l.unit_price.trim());
+    if (unpriced) {
+      setTab('items');
+      toast({ title: 'Enter a price', description: `"${unpriced.description.trim()}" has no price. Enter 0 if it is free.`, variant: 'destructive' });
+      return;
+    }
     const overDiscounted = clean.find(discountExceedsLine);
     if (overDiscounted) {
       setTab('items');

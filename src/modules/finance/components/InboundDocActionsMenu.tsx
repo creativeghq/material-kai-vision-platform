@@ -8,7 +8,7 @@
  */
 import React, { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MoreVertical, Building2, ListPlus, PackagePlus, PackageMinus, Trash2, Loader2, Eye, Wallet, ShoppingCart, Receipt, Link2, BadgeCheck, Undo2, Send, FileUp, FileText, CheckCircle2, EyeOff } from 'lucide-react';
+import { MoreVertical, Building2, ListPlus, PackagePlus, PackageMinus, Trash2, Loader2, Eye, Wallet, ShoppingCart, Receipt, Link2, BadgeCheck, Undo2, Send, FileUp, FileText, FileOutput, CheckCircle2, EyeOff } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { formatMoney } from '@/utils/decimal';
 import { inboundService } from '@/modules/finance/services/inboundService';
@@ -18,6 +18,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/core/ui/dropdown-menu';
+import { usePermissions } from '@/hooks/usePermissions';
 import { AddIssuerToCrmDialog } from '@/modules/finance/components/AddIssuerToCrmDialog';
 import type { InboundDocument } from '@/modules/finance/services/inboundService';
 import { docFamily, isCancelledDocument, isDuplicateTransmission, isPayrollDocument, needsLineDetail } from '@/modules/finance/utils/inboundProvenance';
@@ -51,6 +52,8 @@ interface Props {
   onUnsettle?: () => void;
   /** Book this document against a purchase order that ALREADY exists. Absent → not offered. */
   onBillExistingOrder?: () => void;
+  /** Open the invoice form seeded with these items, to sell them on without an order. */
+  onInvoiceCustomer?: () => void;
   /**
    * Open the payments/balance ledger for the expense this document became. Read-only: it shows
    * what has settled and what is still owed, and never converts the document.
@@ -70,9 +73,10 @@ interface Props {
   onChanged?: () => void;
 }
 
-export const InboundDocActionsMenu: React.FC<Props> = ({ doc, workspaceId, busy, crmCompanyId, onPreview, onRecordPayment, onSendPayment, onCreateOrder, hasOrder, onBillExistingOrder, onOpenPayments, onReceiveStock, onReturnToSupplier, onAddLineDetail, onDismiss, onSettle, onUnsettle, onChanged }) => {
+export const InboundDocActionsMenu: React.FC<Props> = ({ doc, workspaceId, busy, crmCompanyId, onPreview, onRecordPayment, onSendPayment, onCreateOrder, hasOrder, onBillExistingOrder, onInvoiceCustomer, onOpenPayments, onReceiveStock, onReturnToSupplier, onAddLineDetail, onDismiss, onSettle, onUnsettle, onChanged }) => {
   const settledOutside = !!(doc as { settled_outside_at?: string | null }).settled_outside_at;
   const navigate = useNavigate();
+  const { isAccountant } = usePermissions();
 
   // ONE goods receipt per purchase. Receiving the document and receiving the purchase order it
   // became are the same arrival counted from two rows — nothing links them, so doing both added
@@ -92,6 +96,11 @@ export const InboundDocActionsMenu: React.FC<Props> = ({ doc, workspaceId, busy,
   // And nothing was delivered, so there is nothing to receive either.
   const canReceive = (doc.status === 'new' || doc.status === 'classified') && !hasOrder && !isPayroll && !isCancelled;
   const canDismiss = doc.status === 'new';
+  const invoiceBlockedReason = isCancelled
+    ? voidWhy
+    : isPayroll || docFamily(doc.doc_type) === '5'
+      ? 'Only received goods or services can be invoiced on.'
+      : null;
   /** Value-only lines: the money is known, what was bought is not. Blocks warehouse receive. */
   const needsDetail = needsLineDetail(doc);
   // Offered on `lines_source='none'` and nowhere else — a document whose lines arrived under the
@@ -318,6 +327,15 @@ export const InboundDocActionsMenu: React.FC<Props> = ({ doc, workspaceId, busy,
           >
             <Link2 className="h-4 w-4 mr-2" /> Bill an existing order&hellip;
           </DropdownMenuItem>
+          {!isAccountant && (
+            <DropdownMenuItem
+              onClick={onInvoiceCustomer}
+              disabled={!onInvoiceCustomer || busy || invoiceBlockedReason !== null}
+              title={invoiceBlockedReason ?? 'Sell these items on: opens a new invoice with them filled in.'}
+            >
+              <FileOutput className="h-4 w-4 mr-2" /> Invoice a customer&hellip;
+            </DropdownMenuItem>
+          )}
           {/* Both need a bill to pay AGAINST, so the title says why rather than greying out
               two rows with no explanation. */}
           <DropdownMenuItem

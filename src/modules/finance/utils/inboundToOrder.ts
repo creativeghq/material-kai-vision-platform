@@ -9,7 +9,7 @@
  */
 import { supabase } from '@/integrations/supabase/client';
 import { unitFromMydataCode } from '@/lib/units';
-import { inboundService, type InboundDocument } from '@/modules/finance/services/inboundService';
+import { inboundService, type InboundDocument, type InboundDocumentDetail } from '@/modules/finance/services/inboundService';
 import { financeService } from '@/modules/finance/services/financeService';
 
 /** Shape accepted by `NewOrderModal`'s `prefill.lines` (a partial `Line`). */
@@ -32,12 +32,8 @@ const DEFAULT_VAT_CODE = '1'; // 24%
  */
 export function orderLinesFromDoc(doc: InboundDocument): PrefillLine[] {
   const lines = doc.lines ?? [];
-  // EVERY line becomes an order line. Filtering on `item_description` looked reasonable but
-  // dropped the majority of real documents on the floor: myDATA omits descriptions on most
-  // service/summary invoices, and measured against live data only 585 of 1,732 documents have
-  // ANY described line (1,903 of 3,592 lines). Those orders were being created EMPTY — the
-  // supplier's money vanished from the order it was supposed to record. A line with a value and
-  // no name is still a line; name it from what the document does tell us.
+  // EVERY line becomes an order line: myDATA omits descriptions on most service invoices, so
+  // filtering on `item_description` would drop the supplier's money from the order.
   const out: PrefillLine[] = lines.map((l, i) => {
     const qty = Number(l.quantity) || 1;
     const net = Number(l.net_value) || 0;
@@ -66,6 +62,44 @@ export function orderLinesFromDoc(doc: InboundDocument): PrefillLine[] {
     }];
   }
   return out;
+}
+
+export interface SalesInvoicePrefillLine {
+  description: string;
+  sku: string;
+  quantity: string;
+  unit_price: string;
+  unit_cost: string;
+  unit: string;
+  measurement_unit_code: string;
+  vat_category: string;
+}
+
+/** The mainland VAT rates, which belong to the goods. 7/8 describe the supplier's own document. */
+const GOODS_VAT_CATEGORIES = new Set([1, 2, 3]);
+
+/**
+ * Received lines → lines of an invoice to a CUSTOMER. The supplier's figure is our cost, so it
+ * lands in `unit_cost` and the selling price stays blank for the operator to state.
+ */
+export function salesInvoiceLinesFromDetail(detail: InboundDocumentDetail): SalesInvoicePrefillLine[] {
+  const costInEur = (detail.document.currency ?? 'EUR') === 'EUR';
+  return detail.lines.map((l, i) => {
+    const qty = Number(l.quantity) || 1;
+    const net = Number(l.net_value) || 0;
+    const costKnown = costInEur && net > 0 && l.line_cost !== 'unknown';
+    const unit = unitFromMydataCode(l.measurement_unit);
+    return {
+      description: String(l.item_description ?? '').trim() || String(l.item_code ?? '').trim() || `Line ${i + 1}`,
+      sku: String(l.item_code ?? '').trim(),
+      quantity: String(qty),
+      unit_price: '',
+      unit_cost: costKnown ? String(Math.round((net / qty) * 10000) / 10000) : '',
+      unit: unit ?? '',
+      measurement_unit_code: unit ? String(l.measurement_unit) : '',
+      vat_category: GOODS_VAT_CATEGORIES.has(Number(l.vat_category)) ? String(l.vat_category) : '',
+    };
+  });
 }
 
 /**

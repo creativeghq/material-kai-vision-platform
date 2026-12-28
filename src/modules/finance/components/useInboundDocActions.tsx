@@ -1,5 +1,6 @@
 /** Everything a received (myDATA) document can HAVE DONE TO IT, in one place. */
 import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
 import { inboundService, type InboundDocument } from '@/modules/finance/services/inboundService';
 import { InboundDocActionsMenu } from '@/modules/finance/components/InboundDocActionsMenu';
@@ -12,7 +13,9 @@ import { RecordPaymentDialog } from '@/modules/finance/components/RecordPaymentD
 import { SettleExpenseDialog } from '@/modules/finance/components/SettleExpenseDialog';
 import { NewOrderModal } from '@/modules/finance/components/OrdersPanel';
 import { BillToExistingOrderDialog } from '@/modules/finance/components/BillToExistingOrderDialog';
-import { orderLinesFromDoc, docsWithOrders } from '@/modules/finance/utils/inboundToOrder';
+import { NewInvoiceDialog } from '@/modules/finance/components/NewInvoiceDialog';
+import { FINANCE_BASE } from '@/modules/finance/routes';
+import { orderLinesFromDoc, docsWithOrders, salesInvoiceLinesFromDetail, type SalesInvoicePrefillLine } from '@/modules/finance/utils/inboundToOrder';
 import { financeCategoriesService, type FinanceCategory } from '@/modules/finance/services/financeCategoriesService';
 
 export interface InboundDocActionsOptions {
@@ -49,6 +52,7 @@ export function useInboundDocActions({
   workspaceId, rows, onChanged, crmCompanyIdFor, onOpenExpense, categories,
 }: InboundDocActionsOptions): InboundDocActions {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [receiveDoc, setReceiveDoc] = useState<InboundDocument | null>(null);
   const [returnDoc, setReturnDoc] = useState<InboundDocument | null>(null);
@@ -59,6 +63,7 @@ export function useInboundDocActions({
   const [payDoc, setPayDoc] = useState<InboundDocument | null>(null);
   /** Being turned into the purchase order it was always for. */
   const [orderDoc, setOrderDoc] = useState<InboundDocument | null>(null);
+  const [invoiceLines, setInvoiceLines] = useState<SalesInvoicePrefillLine[] | null>(null);
   /** Being booked against a purchase order that already exists. */
   const [billOrderDoc, setBillOrderDoc] = useState<InboundDocument | null>(null);
   const [previewDoc, setPreviewDoc] = useState<InboundDocument | null>(null);
@@ -90,6 +95,35 @@ export function useInboundDocActions({
     catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); }
     finally { setBusyId(null); }
   }, [onChanged, toast]);
+
+  /** List rows carry no lines, so the full document is read before the order form is seeded. */
+  const openOrder = useCallback(async (doc: InboundDocument) => {
+    setBusyId(doc.id);
+    try {
+      const full = await inboundService.getFull(doc.id);
+      if (!full) throw new Error('This document could not be read.');
+      setOrderDoc(full);
+    } catch (err: any) {
+      toast({ title: 'Could not open the document', description: err?.message, variant: 'destructive' });
+    } finally { setBusyId(null); }
+  }, [toast]);
+
+  const openCustomerInvoice = useCallback(async (doc: InboundDocument) => {
+    setBusyId(doc.id);
+    try {
+      const detail = await inboundService.documentDetail(doc.id);
+      if (!detail) throw new Error('This document could not be read.');
+      const lines = salesInvoiceLinesFromDetail(detail);
+      if (lines.length === 0) {
+        toast({ title: 'No items to invoice', description: 'This document lists no items. Use Add line detail first.', variant: 'destructive' });
+        return;
+      }
+      setPreviewDoc(null);
+      setInvoiceLines(lines);
+    } catch (err: any) {
+      toast({ title: 'Could not open the document', description: err?.message, variant: 'destructive' });
+    } finally { setBusyId(null); }
+  }, [toast]);
 
   const unsettle = useCallback(async (id: string) => {
     setBusyId(id);
@@ -123,14 +157,13 @@ export function useInboundDocActions({
       busy={busyId === doc.id}
       crmCompanyId={crmCompanyIdFor?.(doc)}
       onPreview={() => setPreviewDoc(doc)}
-      // Recording a payment is ONE act with ONE form, preset to this document. Whether an expense
-      // exists yet is our bookkeeping, not the operator's question: if it does the payment settles
-      // it, if it doesn't the document is converted on save. Opening never writes either way.
+      // Opening the payment form never writes.
       onRecordPayment={() => { setPayIntent('record'); setPayDoc(doc); }}
       onSendPayment={() => { setPayIntent('send'); setPayDoc(doc); }}
-      onCreateOrder={() => setOrderDoc(doc)}
+      onCreateOrder={() => void openOrder(doc)}
       hasOrder={ordered.has(doc.id)}
       onBillExistingOrder={() => setBillOrderDoc(doc)}
+      onInvoiceCustomer={() => void openCustomerInvoice(doc)}
       // The balance behind the bronze Gross column: a settled document still shows its whole
       // amount there, so this is the only way to reach what is actually outstanding.
       onOpenPayments={doc.created_supplier_bill_id ? () => openPayments(doc.created_supplier_bill_id!) : undefined}
@@ -142,7 +175,7 @@ export function useInboundDocActions({
       onUnsettle={() => void unsettle(doc.id)}
       onChanged={onChanged}
     />
-  ), [workspaceId, busyId, crmCompanyIdFor, ordered, openPayments, dismiss, unsettle, onChanged]);
+  ), [workspaceId, busyId, crmCompanyIdFor, ordered, openPayments, openOrder, openCustomerInvoice, dismiss, unsettle, onChanged]);
 
   const orderCategories = categories ?? ownCategories;
 
@@ -215,6 +248,15 @@ export function useInboundDocActions({
           open
           onOpenChange={(v) => { if (!v) setOrderDoc(null); }}
           onCreated={() => { setOrderDoc(null); onChanged(); }}
+        />
+      )}
+      {invoiceLines && workspaceId && (
+        <NewInvoiceDialog
+          workspaceId={workspaceId}
+          open
+          onOpenChange={(v) => { if (!v) setInvoiceLines(null); }}
+          initialItems={invoiceLines}
+          onCreated={(invoiceId) => { setInvoiceLines(null); navigate(`${FINANCE_BASE}/invoices/${invoiceId}`); }}
         />
       )}
       {payDoc && workspaceId && (
