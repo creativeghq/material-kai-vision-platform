@@ -1,7 +1,7 @@
 /** The shared copy check (#552): limits come from channel_writing_rules, phrases from writing_tells, and every writer runs it. */
 import { describe, it, expect } from 'vitest';
 import { join } from 'node:path';
-import { checkCopy, findTellPassages, type ChannelWritingRule, type CopyRules, type WritingTell } from '../../supabase/functions/_shared/copy-check.ts';
+import { checkCopy, cleanHashtag, composePublishedText, findTellPassages, type ChannelWritingRule, type CopyRules, type WritingTell } from '../../supabase/functions/_shared/copy-check.ts';
 import { compileTellPattern } from '../../supabase/functions/_shared/phrase-match.ts';
 import { templateLinkIssues } from '../../supabase/functions/_shared/email/campaign-preflight.ts';
 import { strippedSource } from '../helpers/sourceIndex';
@@ -190,5 +190,21 @@ describe('writers read the rules instead of holding them', () => {
     const write = social.indexOf("from('social_posts').update({", gate);
     expect(gate).toBeGreaterThan(-1);
     expect(write).toBeGreaterThan(gate);
+  });
+});
+
+describe('hashtags', () => {
+  it('a tag of several words is joined, in any language, and an accented letter survives', () => {
+    expect(cleanHashtag('πλακάκια δαπέδου')).toBe('ΠλακάκιαΔαπέδου');
+    expect(cleanHashtag('#weekend brunch')).toBe('WeekendBrunch');
+    expect(cleanHashtag('#shakshuka')).toBe('shakshuka');
+    expect(cleanHashtag('# ')).toBe('');
+    expect(composePublishedText('Text', ['weekend brunch', '#menu'])).toBe('Text\n\n#WeekendBrunch #menu');
+  });
+
+  it('the caption with the fewest problems is the one saved on the post', () => {
+    const src = strippedSource(join(ROOT, 'supabase/functions/generate-social-content/index.ts'));
+    expect(src.indexOf('a.warnings.length + a.avoid_hits.length')).toBeGreaterThan(0);
+    expect(src.indexOf('a.warnings.length + a.avoid_hits.length')).toBeLessThan(src.indexOf('caption: captions[0]?.caption'));
   });
 });

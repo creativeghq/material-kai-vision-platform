@@ -91,6 +91,7 @@ export const BrandKitTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
 
   const ownLogo = Boolean(form.logo_storage_path || form.logo_dark_storage_path);
   const inheritedLogo = ownLogo ? null : logoPublicUrl(used?.logo_storage_path);
+  const inherited = (field: BrandKitColorField) => (siteId && !form.color_primary ? used?.[field] ?? null : null);
   const taken = (field: 'tagline' | 'default_cta' | 'disclaimer') => (siteId && used?.[field] ? `From the company: ${used[field]}` : undefined);
   const logoUrl = logoPublicUrl(form.logo_storage_path) ?? inheritedLogo;
   const fromLogo = async () => {
@@ -162,8 +163,8 @@ export const BrandKitTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                 hint={badColours.includes(field) ? 'Use a six-digit hex colour, e.g. #1F6F5C.' : undefined}>
                 <div className="flex items-center gap-2">
                   <input type="color" aria-label={`${BRAND_KIT_COLOR_LABELS[field]} picker`} className="h-9 w-10 cursor-pointer rounded-sm border border-hairline bg-transparent"
-                    value={isHexColor(form[field]) ? form[field]! : '#000000'} onChange={(e) => set(field, e.target.value.toUpperCase())} />
-                  <Input value={form[field] ?? ''} placeholder={(!form.color_primary && used?.[field]) || '#1F6F5C'} maxLength={7}
+                    value={isHexColor(form[field]) ? form[field]! : inherited(field) ?? '#000000'} onChange={(e) => set(field, e.target.value.toUpperCase())} />
+                  <Input value={form[field] ?? ''} placeholder={inherited(field) ? `From the company: ${inherited(field)}` : '#1F6F5C'} maxLength={7}
                     onChange={(e) => set(field, text(e.target.value.toUpperCase()))} />
                 </div>
               </FormField>

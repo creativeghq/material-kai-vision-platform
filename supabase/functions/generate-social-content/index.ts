@@ -10,7 +10,7 @@ import { debitExternalServiceCredits } from '../_shared/credit-utils.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { brandDraftCheck, formatBrandContextForPrompt, loadBrandContext } from '../_shared/brand-context.ts';
 import { assertSameWorkspace } from '../_shared/same-workspace.ts';
-import { checkCopy, loadCopyRules } from '../_shared/copy-check.ts';
+import { checkCopy, cleanHashtag, loadCopyRules } from '../_shared/copy-check.ts';
 import { SOCIAL_POST_FORMATS, type SocialPostFormat } from '../_shared/social-post-formats.ts';
 import { captureException } from '../_shared/sentry.ts';
 import { recordContentOutputs } from '../_shared/content-outputs.ts';
@@ -137,7 +137,7 @@ Deno.serve(withApiLogging('generate-social-content', async (req) => {
       workspaceId: ws ?? undefined,
     });
 
-    const hashtags = parsed.hashtags.map((t) => t.trim()).filter(Boolean).slice(0, tagCount);
+    const hashtags = [...new Set(parsed.hashtags.map(cleanHashtag).filter(Boolean))].slice(0, tagCount);
     const avoidList = brand?.status === 'ok' ? brand.profile?.avoid_list ?? [] : [];
     const captions = parsed.captions.map((c) => {
       const check = checkCopy({ text: c.caption, hashtags, rules, avoidList });
@@ -150,7 +150,7 @@ Deno.serve(withApiLogging('generate-social-content', async (req) => {
         warnings: check.warnings,
         avoid_hits: brand ? brandDraftCheck(brand, `${c.caption} ${hashtags.join(' ')}`).avoid_hits : [],
       };
-    });
+    }).sort((a, b) => a.warnings.length + a.avoid_hits.length - b.warnings.length - b.avoid_hits.length);
     const brandCheck = {
       checked: !!brand && brand.status !== 'unavailable',
       avoid_hits: [...new Set(captions.flatMap((c) => c.avoid_hits))],

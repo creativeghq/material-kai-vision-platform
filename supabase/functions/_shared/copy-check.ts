@@ -115,9 +115,14 @@ export async function loadCopyRules(db: DbClient, channel: string): Promise<Copy
   return { status: rule ? 'ok' : 'no_rule', rule, tells: (tellRes.data ?? []) as WritingTell[], style };
 }
 
+/** A network ends a tag at the first space, so "bathroom tiles" is written BathroomTiles. */
+export function cleanHashtag(tag: unknown): string {
+  const words = String(tag).normalize('NFC').match(/[\p{L}\p{M}\p{N}_]+/gu) ?? [];
+  return words.length < 2 ? words.join('') : words.map((w) => w.charAt(0).toLocaleUpperCase() + w.slice(1)).join('');
+}
+
 export function composePublishedText(text: string, hashtags?: string[] | null): string {
-  const tags = (hashtags ?? []).map((t) => String(t).trim()).filter(Boolean)
-    .map((t) => (t.startsWith('#') ? t : `#${t}`));
+  const tags = (hashtags ?? []).map(cleanHashtag).filter(Boolean).map((t) => `#${t}`);
   return [String(text ?? '').trim(), tags.join(' ')].filter(Boolean).join('\n\n');
 }
 
