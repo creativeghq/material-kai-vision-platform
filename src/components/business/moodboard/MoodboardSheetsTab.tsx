@@ -406,7 +406,7 @@ export function MoodboardSheetsTab({ moodboardId, moodboardTitle, onOpenRoomView
                   <Pencil className="h-3.5 w-3.5" />
                   <span className="text-xs">Edit</span>
                 </Button>
-                <HubMoreMenu compact label="More actions" busy={duplicatingId === sheet.id || deletingId === sheet.id}>
+                <HubMoreMenu compact label="More Actions" busy={duplicatingId === sheet.id || deletingId === sheet.id}>
                   <DropdownMenuItem disabled={duplicatingId === sheet.id} onSelect={() => void handleDuplicate(sheet)}><Copy />Duplicate as a draft</DropdownMenuItem>
                   <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={deletingId === sheet.id} onSelect={() => void handleDelete(sheet)}><Trash2 />Delete sheet and PDF</DropdownMenuItem>
                 </HubMoreMenu>

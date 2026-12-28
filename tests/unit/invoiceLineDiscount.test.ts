@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lineDiscountAmount, lineVat, round2 } from '@/modules/finance/lib/vatMath';
+import { applyDiscountToAll, isFirstLineDiscount, lineDiscountAmount, lineVat, round2 } from '@/modules/finance/lib/vatMath';
 import { strippedSource } from '../helpers/sourceIndex';
 
 describe('invoice line discount', () => {
@@ -13,6 +13,15 @@ describe('invoice line discount', () => {
 
   it('an amount is taken once off the line', () => {
     expect(lineDiscountAmount(2, 315, 45, 'amount')).toBe(45);
+  });
+
+  it('the first discount is offered to the other lines, and never fills an empty line', () => {
+    const line = (description: string, discount = '') => ({ description, discount, discount_mode: 'percent' as const });
+    const lines = [line('Mixer', '45'), line('Basin'), line('')];
+    expect(isFirstLineDiscount(lines, 0)).toBe(true);
+    expect(isFirstLineDiscount([lines[0], line('')], 0)).toBe(false);
+    expect(isFirstLineDiscount([lines[0], line('Basin', '10')], 0)).toBe(false);
+    expect(applyDiscountToAll(lines, lines[0]).map((l) => l.discount)).toEqual(['45', '45', '']);
   });
 
   it('the form stores the currency amount, and a stored discount reopens as one', () => {

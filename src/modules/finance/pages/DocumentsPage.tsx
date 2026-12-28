@@ -1351,7 +1351,7 @@ const DeliveryNotesTable: React.FC<{ rows: DeliveryNote[]; readOnly: boolean; on
                     ...(d.status !== 'draft' ? [
                       { label: 'Download PDF', icon: FileText, disabled: busy === d.id, onSelect: () => void genPdf(d.id) },
                       ...(d.kind === 'dispatch' ? [{
-                        label: 'Movement lifecycle', icon: Truck,
+                        label: 'Movement Lifecycle', icon: Truck,
                         onSelect: () => setLifecycleFor({ id: d.id, number: d.delivery_note_number ?? null }),
                       }] : []),
                       ...customerLinkMenuActions('delivery_note', d.id, `Delivery note ${d.delivery_note_number ?? ''}`.trim(), toast,

@@ -807,7 +807,7 @@ export const PendingProductsCard: React.FC<{
                           {busy ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Check className="h-3.5 w-3.5 mr-1" />}
                           Add all
                         </Button>
-                        <HubMoreMenu compact label="More actions">
+                        <HubMoreMenu compact label="More Actions">
                           <DropdownMenuItem disabled={busy} onSelect={() => void runBulk(g, 'dismiss')}><X />Dismiss all</DropdownMenuItem>
                           <DropdownMenuItem disabled={busy} onSelect={() => void neverQueue(g)}
                             title="Never queue lines from this supplier — future invoices skip extraction entirely"><Ban />Never queue this supplier</DropdownMenuItem>

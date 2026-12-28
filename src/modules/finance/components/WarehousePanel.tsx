@@ -270,7 +270,7 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
               <Button size="sm" variant="ghost" title="Issue stock" aria-label="Issue stock" onClick={() => move(it, 'out')}><PackageMinus className="h-4 w-4" /></Button>
             </>
           )}
-          <HubMoreMenu compact label="More actions">
+          <HubMoreMenu compact label="More Actions">
             {r.additions.length > 0 && <DropdownMenuItem onSelect={() => setLinesFor(r)}><ReceiptText />Invoice lines and undo</DropdownMenuItem>}
             {it && <DropdownMenuItem onSelect={() => void transfer(it)}><ArrowLeftRight />Transfer to another warehouse</DropdownMenuItem>}
             {it && <DropdownMenuItem onSelect={() => setEditItem(it)}><Tag />Edit codes and myDATA classification</DropdownMenuItem>}

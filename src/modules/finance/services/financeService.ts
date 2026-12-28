@@ -1581,6 +1581,12 @@ const _financeServiceCore = {
     return Number(data) || 0;
   },
 
+  /** Reuses the workspace's rule: the resolver reads one row, so a second would be ignored. */
+  async setCashDiscountPct(workspaceId: string, pct: number): Promise<void> {
+    const existing = (await this.listCustomRules(workspaceId)).find((r) => r.rule_type === 'cash_payment');
+    await this.upsertCustomRule({ id: existing?.id, workspaceId, ruleType: 'cash_payment', categoryKey: null, discountPct: pct, isActive: true });
+  },
+
   /** The other three DOCUMENT-level discounts (#347 phase 8). */
   async getPaymentTermsDiscountPct(workspaceId: string, terms: string): Promise<number> {
     const { data, error } = await supabase.rpc('get_payment_terms_discount_pct', {

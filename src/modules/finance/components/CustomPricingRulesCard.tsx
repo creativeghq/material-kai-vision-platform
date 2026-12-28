@@ -3,7 +3,8 @@
  * (multiplicative).
  *   • category_extra — a blanket extra % off a category, any customer
  */
-import React, { useId, useEffect, useState } from 'react';
+import React, { useId, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Loader2, Plus, Trash2, SlidersHorizontal } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -46,6 +47,14 @@ export const CustomPricingRulesCard: React.FC<{ workspaceId: string }> = ({ work
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [type, setType] = useState<'category_extra' | 'date_window' | 'cash_payment' | 'payment_terms' | 'first_order' | 'bundle'>('category_extra');
+  // `?rule=` opens on one kind of rule: this card is the last of a long section.
+  const linkedRule = useSearchParams()[0].get('rule');
+  const cardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (loading || !linkedRule || !(linkedRule in TYPE_LABELS)) return;
+    setType(linkedRule as typeof type);
+    cardRef.current?.scrollIntoView({ block: 'center' });
+  }, [loading, linkedRule]);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [terms, setTerms] = useState('');
@@ -122,13 +131,13 @@ export const CustomPricingRulesCard: React.FC<{ workspaceId: string }> = ({ work
   };
 
   return (
-    <Card>
+    <Card ref={cardRef}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><SlidersHorizontal className="h-4 w-4" /> Custom Pricing Rules</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">
-          Extra discounts applied automatically on quotes, on top of the customer's level discount (all ex-VAT).
+          Extra discounts on top of the customer's level discount (all ex-VAT). For customers who pay before delivery, pick Paid Upfront (Cash).
         </p>
 
         {loading ? (
@@ -214,8 +223,8 @@ export const CustomPricingRulesCard: React.FC<{ workspaceId: string }> = ({ work
             <Label htmlFor={`${uid}-pct`} className="text-xs">% off</Label>
             <Input id={`${uid}-pct`} className="h-8 w-20 text-xs" type="text" inputMode="decimal" value={pct} onChange={(e) => setPct(e.target.value)} placeholder="0" />
           </div>
-          <Button aria-label="Add" size="sm" variant="outline" onClick={add} disabled={busy || (type !== 'cash_payment' && !cat)}>
-            {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
+          <Button size="sm" variant="outline" onClick={add} disabled={busy || (NEEDS_CATEGORY.has(type) && !cat)}>
+            {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Plus className="mr-1.5 h-4 w-4" />}Add rule
           </Button>
         </div>
       </CardContent>

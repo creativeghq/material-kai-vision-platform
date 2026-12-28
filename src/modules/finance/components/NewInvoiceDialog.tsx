@@ -10,6 +10,10 @@ import { issuableDocTypeCodes } from '../issuableDocTypes';
 import { Link } from 'react-router-dom';
 import { FINANCE_BASE } from '@/modules/finance/routes';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/core/ui/dialog';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/core/ui/alert-dialog';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -36,7 +40,7 @@ import { QuickAddCompanyDialog } from '@/components/business/crm/QuickAddCompany
 import { financeCategoriesService, type FinanceCategory } from '@/modules/finance/services/financeCategoriesService';
 import { servicesService, type ServiceItem } from '@/modules/finance/services/servicesService';
 import { financeService, formatMoney, VAT_CATEGORIES, vatPctForCat, extractNet } from '@/modules/finance/services/financeService';
-import { round2, lineVat, lineDiscountAmount, type LineDiscountMode } from '@/modules/finance/lib/vatMath';
+import { round2, lineVat, lineDiscountAmount, isFirstLineDiscount, applyDiscountToAll, type LineDiscountMode } from '@/modules/finance/lib/vatMath';
 import { invoiceDisplayNumber, mydataDocNumber } from '@/modules/finance/documentNumber';
 import {
   buyerIsConsumer as isConsumerBuyer, supplyKindOf, mydataSalesDocumentType,
@@ -339,11 +343,25 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
   // order-level paid-upfront (cash) discount
   const [paidUpfront, setPaidUpfront] = useState(false);
   const [cashPct, setCashPct] = useState(0);
+  const [cashPctDraft, setCashPctDraft] = useState('');
+  const [savingCashPct, setSavingCashPct] = useState(false);
   const termsBeforeUpfront = useRef<string | null>(null);
   const togglePaidUpfront = (on: boolean) => {
     setPaidUpfront(on);
     if (on) { termsBeforeUpfront.current = paymentTermsDays; setPaymentTermsDays('0'); }
     else if (termsBeforeUpfront.current != null) { setPaymentTermsDays(termsBeforeUpfront.current); termsBeforeUpfront.current = null; }
+  };
+  const turnOnPaidUpfront = async () => {
+    const pct = parseDecimalOr(cashPctDraft, 0);
+    if (pct <= 0 || pct >= 100) { toast({ title: 'Enter a discount between 0 and 100%', variant: 'destructive' }); return; }
+    setSavingCashPct(true);
+    try {
+      await financeService.setCashDiscountPct(workspaceId, pct);
+      setCashPct(pct);
+      togglePaidUpfront(true);
+    } catch (e: unknown) {
+      toast({ title: 'Could not save the discount', description: e instanceof Error ? e.message : undefined, variant: 'destructive' });
+    } finally { setSavingCashPct(false); }
   };
   useEffect(() => {
     if (!workspaceId) return;
@@ -891,6 +909,15 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
     if (free <= 0 && !extra) return { text: `No free stock for ${scope}`, tone: 'text-primary' };
     return { text: `${free} free · ${scope}${extra}`, tone: free > 0 ? 'text-foreground' : 'text-primary' };
   };
+  // Asked once per invoice, when focus leaves the first discount entered.
+  const discountAsked = useRef(false);
+  useEffect(() => { discountAsked.current = false; }, [open, editInvoiceId]);
+  const [discountForAll, setDiscountForAll] = useState<LineItem | null>(null);
+  const offerDiscountToAll = (idx: number) => {
+    if (discountAsked.current || !isFirstLineDiscount(lines, idx)) return;
+    discountAsked.current = true;
+    setDiscountForAll(lines[idx]);
+  };
   const addLine = () => setLines((prev) => [...prev, emptyLine({ measurement_unit_code: gUnit, vat_category: gVat, income_classification_type: gIncType, income_classification_category: gIncCat })]);
   const removeLine = (idx: number) => setLines((prev) => prev.filter((_, i) => i !== idx));
 
@@ -1378,6 +1405,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
   applyCfPrefill.current = newCustomFields.prefill;
   useEffect(() => { if (open && !editInvoiceId) applyCfPrefill.current(JSON.parse(cfPrefillKey)); }, [open, editInvoiceId, cfPrefillKey]);
   const handleSave = async (draftOnly = false) => {
+    if (discountForAll) return;
     const issuing = !draftOnly;
     const missingCf = editInvoiceId ? [] : newCustomFields.missing();
     if (missingCf.length) {
@@ -2157,15 +2185,18 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                 </span>
               </label>
             ) : (
-              <div className="mt-3 flex items-start gap-2 rounded-sm border border-dashed border-hairline bg-surface-sunken p-3 text-sm">
-                <Checkbox className="mt-0.5 h-4 w-4 rounded" checked={false} disabled aria-label="Paid upfront (not set up)" />
-                <span>
-                  <span className="text-muted-foreground">Paid upfront — not set up</span>
-                  <span className="block text-xs text-muted-foreground">
-                    To offer a discount for paying upfront, add a <span className="font-medium">Paid Upfront (Cash)</span> rule in{' '}
-                    <Link to="/finance?tab=settings&section=pricing" className="text-primary underline underline-offset-2">Settings → Pricing</Link>.
-                  </span>
-                </span>
+              <div className="mt-3 space-y-2 rounded-sm border border-hairline bg-surface-sunken p-3 text-sm">
+                <Label htmlFor="ni-cash-pct">Paid Upfront Discount (%)</Label>
+                <div className="flex items-center gap-2">
+                  <Input id="ni-cash-pct" className="h-8 w-20 text-right" inputMode="decimal" value={cashPctDraft} onChange={(e) => setCashPctDraft(e.target.value)} placeholder="0" />
+                  <Button type="button" size="sm" variant="outline" onClick={() => void turnOnPaidUpfront()} disabled={savingCashPct || !cashPctDraft.trim()}>
+                    {savingCashPct ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Percent className="mr-1.5 h-4 w-4" />}Turn on
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  For customers who pay before delivery. Saved for your next invoices too; change it in{' '}
+                  <Link to="/finance?tab=settings&section=pricing&rule=cash_payment" target="_blank" className="text-primary underline underline-offset-2">Settings → Pricing</Link>.
+                </p>
               </div>
             )}
             </FormSection>
@@ -2358,7 +2389,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                           </Select>
                         </div>
                         <div className="w-20"><Input className="h-8 text-right text-sm" type="text" inputMode="decimal" value={l.unit_price} onChange={(e) => update(idx, { unit_price: e.target.value })} placeholder="Price" title="Price of one unit. The line total is quantity × this, less the line discount." /></div>
-                        <div className="flex w-24 gap-1"><Input aria-label="Line discount" className={`h-8 min-w-0 flex-1 px-2 text-right text-sm ${discountExceedsLine(l) ? 'border-destructive text-destructive' : ''}`} type="text" inputMode="decimal" value={l.discount} onChange={(e) => update(idx, { discount: e.target.value })} placeholder="0" aria-invalid={discountExceedsLine(l)} title={discountExceedsLine(l) ? 'Discount is larger than quantity × price — did you mean to enter it as the Price?' : `Taken off the whole line: ${discountOf(l).toFixed(2)} ${currency}`} />
+                        <div role="group" aria-label="Line discount" className="flex w-24 gap-1" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) offerDiscountToAll(idx); }}><Input aria-label="Line discount" className={`h-8 min-w-0 flex-1 px-2 text-right text-sm ${discountExceedsLine(l) ? 'border-destructive text-destructive' : ''}`} type="text" inputMode="decimal" value={l.discount} onChange={(e) => update(idx, { discount: e.target.value })} placeholder="0" aria-invalid={discountExceedsLine(l)} title={discountExceedsLine(l) ? 'Discount is larger than quantity × price — did you mean to enter it as the Price?' : `Taken off the whole line: ${discountOf(l).toFixed(2)} ${currency}`} />
                           <Button
                             type="button" size="sm" variant="outline" className="h-8 w-8 shrink-0 px-0"
                             aria-label={l.discount_mode === 'percent' ? 'Discount is a percentage. Switch to an amount' : 'Discount is an amount. Switch to a percentage'}
@@ -2882,6 +2913,23 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
       description="Look the VAT / ΑΦΜ up to pull the registered name and address — the buyer identity that goes on the invoice and into myDATA."
       onCreated={adoptCreatedClient}
     />
+
+    <AlertDialog open={!!discountForAll} onOpenChange={(o) => { if (!o) setDiscountForAll(null); }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Apply to all lines?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {discountForAll?.discount_mode === 'percent'
+              ? `Every line on this invoice gets the same ${discountForAll.discount}% discount.`
+              : `Every line on this invoice gets ${discountForAll?.discount} ${currency} off its own total.`}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>No</AlertDialogCancel>
+          <AlertDialogAction onClick={() => { if (discountForAll) setLines((prev) => applyDiscountToAll(prev, discountForAll)); }}>Yes</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
 
     <CreditTopUpDialog
       open={!!topUpRequest}

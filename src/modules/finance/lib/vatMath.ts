@@ -7,7 +7,7 @@
  * scope, and because `financeService` re-exports it from this file for components that reach it
  * through that chain. `@/utils/decimal` is itself pure, so the no-I/O guarantee above still holds.
  */
-import { round2 } from '@/utils/decimal';
+import { parseDecimalOr, round2 } from '@/utils/decimal';
 
 export { round2 };
 
@@ -72,6 +72,19 @@ export function vatCategory(pct: number): number {
 }
 
 export type LineDiscountMode = 'percent' | 'amount';
+
+interface DiscountLine { description: string; discount: string; discount_mode: LineDiscountMode }
+const isDiscounted = (l: DiscountLine) => parseDecimalOr(l.discount, 0) > 0;
+
+/** Offer a discount to the other lines only when it is the first on the document and there are lines to take it. */
+export function isFirstLineDiscount(lines: DiscountLine[], idx: number): boolean {
+  const others = lines.filter((_, i) => i !== idx);
+  return !!lines[idx] && isDiscounted(lines[idx]) && !others.some(isDiscounted) && others.some((l) => l.description.trim());
+}
+
+export function applyDiscountToAll<T extends DiscountLine>(lines: T[], from: DiscountLine): T[] {
+  return lines.map((l) => (l.description.trim() ? { ...l, discount: from.discount, discount_mode: from.discount_mode } : l));
+}
 
 /** A line's discount in currency, to the cent: the figure `invoice_items.discounted_price` stores. */
 export function lineDiscountAmount(quantity: number, unitPrice: number, discount: number, mode: LineDiscountMode): number {

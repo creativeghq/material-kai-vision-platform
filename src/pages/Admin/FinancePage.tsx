@@ -1422,7 +1422,7 @@ const FinancePage: React.FC = () => {
                                 <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setPayRevolutBillId(r.id)} title="Pay this bill FROM your Revolut account — drafted for approval in the Revolut app by default; the bank feed settles the bill when it executes">
                                   <SendIcon className="h-3.5 w-3.5 mr-1" /> Pay via Revolut
                                 </Button>
-                                <HubMoreMenu compact label="More actions">
+                                <HubMoreMenu compact label="More Actions">
                                   <DropdownMenuItem onSelect={() => { setScnBillId(r.id); setScnOpen(true); }}><FileMinus />Record a supplier credit note</DropdownMenuItem>
                                   <DropdownMenuItem onSelect={() => setEditBillId(r.id)}><Pencil />Edit details, or link to an order, project or trip</DropdownMenuItem>
                                   <DropdownMenuItem onSelect={() => setSaveExpenseTemplateFor({ id: r.id, name: r.party_name ?? null })}><Layers />Save as template</DropdownMenuItem>
