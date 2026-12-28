@@ -514,6 +514,9 @@
         "security": [
           {
             "supabaseJwt": []
+          },
+          {
+            "apiKeyPartner": []
           }
         ],
         "responses": {
@@ -628,6 +631,9 @@
         "security": [
           {
             "supabaseJwt": []
+          },
+          {
+            "apiKeyPartner": []
           }
         ],
         "responses": {

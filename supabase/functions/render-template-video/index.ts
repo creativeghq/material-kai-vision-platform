@@ -375,7 +375,7 @@ async function hear(db: DbClient, asset: any, ready: Ready, userId: string): Pro
   return { ...done, compliance: checked.review };
 }
 
-async function start(db: DbClient, asset: any, plan: any, body: Body, userId: string, jwt: string): Promise<Response> {
+async function start(db: DbClient, asset: any, plan: any, body: Body, userId: string, jwt: string, caller: DbClient | null): Promise<Response> {
   if (plan.compliance?.verdict === 'blocked') return fail('This plan was blocked by the compliance review; nothing in it is rendered.', 409);
   if (!RUNNABLE_PLAN_STATUSES.includes(plan.status)) return fail(`This plan is ${plan.status}; a video is made only for an approved plan.`, 409);
   if (asset.status === 'rendering') return fail('This video is already rendering.', 409);
@@ -384,7 +384,7 @@ async function start(db: DbClient, asset: any, plan: any, body: Body, userId: st
     if (chosen.length > VIDEO_MAX_PHOTOS) return fail(`A video shows at most ${VIDEO_MAX_PHOTOS} photos.`, 400);
     const own = [...new Set(chosen.filter(privatePhoto))];
     // Read as the user: a member who is not on a project's team may not show its photos.
-    const caller = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_ANON_KEY') ?? '', { global: { headers: { Authorization: jwt } } });
+    if (!caller) return fail('Sign in again to use these photos.', 401);
     if (own.length && (await findPrivatePhotos(caller, own, asset.workspace_id)).size < own.length) return fail('One of these photos is not visible to you.', 404);
     // A finished clip is in the list like any photo, so it is no longer laid over the first one.
     const { clip_url, footage, ...layout } = asset.layout;
@@ -475,7 +475,7 @@ async function renderStage(db: DbClient, asset: any, ready: Ready, userId: strin
 }
 
 /** The same video in other shapes: one row each, made again when the original changes, and never put on the post by itself. */
-async function shapes(db: DbClient, asset: any, plan: any, ratios: unknown, userId: string, jwt: string): Promise<Response> {
+async function shapes(db: DbClient, asset: any, plan: any, ratios: unknown, userId: string, jwt: string, caller: DbClient | null): Promise<Response> {
   if (asset.layout.shape_of) return fail('Make the other shapes from the original video.', 400);
   if (asset.layout.footage && !asset.layout.clip_url) return fail('Make this video first; the other shapes use its moving background.', 409);
   const wanted = CREATIVE_ASPECT_RATIOS.filter((r) => Array.isArray(ratios) && ratios.includes(r) && r !== (asset.aspect_ratio ?? '9:16'));
@@ -504,7 +504,7 @@ async function shapes(db: DbClient, asset: any, plan: any, ratios: unknown, user
       if (addErr) { problems.push(`${ratio}: ${addErr.message}`); break; }
       row = made;
     }
-    const res = await start(db, row, plan, { settings: asset.layout, copy: asset.layout }, userId, jwt);
+    const res = await start(db, row, plan, { settings: asset.layout, copy: asset.layout }, userId, jwt, caller);
     if (res.ok) { started.push(ratio); continue; }
     const why = String((await res.json()).error);
     problems.push(`${ratio}: ${why}`);
@@ -554,6 +554,7 @@ Deno.serve(withApiLogging('render-template-video', async (req) => {
     .eq('id', asset.plan_id).eq('workspace_id', asset.workspace_id).maybeSingle();
   if (!plan) return fail('Not found', 404);
   const jwt = req.headers.get('Authorization') ?? '';
-  if (body.action === 'shapes') return shapes(db, asset, plan, body.ratios, auth.userId, jwt);
-  return start(db, asset, plan, body, auth.userId, jwt);
+  const caller = auth.supabaseAsUser ?? null;
+  if (body.action === 'shapes') return shapes(db, asset, plan, body.ratios, auth.userId, jwt, caller);
+  return start(db, asset, plan, body, auth.userId, jwt, caller);
 }));
