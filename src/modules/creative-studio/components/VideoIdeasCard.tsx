@@ -79,7 +79,7 @@ export const VideoIdeasCard: React.FC<{ workspaceId: string; data: VideoIdeasDat
       <div className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3">
         {visible.map(({ row, template, saved }) => {
           const photos = (row.photos ?? []).map((p) => loaded.photos[p]).filter(Boolean);
-          const own = subject && photos.length >= template.photos_min;
+          const own = subject && photos.length > 0 && photos.length >= template.photos_min;
           return (
             <VideoTemplateCard
               key={row.saved_id ?? row.template} item={{ template, saved }} brand={loaded.brand} useLabel="Make this one" onUse={() => ask(row)}
