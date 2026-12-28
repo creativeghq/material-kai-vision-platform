@@ -29,7 +29,7 @@ import {
 
 import {
   VIDEO_DETAILS_MAX, VIDEO_DETAIL_CHARS, VIDEO_MAX_PHOTOS, VIDEO_STYLES, VIDEO_TEMPLATE_SERVICE, VIDEO_TEMPO_RATES, VIDEO_TEMPOS,
-  VIDEO_MUSIC_NONE, cleanVideoCopy, cleanVideoSettings, isVideoClip, missingVideoCopy, paceVideoScene, videoDuration, videoFields, videoLengthProblem, videoNeedsModel, videoTakesFootage, type VideoScene, type VideoStyle, type VideoTempo,
+  VIDEO_MUSIC_NONE, cleanVideoCopy, cleanVideoSettings, isVideoClip, missingVideoCopy, paceVideoScene, videoDetailsProblem, videoDuration, videoFields, videoLengthProblem, videoNeedsModel, videoTakesFootage, type VideoScene, type VideoStyle, type VideoTempo,
 } from '../creative-studio/videoScene.generated.ts';
 import { cleanVideoModel, type VideoModel as VideoSubject } from '../creative-studio/videoModel.generated.ts';
 
@@ -219,7 +219,7 @@ function templateLayout(a: AssetInput, t: TemplateRow, kitCta: string | null, ph
   if (a.footage && !videoTakesFootage(t.scene)) problems.push(`"${t.slug}" cannot use AI footage; leave footage out.`);
   const tempo = VIDEO_TEMPO_RATES[settings.tempo];
   const paced = paceVideoScene(t.scene, copy, tempo, Math.min(photos, t.photos_max));
-  const tooLong = videoLengthProblem(paced, tempo);
+  const tooLong = videoDetailsProblem(t.scene, copy) ?? videoLengthProblem(paced, tempo);
   if (tooLong) problems.push(`The "${t.slug}" video: ${tooLong}`);
   const footage = a.footage && !a.reference_image_urls?.some(isVideoClip) ? { footage: a.video_model ?? DEFAULT_REEL_MODEL } : {};
   return { problems, layout: { template: t.slug, ...settings, ...copy, ...footage, ...(a.model ? { model: a.model } : {}) }, seconds: Math.round(videoDuration(paced, tempo)) };

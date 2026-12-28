@@ -15,7 +15,7 @@ import type { CreativeAspectRatio } from '../creativeVocabulary';
 import type { VideoTemplate, VideoTrack } from '../services/creativeStudioService';
 import {
   VIDEO_COPY_LABELS, VIDEO_COPY_LIMITS, VIDEO_DETAILS_MAX, VIDEO_DETAIL_CHARS, VIDEO_MUSIC_NONE, VIDEO_STYLES, VIDEO_STYLE_LABELS, VIDEO_TEMPOS, VIDEO_TEMPO_LABELS,
-  VIDEO_TEMPO_RATES, cleanVideoCopy, missingVideoCopy, paceVideoScene, videoDuration, videoFields, videoLengthProblem, type VideoCopy, type VideoSettings, type VideoStyle, type VideoTempo,
+  VIDEO_TEMPO_RATES, cleanVideoCopy, missingVideoCopy, paceVideoScene, videoDetailsProblem, videoDuration, videoFields, videoLengthProblem, type VideoCopy, type VideoSettings, type VideoStyle, type VideoTempo,
 } from '../videoScene';
 import type { VideoModel } from '../videoModel';
 import { VideoScenePreview, type VideoBrand } from './VideoScenePreview';
@@ -54,7 +54,7 @@ export const VideoTemplateDialog: React.FC<{
   const optional = (f: string) => !template.required.includes(f);
   const tempo = VIDEO_TEMPO_RATES[settings.tempo];
   const paced = paceVideoScene(template.scene, words, tempo, photos.length);
-  const problem = videoLengthProblem(paced, tempo) ?? misfit;
+  const problem = videoDetailsProblem(template.scene, words) ?? videoLengthProblem(paced, tempo) ?? misfit;
   const blocked = busy || (mode === 'library' ? !name.trim() : missing.length > 0 || Boolean(problem));
 
   const submit = async () => {

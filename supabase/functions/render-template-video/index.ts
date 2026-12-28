@@ -20,7 +20,7 @@ import { videoPageHtml } from '../_shared/creative-studio/video-page.ts';
 import { cleanVideoModel, type VideoModel } from '../_shared/creative-studio/videoModel.generated.ts';
 import {
   VIDEO_FPS, VIDEO_SAFE_AREA, VIDEO_STYLE_PARAMS, VIDEO_TEMPO_RATES, cleanVideoCopy, cleanVideoSettings, missingVideoCopy,
-  VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, isVideoClip, paceVideoScene, videoColors, videoDuration, videoLengthProblem, videoNeedsModel, VIDEO_TEMPLATE_SERVICE, type VideoCopy, type VideoScene, type VideoSettings,
+  VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, isVideoClip, paceVideoScene, videoColors, videoDetailsProblem, videoDuration, videoLengthProblem, videoNeedsModel, VIDEO_TEMPLATE_SERVICE, type VideoCopy, type VideoScene, type VideoSettings,
 } from '../_shared/creative-studio/videoScene.generated.ts';
 
 const MODULE_SLUG = 'creative-studio';
@@ -226,7 +226,7 @@ async function prepare(db: DbClient, asset: any, body: Partial<Body>, userId: st
   ]);
   const tempo = VIDEO_TEMPO_RATES[settings.tempo];
   const scene = paceVideoScene(template.scene as unknown as VideoScene, copy, tempo, Math.min(photos.length, template.photos_max));
-  const tooLong = videoLengthProblem(scene, tempo);
+  const tooLong = videoDetailsProblem(template.scene, copy) ?? videoLengthProblem(scene, tempo);
   if (tooLong) return fail(tooLong, 400);
   let compliance: unknown = null;
   if (JSON.stringify(copy) !== JSON.stringify(storedCopy)) {

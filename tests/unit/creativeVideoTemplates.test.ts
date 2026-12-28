@@ -6,7 +6,7 @@ import { stripComments } from '../helpers/stripComments';
 import { VIDEO_THREE_VERSION, cleanVideoModel, mountVideoModel } from '@/modules/creative-studio/videoModel';
 import {
   VIDEO_DETAILS_MAX, VIDEO_SOUNDS, VIDEO_STYLES, VIDEO_STYLE_PARAMS, cleanVideoCopy, cleanVideoSettings, missingVideoCopy,
-  mountVideoScene, paceVideoScene, videoColors, videoContrast, videoDuration, videoFields, videoLengthProblem, videoReadSeconds, videoTakesFootage, isVideoClip, type SceneElement, type VideoFx, type VideoScene,
+  mountVideoScene, paceVideoScene, videoColors, videoDetailsProblem, videoContrast, videoDuration, videoFields, videoLengthProblem, videoReadSeconds, videoTakesFootage, isVideoClip, type SceneElement, type VideoFx, type VideoScene,
 } from '@/modules/creative-studio/videoScene';
 
 const ROOT = join(__dirname, '..', '..');
@@ -83,7 +83,7 @@ describe('Creative Studio template videos', () => {
   const panel = (extra: object): VideoScene['layers'] => [{ type: 'panel', x: 0, y: 0, w: 1, h: 1, fill: 'dark', at: 2, dur: 1, ...extra }];
 
   it('every entrance starts hidden and ends exactly in place', () => {
-    for (const fx of ['fade', 'rise', 'slide', 'wipe', 'pop', 'push', 'curtain', 'iris', 'zoom'] satisfies VideoFx[]) {
+    for (const fx of ['fade', 'rise', 'slide', 'wipe', 'pop', 'push', 'curtain', 'iris', 'zoom', 'slant', 'unfold'] satisfies VideoFx[]) {
       const { handle, panel: el } = mount(panel({ fx }));
       handle.seek(1.9);
       expect(el.style.visibility, fx).toBe('hidden');
@@ -122,6 +122,30 @@ describe('Creative Studio template videos', () => {
       expect(paceVideoScene(paced, words, tempo, 1)).toEqual(paced);
     }
     expect(paceVideoScene(scene, { headline: 'Tivoli' }, 1, 1)).toEqual(scene);
+  });
+
+  it('holds floor layers, price tags, grids and frames until their names can be read', () => {
+    const box = { x: 0, y: 0, w: 1, h: 1, at: 0 };
+    const details = ['Porcelain floor sixty by one hundred twenty cm', 'Flexible adhesive for large tiles', 'Waterproof membrane', 'Levelled screed'];
+    const needed = details.reduce((s, d) => s + videoReadSeconds(d), 0);
+    for (const layer of [{ ...box, type: 'under', open: 1, stagger: 0.2 }, { ...box, type: 'tags', stagger: 0.2 }, { ...box, type: 'grid', stagger: 0.2, captions: true }] satisfies VideoScene['layers']) {
+      const scene: VideoScene = { duration: 5, background: 'light', layers: [layer, { ...box, type: 'panel', fill: 'primary', at: 3 }] };
+      expect(videoFields(scene).details, layer.type).toBe(true);
+      expect(paceVideoScene(scene, { details }, 1, 4).layers[1].at, layer.type).toBeGreaterThanOrEqual(needed - 0.5);
+    }
+    const frames = paceVideoScene({ duration: 6, background: 'light', layers: [{ ...box, type: 'frames', gather: 3, captions: true, until: 5 }] }, { details }, 1, 4).layers[0];
+    expect(frames.type === 'frames' && frames.gather / 4).toBeGreaterThanOrEqual(videoReadSeconds(details[0]));
+    expect(frames.until! - (frames.type === 'frames' ? frames.gather : 0)).toBeCloseTo(2);
+  });
+
+  it('refuses price tags without both prices, and a floor of one layer, everywhere a video is planned or paid for', () => {
+    const scene = (layer: VideoScene['layers'][number]): VideoScene => ({ duration: 5, background: 'light', layers: [layer] });
+    const box = { x: 0, y: 0, w: 1, h: 1, at: 0 };
+    expect(videoDetailsProblem(scene({ ...box, type: 'tags', stagger: 1 }), { details: ['A', '1', 'B'] })).toMatch(/exactly four/);
+    expect(videoDetailsProblem(scene({ ...box, type: 'tags', stagger: 1 }), { details: ['A', '1', 'B', '2'] })).toBeNull();
+    expect(videoDetailsProblem(scene({ ...box, type: 'under', open: 1, stagger: 1 }), { details: ['A', 'B'] })).toMatch(/three to five/);
+    expect(videoDetailsProblem(SCENE, {})).toBeNull();
+    for (const f of ['supabase/functions/render-template-video/index.ts', 'supabase/functions/_shared/tools/creative-tools.ts', 'src/modules/creative-studio/components/VideoTemplateDialog.tsx']) expect(read(f)).toMatch(/videoDetailsProblem\(\w+\.scene, \w+\) \?\? videoLengthProblem/);
   });
 
   it('gives every captioned slide time for its own caption', () => {
