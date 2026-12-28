@@ -688,13 +688,17 @@ export const inboundService = {
   },
 
   async attachments(workspaceId: string): Promise<Record<string, InboundDocAttachments>> {
-    const { data, error } = await supabase.rpc('get_inbound_doc_attachments' as never, {
-      p_workspace_id: workspaceId,
-    } as never);
-    if (error) throw error;
     const byDoc: Record<string, InboundDocAttachments> = {};
-    for (const row of (data ?? []) as unknown as InboundDocAttachments[]) byDoc[row.doc_id] = row;
-    return byDoc;
+    for (let from = 0; ; from += INBOUND_PAGE_SIZE) {
+      const { data, error } = await supabase
+        .rpc('get_inbound_doc_attachments' as never, { p_workspace_id: workspaceId } as never)
+        .order('doc_id' as never)
+        .range(from, from + INBOUND_PAGE_SIZE - 1);
+      if (error) throw error;
+      const page = (data ?? []) as unknown as InboundDocAttachments[];
+      for (const row of page) byDoc[row.doc_id] = row;
+      if (page.length < INBOUND_PAGE_SIZE) return byDoc;
+    }
   },
 
   async suggestPayments(docId: string, query?: string): Promise<InboundPaymentCandidate[]> {
