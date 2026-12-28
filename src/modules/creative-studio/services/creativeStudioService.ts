@@ -5,9 +5,8 @@ import type { Database } from '@/integrations/supabase/types';
 import type { ComplianceReview, CreativeAssetView, CreativePlanViewModel } from '../components/CreativePlanView';
 import type { VideoBrand } from '../components/VideoScenePreview';
 import type { VideoDraft } from '../components/VideoTemplateDialog';
-import type { VideoModel } from '../videoModel';
 import { svgToPng } from '../logoImage';
-import { propertyPhotoId, propertyPhotoRef, type VideoCopy, type VideoScene, type VideoSettings } from '../videoScene';
+import { propertyPhotoId, propertyPhotoRef, type VideoCopy, type VideoFocus, type VideoScene, type VideoSettings } from '../videoScene';
 import type {
   CreativeAspectRatio, CreativeAssetKind, CreativeAssetStatus, CreativeCopyField, CreativePlanStatus,
 } from '../creativeVocabulary';
@@ -30,7 +29,7 @@ export interface VideoTemplate {
   default_music: string | null;
   details_from: string | null;
   scene: VideoScene;
-  sample: { photos: string[]; copy: VideoCopy; model?: VideoModel };
+  sample: { photos: string[]; copy: VideoCopy; model?: unknown; map?: unknown; focus?: unknown };
 }
 export interface VideoTrack { slug: string; title: string; mood: string }
 export interface SavedVideoTemplate { id: string; name: string; template_slug: string; settings: Record<string, unknown> }
@@ -208,9 +207,9 @@ export const creativeStudioService = {
     };
   },
 
-  async renderVideo(assetId: string, input: { copy: VideoCopy; settings: VideoSettings; photos?: string[] }): Promise<void> {
+  async renderVideo(assetId: string, input: { copy: VideoCopy; settings: VideoSettings; photos?: string[]; focus?: VideoFocus }): Promise<void> {
     const { error } = await supabase.functions.invoke('render-template-video', {
-      body: { action: 'start', asset_id: assetId, copy: input.copy, settings: input.settings, photos: input.photos },
+      body: { action: 'start', asset_id: assetId, copy: input.copy, settings: input.settings, photos: input.photos, focus: input.focus },
     });
     if (error) throw await edgeError(error, 'The video could not be started');
   },

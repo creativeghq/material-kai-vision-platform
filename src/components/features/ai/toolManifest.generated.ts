@@ -1633,7 +1633,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'title', type: 'string', optional: true, description: 'propose_plan: a short name for the campaign.' },
       { name: 'brief', type: 'object', optional: true },
       { name: 'assets', type: 'array', optional: true, description: 'propose_plan: the deliverables, in any order.' },
-      { name: 'category', type: 'enum', enum: ['product', 'project', 'offer', 'teach'], optional: true, description: 'video_ideas / video_templates: only this group. product, project, offer, or teach for tips.' },
+      { name: 'category', type: 'enum', enum: ['product', 'project', 'offer', 'teach', 'company'], optional: true, description: 'video_ideas / video_templates: only this group. product, project, offer, teach for tips, or company (holidays, new year, anniversary, team, story, address, delivery).' },
       { name: 'product_id', type: 'string', optional: true, description: 'video_ideas: the catalogue product the video is about.' },
       { name: 'product_colour', type: 'string', optional: true, description: 'video_ideas: one colour of that product, as the catalogue spells it.' },
       { name: 'project_id', type: 'string', optional: true, description: 'video_ideas: the project the video is about. Add its photos in `photos`.' },

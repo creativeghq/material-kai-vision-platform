@@ -9,8 +9,7 @@ import { countOf } from '@/utils/countOf';
 
 import { CREATIVE_ASPECT_LABELS, CREATIVE_ASPECT_RATIOS, type CreativeAspectRatio } from '../creativeVocabulary';
 import { creativeStudioService } from '../services/creativeStudioService';
-import { cleanVideoModel } from '../videoModel';
-import { cleanVideoCopy, cleanVideoSettings } from '../videoScene';
+import { cleanVideoCopy, cleanVideoExtras, cleanVideoSettings } from '../videoScene';
 import { VideoScenePreview } from './VideoScenePreview';
 import { useVideoAsset, type VideoAssetProps } from './useVideoAsset';
 
@@ -53,7 +52,7 @@ export const VideoShapesDialog: React.FC<VideoAssetProps> = (props) => {
           {others.map((ratio) => (
             <label key={ratio} className="space-y-2">
               <VideoScenePreview
-                scene={template.scene} settings={settings} copy={cleanVideoCopy(asset.layout)} photos={photos} model={cleanVideoModel(asset.layout?.model)} brand={loaded.brand} ratio={ratio} playing={false}
+                scene={template.scene} settings={settings} copy={cleanVideoCopy(asset.layout)} photos={photos} extras={cleanVideoExtras(asset.layout)} brand={loaded.brand} ratio={ratio} playing={false}
                 onProblem={(p) => setMisfits((m) => ({ ...m, [ratio]: p }))}
               />
               <span className="flex items-center gap-2 text-sm">

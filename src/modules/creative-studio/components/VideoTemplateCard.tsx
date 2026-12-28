@@ -4,7 +4,7 @@ import { PencilLine, Sparkles, Trash2 } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 
 import type { SavedVideoTemplate, VideoTemplate } from '../services/creativeStudioService';
-import { VIDEO_TEMPO_RATES, cleanVideoSettings, paceVideoScene, videoDuration, videoNeedsModel, type VideoCopy } from '../videoScene';
+import { VIDEO_TEMPO_RATES, cleanVideoExtras, cleanVideoSettings, paceVideoScene, videoDuration, videoNeedsModel, type VideoCopy } from '../videoScene';
 import { VideoScenePreview, type VideoBrand } from './VideoScenePreview';
 import type { VideoDraft } from './VideoTemplateDialog';
 
@@ -37,7 +37,7 @@ export const VideoTemplateCard: React.FC<{
         type="button" onClick={onOpen ?? (() => setPlaying((on) => !on))} onMouseEnter={() => setPlaying(true)} onMouseLeave={stop} onFocus={() => setPlaying(true)} onBlur={stop}
         aria-label={`${onOpen ? 'Open' : 'Play'} ${saved?.name ?? template.name}`}
       >
-        <VideoScenePreview scene={template.scene} settings={draft.settings} copy={copy} photos={shown} model={template.sample.model} brand={brand} playing={playing} onEnd={stop} />
+        <VideoScenePreview scene={template.scene} settings={draft.settings} copy={copy} photos={shown} extras={cleanVideoExtras(template.sample)} brand={brand} playing={playing} onEnd={stop} />
       </button>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{saved?.name ?? template.name}</p>

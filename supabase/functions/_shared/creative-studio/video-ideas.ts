@@ -12,6 +12,8 @@ export interface IdeaSubject {
   photos: IdeaPhoto[];
   facts: string[];
   figures: string[];
+  /** Real sizes in centimetres, smallest first. */
+  sizes?: string[];
   plank: boolean;
   /** Why it cannot be shown in 3D; null when it can. */
   no3d: string | null;
@@ -30,6 +32,7 @@ export interface VideoIdea {
 const ROLE_WORDS: Record<string, string> = {
   surface: 'a flat surface photo', plank: 'a flat surface photo of a rectangular tile or plank', colour: 'a flat surface photo in another colour',
   room: 'a room photo', plan: 'a floor plan', any: 'a product or room photo', other: 'a photo from the user',
+  same_room: 'pictures of ONE room, each with another tile, made first by editing one room photo', board: 'photos of the samples or materials used in it',
 };
 
 /** One colour per video: a room photo in another colour is not the product on the surface photo. Photos the user gave always count. */
@@ -49,12 +52,16 @@ export function fillVideoPhotos(t: Pick<IdeaTemplate, 'photo_roles' | 'photos_ma
     const shown = [...byColour].slice(0, t.photos_max);
     return { photos: shown.map(([, url]) => url), names: shown.map(([name]) => name), missing: 'colour' };
   }
+  if (t.photo_roles[0] === 'same_room') {
+    const rooms = subject.photos.filter((p) => p.own && p.shows === 'room').slice(0, t.photos_max);
+    return { photos: rooms.map((p) => p.url), names: rooms.every((p) => p.colour) ? rooms.map((p) => p.colour!) : undefined, missing: 'same_room' };
+  }
   const left = oneColour(subject);
   const photos: string[] = [];
   for (let i = 0; i < t.photos_max; i++) {
     const role = t.photo_roles[Math.min(i, t.photo_roles.length - 1)];
     if (role === 'plank' && !subject.plank) return { photos, missing: role };
-    const wanted: IdeaPhotoShows[] = role === 'any' ? ['room', 'surface', 'other'] : role === 'plank' ? ['surface'] : [role as IdeaPhotoShows];
+    const wanted: IdeaPhotoShows[] = role === 'any' ? ['room', 'surface', 'other'] : role === 'plank' ? ['surface'] : role === 'board' ? ['surface', 'plan', 'other'] : [role as IdeaPhotoShows];
     const found = wanted.map((w) => left.findIndex((p) => p.shows === w)).find((n) => n >= 0);
     if (found === undefined) return { photos, missing: role };
     photos.push(left.splice(found, 1)[0].url);
@@ -73,7 +80,7 @@ export function videoIdeas(templates: IdeaTemplate[], subject: IdeaSubject): Vid
     if (t.required.includes('price') && !t.user_supplies) {
       needs.push(subject.price ? `the user's OK to print ${subject.price}, the price on record` : 'a price from the user');
     }
-    const lines = t.details_from === 'facts' ? subject.facts : t.details_from === 'figures' ? subject.figures : null;
+    const lines = t.details_from === 'facts' ? subject.facts : t.details_from === 'figures' ? subject.figures : t.details_from === 'sizes' ? subject.sizes ?? [] : null;
     if (lines && lines.length < 2 && t.required.includes('details')) needs.push(`from the user: two or more confirmed ${t.details_from}`);
     return {
       template: t.slug, name: t.name, category: t.category, description: t.description, when_to_use: t.when_to_use,
@@ -86,6 +93,8 @@ export function videoIdeas(templates: IdeaTemplate[], subject: IdeaSubject): Vid
 
 const list = (v: unknown): string[] => (Array.isArray(v) ? v : v ? [v] : []).filter((x): x is string => typeof x === 'string' && Boolean(x.trim()));
 
+const area = (size: string) => size.split('×').map(Number).reduce((a, b) => a * b, 1);
+
 export function productSubject(row: Record<string, unknown>, extra: { colour?: string | null; no3d: string | null; price: string | null }): IdeaSubject {
   const sizes = list(row.sizes);
   const photos = (Array.isArray(row.photos) ? row.photos : []) as Array<{ url?: string; shot?: string; colour?: string | null }>;
@@ -95,6 +104,7 @@ export function productSubject(row: Record<string, unknown>, extra: { colour?: s
     kind: 'product', no3d: extra.no3d, price: extra.price, figures: [],
     colour: asked ? colours.find((c) => c.toLowerCase() === asked) ?? extra.colour : null,
     photos: photos.filter((p) => p.url).map((p) => ({ url: p.url!, shows: p.shot === 'scene' ? 'room' : p.shot === 'swatch' ? 'surface' : 'other', colour: p.colour ?? null })),
+    sizes: sizes.map((s) => s.replace('x', '×')).filter((s) => /^[\d.]+×[\d.]+$/.test(s)).sort((a, b) => area(a) - area(b)).slice(0, 4),
     facts: [
       sizes.length ? `${sizes.slice(0, 3).map((s) => s.replace('x', '×')).join(', ')} cm` : '',
       list(row.finish).slice(0, 2).join(', '), list(row.application).slice(0, 2).join(', '),

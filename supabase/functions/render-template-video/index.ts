@@ -17,10 +17,12 @@ import type { DbClient } from '../_shared/supabase-client.ts';
 import { reviewPlan } from '../_shared/creative-studio/compliance.ts';
 import { CREATIVE_ASPECT_RATIOS, CREATIVE_FORMAT_PIXELS, type CreativeAspectRatio } from '../_shared/creative-studio/creativeVocabulary.generated.ts';
 import { videoPageHtml } from '../_shared/creative-studio/video-page.ts';
+import { readStreetMap } from '../_shared/creative-studio/street-map.ts';
+import { TYPE_MODEL_PREFERENCE } from '../_shared/video-models.ts';
 import { cleanVideoModel, type VideoModel } from '../_shared/creative-studio/videoModel.generated.ts';
 import {
   VIDEO_FPS, VIDEO_SAFE_AREA, VIDEO_STYLE_PARAMS, VIDEO_TEMPO_RATES, cleanVideoCopy, cleanVideoSettings, missingVideoCopy,
-  VIDEO_COVER_POINT, VIDEO_MAX_PHOTOS, VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, isVideoClip, videoCoverPath, paceVideoScene, propertyPhotoId, videoColors, videoDetailsProblem, videoDuration, videoLengthProblem, videoNeedsModel, VIDEO_TEMPLATE_SERVICE, type VideoCopy, type VideoScene, type VideoSettings,
+  VIDEO_COVER_POINT, VIDEO_MAX_PHOTOS, VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, isVideoClip, videoCoverPath, paceVideoScene, propertyPhotoId, videoColors, videoDetailsProblem, videoDuration, videoLengthProblem, videoNeedsFootage, videoNeedsMap, videoNeedsModel, cleanVideoFocus, cleanVideoMap, type VideoFocus, type VideoMap, VIDEO_TEMPLATE_SERVICE, type VideoCopy, type VideoScene, type VideoSettings,
 } from '../_shared/creative-studio/videoScene.generated.ts';
 
 const MODULE_SLUG = 'creative-studio';
@@ -31,7 +33,7 @@ const RUNNABLE_PLAN_STATUSES = ['approved', 'running', 'partially_failed', 'comp
 const GIVE_UP_MS = 15 * 60_000;
 
 const ACTIONS = ['start', 'status', 'cover', 'shapes', 'use_on_post'] as const;
-interface Body { asset_id?: string; action?: typeof ACTIONS[number]; copy?: unknown; settings?: unknown; photos?: unknown; cover_at?: unknown; ratios?: unknown }
+interface Body { asset_id?: string; action?: typeof ACTIONS[number]; copy?: unknown; settings?: unknown; photos?: unknown; focus?: unknown; cover_at?: unknown; ratios?: unknown }
 
 const fail = (error: string, status: number, extra: Record<string, unknown> = {}) => jsonResponse({ success: false, error, ...extra }, status);
 const ASSET = 'id, plan_id, workspace_id, group_key, position, kind, channel, prompt, aspect_ratio, status, layout, reference_image_urls, social_post_id, output_url, render_ref, job_id, credits_used, started_at, duration_seconds, product_id, model, estimated_credits, compliance, cover_url, cover_at';
@@ -182,7 +184,7 @@ async function collect(db: DbClient, asset: any, userId: string): Promise<Respon
   }
 }
 
-interface Ready { template: any; copy: VideoCopy; settings: VideoSettings; photos: string[]; model: VideoModel | null; spec: any; seconds: number; compliance: unknown }
+interface Ready { template: any; copy: VideoCopy; settings: VideoSettings; photos: string[]; model: VideoModel | null; map: VideoMap | null; focus: VideoFocus | null; spec: any; seconds: number; compliance: unknown }
 
 async function makeClip(db: DbClient, asset: any, ready: Ready, still: string, jwt: string, userId: string): Promise<void> {
   const asked = new Date().toISOString();
@@ -192,7 +194,7 @@ async function makeClip(db: DbClient, asset: any, ready: Ready, still: string, j
     body: JSON.stringify({
       source_image_url: still, workspace_id: asset.workspace_id, model: asset.layout.footage, aspect_ratio: asset.aspect_ratio ?? '9:16',
       duration_seconds: Math.min(10, Math.max(5, Math.ceil(ready.seconds))),
-      prompt: `${asset.prompt} Keep the room and the product exactly as in the photo. No text, logos or captions.`,
+      prompt: `${videoNeedsFootage(ready.template.scene) ? 'Locked, motionless camera. Only what is named here moves, gently; everything else stays perfectly still. ' : ''}${asset.prompt} Keep the room and the product exactly as in the photo. No text, logos or captions.`,
     }),
   }).catch(() => null);
   let data = await res?.json().catch(() => null);
@@ -259,6 +261,16 @@ async function prepare(db: DbClient, asset: any, body: Partial<Body>, userId: st
   if (photos.some((p) => !propertyPhotoId(p) && !ownPublic(p))) return fail('Every photo must be an image stored on this platform.', 400);
   const model = videoNeedsModel(template.scene as unknown as VideoScene) ? cleanVideoModel(stored.model) : null;
   if (videoNeedsModel(template.scene as unknown as VideoScene) && !(model && ownPublic(model.url))) return fail('This template needs a product that can be shown in 3D.', 409);
+  const focus = videoNeedsFootage(template.scene as unknown as VideoScene) ? cleanVideoFocus(stored.focus) : null;
+  let map: VideoMap | null = null;
+  if (videoNeedsMap(template.scene as unknown as VideoScene) && copy.subhead) {
+    map = cleanVideoMap(stored.map);
+    if (map?.address !== copy.subhead) {
+      const drawn = await readStreetMap(copy.subhead);
+      if (typeof drawn === 'string') return fail(drawn, 400);
+      map = drawn;
+    }
+  }
   if (photos.length < template.photos_min) return fail(`This template needs ${countOf(template.photos_min, 'photo')} and has ${photos.length}.`, 409);
 
   const [{ data: kit }, { data: identity }] = await Promise.all([
@@ -288,10 +300,10 @@ async function prepare(db: DbClient, asset: any, body: Partial<Body>, userId: st
   if (stored.footage && !clip && photos.some(propertyPhotoId)) return fail('A listing photo cannot be turned into AI footage; leave footage out.', 400);
   const spec = {
     ...CREATIVE_FORMAT_PIXELS[ratio], safe: VIDEO_SAFE_AREA[ratio], scene, tempo, style: VIDEO_STYLE_PARAMS[settings.style],
-    copy, photos: shown, colors: videoColors(kit), font: kit?.font_family ?? null,
+    copy, photos: shown, map, focus, colors: videoColors(kit), font: kit?.font_family ?? null,
     logo: { light: logo(kit?.logo_storage_path ?? identity?.business_logo_path), dark: logo(kit?.logo_dark_storage_path), name: identity?.business_name ?? null },
   };
-  return { template, copy, settings, photos: shown, model, spec, seconds: videoDuration(scene, tempo), compliance };
+  return { template, copy, settings, photos: shown, model, map, focus, spec, seconds: videoDuration(scene, tempo), compliance };
 }
 
 async function start(db: DbClient, asset: any, plan: any, body: Body, userId: string, jwt: string): Promise<Response> {
@@ -305,8 +317,13 @@ async function start(db: DbClient, asset: any, plan: any, body: Body, userId: st
     const { clip_url, footage, ...layout } = asset.layout;
     asset = { ...asset, layout: { ...layout, ...(footage && !clip_url ? { footage } : {}), photos: chosen } };
   }
+  if (body.focus !== undefined) asset = { ...asset, layout: { ...asset.layout, focus: cleanVideoFocus(body.focus) } };
   const ready = await prepare(db, asset, body, userId);
   if (ready instanceof Response) return ready;
+  if (videoNeedsFootage(ready.template.scene) && !ready.photos.some(isVideoClip) && !asset.layout.footage) {
+    if ((asset.layout.photos ?? []).some(propertyPhotoId)) return fail('A listing photo cannot be turned into AI footage; choose another design.', 400);
+    asset = { ...asset, layout: { ...asset.layout, footage: TYPE_MODEL_PREFERENCE.social_reel[0] } };
+  }
   if (!(await renderer(db))) return fail('The video renderer is not configured.', 503);
 
   // The claim: a second start finds the status changed and neither renders nor charges.
@@ -357,7 +374,7 @@ async function renderStage(db: DbClient, asset: any, ready: Ready, userId: strin
     const { error } = await db.from('creative_assets').update({
       render_ref: job.id, credits_used: clipCredits + debit.credits_debited, model_used: 'template',
       layout: {
-        template: template.slug, ...settings, ...copy, ...(ready.model ? { model: ready.model } : {}),
+        template: template.slug, ...settings, ...copy, ...(ready.model ? { model: ready.model } : {}), ...(ready.map ? { map: ready.map } : {}), ...(ready.focus ? { focus: ready.focus } : {}),
         ...(asset.layout.photos ? { photos: asset.layout.photos } : {}), ...(asset.layout.shape_of ? { shape_of: asset.layout.shape_of } : {}),
         ...(asset.layout.footage ? { footage: asset.layout.footage } : {}), ...(asset.layout.clip_url ? { clip_url: asset.layout.clip_url, clip_credits: clipCredits } : {}),
       },

@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { HubEmptyState, HubTabNav, type HubTabItem } from '@/components/core/hub';
 
 import { creativeStudioService, type SavedVideoTemplate, type VideoTemplate, type VideoTrack } from '../services/creativeStudioService';
-import { VIDEO_CATEGORIES, VIDEO_CATEGORY_LABELS, videoNeedsModel, type VideoScene } from '../videoScene';
+import { VIDEO_CATEGORIES, VIDEO_CATEGORY_LABELS, cleanVideoExtras, videoNeedsModel, type VideoScene } from '../videoScene';
 import { BrandGapNotice } from './BrandGapNotice';
 import type { VideoBrand } from './VideoScenePreview';
 import { VideoTemplateCard, templateDraft, type OpenTemplate } from './VideoTemplateCard';
@@ -113,7 +113,7 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
       </Card>
       {open && (
         <VideoTemplateDialog
-          mode="library" template={open.template} initial={templateDraft(open)} photos={open.template.sample.photos} model={open.template.sample.model} brand={brand} tracks={tracks}
+          mode="library" template={open.template} initial={templateDraft(open)} photos={open.template.sample.photos} extras={cleanVideoExtras(open.template.sample)} brand={brand} tracks={tracks}
           submitLabel={open.saved ? 'Save' : 'Save my copy'}
           onClose={() => setOpen(null)}
           onSubmit={async (draft) => {

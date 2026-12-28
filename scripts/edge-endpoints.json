@@ -284,6 +284,12 @@
             "type": "string[]",
             "required": false,
             "desc": "the full list in order: public addresses in this project's storage, or property-photo:<id>"
+          },
+          {
+            "name": "focus",
+            "type": "object",
+            "required": false,
+            "desc": "living photo only: {x, y}, the middle of the moving area, 0..1 of the photo"
           }
         ],
         "response": "{success: boolean, status: 'rendering', credits_used: number}"

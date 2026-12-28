@@ -4279,6 +4279,10 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
         "type": "array",
         "description": "the full list in order: public addresses in this project's storage, or property-photo:<id>"
       },
+      "focus": {
+        "type": "object",
+        "description": "living photo only: {x, y}, the middle of the moving area, 0..1 of the photo"
+      },
       "cover_at": {
         "type": "number",
         "description": "second of the video"

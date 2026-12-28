@@ -34,6 +34,14 @@ describe('video ideas', () => {
     expect(productSubject({ sizes: ['60x60'] }, { no3d: null, price: null }).plank).toBe(false);
   });
 
+  it('one room in several tiles is never filled with unrelated rooms, and sizes come smallest first', () => {
+    const t = { photo_roles: ['same_room'], photos_max: 5 };
+    expect(fillVideoPhotos(t, tile())).toMatchObject({ photos: [], missing: 'same_room' });
+    const own = ['a', 'b'].map((url) => ({ url, shows: 'room' as const, colour: url.toUpperCase(), own: true }));
+    expect(fillVideoPhotos(t, { ...tile(), photos: own })).toMatchObject({ photos: ['a', 'b'], names: ['A', 'B'] });
+    expect(productSubject({ sizes: ['60x120', '30x60', 'mosaic'] }, { no3d: null, price: null }).sizes).toEqual(['30×60', '60×120']);
+  });
+
   it('never calls an offer or a price ready before the user has confirmed it', () => {
     const [ready, ...rest] = videoIdeas([
       template({ slug: 'offer', required: ['price'], user_supplies: 'the old and the new price' }), template({ slug: 'price', required: ['price'] }), template({ slug: 'plain' }),

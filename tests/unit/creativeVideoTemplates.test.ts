@@ -5,10 +5,11 @@ import { describe, expect, it } from 'vitest';
 import { stripComments } from '../helpers/stripComments';
 import { BRAND_KIT_FONTS, FONTSOURCE_PINS, brandFontFamilies } from '@/modules/creative-studio/creativeVocabulary';
 import { mainColours } from '@/modules/creative-studio/logoImage';
+import { drawStreets } from '../../supabase/functions/_shared/creative-studio/street-map';
 import { VIDEO_THREE_VERSION, cleanVideoModel, mountVideoModel } from '@/modules/creative-studio/videoModel';
 import {
   VIDEO_DETAILS_MAX, VIDEO_SOUNDS, VIDEO_STYLES, VIDEO_STYLE_PARAMS, cleanVideoCopy, cleanVideoSettings, missingVideoCopy,
-  mountVideoScene, paceVideoScene, videoColors, videoDetailsProblem, videoContrast, videoDuration, videoFields, videoLengthProblem, videoReadSeconds, videoTakesFootage, isVideoClip, videoCoverOf, videoCoverPath, type SceneElement, type VideoFx, type VideoScene,
+  mountVideoScene, paceVideoScene, videoColors, videoDetailsProblem, videoContrast, videoDuration, videoFields, videoLengthProblem, videoReadSeconds, videoTakesFootage, videoNeedsFootage, cleanVideoFocus, cleanVideoMap, isVideoClip, videoCoverOf, videoCoverPath, type SceneElement, type VideoFx, type VideoScene,
 } from '@/modules/creative-studio/videoScene';
 
 const ROOT = join(__dirname, '..', '..');
@@ -99,7 +100,7 @@ describe('Creative Studio template videos', () => {
 
   it('a picture cut into pieces is whole again when the pieces land, and footage is never cut', () => {
     const full = { x: 0, y: 0, w: 1, h: 1 };
-    for (const fx of ['tiles', 'bricks', 'columns', 'doors', 'shuffle', 'glass', 'plot'] satisfies VideoFx[]) {
+    for (const fx of ['tiles', 'bricks', 'columns', 'doors', 'shuffle', 'glass', 'plot', 'fold', 'curtains', 'accordion', 'page'] satisfies VideoFx[]) {
       const layers: VideoScene['layers'] = [{ ...full, type: 'photo', photo: 0, at: 0, dur: 0 }, { ...full, type: 'photo', photo: 1, at: 2, dur: 1, fx }];
       const { handle, made } = mount(layers, undefined, ['a.jpg', 'b.jpg']);
       const holder = made.find((e) => /perspective:/.test(e.style.cssText));
@@ -260,6 +261,58 @@ describe('Creative Studio template videos', () => {
     for (const type of ['dive', 'pattern', 'box']) expect(videoTakesFootage(scene({ ...full, type })), type).toBe(false);
   });
 
+  it('refuses sizes, answers, years and stops it cannot show', () => {
+    const full = { x: 0, y: 0, w: 1, h: 1, at: 0 };
+    const scene = (layer: object): VideoScene => ({ duration: 8, background: 'dark', layers: [layer as VideoScene['layers'][number]] });
+    const cases: Array<[object, string[][], string[]]> = [
+      [{ ...full, type: 'sizes', stagger: 1 }, [['60×120'], ['60×120', 'large']], ['60×60', '60x120 cm']],
+      [{ ...full, type: 'quiz', stagger: 1, answer: 5 }, [['R9', 'R10'], ['✓ R9', '✓ R10']], ['R9', '✓ R11']],
+      [{ ...full, type: 'years', done: 2 }, [['many years'], ['2027', '2026'], ['1', '2', '3']], ['2026', '2027']],
+      [{ ...full, type: 'timeline' }, [['1998 We open'], ['1998 We open', 'Later']], ['1998 We open', '2026 Today']],
+      [{ ...full, type: 'route' }, [['Athens']], ['Athens', 'Larissa']],
+    ];
+    for (const [layer, bad, good] of cases) {
+      expect(videoFields(scene(layer)).details).toBe(true);
+      for (const details of bad) expect(videoDetailsProblem(scene(layer), { details }), details.join()).toBeTruthy();
+      expect(videoDetailsProblem(scene(layer), { details: good })).toBeNull();
+    }
+    expect(videoDetailsProblem(scene({ ...full, type: 'years', done: 2 }), { details: ['25 years'] })).toBeNull();
+  });
+
+  it('a quiz never names its right answer before the clock has run out', () => {
+    const { handle, made } = mount([{ type: 'quiz', x: 0, y: 0, w: 1, h: 1, at: 0, stagger: 0.2, answer: 5 }], undefined, [], { details: ['R9', '✓ R11'] });
+    expect(made.some((e) => e.textContent?.includes('✓'))).toBe(false);
+    const row = made.filter((e) => /transform-origin:0 50%/.test(e.style.cssText));
+    handle.seek(4.9);
+    expect(row.slice(0, 2).map((e) => e.style.transform)).toEqual(['scaleX(0)', 'scaleX(0)']);
+    handle.seek(6);
+    expect(row.slice(0, 2).map((e) => e.style.transform)).toEqual(['scaleX(0)', 'scaleX(1)']);
+  });
+
+  it('a living photo is drawn from its clip alone, so the still part cannot drift from the moving one', () => {
+    const layers: VideoScene['layers'] = [{ type: 'photo', x: 0, y: 0, w: 1, h: 1, photo: 0, live: true, at: 0, dur: 0 }];
+    expect(mount(layers, undefined, ['a.mp4']).made.filter((e) => e.src).map((e) => e.src)).toEqual(['a.mp4', 'a.mp4']);
+    expect(videoNeedsFootage({ duration: 5, background: 'dark', layers })).toBe(true);
+    expect(read('supabase/functions/render-template-video/index.ts')).toMatch(/videoNeedsFootage\(ready\.template\.scene\) && !ready\.photos\.some\(isVideoClip\)/);
+  });
+
+  it('a stored map or moving area is used only when it is complete', () => {
+    const map = { address: 'Sample Street 1', roads: [[1, [0, 0, 10, 10]], [9, [0, 0, 1, 1]], [2, [1]]], green: [[1, 2]], water: [] };
+    expect(cleanVideoMap(map)).toEqual({ address: 'Sample Street 1', roads: [[1, [0, 0, 10, 10]]], green: [], water: [] });
+    for (const bad of [null, {}, { address: 'x', roads: [] }, { address: 'x', roads: [[1, ['0"/><script>', 0, 1, 1]]] }]) expect(cleanVideoMap(bad)).toBeNull();
+    expect(cleanVideoFocus({ x: 0.2, y: 1 })).toEqual({ x: 0.2, y: 1 });
+    expect(cleanVideoFocus({ x: 2, y: 0 })).toBeNull();
+  });
+
+  it('draws an address in the middle of its own streets, and drops the streets beyond the edge', () => {
+    const at = { lat: 38, lon: 23.7 };
+    const near = { type: 'way', tags: { highway: 'primary' }, geometry: [at, { lat: 38.001, lon: 23.7 }] };
+    const map = drawStreets('x', at, [near, { type: 'way', tags: { highway: 'residential' }, geometry: [{ lat: 39, lon: 23.7 }, { lat: 39.1, lon: 23.7 }] }])!;
+    expect(map.roads).toEqual([[1, [500, 500, 500, 376]]]);
+    expect(drawStreets('x', at, [])).toBeNull();
+    expect(read('src/modules/creative-studio/videoScene.ts')).toMatch(/OpenStreetMap contributors/);
+  });
+
   it('the 3D module is self-contained too, and the renderer loads the three.js the app bundles', () => {
     const source = mountVideoModel.toString();
     const module = readFileSync(join(ROOT, 'src/modules/creative-studio/videoModel.ts'), 'utf8');
@@ -294,7 +347,7 @@ describe('Creative Studio template videos', () => {
   });
 
   it('sends the printed words of a template video to the compliance review', () => {
-    expect(read('supabase/functions/_shared/creative-studio/compliance.ts')).toMatch(/Object\.keys\(a\.layout\)\.length \? \{ printed_words: \{ \.\.\.a\.layout, model: undefined \} \}/);
+    expect(read('supabase/functions/_shared/creative-studio/compliance.ts')).toMatch(/Object\.keys\(a\.layout\)\.length \? \{ printed_words: \{ \.\.\.a\.layout, model: undefined, map: undefined, focus: undefined \} \}/);
   });
 
   it('a cover goes out only with the video it was taken from', () => {

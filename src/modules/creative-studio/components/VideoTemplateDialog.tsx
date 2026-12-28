@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { FormField, FormGrid, FormSection } from '@/components/core/ui/form-layout';
 import { Input } from '@/components/core/ui/input';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/core/ui/select';
+import { Slider } from '@/components/core/ui/slider';
 import { Switch } from '@/components/core/ui/switch';
 import { Textarea } from '@/components/core/ui/textarea';
 import { countOf } from '@/utils/countOf';
@@ -16,13 +17,12 @@ import type { CreativeAspectRatio } from '../creativeVocabulary';
 import type { VideoTemplate, VideoTrack } from '../services/creativeStudioService';
 import {
   VIDEO_COPY_LABELS, VIDEO_COPY_LIMITS, VIDEO_DETAILS_MAX, VIDEO_DETAIL_CHARS, VIDEO_MUSIC_NONE, VIDEO_STYLES, VIDEO_STYLE_LABELS, VIDEO_TEMPOS, VIDEO_TEMPO_LABELS,
-  VIDEO_TEMPO_RATES, cleanVideoCopy, missingVideoCopy, paceVideoScene, videoDetailsProblem, videoDuration, videoFields, videoLengthProblem, type VideoCopy, type VideoSettings, type VideoStyle, type VideoTempo,
+  VIDEO_TEMPO_RATES, cleanVideoCopy, missingVideoCopy, paceVideoScene, videoDetailsProblem, videoDuration, videoFields, videoLengthProblem, videoNeedsFootage, videoNeedsMap, type VideoCopy, type VideoExtras, type VideoFocus, type VideoSettings, type VideoStyle, type VideoTempo,
 } from '../videoScene';
-import type { VideoModel } from '../videoModel';
 import { VideoPhotosField, type VideoPhotoPicker } from './VideoPhotosField';
 import { VideoScenePreview, type VideoBrand } from './VideoScenePreview';
 
-export interface VideoDraft { copy: VideoCopy; settings: VideoSettings; name: string; photos?: string[] }
+export interface VideoDraft { copy: VideoCopy; settings: VideoSettings; name: string; photos?: string[]; focus?: VideoFocus }
 
 export const VideoTemplateDialog: React.FC<{
   template: VideoTemplate;
@@ -30,7 +30,7 @@ export const VideoTemplateDialog: React.FC<{
   photos: string[];
   /** Lets the photos be changed; `photos` are then the references a video keeps. */
   picker?: VideoPhotoPicker;
-  model?: VideoModel | null;
+  extras?: VideoExtras;
   brand: VideoBrand;
   ratio?: CreativeAspectRatio;
   /** `library` names and keeps a copy; `asset` renders one video of a plan again. */
@@ -39,7 +39,7 @@ export const VideoTemplateDialog: React.FC<{
   tracks: VideoTrack[];
   onClose: () => void;
   onSubmit: (draft: VideoDraft) => Promise<void>;
-}> = ({ template, initial, photos: given, picker, model, brand, ratio, mode, submitLabel, tracks, onClose, onSubmit }) => {
+}> = ({ template, initial, photos: given, picker, extras, brand, ratio, mode, submitLabel, tracks, onClose, onSubmit }) => {
   const { toast } = useToast();
   const [copy, setCopy] = useState<VideoCopy>(initial.copy);
   const [details, setDetails] = useState((initial.copy.details ?? []).join('\n'));
@@ -47,6 +47,7 @@ export const VideoTemplateDialog: React.FC<{
   const [uploaded, setUploaded] = useState<Record<string, string>>({});
   const [settings, setSettings] = useState<VideoSettings>(initial.settings);
   const [name, setName] = useState(initial.name);
+  const [focus, setFocus] = useState(extras?.focus ?? null);
   const [playing, setPlaying] = useState(false);
   const [misfit, setMisfit] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -62,13 +63,15 @@ export const VideoTemplateDialog: React.FC<{
   const optional = (f: string) => !template.required.includes(f);
   const tempo = VIDEO_TEMPO_RATES[settings.tempo];
   const paced = paceVideoScene(template.scene, words, tempo, photos.length);
+  const living = mode === 'asset' && videoNeedsFootage(template.scene);
+  const newMap = mode === 'asset' && videoNeedsMap(template.scene) && words.subhead !== extras?.map?.address;
   const problem = tooFew ?? videoDetailsProblem(template.scene, words) ?? videoLengthProblem(paced, tempo) ?? misfit;
   const blocked = busy || (mode === 'library' ? !name.trim() : missing.length > 0 || Boolean(problem));
 
   const submit = async () => {
     setBusy(true);
     try {
-      await onSubmit({ copy: words, settings, name: name.trim(), ...(picker ? { photos: chosen } : {}) });
+      await onSubmit({ copy: words, settings, name: name.trim(), ...(picker ? { photos: chosen } : {}), ...(focus ? { focus } : {}) });
       onClose();
     } catch (e) {
       toast({ title: 'Not saved', description: (e as Error).message, variant: 'destructive' });
@@ -101,6 +104,17 @@ export const VideoTemplateDialog: React.FC<{
                   picker={{ ...picker, choices: [...picker.choices, ...Object.keys(uploaded)], shown: { ...picker.shown, ...uploaded } }}
                   onUploaded={(ref) => setUploaded((u) => ({ ...u, [ref]: ref }))}
                 />
+              </FormSection>
+            )}
+            {living && (
+              <FormSection title="Moving Area" description="Only this area moves; the rest of the photo stays still. A new photo needs a new moving clip, which adds its credits.">
+                <FormGrid>
+                  {([['x', 'Left to Right'], ['y', 'Top to Bottom']] as const).map(([axis, label]) => (
+                    <FormField key={axis} label={label}>
+                      <Slider aria-label={label} min={0} max={100} step={1} value={[Math.round((focus?.[axis] ?? 0.5) * 100)]} onValueChange={([v]) => setFocus((f) => ({ x: 0.5, y: 0.5, ...f, [axis]: v / 100 }))} />
+                    </FormField>
+                  ))}
+                </FormGrid>
               </FormSection>
             )}
             <FormSection title="Movement and Sound">
@@ -155,12 +169,13 @@ export const VideoTemplateDialog: React.FC<{
           </div>
           <div className="space-y-2">
             <VideoScenePreview
-              scene={template.scene} settings={settings} copy={words} photos={photos} model={model} brand={brand} ratio={ratio}
+              scene={template.scene} settings={settings} copy={words} photos={photos} extras={{ ...extras, focus }} brand={brand} ratio={ratio}
               playing={playing} audible onEnd={stop} onProblem={setMisfit}
             />
             <p className={problem ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'} role={problem ? 'alert' : undefined}>
               {problem ?? `${Math.round(videoDuration(paced, tempo))} seconds, timed so every line can be read.`}
             </p>
+            {newMap && <p className="text-xs text-muted-foreground">The map is drawn again for the new address when the video is made.</p>}
             <Button variant="outline" size="sm" className="w-full" onClick={() => setPlaying((p) => !p)}>
               {playing ? <Square className="mr-1 h-3.5 w-3.5" /> : <Play className="mr-1 h-3.5 w-3.5" />}{playing ? 'Stop' : 'Play with sound'}
             </Button>

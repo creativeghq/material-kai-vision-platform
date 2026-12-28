@@ -28,7 +28,7 @@ export interface CreativeAssetView {
   model: string | null;
   duration_seconds: number | null;
   prompt: string;
-  layout?: Partial<Record<CreativeCopyField | 'preset' | 'template' | 'clip_url' | 'shape_of', string>> & { model?: unknown; photos?: string[] };
+  layout?: Partial<Record<CreativeCopyField | 'preset' | 'template' | 'clip_url' | 'shape_of', string>> & { model?: unknown; map?: unknown; focus?: unknown; photos?: string[] };
   reference_image_urls?: string[];
   estimated_credits: number;
   status: CreativeAssetStatus;

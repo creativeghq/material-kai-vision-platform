@@ -3,10 +3,10 @@ import { Loader2 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { CREATIVE_FORMAT_PIXELS, FONTSOURCE_PINS, brandFontFamilies, fontsourceUrl, type CreativeAspectRatio } from '../creativeVocabulary';
-import { mountVideoModel, type VideoModel, type VideoShot } from '../videoModel';
+import { cleanVideoModel, mountVideoModel, type VideoModel, type VideoShot } from '../videoModel';
 import {
   VIDEO_COVER_POINT, VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, VIDEO_SAFE_AREA, VIDEO_STYLE_PARAMS, VIDEO_TEMPO_RATES, mountVideoScene, paceVideoScene, videoColors,
-  type SceneElement, type VideoCopy, type VideoScene, type VideoSceneHandle, type VideoSettings,
+  type SceneElement, type VideoCopy, type VideoExtras, type VideoScene, type VideoSceneHandle, type VideoSettings,
 } from '../videoScene';
 
 export interface VideoBrand {
@@ -57,7 +57,7 @@ export const VideoScenePreview: React.FC<{
   settings: VideoSettings;
   copy: VideoCopy;
   photos: string[];
-  model?: VideoModel | null;
+  extras?: VideoExtras;
   brand: VideoBrand;
   ratio?: CreativeAspectRatio;
   playing: boolean;
@@ -67,31 +67,32 @@ export const VideoScenePreview: React.FC<{
   onEnd?: () => void;
   onProblem?: (problem: string | null) => void;
   className?: string;
-}> = ({ scene, settings, copy, photos, model = null, brand, ratio = '9:16', playing, poster = VIDEO_COVER_POINT, audible = false, onEnd, onProblem, className }) => {
+}> = ({ scene, settings, copy, photos, extras, brand, ratio = '9:16', playing, poster = VIDEO_COVER_POINT, audible = false, onEnd, onProblem, className }) => {
   const frame = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const [handle, setHandle] = useState<VideoSceneHandle | null>(null);
   const size = CREATIVE_FORMAT_PIXELS[ratio];
   const report = useRef(onProblem);
   report.current = onProblem;
-  const inputs = JSON.stringify({ scene, style: settings.style, tempo: settings.tempo, copy, photos, model, brand, ratio });
+  const inputs = JSON.stringify({ scene, style: settings.style, tempo: settings.tempo, copy, photos, extras, brand, ratio });
 
   useEffect(() => {
     let live = true;
     let mounted: VideoSceneHandle | null = null;
-    const input = JSON.parse(inputs) as { scene: VideoScene; copy: VideoCopy; photos: string[]; model: VideoModel | null; brand: VideoBrand };
+    const input = JSON.parse(inputs) as { scene: VideoScene; copy: VideoCopy; photos: string[]; extras?: VideoExtras; brand: VideoBrand };
+    const model = cleanVideoModel(input.extras?.model);
     let shot: VideoShot | null = null;
     const style = VIDEO_STYLE_PARAMS[settings.style];
-    const subject = input.model ? loadShot(input.model, CREATIVE_FORMAT_PIXELS[ratio]).catch(() => null) : null;
+    const subject = model ? loadShot(model, CREATIVE_FORMAT_PIXELS[ratio]).catch(() => null) : null;
     void Promise.all([loadFonts(input.brand.font, style.serif), subject]).then(([font, drawn]) => {
       if (!live || !stage.current) { drawn?.dispose(); return; }
       shot = drawn;
       mounted = mountVideoScene(stage.current as unknown as SceneElement, {
         ...CREATIVE_FORMAT_PIXELS[ratio], safe: VIDEO_SAFE_AREA[ratio], scene: paceVideoScene(input.scene, input.copy, VIDEO_TEMPO_RATES[settings.tempo], input.photos.length),
         tempo: VIDEO_TEMPO_RATES[settings.tempo], style,
-        copy: input.copy, photos: input.photos, shot: shot ?? undefined, logo: input.brand.logo, colors: videoColors(input.brand), font,
+        copy: input.copy, photos: input.photos, map: input.extras?.map, focus: input.extras?.focus, shot: shot ?? undefined, logo: input.brand.logo, colors: videoColors(input.brand), font,
       });
-      report.current?.(mounted.problems[0] ?? (input.model && !shot ? 'The 3D product could not be shown in this browser.' : null));
+      report.current?.(mounted.problems[0] ?? (model && !shot ? 'The 3D product could not be shown in this browser.' : null));
       setHandle(mounted);
     });
     return () => { live = false; setHandle(null); mounted?.destroy(); shot?.dispose(); };

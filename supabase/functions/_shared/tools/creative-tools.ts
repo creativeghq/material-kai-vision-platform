@@ -29,13 +29,14 @@ import {
 
 import {
   VIDEO_CATEGORIES, VIDEO_DETAILS_MAX, VIDEO_DETAIL_CHARS, VIDEO_MAX_PHOTOS, VIDEO_STYLES, VIDEO_TEMPLATE_SERVICE, VIDEO_TEMPO_RATES, VIDEO_TEMPOS,
-  VIDEO_MUSIC_NONE, cleanVideoCopy, cleanVideoSettings, isVideoClip, missingVideoCopy, paceVideoScene, propertyPhotoId, propertyPhotoRef, videoDetailsProblem, videoDuration, videoFields, videoLengthProblem, videoNeedsModel, videoTakesFootage, type VideoScene, type VideoStyle, type VideoTempo,
+  VIDEO_MUSIC_NONE, cleanVideoCopy, cleanVideoSettings, isVideoClip, missingVideoCopy, paceVideoScene, propertyPhotoId, propertyPhotoRef, videoDetailsProblem, videoDuration, videoFields, videoLengthProblem, videoNeedsFootage, videoNeedsMap, videoNeedsModel, type VideoFocus, type VideoMap, videoTakesFootage, type VideoScene, type VideoStyle, type VideoTempo,
 } from '../creative-studio/videoScene.generated.ts';
 import { cleanVideoModel, type VideoModel as VideoSubject } from '../creative-studio/videoModel.generated.ts';
 
 import {
   IDEA_PHOTO_SHOWS, fillVideoPhotos, productSubject, propertySubject, videoIdeas, type IdeaPhoto, type IdeaSubject, type IdeaTemplate,
 } from '../creative-studio/video-ideas.ts';
+import { readStreetMap } from '../creative-studio/street-map.ts';
 
 const MODULE_SLUG = 'creative-studio';
 const CAPABILITY = 'marketing.seo';
@@ -91,6 +92,9 @@ const assetInput = z.object({
   template: z.string().max(60).optional().describe(
     'video: make it from a template instead of AI footage. A slug or a saved template\'s id from the video_templates action. Real photos, exact words, a fraction of the credits.',
   ),
+  note: z.string().max(60).optional().describe('template video only: one small extra line, where the template prints it (a source, opening hours, "Visualisation").'),
+  move_x: z.number().min(0).max(1).optional().describe('living-photo only: where the moving thing is in the photo, 0 = left edge, 1 = right edge.'),
+  move_y: z.number().min(0).max(1).optional().describe('living-photo only: 0 = top edge, 1 = bottom edge.'),
   details: z.array(z.string().max(VIDEO_DETAIL_CHARS)).max(VIDEO_DETAILS_MAX).optional().describe(
     'template video only: short lines in the post language. What they mean depends on the template (facts, steps, photo names, before/after labels): read its when_to_use.',
   ),
@@ -133,6 +137,10 @@ interface AssetInput {
   product_id?: string;
   product_colour?: string;
   model?: VideoSubject;
+  map?: VideoMap;
+  note?: string;
+  move_x?: number;
+  move_y?: number;
   template?: string;
   details?: string[];
   video_style?: VideoStyle;
@@ -265,19 +273,22 @@ function templateLayout(a: AssetInput, t: TemplateRow, kitCta: string | null, ph
   const settings = cleanVideoSettings({
     style: a.video_style ?? t.saved?.style, tempo: a.video_tempo ?? t.saved?.tempo, sound: a.video_sound ?? t.saved?.sound, music: a.video_music ?? t.saved?.music,
   }, t.default_style, t.default_music);
-  const copy = cleanVideoCopy({ headline: a.headline, subhead: a.subhead, price: a.price, cta: a.cta ?? t.saved?.cta ?? kitCta, details: a.details });
+  const copy = cleanVideoCopy({ headline: a.headline, subhead: a.subhead, price: a.price, cta: a.cta ?? t.saved?.cta ?? kitCta, note: a.note, details: a.details });
   const problems: string[] = [];
   const missing = missingVideoCopy(t.required, copy);
   if (missing.length) problems.push(`The "${t.slug}" video needs ${missing.join(', ')}.`);
   if (photos < t.photos_min) problems.push(`The "${t.slug}" video needs ${countOf(t.photos_min, 'photo')} and has ${photos}; add reference_image_urls stored on this platform.`);
   if (settings.music !== VIDEO_MUSIC_NONE && !tracks.has(settings.music)) problems.push(`There is no music track "${settings.music}"; call video_templates for the list.`);
   if (a.footage && !videoTakesFootage(t.scene)) problems.push(`"${t.slug}" cannot use AI footage; leave footage out.`);
+  const living = videoNeedsFootage(t.scene);
+  if (living && (a.move_x === undefined || a.move_y === undefined)) problems.push(`"${t.slug}" needs move_x and move_y: where the moving thing is in the photo.`);
+  const focus: VideoFocus | null = living && a.move_x !== undefined && a.move_y !== undefined ? { x: a.move_x, y: a.move_y } : null;
   const tempo = VIDEO_TEMPO_RATES[settings.tempo];
   const paced = paceVideoScene(t.scene, copy, tempo, Math.min(photos, t.photos_max));
   const tooLong = videoDetailsProblem(t.scene, copy) ?? videoLengthProblem(paced, tempo);
   if (tooLong) problems.push(`The "${t.slug}" video: ${tooLong}`);
   const footage = a.footage && !a.reference_image_urls?.some(isVideoClip) ? { footage: a.video_model ?? DEFAULT_REEL_MODEL } : {};
-  return { problems, layout: { template: t.slug, ...settings, ...copy, ...footage, ...(a.model ? { model: a.model } : {}) }, seconds: Math.round(videoDuration(paced, tempo)) };
+  return { problems, layout: { template: t.slug, ...settings, ...copy, ...footage, ...(a.model ? { model: a.model } : {}), ...(a.map ? { map: a.map } : {}), ...(focus ? { focus } : {}) }, seconds: Math.round(videoDuration(paced, tempo)) };
 }
 
 function orderAssets(assets: AssetInput[]): AssetInput[] {
@@ -339,7 +350,7 @@ function planView(plan: any, assets: any[]) {
     assets: assets.map((a) => ({
       id: a.id, position: a.position, group: a.group_key, kind: a.kind, channel: a.channel,
       aspect_ratio: a.aspect_ratio, model: a.model_used ?? a.model, duration_seconds: a.duration_seconds,
-      prompt: a.prompt, layout: a.layout && Object.keys(a.layout).length ? a.layout : undefined, estimated_credits: Number(a.estimated_credits || 0),
+      prompt: a.prompt, layout: a.layout && Object.keys(a.layout).length ? { ...a.layout, map: undefined } : undefined, estimated_credits: Number(a.estimated_credits || 0),
       status: a.status as CreativeAssetStatus,
       status_label: CREATIVE_ASSET_STATUS_LABELS[a.status as CreativeAssetStatus] ?? a.status,
       post_id: a.social_post_id, output_url: a.output_url, output_text: a.output_text,
@@ -626,12 +637,12 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       if (rows.error) return fail(`Could not read the video templates: ${rows.error.message}`);
       const ideas = videoIdeas(((rows.data ?? []) as unknown as IdeaTemplate[]).filter((t) => !input.category || t.category === input.category), about.subject);
       const { kind, facts, figures, price } = about.subject;
-      const subject = { kind, name: about.name, facts, figures, price_on_record: price, colour: input.product_colour ?? null, id: input.product_id ?? input.project_id ?? input.property_id ?? null };
+      const subject = { kind, name: about.name, facts, figures, sizes: about.subject.sizes, price_on_record: price, colour: input.product_colour ?? null, id: input.product_id ?? input.project_id ?? input.property_id ?? null };
       onChunk?.({ type: 'creative_video_ideas', subject, ideas: ideas.map(({ when_to_use: _w, write: _f, ...i }) => i), timestamp: Date.now() });
       return JSON.stringify({
         success: true, subject, credits_per_video: credits, ready: ideas.filter((i) => i.ready).length, ideas,
         next: 'Recommend two or three that suit the goal and say why; they are shown as playable cards. For propose_plan copy `photos` in the same order into reference_image_urls. '
-          + '`photo_names` are the catalogue names of those photos: put them in details in that order, in the post language. Use only `facts` and `figures` listed here. Ask the user for everything under `needs`.',
+          + '`photo_names` are the catalogue names of those photos: put them in details in that order, in the post language. Use only the `facts`, `figures` and `sizes` listed here. Ask the user for everything under `needs`.',
       });
     }
 
@@ -688,6 +699,11 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         if (!t) { problems.push(`There is no video template "${a.template}"; call video_templates for the list.`); continue; }
         const flat = videoNeedsModel(t.scene) ? await attachModel(jwt, userId, workspaceId, a) : null;
         if (flat) problems.push(flat);
+        if (videoNeedsFootage(t.scene) && !a.reference_image_urls?.some(isVideoClip)) a.footage = true;
+        if (videoNeedsMap(t.scene) && a.subhead) {
+          const map = await readStreetMap(a.subhead);
+          if (typeof map === 'string') problems.push(map); else a.map = map;
+        }
         if (a.product_id && t.photos_max && !a.reference_image_urls?.length && !ordered.some((x) => x.group === a.group && x.kind === 'image')) {
           const about = await readProduct(jwt, userId, workspaceId, a.product_id, a.product_colour);
           if (typeof about !== 'string') {
@@ -836,17 +852,19 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       const payload = action === 'video_cover' ? { action: 'cover', asset_id: asset.id, cover_at: input.cover_at }
         : action === 'video_shapes' ? { action: 'shapes', asset_id: asset.id, ratios: input.ratios }
         : {
-          action: 'start', asset_id: asset.id, photos: change.photos,
+          action: 'start', asset_id: asset.id, photos: change.photos, focus: change.focus,
           copy: { ...cleanVideoCopy(asset.layout), ...Object.fromEntries(['headline', 'subhead', 'price', 'cta', 'note', 'details'].filter((f) => change[f] !== undefined).map((f) => [f, change[f]])) },
           settings: { ...asset.layout, ...Object.fromEntries(['style', 'tempo', 'sound', 'music'].filter((f) => change[f] !== undefined).map((f) => [f, change[f]])) },
         };
       if (action !== 'video_cover' && confirm !== true) {
         const each = await estimateServiceCredits(svc, VIDEO_TEMPLATE_SERVICE) ?? 0;
+        const own = action === 'edit_video' && change.photos && !change.photos.some(isVideoClip) ? await findTemplate(svc, workspaceId, String(asset.layout.template)) : null;
+        const clip = own && videoNeedsFootage(own.scene) ? CREDIT_COSTS[DEFAULT_REEL_MODEL] ?? 0 : 0;
         const many = action === 'video_shapes' ? (input.ratios ?? []).length : 1;
         onChunk?.({
           type: 'action_confirmation', tool: 'manage_creative', input: { action, plan_id: input.plan_id, asset_id: asset.id, ratios: input.ratios, video_change: input.video_change },
           title: action === 'video_shapes' ? 'Make other shapes' : 'Make the video again',
-          summary: `${action === 'video_shapes' ? `Make video ${asset.position} as ${(input.ratios ?? []).join(', ')}` : `Make video ${asset.position} again with the changes; it replaces the one on its draft post`}, about ${Math.round(each * many * 100) / 100} credits.`,
+          summary: `${action === 'video_shapes' ? `Make video ${asset.position} as ${(input.ratios ?? []).join(', ')}` : `Make video ${asset.position} again with the changes; it replaces the one on its draft post`}, about ${Math.round((each * many + clip) * 100) / 100} credits.`,
           timestamp: Date.now(),
         });
         return JSON.stringify({ success: true, awaiting_confirmation: true, message: "Awaiting the user's approval. Do not retry." });
@@ -906,6 +924,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         details: z.array(z.string().max(VIDEO_DETAIL_CHARS)).max(VIDEO_DETAILS_MAX).optional(),
         photos: z.array(z.string().max(1000)).max(VIDEO_MAX_PHOTOS).optional().describe('The full list in order, as in the asset or from video_ideas.'),
         style: z.enum(VIDEO_STYLES).optional(), tempo: z.enum(VIDEO_TEMPOS).optional(), sound: z.boolean().optional(), music: z.string().max(60).optional(),
+        focus: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).optional().describe('living-photo: the middle of the area that moves, from the left and from the top of the photo.'),
       }).optional().describe('edit_video: only what changes; the rest is kept.'),
       plan_id: z.string().uuid().optional().describe('approve / run / status / retry_failed / cancel / edit_video / video_shapes / video_cover: the plan.'),
       title: z.string().max(200).optional().describe('propose_plan: a short name for the campaign.'),
@@ -918,7 +937,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         notes: z.string().optional(),
       }).optional(),
       assets: z.array(assetInput).max(CREATIVE_PLAN_MAX_ASSETS).optional().describe('propose_plan: the deliverables, in any order.'),
-      category: z.enum(VIDEO_CATEGORIES).optional().describe('video_ideas / video_templates: only this group. product, project, offer, or teach for tips.'),
+      category: z.enum(VIDEO_CATEGORIES).optional().describe('video_ideas / video_templates: only this group. product, project, offer, teach for tips, or company (holidays, new year, anniversary, team, story, address, delivery).'),
       product_id: z.string().uuid().optional().describe('video_ideas: the catalogue product the video is about.'),
       product_colour: z.string().max(60).optional().describe('video_ideas: one colour of that product, as the catalogue spells it.'),
       project_id: z.string().uuid().optional().describe('video_ideas: the project the video is about. Add its photos in `photos`.'),
