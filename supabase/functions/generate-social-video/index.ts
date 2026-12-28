@@ -23,8 +23,8 @@ Deno.serve(withApiLogging('generate-social-video', async (req) => {
 
   const supabase = createClient(supabaseUrl, supabaseServiceKey);
   const auth = await authenticate(req);
-  if (!auth.user) return jsonResponse({ success: false, error: 'Unauthorized' }, 401);
-  const userId = auth.user.id;
+  if (!auth.success || !auth.userId) return jsonResponse({ success: false, error: auth.error || 'Unauthorized' }, 401);
+  const userId = auth.userId;
 
   if (req.method !== 'POST') return jsonResponse({ success: false, error: 'Method not allowed' }, 405);
 

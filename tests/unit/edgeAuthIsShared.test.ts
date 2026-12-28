@@ -122,6 +122,14 @@ describe('a kai_ key is accepted only where the spec says, and works past the do
     expect(stale).toEqual([]);
   });
 
+  it('every step Creative Studio calls for the user accepts the key the plan was made with', () => {
+    const tool = readFileSync('supabase/functions/_shared/tools/creative-tools.ts', 'utf8');
+    const steps = [...new Set([...tool.matchAll(/callEdge\(jwt, '([a-z-]+)'/g)].map((m) => m[1]))];
+    expect(steps.length).toBeGreaterThanOrEqual(5);
+    expect(steps.filter((fn) => !declared.includes(fn))).toEqual([]);
+    expect(steps.filter((fn) => /auth\.user\b/.test(sourceOf(fn))), 'auth.user is null for a key: use auth.userId').toEqual([]);
+  });
+
   it('operator-only functions never declare apiKeyPartner', () => {
     expect(declared.filter((fn) => KEY_REFUSED[fn])).toEqual([]);
   });
