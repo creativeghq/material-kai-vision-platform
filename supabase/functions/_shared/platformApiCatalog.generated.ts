@@ -4254,7 +4254,10 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
         "type": "string",
         "enum": [
           "start",
-          "status"
+          "status",
+          "cover",
+          "shapes",
+          "use_on_post"
         ],
         "required": true,
         "description": "Which operation to run"
@@ -4271,6 +4274,18 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "settings": {
         "type": "object",
         "description": "{style: calm|editorial|bold, tempo: slow|normal|fast, sound: boolean, music: track slug or none}"
+      },
+      "photos": {
+        "type": "array",
+        "description": "the full list in order: public addresses in this project's storage, or property-photo:<id>"
+      },
+      "cover_at": {
+        "type": "number",
+        "description": "second of the video"
+      },
+      "ratios": {
+        "type": "array",
+        "description": "any of 1:1, 4:5, 9:16, 16:9 other than its own"
       }
     }
   },

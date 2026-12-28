@@ -278,6 +278,12 @@
             "type": "object",
             "required": false,
             "desc": "{style: calm|editorial|bold, tempo: slow|normal|fast, sound: boolean, music: track slug or none}"
+          },
+          {
+            "name": "photos",
+            "type": "string[]",
+            "required": false,
+            "desc": "the full list in order: public addresses in this project's storage, or property-photo:<id>"
           }
         ],
         "response": "{success: boolean, status: 'rendering', credits_used: number}"
@@ -294,6 +300,57 @@
           }
         ],
         "response": "{success: boolean, status: string, video_url?: string, post_id?: string, error?: string, refunded?: number}"
+      },
+      {
+        "name": "cover",
+        "summary": "Choose the picture shown before a finished video plays. Free.",
+        "params": [
+          {
+            "name": "asset_id",
+            "type": "string",
+            "required": true,
+            "desc": "creative_assets id of a finished video"
+          },
+          {
+            "name": "cover_at",
+            "type": "number",
+            "required": true,
+            "desc": "second of the video"
+          }
+        ],
+        "response": "{success: boolean, cover_url: string}"
+      },
+      {
+        "name": "shapes",
+        "summary": "Make a template video again in other shapes, one new asset each; each is charged like start.",
+        "params": [
+          {
+            "name": "asset_id",
+            "type": "string",
+            "required": true,
+            "desc": "creative_assets id of a template video"
+          },
+          {
+            "name": "ratios",
+            "type": "string[]",
+            "required": true,
+            "desc": "any of 1:1, 4:5, 9:16, 16:9 other than its own"
+          }
+        ],
+        "response": "{success: boolean, started: string[], problems: string[]}"
+      },
+      {
+        "name": "use_on_post",
+        "summary": "Put a finished video and its cover on the draft post of its group. Free.",
+        "params": [
+          {
+            "name": "asset_id",
+            "type": "string",
+            "required": true,
+            "desc": "creative_assets id of a finished video"
+          }
+        ],
+        "response": "{success: boolean, post_id: string}"
       }
     ]
   },

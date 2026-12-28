@@ -72,13 +72,14 @@ export const BRAND_KIT_FONTS = ['Inter', 'Helvetica', 'Georgia', 'Montserrat', '
 
 export type BrandKitFont = typeof BRAND_KIT_FONTS[number];
 
-export const BRAND_KIT_FONT_SOURCES: Record<BrandKitFont, { fontsource: string; serif: boolean }> = {
+/** `greek`: the face that stands in for the Greek letters the brand face does not have. */
+export const BRAND_KIT_FONT_SOURCES: Record<BrandKitFont, { fontsource: string; serif: boolean; greek?: string }> = {
   Inter: { fontsource: 'inter', serif: false },
   Helvetica: { fontsource: 'arimo', serif: false },
-  Georgia: { fontsource: 'gelasio', serif: true },
-  Montserrat: { fontsource: 'montserrat', serif: false },
-  'Playfair Display': { fontsource: 'playfair-display', serif: true },
-  Lato: { fontsource: 'lato', serif: false },
+  Georgia: { fontsource: 'gelasio', serif: true, greek: 'source-serif-4' },
+  Montserrat: { fontsource: 'montserrat', serif: false, greek: 'manrope' },
+  'Playfair Display': { fontsource: 'playfair-display', serif: true, greek: 'noto-serif-display' },
+  Lato: { fontsource: 'lato', serif: false, greek: 'commissioner' },
   Roboto: { fontsource: 'roboto', serif: false },
   'Open Sans': { fontsource: 'open-sans', serif: false },
 };
@@ -94,13 +95,17 @@ export const FONTSOURCE_PINS: Record<string, { version: string; subsets: readonl
   roboto: { version: '5.3.1', subsets: ['latin', 'latin-ext', 'greek'] },
   'open-sans': { version: '5.3.1', subsets: ['latin', 'latin-ext', 'greek'] },
   'noto-serif': { version: '5.3.1', subsets: ['latin', 'latin-ext', 'greek'] },
+  'noto-serif-display': { version: '5.3.1', subsets: ['latin', 'latin-ext', 'greek'] },
+  'source-serif-4': { version: '5.3.1', subsets: ['latin', 'latin-ext', 'greek'] },
+  manrope: { version: '5.3.1', subsets: ['latin', 'latin-ext', 'greek'] },
+  commissioner: { version: '5.3.1', subsets: ['latin', 'latin-ext', 'greek'] },
 };
 
 /** The brand face first, then the face that has Greek. */
 export function brandFontFamilies(font: string | null | undefined, serifByDefault = false): string[] {
   const src = BRAND_KIT_FONT_SOURCES[font as BrandKitFont] ?? (serifByDefault ? null : BRAND_KIT_FONT_SOURCES.Inter);
-  const fallback = !src || src.serif ? 'noto-serif' : 'inter';
-  return !src || src.fontsource === fallback ? [fallback] : [src.fontsource, fallback];
+  if (!src) return ['noto-serif'];
+  return src.greek ? [src.fontsource, src.greek] : [src.fontsource];
 }
 
 export const fontsourceUrl = (family: string, subset: string, weight: number, format: 'woff' | 'woff2'): string =>

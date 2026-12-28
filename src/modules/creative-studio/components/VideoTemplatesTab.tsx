@@ -9,6 +9,7 @@ import { HubEmptyState, HubTabNav, type HubTabItem } from '@/components/core/hub
 
 import { creativeStudioService, type SavedVideoTemplate, type VideoTemplate, type VideoTrack } from '../services/creativeStudioService';
 import { VIDEO_CATEGORIES, VIDEO_CATEGORY_LABELS, videoNeedsModel, type VideoScene } from '../videoScene';
+import { BrandGapNotice } from './BrandGapNotice';
 import type { VideoBrand } from './VideoScenePreview';
 import { VideoTemplateCard, templateDraft, type OpenTemplate } from './VideoTemplateCard';
 import { VideoTemplateDialog } from './VideoTemplateDialog';
@@ -69,6 +70,7 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
 
   return (
     <div className="space-y-4">
+      <BrandGapNotice brand={brand} />
       {own.length > 0 && (
         <Card>
           <CardHeader>

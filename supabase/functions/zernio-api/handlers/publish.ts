@@ -8,6 +8,7 @@ import { assertEntitled } from '../../_shared/entitlement.ts';
 import { zernioApi, ensureZernioSecrets, ZernioApiError } from '../zernio.ts';
 import { checkCopy, composePublishedText, loadCopyRules } from '../../_shared/copy-check.ts';
 import { markContentOutcome } from '../../_shared/content-outputs.ts';
+import { videoCoverOf } from '../../_shared/creative-studio/videoScene.generated.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
@@ -88,22 +89,14 @@ export async function handleZernioPublish(req: Request, body: any): Promise<Resp
       return jsonResponse({ success: false, error: hard.map((w) => w.message).join(' ') }, 422);
     }
 
-    // MEDIA. A post can be drafted today and published next month, so a URL stored on the row is
-    // the one thing that cannot be trusted at this moment: anything on a PRIVATE bucket has an
-    // expiry, and a link the provider fetches after it lapses publishes an imageless post or fails
-    // outright — with nothing here able to tell the difference. `metadata.media_refs` carries the
-    // durable {bucket, path} and is re-signed HERE, at the point of use, which is pipeline
-    // convention 7. `image_urls` stays the fallback for producers that write a public URL.
-    const mediaItems: Array<{ type: string; url: string }> = [];
+    // A private file's link expires, so `media_refs` is signed here, at the moment of sending; `image_urls` holds public ones.
+    const mediaItems: Array<{ type: string; url: string; thumbnail?: string; instagramThumbnail?: string }> = [];
+    const options: Record<string, unknown> = {};
     const mediaRefs = (post.metadata as Record<string, unknown> | null)?.media_refs;
     const freshlySigned = new Set<string>();
     if (Array.isArray(mediaRefs)) {
-      // `social_posts` is member-writable (`FOR ALL` for workspace members), so metadata is
-      // UNTRUSTED INPUT and this runs under the SERVICE ROLE. A {bucket, path} taken from here and
-      // signed would hand any member a signed URL for any private object in any bucket, including
-      // another tenant's. So only an ID is accepted, and the bucket and path come from the DB row
-      // it names — filtered by this post's own workspace, which is what makes a rewritten id
-      // useless.
+      // `metadata` is member-writable and this runs as the service role: only an id is accepted, and the
+      // bucket and path come from that row in this post's own workspace.
       const photoIds = (mediaRefs as Array<{ kind?: string; id?: string }>)
         .filter((r) => r?.kind === 'property_photo' && typeof r?.id === 'string')
         .map((r) => r.id as string);
@@ -148,12 +141,15 @@ export async function handleZernioPublish(req: Request, body: any): Promise<Resp
       for (const url of post.image_urls as string[]) mediaItems.push({ type: 'image', url });
     }
     if (post.video_url && !freshlySigned.has('video')) {
-      mediaItems.push({ type: 'video', url: post.video_url });
+      const cover = videoCoverOf(post);
+      mediaItems.push({ type: 'video', url: post.video_url, ...(cover ? { thumbnail: cover.url, instagramThumbnail: cover.url } : {}) });
+      if (cover && account.platform === 'tiktok') options.videoCoverTimestampMs = cover.ms;
+      if (cover && account.platform === 'pinterest') options.coverImageUrl = cover.url;
     }
 
     const payload: Record<string, unknown> = {
       content: text,
-      platforms: [{ platform: account.platform, accountId: account.zernio_account_id }],
+      platforms: [{ platform: account.platform, accountId: account.zernio_account_id, ...(Object.keys(options).length ? { platformSpecificData: options } : {}) }],
     };
     if (mediaItems.length) payload.mediaItems = mediaItems;
 

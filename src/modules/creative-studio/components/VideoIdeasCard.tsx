@@ -6,6 +6,7 @@ import { HubEmptyState } from '@/components/core/hub';
 
 import { creativeStudioService, type SavedVideoTemplate, type VideoTemplate } from '../services/creativeStudioService';
 import { VIDEO_DETAIL_CHARS, type VideoCopy } from '../videoScene';
+import { BrandGapNotice } from './BrandGapNotice';
 import type { VideoBrand } from './VideoScenePreview';
 import { VideoTemplateCard } from './VideoTemplateCard';
 
@@ -76,6 +77,7 @@ export const VideoIdeasCard: React.FC<{ workspaceId: string; data: VideoIdeasDat
       <p className="text-sm text-muted-foreground">
         {subject ? `${ready} of ${known.length} videos can be made now${subject.name ? ` for ${subject.name}` : ''}. Words are examples; the plan shows the final ones.` : 'Point at a video to play it.'}
       </p>
+      <BrandGapNotice brand={loaded.brand} />
       <div className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3">
         {visible.map(({ row, template, saved }) => {
           const photos = (row.photos ?? []).map((p) => loaded.photos[p]).filter(Boolean);

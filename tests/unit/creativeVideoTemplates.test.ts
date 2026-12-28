@@ -3,10 +3,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { stripComments } from '../helpers/stripComments';
+import { BRAND_KIT_FONTS, FONTSOURCE_PINS, brandFontFamilies } from '@/modules/creative-studio/creativeVocabulary';
+import { mainColours } from '@/modules/creative-studio/logoImage';
 import { VIDEO_THREE_VERSION, cleanVideoModel, mountVideoModel } from '@/modules/creative-studio/videoModel';
 import {
   VIDEO_DETAILS_MAX, VIDEO_SOUNDS, VIDEO_STYLES, VIDEO_STYLE_PARAMS, cleanVideoCopy, cleanVideoSettings, missingVideoCopy,
-  mountVideoScene, paceVideoScene, videoColors, videoDetailsProblem, videoContrast, videoDuration, videoFields, videoLengthProblem, videoReadSeconds, videoTakesFootage, isVideoClip, type SceneElement, type VideoFx, type VideoScene,
+  mountVideoScene, paceVideoScene, videoColors, videoDetailsProblem, videoContrast, videoDuration, videoFields, videoLengthProblem, videoReadSeconds, videoTakesFootage, isVideoClip, videoCoverOf, videoCoverPath, type SceneElement, type VideoFx, type VideoScene,
 } from '@/modules/creative-studio/videoScene';
 
 const ROOT = join(__dirname, '..', '..');
@@ -293,5 +295,26 @@ describe('Creative Studio template videos', () => {
 
   it('sends the printed words of a template video to the compliance review', () => {
     expect(read('supabase/functions/_shared/creative-studio/compliance.ts')).toMatch(/Object\.keys\(a\.layout\)\.length \? \{ printed_words: \{ \.\.\.a\.layout, model: undefined \} \}/);
+  });
+
+  it('a cover goes out only with the video it was taken from', () => {
+    const video = 'https://x/storage/v1/object/public/generation-images/a/b.mp4';
+    const url = videoCoverPath(video, 3.4);
+    expect(videoCoverOf({ video_url: video, video_cover_url: url, video_cover_ms: 3400 })).toEqual({ url, ms: 3400 });
+    expect(videoCoverOf({ video_url: 'https://x/other.mp4', video_cover_url: url, video_cover_ms: 3400 })).toBeNull();
+    expect(videoCoverOf({ video_url: video, video_cover_url: 'https://evil/x.jpg', video_cover_ms: 3400 })).toBeNull();
+    expect(read('supabase/functions/zernio-api/handlers/publish.ts')).toMatch(/const cover = videoCoverOf\(post\)/);
+  });
+
+  it('every brand font can write Greek', () => {
+    for (const font of [...BRAND_KIT_FONTS, null]) for (const serif of [false, true]) {
+      expect(brandFontFamilies(font, serif).some((f) => FONTSOURCE_PINS[f]?.subsets.includes('greek')), String(font)).toBe(true);
+    }
+  });
+
+  it('reads the brand colours off a logo, never its black, white or empty parts', () => {
+    const px = (n: number, ...c: number[]) => Array.from({ length: n }, () => c).flat();
+    expect(mainColours([...px(90, 255, 255, 255, 255), ...px(50, 0, 0, 0, 255), ...px(20, 30, 110, 90, 255), ...px(9, 230, 120, 20, 255), ...px(80, 200, 0, 0, 0)])).toEqual(['#1E6E5A', '#E67814']);
+    expect(mainColours(px(10, 20, 20, 20, 255))).toEqual([]);
   });
 });

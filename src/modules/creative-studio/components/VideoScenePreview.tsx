@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { CREATIVE_FORMAT_PIXELS, FONTSOURCE_PINS, brandFontFamilies, fontsourceUrl, type CreativeAspectRatio } from '../creativeVocabulary';
 import { mountVideoModel, type VideoModel, type VideoShot } from '../videoModel';
 import {
-  VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, VIDEO_SAFE_AREA, VIDEO_STYLE_PARAMS, VIDEO_TEMPO_RATES, mountVideoScene, paceVideoScene, videoColors,
+  VIDEO_COVER_POINT, VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, VIDEO_SAFE_AREA, VIDEO_STYLE_PARAMS, VIDEO_TEMPO_RATES, mountVideoScene, paceVideoScene, videoColors,
   type SceneElement, type VideoCopy, type VideoScene, type VideoSceneHandle, type VideoSettings,
 } from '../videoScene';
 
@@ -67,7 +67,7 @@ export const VideoScenePreview: React.FC<{
   onEnd?: () => void;
   onProblem?: (problem: string | null) => void;
   className?: string;
-}> = ({ scene, settings, copy, photos, model = null, brand, ratio = '9:16', playing, poster = 0.38, audible = false, onEnd, onProblem, className }) => {
+}> = ({ scene, settings, copy, photos, model = null, brand, ratio = '9:16', playing, poster = VIDEO_COVER_POINT, audible = false, onEnd, onProblem, className }) => {
   const frame = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const [handle, setHandle] = useState<VideoSceneHandle | null>(null);

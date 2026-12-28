@@ -318,7 +318,7 @@ async function readPlan(svc: any, ws: string, planId: string) {
   if (error) return { error: `Could not read the plan: ${error.message}` };
   if (!plan) return { error: 'No such plan in this workspace.' };
   const { data: assets, error: aErr } = await svc.from('creative_assets')
-    .select('id, position, group_key, kind, channel, aspect_ratio, model, duration_seconds, prompt, layout, reference_image_urls, estimated_credits, status, compliance, social_post_id, output_url, output_text, job_id, credits_used, model_used, error, started_at')
+    .select('id, position, group_key, kind, channel, aspect_ratio, model, duration_seconds, prompt, layout, reference_image_urls, estimated_credits, status, compliance, social_post_id, output_url, output_text, job_id, credits_used, model_used, error, started_at, cover_url')
     .eq('plan_id', planId).order('position');
   if (aErr) return { error: `Could not read the plan's assets: ${aErr.message}` };
   return { plan, assets: (assets ?? []) as any[] };
@@ -344,7 +344,7 @@ function planView(plan: any, assets: any[]) {
       status_label: CREATIVE_ASSET_STATUS_LABELS[a.status as CreativeAssetStatus] ?? a.status,
       post_id: a.social_post_id, output_url: a.output_url, output_text: a.output_text,
       credits_used: a.credits_used == null ? null : Number(a.credits_used), error: a.error,
-      compliance: a.compliance && Object.keys(a.compliance).length ? a.compliance : null,
+      compliance: a.compliance && Object.keys(a.compliance).length ? a.compliance : null, cover_url: a.cover_url,
     })),
   };
 }
@@ -828,6 +828,36 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       return runPlan(svc, jwt, userId, workspaceId, input.plan_id, onChunk);
     }
 
+    if (action === 'edit_video' || action === 'video_shapes' || action === 'video_cover') {
+      const asset = loaded.assets.find((a) => a.id === input.asset_id && a.kind === 'video');
+      if (!asset) return fail(`${action} needs the asset_id of a video in this plan; call status for the list.`);
+      if (action !== 'video_cover' && !asset.layout?.template) return fail('Only a video made from a template can be edited or reshaped.');
+      const change = input.video_change ?? {};
+      const payload = action === 'video_cover' ? { action: 'cover', asset_id: asset.id, cover_at: input.cover_at }
+        : action === 'video_shapes' ? { action: 'shapes', asset_id: asset.id, ratios: input.ratios }
+        : {
+          action: 'start', asset_id: asset.id, photos: change.photos,
+          copy: { ...cleanVideoCopy(asset.layout), ...Object.fromEntries(['headline', 'subhead', 'price', 'cta', 'note', 'details'].filter((f) => change[f] !== undefined).map((f) => [f, change[f]])) },
+          settings: { ...asset.layout, ...Object.fromEntries(['style', 'tempo', 'sound', 'music'].filter((f) => change[f] !== undefined).map((f) => [f, change[f]])) },
+        };
+      if (action !== 'video_cover' && confirm !== true) {
+        const each = await estimateServiceCredits(svc, VIDEO_TEMPLATE_SERVICE) ?? 0;
+        const many = action === 'video_shapes' ? (input.ratios ?? []).length : 1;
+        onChunk?.({
+          type: 'action_confirmation', tool: 'manage_creative', input: { action, plan_id: input.plan_id, asset_id: asset.id, ratios: input.ratios, video_change: input.video_change },
+          title: action === 'video_shapes' ? 'Make other shapes' : 'Make the video again',
+          summary: `${action === 'video_shapes' ? `Make video ${asset.position} as ${(input.ratios ?? []).join(', ')}` : `Make video ${asset.position} again with the changes; it replaces the one on its draft post`}, about ${Math.round(each * many * 100) / 100} credits.`,
+          timestamp: Date.now(),
+        });
+        return JSON.stringify({ success: true, awaiting_confirmation: true, message: "Awaiting the user's approval. Do not retry." });
+      }
+      const res = await callEdge(jwt, 'render-template-video', payload);
+      if (!res.ok) return fail(res.error);
+      const again = await readPlan(svc, workspaceId, input.plan_id);
+      if (!('error' in again)) onChunk?.({ type: 'creative_plan', plan: planView(again.plan, again.assets), timestamp: Date.now() });
+      return JSON.stringify({ success: true, ...(res.data.problems?.length ? { problems: res.data.problems } : {}), message: action === 'video_cover' ? 'Cover saved.' : 'Started. Call status with this plan_id in a minute to collect it.' });
+    }
+
     if (action === 'cancel') {
       if (loaded.plan.status === 'cancelled') return fail('This plan is already cancelled.');
       await svc.from('creative_assets').update({ status: 'skipped', error: 'Plan cancelled.' }).eq('plan_id', input.plan_id).eq('status', 'planned');
@@ -859,13 +889,25 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       '                 PREFER a template video over AI footage: it shows the real photos and the exact words, and costs a fraction. Set `template`,',
       '                 its required words and its photos on the video asset. It has music and can sit over moving AI footage (`footage: true`).',
       '                 TikTok limits still pictures to about half an ad: for a TikTok ad set footage, or give a real clip.',
+      '  edit_video   → change the words, photos, style, speed or music of ONE video that exists; video_shapes → the same video square, portrait or wide;',
+      '                 video_cover → the second of the video shown before it plays (free). All need plan_id and asset_id. Never propose a new plan for these.',
       '  presets      → the overlay layouts a creative can use, with the formats each suits. 0 credits.',
       'Everything generated is a DRAFT social post. Publishing is manage_social publish/schedule, only for what the user approves.',
       'Plan from the brand kit and the brand voice: check brand_kit first. Keep video to what was asked — it is the expensive part.',
     ].join('\n'),
     schema: z.object({
-      action: z.enum(['brand_kit', 'presets', 'video_ideas', 'video_templates', 'list_plans', 'propose_plan', 'approve', 'run', 'status', 'retry_failed', 'cancel']),
-      plan_id: z.string().uuid().optional().describe('approve / run / status / retry_failed / cancel: the plan.'),
+      action: z.enum(['brand_kit', 'presets', 'video_ideas', 'video_templates', 'list_plans', 'propose_plan', 'approve', 'run', 'status', 'retry_failed', 'edit_video', 'video_shapes', 'video_cover', 'cancel']),
+      asset_id: z.string().uuid().optional().describe('edit_video / video_shapes / video_cover: the video, from status.'),
+      ratios: z.array(z.enum(CREATIVE_ASPECT_RATIOS)).max(3).optional().describe('video_shapes: the other shapes to make.'),
+      cover_at: z.number().min(0).max(60).optional().describe('video_cover: the second of the video to show.'),
+      video_change: z.object({
+        headline: z.string().max(CREATIVE_COPY_LIMITS.headline).optional(), subhead: z.string().max(CREATIVE_COPY_LIMITS.subhead).optional(),
+        price: z.string().max(CREATIVE_COPY_LIMITS.price).optional(), cta: z.string().max(CREATIVE_COPY_LIMITS.cta).optional(), note: z.string().max(60).optional(),
+        details: z.array(z.string().max(VIDEO_DETAIL_CHARS)).max(VIDEO_DETAILS_MAX).optional(),
+        photos: z.array(z.string().max(1000)).max(VIDEO_MAX_PHOTOS).optional().describe('The full list in order, as in the asset or from video_ideas.'),
+        style: z.enum(VIDEO_STYLES).optional(), tempo: z.enum(VIDEO_TEMPOS).optional(), sound: z.boolean().optional(), music: z.string().max(60).optional(),
+      }).optional().describe('edit_video: only what changes; the rest is kept.'),
+      plan_id: z.string().uuid().optional().describe('approve / run / status / retry_failed / cancel / edit_video / video_shapes / video_cover: the plan.'),
       title: z.string().max(200).optional().describe('propose_plan: a short name for the campaign.'),
       brief: z.object({
         goal: z.string().optional().describe('What the campaign should achieve.'),

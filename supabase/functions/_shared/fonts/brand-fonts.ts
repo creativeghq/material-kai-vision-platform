@@ -1,4 +1,4 @@
-// Brand-kit faces for still creatives. A glyph the brand face lacks (Greek in Montserrat, Lato) falls back per character.
+// Brand-kit faces for still creatives. A letter the brand face lacks comes from its Greek partner, per character.
 // deno-lint-ignore-file no-explicit-any
 import opentype from 'npm:opentype.js@1.3.4';
 

@@ -14,6 +14,7 @@ import { sceneStudioService } from '@/services/sceneStudioService';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useEntitlements } from '@/hooks/useEntitlements';
 import { useToast } from '@/hooks/use-toast';
+import { MakeVideoMenuItem } from '@/components/features/ai/MakeVideoMenuItem';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { SaveAsTemplateDialog } from '@/components/features/templates/SaveAsTemplateDialog';
 import { Button } from '@/components/core/ui/button';
@@ -435,6 +436,7 @@ export default function PropertyWorkbench() {
                   catch (e) { toast({ title: 'Brochure failed', description: (e as Error).message, variant: 'destructive' }); }
                   finally { setBusy(false); }
                 }}><FileText className="mr-2 h-4 w-4" /> Brochure</DropdownMenuItem>
+                <MakeVideoMenuItem kind="property" id={id} name={propertyName({ title: property.title, address: property.address })} />
                 <DropdownMenuItem onSelect={() => setCmaOpen(true)}><LineChart className="mr-2 h-4 w-4" /> CMA report</DropdownMenuItem>
                 {/* Reuse this listing's shape — type, condition, features, boilerplate copy (#322). */}
                 {editable && <DropdownMenuItem onSelect={() => setSaveTemplateOpen(true)}><Layers className="mr-2 h-4 w-4" /> Save as template</DropdownMenuItem>}

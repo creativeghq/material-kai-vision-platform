@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Loader2, Upload, X } from 'lucide-react';
+import { Loader2, Pipette, Upload, X } from 'lucide-react';
 
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/core/ui/button';
@@ -13,6 +13,7 @@ import { Textarea } from '@/components/core/ui/textarea';
 import {
   BRAND_KIT_COLOR_FIELDS, BRAND_KIT_COLOR_LABELS, BRAND_KIT_FONTS, isHexColor, type BrandKitColorField,
 } from '../creativeVocabulary';
+import { logoColours } from '../logoImage';
 import { creativeStudioService, logoPublicUrl, type BrandKitInput, type BusinessIdentity } from '../services/creativeStudioService';
 
 const EMPTY: BrandKitInput = {
@@ -85,6 +86,14 @@ export const BrandKitTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
     }
   };
 
+  const logoUrl = logoPublicUrl(form.logo_storage_path) ?? identity?.logo_url ?? null;
+  const fromLogo = async () => {
+    try {
+      const [primary, accent] = await logoColours(logoUrl!);
+      if (!primary) { toast({ title: 'No colour found', description: 'This logo is black, white or grey. Choose the colours yourself.' }); return; }
+      setForm((f) => ({ ...f, color_primary: primary, color_accent: accent ?? f.color_accent }));
+    } catch (e) { toast({ title: 'The logo could not be read', description: (e as Error).message, variant: 'destructive' }); }
+  };
   const badColours = BRAND_KIT_COLOR_FIELDS.filter((f) => form[f] !== null && !isHexColor(form[f]));
 
   const save = async () => {
@@ -141,6 +150,7 @@ export const BrandKitTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
               </FormField>
             ))}
           </FormGrid>
+          {logoUrl && <Button type="button" variant="outline" size="sm" onClick={() => void fromLogo()}><Pipette className="h-4 w-4" />Take the colours from the logo</Button>}
           <FormGrid>
             <FormField label="Font" optional>
               <Select value={form.font_family ?? NO_FONT} onValueChange={(v) => set('font_family', v === NO_FONT ? null : v)}>

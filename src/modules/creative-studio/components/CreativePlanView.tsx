@@ -1,9 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Captions, Image as ImageIcon, Palette, PencilLine, Video } from 'lucide-react';
+import { Captions, Download, Image as ImageIcon, MoreHorizontal, Palette, PencilLine, RectangleVertical, Send, Video } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/core/ui/dropdown-menu';
 import { PlatformIcon, platformLabel } from '@/components/core/icons/PlatformIcon';
 import { formatNumber } from '@/utils/decimal';
 import {
@@ -27,7 +28,7 @@ export interface CreativeAssetView {
   model: string | null;
   duration_seconds: number | null;
   prompt: string;
-  layout?: Partial<Record<CreativeCopyField | 'preset' | 'template' | 'clip_url', string>> & { model?: unknown };
+  layout?: Partial<Record<CreativeCopyField | 'preset' | 'template' | 'clip_url' | 'shape_of', string>> & { model?: unknown; photos?: string[] };
   reference_image_urls?: string[];
   estimated_credits: number;
   status: CreativeAssetStatus;
@@ -37,7 +38,12 @@ export interface CreativeAssetView {
   credits_used: number | null;
   error: string | null;
   compliance?: ComplianceReview | null;
+  product_id?: string | null;
+  cover_url?: string | null;
+  cover_at?: number | null;
 }
+
+export type VideoAction = 'cover' | 'shapes' | 'use';
 
 export interface CreativePlanViewModel {
   id: string;
@@ -78,7 +84,22 @@ const ASSET_STATUS_VARIANT: Record<CreativeAssetStatus, 'success' | 'warning' | 
 
 const credits = (n: number | null | undefined) => formatNumber(n == null ? null : Number(n));
 
-function AssetResult({ asset, onEdit }: { asset: CreativeAssetView; onEdit?: (asset: CreativeAssetView) => void }) {
+function VideoMenu({ asset, onVideo }: { asset: CreativeAssetView; onVideo: (action: VideoAction, asset: CreativeAssetView) => void }) {
+  const isShape = Boolean(asset.layout?.shape_of);
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild><Button variant="outline" size="icon" className="h-8 w-8" aria-label={`More for video ${asset.position}`}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        <DropdownMenuItem onSelect={() => onVideo('cover', asset)}><ImageIcon className="mr-2 h-4 w-4" />Choose the cover picture</DropdownMenuItem>
+        {asset.layout?.template && !isShape && <DropdownMenuItem onSelect={() => onVideo('shapes', asset)}><RectangleVertical className="mr-2 h-4 w-4" />Make other shapes</DropdownMenuItem>}
+        {isShape && <DropdownMenuItem onSelect={() => onVideo('use', asset)}><Send className="mr-2 h-4 w-4" />Use this shape on the post</DropdownMenuItem>}
+        <DropdownMenuItem asChild><a href={`${asset.output_url}?download`}><Download className="mr-2 h-4 w-4" />Download</a></DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function AssetResult({ asset, onEdit, onVideo }: { asset: CreativeAssetView; onEdit?: (asset: CreativeAssetView) => void; onVideo?: (action: VideoAction, asset: CreativeAssetView) => void }) {
   const edit = onEdit && (asset.kind === 'creative' || Boolean(asset.layout?.template)) && asset.status !== 'running' && asset.status !== 'rendering' && (
     <Button variant="outline" size="sm" className="mt-1" onClick={() => onEdit(asset)}><PencilLine className="mr-1 h-3.5 w-3.5" />{asset.kind === 'video' ? 'Edit video' : 'Edit overlay'}</Button>
   );
@@ -105,8 +126,8 @@ function AssetResult({ asset, onEdit }: { asset: CreativeAssetView; onEdit?: (as
   if (asset.kind === 'video' && asset.output_url) {
     return (
       <div className="flex flex-col items-start">
-        <video src={asset.output_url} className="h-28 w-24 rounded-sm border border-hairline object-cover" controls preload="metadata" />
-        {edit}
+        <video src={asset.output_url} poster={asset.cover_url ?? undefined} className="h-28 w-24 rounded-sm border border-hairline object-cover" controls preload="metadata" />
+        <div className="flex items-end gap-1">{edit}{onVideo && <VideoMenu asset={asset} onVideo={onVideo} />}</div>
       </div>
     );
   }
@@ -120,7 +141,8 @@ export const CreativePlanView: React.FC<{
   plan: CreativePlanViewModel;
   showHeader?: boolean;
   onEditCreative?: (asset: CreativeAssetView) => void;
-}> = ({ plan, showHeader = true, onEditCreative }) => {
+  onVideo?: (action: VideoAction, asset: CreativeAssetView) => void;
+}> = ({ plan, showHeader = true, onEditCreative, onVideo }) => {
   const posts = [...new Set(plan.assets.map((a) => a.post_id).filter(Boolean))];
   return (
     <div className="rounded-md border border-hairline bg-card">
@@ -186,7 +208,7 @@ export const CreativePlanView: React.FC<{
                   <td className="px-3 py-2">
                     <Badge variant={ASSET_STATUS_VARIANT[a.status] ?? 'neutral'}>{CREATIVE_ASSET_STATUS_LABELS[a.status] ?? a.status}</Badge>
                   </td>
-                  <td className="px-3 py-2"><AssetResult asset={a} onEdit={onEditCreative} /></td>
+                  <td className="px-3 py-2"><AssetResult asset={a} onEdit={onEditCreative} onVideo={onVideo} /></td>
                   <td className="px-3 py-2 text-right tabular-nums text-xs">
                     {a.credits_used != null ? credits(a.credits_used) : `~${credits(a.estimated_credits)}`}
                   </td>

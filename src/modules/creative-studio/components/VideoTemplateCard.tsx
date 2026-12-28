@@ -16,7 +16,6 @@ export const templateDraft = ({ template, saved }: OpenTemplate): VideoDraft => 
   copy: { ...template.sample.copy, ...(typeof saved?.settings.cta === 'string' ? { cta: saved.settings.cta } : {}) } as VideoCopy,
 });
 
-/** One template, playing while pointed at. `subject` shows it with a record's own photos and words. */
 export const VideoTemplateCard: React.FC<{
   item: OpenTemplate; brand: VideoBrand; useLabel?: string; note?: string;
   subject?: { photos: string[]; copy: VideoCopy };

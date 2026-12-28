@@ -49,6 +49,16 @@ export const VIDEO_COPY_LABELS: Record<VideoCopyField | 'details', string> = {
 export const VIDEO_DETAILS_MAX = 5;
 export const VIDEO_DETAIL_CHARS = 48;
 export const VIDEO_MAX_PHOTOS = 5;
+export const VIDEO_COVER_POINT = 0.38;
+
+/** A cover is stored under its own video's name, so a cover of another video is never sent with a post. */
+export const videoCoverPath = (video: string, at: number): string => `${video.replace(/\.\w+$/, '')}-cover-${Math.round(at * 1000)}.jpg`;
+
+export function videoCoverOf(post: { video_url?: string | null; video_cover_url?: string | null; video_cover_ms?: number | null }): { url: string; ms: number } | null {
+  const { video_url: video, video_cover_url: url } = post;
+  const ms = post.video_cover_ms ?? 0;
+  return video && url && url === videoCoverPath(video, ms / 1000) ? { url, ms } : null;
+}
 export const VIDEO_FPS = 30;
 /** The renderer's own ceiling. */
 export const VIDEO_MAX_SECONDS = 30;

@@ -6,7 +6,8 @@ import type { ComplianceReview, CreativeAssetView, CreativePlanViewModel } from 
 import type { VideoBrand } from '../components/VideoScenePreview';
 import type { VideoDraft } from '../components/VideoTemplateDialog';
 import type { VideoModel } from '../videoModel';
-import { propertyPhotoId, type VideoCopy, type VideoScene, type VideoSettings } from '../videoScene';
+import { svgToPng } from '../logoImage';
+import { propertyPhotoId, propertyPhotoRef, type VideoCopy, type VideoScene, type VideoSettings } from '../videoScene';
 import type {
   CreativeAspectRatio, CreativeAssetKind, CreativeAssetStatus, CreativeCopyField, CreativePlanStatus,
 } from '../creativeVocabulary';
@@ -64,14 +65,25 @@ export interface BusinessIdentity {
 
 const BUCKET = 'generation-images';
 const LOGO_MAX_BYTES = 5 * 1024 * 1024;
+const PHOTO_MAX_BYTES = 20 * 1024 * 1024;
+const CLIP_MAX_BYTES = 100 * 1024 * 1024;
 
-const ASSET_COLUMNS = 'id, position, group_key, kind, channel, aspect_ratio, model, model_used, duration_seconds, prompt, layout, reference_image_urls, estimated_credits, status, compliance, social_post_id, output_url, output_text, credits_used, error';
+const ASSET_COLUMNS = 'id, position, group_key, kind, channel, aspect_ratio, model, model_used, duration_seconds, prompt, layout, reference_image_urls, estimated_credits, status, compliance, social_post_id, output_url, output_text, credits_used, error, product_id, cover_url, cover_at';
 
 const asReview = (v: unknown): ComplianceReview | null =>
   v && typeof v === 'object' && 'verdict' in v ? v as ComplianceReview : null;
 
 export const logoPublicUrl = (path: string | null | undefined): string | null =>
   path ? supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl : null;
+
+async function upload(folder: string, workspaceId: string, file: Blob, ext: string): Promise<string> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('Not authenticated');
+  const path = `u/${user.id}/${folder}/${workspaceId}/${crypto.randomUUID()}.${ext}`;
+  const { data, error } = await supabase.storage.from(BUCKET).upload(path, file, { upsert: false, contentType: file.type });
+  if (error || !data) throw error ?? new Error('Upload failed');
+  return data.path;
+}
 
 export const creativeStudioService = {
   async listPlans(workspaceId: string): Promise<PlanSummary[]> {
@@ -105,7 +117,7 @@ export const creativeStudioService = {
         layout: (a.layout ?? {}) as CreativeAssetView['layout'], reference_image_urls: a.reference_image_urls, estimated_credits: Number(a.estimated_credits),
         status: a.status as CreativeAssetStatus, post_id: a.social_post_id, output_url: a.output_url,
         output_text: a.output_text, credits_used: a.credits_used == null ? null : Number(a.credits_used), error: a.error,
-        compliance: asReview(a.compliance),
+        compliance: asReview(a.compliance), product_id: a.product_id, cover_url: a.cover_url, cover_at: a.cover_at == null ? null : Number(a.cover_at),
       })),
     };
   },
@@ -196,11 +208,46 @@ export const creativeStudioService = {
     };
   },
 
-  async renderVideo(assetId: string, input: { copy: VideoCopy; settings: VideoSettings }): Promise<void> {
+  async renderVideo(assetId: string, input: { copy: VideoCopy; settings: VideoSettings; photos?: string[] }): Promise<void> {
     const { error } = await supabase.functions.invoke('render-template-video', {
-      body: { action: 'start', asset_id: assetId, copy: input.copy, settings: input.settings },
+      body: { action: 'start', asset_id: assetId, copy: input.copy, settings: input.settings, photos: input.photos },
     });
     if (error) throw await edgeError(error, 'The video could not be started');
+  },
+
+  async setVideoCover(assetId: string, at: number): Promise<void> {
+    const { error } = await supabase.functions.invoke('render-template-video', { body: { action: 'cover', asset_id: assetId, cover_at: at } });
+    if (error) throw await edgeError(error, 'The cover could not be saved');
+  },
+
+  async makeVideoShapes(assetId: string, ratios: CreativeAspectRatio[]): Promise<{ started: string[]; problems: string[] }> {
+    const { data, error } = await supabase.functions.invoke('render-template-video', { body: { action: 'shapes', asset_id: assetId, ratios } });
+    if (error) throw await edgeError(error, 'The videos could not be started');
+    return data as { started: string[]; problems: string[] };
+  },
+
+  async useVideoOnPost(assetId: string): Promise<void> {
+    const { error } = await supabase.functions.invoke('render-template-video', { body: { action: 'use_on_post', asset_id: assetId } });
+    if (error) throw await edgeError(error, 'The draft post could not be changed');
+  },
+
+  async videoPhotoChoices(productId: string | null, current: string[]): Promise<string[]> {
+    const own = current.map(propertyPhotoId).find(Boolean);
+    const [images, property] = await Promise.all([
+      productId ? supabase.rpc('product_image_order', { p_product_id: productId }) : null,
+      own ? supabase.from('property_photos').select('property_id').eq('id', own).maybeSingle() : null,
+    ]);
+    if (images?.error) throw images.error;
+    const listing = property?.data?.property_id
+      ? await supabase.from('property_photos').select('id').eq('property_id', property.data.property_id).order('is_cover', { ascending: false }).order('sort_order') : null;
+    if (listing?.error) throw listing.error;
+    return [...(images?.data ?? []).map((i) => i.image_url), ...(listing?.data ?? []).map((p) => propertyPhotoRef(p.id))].filter(Boolean).slice(0, 40);
+  },
+
+  async uploadVideoPhoto(workspaceId: string, file: File): Promise<string> {
+    if (!['image/jpeg', 'image/png', 'image/webp', 'video/mp4'].includes(file.type)) throw new Error('Choose a JPG, PNG or WebP photo, or an MP4 clip.');
+    if (file.size > (file.type === 'video/mp4' ? CLIP_MAX_BYTES : PHOTO_MAX_BYTES)) throw new Error('That file is too large: up to 20 MB for a photo, 100 MB for a clip.');
+    return logoPublicUrl(await upload('creative-studio', workspaceId, file, file.type.split('/')[1]))!;
   },
 
   async videoStatus(assetId: string): Promise<VideoRenderStatus> {
@@ -245,16 +292,12 @@ export const creativeStudioService = {
   },
 
   async uploadLogo(workspaceId: string, file: File): Promise<string> {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) throw new Error('Not authenticated');
     if (!['image/png', 'image/svg+xml', 'image/webp', 'image/jpeg'].includes(file.type)) {
       throw new Error('Choose a PNG, SVG, WebP or JPG logo. A transparent PNG or SVG works best.');
     }
-    if (file.size > LOGO_MAX_BYTES) throw new Error('That logo is over 5 MB — pick a smaller file.');
-    const ext = ((file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '')) || 'png';
-    const path = `u/${user.id}/brand-kit/${workspaceId}/${Date.now()}.${ext}`;
-    const { data, error } = await supabase.storage.from(BUCKET).upload(path, file, { upsert: false, contentType: file.type });
-    if (error || !data) throw error ?? new Error('Upload failed');
-    return data.path;
+    if (file.size > LOGO_MAX_BYTES) throw new Error('That logo is over 5 MB. Pick a smaller file.');
+    // The bucket holds no SVG: a drawing can carry scripts, a picture cannot.
+    const logo = file.type === 'image/svg+xml' ? await svgToPng(file) : file;
+    return upload('brand-kit', workspaceId, logo, logo.type.split('/')[1]);
   },
 };

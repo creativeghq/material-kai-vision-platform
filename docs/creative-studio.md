@@ -54,6 +54,10 @@ A `video` asset whose `layout.template` names a starter is drawn from the worksp
 - **Rendering** runs on Modal (`modal_app/video_render.py` in the MIVAA repo, CPU, scale to zero, about 30 to 65 seconds). It may load only our storage and the pinned fonts. `platform_secrets.VIDEO_RENDER_KEY` is the bearer key; the Modal secret holds only its SHA-256, so rotating means updating both.
 - **The asset is claimed before the debit** (`status → rendering`), and whoever clears `render_ref` settles it, so a video is charged, refunded and attached once. A failed re-render keeps the earlier video.
 - A video's words are reviewed on Approve with everything else, and again when they are edited.
+- **Photos can be changed after the fact.** The editor offers the product's or the listing's other photos and an upload; `start` takes the full ordered list as `photos`, checks each is ours, and keeps it on `layout.photos`, which then replaces the group image and the references. A finished AI clip is in that list like any photo.
+- **Other shapes** (`shapes`) are new assets with `layout.shape_of` pointing at the original. They cost one render each, are made again in place when asked for a second time, and never touch the draft post unless `use_on_post` is called.
+- **The cover picture** is a frame of the finished video (renderer `POST /cover`, free), taken automatically at `VIDEO_COVER_POINT` and changeable at any time (`cover`). It is stored as `<video>-cover-<ms>.jpg` and copied to `social_posts.video_cover_url/_ms`; publishing sends it only when the name matches the post's own video, so a cover of an earlier video is never used. Zernio field per network: `thumbnail`, `instagramThumbnail`, TikTok `videoCoverTimestampMs`, Pinterest `coverImageUrl`.
+- **Make a video** sits in the menu of a product, a project and a listing (`MakeVideoMenuItem`) and opens the agent on `video_ideas` for that record. The agent edits an existing video with `edit_video`, `video_shapes` and `video_cover`.
 
 ## Compliance gate
 
@@ -66,7 +70,7 @@ Every plan is reviewed against Meta / TikTok / Google / LinkedIn ad rules (`_sha
 
 ## Brand kit
 
-`workspace_brand_kits` holds the VISUAL brand only: logos (`generation-images` paths), `color_primary/secondary/accent/text`, font, tagline, default CTA, disclaimer. Voice stays in `workspace_brand_profile`, the business name and fallback logo in `finance_settings.business_*`. Colour columns are `color_*` because `primary_color` is a retired product-registry field name. Brand colours reach image prompts; logo, font, CTA and disclaimer reach the branded creative.
+`workspace_brand_kits` holds the VISUAL brand only: logos (`generation-images` paths), `color_primary/secondary/accent/text`, font, tagline, default CTA, disclaimer. Voice stays in `workspace_brand_profile`, the business name and fallback logo in `finance_settings.business_*`. Colour columns are `color_*` because `primary_color` is a retired product-registry field name. Brand colours reach image prompts; logo, font, CTA and disclaimer reach the branded creative. A brand face without Greek letters has a partner that does (`BRAND_KIT_FONT_SOURCES.greek`). An SVG logo is turned into a PNG in the browser, because the bucket refuses SVG, and the main colours can be read off the logo.
 
 ## Access
 

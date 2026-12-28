@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2, Play, Square, X } from 'lucide-react';
 
@@ -10,6 +10,7 @@ import { Input } from '@/components/core/ui/input';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Switch } from '@/components/core/ui/switch';
 import { Textarea } from '@/components/core/ui/textarea';
+import { countOf } from '@/utils/countOf';
 
 import type { CreativeAspectRatio } from '../creativeVocabulary';
 import type { VideoTemplate, VideoTrack } from '../services/creativeStudioService';
@@ -18,14 +19,17 @@ import {
   VIDEO_TEMPO_RATES, cleanVideoCopy, missingVideoCopy, paceVideoScene, videoDetailsProblem, videoDuration, videoFields, videoLengthProblem, type VideoCopy, type VideoSettings, type VideoStyle, type VideoTempo,
 } from '../videoScene';
 import type { VideoModel } from '../videoModel';
+import { VideoPhotosField, type VideoPhotoPicker } from './VideoPhotosField';
 import { VideoScenePreview, type VideoBrand } from './VideoScenePreview';
 
-export interface VideoDraft { copy: VideoCopy; settings: VideoSettings; name: string }
+export interface VideoDraft { copy: VideoCopy; settings: VideoSettings; name: string; photos?: string[] }
 
 export const VideoTemplateDialog: React.FC<{
   template: VideoTemplate;
   initial: VideoDraft;
   photos: string[];
+  /** Lets the photos be changed; `photos` are then the references a video keeps. */
+  picker?: VideoPhotoPicker;
   model?: VideoModel | null;
   brand: VideoBrand;
   ratio?: CreativeAspectRatio;
@@ -35,10 +39,12 @@ export const VideoTemplateDialog: React.FC<{
   tracks: VideoTrack[];
   onClose: () => void;
   onSubmit: (draft: VideoDraft) => Promise<void>;
-}> = ({ template, initial, photos, model, brand, ratio, mode, submitLabel, tracks, onClose, onSubmit }) => {
+}> = ({ template, initial, photos: given, picker, model, brand, ratio, mode, submitLabel, tracks, onClose, onSubmit }) => {
   const { toast } = useToast();
   const [copy, setCopy] = useState<VideoCopy>(initial.copy);
   const [details, setDetails] = useState((initial.copy.details ?? []).join('\n'));
+  const [chosen, setChosen] = useState(given);
+  const [uploaded, setUploaded] = useState<Record<string, string>>({});
   const [settings, setSettings] = useState<VideoSettings>(initial.settings);
   const [name, setName] = useState(initial.name);
   const [playing, setPlaying] = useState(false);
@@ -48,19 +54,21 @@ export const VideoTemplateDialog: React.FC<{
 
   useEffect(() => { setPlaying(false); }, [settings.style, settings.tempo, settings.music]);
 
+  const photos = useMemo(() => (picker ? chosen.map((p) => uploaded[p] ?? picker.shown[p]).filter(Boolean) : given), [picker, chosen, uploaded, given]);
+  const tooFew = photos.length < template.photos_min ? `This design needs ${countOf(template.photos_min, 'photo')}.` : null;
   const fields = videoFields(template.scene);
   const words = cleanVideoCopy({ ...copy, details: details.split('\n') });
   const missing = missingVideoCopy(template.required, words);
   const optional = (f: string) => !template.required.includes(f);
   const tempo = VIDEO_TEMPO_RATES[settings.tempo];
   const paced = paceVideoScene(template.scene, words, tempo, photos.length);
-  const problem = videoDetailsProblem(template.scene, words) ?? videoLengthProblem(paced, tempo) ?? misfit;
+  const problem = tooFew ?? videoDetailsProblem(template.scene, words) ?? videoLengthProblem(paced, tempo) ?? misfit;
   const blocked = busy || (mode === 'library' ? !name.trim() : missing.length > 0 || Boolean(problem));
 
   const submit = async () => {
     setBusy(true);
     try {
-      await onSubmit({ copy: words, settings, name: name.trim() });
+      await onSubmit({ copy: words, settings, name: name.trim(), ...(picker ? { photos: chosen } : {}) });
       onClose();
     } catch (e) {
       toast({ title: 'Not saved', description: (e as Error).message, variant: 'destructive' });
@@ -84,6 +92,15 @@ export const VideoTemplateDialog: React.FC<{
             {mode === 'library' && (
               <FormSection title="Your Copy" description="The name, movement, sound and button are saved. The words below only change this preview.">
                 <FormField label="Name"><Input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} /></FormField>
+              </FormSection>
+            )}
+            {picker && template.photos_max > 0 && (
+              <FormSection title="Photos">
+                <VideoPhotosField
+                  photos={chosen} min={template.photos_min} max={template.photos_max} onChange={setChosen}
+                  picker={{ ...picker, choices: [...picker.choices, ...Object.keys(uploaded)], shown: { ...picker.shown, ...uploaded } }}
+                  onUploaded={(ref) => setUploaded((u) => ({ ...u, [ref]: ref }))}
+                />
               </FormSection>
             )}
             <FormSection title="Movement and Sound">

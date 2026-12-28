@@ -56,6 +56,14 @@ export function buildProductStudioUrl(args: {
   return `/agent-hub?${params.toString()}`;
 }
 
+export function buildCreateVideoUrl(kind: 'product' | 'project' | 'property', id: string, name: string): string {
+  const params = new URLSearchParams({
+    capability: 'creative-studio',
+    prompt: `Show me the videos you can make for the ${kind === 'property' ? 'listing' : kind} "${name}" (${kind}_id ${id}), then help me choose one.`,
+  });
+  return `/agent-hub?${params.toString()}`;
+}
+
 export function buildCreateAdUrl(args: { productId: string; productName: string }): string {
   const { productId, productName } = args;
   const params = new URLSearchParams({

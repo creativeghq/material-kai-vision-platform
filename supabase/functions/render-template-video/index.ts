@@ -15,12 +15,12 @@ import { resolveSecrets } from '../_shared/secrets.ts';
 import { runInBackground } from '../_shared/background.ts';
 import type { DbClient } from '../_shared/supabase-client.ts';
 import { reviewPlan } from '../_shared/creative-studio/compliance.ts';
-import { CREATIVE_FORMAT_PIXELS, type CreativeAspectRatio } from '../_shared/creative-studio/creativeVocabulary.generated.ts';
+import { CREATIVE_ASPECT_RATIOS, CREATIVE_FORMAT_PIXELS, type CreativeAspectRatio } from '../_shared/creative-studio/creativeVocabulary.generated.ts';
 import { videoPageHtml } from '../_shared/creative-studio/video-page.ts';
 import { cleanVideoModel, type VideoModel } from '../_shared/creative-studio/videoModel.generated.ts';
 import {
   VIDEO_FPS, VIDEO_SAFE_AREA, VIDEO_STYLE_PARAMS, VIDEO_TEMPO_RATES, cleanVideoCopy, cleanVideoSettings, missingVideoCopy,
-  VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, isVideoClip, paceVideoScene, propertyPhotoId, videoColors, videoDetailsProblem, videoDuration, videoLengthProblem, videoNeedsModel, VIDEO_TEMPLATE_SERVICE, type VideoCopy, type VideoScene, type VideoSettings,
+  VIDEO_COVER_POINT, VIDEO_MAX_PHOTOS, VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, isVideoClip, videoCoverPath, paceVideoScene, propertyPhotoId, videoColors, videoDetailsProblem, videoDuration, videoLengthProblem, videoNeedsModel, VIDEO_TEMPLATE_SERVICE, type VideoCopy, type VideoScene, type VideoSettings,
 } from '../_shared/creative-studio/videoScene.generated.ts';
 
 const MODULE_SLUG = 'creative-studio';
@@ -30,10 +30,11 @@ const OPERATION = 'creative_template_video';
 const RUNNABLE_PLAN_STATUSES = ['approved', 'running', 'partially_failed', 'completed'];
 const GIVE_UP_MS = 15 * 60_000;
 
-interface Body { asset_id?: string; action?: 'start' | 'status'; copy?: unknown; settings?: unknown }
+const ACTIONS = ['start', 'status', 'cover', 'shapes', 'use_on_post'] as const;
+interface Body { asset_id?: string; action?: typeof ACTIONS[number]; copy?: unknown; settings?: unknown; photos?: unknown; cover_at?: unknown; ratios?: unknown }
 
 const fail = (error: string, status: number, extra: Record<string, unknown> = {}) => jsonResponse({ success: false, error, ...extra }, status);
-const ASSET = 'id, plan_id, workspace_id, group_key, position, kind, channel, prompt, aspect_ratio, status, layout, reference_image_urls, social_post_id, output_url, render_ref, job_id, credits_used, started_at';
+const ASSET = 'id, plan_id, workspace_id, group_key, position, kind, channel, prompt, aspect_ratio, status, layout, reference_image_urls, social_post_id, output_url, render_ref, job_id, credits_used, started_at, duration_seconds, product_id, model, estimated_credits, compliance, cover_url, cover_at';
 
 async function renderer(db: DbClient): Promise<{ url: string; headers: Record<string, string> } | null> {
   const s = await resolveSecrets(db as any, ['VIDEO_RENDER_URL', 'VIDEO_RENDER_KEY']);
@@ -64,7 +65,27 @@ async function signPropertyPhotos(db: DbClient, workspaceId: string, photos: str
   return out.every((p): p is string => Boolean(p)) ? out : null;
 }
 
-async function attachToPost(db: DbClient, asset: any, url: string, credits: number, userId: string): Promise<string | null> {
+interface Cover { url: string; at: number }
+
+/** One picture of the finished video, stored beside it; the networks show it before the video plays. */
+async function makeCover(db: DbClient, asset: any, videoUrl: string, at: number): Promise<Cover> {
+  const r = await renderer(db);
+  if (!r) throw new Error('the video renderer is not configured');
+  if (!ownPublic(videoUrl)) throw new Error('the video is not stored on this platform');
+  const res = await fetch(`${r.url}/cover`, { method: 'POST', headers: r.headers, body: JSON.stringify({ url: videoUrl, at }), signal: AbortSignal.timeout(60_000) });
+  if (!res.ok) { await res.body?.cancel(); throw new Error(`the picture could not be taken (${res.status})`); }
+  const path = videoCoverPath(new URL(videoUrl).pathname.split(`/public/${BUCKET}/`)[1] ?? `creative-studio/${asset.workspace_id}/${asset.id}/video.mp4`, at);
+  const { error } = await db.storage.from(BUCKET).upload(path, new Uint8Array(await res.arrayBuffer()), { contentType: 'image/jpeg', upsert: false });
+  if (error && !/exists|duplicate/i.test(error.message)) throw new Error(`the picture could not be stored: ${error.message}`);
+  const url = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  const { error: saveErr } = await db.from('creative_assets').update({ cover_url: url, cover_at: at }).eq('id', asset.id);
+  if (saveErr) throw new Error(`the picture could not be saved: ${saveErr.message}`);
+  return { url, at };
+}
+
+const onPost = (cover: Cover | null) => ({ video_cover_url: cover?.url ?? null, video_cover_ms: cover ? Math.round(cover.at * 1000) : null });
+
+async function attachToPost(db: DbClient, asset: any, url: string, credits: number, userId: string, cover: Cover | null): Promise<string | null> {
   let postId: string | null = asset.social_post_id;
   if (!postId) {
     const { data } = await db.from('creative_assets').select('social_post_id')
@@ -77,7 +98,7 @@ async function attachToPost(db: DbClient, asset: any, url: string, credits: numb
     if (post) {
       const spent = (post.credits_breakdown ?? {}) as Record<string, unknown>;
       const { error } = await db.from('social_posts').update({
-        video_url: url, credits_used: Number(post.credits_used ?? 0) + credits,
+        video_url: url, ...onPost(cover), credits_used: Number(post.credits_used ?? 0) + credits,
         credits_breakdown: { ...spent, video: Number(spent.video ?? 0) + credits },
       }).eq('id', postId);
       if (error) throw new Error(`the draft post was not updated: ${error.message}`);
@@ -85,7 +106,7 @@ async function attachToPost(db: DbClient, asset: any, url: string, credits: numb
     }
   }
   const { data, error } = await db.from('social_posts').insert({
-    workspace_id: asset.workspace_id, user_id: userId, platform: asset.channel, post_type: 'video', video_url: url,
+    workspace_id: asset.workspace_id, user_id: userId, platform: asset.channel, post_type: 'video', video_url: url, ...onPost(cover),
     status: 'draft', credits_used: credits, credits_breakdown: { video: credits }, generation_model: 'template', metadata: { creative_asset_id: asset.id },
   }).select('id').single();
   if (error) throw new Error(`its draft post was not created: ${error.message}`);
@@ -142,8 +163,14 @@ async function collect(db: DbClient, asset: any, userId: string): Promise<Respon
   if (!(await settle(db, asset, { status: 'done', output_url: url, error: null }))) {
     return jsonResponse({ success: true, status: 'done', video_url: url, post_id: asset.social_post_id });
   }
+  const seconds = Number(asset.duration_seconds ?? 0);
+  // Without a cover the networks show the first frame, so a failed picture never fails the video.
+  const cover = await makeCover(db, asset, url, asset.cover_at == null ? seconds * VIDEO_COVER_POINT : Math.min(Number(asset.cover_at), Math.max(0, seconds - 0.5)))
+    .catch((e) => { console.error('[render-template-video] cover:', (e as Error).message); return null; });
+  if (!cover && asset.cover_url) await db.from('creative_assets').update({ cover_url: null }).eq('id', asset.id);
+  if (asset.layout?.shape_of) return jsonResponse({ success: true, status: 'done', video_url: url, post_id: null, credits_used: Number(asset.credits_used ?? 0) });
   try {
-    const postId = await attachToPost(db, asset, url, Number(asset.credits_used ?? 0), userId);
+    const postId = await attachToPost(db, asset, url, Number(asset.credits_used ?? 0), userId, cover);
     const { error: linkErr } = await db.from('creative_assets').update({ social_post_id: postId }).eq('id', asset.id);
     if (linkErr) throw new Error(`the post could not be linked: ${linkErr.message}`);
     return jsonResponse({ success: true, status: 'done', video_url: url, post_id: postId, credits_used: Number(asset.credits_used ?? 0) });
@@ -225,7 +252,8 @@ async function prepare(db: DbClient, asset: any, body: Partial<Body>, userId: st
 
   const { data: siblings } = await db.from('creative_assets').select('kind, status, output_url')
     .eq('plan_id', asset.plan_id).eq('group_key', asset.group_key).eq('kind', 'image').eq('status', 'done');
-  const photos = [...new Set([...(siblings ?? []).map((s: any) => s.output_url), ...(asset.reference_image_urls ?? [])].filter(Boolean))] as string[];
+  const chosen = Array.isArray(stored.photos) ? stored.photos : [...(siblings ?? []).map((s: any) => s.output_url), ...(asset.reference_image_urls ?? [])];
+  const photos = [...new Set(chosen.filter(Boolean))] as string[];
   const clip = typeof stored.clip_url === 'string' ? stored.clip_url : null;
   if (clip) photos.splice(Math.max(0, photos.findIndex((p) => !isVideoClip(p))), 1, clip);
   if (photos.some((p) => !propertyPhotoId(p) && !ownPublic(p))) return fail('Every photo must be an image stored on this platform.', 400);
@@ -270,6 +298,13 @@ async function start(db: DbClient, asset: any, plan: any, body: Body, userId: st
   if (plan.compliance?.verdict === 'blocked') return fail('This plan was blocked by the compliance review; nothing in it is rendered.', 409);
   if (!RUNNABLE_PLAN_STATUSES.includes(plan.status)) return fail(`This plan is ${plan.status}; a video is made only for an approved plan.`, 409);
   if (asset.status === 'rendering') return fail('This video is already rendering.', 409);
+  if (body.photos !== undefined) {
+    const chosen = Array.isArray(body.photos) ? body.photos.filter((p): p is string => typeof p === 'string') : [];
+    if (chosen.length > VIDEO_MAX_PHOTOS) return fail(`A video shows at most ${VIDEO_MAX_PHOTOS} photos.`, 400);
+    // A finished clip is in the list like any photo, so it is no longer laid over the first one.
+    const { clip_url, footage, ...layout } = asset.layout;
+    asset = { ...asset, layout: { ...layout, ...(footage && !clip_url ? { footage } : {}), photos: chosen } };
+  }
   const ready = await prepare(db, asset, body, userId);
   if (ready instanceof Response) return ready;
   if (!(await renderer(db))) return fail('The video renderer is not configured.', 503);
@@ -323,6 +358,7 @@ async function renderStage(db: DbClient, asset: any, ready: Ready, userId: strin
       render_ref: job.id, credits_used: clipCredits + debit.credits_debited, model_used: 'template',
       layout: {
         template: template.slug, ...settings, ...copy, ...(ready.model ? { model: ready.model } : {}),
+        ...(asset.layout.photos ? { photos: asset.layout.photos } : {}), ...(asset.layout.shape_of ? { shape_of: asset.layout.shape_of } : {}),
         ...(asset.layout.footage ? { footage: asset.layout.footage } : {}), ...(asset.layout.clip_url ? { clip_url: asset.layout.clip_url, clip_credits: clipCredits } : {}),
       },
       duration_seconds: Math.round(ready.seconds), ...(ready.compliance ? { compliance: ready.compliance } : {}),
@@ -335,13 +371,54 @@ async function renderStage(db: DbClient, asset: any, ready: Ready, userId: strin
   }
 }
 
+/** The same video in other shapes: one row each, made again when the original changes, and never put on the post by itself. */
+async function shapes(db: DbClient, asset: any, plan: any, ratios: unknown, userId: string, jwt: string): Promise<Response> {
+  if (asset.layout.shape_of) return fail('Make the other shapes from the original video.', 400);
+  if (asset.layout.footage && !asset.layout.clip_url) return fail('Make this video first; the other shapes use its moving background.', 409);
+  const wanted = CREATIVE_ASPECT_RATIOS.filter((r) => Array.isArray(ratios) && ratios.includes(r) && r !== (asset.aspect_ratio ?? '9:16'));
+  if (!wanted.length) return fail('Choose at least one other shape.', 400);
+  const { data: rows, error } = await db.from('creative_assets').select(ASSET).eq('plan_id', asset.plan_id).order('position');
+  if (error) return fail(error.message, 500);
+  let position = Math.max(...(rows ?? []).map((r) => r.position));
+  const started: string[] = [];
+  const problems: string[] = [];
+  const { photos: _p, shape_of: _s, clip_credits: _c, ...rest } = asset.layout;
+  const { data: images } = asset.layout.photos ? { data: null } : await db.from('creative_assets').select('output_url')
+    .eq('plan_id', asset.plan_id).eq('group_key', asset.group_key).eq('kind', 'image').eq('status', 'done');
+  const layout = { ...rest, shape_of: asset.id, photos: asset.layout.photos ?? [...new Set([...(images ?? []).map((i) => i.output_url), ...(asset.reference_image_urls ?? [])].filter(Boolean))] };
+  for (const ratio of wanted) {
+    let row: any = (rows ?? []).find((r) => (r.layout as any)?.shape_of === asset.id && r.aspect_ratio === ratio);
+    if (row?.status === 'rendering') continue;
+    if (row) {
+      row = { ...row, layout };
+    } else {
+      position += 1;
+      const { data: made, error: addErr } = await db.from('creative_assets').insert({
+        plan_id: asset.plan_id, workspace_id: asset.workspace_id, position, group_key: asset.group_key, kind: 'video', channel: asset.channel,
+        prompt: asset.prompt, aspect_ratio: ratio, layout, model: asset.model, product_id: asset.product_id, duration_seconds: asset.duration_seconds,
+        reference_image_urls: asset.reference_image_urls, estimated_credits: asset.estimated_credits, compliance: asset.compliance, cover_at: asset.cover_at,
+      }).select(ASSET).single();
+      if (addErr) { problems.push(`${ratio}: ${addErr.message}`); break; }
+      row = made;
+    }
+    const res = await start(db, row, plan, { settings: asset.layout, copy: asset.layout }, userId, jwt);
+    if (res.ok) { started.push(ratio); continue; }
+    const why = String((await res.json()).error);
+    problems.push(`${ratio}: ${why}`);
+    await db.from('creative_assets').update({ status: 'failed', error: why }).eq('id', row.id).eq('status', 'planned');
+    if (res.status === 402) break;
+  }
+  if (!started.length && problems.length) return fail(problems.join(' '), 409);
+  return jsonResponse({ success: true, started, problems });
+}
+
 Deno.serve(withApiLogging('render-template-video', async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
   if (req.method !== 'POST') return fail('Method not allowed', 405);
   let body: Body;
   try { body = await req.json(); } catch { return fail('Invalid JSON', 400); }
   if (!body.asset_id || !/^[0-9a-f-]{36}$/i.test(body.asset_id)) return fail('asset_id is required.', 400);
-  if (body.action !== 'start' && body.action !== 'status') return fail('action must be start or status.', 400);
+  if (!body.action || !ACTIONS.includes(body.action)) return fail(`action must be one of ${ACTIONS.join(', ')}.`, 400);
 
   const auth = await authenticate(req, { requireUser: true });
   if (!auth.success || !auth.userId) return fail(auth.error || 'Unauthorized', authFailureStatus(auth));
@@ -351,11 +428,28 @@ Deno.serve(withApiLogging('render-template-video', async (req) => {
   if (!asset || !(await userHasWorkspaceCapability(db, auth.userId, asset.workspace_id, CAPABILITY))) return fail('Not found', 404);
   const ent = await assertEntitled(db, asset.workspace_id, MODULE_SLUG);
   if (!ent.ok) return ent.response;
+  if (asset.kind === 'video' && (body.action === 'cover' || body.action === 'use_on_post')) {
+    if (asset.status !== 'done' || !asset.output_url) return fail('This video is not finished yet.', 409);
+    try {
+      if (body.action === 'use_on_post') {
+        const cover = asset.cover_url ? { url: asset.cover_url, at: Number(asset.cover_at ?? 0) } : null;
+        return jsonResponse({ success: true, post_id: await attachToPost(db, asset, asset.output_url, 0, auth.userId, cover) });
+      }
+      const at = Number(body.cover_at);
+      if (!Number.isFinite(at) || at < 0 || at > 60) return fail('cover_at is a second of the video.', 400);
+      const cover = await makeCover(db, asset, asset.output_url, Math.round(at * 100) / 100);
+      const { error } = await db.from('social_posts').update(onPost(cover)).eq('workspace_id', asset.workspace_id).eq('video_url', asset.output_url).eq('status', 'draft');
+      if (error) throw new Error(`the draft post was not updated: ${error.message}`);
+      return jsonResponse({ success: true, cover_url: cover.url });
+    } catch (e) { return fail(`Not saved: ${(e as Error).message}.`, 502); }
+  }
   if (asset.kind !== 'video' || !(asset.layout as any)?.template) return fail('Only a video made from a template is rendered here.', 400);
   if (body.action === 'status') return collect(db, asset, auth.userId);
 
   const { data: plan } = await db.from('creative_plans').select('id, status, compliance')
     .eq('id', asset.plan_id).eq('workspace_id', asset.workspace_id).maybeSingle();
   if (!plan) return fail('Not found', 404);
-  return start(db, asset, plan, body, auth.userId, req.headers.get('Authorization') ?? '');
+  const jwt = req.headers.get('Authorization') ?? '';
+  if (body.action === 'shapes') return shapes(db, asset, plan, body.ratios, auth.userId, jwt);
+  return start(db, asset, plan, body, auth.userId, jwt);
 }));

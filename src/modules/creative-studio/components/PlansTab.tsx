@@ -16,7 +16,9 @@ import { CREATIVE_PLAN_STATUS_LABELS, type CreativePlanStatus } from '../creativ
 import { creativeStudioService, type PlanSummary } from '../services/creativeStudioService';
 import { CreativeOverlayDialog } from './CreativeOverlayDialog';
 import { PlanVideoDialog } from './PlanVideoDialog';
-import { CreativePlanView, PLAN_STATUS_VARIANT, type CreativeAssetView, type CreativePlanViewModel } from './CreativePlanView';
+import { VideoCoverDialog } from './VideoCoverDialog';
+import { VideoShapesDialog } from './VideoShapesDialog';
+import { CreativePlanView, PLAN_STATUS_VARIANT, type VideoAction, type CreativeAssetView, type CreativePlanViewModel } from './CreativePlanView';
 
 export const AGENT_PLAN_LINK = '/agent-hub?capability=creative-studio&quickstart=creative-studio:Plan%20a%20campaign';
 
@@ -31,7 +33,9 @@ export const PlansTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) => 
   const [opening, setOpening] = useState<string | null>(null);
   const [editing, setEditing] = useState<CreativeAssetView | null>(null);
 
+  const [videoTool, setVideoTool] = useState<{ action: VideoAction; asset: CreativeAssetView } | null>(null);
   const closeEditor = useCallback(() => setEditing(null), []);
+  const closeTool = useCallback(() => setVideoTool(null), []);
 
   const load = useCallback(async () => {
     setError(null);
@@ -63,18 +67,28 @@ export const PlansTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) => 
     try { setOpen(await creativeStudioService.getPlan(workspaceId, id)); } catch (e) { setError((e as Error).message); } finally { setOpening(null); }
   };
 
+  const onVideo = (action: VideoAction, asset: CreativeAssetView) => {
+    if (action !== 'use') { setVideoTool({ action, asset }); return; }
+    creativeStudioService.useVideoOnPost(asset.id)
+      .then(() => toast({ title: 'Draft post changed', description: 'It now carries this shape of the video.' }))
+      .catch((e: Error) => toast({ title: 'Draft post not changed', description: e.message, variant: 'destructive' }));
+  };
+
   if (open) {
+    const saved = () => openPlan(open.id);
+    const groupImage = (asset: CreativeAssetView) => open.assets.find((a) => a.group === asset.group && a.kind === 'image' && a.status === 'done')?.output_url ?? null;
     return (
       <div className="space-y-3">
         <Button variant="ghost" size="sm" onClick={() => setOpen(null)}><ArrowLeft className="mr-1 h-4 w-4" />All plans</Button>
-        <CreativePlanView plan={open} onEditCreative={setEditing} />
+        <CreativePlanView plan={open} onEditCreative={setEditing} onVideo={onVideo} />
+        {videoTool?.action === 'cover' && <VideoCoverDialog asset={videoTool.asset} onClose={closeTool} onSaved={saved} />}
+        {videoTool?.action === 'shapes' && <VideoShapesDialog workspaceId={workspaceId} asset={videoTool.asset} groupImage={groupImage(videoTool.asset)} onClose={closeTool} onSaved={saved} />}
         {editing?.layout?.template && (
           <PlanVideoDialog
-            workspaceId={workspaceId} asset={editing} groupImage={open.assets.find((a) => a.group === editing.group && a.kind === 'image' && a.status === 'done')?.output_url ?? null}
-            onClose={closeEditor} onSaved={() => openPlan(open.id)}
+            workspaceId={workspaceId} asset={editing} groupImage={groupImage(editing)} onClose={closeEditor} onSaved={saved}
           />
         )}
-        <CreativeOverlayDialog asset={editing?.layout?.template ? null : editing} onClose={closeEditor} onSaved={() => openPlan(open.id)} />
+        <CreativeOverlayDialog asset={editing?.layout?.template ? null : editing} onClose={closeEditor} onSaved={saved} />
         {open.status === 'draft' && (
           <p className="text-xs text-muted-foreground">This plan is waiting for approval. Approve it in the agent conversation that proposed it, or ask the agent to approve plan {open.title}.</p>
         )}

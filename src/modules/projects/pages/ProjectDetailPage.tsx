@@ -40,6 +40,7 @@ import { CustomFieldsPanel } from '@/components/business/custom-fields/CustomFie
 import { useAuth } from '@/contexts/AuthContext';
 import { usePermissions } from '@/hooks/usePermissions';
 
+import { MakeVideoMenuItem } from '@/components/features/ai/MakeVideoMenuItem';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
@@ -357,6 +358,7 @@ export const ProjectDetailPage: React.FC = () => {
                       Sections
                     </DropdownMenuItem>
                   )}
+                  <MakeVideoMenuItem kind="project" id={project.id} name={project.name} />
                   <DropdownMenuItem onSelect={() => setSaveTemplateOpen(true)}>
                     <Layers className="h-4 w-4 mr-2" />
                     Save as template

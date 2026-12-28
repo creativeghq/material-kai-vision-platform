@@ -3679,6 +3679,8 @@ export type Database = {
           aspect_ratio: string | null
           channel: string
           compliance: Json
+          cover_at: number | null
+          cover_url: string | null
           created_at: string
           credits_used: number | null
           duration_seconds: number | null
@@ -3710,6 +3712,8 @@ export type Database = {
           aspect_ratio?: string | null
           channel: string
           compliance?: Json
+          cover_at?: number | null
+          cover_url?: string | null
           created_at?: string
           credits_used?: number | null
           duration_seconds?: number | null
@@ -3741,6 +3745,8 @@ export type Database = {
           aspect_ratio?: string | null
           channel?: string
           compliance?: Json
+          cover_at?: number | null
+          cover_url?: string | null
           created_at?: string
           credits_used?: number | null
           duration_seconds?: number | null
@@ -30628,6 +30634,8 @@ export type Database = {
           status: string
           updated_at: string | null
           user_id: string
+          video_cover_ms: number | null
+          video_cover_url: string | null
           video_url: string | null
           workspace_id: string
           zernio_post_id: string | null
@@ -30650,6 +30658,8 @@ export type Database = {
           status?: string
           updated_at?: string | null
           user_id: string
+          video_cover_ms?: number | null
+          video_cover_url?: string | null
           video_url?: string | null
           workspace_id: string
           zernio_post_id?: string | null
@@ -30672,6 +30682,8 @@ export type Database = {
           status?: string
           updated_at?: string | null
           user_id?: string
+          video_cover_ms?: number | null
+          video_cover_url?: string | null
           video_url?: string | null
           workspace_id?: string
           zernio_post_id?: string | null

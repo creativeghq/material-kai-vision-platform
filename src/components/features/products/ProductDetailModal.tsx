@@ -23,6 +23,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { ChevronLeft, ChevronRight, Factory, Info, Activity, Loader2, BookOpen, Database, Sparkles, Video, Search, Palette, Package, Settings2, Star, Wrench, Droplets, ShoppingCart, Ruler, Layers, ShieldCheck, Wand2, Grid3x3, ChevronDown, Megaphone } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { buildCreateAdUrl, buildTestOnRoomUrl, buildProductStudioUrl } from '@/utils/testOnRoom';
+import { MakeVideoMenuItem } from '@/components/features/ai/MakeVideoMenuItem';
 import { useEntitlements } from '@/hooks/useEntitlements';
 import { Product } from './types';
 import { formatMaterialCategory } from '@/utils/productMetadata';
@@ -1975,6 +1976,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
                       Create an ad
                     </DropdownMenuItem>
                   )}
+                  <MakeVideoMenuItem kind="product" id={product.id} name={product.name} onOpen={onClose} />
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
