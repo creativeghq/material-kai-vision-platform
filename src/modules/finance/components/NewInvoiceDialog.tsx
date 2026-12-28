@@ -1366,7 +1366,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
       setTab('items');
       toast({
         title: 'A discount is larger than its line',
-        description: `"${overDiscounted.description.trim()}": the discount (€) is more than quantity × price. Enter the unit price in Price — Discount € is an amount taken off the line.`,
+        description: `"${overDiscounted.description.trim()}": the discount (€) is more than quantity × price. Price / Unit is the price of one piece; Line Discount is an amount taken off the whole line.`,
         variant: 'destructive',
       });
       return;
@@ -2188,8 +2188,8 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
               <div className="space-y-2">
                 <div className="flex items-center gap-2 px-2 text-xs text-muted-foreground">
                   <span className="w-4" /><span className="flex-1">Description</span>
-                  <span className="w-14 text-right">Qty</span><span className="w-16">Unit</span><span className="w-20 text-right">Price</span>
-                  <span className="w-16 text-right">Discount €</span><span className="w-16 text-right">VAT</span>
+                  <span className="w-14 text-right">Qty</span><span className="w-16">Unit</span><span className="w-20 text-right">Price / Unit</span>
+                  <span className="w-16 text-right">Line Discount</span><span className="w-16 text-right">VAT</span>
                   <span className="w-20 text-right">Net</span><span className="w-20 text-right">Total incl. VAT</span>
                   {lines.length > 1 && <span className="w-3.5" />}
                 </div>
@@ -2292,8 +2292,8 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                             </SelectContent>
                           </Select>
                         </div>
-                        <div className="w-20"><Input className="h-8 text-right text-sm" type="text" inputMode="decimal" value={l.unit_price} onChange={(e) => update(idx, { unit_price: e.target.value })} placeholder="Price" /></div>
-                        <div className="w-16"><Input className={`h-8 text-right text-sm ${discountExceedsLine(l) ? 'border-destructive text-destructive' : ''}`} type="text" inputMode="decimal" value={l.discount} onChange={(e) => update(idx, { discount: e.target.value })} placeholder="0.00" aria-invalid={discountExceedsLine(l)} title={discountExceedsLine(l) ? 'Discount is larger than quantity × price — did you mean to enter it as the Price?' : 'Discount amount (€) taken off this line'} /></div>
+                        <div className="w-20"><Input className="h-8 text-right text-sm" type="text" inputMode="decimal" value={l.unit_price} onChange={(e) => update(idx, { unit_price: e.target.value })} placeholder="Price" title="Price of one unit. The line total is quantity × this, less the line discount." /></div>
+                        <div className="w-16"><Input className={`h-8 text-right text-sm ${discountExceedsLine(l) ? 'border-destructive text-destructive' : ''}`} type="text" inputMode="decimal" value={l.discount} onChange={(e) => update(idx, { discount: e.target.value })} placeholder="0.00" aria-invalid={discountExceedsLine(l)} title={discountExceedsLine(l) ? 'Discount is larger than quantity × price — did you mean to enter it as the Price?' : 'Amount taken off the whole line, not off each piece'} /></div>
                         <div className="w-16">
                           <Select value={l.vat_category || 'none'} onValueChange={(v) => update(idx, { vat_category: v === 'none' ? '' : v, vat_pinned: true })}>
                             <SelectTrigger className="h-8 px-2 text-xs" title="VAT rate for this line"><SelectValue>{linePct}%</SelectValue></SelectTrigger>
@@ -2314,15 +2314,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                               <div className="space-y-1"><Label htmlFor={`${uid}-size-${idx}`} className="text-xs text-muted-foreground">Size / Format</Label><Input id={`${uid}-size-${idx}`} className="h-7 text-xs" value={l.size} onChange={(e) => update(idx, { size: e.target.value })} /></div>
                             </>
                           )}
-                          <div className="space-y-1">
-                            <Label htmlFor={`${uid}-vat-category-${idx}`} className="text-xs text-muted-foreground">VAT category</Label>
-                            <Select value={l.vat_category || 'none'} onValueChange={(v) => update(idx, { vat_category: v === 'none' ? '' : v, vat_pinned: true })}>
-                              <SelectTrigger id={`${uid}-vat-category-${idx}`} className="h-7 text-xs"><SelectValue placeholder="Default" /></SelectTrigger>
-                              <SelectContent><SelectItem value="none">Default ({vatRate}%)</SelectItem>{VAT_CATEGORIES.map((v) => <SelectItem key={v.code} value={v.code}>{v.label}</SelectItem>)}</SelectContent>
-                            </Select>
-                          </div>
-                          <div className="space-y-1"><Label className="text-xs text-muted-foreground">Discount ({currency})</Label><Input className="h-7 text-xs text-right" type="text" inputMode="decimal" value={l.discount} onChange={(e) => update(idx, { discount: e.target.value })} placeholder="0.00" /></div>
-                          <div className="space-y-1"><Label htmlFor={`${uid}-unit-cost-${idx}`} className="text-xs text-muted-foreground">Unit Cost (COGS)</Label><Input id={`${uid}-unit-cost-${idx}`} className="h-7 text-xs text-right" type="text" inputMode="decimal" value={l.unit_cost} onChange={(e) => update(idx, { unit_cost: e.target.value })} placeholder="—" /></div>
+                          <div className="space-y-1"><Label htmlFor={`${uid}-unit-cost-${idx}`} className="text-xs text-muted-foreground">Your Cost / Unit</Label><Input id={`${uid}-unit-cost-${idx}`} className="h-7 text-xs text-right" type="text" inputMode="decimal" value={l.unit_cost} onChange={(e) => update(idx, { unit_cost: e.target.value })} placeholder="—" /><p className="text-xs text-muted-foreground">What one piece costs you. Internal, for your profit; never printed.</p></div>
                           <div className="space-y-1 sm:col-span-2">
                             {(() => {
                               const inc = incomeOf(l);
