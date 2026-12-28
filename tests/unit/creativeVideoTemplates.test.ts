@@ -222,8 +222,9 @@ describe('Creative Studio template videos', () => {
     expect(start.indexOf('await prepare(')).toBeGreaterThan(0);
     expect(start.indexOf('await prepare(')).toBeLessThan(claim);
     expect(start.indexOf('makeClip(')).toBeGreaterThan(claim);
-    expect(fn.slice(fn.indexOf('async function prepare('), fn.indexOf('async function start('))).toMatch(/some\(\(p\) => !propertyPhotoId\(p\) && !ownPublic\(p\)\)/);
-    expect(fn.slice(fn.indexOf('async function signPropertyPhotos('), fn.indexOf('async function attachToPost('))).toMatch(/from\('property_photos'\)[^;]+\.eq\('workspace_id', workspaceId\)/);
+    expect(fn.slice(fn.indexOf('async function prepare('), fn.indexOf('async function start('))).toMatch(/some\(\(p\) => !privatePhoto\(p\) && !ownPublic\(p\)\)/);
+    expect(fn).toMatch(/signPrivatePhotos\(db, [^;]+, asset\.workspace_id\)/);
+    expect(start).toMatch(/findPrivatePhotos\(caller, own, asset\.workspace_id\)/);
   });
 
   it('refunds the render but never the clip, which stays usable', () => {

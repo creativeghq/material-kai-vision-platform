@@ -1,12 +1,13 @@
 
 import { countOf } from '../countOf.generated.ts';
+import { isPicturePath, privatePhotoRef } from './privatePhotos.generated.ts';
 import { videoFields, videoNeedsModel, type VideoScene } from './videoScene.generated.ts';
 
 export const IDEA_PHOTO_SHOWS = ['surface', 'room', 'plan', 'other'] as const;
 export type IdeaPhotoShows = typeof IDEA_PHOTO_SHOWS[number];
 export type IdeaSubjectKind = 'product' | 'project' | 'property';
 
-export interface IdeaPhoto { url: string; shows: IdeaPhotoShows; colour?: string | null; own?: boolean }
+export interface IdeaPhoto { url: string; shows: IdeaPhotoShows; colour?: string | null; own?: boolean; label?: string }
 export interface IdeaSubject {
   kind: IdeaSubjectKind | null;
   photos: IdeaPhoto[];
@@ -111,6 +112,25 @@ export function productSubject(row: Record<string, unknown>, extra: { colour?: s
       list(row.slip_resistance).length ? `slip rating ${list(row.slip_resistance)[0]}` : '',
     ].filter(Boolean),
     plank: sizes.some((s) => { const [a, b] = s.split('x').map(Number); return a > 0 && b > 0 && Math.max(a, b) / Math.min(a, b) >= 1.5; }),
+  };
+}
+
+/** `logs` come newest first, so an unfinished site is not shown as the finished room; never the budget, the client or the notes. */
+export function projectSubject(
+  row: { cover_image_url?: string | null; practical_completion_on?: string | null },
+  logs: Array<{ id: string; log_date: string; photo_paths: string[] | null }>, rooms: Array<{ id: string; name: string; width_mm: number | null; length_mm: number | null; plan_storage_path: string | null }>,
+): IdeaSubject {
+  const measured = rooms.filter((r) => Number(r.width_mm) > 0 && Number(r.length_mm) > 0);
+  const floor = Math.round(measured.reduce((sum, r) => sum + (Number(r.width_mm) * Number(r.length_mm)) / 1e6, 0));
+  const figures = [rooms.length ? countOf(rooms.length, 'room') : '', rooms.length > 0 && measured.length === rooms.length && floor > 0 ? `${floor} m² of floor` : ''].filter(Boolean);
+  return {
+    kind: 'project', plank: false, no3d: 'a catalogue product to show in 3D', price: null, figures,
+    facts: [...figures, row.practical_completion_on ? `finished ${row.practical_completion_on.slice(0, 7)}` : ''].filter(Boolean),
+    photos: [
+      ...(row.cover_image_url ? [{ url: row.cover_image_url, shows: 'room' as const, label: 'cover' }] : []),
+      ...logs.flatMap((l) => (l.photo_paths ?? []).flatMap((p, i) => (isPicturePath(p) ? [{ url: privatePhotoRef('site', l.id, i), shows: 'room' as const, label: l.log_date }] : []))),
+      ...rooms.filter((r) => isPicturePath(r.plan_storage_path)).map((r) => ({ url: privatePhotoRef('plan', r.id), shows: 'plan' as const, label: r.name })),
+    ],
   };
 }
 

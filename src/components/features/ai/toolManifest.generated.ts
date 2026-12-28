@@ -1624,7 +1624,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     factory: 'createManageCreativeTool',
     description: 'Creative Studio: turn one brief into a campaign PLAN, show its credit estimate, and generate it once the user approves.',
     params: [
-      { name: 'action', type: 'enum', enum: ['brand_kit', 'presets', 'video_ideas', 'video_templates', 'list_plans', 'propose_plan', 'approve', 'run', 'status', 'retry_failed', 'edit_video', 'video_shapes', 'video_cover', 'cancel'], optional: false },
+      { name: 'action', type: 'enum', enum: ['brand_kit', 'presets', 'video_ideas', 'video_suggestions', 'reviews', 'video_templates', 'list_plans', 'propose_plan', 'approve', 'run', 'status', 'retry_failed', 'edit_video', 'video_shapes', 'video_cover', 'cancel'], optional: false },
       { name: 'asset_id', type: 'string', optional: true, description: 'edit_video / video_shapes / video_cover: the video, from status.' },
       { name: 'ratios', type: 'array', enum: ['1:1', '4:5', '9:16', '16:9'], optional: true, description: 'video_shapes: the other shapes to make.' },
       { name: 'cover_at', type: 'number', optional: true, description: 'video_cover: the second of the video to show.' },
@@ -1636,7 +1636,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'category', type: 'enum', enum: ['product', 'project', 'offer', 'teach', 'company'], optional: true, description: 'video_ideas / video_templates: only this group. product, project, offer, teach for tips, or company (holidays, new year, anniversary, team, story, address, delivery).' },
       { name: 'product_id', type: 'string', optional: true, description: 'video_ideas: the catalogue product the video is about.' },
       { name: 'product_colour', type: 'string', optional: true, description: 'video_ideas: one colour of that product, as the catalogue spells it.' },
-      { name: 'project_id', type: 'string', optional: true, description: 'video_ideas: the project the video is about. Add its photos in `photos`.' },
+      { name: 'project_id', type: 'string', optional: true, description: 'video_ideas: the project the video is about; its cover, site photos and room plans are used.' },
       { name: 'property_id', type: 'string', optional: true, description: 'video_ideas: the listing the video is about; its own photos are used.' },
       { name: 'photos', type: 'array', optional: true, description: 'video_ideas: photos stored on this platform that the user gave. shows: surface = flat material, room, plan = floor plan, other. label: its colour or name, only when known.' },
       { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },

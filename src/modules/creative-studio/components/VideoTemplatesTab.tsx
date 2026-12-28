@@ -7,11 +7,12 @@ import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { HubEmptyState, HubTabNav, type HubTabItem } from '@/components/core/hub';
 
-import { creativeStudioService, type SavedVideoTemplate, type VideoTemplate, type VideoTrack } from '../services/creativeStudioService';
+import { creativeStudioService, type SavedVideoTemplate, type VideoTemplate, type VideoTemplateResult, type VideoTrack } from '../services/creativeStudioService';
 import { VIDEO_CATEGORIES, VIDEO_CATEGORY_LABELS, cleanVideoExtras, videoNeedsModel, type VideoScene } from '../videoScene';
 import { BrandGapNotice } from './BrandGapNotice';
 import type { VideoBrand } from './VideoScenePreview';
 import { VideoTemplateCard, templateDraft, type OpenTemplate } from './VideoTemplateCard';
+import { VideoSuggestions } from './VideoSuggestions';
 import { VideoTemplateDialog } from './VideoTemplateDialog';
 
 const FILTERS: HubTabItem[] = [{ id: 'all', label: 'All' }, ...VIDEO_CATEGORIES.map((c) => ({ id: c, label: VIDEO_CATEGORY_LABELS[c] }))];
@@ -26,6 +27,7 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
   const [saved, setSaved] = useState<SavedVideoTemplate[]>([]);
   const [tracks, setTracks] = useState<VideoTrack[]>([]);
   const [brand, setBrand] = useState<VideoBrand | null>(null);
+  const [results, setResults] = useState<Record<string, VideoTemplateResult>>({});
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState('all');
   const [open, setOpen] = useState<OpenTemplate | null>(null);
@@ -33,12 +35,14 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [starters, own, look, music] = await Promise.all([
+      const [starters, own, look, music, past] = await Promise.all([
         creativeStudioService.listVideoTemplates(),
         creativeStudioService.listSavedVideoTemplates(workspaceId),
         creativeStudioService.getVideoBrand(workspaceId),
         creativeStudioService.listVideoMusic(),
+        creativeStudioService.videoTemplateResults(workspaceId),
       ]);
+      setResults(past);
       setTracks(music);
       setTemplates(starters);
       setSaved(own);
@@ -71,6 +75,7 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
   return (
     <div className="space-y-4">
       <BrandGapNotice brand={brand} />
+      <VideoSuggestions workspaceId={workspaceId} />
       {own.length > 0 && (
         <Card>
           <CardHeader>
@@ -104,7 +109,7 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
           <div className={grid}>
             {starters.map((t) => (
               <VideoTemplateCard
-                key={t.slug} item={{ template: t, saved: null }} brand={brand}
+                key={t.slug} item={{ template: t, saved: null }} brand={brand} result={results[t.slug]}
                 onOpen={() => setOpen({ template: t, saved: null })} onUse={() => navigate(agentUrl(t.name, t.slug, t.scene))}
               />
             ))}

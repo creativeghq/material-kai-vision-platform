@@ -10,7 +10,7 @@ import {
   Package, PackagePlus, AlertTriangle,
   Banknote, Calculator, CalendarDays, FileText, Flame, Link, ListPlus, Network,
   Pencil, Percent, Radar, RefreshCw, ShoppingCart, Tag, UserPlus, Video, Wallet,
-  Inbox, Code2, Factory, BarChart3, Eraser, Gauge, Activity, Landmark, Home, Trees, Truck, Lightbulb, MessageCircleQuestion,
+  Inbox, Code2, Factory, BarChart3, Eraser, Gauge, Activity, Landmark, Home, Trees, Truck, Lightbulb, ListVideo, Star, MessageCircleQuestion,
 } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
 import { cn } from '@/lib/utils';
@@ -21,7 +21,7 @@ import type { ToolkitDefinition, ToolkitQuickStart } from '../agentToolsCatalog'
 // Wallet, …) rendered identically for months. Held to the catalog by
 // tests/unit/toolkitCoverage.test.ts, which used to check only the PICKER's map.
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
-  Lightbulb, MessageCircleQuestion, Plane,
+  Lightbulb, ListVideo, Star, MessageCircleQuestion, Plane,
   Factory,
   Sparkles, Compass, BookOpen, Megaphone, LayoutTemplate, Search, Globe, Link2,
   FileSearch, Layers, BadgeCheck, ShieldCheck, Newspaper, Building2, Bot, Wrench, Plus, Send,

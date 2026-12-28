@@ -434,6 +434,9 @@ export const paletteItems: NodePaletteItem[] = [
   { type: 'triggerNode', category: 'trigger', subType: 'social_post_failed', group: 'Social',
     label: 'Social Post Failed', description: 'A social post failed to publish', icon: 'XCircle', color: 'amber',
     defaultData: { label: 'Social Post Failed', category: 'trigger', triggerType: 'social_post_failed', config: {} } as TriggerNodeData },
+  { type: 'triggerNode', category: 'trigger', subType: 'creative.video_suggested', group: 'Social',
+    label: 'Video Suggested', description: 'New products or finished projects have no video yet; at most once a day', icon: 'Clapperboard', color: 'emerald',
+    defaultData: { label: 'Video Suggested', category: 'trigger', triggerType: 'creative.video_suggested', config: {} } as TriggerNodeData },
   // Zernio inbound — WhatsApp + social. Routed into THIS engine rather than adopting Zernio's
   // own workflow product: theirs can only see Zernio's world, this one already knows what a
   // deal, a quote or a contact is.

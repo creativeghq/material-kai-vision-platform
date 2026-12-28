@@ -3699,6 +3699,7 @@ export type Database = {
           plan_id: string
           position: number
           product_id: string | null
+          project_id: string | null
           prompt: string
           reference_image_urls: string[]
           render_ref: string | null
@@ -3732,6 +3733,7 @@ export type Database = {
           plan_id: string
           position: number
           product_id?: string | null
+          project_id?: string | null
           prompt: string
           reference_image_urls?: string[]
           render_ref?: string | null
@@ -3765,6 +3767,7 @@ export type Database = {
           plan_id?: string
           position?: number
           product_id?: string | null
+          project_id?: string | null
           prompt?: string
           reference_image_urls?: string[]
           render_ref?: string | null
@@ -37407,6 +37410,14 @@ export type Database = {
       }
     }
     Functions: {
+      video_suggestions: {
+        Args: { p_days?: number; p_workspace_id: string }
+        Returns: { id: string; image_url: string; kind: string; name: string; since: string }[]
+      }
+      video_template_results: {
+        Args: { p_workspace_id: string }
+        Returns: { against_usual: number; engagement_rate: number; median_views: number; posts: number; status: string; template: string }[]
+      }
       claim_showroom_variant: { Args: { p_variant_id: string }; Returns: string | null }
       fail_showroom_variant: {
         Args: { p_claimed_at: string; p_error: string; p_variant_id: string }

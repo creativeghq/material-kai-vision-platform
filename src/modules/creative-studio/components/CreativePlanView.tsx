@@ -39,6 +39,7 @@ export interface CreativeAssetView {
   error: string | null;
   compliance?: ComplianceReview | null;
   product_id?: string | null;
+  project_id?: string | null;
   cover_url?: string | null;
   cover_at?: number | null;
 }

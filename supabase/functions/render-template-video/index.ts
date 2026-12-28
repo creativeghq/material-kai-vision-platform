@@ -19,10 +19,11 @@ import { CREATIVE_ASPECT_RATIOS, CREATIVE_FORMAT_PIXELS, type CreativeAspectRati
 import { videoPageHtml } from '../_shared/creative-studio/video-page.ts';
 import { readStreetMap } from '../_shared/creative-studio/street-map.ts';
 import { TYPE_MODEL_PREFERENCE } from '../_shared/video-models.ts';
+import { findPrivatePhotos, privatePhoto, signPrivatePhotos } from '../_shared/creative-studio/privatePhotos.generated.ts';
 import { cleanVideoModel, type VideoModel } from '../_shared/creative-studio/videoModel.generated.ts';
 import {
   VIDEO_FPS, VIDEO_SAFE_AREA, VIDEO_STYLE_PARAMS, VIDEO_TEMPO_RATES, cleanVideoCopy, cleanVideoSettings, missingVideoCopy,
-  VIDEO_COVER_POINT, VIDEO_MAX_PHOTOS, VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, isVideoClip, videoCoverPath, paceVideoScene, propertyPhotoId, videoColors, videoDetailsProblem, videoDuration, videoLengthProblem, videoNeedsFootage, videoNeedsMap, videoNeedsModel, cleanVideoFocus, cleanVideoMap, type VideoFocus, type VideoMap, VIDEO_TEMPLATE_SERVICE, type VideoCopy, type VideoScene, type VideoSettings,
+  VIDEO_COVER_POINT, VIDEO_MAX_PHOTOS, VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, isVideoClip, videoCoverPath, paceVideoScene, videoColors, videoDetailsProblem, videoDuration, videoLengthProblem, videoNeedsFootage, videoNeedsMap, videoNeedsModel, cleanVideoFocus, cleanVideoMap, type VideoFocus, type VideoMap, VIDEO_TEMPLATE_SERVICE, type VideoCopy, type VideoScene, type VideoSettings,
 } from '../_shared/creative-studio/videoScene.generated.ts';
 
 const MODULE_SLUG = 'creative-studio';
@@ -36,7 +37,7 @@ const ACTIONS = ['start', 'status', 'cover', 'shapes', 'use_on_post'] as const;
 interface Body { asset_id?: string; action?: typeof ACTIONS[number]; copy?: unknown; settings?: unknown; photos?: unknown; focus?: unknown; cover_at?: unknown; ratios?: unknown }
 
 const fail = (error: string, status: number, extra: Record<string, unknown> = {}) => jsonResponse({ success: false, error, ...extra }, status);
-const ASSET = 'id, plan_id, workspace_id, group_key, position, kind, channel, prompt, aspect_ratio, status, layout, reference_image_urls, social_post_id, output_url, render_ref, job_id, credits_used, started_at, duration_seconds, product_id, model, estimated_credits, compliance, cover_url, cover_at';
+const ASSET = 'id, plan_id, workspace_id, group_key, position, kind, channel, prompt, aspect_ratio, status, layout, reference_image_urls, social_post_id, output_url, render_ref, job_id, credits_used, started_at, duration_seconds, product_id, project_id, model, estimated_credits, compliance, cover_url, cover_at';
 
 async function renderer(db: DbClient): Promise<{ url: string; headers: Record<string, string> } | null> {
   const s = await resolveSecrets(db as any, ['VIDEO_RENDER_URL', 'VIDEO_RENDER_KEY']);
@@ -51,20 +52,6 @@ function ownPublic(url: string): boolean {
     const u = new URL(url);
     return u.protocol === 'https:' && u.host === base.host && u.pathname.startsWith('/storage/v1/object/public/');
   } catch { return false; }
-}
-
-async function signPropertyPhotos(db: DbClient, workspaceId: string, photos: string[]): Promise<string[] | null> {
-  const ids = photos.map(propertyPhotoId).filter((id): id is string => Boolean(id));
-  if (!ids.length) return photos;
-  const { data: rows, error } = await db.from('property_photos').select('id, storage_bucket, storage_path').in('id', ids).eq('workspace_id', workspaceId);
-  if (error) throw new Error(`the listing photos could not be read: ${error.message}`);
-  const signed = new Map<string, string>();
-  for (const row of rows ?? []) {
-    const { data } = await db.storage.from(row.storage_bucket || 'property-media').createSignedUrl(row.storage_path, 3600);
-    if (data?.signedUrl) signed.set(row.id, data.signedUrl);
-  }
-  const out = photos.map((p) => { const id = propertyPhotoId(p); return id ? signed.get(id) ?? null : p; });
-  return out.every((p): p is string => Boolean(p)) ? out : null;
 }
 
 interface Cover { url: string; at: number }
@@ -258,7 +245,7 @@ async function prepare(db: DbClient, asset: any, body: Partial<Body>, userId: st
   const photos = [...new Set(chosen.filter(Boolean))] as string[];
   const clip = typeof stored.clip_url === 'string' ? stored.clip_url : null;
   if (clip) photos.splice(Math.max(0, photos.findIndex((p) => !isVideoClip(p))), 1, clip);
-  if (photos.some((p) => !propertyPhotoId(p) && !ownPublic(p))) return fail('Every photo must be an image stored on this platform.', 400);
+  if (photos.some((p) => !privatePhoto(p) && !ownPublic(p))) return fail('Every photo must be an image stored on this platform.', 400);
   const model = videoNeedsModel(template.scene as unknown as VideoScene) ? cleanVideoModel(stored.model) : null;
   if (videoNeedsModel(template.scene as unknown as VideoScene) && !(model && ownPublic(model.url))) return fail('This template needs a product that can be shown in 3D.', 409);
   const focus = videoNeedsFootage(template.scene as unknown as VideoScene) ? cleanVideoFocus(stored.focus) : null;
@@ -295,9 +282,11 @@ async function prepare(db: DbClient, asset: any, body: Partial<Body>, userId: st
 
   const ratio = (asset.aspect_ratio ?? '9:16') as CreativeAspectRatio;
   const logo = (path: string | null | undefined) => (path ? db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl : null);
-  const shown = await signPropertyPhotos(db, asset.workspace_id, photos.slice(0, template.photos_max));
-  if (!shown) return fail('One of the listing photos is no longer available. Choose another and try again.', 409);
-  if (stored.footage && !clip && photos.some(propertyPhotoId)) return fail('A listing photo cannot be turned into AI footage; leave footage out.', 400);
+  const used = photos.slice(0, template.photos_max);
+  const signed = await signPrivatePhotos(db, used.filter(privatePhoto), asset.workspace_id);
+  const shown = used.map((p) => (privatePhoto(p) ? signed.get(p) ?? '' : p));
+  if (shown.includes('')) return fail('One of the photos is no longer available. Choose another and try again.', 409);
+  if (stored.footage && !clip && photos.some(privatePhoto)) return fail('A private listing or project photo cannot be turned into AI footage; leave footage out.', 400);
   const spec = {
     ...CREATIVE_FORMAT_PIXELS[ratio], safe: VIDEO_SAFE_AREA[ratio], scene, tempo, style: VIDEO_STYLE_PARAMS[settings.style],
     copy, photos: shown, map, focus, colors: videoColors(kit), font: kit?.font_family ?? null,
@@ -313,6 +302,10 @@ async function start(db: DbClient, asset: any, plan: any, body: Body, userId: st
   if (body.photos !== undefined) {
     const chosen = Array.isArray(body.photos) ? body.photos.filter((p): p is string => typeof p === 'string') : [];
     if (chosen.length > VIDEO_MAX_PHOTOS) return fail(`A video shows at most ${VIDEO_MAX_PHOTOS} photos.`, 400);
+    const own = [...new Set(chosen.filter(privatePhoto))];
+    // Read as the user: a member who is not on a project's team may not show its photos.
+    const caller = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_ANON_KEY') ?? '', { global: { headers: { Authorization: jwt } } });
+    if (own.length && (await findPrivatePhotos(caller, own, asset.workspace_id)).size < own.length) return fail('One of these photos is not visible to you.', 404);
     // A finished clip is in the list like any photo, so it is no longer laid over the first one.
     const { clip_url, footage, ...layout } = asset.layout;
     asset = { ...asset, layout: { ...layout, ...(footage && !clip_url ? { footage } : {}), photos: chosen } };
@@ -321,7 +314,7 @@ async function start(db: DbClient, asset: any, plan: any, body: Body, userId: st
   const ready = await prepare(db, asset, body, userId);
   if (ready instanceof Response) return ready;
   if (videoNeedsFootage(ready.template.scene) && !ready.photos.some(isVideoClip) && !asset.layout.footage) {
-    if ((asset.layout.photos ?? []).some(propertyPhotoId)) return fail('A listing photo cannot be turned into AI footage; choose another design.', 400);
+    if ((asset.layout.photos ?? []).some(privatePhoto)) return fail('A private listing or project photo cannot be turned into AI footage; choose another design.', 400);
     asset = { ...asset, layout: { ...asset.layout, footage: TYPE_MODEL_PREFERENCE.social_reel[0] } };
   }
   if (!(await renderer(db))) return fail('The video renderer is not configured.', 503);
@@ -412,7 +405,7 @@ async function shapes(db: DbClient, asset: any, plan: any, ratios: unknown, user
       position += 1;
       const { data: made, error: addErr } = await db.from('creative_assets').insert({
         plan_id: asset.plan_id, workspace_id: asset.workspace_id, position, group_key: asset.group_key, kind: 'video', channel: asset.channel,
-        prompt: asset.prompt, aspect_ratio: ratio, layout, model: asset.model, product_id: asset.product_id, duration_seconds: asset.duration_seconds,
+        prompt: asset.prompt, aspect_ratio: ratio, layout, model: asset.model, product_id: asset.product_id, project_id: asset.project_id, duration_seconds: asset.duration_seconds,
         reference_image_urls: asset.reference_image_urls, estimated_credits: asset.estimated_credits, compliance: asset.compliance, cover_at: asset.cover_at,
       }).select(ASSET).single();
       if (addErr) { problems.push(`${ratio}: ${addErr.message}`); break; }

@@ -190,6 +190,7 @@ export type TriggerType =
   // Social publishing (Zernio): a scheduled post went live or failed on all platforms
   | 'social_post_published'
   | 'social_post_failed'
+  | 'creative.video_suggested'
   // ── Zernio inbound (WhatsApp + social). These are the events the API already sends us;
   //    routing them here rather than adopting Zernio's own workflow engine is deliberate —
   //    theirs can only see Zernio's world, this one already knows what a deal or a quote is.
@@ -362,6 +363,7 @@ export interface ProjectStatusChangedTriggerConfig {
   /** Only fire when the job moves INTO this status. Empty = any change. */
   to_status?: string;
 }
+export interface VideoSuggestedTriggerConfig {}
 export interface ProjectRequestRaisedTriggerConfig {}
 export interface ProjectRequestAnsweredTriggerConfig {}
 export interface CrmContactCreatedTriggerConfig {}
@@ -718,6 +720,7 @@ export type TriggerConfigMap = {
   email_complained: EmailComplainedTriggerConfig;
   social_post_published: SocialPostPublishedTriggerConfig;
   social_post_failed: SocialPostFailedTriggerConfig;
+  'creative.video_suggested': VideoSuggestedTriggerConfig;
   social_comment_received: SocialCommentReceivedTriggerConfig;
   whatsapp_number_status_changed: WhatsappNumberStatusChangedTriggerConfig;
   whatsapp_template_status_changed: WhatsappTemplateStatusChangedTriggerConfig;

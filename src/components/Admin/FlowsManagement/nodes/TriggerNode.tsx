@@ -2,7 +2,7 @@ import React, { memo } from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import {
   Zap, Globe, UserPlus, Clock, FileText, Hand, Tag, BellRing,
-  LogIn, CheckCircle2, XCircle, ClipboardCheck, Image, FileCheck, Package,
+  LogIn, CheckCircle2, XCircle, Clapperboard, ClipboardCheck, Image, FileCheck, Package,
   MessageSquarePlus, MessageSquareReply,
   Search, Box,
   SearchCheck, ScanEye, PackagePlus, Sunrise,
@@ -154,6 +154,7 @@ export const triggerIcons: Record<TriggerType, React.ElementType> = {
   social_account_connected: Link2,
   social_account_disconnected: Unlink,
   social_post_failed: XCircle,
+  'creative.video_suggested': Clapperboard,
   client_view_feedback_received: ClipboardCheck,
   project_task_overdue: CalendarClock,
   project_created: FolderPlus,

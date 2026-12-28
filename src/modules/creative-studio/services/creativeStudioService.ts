@@ -6,7 +6,8 @@ import type { ComplianceReview, CreativeAssetView, CreativePlanViewModel } from 
 import type { VideoBrand } from '../components/VideoScenePreview';
 import type { VideoDraft } from '../components/VideoTemplateDialog';
 import { svgToPng } from '../logoImage';
-import { propertyPhotoId, propertyPhotoRef, type VideoCopy, type VideoFocus, type VideoScene, type VideoSettings } from '../videoScene';
+import { isPicturePath, privatePhoto, privatePhotoRef, signPrivatePhotos } from '../privatePhotos';
+import { type VideoCopy, type VideoFocus, type VideoScene, type VideoSettings } from '../videoScene';
 import type {
   CreativeAspectRatio, CreativeAssetKind, CreativeAssetStatus, CreativeCopyField, CreativePlanStatus,
 } from '../creativeVocabulary';
@@ -32,6 +33,8 @@ export interface VideoTemplate {
   sample: { photos: string[]; copy: VideoCopy; model?: unknown; map?: unknown; focus?: unknown };
 }
 export interface VideoTrack { slug: string; title: string; mood: string }
+export interface VideoSuggestion { kind: 'product' | 'project'; id: string; name: string; image_url: string | null; since: string }
+export interface VideoTemplateResult { template: string; posts: number; against_usual: number | null; status: 'ok' | 'few_posts' | 'nothing_to_compare' }
 export interface SavedVideoTemplate { id: string; name: string; template_slug: string; settings: Record<string, unknown> }
 export interface VideoRenderStatus { status: CreativeAssetStatus; error?: string | null; attach_error?: string }
 
@@ -67,7 +70,7 @@ const LOGO_MAX_BYTES = 5 * 1024 * 1024;
 const PHOTO_MAX_BYTES = 20 * 1024 * 1024;
 const CLIP_MAX_BYTES = 100 * 1024 * 1024;
 
-const ASSET_COLUMNS = 'id, position, group_key, kind, channel, aspect_ratio, model, model_used, duration_seconds, prompt, layout, reference_image_urls, estimated_credits, status, compliance, social_post_id, output_url, output_text, credits_used, error, product_id, cover_url, cover_at';
+const ASSET_COLUMNS = 'id, position, group_key, kind, channel, aspect_ratio, model, model_used, duration_seconds, prompt, layout, reference_image_urls, estimated_credits, status, compliance, social_post_id, output_url, output_text, credits_used, error, product_id, project_id, cover_url, cover_at';
 
 const asReview = (v: unknown): ComplianceReview | null =>
   v && typeof v === 'object' && 'verdict' in v ? v as ComplianceReview : null;
@@ -116,7 +119,7 @@ export const creativeStudioService = {
         layout: (a.layout ?? {}) as CreativeAssetView['layout'], reference_image_urls: a.reference_image_urls, estimated_credits: Number(a.estimated_credits),
         status: a.status as CreativeAssetStatus, post_id: a.social_post_id, output_url: a.output_url,
         output_text: a.output_text, credits_used: a.credits_used == null ? null : Number(a.credits_used), error: a.error,
-        compliance: asReview(a.compliance), product_id: a.product_id, cover_url: a.cover_url, cover_at: a.cover_at == null ? null : Number(a.cover_at),
+        compliance: asReview(a.compliance), product_id: a.product_id, project_id: a.project_id, cover_url: a.cover_url, cover_at: a.cover_at == null ? null : Number(a.cover_at),
       })),
     };
   },
@@ -158,18 +161,7 @@ export const creativeStudioService = {
 
   /** Address to show for each photo; a listing photo is private and is signed as the signed-in user. */
   async signVideoPhotos(photos: string[]): Promise<Record<string, string>> {
-    const out = Object.fromEntries(photos.filter((p) => !propertyPhotoId(p)).map((p) => [p, p]));
-    const refs = photos.filter(propertyPhotoId);
-    if (!refs.length) return out;
-    const { data, error } = await supabase.from('property_photos').select('id, storage_path').in('id', refs.map((p) => propertyPhotoId(p)!));
-    if (error) throw error;
-    const { data: signed, error: signError } = await supabase.storage.from('property-media').createSignedUrls((data ?? []).map((r) => r.storage_path), 3600);
-    if (signError) throw signError;
-    for (const ref of refs) {
-      const at = (data ?? []).findIndex((r) => r.id === propertyPhotoId(ref));
-      if (signed?.[at]?.signedUrl) out[ref] = signed[at].signedUrl;
-    }
-    return out;
+    return Object.fromEntries([...photos.filter((p) => !privatePhoto(p)).map((p) => [p, p]), ...await signPrivatePhotos(supabase, photos.filter(privatePhoto))]);
   },
 
   async listVideoMusic(): Promise<VideoTrack[]> {
@@ -230,17 +222,45 @@ export const creativeStudioService = {
     if (error) throw await edgeError(error, 'The draft post could not be changed');
   },
 
-  async videoPhotoChoices(productId: string | null, current: string[]): Promise<string[]> {
-    const own = current.map(propertyPhotoId).find(Boolean);
-    const [images, property] = await Promise.all([
+  async projectPhotos(projectId: string): Promise<string[]> {
+    const [project, logs, rooms] = await Promise.all([
+      supabase.from('projects').select('cover_image_url').eq('id', projectId).maybeSingle(),
+      supabase.from('project_site_logs').select('id, photo_paths').eq('project_id', projectId).order('log_date', { ascending: false }).limit(20),
+      supabase.from('project_rooms').select('id, plan_storage_path').eq('project_id', projectId).not('plan_storage_path', 'is', null),
+    ]);
+    const error = project.error ?? logs.error ?? rooms.error;
+    if (error) throw error;
+    return [
+      ...(project.data?.cover_image_url ? [project.data.cover_image_url] : []),
+      ...(logs.data ?? []).flatMap((l) => (l.photo_paths ?? []).flatMap((p, i) => (isPicturePath(p) ? [privatePhotoRef('site', l.id, i)] : []))),
+      ...(rooms.data ?? []).filter((r) => isPicturePath(r.plan_storage_path)).map((r) => privatePhotoRef('plan', r.id)),
+    ];
+  },
+
+  async videoPhotoChoices(productId: string | null, projectId: string | null, current: string[]): Promise<string[]> {
+    const own = current.map(privatePhoto).find((p) => p?.kind === 'property')?.id;
+    const [images, property, project] = await Promise.all([
       productId ? supabase.rpc('product_image_order', { p_product_id: productId }) : null,
       own ? supabase.from('property_photos').select('property_id').eq('id', own).maybeSingle() : null,
+      projectId ? this.projectPhotos(projectId) : [],
     ]);
     if (images?.error) throw images.error;
     const listing = property?.data?.property_id
       ? await supabase.from('property_photos').select('id').eq('property_id', property.data.property_id).order('is_cover', { ascending: false }).order('sort_order') : null;
     if (listing?.error) throw listing.error;
-    return [...(images?.data ?? []).map((i) => i.image_url), ...(listing?.data ?? []).map((p) => propertyPhotoRef(p.id))].filter(Boolean).slice(0, 40);
+    return [...(images?.data ?? []).map((i) => i.image_url), ...(listing?.data ?? []).map((p) => privatePhotoRef('property', p.id)), ...project].filter(Boolean).slice(0, 40);
+  },
+
+  async videoSuggestions(workspaceId: string): Promise<VideoSuggestion[]> {
+    const { data, error } = await supabase.rpc('video_suggestions', { p_workspace_id: workspaceId });
+    if (error) throw error;
+    return (data ?? []) as VideoSuggestion[];
+  },
+
+  async videoTemplateResults(workspaceId: string): Promise<Record<string, VideoTemplateResult>> {
+    const { data, error } = await supabase.rpc('video_template_results', { p_workspace_id: workspaceId });
+    if (error) throw error;
+    return Object.fromEntries((data ?? []).map((r) => [r.template, r as VideoTemplateResult]));
   },
 
   async uploadVideoPhoto(workspaceId: string, file: File): Promise<string> {

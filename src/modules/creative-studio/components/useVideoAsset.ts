@@ -30,6 +30,7 @@ export function useVideoAsset({ workspaceId, asset, groupImage, onClose }: Video
   const slug = asset.layout?.template;
   const photos = JSON.stringify(videoAssetPhotos(asset, groupImage));
   const product = asset.product_id ?? null;
+  const project = asset.project_id ?? null;
 
   useEffect(() => {
     let live = true;
@@ -37,7 +38,7 @@ export function useVideoAsset({ workspaceId, asset, groupImage, onClose }: Video
     const read = async () => {
       const [all, brand, tracks, found] = await Promise.all([
         creativeStudioService.listVideoTemplates(), creativeStudioService.getVideoBrand(workspaceId), creativeStudioService.listVideoMusic(),
-        creativeStudioService.videoPhotoChoices(product, current),
+        creativeStudioService.videoPhotoChoices(product, project, current),
       ]);
       const template = all.find((t) => t.slug === slug);
       if (!template) throw new Error('This video\'s template was withdrawn.');
@@ -50,7 +51,7 @@ export function useVideoAsset({ workspaceId, asset, groupImage, onClose }: Video
       onClose();
     });
     return () => { live = false; };
-  }, [slug, photos, product, workspaceId, toast, onClose]);
+  }, [slug, photos, product, project, workspaceId, toast, onClose]);
 
   return loaded ? { ...loaded, photos: JSON.parse(photos) as string[] } : null;
 }

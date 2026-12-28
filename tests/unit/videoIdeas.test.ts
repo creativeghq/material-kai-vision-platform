@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { propertyPhotoId, propertyPhotoRef, type VideoScene } from '@/modules/creative-studio/videoScene';
-import { fillVideoPhotos, productSubject, propertySubject, videoIdeas, type IdeaTemplate } from '../../supabase/functions/_shared/creative-studio/video-ideas';
+import { findPrivatePhotos, privatePhoto, privatePhotoRef } from '@/modules/creative-studio/privatePhotos';
+import { type VideoScene } from '@/modules/creative-studio/videoScene';
+import { fillVideoPhotos, productSubject, projectSubject, propertySubject, videoIdeas, type IdeaTemplate } from '../../supabase/functions/_shared/creative-studio/video-ideas';
 
 const scene: VideoScene = { duration: 8, background: 'dark', layers: [] };
 const template = (t: Partial<IdeaTemplate>): IdeaTemplate => ({
@@ -57,10 +58,32 @@ describe('video ideas', () => {
 
   it('a listing keeps private photos as references and shows no private figure', () => {
     const id = '6b8f0f6e-1111-4222-8333-944445555666';
-    const s = propertySubject({ area_built: 92, bedrooms: 1, price: 250000, min_offer: 230000, currency: 'EUR', price_on_request: true }, [{ id, kind: 'floor_plan' }], propertyPhotoRef);
+    const s = propertySubject({ area_built: 92, bedrooms: 1, price: 250000, min_offer: 230000, currency: 'EUR', price_on_request: true }, [{ id, kind: 'floor_plan' }], (p) => privatePhotoRef('property', p));
     expect(s).toMatchObject({ price: null, facts: ['92 m²', '1 bedroom'], photos: [{ url: `property-photo:${id}`, shows: 'plan' }] });
     expect(JSON.stringify(s)).not.toContain('230000');
-    expect(propertyPhotoId(s.photos[0].url)).toBe(id);
-    expect(propertyPhotoId('https://x/property-photo.jpg')).toBeNull();
+    expect(privatePhoto(s.photos[0].url)).toMatchObject({ kind: 'property', id });
+    expect(privatePhoto('https://x/property-photo.jpg')).toBeNull();
+  });
+
+  it('a project gives its newest site photo first, its plans and only measured figures', () => {
+    const [a, b, r] = ['6b8f0f6e-1111-4222-8333-944445555661', '6b8f0f6e-1111-4222-8333-944445555662', '6b8f0f6e-1111-4222-8333-944445555663'];
+    const rooms = [{ id: r, name: 'Bath', width_mm: 2000, length_mm: 3000, plan_storage_path: 'projects/x/plan.png' }];
+    const s = projectSubject({}, [{ id: a, log_date: '2026-06-01', photo_paths: ['p/report.pdf', 'p/new.jpg'] }, { id: b, log_date: '2026-01-01', photo_paths: ['p/old.jpg'] }], rooms);
+    expect(s.photos.map((p) => [p.url, p.shows])).toEqual([[`site-photo:${a}:1`, 'room'], [`site-photo:${b}:0`, 'room'], [`room-plan:${r}`, 'plan']]);
+    expect(s.figures).toEqual(['1 room', '6 m² of floor']);
+    expect(projectSubject({}, [], [...rooms, { ...rooms[0], width_mm: null }]).figures).toEqual(['2 rooms']);
+  });
+
+  it('a private photo is found only inside the given workspace, and only when it is a picture', async () => {
+    const id = '6b8f0f6e-1111-4222-8333-944445555666';
+    const scopes: unknown[] = [];
+    const db = (row: object) => ({ from: () => {
+      const q = { select: () => q, in: () => q, eq: (c: string, v: string) => { scopes.push([c, v]); return q; }, then: (done: (r: object) => void) => done({ data: [{ id, ...row }], error: null }) };
+      return q;
+    } });
+    const ref = privatePhotoRef('site', id, 1);
+    expect((await findPrivatePhotos(db({ photo_paths: ['a.jpg', 'b.jpg'] }), [ref], 'ws')).get(ref)).toEqual({ bucket: 'pdf-documents', path: 'b.jpg' });
+    expect(scopes).toEqual([['projects.workspace_id', 'ws']]);
+    expect((await findPrivatePhotos(db({ photo_paths: ['a.jpg', 'notes.pdf'] }), [ref], 'ws')).size).toBe(0);
   });
 });

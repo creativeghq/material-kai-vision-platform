@@ -2259,6 +2259,25 @@ export const TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
+        label: 'Make a company video', description: 'Holidays, new year, anniversary, team, story, address or delivery', icon: 'Building2',
+        prompt: 'Make a short video about our company.',
+        promptTemplate: 'Make a short {{channel}} video for our company: {{what}}. Read the company video templates (video_templates, category company), pick the best fit, ask me for the names, years, address or photos it needs, propose the plan with its credit estimate, and wait for my approval.',
+        form: [
+          { key: 'what', label: 'What Is It For?', kind: 'text', required: true, placeholder: 'New year wishes, or how to find our showroom' },
+          { key: 'channel', label: 'Channel', kind: 'text', required: true, placeholder: 'Instagram' },
+        ],
+      },
+      {
+        label: 'Make a review video', description: 'A real customer review on your photo', icon: 'Star',
+        prompt: 'Make a video from one of our real customer reviews. Read them with the reviews action, show me the best three word for word, and let me choose before you propose the plan.',
+      },
+      {
+        label: 'Waiting for a Video', description: 'New products and finished projects without one', icon: 'ListVideo',
+        prompt: 'What has no video yet?',
+        done: 'These have no video yet.',
+        run: { tool: 'manage_creative', fixedArgs: { action: 'video_suggestions' } },
+      },
+      {
         label: 'Video Templates', description: 'Ready-made designs and your saved ones', icon: 'LayoutTemplate',
         prompt: 'Show the video templates.',
         done: 'Here are the video templates.',

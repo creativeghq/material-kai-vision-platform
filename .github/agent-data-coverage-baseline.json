@@ -199,6 +199,8 @@
     "tile_line_quantity",
     "toggle_simple_flow",
     "video_product_facts",
+    "video_suggestions",
+    "video_template_results",
     "workspace_inbound_status"
   ],
   "known_gaps": [

@@ -2,8 +2,9 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { PencilLine, Sparkles, Trash2 } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
+import { countOf } from '@/utils/countOf';
 
-import type { SavedVideoTemplate, VideoTemplate } from '../services/creativeStudioService';
+import type { SavedVideoTemplate, VideoTemplate, VideoTemplateResult } from '../services/creativeStudioService';
 import { VIDEO_TEMPO_RATES, cleanVideoExtras, cleanVideoSettings, paceVideoScene, videoDuration, videoNeedsModel, type VideoCopy } from '../videoScene';
 import { VideoScenePreview, type VideoBrand } from './VideoScenePreview';
 import type { VideoDraft } from './VideoTemplateDialog';
@@ -16,11 +17,14 @@ export const templateDraft = ({ template, saved }: OpenTemplate): VideoDraft => 
   copy: { ...template.sample.copy, ...(typeof saved?.settings.cta === 'string' ? { cta: saved.settings.cta } : {}) } as VideoCopy,
 });
 
+const resultLine = (r: VideoTemplateResult) => `${countOf(r.posts, 'post')}${r.status === 'ok' && r.against_usual !== null ? `, ${r.against_usual}× your usual views`
+  : r.status === 'few_posts' ? ', too few to judge' : ', nothing to compare with yet'}`;
+
 export const VideoTemplateCard: React.FC<{
-  item: OpenTemplate; brand: VideoBrand; useLabel?: string; note?: string;
+  item: OpenTemplate; brand: VideoBrand; useLabel?: string; note?: string; result?: VideoTemplateResult;
   subject?: { photos: string[]; copy: VideoCopy };
   onUse: () => void; onOpen?: () => void; onDelete?: () => void;
-}> = ({ item, brand, useLabel = 'Use', note, subject, onUse, onOpen, onDelete }) => {
+}> = ({ item, brand, useLabel = 'Use', note, result, subject, onUse, onOpen, onDelete }) => {
   const [playing, setPlaying] = useState(false);
   const stop = useCallback(() => setPlaying(false), []);
   const { template, saved } = item;
@@ -43,6 +47,7 @@ export const VideoTemplateCard: React.FC<{
         <p className="truncate text-sm font-medium">{saved?.name ?? template.name}</p>
         <p className="text-xs text-muted-foreground">{saved ? `Your copy of ${template.name}` : template.description}</p>
         <p className="mt-1 text-xs text-muted-foreground tabular-nums">{note ?? `${seconds}s · ${needs}`}</p>
+        {result && <p className="text-xs text-muted-foreground tabular-nums">{resultLine(result)}</p>}
       </div>
       <div className="flex flex-wrap gap-1">
         <Button size="sm" variant="secondary" onClick={onUse}><Sparkles className="mr-1 h-3.5 w-3.5" />{useLabel}</Button>

@@ -64,9 +64,6 @@ export const VIDEO_FPS = 30;
 export const VIDEO_MAX_SECONDS = 30;
 export const VIDEO_MUSIC_NONE = 'none';
 export const VIDEO_MUSIC_GAIN = 0.45;
-/** A listing photo is private, so an asset keeps this reference and the address is signed when it is used. */
-export const propertyPhotoRef = (id: string) => `property-photo:${id}`;
-export const propertyPhotoId = (url: string) => /^property-photo:([0-9a-f-]{36})$/i.exec(url)?.[1] ?? null;
 
 export const isVideoClip = (url: string): boolean => /\.(mp4|webm|mov)(\?|$)/i.test(url);
 /** AI footage replaces a photo that fills a layer; a before/after slider needs both stills. */
