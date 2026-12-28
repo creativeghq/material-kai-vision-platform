@@ -19169,6 +19169,31 @@
         "response": "{success, outcome: 'attached'|'created'|'matched_existing'|'already_ingested'|'unreadable', doc_id, lines_written, foots, lines_total, document_total_net}"
       },
       {
+        "name": "read_rows",
+        "summary": "Read the rows of an invoice, quote, order or price offer (PDF or image) so they can be copied into a new sales invoice. Writes nothing. Credits are debited before the model runs.",
+        "params": [
+          {
+            "name": "workspace_id",
+            "type": "string (uuid)",
+            "required": true,
+            "desc": "Checked against the caller's finance.manage capability"
+          },
+          {
+            "name": "content_type",
+            "type": "string",
+            "required": true,
+            "desc": "application/pdf, image/jpeg, image/png or image/webp"
+          },
+          {
+            "name": "data_base64",
+            "type": "string",
+            "required": true,
+            "desc": "The file, up to 10 MB"
+          }
+        ],
+        "response": "{success, document:{issuer_vat, buyer_name, buyer_vat, currency, total_net, prices_include_vat, rows[{description, item_code, quantity, measurement_unit, unit_price, discount_percent, discount_amount, net_amount, vat_rate}]}}"
+      },
+      {
         "name": "sign_inbound_document",
         "summary": "A short-lived link to the supplier's own document attached to an inbound document.",
         "params": [

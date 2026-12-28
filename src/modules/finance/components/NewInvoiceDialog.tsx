@@ -4,7 +4,7 @@
 // from product metadata) and carries full myDATA detail — measurement unit, VAT category,
 // income classification — set per line OR via the GLOBAL defaults bar above the rows.
 import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, Trash2, Loader2, ChevronDown, ChevronRight, ChevronLeft, Search, Package, MapPin, Eye, Wrench } from 'lucide-react';
+import { Plus, Trash2, Loader2, ChevronDown, ChevronRight, ChevronLeft, Search, Package, MapPin, Eye, Wrench, FileUp, Percent, Banknote } from 'lucide-react';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { issuableDocTypeCodes } from '../issuableDocTypes';
 import { Link } from 'react-router-dom';
@@ -45,7 +45,8 @@ import {
 } from '@/modules/finance/utils/salesDocumentKind';
 import { saleRegimeForCountry } from '@/lib/vatCountries';
 import { vatCatRequiresExemption } from '@/modules/finance/vatVocabulary';
-import { normalizeVat } from '@/services/crm/vatNormalize';
+import { CRM_VAT_COLUMN, normalizeVat } from '@/services/crm/vatNormalize';
+import { invoiceLinesFromDocument, rowsTotal } from '@/modules/finance/utils/documentRowsToInvoice';
 import { DEFAULT_TEMPLATE_ID, resolveColors, getTemplateSpec, buildInvoiceRenderData } from '@/modules/finance/invoice-templates';
 import { InvoiceDocument } from '@/modules/finance/components/InvoiceDocument';
 import { MYDATA_TYPE_FAMILY } from '@/modules/finance/components/mydataTypes';
@@ -895,6 +896,53 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
 
   // Apply a global default to every existing row.
   const applyGlobal = (field: keyof LineItem, value: string) => setLines((prev) => prev.map((l) => ({ ...l, [field]: value })));
+
+  const pdfInput = useRef<HTMLInputElement>(null);
+  const [readingPdf, setReadingPdf] = useState(false);
+  const loadPdf = async (file: File) => {
+    if (file.size > 10 * 1024 * 1024) { toast({ title: 'That file is larger than 10 MB', variant: 'destructive' }); return; }
+    setReadingPdf(true);
+    try {
+      const doc = await financeService.readDocumentRows(workspaceId, file);
+      const ours = normalizeVat(issuer?.business_vat);
+      const issuedByUs = !!ours && normalizeVat(doc.issuer_vat) === ours;
+      const kept = lines.filter((l) => l.description.trim());
+      const loaded = invoiceLinesFromDocument(doc, { pricesAreOurCost: !!doc.issuer_vat && !issuedByUs && (doc.currency ?? 'EUR') === 'EUR' });
+      setLines([...kept, ...loaded.map((l) => emptyLine(l))]);
+      setTab('items');
+
+      const notes: string[] = [];
+      if (kept.length === 0) setPricesIncludeVat(doc.prices_include_vat);
+      else if (doc.prices_include_vat !== pricesIncludeVat) notes.push('Its prices treat VAT differently from the rows already here.');
+      let formCurrency = currency;
+      if (kept.length === 0 && doc.currency && ['EUR', 'USD', 'GBP'].includes(doc.currency)) { formCurrency = doc.currency; setCurrency(doc.currency); }
+      if (doc.currency && doc.currency !== formCurrency) notes.push(`Its prices are in ${doc.currency}, not ${formCurrency}.`);
+
+      const buyerVat = normalizeVat(doc.buyer_vat);
+      if (!customer && buyerVat && buyerVat !== ours) {
+        const [companies, contacts] = await Promise.all([
+          supabase.from('crm_companies').select('id, name').eq('workspace_id', workspaceId).eq(CRM_VAT_COLUMN, buyerVat).limit(2),
+          supabase.from('crm_contacts').select('id, name').eq('workspace_id', workspaceId).eq(CRM_VAT_COLUMN, buyerVat).limit(2),
+        ]);
+        const company = companies.data?.length === 1 ? companies.data[0] : null;
+        const contact = !companies.data?.length && contacts.data?.length === 1 ? contacts.data[0] : null;
+        if (company) setCustomer({ type: 'company', id: company.id, label: company.name ?? buyerVat, source: 'business' });
+        else if (contact) setCustomer({ type: 'contact', id: contact.id, label: contact.name ?? buyerVat, source: 'person' });
+        else notes.push(`It is addressed to ${doc.buyer_name ?? buyerVat}, who could not be matched in your CRM.`);
+      }
+
+      const otherVat = loaded.filter((l, i) => !l.vat_category && doc.rows[i].vat_rate != null).length;
+      if (otherVat) notes.push(`${otherVat} ${otherVat === 1 ? 'row prints' : 'rows print'} 0% or a special VAT rate and got this invoice's default rate.`);
+      const sum = rowsTotal(doc);
+      if (sum != null && doc.total_net != null && !doc.prices_include_vat && Math.abs(sum - doc.total_net) > 0.05) {
+        notes.push(`The rows add up to ${sum.toFixed(2)} but the document says ${doc.total_net.toFixed(2)}.`);
+      }
+      if (!issuedByUs) notes.push('Prices and discounts are the ones on the document. Set your own where they differ.');
+      toast({ title: `${loaded.length} ${loaded.length === 1 ? 'row' : 'rows'} loaded. Check them before you issue`, description: notes.join(' ') || undefined });
+    } catch (err) {
+      toast({ title: 'Could not load the PDF', description: err instanceof Error ? err.message : undefined, variant: 'destructive' });
+    } finally { setReadingPdf(false); }
+  };
 
   /** Buyer-, variant- and volume-aware sell price for a catalog line; '' when none resolves. */
   const resolveCatalogPrice = async (
@@ -1757,8 +1805,20 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
     <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[98vw] max-w-[1500px] h-[96vh] max-h-[96vh] overflow-hidden p-0 gap-0 flex flex-col" onOpenAutoFocus={(e) => { const search = document.getElementById('ni-customer-search'); if (search) { e.preventDefault(); search.focus(); } }}>
-        <DialogHeader className="border-b border-hairline px-5 py-3 shrink-0">
+        <DialogHeader className="flex-row items-center justify-between gap-3 space-y-0 border-b border-hairline py-3 pl-5 pr-14 shrink-0">
           <DialogTitle>{editing ? `Edit Invoice ${editing.number}` : 'New Invoice'}</DialogTitle><DialogDescription className="sr-only">{editing ? 'Change this invoice before it is filed with myDATA.' : 'Create a sales invoice or receipt and add its line items.'}</DialogDescription>
+          {!editInvoiceId && (
+            <>
+              <input
+                ref={pdfInput} type="file" className="hidden" aria-label="Load PDF" accept="application/pdf,image/jpeg,image/png,image/webp"
+                onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void loadPdf(f); }}
+              />
+              <Button size="sm" variant="outline" disabled={readingPdf} onClick={() => pdfInput.current?.click()} title="Copy the rows of an invoice, quote or price offer into this invoice (2 credits)">
+                {readingPdf ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <FileUp className="mr-1 h-3.5 w-3.5" />}
+                {readingPdf ? 'Reading…' : 'Load PDF'}
+              </Button>
+            </>
+          )}
         </DialogHeader>
 
         {/* ───────── Editable form (left) + live styled-template preview (right) ───────── */}
@@ -2304,7 +2364,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                             aria-label={l.discount_mode === 'percent' ? 'Discount is a percentage. Switch to an amount' : 'Discount is an amount. Switch to a percentage'}
                             title={l.discount_mode === 'percent' ? 'Percentage. Click for an amount' : 'Amount. Click for a percentage'}
                             onClick={() => update(idx, { discount_mode: l.discount_mode === 'percent' ? 'amount' : 'percent' })}
-                          >{l.discount_mode === 'percent' ? '%' : (currency === 'EUR' ? '€' : currency)}</Button>
+                          >{l.discount_mode === 'percent' ? <Percent className="h-3.5 w-3.5" /> : <Banknote className="h-3.5 w-3.5" />}</Button>
                         </div>
                         <div className="w-16">
                           <Select value={l.vat_category || 'none'} onValueChange={(v) => update(idx, { vat_category: v === 'none' ? '' : v, vat_pinned: true })}>

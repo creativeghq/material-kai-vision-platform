@@ -5,7 +5,8 @@
 
 import type { TaxObligationKind } from '@/modules/finance/taxObligations';
 import { supabase } from '@/integrations/supabase/client';
-import { edgeError } from '@/utils/edgeError';
+import { edgeError, edgeErrorMessage } from '@/utils/edgeError';
+import type { ReadDocument } from '@/modules/finance/utils/documentRowsToInvoice';
 import { isValidIban, normalizeIban } from '@/utils/iban';
 import { fileToBase64 } from '@/services/receiptScanService';
 import { round2, extractNet, vatCategory } from '@/modules/finance/lib/vatMath';
@@ -2636,6 +2637,16 @@ const _financeServiceCore = {
       contactId: (order as any).customer_contact_id,
     });
     return { kind: salesDocumentKindFor(buyer), reason: salesDocumentKindReason(buyer) };
+  },
+
+  /** Read a PDF's rows for review. Nothing is stored. */
+  async readDocumentRows(workspaceId: string, file: File): Promise<ReadDocument> {
+    const { data, error } = await supabase.functions.invoke('scan-receipt', {
+      body: { action: 'read_rows', workspace_id: workspaceId, content_type: file.type, data_base64: await fileToBase64(file) },
+    });
+    if (error) throw new Error(await edgeErrorMessage(error, 'The document could not be read.'));
+    if (!data?.success) throw new Error(data?.error || 'The document could not be read.');
+    return data.document as ReadDocument;
   },
 
   /** Issue the sales document this order should produce, and return its id. */

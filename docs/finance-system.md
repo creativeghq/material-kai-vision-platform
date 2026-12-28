@@ -174,6 +174,8 @@ A foreign supplier is not a myDATA obligor, so nobody files their invoice agains
 
 **Invoice a customer** (document ⋮) sells the received items on without an order: it opens `NewInvoiceDialog` seeded by `salesInvoiceLinesFromDetail`. The supplier's net goes to `unit_cost`, the selling price stays blank, and saving refuses a blank price. Nothing links the invoice back to the received document, and it is not booked as an expense by this. A sales order is invoiced from its own menu (`generate_invoice_from_order`).
 
+**Load PDF.** New Invoice has a Load PDF button: `scan-receipt` action `read_rows` reads the rows of any priced document (PDF or image, 2 credits) and stores nothing. `documentRowsToInvoice.ts` maps them; a row's printed total wins over a price or discount that does not reproduce it. Loaded rows are added after the rows already typed. The customer is filled only when the document's buyer VAT matches exactly one CRM record. When the document is somebody else's, the net per piece also goes into Your Cost / Unit.
+
 ### Attaching a document to orders, payments and documents
 
 The Detail column of the Expenses inbox holds what a received document is attached to, and **Attach** opens the picker (`InboundAttachDialog`). The agent tool is `attach_expense_document`. Candidates come from SQL (`suggest_orders_for_inbound_doc`, `suggest_payments_for_inbound_doc`).

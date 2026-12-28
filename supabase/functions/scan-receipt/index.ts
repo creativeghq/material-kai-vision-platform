@@ -10,6 +10,7 @@ import { documentBankToolProperties, readDocumentBankDetails } from '../_shared/
 import {
   ingestSupplierDocument, INVOICE_MIME, MAX_INVOICE_BYTES, type IngestTarget,
 } from '../_shared/finance/invoice-extraction.ts';
+import { readDocumentRows } from '../_shared/finance/invoice-rows.ts';
 import { TAX_OBLIGATION_KINDS, type TaxObligationKind } from '../_shared/finance/taxObligations.generated.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -35,7 +36,7 @@ const MAX_BASE64_CHARS = 6 * 1024 * 1024;
 const ALLOWED_MIME = /^(image\/(jpeg|png|webp|gif|heic|heif)|application\/pdf)$/i;
 
 interface Body {
-  action?: 'scan' | 'scan_tax_slip' | 'attach_bill' | 'sign_bill' | 'ingest_invoice' | 'sign_inbound_document';
+  action?: 'scan' | 'scan_tax_slip' | 'attach_bill' | 'sign_bill' | 'ingest_invoice' | 'read_rows' | 'sign_inbound_document';
   workspace_id?: string;
   doc_id?: string;
   inbox_message_id?: string;
@@ -148,6 +149,7 @@ Deno.serve(withApiLogging('scan-receipt', async (req: Request) => {
     case 'attach_bill': return attachBill(body, reader, admin);
     case 'sign_bill': return signBill(body, reader, admin);
     case 'ingest_invoice': return ingestInvoice(body, reader, admin, uid);
+    case 'read_rows': return readRows(body, admin, uid);
     case 'sign_inbound_document': return signInboundDocument(body, reader, admin);
     default: throw new HttpError(400, 'Unknown action');
   }
@@ -483,6 +485,18 @@ async function ingestInvoice(body: Body, reader: any, admin: any, uid: string): 
   const result = await ingestSupplierDocument(admin, reader, { workspaceId, userId: uid, bytes, mime, name, target });
   if (result.outcome === 'failed') return json({ success: false, ...result }, result.status ?? 500);
   return json({ success: true, ...result });
+}
+
+async function readRows(body: Body, admin: any, uid: string): Promise<Response> {
+  if (!body.workspace_id) throw new HttpError(400, 'workspace_id required');
+  if (!body.data_base64) throw new HttpError(400, 'data_base64 required');
+  if (!(await userHasWorkspaceCapability(admin, uid, body.workspace_id, 'finance.manage'))) throw new HttpError(404, 'Workspace not found');
+  const mime = (body.content_type || '').toLowerCase();
+  if (!INVOICE_MIME.test(mime)) throw new HttpError(415, 'Load a PDF or an image.');
+  if (body.data_base64.length > (MAX_INVOICE_BYTES * 4) / 3 + 100) throw new HttpError(413, 'That file is larger than 10 MB.');
+  const read = await readDocumentRows(admin, b64ToBytes(body.data_base64), mime, { userId: uid, workspaceId: body.workspace_id });
+  if (!read.ok) return json({ success: false, error: read.error }, read.status);
+  return json({ success: true, document: read.document });
 }
 
 async function signInboundDocument(body: Body, reader: any, admin: any): Promise<Response> {
