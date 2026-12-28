@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { useToast } from '@/hooks/use-toast';
 
-import { creativeStudioService, type VideoTemplate, type VideoTrack } from '../services/creativeStudioService';
+import { creativeStudioService, type VideoTemplate, type VideoTrack, type VideoVoiceRow } from '../services/creativeStudioService';
 import { isVideoClip } from '../videoScene';
 import type { CreativeAssetView } from './CreativePlanView';
 import type { VideoBrand } from './VideoScenePreview';
@@ -26,7 +26,7 @@ export function videoAssetPhotos(asset: CreativeAssetView, groupImage: string | 
 
 export function useVideoAsset({ workspaceId, asset, groupImage, onClose }: VideoAssetProps) {
   const { toast } = useToast();
-  const [loaded, setLoaded] = useState<{ template: VideoTemplate; brand: VideoBrand; tracks: VideoTrack[]; shown: Record<string, string>; choices: string[] } | null>(null);
+  const [loaded, setLoaded] = useState<{ template: VideoTemplate; brand: VideoBrand; tracks: VideoTrack[]; voices: VideoVoiceRow[]; shown: Record<string, string>; choices: string[] } | null>(null);
   const slug = asset.layout?.template;
   const photos = JSON.stringify(videoAssetPhotos(asset, groupImage));
   const product = asset.product_id ?? null;
@@ -36,14 +36,14 @@ export function useVideoAsset({ workspaceId, asset, groupImage, onClose }: Video
     let live = true;
     const current = JSON.parse(photos) as string[];
     const read = async () => {
-      const [all, brand, tracks, found] = await Promise.all([
-        creativeStudioService.listVideoTemplates(), creativeStudioService.getVideoBrand(workspaceId), creativeStudioService.listVideoMusic(),
+      const [all, brand, tracks, voices, found] = await Promise.all([
+        creativeStudioService.listVideoTemplates(), creativeStudioService.getVideoBrand(workspaceId), creativeStudioService.listVideoMusic(), creativeStudioService.listVideoVoices(),
         creativeStudioService.videoPhotoChoices(product, project, current),
       ]);
       const template = all.find((t) => t.slug === slug);
       if (!template) throw new Error('This video\'s template was withdrawn.');
       const choices = [...new Set([...current, ...found])];
-      return { template, brand, tracks, choices, shown: await creativeStudioService.signVideoPhotos(choices) };
+      return { template, brand, tracks, voices, choices, shown: await creativeStudioService.signVideoPhotos(choices) };
     };
     read().then((next) => { if (live) setLoaded(next); }).catch((e: Error) => {
       if (!live) return;

@@ -7,6 +7,11 @@
 /** `ai_model_pricing.model_key` of one rendered template video. */
 export const VIDEO_TEMPLATE_SERVICE = 'creative-template-video';
 
+/** A unit is 1,000 characters read aloud. */
+export const VIDEO_VOICE_SERVICE = 'creative-voice-over';
+/** A unit is one minute of a filmed clip, listened to for its captions. */
+export const VIDEO_LISTEN_SERVICE = 'creative-clip-captions';
+
 export const VIDEO_STYLES = ['calm', 'editorial', 'bold'] as const;
 export type VideoStyle = typeof VIDEO_STYLES[number];
 export const DEFAULT_VIDEO_STYLE: VideoStyle = 'calm';
@@ -68,10 +73,11 @@ export const VIDEO_MUSIC_GAIN = 0.45;
 export const isVideoClip = (url: string): boolean => /\.(mp4|webm|mov)(\?|$)/i.test(url);
 /** AI footage replaces a photo that fills a layer; a before/after slider needs both stills. */
 export const videoTakesFootage = (scene: VideoScene): boolean => scene.layers.some((l) => l.type === 'photo' || l.type === 'slides')
-  && !scene.layers.some((l) => ['stock', 'room', 'mosaic', 'hall', 'poster', 'shapes', 'dive', 'pattern', 'box', 'board', 'timeline'].includes(l.type) || (l.type === 'photo' && l.lean));
+  && scene.wait == null && !scene.layers.some((l) => ['stock', 'room', 'mosaic', 'hall', 'poster', 'shapes', 'dive', 'pattern', 'box', 'board', 'timeline'].includes(l.type) || (l.type === 'photo' && l.lean));
 
 /** One area of the photo moves and the rest stays still, so the video is nothing without its clip. */
 export const videoNeedsFootage = (scene: VideoScene): boolean => scene.layers.some((l) => l.type === 'photo' && l.live);
+export const videoNeedsClip = (scene: VideoScene): boolean => scene.wait != null;
 export const videoNeedsMap = (scene: VideoScene): boolean => scene.layers.some((l) => l.type === 'map');
 export const videoNeedsModel = (scene: VideoScene): boolean => scene.layers.some((l) => l.type === 'model');
 
@@ -124,6 +130,7 @@ export type VideoLayer = Timed & (
   | (Box & { type: 'timeline'; size?: number })
   | (Box & { type: 'map'; pin: number })
   | (Box & { type: 'route'; size?: number })
+  | (Box & { type: 'captions'; size: number })
   | (Box & { type: 'panel'; fill: VideoColor; opacity?: number; radius?: number; inside?: boolean })
   | { type: 'scrim'; from: 'top' | 'bottom' | 'full'; opacity: number; extent?: number }
   | (Box & { type: 'stack'; anchor: 'top' | 'center' | 'bottom'; align: 'left' | 'center'; gap: number; items: VideoStackItem[] })
@@ -149,13 +156,89 @@ export function cleanVideoFocus(raw: unknown): VideoFocus | null {
 }
 
 /** What a scene shows besides words and photos. */
-export interface VideoExtras { model?: unknown; map?: VideoMap | null; focus?: VideoFocus | null }
+export interface VideoExtras { model?: unknown; map?: VideoMap | null; focus?: VideoFocus | null; speech?: VideoSpeech | null }
 export const cleanVideoExtras = (raw: unknown): VideoExtras => {
   const from = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  return { model: from.model, map: cleanVideoMap(from.map), focus: cleanVideoFocus(from.focus) };
+  return { model: from.model, map: cleanVideoMap(from.map), focus: cleanVideoFocus(from.focus), speech: cleanVideoSpeech(from.speech) };
 };
 
-export interface VideoScene { duration: number; background: VideoColor; layers: VideoLayer[] }
+export interface VideoScene { duration: number; background: VideoColor; layers: VideoLayer[]; wait?: number }
+
+export interface VideoCaption { at: number; end: number; text: string; starts?: number[] }
+export interface VideoVoice { text: string; voice: string }
+export interface VideoSpeech { url: string; seconds: number; captions: VideoCaption[]; voice?: string; text?: string; clip?: string }
+
+export const VIDEO_VOICE_CHARS = 280;
+export const VIDEO_VOICE_AT = 0.4;
+const VIDEO_VOICE_TAIL = 0.8;
+export const videoVoiceSeconds = (text: string): number => text.length / 10;
+export const videoVoiceUnits = (text: string): number => text.length / 1000;
+export const videoSpeechAt = (speech: VideoSpeech): number => (speech.voice ? VIDEO_VOICE_AT : 0);
+
+export function cleanVideoVoice(raw: unknown): VideoVoice | null {
+  const { voice_text, voice } = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const text = typeof voice_text === 'string' ? voice_text.replace(/\s+/g, ' ').trim().slice(0, VIDEO_VOICE_CHARS) : '';
+  return text && typeof voice === 'string' && /^[a-z0-9-]{2,40}$/.test(voice) ? { text, voice } : null;
+}
+
+export function cleanVideoSpeech(raw: unknown): VideoSpeech | null {
+  const s = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  if (typeof s.url !== 'string' || typeof s.seconds !== 'number' || !Array.isArray(s.captions)) return null;
+  const captions = s.captions.filter((c): c is VideoCaption => c && typeof c === 'object' && typeof c.text === 'string' && typeof c.at === 'number' && typeof c.end === 'number');
+  return { url: s.url, seconds: s.seconds, captions, ...(typeof s.voice === 'string' && typeof s.text === 'string' ? { voice: s.voice, text: s.text } : typeof s.clip === 'string' ? { clip: s.clip } : {}) };
+}
+
+export const videoSpeechFits = (speech: VideoSpeech | null | undefined, voice: VideoVoice | null, clip: string | null): speech is VideoSpeech => Boolean(speech
+  && (voice ? speech.voice === voice.voice && speech.text === voice.text : clip && speech.clip === clip));
+
+export function editVideoCaptions(captions: VideoCaption[], lines: unknown): VideoCaption[] {
+  if (!Array.isArray(lines) || lines.length !== captions.length) return captions;
+  return captions.map((c, i) => {
+    const text = typeof lines[i] === 'string' ? lines[i].replace(/\s+/g, ' ').trim().slice(0, 80) : c.text;
+    const { starts, ...rest } = c;
+    return { ...rest, text, ...(starts && text.split(' ').length === starts.length ? { starts } : {}) };
+  });
+}
+
+export interface SpokenWord { text: string; start: number; end: number }
+const CAPTION_CHARS = 26;
+const CAPTION_WORDS = 6;
+
+export function videoCaptionLines(words: SpokenWord[]): VideoCaption[] {
+  const groups: SpokenWord[][] = [];
+  for (const w of words) {
+    const line = groups[groups.length - 1];
+    const last = line?.[line.length - 1];
+    const said = line?.map((x) => x.text).join(' ') ?? '';
+    const full = line && (line.length >= CAPTION_WORDS || said.length + 1 + w.text.length > CAPTION_CHARS || (/[,:]$/.test(said) && said.length >= 12));
+    if (!line || !last || full || /[.!?;…]$/.test(last.text) || w.start - last.end > 0.6) groups.push([w]); else line.push(w);
+  }
+  groups.forEach((g, i) => {
+    const before = groups[i - 1];
+    if (g.length === 1 && before?.length > 2 && !/[.!?;…,:]$/.test(before[before.length - 1].text) && g[0].start - before[before.length - 1].end <= 0.6) g.unshift(before.pop()!);
+  });
+  return groups.map((g, i) => {
+    const end = g[g.length - 1].end + 0.5;
+    return { at: g[0].start, end: Math.min(end, groups[i + 1]?.[0].start ?? end), text: g.map((w) => w.text).join(' '), starts: g.map((w) => w.start) };
+  });
+}
+
+/** Fits a paced scene to its filmed clip and to its voice-over: it waits for the clip, and slows down for a longer voice. */
+export function timeVideoScene(scene: VideoScene, tempo: number, clip: number | null, voice: number | null): { scene: VideoScene; tempo: number; problem: string | null } {
+  let out = scene;
+  const natural = scene.duration / tempo;
+  const need = voice == null ? 0 : VIDEO_VOICE_AT + voice + VIDEO_VOICE_TAIL;
+  if (scene.wait != null && clip == null) return { scene: holdVideoScene(scene, scene.wait, Math.max(0, need * tempo - scene.duration)), tempo, problem: null };
+  if (scene.wait != null && clip != null) {
+    if (clip > VIDEO_MAX_SECONDS) return { scene, tempo, problem: `This clip is ${Math.round(clip)} seconds and a video is at most ${VIDEO_MAX_SECONDS}. Cut it on your phone first.` };
+    if (clip < natural) return { scene, tempo, problem: `This clip is ${Math.floor(clip)} seconds; its words need at least ${Math.ceil(natural)}. Use a longer clip or fewer words.` };
+    out = holdVideoScene(scene, scene.wait, clip * tempo - scene.duration);
+  }
+  if (voice == null) return { scene: out, tempo, problem: null };
+  if (scene.wait != null && clip != null && need > clip) return { scene: out, tempo, problem: `The voice needs ${Math.ceil(need)} seconds and the clip is ${Math.floor(clip)}. Shorten the text.` };
+  if (need > VIDEO_MAX_SECONDS) return { scene: out, tempo, problem: `The voice needs ${Math.ceil(need)} seconds and a video is at most ${VIDEO_MAX_SECONDS}. Shorten the text.` };
+  return { scene: out, tempo: Math.min(tempo, out.duration / need), problem: null };
+}
 
 export interface VideoSceneSpec {
   width: number;
@@ -174,6 +257,7 @@ export interface VideoSceneSpec {
   map?: VideoMap | null;
   /** The middle of the area that moves in a living photo. */
   focus?: VideoFocus | null;
+  captions?: VideoCaption[];
   logo: { light?: string | null; dark?: string | null; name?: string | null };
   colors: Record<VideoColor, string>;
   font: string;
@@ -347,6 +431,7 @@ function holdVideoScene(scene: VideoScene, from: number, by: number): VideoScene
   return {
     ...scene,
     duration: scene.duration + by,
+    ...(scene.wait == null ? {} : { wait: move(scene.wait) }),
     layers: scene.layers.map((l) => {
       const next = timed(l);
       if (next.type === 'compare') return { ...next, reveal: [move(next.reveal[0]), move(next.reveal[1])] };
@@ -1625,6 +1710,20 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
     } else if (l.type === 'panel') {
       const node = el(root, `${boxCss(l, l.inside ? inner : frame)}background:${colors[l.fill] ?? colors.dark};border-radius:${px((l.radius ?? 0) * unit)};`);
       animate(node, l, 0, l.opacity ?? 1); cue(l);
+    } else if (l.type === 'captions') {
+      const area = el(root, boxCss(l, inner));
+      for (const c of spec.captions ?? []) {
+        if (!c.text) continue;
+        const words = c.text.split(' ');
+        const row = el(area, 'position:absolute;left:0;right:0;bottom:0;text-align:center;');
+        const plate = el(row, `display:inline-block;max-width:100%;box-sizing:border-box;padding:${px(14 * unit)} ${px(26 * unit)};border-radius:${px(18 * unit)};background:rgba(18,18,16,0.78);color:#FFFFFF;font-weight:700;line-height:1.25;${type(l.size)}`);
+        const spans = words.map((w, i) => el(plate, 'display:inline;', i ? ` ${w}` : w));
+        const starts = words.map((_, i) => c.starts?.[i] ?? c.at + (c.end - c.at) * 0.8 * (words.slice(0, i).join(' ').length / c.text.length));
+        draws.push((t) => {
+          row.style.visibility = t >= c.at && t < c.end ? 'visible' : 'hidden';
+          spans.forEach((s, i) => { s.style.opacity = String(0.55 + 0.45 * clamp((t - starts[i]) / 0.08)); });
+        });
+      }
     } else if (l.type === 'scrim') {
       const shade = (k: number) => `rgba(12,12,10,${clamp(l.opacity * k)})`;
       const reach = (l.extent ?? 0.6) * 100;

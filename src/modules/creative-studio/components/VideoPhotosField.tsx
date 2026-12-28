@@ -73,7 +73,7 @@ export const VideoPhotosField: React.FC<{
       )}
       <div className="flex flex-wrap items-center gap-2">
         <input
-          ref={input} type="file" accept="image/jpeg,image/png,image/webp,video/mp4" className="hidden"
+          ref={input} type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" className="hidden"
           onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ''; }}
         />
         <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => input.current?.click()}>

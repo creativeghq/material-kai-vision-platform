@@ -7,7 +7,7 @@ import type { VideoBrand } from '../components/VideoScenePreview';
 import type { VideoDraft } from '../components/VideoTemplateDialog';
 import { svgToPng } from '../logoImage';
 import { isPicturePath, privatePhoto, privatePhotoRef, signPrivatePhotos } from '../privatePhotos';
-import { type VideoCopy, type VideoFocus, type VideoScene, type VideoSettings } from '../videoScene';
+import { type VideoCopy, type VideoFocus, type VideoScene, type VideoSettings, type VideoVoice } from '../videoScene';
 import type {
   CreativeAspectRatio, CreativeAssetKind, CreativeAssetStatus, CreativeCopyField, CreativePlanStatus,
 } from '../creativeVocabulary';
@@ -30,8 +30,9 @@ export interface VideoTemplate {
   default_music: string | null;
   details_from: string | null;
   scene: VideoScene;
-  sample: { photos: string[]; copy: VideoCopy; model?: unknown; map?: unknown; focus?: unknown };
+  sample: { photos: string[]; copy: VideoCopy; model?: unknown; map?: unknown; focus?: unknown; speech?: unknown };
 }
+export interface VideoVoiceRow { slug: string; name: string; description: string }
 export interface VideoTrack { slug: string; title: string; mood: string }
 export interface VideoSuggestion { kind: 'product' | 'project'; id: string; name: string; image_url: string | null; since: string }
 export interface VideoTemplateResult { template: string; posts: number; against_usual: number | null; status: 'ok' | 'few_posts' | 'nothing_to_compare' }
@@ -68,6 +69,7 @@ export interface BusinessIdentity {
 const BUCKET = 'generation-images';
 const LOGO_MAX_BYTES = 5 * 1024 * 1024;
 const PHOTO_MAX_BYTES = 20 * 1024 * 1024;
+const CLIP_TYPES = ['video/mp4', 'video/quicktime'];
 const CLIP_MAX_BYTES = 100 * 1024 * 1024;
 
 const ASSET_COLUMNS = 'id, position, group_key, kind, channel, aspect_ratio, model, model_used, duration_seconds, prompt, layout, reference_image_urls, estimated_credits, status, compliance, social_post_id, output_url, output_text, credits_used, error, product_id, project_id, cover_url, cover_at';
@@ -170,6 +172,12 @@ export const creativeStudioService = {
     return data ?? [];
   },
 
+  async listVideoVoices(): Promise<VideoVoiceRow[]> {
+    const { data, error } = await supabase.from('creative_video_voices').select('slug, name, description').eq('is_active', true).order('sort_order');
+    if (error) throw error;
+    return data ?? [];
+  },
+
   async listSavedVideoTemplates(workspaceId: string): Promise<SavedVideoTemplate[]> {
     const { data, error } = await supabase.from('workspace_video_templates')
       .select('id, name, template_slug, settings').eq('workspace_id', workspaceId).order('name');
@@ -199,9 +207,10 @@ export const creativeStudioService = {
     };
   },
 
-  async renderVideo(assetId: string, input: { copy: VideoCopy; settings: VideoSettings; photos?: string[]; focus?: VideoFocus }): Promise<void> {
+  async renderVideo(assetId: string, input: { copy: VideoCopy; settings: VideoSettings; photos?: string[]; focus?: VideoFocus; voice?: VideoVoice | null; captions?: string[] }): Promise<void> {
     const { error } = await supabase.functions.invoke('render-template-video', {
-      body: { action: 'start', asset_id: assetId, copy: input.copy, settings: input.settings, photos: input.photos, focus: input.focus },
+      body: { action: 'start', asset_id: assetId, copy: input.copy, settings: input.settings, photos: input.photos, focus: input.focus, captions: input.captions,
+        ...(input.voice === undefined ? {} : { voice: { voice_text: input.voice?.text ?? '', voice: input.voice?.voice } }) },
     });
     if (error) throw await edgeError(error, 'The video could not be started');
   },
@@ -264,9 +273,9 @@ export const creativeStudioService = {
   },
 
   async uploadVideoPhoto(workspaceId: string, file: File): Promise<string> {
-    if (!['image/jpeg', 'image/png', 'image/webp', 'video/mp4'].includes(file.type)) throw new Error('Choose a JPG, PNG or WebP photo, or an MP4 clip.');
-    if (file.size > (file.type === 'video/mp4' ? CLIP_MAX_BYTES : PHOTO_MAX_BYTES)) throw new Error('That file is too large: up to 20 MB for a photo, 100 MB for a clip.');
-    return logoPublicUrl(await upload('creative-studio', workspaceId, file, file.type.split('/')[1]))!;
+    if (!['image/jpeg', 'image/png', 'image/webp', ...CLIP_TYPES].includes(file.type)) throw new Error('Choose a JPG, PNG or WebP photo, or an MP4 or MOV clip.');
+    if (file.size > (CLIP_TYPES.includes(file.type) ? CLIP_MAX_BYTES : PHOTO_MAX_BYTES)) throw new Error('That file is too large: up to 20 MB for a photo, 100 MB for a clip.');
+    return logoPublicUrl(await upload('creative-studio', workspaceId, file, file.type === 'video/quicktime' ? 'mov' : file.type.split('/')[1]))!;
   },
 
   async videoStatus(assetId: string): Promise<VideoRenderStatus> {

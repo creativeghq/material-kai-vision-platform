@@ -29,7 +29,7 @@ import {
 
 import {
   VIDEO_CATEGORIES, VIDEO_DETAILS_MAX, VIDEO_DETAIL_CHARS, VIDEO_MAX_PHOTOS, VIDEO_STYLES, VIDEO_TEMPLATE_SERVICE, VIDEO_TEMPO_RATES, VIDEO_TEMPOS,
-  VIDEO_MUSIC_NONE, cleanVideoCopy, cleanVideoSettings, isVideoClip, missingVideoCopy, paceVideoScene, videoDetailsProblem, videoDuration, videoFields, videoLengthProblem, videoNeedsFootage, videoNeedsMap, videoNeedsModel, type VideoFocus, type VideoMap, videoTakesFootage, type VideoScene, type VideoStyle, type VideoTempo,
+  VIDEO_MUSIC_NONE, cleanVideoCopy, cleanVideoSettings, isVideoClip, missingVideoCopy, paceVideoScene, videoDetailsProblem, videoDuration, videoFields, videoLengthProblem, videoNeedsFootage, videoNeedsMap, videoNeedsModel, type VideoFocus, type VideoMap, videoTakesFootage, VIDEO_LISTEN_SERVICE, VIDEO_VOICE_CHARS, VIDEO_VOICE_SERVICE, cleanVideoVoice, timeVideoScene, videoNeedsClip, videoSpeechFits, cleanVideoSpeech, videoVoiceSeconds, videoVoiceUnits, type VideoScene, type VideoStyle, type VideoTempo,
 } from '../creative-studio/videoScene.generated.ts';
 import { cleanVideoModel, type VideoModel as VideoSubject } from '../creative-studio/videoModel.generated.ts';
 
@@ -103,6 +103,11 @@ const assetInput = z.object({
   video_tempo: z.enum(VIDEO_TEMPOS).optional().describe('template video only. Default normal.'),
   video_sound: z.boolean().optional().describe('template video only: sound effects on the movements. Default on.'),
   video_music: z.string().max(60).optional().describe('template video only: a track slug from the video_templates action, or "none". Omit for the template default.'),
+  voice_text: z.string().max(VIDEO_VOICE_CHARS).optional().describe(
+    'template video only: a voice-over, spoken over the video with the music lowered under it. Write it to be HEARD, in the post language: short sentences, about 10 characters a second, only facts from the record or the user. '
+    + 'Add it when the user asks for a voice; it adds credits. On clip-captions it replaces the sound of the clip.',
+  ),
+  voice: z.string().max(40).optional().describe('template video only: a voice slug from the video_templates action. Omit for the first one.'),
   footage: z.boolean().optional().describe(
     'template video only: first turn the photo into a moving AI clip, then lay the template over it. Set it for TikTok ads and whenever the user wants movement; it adds the clip\'s credits. '
     + '`prompt` is then the camera and motion. Not needed when a reference URL is already a video.',
@@ -151,6 +156,9 @@ interface AssetInput {
   video_sound?: boolean;
   video_music?: string;
   footage?: boolean;
+  voice_text?: string;
+  voice?: string;
+  listens?: boolean;
 }
 
 const usesCover = (a: AssetInput, all: AssetInput[]) => (a.kind === 'creative' || a.kind === 'video')
@@ -263,7 +271,8 @@ async function estimateAsset(svc: any, a: AssetInput): Promise<{ credits: number
   if (a.template) {
     const render = await estimateServiceCredits(svc, VIDEO_TEMPLATE_SERVICE);
     const clip = a.footage ? CREDIT_COSTS[model] ?? null : 0;
-    return { credits: render === null || clip === null ? null : render + clip, model: 'template' };
+    const heard = a.voice_text ? await estimateServiceCredits(svc, VIDEO_VOICE_SERVICE, videoVoiceUnits(a.voice_text)) : a.listens ? await estimateServiceCredits(svc, VIDEO_LISTEN_SERVICE, 0.5) : 0;
+    return { credits: render === null || clip === null || heard === null ? null : Math.round((render + clip + heard) * 100) / 100, model: 'template' };
   }
   return { credits: CREDIT_COSTS[model] ?? null, model };
 }
@@ -284,7 +293,7 @@ async function findTemplate(svc: any, ws: string, ref: string): Promise<Template
   return data ? { ...data, saved } : null;
 }
 
-function templateLayout(a: AssetInput, t: TemplateRow, kitCta: string | null, photos: number, tracks: Set<string>): { problems: string[]; layout: Record<string, unknown>; seconds: number } {
+function templateLayout(a: AssetInput, t: TemplateRow, kitCta: string | null, photos: number, tracks: Set<string>, voices: string[]): { problems: string[]; layout: Record<string, unknown>; seconds: number } {
   const settings = cleanVideoSettings({
     style: a.video_style ?? t.saved?.style, tempo: a.video_tempo ?? t.saved?.tempo, sound: a.video_sound ?? t.saved?.sound, music: a.video_music ?? t.saved?.music,
   }, t.default_style, t.default_music);
@@ -302,9 +311,16 @@ function templateLayout(a: AssetInput, t: TemplateRow, kitCta: string | null, ph
   const paced = paceVideoScene(t.scene, copy, tempo, Math.min(photos, t.photos_max));
   const tooLong = videoDetailsProblem(t.scene, copy) ?? videoLengthProblem(paced, tempo);
   if (tooLong) problems.push(`The "${t.slug}" video: ${tooLong}`);
+  const voice = cleanVideoVoice({ voice_text: a.voice_text, voice: a.voice ?? voices[0] });
+  if (voice && !voices.includes(voice.voice)) problems.push(`There is no voice "${voice.voice}"; the voices are ${voices.join(', ')}.`);
+  const timed = timeVideoScene(paced, tempo, null, voice ? videoVoiceSeconds(voice.text) : null);
+  if (timed.problem) problems.push(`The "${t.slug}" video: ${timed.problem}`);
+  if (videoNeedsClip(t.scene) && !(a.reference_image_urls?.[0] && isVideoClip(a.reference_image_urls[0]))) problems.push(`"${t.slug}" needs a clip the user filmed as the first of reference_image_urls. They upload it with "Use" on that design in Creative Studio → Video Templates.`);
   const footage = a.footage && !a.reference_image_urls?.some(isVideoClip) ? { footage: a.video_model ?? DEFAULT_REEL_MODEL } : {};
-  return { problems, layout: { template: t.slug, ...settings, ...copy, ...footage, ...(a.model ? { model: a.model } : {}), ...(a.map ? { map: a.map } : {}), ...(focus ? { focus } : {}) }, seconds: Math.round(videoDuration(paced, tempo)) };
+  return { problems, layout: { template: t.slug, ...settings, ...copy, ...footage, ...(a.model ? { model: a.model } : {}), ...(a.map ? { map: a.map } : {}), ...(focus ? { focus } : {}), ...(voice ? { voice_text: voice.text, voice: voice.voice } : {}) }, seconds: Math.round(videoDuration(timed.scene, timed.tempo)) };
 }
+
+const firstVoice = async (svc: any): Promise<string | undefined> => (await svc.from('creative_video_voices').select('slug').eq('is_active', true).order('sort_order').limit(1).maybeSingle()).data?.slug;
 
 function orderAssets(assets: AssetInput[]): AssetInput[] {
   const firstSeen = new Map<string, number>();
@@ -695,12 +711,15 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
     }
 
     if (action === 'video_templates') {
-      const [starters, own, credits, music] = await Promise.all([
+      const [starters, own, credits, music, voices, spoken] = await Promise.all([
         svc.from('creative_video_templates').select(`${TEMPLATE_COLUMNS}, name, description, when_to_use, category, user_supplies`).eq('is_active', true).in('category', input.category ? [input.category] : [...VIDEO_CATEGORIES]).order('sort_order'),
         svc.from('workspace_video_templates').select('id, name, template_slug, settings').eq('workspace_id', workspaceId).order('name'),
         estimateServiceCredits(svc, VIDEO_TEMPLATE_SERVICE),
         svc.from('creative_video_music').select('slug, title, mood').eq('is_active', true).order('sort_order'),
+        svc.from('creative_video_voices').select('slug, name, description').eq('is_active', true).order('sort_order'),
+        estimateServiceCredits(svc, VIDEO_VOICE_SERVICE, 0.1),
       ]);
+      if (voices.error) return fail(`Could not read the voices: ${voices.error.message}`);
       if (music.error) return fail(`Could not read the music: ${music.error.message}`);
       if (starters.error) return fail(`Could not read the video templates: ${starters.error.message}`);
       if (own.error) return fail(`Could not read your saved video templates: ${own.error.message}`);
@@ -710,7 +729,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
           template: t.slug, name: t.name, category: t.category, description: t.description, when_to_use: t.when_to_use, user_supplies: t.user_supplies,
           required: t.required, fields: [...fields.copy, ...(fields.details ? ['details'] : [])],
           photos: t.photos_min === t.photos_max ? `${t.photos_min}` : `${t.photos_min}-${t.photos_max}`,
-          seconds: Math.round(t.scene.duration), default_style: t.default_style, default_music: t.default_music, needs_product_in_3d: videoNeedsModel(t.scene), can_use_footage: videoTakesFootage(t.scene),
+          seconds: Math.round(t.scene.duration), default_style: t.default_style, default_music: t.default_music, needs_product_in_3d: videoNeedsModel(t.scene), can_use_footage: videoTakesFootage(t.scene), needs_a_filmed_clip: videoNeedsClip(t.scene),
         };
       });
       const saved = ((own.data ?? []) as any[]).map((o) => ({ template: o.id, name: o.name, based_on: o.template_slug, settings: o.settings }));
@@ -718,7 +737,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         ...saved.filter((s) => templates.some((t) => t.template === s.based_on)).map((s) => ({ template: s.based_on, saved_id: s.template, name: s.name })),
         ...templates.map((t) => ({ template: t.template, name: t.name })),
       ], timestamp: Date.now() });
-      return JSON.stringify({ success: true, credits_per_video: credits, footage_adds_credits: CREDIT_COSTS[DEFAULT_REEL_MODEL], saved, templates, music: music.data ?? [], edit_at: 'Creative Studio → Video Templates' });
+      return JSON.stringify({ success: true, credits_per_video: credits, footage_adds_credits: CREDIT_COSTS[DEFAULT_REEL_MODEL], saved, templates, music: music.data ?? [], voices: voices.data ?? [], voice_adds_credits_per_100_characters: spoken, edit_at: 'Creative Studio → Video Templates' });
     }
 
     if (action === 'list_plans') {
@@ -740,6 +759,8 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       const problems = [...await attachProducts(jwt, userId, workspaceId, ordered), ...await privatePhotoProblems(jwt, userId, workspaceId, ordered), ...await projectProblems(jwt, userId, workspaceId, ordered), ...planProblems(ordered)];
       const { data: kitCta } = await svc.from('workspace_brand_kits').select('default_cta').eq('workspace_id', workspaceId).maybeSingle();
       const { data: tracks } = await svc.from('creative_video_music').select('slug').eq('is_active', true);
+      const { data: voiceRows } = await svc.from('creative_video_voices').select('slug').eq('is_active', true).order('sort_order');
+      const voices = ((voiceRows ?? []) as any[]).map((v) => v.slug as string);
       const trackSlugs = new Set<string>(((tracks ?? []) as any[]).map((t) => t.slug));
       const templated = new Map<AssetInput, { layout: Record<string, unknown>; seconds: number }>();
       for (const a of ordered.filter((x) => x.kind === 'video' && x.template)) {
@@ -748,6 +769,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         const flat = videoNeedsModel(t.scene) ? await attachModel(jwt, userId, workspaceId, a) : null;
         if (flat) problems.push(flat);
         if (videoNeedsFootage(t.scene) && !a.reference_image_urls?.some(isVideoClip)) a.footage = true;
+        a.listens = videoNeedsClip(t.scene);
         if (videoNeedsMap(t.scene) && a.subhead) {
           const map = await readStreetMap(a.subhead);
           if (typeof map === 'string') problems.push(map); else a.map = map;
@@ -763,7 +785,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
           }
         }
         const photos = (a.reference_image_urls?.length ?? 0) + (ordered.some((x) => x.group === a.group && x.kind === 'image') ? 1 : 0);
-        const made = templateLayout(a, t, kitCta?.default_cta ?? null, Math.min(photos, VIDEO_MAX_PHOTOS), trackSlugs);
+        const made = templateLayout(a, t, kitCta?.default_cta ?? null, Math.min(photos, VIDEO_MAX_PHOTOS), trackSlugs, voices);
         problems.push(...made.problems);
         templated.set(a, made);
       }
@@ -827,7 +849,8 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       if ('error' in again) return fail(again.error!);
       const view = planView(again.plan, again.assets);
       onChunk?.({ type: 'creative_plan', plan: view, timestamp: Date.now() });
-      return JSON.stringify({ success: true, plan: view });
+      const told = { ...view, assets: view.assets.map((a) => ({ ...a, layout: a.layout && { ...a.layout, speech: undefined, captions: cleanVideoSpeech(a.layout.speech)?.captions.map((c) => c.text) } })) };
+      return JSON.stringify({ success: true, plan: told });
     }
 
     if (action === 'approve') {
@@ -900,7 +923,8 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       const payload = action === 'video_cover' ? { action: 'cover', asset_id: asset.id, cover_at: input.cover_at }
         : action === 'video_shapes' ? { action: 'shapes', asset_id: asset.id, ratios: input.ratios }
         : {
-          action: 'start', asset_id: asset.id, photos: change.photos, focus: change.focus,
+          action: 'start', asset_id: asset.id, photos: change.photos, focus: change.focus, captions: change.captions,
+          ...(change.voice_text === undefined && change.voice === undefined ? {} : { voice: { voice_text: change.voice_text ?? asset.layout.voice_text, voice: change.voice ?? asset.layout.voice ?? await firstVoice(svc) } }),
           copy: { ...cleanVideoCopy(asset.layout), ...Object.fromEntries(['headline', 'subhead', 'price', 'cta', 'note', 'details'].filter((f) => change[f] !== undefined).map((f) => [f, change[f]])) },
           settings: { ...asset.layout, ...Object.fromEntries(['style', 'tempo', 'sound', 'music'].filter((f) => change[f] !== undefined).map((f) => [f, change[f]])) },
         };
@@ -908,11 +932,13 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         const each = await estimateServiceCredits(svc, VIDEO_TEMPLATE_SERVICE) ?? 0;
         const own = action === 'edit_video' && change.photos && !change.photos.some(isVideoClip) ? await findTemplate(svc, workspaceId, String(asset.layout.template)) : null;
         const clip = own && videoNeedsFootage(own.scene) ? CREDIT_COSTS[DEFAULT_REEL_MODEL] ?? 0 : 0;
+        const now = cleanVideoVoice('voice' in payload ? payload.voice : asset.layout);
+        const speak = action === 'edit_video' && now && !videoSpeechFits(cleanVideoSpeech(asset.layout.speech), now, null) ? await estimateServiceCredits(svc, VIDEO_VOICE_SERVICE, videoVoiceUnits(now.text)) ?? 0 : 0;
         const many = action === 'video_shapes' ? (input.ratios ?? []).length : 1;
         onChunk?.({
           type: 'action_confirmation', tool: 'manage_creative', input: { action, plan_id: input.plan_id, asset_id: asset.id, ratios: input.ratios, video_change: input.video_change },
           title: action === 'video_shapes' ? 'Make other shapes' : 'Make the video again',
-          summary: `${action === 'video_shapes' ? `Make video ${asset.position} as ${(input.ratios ?? []).join(', ')}` : `Make video ${asset.position} again with the changes; it replaces the one on its draft post`}, about ${Math.round((each * many + clip) * 100) / 100} credits.`,
+          summary: `${action === 'video_shapes' ? `Make video ${asset.position} as ${(input.ratios ?? []).join(', ')}` : `Make video ${asset.position} again with the changes; it replaces the one on its draft post`}, about ${Math.round((each * many + clip + speak) * 100) / 100} credits.`,
           timestamp: Date.now(),
         });
         return JSON.stringify({ success: true, awaiting_confirmation: true, message: "Awaiting the user's approval. Do not retry." });
@@ -954,9 +980,10 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       '  video_templates → ready-made video designs (product with price, before/after, room materials, tips…) and the ones this workspace saved.',
       '                 PREFER a template video over AI footage: it shows the real photos and the exact words, and costs a fraction. Set `template`,',
       '                 its required words and its photos on the video asset. It has music and can sit over moving AI footage (`footage: true`).',
+      '                 `voice_text` adds a spoken voice-over to any of them. clip-captions prints what is said in a clip the user filmed.',
       '                 TikTok limits still pictures to about half an ad: for a TikTok ad set footage, or give a real clip.',
       '  video_suggestions → new products and finished projects that have no video yet. reviews → real customer reviews, for a review video.',
-      '  edit_video   → change the words, photos, style, speed or music of ONE video that exists; video_shapes → the same video square, portrait or wide;',
+      '  edit_video   → change the words, photos, style, speed, music, voice or captions of ONE video that exists; video_shapes → the same video square, portrait or wide;',
       '                 video_cover → the second of the video shown before it plays (free). All need plan_id and asset_id. Never propose a new plan for these.',
       '  presets      → the overlay layouts a creative can use, with the formats each suits. 0 credits.',
       'Everything generated is a DRAFT social post. Publishing is manage_social publish/schedule, only for what the user approves.',
@@ -973,6 +1000,8 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         details: z.array(z.string().max(VIDEO_DETAIL_CHARS)).max(VIDEO_DETAILS_MAX).optional(),
         photos: z.array(z.string().max(1000)).max(VIDEO_MAX_PHOTOS).optional().describe('The full list in order, as in the asset or from video_ideas.'),
         style: z.enum(VIDEO_STYLES).optional(), tempo: z.enum(VIDEO_TEMPOS).optional(), sound: z.boolean().optional(), music: z.string().max(60).optional(),
+        voice_text: z.string().max(VIDEO_VOICE_CHARS).optional().describe('The whole new spoken text; empty takes the voice off.'), voice: z.string().max(40).optional(),
+        captions: z.array(z.string().max(80)).max(60).optional().describe('clip-captions: every caption line from status, in order, with the wrong ones corrected; an empty line is not shown.'),
         focus: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).optional().describe('living-photo: the middle of the area that moves, from the left and from the top of the photo.'),
       }).optional().describe('edit_video: only what changes; the rest is kept.'),
       plan_id: z.string().uuid().optional().describe('approve / run / status / retry_failed / cancel / edit_video / video_shapes / video_cover: the plan.'),

@@ -3,7 +3,7 @@ import React from 'react';
 import { useToast } from '@/hooks/use-toast';
 
 import { creativeStudioService } from '../services/creativeStudioService';
-import { cleanVideoCopy, cleanVideoExtras, cleanVideoSettings } from '../videoScene';
+import { cleanVideoCopy, cleanVideoExtras, cleanVideoSettings, cleanVideoVoice } from '../videoScene';
 import { VideoTemplateDialog } from './VideoTemplateDialog';
 import { useVideoAsset, type VideoAssetProps } from './useVideoAsset';
 
@@ -15,10 +15,10 @@ export const PlanVideoDialog: React.FC<VideoAssetProps> = (props) => {
   const { template, photos } = loaded;
   return (
     <VideoTemplateDialog
-      mode="asset" template={template} brand={loaded.brand} tracks={loaded.tracks} ratio={asset.aspect_ratio ?? '9:16'}
+      mode="asset" template={template} brand={loaded.brand} tracks={loaded.tracks} voices={loaded.voices} ratio={asset.aspect_ratio ?? '9:16'}
       photos={photos.slice(0, template.photos_max)} extras={cleanVideoExtras(asset.layout)}
       picker={{ choices: loaded.choices, shown: loaded.shown, upload: (file) => creativeStudioService.uploadVideoPhoto(workspaceId, file) }}
-      initial={{ name: '', copy: cleanVideoCopy(asset.layout), settings: cleanVideoSettings(asset.layout, template.default_style, template.default_music) }}
+      initial={{ name: '', copy: cleanVideoCopy(asset.layout), settings: cleanVideoSettings(asset.layout, template.default_style, template.default_music), voice: cleanVideoVoice(asset.layout) }}
       submitLabel="Make the video" onClose={onClose}
       onSubmit={async ({ photos: chosen, ...draft }) => {
         const changed = JSON.stringify(chosen) !== JSON.stringify(photos.slice(0, template.photos_max));

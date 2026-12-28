@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Loader2, Play, Square, X } from 'lucide-react';
+import { Loader2, Play, Square, Volume2, X } from 'lucide-react';
 
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/core/ui/button';
@@ -14,15 +14,16 @@ import { Textarea } from '@/components/core/ui/textarea';
 import { countOf } from '@/utils/countOf';
 
 import type { CreativeAspectRatio } from '../creativeVocabulary';
-import type { VideoTemplate, VideoTrack } from '../services/creativeStudioService';
+import type { VideoTemplate, VideoTrack, VideoVoiceRow } from '../services/creativeStudioService';
 import {
   VIDEO_COPY_LABELS, VIDEO_COPY_LIMITS, VIDEO_DETAILS_MAX, VIDEO_DETAIL_CHARS, VIDEO_MUSIC_NONE, VIDEO_STYLES, VIDEO_STYLE_LABELS, VIDEO_TEMPOS, VIDEO_TEMPO_LABELS,
   VIDEO_TEMPO_RATES, cleanVideoCopy, missingVideoCopy, paceVideoScene, videoDetailsProblem, videoDuration, videoFields, videoLengthProblem, videoNeedsFootage, videoNeedsMap, type VideoCopy, type VideoExtras, type VideoFocus, type VideoSettings, type VideoStyle, type VideoTempo,
+  VIDEO_VOICE_CHARS, cleanVideoVoice, editVideoCaptions, isVideoClip, timeVideoScene, videoNeedsClip, videoSpeechFits, videoVoiceSeconds, type VideoVoice,
 } from '../videoScene';
 import { VideoPhotosField, type VideoPhotoPicker } from './VideoPhotosField';
-import { VideoScenePreview, type VideoBrand } from './VideoScenePreview';
+import { VideoScenePreview, useClipSeconds, type VideoBrand } from './VideoScenePreview';
 
-export interface VideoDraft { copy: VideoCopy; settings: VideoSettings; name: string; photos?: string[]; focus?: VideoFocus }
+export interface VideoDraft { copy: VideoCopy; settings: VideoSettings; name: string; photos?: string[]; focus?: VideoFocus; voice?: VideoVoice | null; captions?: string[] }
 
 export const VideoTemplateDialog: React.FC<{
   template: VideoTemplate;
@@ -37,9 +38,10 @@ export const VideoTemplateDialog: React.FC<{
   mode: 'library' | 'asset';
   submitLabel: string;
   tracks: VideoTrack[];
+  voices?: VideoVoiceRow[];
   onClose: () => void;
   onSubmit: (draft: VideoDraft) => Promise<void>;
-}> = ({ template, initial, photos: given, picker, extras, brand, ratio, mode, submitLabel, tracks, onClose, onSubmit }) => {
+}> = ({ template, initial, photos: given, picker, extras, brand, ratio, mode, submitLabel, tracks, voices = [], onClose, onSubmit }) => {
   const { toast } = useToast();
   const [copy, setCopy] = useState<VideoCopy>(initial.copy);
   const [details, setDetails] = useState((initial.copy.details ?? []).join('\n'));
@@ -51,6 +53,15 @@ export const VideoTemplateDialog: React.FC<{
   const [playing, setPlaying] = useState(false);
   const [misfit, setMisfit] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [voice, setVoice] = useState({ text: initial.voice?.text ?? '', voice: initial.voice?.voice ?? voices[0]?.slug ?? '' });
+  const [captions, setCaptions] = useState(extras?.speech?.captions.map((c) => c.text) ?? []);
+  const sample = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => () => sample.current?.pause(), []);
+  const hearSample = () => {
+    sample.current?.pause();
+    sample.current = new Audio(`/static/video-voices/${voice.voice}.mp3`);
+    void sample.current.play().catch(() => toast({ title: 'Sample not played', description: 'Your browser blocked the sound.', variant: 'destructive' }));
+  };
   const stop = useCallback(() => setPlaying(false), []);
 
   useEffect(() => { setPlaying(false); }, [settings.style, settings.tempo, settings.music]);
@@ -63,15 +74,22 @@ export const VideoTemplateDialog: React.FC<{
   const optional = (f: string) => !template.required.includes(f);
   const tempo = VIDEO_TEMPO_RATES[settings.tempo];
   const paced = paceVideoScene(template.scene, words, tempo, photos.length);
+  const filmed = videoNeedsClip(template.scene) ? photos[0] ?? null : null;
+  const clipSeconds = useClipSeconds(filmed && isVideoClip(filmed) ? filmed : null);
+  const spoken = cleanVideoVoice({ voice_text: voice.text, voice: voice.voice });
+  const speech = videoSpeechFits(extras?.speech, spoken, filmed) ? { ...extras.speech, captions: editVideoCaptions(extras.speech.captions, captions) } : null;
+  const voiceSeconds = spoken ? speech?.seconds ?? videoVoiceSeconds(spoken.text) : mode === 'library' ? extras?.speech?.seconds ?? null : null;
+  const timed = timeVideoScene(paced, tempo, clipSeconds, voiceSeconds);
+  const noClip = mode === 'asset' && videoNeedsClip(template.scene) && !(filmed && isVideoClip(filmed)) ? 'This design needs a clip you filmed as its first picture.' : null;
   const living = mode === 'asset' && videoNeedsFootage(template.scene);
   const newMap = mode === 'asset' && videoNeedsMap(template.scene) && words.subhead !== extras?.map?.address;
-  const problem = tooFew ?? videoDetailsProblem(template.scene, words) ?? videoLengthProblem(paced, tempo) ?? misfit;
+  const problem = tooFew ?? noClip ?? videoDetailsProblem(template.scene, words) ?? videoLengthProblem(paced, tempo) ?? timed.problem ?? misfit;
   const blocked = busy || (mode === 'library' ? !name.trim() : missing.length > 0 || Boolean(problem));
 
   const submit = async () => {
     setBusy(true);
     try {
-      await onSubmit({ copy: words, settings, name: name.trim(), ...(picker ? { photos: chosen } : {}), ...(focus ? { focus } : {}) });
+      await onSubmit({ copy: words, settings, name: name.trim(), ...(picker ? { photos: chosen } : {}), ...(focus ? { focus } : {}), ...(mode === 'asset' ? { voice: spoken, ...(speech ? { captions } : {}) } : {}) });
       onClose();
     } catch (e) {
       toast({ title: 'Not saved', description: (e as Error).message, variant: 'destructive' });
@@ -152,6 +170,34 @@ export const VideoTemplateDialog: React.FC<{
                 </FormField>
               </FormGrid>
             </FormSection>
+            {mode === 'asset' && voices.length > 0 && (
+              <FormSection title="Voice-Over" description={`Read aloud over the video, with the music lowered under it. A new text or voice adds its credits.${filmed ? ' It replaces the sound of your clip.' : ''}`}>
+                <FormField label="Spoken Text" optional hint={`${voice.text.length} of ${VIDEO_VOICE_CHARS} characters${spoken ? `, about ${Math.round(videoVoiceSeconds(spoken.text))} seconds` : ''}. Write numbers and units as you want them said.`}>
+                  <Textarea rows={3} maxLength={VIDEO_VOICE_CHARS} value={voice.text} onChange={(e) => setVoice((v) => ({ ...v, text: e.target.value }))} />
+                </FormField>
+                <FormField label="Voice">
+                  <div className="flex gap-2">
+                    <Select value={voice.voice} onValueChange={(v) => setVoice((c) => ({ ...c, voice: v }))}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>{voices.map((v) => <SelectItem key={v.slug} value={v.slug}>{`${v.name} (${v.description})`}</SelectItem>)}</SelectContent>
+                    </Select>
+                    <Button type="button" variant="outline" onClick={hearSample}><Volume2 className="h-4 w-4" />Listen</Button>
+                  </div>
+                </FormField>
+              </FormSection>
+            )}
+            {filmed && speech && captions.length > 0 && (
+              <FormSection title="Captions" description="What was heard, line by line. Correct a wrong word; clear a line to hide it.">
+                <ol className="space-y-1">
+                  {captions.map((line, i) => (
+                    <li key={i} className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <span className="w-10 shrink-0 tabular-nums">{speech.captions[i].at.toFixed(1)}s</span>
+                      <Input aria-label={`Caption ${i + 1}`} value={line} maxLength={80} onChange={(e) => setCaptions((all) => all.map((c, n) => (n === i ? e.target.value : c)))} />
+                    </li>
+                  ))}
+                </ol>
+              </FormSection>
+            )}
             <FormSection title="Words">
               <FormGrid>
                 {fields.copy.map((f) => (
@@ -169,12 +215,13 @@ export const VideoTemplateDialog: React.FC<{
           </div>
           <div className="space-y-2">
             <VideoScenePreview
-              scene={template.scene} settings={settings} copy={words} photos={photos} extras={{ ...extras, focus }} brand={brand} ratio={ratio}
+              scene={template.scene} settings={settings} copy={words} photos={photos} extras={{ ...extras, focus, speech: mode === 'asset' ? speech : extras?.speech }} voiceSeconds={voiceSeconds} brand={brand} ratio={ratio}
               playing={playing} audible onEnd={stop} onProblem={setMisfit}
             />
             <p className={problem ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'} role={problem ? 'alert' : undefined}>
-              {problem ?? `${Math.round(videoDuration(paced, tempo))} seconds, timed so every line can be read.`}
+              {problem ?? `${Math.round(videoDuration(timed.scene, timed.tempo))} seconds, timed so every line can be read.`}
             </p>
+            {mode === 'asset' && !speech && (spoken || filmed) && <p className="text-xs text-muted-foreground">{spoken ? 'The voice is recorded when the video is made; this preview has no voice yet.' : 'The captions are written when the video is made. Open it again to correct them.'}</p>}
             {newMap && <p className="text-xs text-muted-foreground">The map is drawn again for the new address when the video is made.</p>}
             <Button variant="outline" size="sm" className="w-full" onClick={() => setPlaying((p) => !p)}>
               {playing ? <Square className="mr-1 h-3.5 w-3.5" /> : <Play className="mr-1 h-3.5 w-3.5" />}{playing ? 'Stop' : 'Play with sound'}

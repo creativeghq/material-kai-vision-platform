@@ -3981,6 +3981,39 @@ export type Database = {
           },
         ]
       }
+      creative_video_voices: {
+        Row: {
+          created_at: string
+          description: string
+          is_active: boolean
+          name: string
+          provider_voice: string
+          slug: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          is_active?: boolean
+          name: string
+          provider_voice: string
+          slug: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          is_active?: boolean
+          name?: string
+          provider_voice?: string
+          slug?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       credit_note_items: {
         Row: {
           rec_type: number | null

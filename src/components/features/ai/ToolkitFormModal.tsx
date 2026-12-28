@@ -2,8 +2,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { loadVocabulary, type VocabularyTerm } from '@/services/vocabularies';
 import { userWebsitesService, type UserWebsite } from '@/services/userWebsitesService';
+import { useClipPicker } from '@/modules/creative-studio/components/useClipPicker';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
-import { Check, ChevronsUpDown, ImagePlus, X } from 'lucide-react';
+import { Check, ChevronsUpDown, ImagePlus, Loader2, Upload, X } from 'lucide-react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/core/ui/dialog';
@@ -318,6 +319,20 @@ const WebsiteSelect: React.FC<{
   );
 };
 
+const ClipInput: React.FC<{ value: string; onChange: (v: string) => void }> = ({ value, onChange }) => {
+  const { activeWorkspaceId } = useWorkspace();
+  const { pick, busy, input } = useClipPicker(activeWorkspaceId, onChange);
+  return (
+    <div className="mt-1 space-y-2">
+      {value && <video src={value} controls className="max-h-40 rounded-sm border border-hairline" />}
+      {input}
+      <Button type="button" size="sm" variant="outline" disabled={busy} onClick={pick}>
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}{value ? 'Choose another clip' : 'Choose a clip'}
+      </Button>
+    </div>
+  );
+};
+
 /**
  * Exported so the canvas clarify card (ClarifyCard) renders the SAME inputs as a quick-start form
  * — including the vocabulary-backed market selects. A second set of renderers would drift from
@@ -364,6 +379,8 @@ export const FieldInput: React.FC<{
           )}
         </div>
       );
+    case 'clip':
+      return <ClipInput value={value} onChange={onChange} />;
     case 'textarea':
     case 'tags':
       return (

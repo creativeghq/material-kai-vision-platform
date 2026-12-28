@@ -8,17 +8,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { HubEmptyState, HubTabNav, type HubTabItem } from '@/components/core/hub';
 
 import { creativeStudioService, type SavedVideoTemplate, type VideoTemplate, type VideoTemplateResult, type VideoTrack } from '../services/creativeStudioService';
-import { VIDEO_CATEGORIES, VIDEO_CATEGORY_LABELS, cleanVideoExtras, videoNeedsModel, type VideoScene } from '../videoScene';
+import { VIDEO_CATEGORIES, VIDEO_CATEGORY_LABELS, cleanVideoExtras, videoNeedsClip, videoNeedsModel, type VideoScene } from '../videoScene';
 import { BrandGapNotice } from './BrandGapNotice';
 import type { VideoBrand } from './VideoScenePreview';
 import { VideoTemplateCard, templateDraft, type OpenTemplate } from './VideoTemplateCard';
 import { VideoSuggestions } from './VideoSuggestions';
+import { useClipPicker } from './useClipPicker';
 import { VideoTemplateDialog } from './VideoTemplateDialog';
 
 const FILTERS: HubTabItem[] = [{ id: 'all', label: 'All' }, ...VIDEO_CATEGORIES.map((c) => ({ id: c, label: VIDEO_CATEGORY_LABELS[c] }))];
 
-const agentUrl = (name: string, ref: string, scene: VideoScene) =>
-  `/agent-hub?capability=creative-studio&prompt=${encodeURIComponent(`Make a video with the video template "${name}" (template ${ref}). Ask me what it is about, ${videoNeedsModel(scene) ? 'which product and which colour to show' : 'which photos or clips to use, and whether to turn the photo into moving footage'}, then propose the plan with its credit estimate.`)}`;
+const agentUrl = (name: string, ref: string, scene: VideoScene, clip?: string) =>
+  `/agent-hub?capability=creative-studio&prompt=${encodeURIComponent(`Make a video with the video template "${name}" (template ${ref}). ${clip ? `My clip is ${clip}. ` : ''}Ask me what it is about, ${clip ? 'and the headline to open with' : videoNeedsModel(scene) ? 'which product and which colour to show' : 'which photos or clips to use, and whether to turn the photo into moving footage'}, then propose the plan with its credit estimate.`)}`;
 
 export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { toast } = useToast();
@@ -31,6 +32,15 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState('all');
   const [open, setOpen] = useState<OpenTemplate | null>(null);
+
+  const [clipFor, setClipFor] = useState<OpenTemplate | null>(null);
+  const go = (item: OpenTemplate, clip?: string) => navigate(agentUrl(item.saved?.name ?? item.template.name, item.saved?.id ?? item.template.slug, item.template.scene, clip));
+  const clips = useClipPicker(workspaceId, (url) => { if (clipFor) go(clipFor, url); });
+  const use = (item: OpenTemplate) => {
+    if (!videoNeedsClip(item.template.scene)) { go(item); return; }
+    setClipFor(item);
+    clips.pick();
+  };
 
   const load = useCallback(async () => {
     setError(null);
@@ -74,6 +84,8 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
 
   return (
     <div className="space-y-4">
+      {clips.input}
+      {clips.busy && <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status"><Loader2 className="h-4 w-4 animate-spin" />Uploading your clip</p>}
       <BrandGapNotice brand={brand} />
       <VideoSuggestions workspaceId={workspaceId} />
       {own.length > 0 && (
@@ -86,7 +98,7 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
             {own.map((item) => (
               <VideoTemplateCard
                 key={item.saved!.id} item={item} brand={brand} onOpen={() => setOpen(item)}
-                onUse={() => navigate(agentUrl(item.saved!.name, item.saved!.id, item.template.scene))} onDelete={() => void remove(item.saved!)}
+                onUse={() => use(item)} onDelete={() => void remove(item.saved!)}
               />
             ))}
           </div>
@@ -110,7 +122,7 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
             {starters.map((t) => (
               <VideoTemplateCard
                 key={t.slug} item={{ template: t, saved: null }} brand={brand} result={results[t.slug]}
-                onOpen={() => setOpen({ template: t, saved: null })} onUse={() => navigate(agentUrl(t.name, t.slug, t.scene))}
+                onOpen={() => setOpen({ template: t, saved: null })} onUse={() => use({ template: t, saved: null })}
               />
             ))}
           </div>

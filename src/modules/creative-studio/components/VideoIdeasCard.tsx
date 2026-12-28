@@ -5,9 +5,10 @@ import { Button } from '@/components/core/ui/button';
 import { HubEmptyState } from '@/components/core/hub';
 
 import { creativeStudioService, type SavedVideoTemplate, type VideoTemplate } from '../services/creativeStudioService';
-import { VIDEO_DETAIL_CHARS, type VideoCopy } from '../videoScene';
+import { VIDEO_DETAIL_CHARS, videoNeedsClip, type VideoCopy } from '../videoScene';
 import { BrandGapNotice } from './BrandGapNotice';
 import type { VideoBrand } from './VideoScenePreview';
+import { useClipPicker } from './useClipPicker';
 import { VideoTemplateCard } from './VideoTemplateCard';
 
 const FIRST = 8;
@@ -36,6 +37,8 @@ export const VideoIdeasCard: React.FC<{ workspaceId: string; data: VideoIdeasDat
   const [loaded, setLoaded] = useState<{ templates: VideoTemplate[]; saved: SavedVideoTemplate[]; brand: VideoBrand; photos: Record<string, string> } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [all, setAll] = useState(false);
+  const [clipFor, setClipFor] = useState<Row | null>(null);
+  const clips = useClipPicker(workspaceId, (url) => { if (clipFor) ask(clipFor, url); });
   const { subject } = data;
   const rows: Row[] = data.ideas ?? data.video_templates ?? [];
   const refs = JSON.stringify(rows.flatMap((r) => r.photos ?? []));
@@ -65,11 +68,11 @@ export const VideoIdeasCard: React.FC<{ workspaceId: string; data: VideoIdeasDat
     );
   }
 
-  const ask = (row: Row) => {
+  function ask(row: Row, clip?: string) {
     const about = subject?.name ? ` about ${subject.name}${subject.id ? ` (${subject.kind} ${subject.id}${subject.colour ? `, colour ${subject.colour}` : ''})` : ''}` : '';
     const first = row.needs?.length ? ` First ask me for what it still needs: ${row.needs.join('; ')}.` : subject ? '' : ' First ask me what it is about.';
-    onAsk(`Make the "${row.name}" video (template ${row.saved_id ?? row.template})${about}.${first} Then propose the plan with its credit estimate and wait for my approval.`);
-  };
+    onAsk(`Make the "${row.name}" video (template ${row.saved_id ?? row.template})${about}.${clip ? ` My clip is ${clip}.` : ''}${first} Then propose the plan with its credit estimate and wait for my approval.`);
+  }
   const ready = known.filter((k) => k.row.ready).length;
   const visible = all ? known : known.slice(0, FIRST);
   return (
@@ -77,6 +80,8 @@ export const VideoIdeasCard: React.FC<{ workspaceId: string; data: VideoIdeasDat
       <p className="text-sm text-muted-foreground">
         {subject ? `${ready} of ${known.length} videos can be made now${subject.name ? ` for ${subject.name}` : ''}. Words are examples; the plan shows the final ones.` : 'Point at a video to play it.'}
       </p>
+      {clips.input}
+      {clips.busy && <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status"><Loader2 className="h-4 w-4 animate-spin" />Uploading your clip</p>}
       <BrandGapNotice brand={loaded.brand} />
       <div className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3">
         {visible.map(({ row, template, saved }) => {
@@ -84,7 +89,7 @@ export const VideoIdeasCard: React.FC<{ workspaceId: string; data: VideoIdeasDat
           const own = subject && photos.length > 0 && photos.length >= template.photos_min;
           return (
             <VideoTemplateCard
-              key={row.saved_id ?? row.template} item={{ template, saved }} brand={loaded.brand} useLabel="Make this one" onUse={() => ask(row)}
+              key={row.saved_id ?? row.template} item={{ template, saved }} brand={loaded.brand} useLabel="Make this one" onUse={() => { if (videoNeedsClip(template.scene)) { setClipFor(row); clips.pick(); } else ask(row); }}
               subject={own && row.photo_names?.length !== 1 ? { photos, copy: previewCopy(template, row, subject) } : undefined}
               note={row.needs?.length ? `Needs ${row.needs.join('; ')}` : row.ready ? 'Ready to make' : undefined}
             />

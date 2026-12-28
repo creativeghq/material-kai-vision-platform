@@ -5,7 +5,7 @@ import { Button } from '@/components/core/ui/button';
 import { countOf } from '@/utils/countOf';
 
 import type { SavedVideoTemplate, VideoTemplate, VideoTemplateResult } from '../services/creativeStudioService';
-import { VIDEO_TEMPO_RATES, cleanVideoExtras, cleanVideoSettings, paceVideoScene, videoDuration, videoNeedsModel, type VideoCopy } from '../videoScene';
+import { VIDEO_TEMPO_RATES, cleanVideoExtras, cleanVideoSettings, paceVideoScene, timeVideoScene, videoDuration, videoNeedsClip, videoNeedsModel, type VideoCopy } from '../videoScene';
 import { VideoScenePreview, type VideoBrand } from './VideoScenePreview';
 import type { VideoDraft } from './VideoTemplateDialog';
 
@@ -32,21 +32,23 @@ export const VideoTemplateCard: React.FC<{
   const copy = subject?.copy ?? draft.copy;
   const shown = subject?.photos ?? template.sample.photos;
   const tempo = VIDEO_TEMPO_RATES[draft.settings.tempo];
-  const seconds = Math.round(videoDuration(paceVideoScene(template.scene, copy, tempo, shown.length), tempo));
+  const extras = cleanVideoExtras(template.sample);
+  const timed = timeVideoScene(paceVideoScene(template.scene, copy, tempo, shown.length), tempo, null, extras.speech?.seconds ?? null);
+  const seconds = Math.round(videoDuration(timed.scene, timed.tempo));
   const photos = template.photos_min === template.photos_max ? `${template.photos_min}` : `${template.photos_min}–${template.photos_max}`;
-  const needs = videoNeedsModel(template.scene) ? 'one product, in 3D' : template.photos_max === 0 ? 'no photo' : `${photos} photo${photos === '1' ? '' : 's'}`;
+  const needs = videoNeedsModel(template.scene) ? 'one product, in 3D' : videoNeedsClip(template.scene) ? 'a clip you filmed' : template.photos_max === 0 ? 'no photo' : `${photos} photo${photos === '1' ? '' : 's'}`;
   return (
     <div className="flex flex-col gap-2 rounded-md border border-hairline bg-card p-2">
       <button
         type="button" onClick={onOpen ?? (() => setPlaying((on) => !on))} onMouseEnter={() => setPlaying(true)} onMouseLeave={stop} onFocus={() => setPlaying(true)} onBlur={stop}
         aria-label={`${onOpen ? 'Open' : 'Play'} ${saved?.name ?? template.name}`}
       >
-        <VideoScenePreview scene={template.scene} settings={draft.settings} copy={copy} photos={shown} extras={cleanVideoExtras(template.sample)} brand={brand} playing={playing} onEnd={stop} />
+        <VideoScenePreview scene={template.scene} settings={draft.settings} copy={copy} photos={shown} extras={extras} voiceSeconds={extras.speech?.seconds} brand={brand} playing={playing} onEnd={stop} />
       </button>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{saved?.name ?? template.name}</p>
         <p className="text-xs text-muted-foreground">{saved ? `Your copy of ${template.name}` : template.description}</p>
-        <p className="mt-1 text-xs text-muted-foreground tabular-nums">{note ?? `${seconds}s · ${needs}`}</p>
+        <p className="mt-1 text-xs text-muted-foreground tabular-nums">{note ?? `${videoNeedsClip(template.scene) ? 'As long as your clip' : `${seconds}s`} · ${needs}`}</p>
         {result && <p className="text-xs text-muted-foreground tabular-nums">{resultLine(result)}</p>}
       </div>
       <div className="flex flex-wrap gap-1">

@@ -1454,7 +1454,7 @@ export function findTool(toolId: string): AgentToolEntry | undefined {
  * One field in a quick-start's collect-then-send form. Rendered generically by
  * ToolkitFormModal. The `key` is referenced from `promptTemplate` as `{{key}}`.
  */
-export type ToolkitFormFieldKind = 'text' | 'textarea' | 'number' | 'select' | 'country' | 'country_code' | 'tags' | 'image' | 'website';
+export type ToolkitFormFieldKind = 'text' | 'textarea' | 'number' | 'select' | 'country' | 'country_code' | 'tags' | 'image' | 'clip' | 'website';
 
 export interface ToolkitFormFieldOption {
   value: string;
@@ -2232,11 +2232,12 @@ export const TOOLKITS: ToolkitDefinition[] = [
       {
         label: 'Make a product video', description: 'A finished video from your own photos', icon: 'Video',
         prompt: 'Make a short product video.',
-        promptTemplate: 'Make a short {{channel}} video about our product: {{subject}}. Price to show: {{price}}. Find the product, run video_ideas on it, pick the template that suits it best, propose the plan with its credit estimate, and wait for my approval.',
+        promptTemplate: 'Make a short {{channel}} video about our product: {{subject}}. Price to show: {{price}}. Voice-over: {{voice}}. Find the product, run video_ideas on it, pick the template that suits it best, propose the plan with its credit estimate, and wait for my approval.',
         form: [
           { key: 'subject', label: 'Product', kind: 'text', required: true, placeholder: 'Its name or code' },
           { key: 'channel', label: 'Channel', kind: 'text', required: true, placeholder: 'Instagram' },
           { key: 'price', label: 'Price', kind: 'text', required: false, placeholder: 'From €24.90/m²' },
+          { key: 'voice', label: 'Voice-Over', kind: 'text', required: false, placeholder: 'Yes, in Greek, a warm voice' },
         ],
       },
       {
@@ -2264,6 +2265,16 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'Make a short {{channel}} video for our company: {{what}}. Read the company video templates (video_templates, category company), pick the best fit, ask me for the names, years, address or photos it needs, propose the plan with its credit estimate, and wait for my approval.',
         form: [
           { key: 'what', label: 'What Is It For?', kind: 'text', required: true, placeholder: 'New year wishes, or how to find our showroom' },
+          { key: 'channel', label: 'Channel', kind: 'text', required: true, placeholder: 'Instagram' },
+        ],
+      },
+      {
+        label: 'Add captions to my clip', description: 'What you say, written on the clip you filmed', icon: 'Captions',
+        prompt: 'Put captions on a clip I filmed.',
+        promptTemplate: 'Make a {{channel}} video from the clip I filmed: {{clip}}. Use the clip-captions video template with that clip, open with this headline: {{headline}}, propose the plan with its credit estimate, and wait for my approval.',
+        form: [
+          { key: 'clip', label: 'Your Clip', kind: 'clip', required: true, help: 'MP4 or MOV, 6 to 30 seconds, up to 100 MB.' },
+          { key: 'headline', label: 'Headline', kind: 'text', required: true, placeholder: 'How we lay large tiles' },
           { key: 'channel', label: 'Channel', kind: 'text', required: true, placeholder: 'Instagram' },
         ],
       },

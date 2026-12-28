@@ -2569,3 +2569,71 @@ export async function editImageWithOpenAI(
 export { z } from 'npm:zod@3';
 export { google, anthropic };
 export { DEFAULT_GEMINI_MODEL, DEFAULT_CLAUDE_MODEL };
+
+interface TimedWord { text: string; start: number; end: number }
+
+async function _falJob(endpoint: string, body: Record<string, unknown>, timeoutMs: number): Promise<any> {
+  const apiKey = await _secret('FAL_KEY');
+  if (!apiKey) throw new Error('FAL_KEY is not configured');
+  const headers = { Authorization: `Key ${apiKey}`, 'Content-Type': 'application/json' };
+  const read = async (res: Response, step: string) => {
+    if (!res.ok) throw new Error(`fal ${step} ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    return await res.json();
+  };
+  const queued = await read(await fetch(`${FAL_QUEUE_BASE}/${endpoint}`, { method: 'POST', headers, body: JSON.stringify(body) }), 'submit');
+  // The next calls carry the key, so they go to the queue's own host whatever the reply names.
+  for (const u of [queued?.status_url, queued?.response_url]) if (!u || new URL(u).origin !== FAL_QUEUE_BASE) throw new Error('fal returned no usable status address');
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    if (Date.now() > deadline) throw new Error('fal took too long');
+    await new Promise((r) => setTimeout(r, 1_000));
+    if ((await read(await fetch(queued.status_url, { headers }), 'status'))?.status === 'COMPLETED') return await read(await fetch(queued.response_url, { headers }), 'result');
+  }
+}
+
+async function _falUnitCall<T>(modelKey: string, units: number, config: UnitBillingConfig | undefined, run: () => Promise<T>): Promise<T> {
+  const started = Date.now();
+  const log = (errorMessage?: string) => _logUnitCall({
+    task: config?.task ?? modelKey, modelKey, units, latencyMs: Date.now() - started, errorMessage,
+    userId: config?.userId, workspaceId: config?.workspaceId, chargedSeparately: config?.chargedSeparately,
+  });
+  try {
+    const out = await run();
+    await log();
+    return out;
+  } catch (e) {
+    await log((e as Error).message);
+    throw e;
+  }
+}
+
+export function speakWithTimings(text: string, voice: string, language: string | null, modelKey: string, config?: UnitBillingConfig): Promise<{ audio: Uint8Array<ArrayBuffer>; words: TimedWord[] }> {
+  return _falUnitCall(modelKey, text.length / 1000, config, async () => {
+    const data = await _falJob('elevenlabs/tts/eleven-v4', { text, voice, timestamps: true, stability: 0.5, ...(language ? { language_code: language } : {}) }, 90_000);
+    const words: TimedWord[] = [];
+    let open = false;
+    for (const part of data?.timestamps ?? []) {
+      (part.characters as string[]).forEach((c, i) => {
+        if (!c.trim()) { open = false; return; }
+        const [start, end] = [part.character_start_times_seconds[i], part.character_end_times_seconds[i]];
+        const last = words[words.length - 1];
+        if (open && last) { last.text += c; last.end = end; } else words.push({ text: c, start, end });
+        open = true;
+      });
+    }
+    const url = new URL(String(data?.audio?.url));
+    if (url.protocol !== 'https:' || !url.hostname.endsWith('.fal.media')) throw new Error('the voice was not returned as a file');
+    if (!words.length) throw new Error('the voice came back without its timings');
+    const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+    if (!res.ok) throw new Error(`the voice could not be fetched (${res.status})`);
+    return { audio: new Uint8Array(await res.arrayBuffer()), words };
+  });
+}
+
+export function listenWithTimings(url: string, seconds: number, modelKey: string, config?: UnitBillingConfig): Promise<TimedWord[]> {
+  return _falUnitCall(modelKey, seconds / 60, config, async () => {
+    const data = await _falJob('fal-ai/elevenlabs/speech-to-text/scribe-v2', { audio_url: url, diarize: false, tag_audio_events: false }, 90_000);
+    if (!Array.isArray(data?.words)) throw new Error('the clip could not be listened to');
+    return data.words.filter((w: any) => w.type === 'word' && String(w.text).trim()).map((w: any) => ({ text: String(w.text).trim(), start: Number(w.start), end: Number(w.end) }));
+  });
+}

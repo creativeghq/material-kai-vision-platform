@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { CREATIVE_FORMAT_PIXELS, FONTSOURCE_PINS, brandFontFamilies, fontsourceUrl, type CreativeAspectRatio } from '../creativeVocabulary';
 import { cleanVideoModel, mountVideoModel, type VideoModel, type VideoShot } from '../videoModel';
 import {
-  VIDEO_COVER_POINT, VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, VIDEO_SAFE_AREA, VIDEO_STYLE_PARAMS, VIDEO_TEMPO_RATES, mountVideoScene, paceVideoScene, videoColors,
+  VIDEO_COVER_POINT, VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, VIDEO_SAFE_AREA, VIDEO_STYLE_PARAMS, VIDEO_TEMPO_RATES, isVideoClip, mountVideoScene, paceVideoScene, timeVideoScene, videoColors, videoNeedsClip, videoSpeechAt,
   type SceneElement, type VideoCopy, type VideoExtras, type VideoScene, type VideoSceneHandle, type VideoSettings,
 } from '../videoScene';
 
@@ -52,6 +52,22 @@ async function loadShot(model: VideoModel, size: { width: number; height: number
 const SOUND_URL = (name: string) => `/static/video-sounds/${name}.wav`;
 const MUSIC_URL = (slug: string) => `/static/video-music/${slug}.mp3`;
 
+const SPOKEN_LEVEL = 0.35;
+
+/** How long a clip is, from the file itself; null while loading or when this browser cannot read it. */
+export function useClipSeconds(url: string | null): number | null {
+  const [known, setKnown] = useState<{ url: string; seconds: number } | null>(null);
+  useEffect(() => {
+    if (!url) return;
+    const video = document.createElement('video');
+    video.preload = 'metadata';
+    video.onloadedmetadata = () => { if (Number.isFinite(video.duration)) setKnown({ url, seconds: video.duration }); };
+    video.src = url;
+    return () => { video.onloadedmetadata = null; video.removeAttribute('src'); };
+  }, [url]);
+  return known && known.url === url ? known.seconds : null;
+}
+
 export const VideoScenePreview: React.FC<{
   scene: VideoScene;
   settings: VideoSettings;
@@ -61,25 +77,27 @@ export const VideoScenePreview: React.FC<{
   brand: VideoBrand;
   ratio?: CreativeAspectRatio;
   playing: boolean;
+  voiceSeconds?: number | null;
   /** Where a still preview rests, 0..1 of the video. */
   poster?: number;
   audible?: boolean;
   onEnd?: () => void;
   onProblem?: (problem: string | null) => void;
   className?: string;
-}> = ({ scene, settings, copy, photos, extras, brand, ratio = '9:16', playing, poster = VIDEO_COVER_POINT, audible = false, onEnd, onProblem, className }) => {
+}> = ({ scene, settings, copy, photos, extras, brand, voiceSeconds = null, ratio = '9:16', playing, poster = VIDEO_COVER_POINT, audible = false, onEnd, onProblem, className }) => {
   const frame = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const [handle, setHandle] = useState<VideoSceneHandle | null>(null);
   const size = CREATIVE_FORMAT_PIXELS[ratio];
   const report = useRef(onProblem);
   report.current = onProblem;
-  const inputs = JSON.stringify({ scene, style: settings.style, tempo: settings.tempo, copy, photos, extras, brand, ratio });
+  const clipSeconds = useClipSeconds(videoNeedsClip(scene) && photos[0] && isVideoClip(photos[0]) ? photos[0] : null);
+  const inputs = JSON.stringify({ scene, clipSeconds, voiceSeconds, style: settings.style, tempo: settings.tempo, copy, photos, extras, brand, ratio });
 
   useEffect(() => {
     let live = true;
     let mounted: VideoSceneHandle | null = null;
-    const input = JSON.parse(inputs) as { scene: VideoScene; copy: VideoCopy; photos: string[]; extras?: VideoExtras; brand: VideoBrand };
+    const input = JSON.parse(inputs) as { scene: VideoScene; clipSeconds: number | null; voiceSeconds: number | null; copy: VideoCopy; photos: string[]; extras?: VideoExtras; brand: VideoBrand };
     const model = cleanVideoModel(input.extras?.model);
     let shot: VideoShot | null = null;
     const style = VIDEO_STYLE_PARAMS[settings.style];
@@ -87,12 +105,16 @@ export const VideoScenePreview: React.FC<{
     void Promise.all([loadFonts(input.brand.font, style.serif), subject]).then(([font, drawn]) => {
       if (!live || !stage.current) { drawn?.dispose(); return; }
       shot = drawn;
+      const tempo = VIDEO_TEMPO_RATES[settings.tempo];
+      const timed = timeVideoScene(paceVideoScene(input.scene, input.copy, tempo, input.photos.length), tempo, input.clipSeconds, input.voiceSeconds);
+      const said = input.extras?.speech;
+      const at = said ? videoSpeechAt(said) : 0;
       mounted = mountVideoScene(stage.current as unknown as SceneElement, {
-        ...CREATIVE_FORMAT_PIXELS[ratio], safe: VIDEO_SAFE_AREA[ratio], scene: paceVideoScene(input.scene, input.copy, VIDEO_TEMPO_RATES[settings.tempo], input.photos.length),
-        tempo: VIDEO_TEMPO_RATES[settings.tempo], style,
+        ...CREATIVE_FORMAT_PIXELS[ratio], safe: VIDEO_SAFE_AREA[ratio], scene: timed.scene, tempo: timed.tempo, style,
+        captions: said?.captions.map((c) => ({ ...c, at: c.at + at, end: c.end + at, starts: c.starts?.map((t) => t + at) })),
         copy: input.copy, photos: input.photos, map: input.extras?.map, focus: input.extras?.focus, shot: shot ?? undefined, logo: input.brand.logo, colors: videoColors(input.brand), font,
       });
-      report.current?.(mounted.problems[0] ?? (model && !shot ? 'The 3D product could not be shown in this browser.' : null));
+      report.current?.(timed.problem ?? mounted.problems[0] ?? (model && !shot ? 'The 3D product could not be shown in this browser.' : null));
       setHandle(mounted);
     });
     return () => { live = false; setHandle(null); mounted?.destroy(); shot?.dispose(); };
@@ -108,6 +130,10 @@ export const VideoScenePreview: React.FC<{
     return () => watch.disconnect();
   }, [size.width]);
 
+  const spoken = extras?.speech ?? null;
+  const spokenUrl = spoken?.url ?? null;
+  const spokenAt = spoken ? videoSpeechAt(spoken) : 0;
+
   useEffect(() => {
     if (!handle) return;
     if (!playing) { handle.seek(handle.duration * poster); return; }
@@ -115,13 +141,17 @@ export const VideoScenePreview: React.FC<{
     let next = 0;
     const music = audible && settings.music !== VIDEO_MUSIC_NONE ? new Audio(MUSIC_URL(settings.music)) : null;
     if (music) void music.play().catch(() => undefined);
+    const speech = audible && spokenUrl ? new Audio(spokenUrl) : null;
+    let talking = false;
     const started = performance.now();
     const tick = () => {
       const t = (performance.now() - started) / 1000;
       handle.seek(Math.min(t, handle.duration - 0.01));
       const heard = audible && settings.sound ? handle.cues[next - 1] : undefined;
       const dip = heard ? 1 - 0.5 * Math.exp((heard.at - t) / 0.25) : 1;
-      if (music) music.volume = dip * VIDEO_MUSIC_GAIN * Math.min(1, Math.max(0, (handle.duration - t) / 1.5));
+      if (speech && !talking && t >= spokenAt) { talking = true; void speech.play().catch(() => undefined); }
+      const under = speech && talking && !speech.ended ? SPOKEN_LEVEL : 1;
+      if (music) music.volume = dip * under * VIDEO_MUSIC_GAIN * Math.min(1, Math.max(0, (handle.duration - t) / 1.5));
       while (audible && settings.sound && handle.cues[next]?.at <= t) {
         const audio = new Audio(SOUND_URL(handle.cues[next].sound));
         audio.volume = Math.min(1, handle.cues[next].gain);
@@ -131,8 +161,8 @@ export const VideoScenePreview: React.FC<{
       if (t >= handle.duration) onEnd?.(); else raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); music?.pause(); };
-  }, [handle, playing, poster, audible, settings.sound, settings.music, onEnd]);
+    return () => { cancelAnimationFrame(raf); music?.pause(); speech?.pause(); };
+  }, [handle, playing, poster, audible, settings.sound, settings.music, spokenUrl, spokenAt, onEnd]);
 
   return (
     <div ref={frame} className={cn('relative w-full overflow-hidden rounded-sm bg-surface-sunken', className)} style={{ aspectRatio: `${size.width} / ${size.height}` }}>

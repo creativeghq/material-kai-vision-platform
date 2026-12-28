@@ -9,7 +9,7 @@ import { drawStreets } from '../../supabase/functions/_shared/creative-studio/st
 import { VIDEO_THREE_VERSION, cleanVideoModel, mountVideoModel } from '@/modules/creative-studio/videoModel';
 import {
   VIDEO_DETAILS_MAX, VIDEO_SOUNDS, VIDEO_STYLES, VIDEO_STYLE_PARAMS, cleanVideoCopy, cleanVideoSettings, missingVideoCopy,
-  mountVideoScene, paceVideoScene, videoColors, videoDetailsProblem, videoContrast, videoDuration, videoFields, videoLengthProblem, videoReadSeconds, videoTakesFootage, videoNeedsFootage, cleanVideoFocus, cleanVideoMap, isVideoClip, videoCoverOf, videoCoverPath, type SceneElement, type VideoFx, type VideoScene,
+  mountVideoScene, paceVideoScene, videoColors, videoDetailsProblem, videoContrast, videoDuration, videoFields, videoLengthProblem, videoReadSeconds, videoTakesFootage, videoNeedsFootage, cleanVideoFocus, cleanVideoMap, isVideoClip, editVideoCaptions, timeVideoScene, videoCaptionLines, videoSpeechFits, videoCoverOf, videoCoverPath, type SceneElement, type VideoFx, type VideoScene,
 } from '@/modules/creative-studio/videoScene';
 
 const ROOT = join(__dirname, '..', '..');
@@ -341,6 +341,64 @@ describe('Creative Studio template videos', () => {
     expect(paced.type === 'model' && paced.close).toEqual([4, 7]);
   });
 
+  const say = (text: string, gap = 0.1) => text.split(' ').map((w, i) => ({ text: w, start: i * (0.4 + gap), end: i * (0.4 + gap) + 0.4 }));
+
+  it('captions break at a pause or a sentence, and never leave a word alone when it can be helped', () => {
+    const lines = videoCaptionLines(say('Το ελέγχουμε πριν ξεκινήσουμε. Σε διάσταση 60×120, από 24,90 ευρώ'));
+    expect(lines.map((l) => l.text)).toEqual(['Το ελέγχουμε', 'πριν ξεκινήσουμε.', 'Σε διάσταση 60×120,', 'από 24,90 ευρώ']);
+    for (const [i, l] of lines.entries()) {
+      expect(l.starts).toHaveLength(l.text.split(' ').length);
+      if (lines[i + 1]) expect(l.end).toBeLessThanOrEqual(lines[i + 1].at);
+    }
+  });
+
+  it('a corrected caption keeps its time, and drops word times that no longer match', () => {
+    const [a, b] = videoCaptionLines(say('Porcelain tile sample. Ask us.'));
+    const edited = editVideoCaptions([a, b], ['Porcelain tiles sample.', '']);
+    expect(edited[0]).toEqual({ ...a, text: 'Porcelain tiles sample.' });
+    expect(edited[1].text).toBe('');
+    expect(editVideoCaptions([a, b], ['One two', 'x y z'])[0].starts).toBeUndefined();
+    expect(editVideoCaptions([a, b], ['only one'])).toEqual([a, b]);
+  });
+
+  it('a video slows down for a longer voice and refuses one that cannot fit', () => {
+    const slow = timeVideoScene(SCENE, 1, null, 14);
+    expect(videoDuration(slow.scene, slow.tempo)).toBeCloseTo(15.2, 1);
+    expect(timeVideoScene(SCENE, 1, null, 3).tempo).toBe(1);
+    expect(timeVideoScene(SCENE, 1, null, 29.5).problem).toContain('Shorten the text');
+  });
+
+  it('a filmed clip sets the length: the end card waits for it and the clip is never slowed', () => {
+    const scene: VideoScene = { ...SCENE, duration: 6, wait: 3, layers: [SCENE.layers[0], { type: 'scrim', from: 'top', opacity: 0.5, at: 4 }] };
+    const timed = timeVideoScene(scene, 1.2, 20, null);
+    expect(videoDuration(timed.scene, timed.tempo)).toBeCloseTo(20, 1);
+    expect(timed.scene.layers[1].at).toBeCloseTo(4 + 24 - 6, 5);
+    expect(timeVideoScene(scene, 1, 3, null).problem).toContain('at least 6');
+    expect(timeVideoScene(scene, 1, 31, null).problem).toContain('at most 30');
+    expect(timeVideoScene(scene, 1, 10, 12).problem).toContain('Shorten');
+    expect(videoTakesFootage(scene)).toBe(false);
+  });
+
+  it('pays for a voice or for listening once, and again only when the text, the voice or the clip changes', () => {
+    const voiced = { url: 'u', seconds: 5, captions: [], voice: 'sarah', text: 'a' };
+    const heard = { url: 'u', seconds: 5, captions: [], clip: 'c.mp4' };
+    expect(videoSpeechFits(voiced, { voice: 'sarah', text: 'a' }, null)).toBe(true);
+    expect(videoSpeechFits(voiced, { voice: 'george', text: 'a' }, null)).toBe(false);
+    expect(videoSpeechFits(voiced, null, 'c.mp4')).toBe(false);
+    expect(videoSpeechFits(heard, null, 'c.mp4')).toBe(true);
+    expect(videoSpeechFits(heard, null, null)).toBe(false);
+    const source = read('supabase/functions/render-template-video/index.ts');
+    const hear = source.slice(source.indexOf('async function hear('), source.indexOf('async function start('));
+    expect(hear.indexOf('ready.speech')).toBeLessThan(hear.indexOf('debitExternalServiceCredits('));
+    expect(hear.indexOf('debitExternalServiceCredits(')).toBeLessThan(hear.indexOf('speakWithTimings('));
+    expect(hear.indexOf('debitExternalServiceCredits(')).toBeLessThan(hear.indexOf('listenWithTimings('));
+    expect(hear).toContain('refundCredits(');
+  });
+
+  it('every voice on offer has a sample to listen to', () => {
+    expect(readdirSync(join(ROOT, 'public/static/video-voices')).filter((f) => f.endsWith('.mp3')).length).toBeGreaterThanOrEqual(5);
+  });
+
   it('ships the licence with the music', () => {
     const files = readdirSync(join(ROOT, 'public/static/video-music'));
     expect(files).toContain('LICENSE.txt');
@@ -348,7 +406,7 @@ describe('Creative Studio template videos', () => {
   });
 
   it('sends the printed words of a template video to the compliance review', () => {
-    expect(read('supabase/functions/_shared/creative-studio/compliance.ts')).toMatch(/Object\.keys\(a\.layout\)\.length \? \{ printed_words: \{ \.\.\.a\.layout, model: undefined, map: undefined, focus: undefined \} \}/);
+    expect(read('supabase/functions/_shared/creative-studio/compliance.ts')).toMatch(/Object\.keys\(a\.layout\)\.length \? \{ printed_words: \{ \.\.\.a\.layout, model: undefined, map: undefined, focus: undefined, speech: undefined \} \}/);
   });
 
   it('a cover goes out only with the video it was taken from', () => {
