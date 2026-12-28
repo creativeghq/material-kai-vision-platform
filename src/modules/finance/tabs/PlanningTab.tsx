@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Plus, CheckCircle2, X, Bell, Loader2, CalendarDays, Coins, ArrowLeftRight, Pencil, Wallet, AlertTriangle, Repeat, Landmark } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/core/ui/button';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
 import {
   financeService, formatMoney,
@@ -384,19 +386,14 @@ const FlatTable: React.FC<{
           <td className="px-4 py-3 text-right">
             {r.status === 'planned' || r.status === 'overdue' ? (
               <div className="flex justify-end gap-1">
-                <Button size="sm" variant="ghost" onClick={() => onEdit(r)} title="Edit this plan">
-                  <Pencil className="h-3 w-3" />
-                </Button>
-                {/* Moving the money, not recording that it moved. Outgoing only. */}
                 {r.direction === 'out' && (
-                  <Button size="sm" variant="ghost" onClick={() => onPay(r)} title="Pay now — bank transfer or Revolut">
-                    <Wallet className="h-3 w-3" />
-                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => onPay(r)} title="Bank transfer or Revolut"><Wallet className="h-4 w-4" />Pay now</Button>
                 )}
-                <Button size="sm" variant="ghost" disabled={markingId === r.id} onClick={() => onMarkPaid(r)} title="Mark paid — it was already paid elsewhere">
-                  {markingId === r.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3" />}
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => onCancel(r)} title="Cancel"><X className="h-3 w-3" /></Button>
+                <HubMoreMenu compact label="More Actions" busy={markingId === r.id}>
+                  <DropdownMenuItem disabled={markingId === r.id} onSelect={() => void onMarkPaid(r)}><CheckCircle2 />Mark as already paid</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => onEdit(r)}><Pencil />Edit this plan</DropdownMenuItem>
+                  <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void onCancel(r)}><X />Cancel this plan</DropdownMenuItem>
+                </HubMoreMenu>
               </div>
             ) : '—'}
           </td>

@@ -5,7 +5,7 @@ import { INBOX_DOCUMENT_KIND_LABELS, INBOX_DOCUMENT_KIND_LOW_CONFIDENCE, INBOX_D
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Card } from '@/components/core/ui/card';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/core/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/core/ui/dropdown-menu';
 import { unitLabel } from '@/lib/units';
 import { countryName } from '@/lib/vatCountries';
 import { formatMoney } from '@/utils/decimal';
@@ -122,7 +122,7 @@ export const DocumentCard: React.FC<DocumentActionsInput & { onOpen?: () => void
             {orderType === 'sales' ? <ShoppingCart className="w-3.5 h-3.5 mr-1.5" /> : <PackagePlus className="w-3.5 h-3.5 mr-1.5" />}Create order
           </Button>
         )}
-        {onOpen && <Button size="sm" variant="outline" onClick={onOpen}>Open file</Button>}
+        {onOpen && !a.scope && <Button size="sm" variant="outline" onClick={onOpen}>Open file</Button>}
         {a.scope && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -130,7 +130,9 @@ export const DocumentCard: React.FC<DocumentActionsInput & { onOpen?: () => void
                 {a.loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <MoreHorizontal className="w-4 h-4" />}
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-56"><DocumentActionItems a={a} kind={d.kind} /></DropdownMenuContent>
+            <DropdownMenuContent align="start" className="w-56">
+              {onOpen && <DropdownMenuItem onSelect={onOpen}>Open file</DropdownMenuItem>}
+              <DocumentActionItems a={a} kind={d.kind} /></DropdownMenuContent>
           </DropdownMenu>
         )}
         <div className="ml-auto flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">

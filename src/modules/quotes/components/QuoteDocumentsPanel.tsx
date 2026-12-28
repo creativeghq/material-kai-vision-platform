@@ -3,6 +3,8 @@ import { BookOpen, Download, ExternalLink, FileText, Loader2, Trash2, Upload } f
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { Badge } from '@/components/core/ui/badge';
 import { Switch } from '@/components/core/ui/switch';
 import { Input } from '@/components/core/ui/input';
@@ -175,43 +177,43 @@ export const QuoteDocumentsPanel: React.FC<Props> = ({ quoteId, workspaceId, rea
                     <TableCell className="text-right tabular-nums">{d.created_at ? formatDate(d.created_at) : '—'}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
-                        <Button size="sm" variant="ghost" title="Open" disabled={!!busy} onClick={() => void open(d, false)}>
-                          {busy === `open-${id}` ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />}
+                        <Button size="sm" variant="outline" disabled={!!busy} onClick={() => void open(d, false)}>
+                          {busy === `open-${id}` ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />}Open
                         </Button>
-                        <Button size="sm" variant="ghost" title="Download" disabled={!!busy} onClick={() => void open(d, true)}>
-                          {busy === `dl-${id}` ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                        </Button>
-                        {d.kb_slug && (
-                          <Button size="sm" variant="ghost" title={d.kb_public ? 'Open the knowledge base page' : 'Open the knowledge base page (not public: customers cannot open it)'} asChild>
-                            <a href={`/knowledge-base/${encodeURIComponent(d.kb_slug)}`} target="_blank" rel="noopener noreferrer">
-                              <BookOpen className="h-4 w-4" />
-                            </a>
-                          </Button>
-                        )}
-                        {d.kb_doc_id && canSetDefaults && (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            disabled={!!busy}
-                            onClick={() => void run(`def-${id}`, 'Could not change the workspace default', () =>
-                              QuoteDocumentsService.setWorkspaceDefault(workspaceId, d.kb_doc_id!, d.source !== 'default'))}
-                          >
-                            {d.source === 'default' ? 'Stop adding to every quote' : 'Add to every quote'}
-                          </Button>
-                        )}
-                        {d.source === 'default' && !d.kb_doc_id && d.storage_object_path && canSetDefaults && (
-                          <Button size="sm" variant="ghost" disabled={!!busy}
-                            onClick={() => void run(`def-${id}`, 'Could not change the workspace default', () =>
-                              QuoteDocumentsService.removeWorkspaceDefaultFile(workspaceId, d.storage_object_path))}>
-                            Stop adding to every quote
-                          </Button>
-                        )}
-                        {d.quote_document_id && !readOnly && (
-                          <Button size="sm" variant="ghost" title="Remove from this quote" disabled={!!busy}
-                            onClick={() => void run(`rm-${id}`, 'Could not remove the document', () => QuoteDocumentsService.remove(d))}>
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        )}
+                        <HubMoreMenu compact label="More Actions" busy={!!busy && busy !== `open-${id}` && busy.endsWith(`-${id}`)}>
+                          <DropdownMenuItem disabled={!!busy} onSelect={() => void open(d, true)}><Download />Download</DropdownMenuItem>
+                          {d.kb_slug && (
+                            <DropdownMenuItem onSelect={() => window.open(`/knowledge-base/${encodeURIComponent(d.kb_slug!)}`, '_blank', 'noopener')}>
+                              <BookOpen />{d.kb_public ? 'Open the knowledge base page' : 'Open the knowledge base page (not public)'}
+                            </DropdownMenuItem>
+                          )}
+                          {d.kb_doc_id && canSetDefaults && (
+                            <DropdownMenuItem
+                              disabled={!!busy}
+                              onSelect={() => void run(`def-${id}`, 'Could not change the workspace default', () =>
+                                QuoteDocumentsService.setWorkspaceDefault(workspaceId, d.kb_doc_id!, d.source !== 'default'))}
+                            >
+                              <FileText />{d.source === 'default' ? 'Stop adding to every quote' : 'Add to every quote'}
+                            </DropdownMenuItem>
+                          )}
+                          {d.source === 'default' && !d.kb_doc_id && d.storage_object_path && canSetDefaults && (
+                            <DropdownMenuItem
+                              disabled={!!busy}
+                              onSelect={() => void run(`def-${id}`, 'Could not change the workspace default', () =>
+                                QuoteDocumentsService.removeWorkspaceDefaultFile(workspaceId, d.storage_object_path))}
+                            >
+                              <FileText />Stop adding to every quote
+                            </DropdownMenuItem>
+                          )}
+                          {d.quote_document_id && !readOnly && (
+                            <DropdownMenuItem
+                              className="text-destructive focus:text-destructive" disabled={!!busy}
+                              onSelect={() => void run(`rm-${id}`, 'Could not remove the document', () => QuoteDocumentsService.remove(d))}
+                            >
+                              <Trash2 />Remove from this quote
+                            </DropdownMenuItem>
+                          )}
+                        </HubMoreMenu>
                       </div>
                     </TableCell>
                   </TableRow>

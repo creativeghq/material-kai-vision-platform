@@ -326,6 +326,18 @@ export const ProjectsListPage: React.FC = () => {
         subtitle={running.length > 0 ? 'Projects' : 'One place per engagement — rooms, moodboards, quotes, tasks and the money behind them'}
         actions={
           <>
+            <Button variant="outline" onClick={() => navigate('/projects/my-tasks')}>
+              <ListTodo className="h-4 w-4" />
+              My tasks
+            </Button>
+            <Button variant="outline" onClick={() => { setFromDrawings(true); setShowCreate(true); }}>
+              <ScanLine className="h-4 w-4" />
+              Start from drawings
+            </Button>
+            <Button onClick={() => { setFromDrawings(false); setShowCreate(true); }}>
+              <Plus className="h-4 w-4" />
+              New project
+            </Button>
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon" aria-label="More actions"><MoreHorizontal className="h-4 w-4" /></Button>
@@ -349,18 +361,6 @@ export const ProjectsListPage: React.FC = () => {
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button variant="outline" onClick={() => navigate('/projects/my-tasks')}>
-              <ListTodo className="h-4 w-4" />
-              My tasks
-            </Button>
-            <Button variant="outline" onClick={() => { setFromDrawings(true); setShowCreate(true); }}>
-              <ScanLine className="h-4 w-4" />
-              Start from drawings
-            </Button>
-            <Button onClick={() => { setFromDrawings(false); setShowCreate(true); }}>
-              <Plus className="h-4 w-4" />
-              New project
-            </Button>
           </>
         }
       />

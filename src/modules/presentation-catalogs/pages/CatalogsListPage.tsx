@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { BookOpen, Plus, Loader2, Eye, Trash2, Upload, ExternalLink, MessageSquare } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Button } from '@/components/core/ui/button';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { HubEmptyState } from '@/components/core/hub';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { useToast } from '@/hooks/use-toast';
@@ -162,20 +164,16 @@ export const CatalogsListPage: React.FC = () => {
                     </div>
                   </div>
                   <div className="flex gap-2 shrink-0">
-                    <Button size="sm" variant="ghost" onClick={() => handleOpenAgent(c)} title="Open in KAI agent">
-                      <MessageSquare className="h-4 w-4" />
-                    </Button>
                     <Button size="sm" variant="outline" onClick={() => navigate(`/catalogs/${c.id}`)}>
-                      <Eye className="mr-1 h-4 w-4" /> Open
+                      <Eye className="h-4 w-4" />Open
                     </Button>
-                    {c.status === 'published' && catalogsService.publicPathFor(c.public_handle ?? null, c.slug) && (
-                      <Button size="sm" variant="ghost" onClick={() => window.open(catalogsService.publicPathFor(c.public_handle ?? null, c.slug)!, '_blank')} title="Open public page">
-                        <ExternalLink className="h-4 w-4" />
-                      </Button>
-                    )}
-                    <Button size="sm" variant="ghost" onClick={() => handleDelete(c.id)} title="Delete">
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
+                    <HubMoreMenu compact label="More Actions">
+                      <DropdownMenuItem onSelect={() => void handleOpenAgent(c)}><MessageSquare />Work on it with the agent</DropdownMenuItem>
+                      {c.status === 'published' && catalogsService.publicPathFor(c.public_handle ?? null, c.slug) && (
+                        <DropdownMenuItem onSelect={() => window.open(catalogsService.publicPathFor(c.public_handle ?? null, c.slug)!, '_blank')}><ExternalLink />Open public page</DropdownMenuItem>
+                      )}
+                      <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void handleDelete(c.id)}><Trash2 />Delete</DropdownMenuItem>
+                    </HubMoreMenu>
                   </div>
               </div>
             );

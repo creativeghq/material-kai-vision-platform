@@ -4,6 +4,8 @@ import { Badge } from '@/components/core/ui/badge';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
@@ -305,40 +307,18 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ onViewDocument
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-2">
-                          {onViewDocuments && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              title="View documents in this category"
-                              onClick={() => onViewDocuments(category.id)}
-                            >
-                              <ListFilter className="h-4 w-4" />
-                            </Button>
-                          )}
-                          {category.access_level === 'public' && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              title="View on public KB"
-                              onClick={() => window.open('/knowledge-base', '_blank')}
-                            >
-                              <ExternalLink className="h-4 w-4 text-muted-foreground" />
-                            </Button>
-                          )}
-                          <Button aria-label="Edit" variant="ghost" size="sm" onClick={() => handleEdit(category)}>
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            disabled={isCategoryLocked(category)}
-                            title={isCategoryLocked(category) ? 'Locked — agent-readable category' : 'Delete'}
-                            onClick={() => handleDelete(category)}
-                          >
-                            {isCategoryLocked(category)
-                              ? <Lock className="h-4 w-4 text-[hsl(var(--accent-text))] opacity-60" />
-                              : <Trash2 className="h-4 w-4" />}
-                          </Button>
+                          <Button variant="ghost" size="sm" onClick={() => handleEdit(category)}><Edit className="h-4 w-4" />Edit</Button>
+                          <HubMoreMenu compact label="More Actions">
+                            {onViewDocuments && (
+                              <DropdownMenuItem onSelect={() => onViewDocuments(category.id)}><ListFilter />View documents</DropdownMenuItem>
+                            )}
+                            {category.access_level === 'public' && (
+                              <DropdownMenuItem onSelect={() => window.open('/knowledge-base', '_blank')}><ExternalLink />View on the public knowledge base</DropdownMenuItem>
+                            )}
+                            <DropdownMenuItem disabled={isCategoryLocked(category)} onSelect={() => void handleDelete(category)}>
+                              {isCategoryLocked(category) ? <Lock /> : <Trash2 />}{isCategoryLocked(category) ? 'Locked, agents read this category' : 'Delete'}
+                            </DropdownMenuItem>
+                          </HubMoreMenu>
                         </div>
                       </TableCell>
                     </TableRow>

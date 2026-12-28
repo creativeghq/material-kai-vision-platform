@@ -7,6 +7,8 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -228,12 +230,12 @@ export default function SignalsPage() {
           onClick={(e) => { e.stopPropagation(); void toggleSignal(s, { isActive: !s.is_active }); }}>
           {s.is_active ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
         </Button>
-        <Button variant="ghost" size="sm" aria-label="Edit" onClick={(e) => { e.stopPropagation(); setEditor({ open: true, initial: s }); }}>
-          <Pencil className="h-4 w-4" />
-        </Button>
-        <Button variant="ghost" size="sm" aria-label="Delete" onClick={(e) => { e.stopPropagation(); setDeleting(s); }}>
-          <Trash2 className="h-4 w-4" />
-        </Button>
+        <span onClick={(e) => e.stopPropagation()} role="presentation">
+          <HubMoreMenu compact label="More Actions">
+            <DropdownMenuItem onSelect={() => setEditor({ open: true, initial: s })}><Pencil />Edit</DropdownMenuItem>
+            <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeleting(s)}><Trash2 />Delete</DropdownMenuItem>
+          </HubMoreMenu>
+        </span>
       </div>) },
   ];
 

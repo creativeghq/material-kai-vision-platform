@@ -10,6 +10,8 @@ import {
 } from '@/components/core/ui/table';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { Eye, Loader2, Trash2, FileText, Code, Globe, Package, RefreshCw, Send, Layers, ClipboardCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Badge } from '@/components/core/ui/badge';
@@ -474,43 +476,16 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({ workspaceId, jobIdFilt
                             <span className="ml-1">Publish</span>
                           </Button>
                         )}
-                        {product.status === 'draft' && product.source_document_id && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            title="Check which fields are still empty in this catalogue"
-                            aria-label="Check this catalogue for empty fields"
-                            onClick={() => setEnrichDocId(product.source_document_id)}
-                          >
-                            <ClipboardCheck className="h-4 w-4" />
-                          </Button>
-                        )}
-                        {product.status === 'draft' && product.source_document_id && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            title="Publish all from this catalogue"
-                            aria-label="Publish all from this catalogue"
-                            disabled={publishingKey !== null}
-                            onClick={() => handlePublishCatalogue(product.source_document_id)}
-                          >
-                            {publishingKey === `doc:${product.source_document_id}` ? <Loader2 className="h-4 w-4 animate-spin" /> : <Layers className="h-4 w-4" />}
-                          </Button>
-                        )}
-                        <Button aria-label="View"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setSelectedProduct(product)}
-                        >
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                        <Button aria-label="Delete"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleDelete(product.id)}
-                        >
-                          <Trash2 className="h-4 w-4 text-[hsl(var(--text-failed))]" />
-                        </Button>
+                        <Button variant="ghost" size="sm" onClick={() => setSelectedProduct(product)}><Eye className="h-4 w-4" />View</Button>
+                        <HubMoreMenu compact label="More Actions" busy={publishingKey === `doc:${product.source_document_id}`}>
+                          {product.status === 'draft' && product.source_document_id && (
+                            <DropdownMenuItem onSelect={() => setEnrichDocId(product.source_document_id)}><ClipboardCheck />Check this catalogue for empty fields</DropdownMenuItem>
+                          )}
+                          {product.status === 'draft' && product.source_document_id && (
+                            <DropdownMenuItem disabled={publishingKey !== null} onSelect={() => void handlePublishCatalogue(product.source_document_id)}><Layers />Publish all from this catalogue</DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void handleDelete(product.id)}><Trash2 />Delete</DropdownMenuItem>
+                        </HubMoreMenu>
                       </div>
                     </TableCell>
                   </TableRow>

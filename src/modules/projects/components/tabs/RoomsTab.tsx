@@ -174,7 +174,7 @@ export const RoomsTab: React.FC<RoomsTabProps> = ({ projectId, budgetCurrency, i
               className="md:col-span-3"
             />
             <Button aria-label="Add" onClick={handleAdd} disabled={creating || !newName.trim()} className="md:col-span-1">
-              {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+              {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Add
             </Button>
           </div>
         </CardContent>

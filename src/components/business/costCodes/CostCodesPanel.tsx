@@ -6,6 +6,8 @@ import {
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Badge } from '@/components/core/ui/badge';
@@ -182,7 +184,7 @@ export const CostCodesPanel: React.FC<Props> = ({ workspaceId }) => {
         ) : (
           <div className="divide-y divide-border/60">
             {ordered.map(({ code, depth }) => (
-              <div key={code.id} className="group">
+              <div key={code.id}>
                 {editing?.id === code.id ? (
                   <div className="flex items-end gap-2 py-2" style={{ paddingLeft: `${depth * 20}px` }}>
                     <Input
@@ -212,37 +214,24 @@ export const CostCodesPanel: React.FC<Props> = ({ workspaceId }) => {
                     </span>
                     {!code.is_active && <Badge variant="neutral">Archived</Badge>}
                     {isWorkspaceManager && (
-                      <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                      <HubMoreMenu compact label={`More Actions for ${code.name}`} busy={busy}>
                         {depth + 1 < COST_CODE_MAX_DEPTH && code.is_active && (
-                          <Button
-                            size="sm" variant="ghost" title="Add a code under this one"
-                            onClick={() => setDraft({ parentId: code.id, code: '', name: '' })} disabled={busy}
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                          </Button>
+                          <DropdownMenuItem onSelect={() => setDraft({ parentId: code.id, code: '', name: '' })}><Plus />Add a code under this one</DropdownMenuItem>
                         )}
-                        <Button
-                          size="sm" variant="ghost" title="Rename"
-                          onClick={() => setEditing({ id: code.id, code: code.code, name: code.name })} disabled={busy}
+                        <DropdownMenuItem onSelect={() => setEditing({ id: code.id, code: code.code, name: code.name })}><Pencil />Rename</DropdownMenuItem>
+                        <DropdownMenuItem
+                          title={code.is_active ? 'Keeps it on past costs, hides it from pickers' : undefined}
+                          onSelect={() => void guard('Could not change the cost code', () => costCodesService.setActive(code.id, !code.is_active))}
                         >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          size="sm" variant="ghost"
-                          title={code.is_active ? 'Archive — keeps it on past costs, hides it from pickers' : 'Restore'}
-                          onClick={() => void guard('Could not change the cost code', () => costCodesService.setActive(code.id, !code.is_active))}
-                          disabled={busy}
+                          {code.is_active ? <Archive /> : <ArchiveRestore />}{code.is_active ? 'Archive' : 'Restore'}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className="text-destructive focus:text-destructive" title="Only possible if nothing uses it"
+                          onSelect={() => void guard('Could not delete the cost code', () => costCodesService.remove(code.id))}
                         >
-                          {code.is_active ? <Archive className="h-3.5 w-3.5" /> : <ArchiveRestore className="h-3.5 w-3.5" />}
-                        </Button>
-                        <Button
-                          size="sm" variant="ghost" title="Delete — only possible if nothing uses it"
-                          onClick={() => void guard('Could not delete the cost code', () => costCodesService.remove(code.id))}
-                          disabled={busy}
-                        >
-                          <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                        </Button>
-                      </div>
+                          <Trash2 />Delete
+                        </DropdownMenuItem>
+                      </HubMoreMenu>
                     )}
                   </div>
                 )}

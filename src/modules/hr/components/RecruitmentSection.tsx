@@ -6,6 +6,8 @@ import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Button } from '@/components/core/ui/button';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { Badge } from '@/components/core/ui/badge';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -226,23 +228,17 @@ function ApplicationsPipeline({ workspaceId, posting, departments, canManage, ca
         </div>
         {canManage && (
           <div className="flex items-center gap-2">
-            {careersSlug && posting.status === 'open' && (
-              <Button
-                variant="outline" size="sm"
-                onClick={() => window.open(`${window.location.origin}/careers/${careersSlug}/${posting.slug || posting.id}`, '_blank')}
-                title="Open the public posting"
-              >
-                <ExternalLink className="h-4 w-4" />View public page
-              </Button>
-            )}
             <JobDialog workspaceId={workspaceId} departments={departments} posting={posting} onDone={onRefresh} />
-            <Button variant="outline" size="sm" disabled={busyPosting} onClick={toggleStatus}>
-              {posting.status === 'closed' ? <><LockOpen className="h-4 w-4" />Reopen</> : <><Lock className="h-4 w-4" />Close</>}
-            </Button>
-            <Button aria-label="Delete" variant="outline" size="sm" className="text-destructive hover:text-destructive" disabled={busyPosting} onClick={removePosting}>
-              <Trash2 className="h-4 w-4" />
-            </Button>
             <AddApplicantDialog workspaceId={workspaceId} postingId={posting.id} onDone={load} />
+            <HubMoreMenu busy={busyPosting}>
+              {careersSlug && posting.status === 'open' && (
+                <DropdownMenuItem onSelect={() => window.open(`${window.location.origin}/careers/${careersSlug}/${posting.slug || posting.id}`, '_blank')}><ExternalLink />View public page</DropdownMenuItem>
+              )}
+              <DropdownMenuItem disabled={busyPosting} onSelect={() => void toggleStatus()}>
+                {posting.status === 'closed' ? <LockOpen /> : <Lock />}{posting.status === 'closed' ? 'Reopen' : 'Close'}
+              </DropdownMenuItem>
+              <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={busyPosting} onSelect={() => void removePosting()}><Trash2 />Delete</DropdownMenuItem>
+            </HubMoreMenu>
           </div>
         )}
       </div>

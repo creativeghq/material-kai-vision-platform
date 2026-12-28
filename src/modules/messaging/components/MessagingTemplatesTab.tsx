@@ -7,6 +7,8 @@ import React, { useState, useEffect } from 'react';
 import { Plus, FileText, MessageCircle, Edit2, Trash2, Copy, Eye, X } from 'lucide-react';
 import { HubEmptyState } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { Badge } from '@/components/core/ui/badge';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -203,38 +205,12 @@ export const MessagingTemplatesTab: React.FC = () => {
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex items-center justify-end gap-2">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setPreviewTemplate(template)}
-                          title="Preview"
-                        >
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleDuplicateTemplate(template)}
-                          title="Duplicate"
-                        >
-                          <Copy className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setEditingTemplate(template)}
-                          title="Edit"
-                        >
-                          <Edit2 className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleDeleteTemplate(template.id)}
-                          title="Delete"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        <Button variant="ghost" size="sm" onClick={() => setPreviewTemplate(template)}><Eye className="h-4 w-4" />Preview</Button>
+                        <HubMoreMenu compact label="More Actions">
+                          <DropdownMenuItem onSelect={() => setEditingTemplate(template)}><Edit2 />Edit</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => void handleDuplicateTemplate(template)}><Copy />Duplicate</DropdownMenuItem>
+                          <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void handleDeleteTemplate(template.id)}><Trash2 />Delete</DropdownMenuItem>
+                        </HubMoreMenu>
                       </div>
                     </td>
                   </tr>

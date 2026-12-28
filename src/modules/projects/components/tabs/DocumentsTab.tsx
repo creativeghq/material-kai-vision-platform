@@ -8,6 +8,8 @@ import {
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
+import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
+import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { FormField, FormGrid } from '@/components/core/ui/form-layout';
@@ -150,6 +152,7 @@ export const DocumentsTab: React.FC<{ projectId: string; isOwner: boolean }> = (
                           {humanizeLabel(d.current.purpose)}
                         </Badge>
                       )}
+                      {isOwner && <Badge variant={d.client_visible ? 'info' : 'neutral'}>{d.client_visible ? 'Client Can See It' : 'Internal Only'}</Badge>}
                     </div>
                     {(d.current?.issued_at || d.scale) && (
                       <p className="mt-0.5 text-xs text-muted-foreground">
@@ -207,40 +210,22 @@ export const DocumentsTab: React.FC<{ projectId: string; isOwner: boolean }> = (
                         viewer means nothing there. */}
                     {d.current && d.kind === 'drawing' && (
                       <Button
-                        size="sm" variant="ghost" title="Mark up"
+                        size="sm" variant="outline"
                         onClick={() => void openMarkup(d, d.current!)}
                       >
-                        <PenLine className="h-4 w-4" />
-                      </Button>
-                    )}
-                    {isOwner && d.current && d.kind === 'drawing' && (
-                      <Button
-                        size="sm" variant="ghost" title="Open in Takeoff"
-                        onClick={() => navigate(projectSectionPath(projectId, 'takeoff', { revision: d.current!.id }))}
-                      >
-                        <ScanLine className="h-4 w-4" />
+                        <PenLine className="h-4 w-4" />Mark up
                       </Button>
                     )}
                     {isOwner && (
-                      <>
-                        <Button size="sm" variant="ghost" title="Edit details" onClick={() => setEditing(d)}>
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button size="sm" variant="ghost" title="Upload revision" onClick={() => setUploadFor(d)}>
-                          <Upload className="h-4 w-4" />
-                        </Button>
-                        <button
-                          type="button"
-                          title={d.client_visible ? 'Visible to the client' : 'Internal only'}
-                          className={d.client_visible ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}
-                          onClick={() => toggleVisible(d)}
-                        >
-                          {d.client_visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-                        </button>
-                        <button aria-label="Delete" type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(d)}>
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </>
+                      <HubMoreMenu compact label={`More Actions for ${d.title}`}>
+                        {d.current && d.kind === 'drawing' && (
+                          <DropdownMenuItem onSelect={() => navigate(projectSectionPath(projectId, 'takeoff', { revision: d.current!.id }))}><ScanLine />Open in Takeoff</DropdownMenuItem>
+                        )}
+                        <DropdownMenuItem onSelect={() => setUploadFor(d)}><Upload />Upload revision</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => setEditing(d)}><Pencil />Edit details</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => void toggleVisible(d)}>{d.client_visible ? <EyeOff /> : <Eye />}{d.client_visible ? 'Hide from the client' : 'Show to the client'}</DropdownMenuItem>
+                        <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void remove(d)}><Trash2 />Delete</DropdownMenuItem>
+                      </HubMoreMenu>
                     )}
                   </div>
                 </div>
