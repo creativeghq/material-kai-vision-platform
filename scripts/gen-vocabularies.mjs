@@ -10,6 +10,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** [source, target] pairs, repo-relative. One line per vocabulary. */
 export const VOCABULARIES = [
+  ['src/lib/euVatFormat.ts', 'supabase/functions/_shared/euVatFormat.generated.ts'],
   ['src/config/insightTopics.ts', 'supabase/functions/_shared/insightTopics.generated.ts'],
   ['src/auth/roleCapabilities.ts', 'supabase/functions/_shared/roleCapabilities.generated.ts'],
   ['src/utils/countOf.ts', 'supabase/functions/_shared/countOf.generated.ts'],

@@ -121,6 +121,7 @@ describe('global search kind catalogue', () => {
       person: {},
       company: { caps: ['crm.view'], module: 'crm' },
       contact: { caps: ['crm.view'], module: 'crm' },
+      lead: { caps: ['crm.view'], module: 'crm' },
       deal: { caps: ['crm.view'], module: 'deals' },
       // `/discover` guards with `anyOf={PRODUCT_BROWSE_ANY}`.
       product: { caps: ['marketplace.browse', 'moodboards.use', 'quotes.use', 'projects.use'] },
@@ -161,7 +162,7 @@ describe('global search kind catalogue', () => {
     expect(GLOBAL_SEARCH_KINDS.map((s) => s.kind).sort()).toEqual(
       [
         'blueprint', 'catalog', 'company', 'contact', 'conversation', 'deal', 'email_template',
-        'inbox_thread', 'invoice', 'moodboard', 'order', 'person', 'product', 'project',
+        'inbox_thread', 'invoice', 'lead', 'moodboard', 'order', 'person', 'product', 'project',
         'property', 'quote', 'template',
       ].sort(),
     );

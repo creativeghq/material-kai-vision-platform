@@ -1,7 +1,7 @@
 // The ONE "who is this business?" control: VAT/ΑΦΜ → ΑΑΔΕ → ΓΕΜΗ → web research (Greek), or
 // VIES → web research (rest of EU), with a live progress line and a verified strip, then the
 // company name it resolved.
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Check, Loader2, Search, ShieldCheck } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
@@ -38,6 +38,8 @@ interface Props {
   autoFocusName?: boolean;
   /** Focus the VAT box instead, so Enter runs the registry lookup on a seeded number. */
   autoFocusVat?: boolean;
+  /** Run the registry lookup once on mount: the click that opened this already asked for it. */
+  autoLookup?: boolean;
   /** Rendered under the verified strip — e.g. a "this VAT is already in CRM" warning. */
   children?: React.ReactNode;
 }
@@ -52,6 +54,7 @@ export const CompanyIdentityLookup: React.FC<Props> = ({
   namePlaceholder = 'e.g. Acme Tiles S.A.',
   autoFocusName,
   autoFocusVat,
+  autoLookup,
   children,
 }) => {
   const uid = useId();
@@ -190,6 +193,14 @@ export const CompanyIdentityLookup: React.FC<Props> = ({
       setStatusLine(null);
     }
   };
+
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (!autoLookup || autoRan.current || noRegistry || !value.vatNumber.trim() || value.verified) return;
+    autoRan.current = true;
+    void runLookup();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // No registry covers the country: research the business by its name instead.
   const runWebSearch = async () => {

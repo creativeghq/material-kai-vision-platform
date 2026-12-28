@@ -257,4 +257,18 @@ All CRM list views support:
 
 ---
 
-**Last Updated:** March 2026
+### Adding a party from the search palette
+
+The top-bar search (Ctrl K) recognises what was typed (`src/config/searchIntent.ts`) and, when the CRM does not hold it yet, offers to add it:
+
+| Typed | Offered |
+|---|---|
+| VAT number | Add as a customer or a supplier. Opens the registry lookup (ΑΑΔΕ for Greece, VIES for the rest of the EU) already running. The country comes from the prefix, or from the number's own check digit when there is none (Greece, Italy, Germany, Spain, Portugal, Bulgaria, Poland, Croatia) |
+| Phone or email | Add to CRM: asks person, customer or supplier, with the value filled in |
+| A name nothing matches | Add to CRM as a person or company |
+
+`global_search` matches companies, contacts and leads by normalised VAT number, by the last ten digits of any phone number, and by email, so a number stored in another format is found, not added twice. Nothing is offered until the search has answered, or when it failed.
+
+---
+
+**Last Updated:** December 2026

@@ -1,8 +1,6 @@
-// Mac-Spotlight-style global search. Lives at the end of the top bar (after the App
-// Launcher) as its last item, and opens app-wide on ⌘K / Ctrl+K.
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Sparkles, User, Package, CornerDownLeft } from 'lucide-react';
+import { Briefcase, CornerDownLeft, Factory, Package, Search, Sparkles, User, UserPlus } from 'lucide-react';
 
 import {
   Dialog,
@@ -34,6 +32,30 @@ import {
   type GlobalSearchGroup,
   type GlobalSearchHit,
 } from '@/services/globalSearchService';
+import { alreadyInCrm, detectSearchIntents, type SearchIntent } from '@/config/searchIntent';
+import { providerFor } from '@/services/identity/providers';
+import type { NewPartyKindId } from '@/modules/crm/contactType';
+import { lazyWithRetry } from '@/utils/lazyWithRetry';
+
+const AddPartyModal = lazyWithRetry(() => import('@/modules/crm/components/AddPartyModal'));
+
+interface AddSeed {
+  intent: SearchIntent;
+  kindId?: NewPartyKindId;
+}
+
+function addPartyProps({ intent, kindId }: AddSeed) {
+  if (intent.type === 'vat') {
+    return { initialKindId: kindId, initialIdentity: { vatNumber: intent.vatNumber, countryCode: intent.countryCode } };
+  }
+  const scope: Record<string, unknown> = intent.type === 'phone' ? { phone: intent.phone }
+    : intent.type === 'email' ? { email: intent.email } : { name: intent.name };
+  return {
+    contactScope: scope,
+    companyScope: scope,
+    initialIdentity: intent.type === 'name' ? { name: intent.name } : {},
+  };
+}
 
 interface GlobalSearchProps {
   /** `nav` → last item of the top menu (desktop); `icon` → icon-only trigger (mobile top bar). */
@@ -51,6 +73,8 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ variant = 'nav' }) =
   const [query, setQuery] = useState('');
   const [groups, setGroups] = useState<GlobalSearchGroup[]>([]);
   const [searching, setSearching] = useState(false);
+  const [answered, setAnswered] = useState<{ query: string; ok: boolean } | null>(null);
+  const [adding, setAdding] = useState<AddSeed | null>(null);
 
   // The deep 7-vector material search lands on Discover → Products, so it is offered to anyone
   // who works with the catalog (marketplace buyers + clients building moodboards/quotes).
@@ -81,15 +105,14 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ variant = 'nav' }) =
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Fresh palette on every open.
   useEffect(() => {
     if (open) {
       setQuery('');
       setGroups([]);
+      setAnswered(null);
     }
   }, [open]);
 
-  // Debounced cross-entity search.
   useEffect(() => {
     if (!open) return;
     const q = query.trim();
@@ -106,9 +129,12 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ variant = 'nav' }) =
         const withImages = await attachProductImages(hits);
         if (!active) return;
         setGroups(groupHits(withImages));
+        setAnswered({ query: q, ok: true });
       } catch {
-        // A failed search shows "No results", never a blank palette or a thrown dialog.
-        if (active) setGroups([]);
+        if (active) {
+          setGroups([]);
+          setAnswered({ query: q, ok: false });
+        }
       } finally {
         if (active) setSearching(false);
       }
@@ -164,14 +190,45 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ variant = 'nav' }) =
     return groups;
   }, [navItems, query]);
 
+  /** Offered only once the search has ANSWERED: before that, "add" could duplicate a record. */
+  const addable = useMemo<SearchIntent[]>(() => {
+    if (!kinds.includes('company') || !answered?.ok || answered.query !== query.trim()) return [];
+    const hits = groups.flatMap((g) => g.hits);
+    return detectSearchIntents(query).filter((i) => !alreadyInCrm(i, hits));
+  }, [kinds, answered, query, groups]);
+  const addName = addable.find((i) => i.type === 'name');
+  const addRows = useMemo(() => addable.flatMap((intent) => {
+    if (intent.type === 'name') return [];
+    if (intent.type !== 'vat') {
+      const value = intent.type === 'phone' ? intent.phone : intent.email;
+      const what = intent.type === 'email' ? 'Email address' : `Phone number${intent.country ? ` from ${intent.country}` : ''}`;
+      return [{ key: `add-${intent.type}`, icon: UserPlus, title: `Add ${value} to CRM`, note: `${what}, not in your CRM yet`, seed: { intent } as AddSeed }];
+    }
+    const registry = providerFor(intent.countryCode)?.label;
+    const note = intent.checkFailed
+      ? 'Not a valid Greek VAT number (ΑΦΜ): check for a typo'
+      : `VAT number from ${intent.country}, not in your CRM yet${registry ? `. Fills in the details from ${registry}` : ''}`;
+    const id = `${intent.countryCode} ${intent.vatNumber}`;
+    return [
+      { key: `add-customer-${id}`, icon: Briefcase, title: `Add ${id} as a customer`, note, seed: { intent, kindId: 'customer_business' } as AddSeed },
+      { key: `add-supplier-${id}`, icon: Factory, title: `Add ${id} as a supplier`, note, seed: { intent, kindId: 'supplier' } as AddSeed },
+    ];
+  }), [addable]);
+
+  const startAdding = (seed: AddSeed) => {
+    setOpen(false);
+    setAdding(seed);
+  };
+
   /** What Enter opens — driven from the DATA, not left to cmdk. */
   const topValue = useMemo(() => {
     const firstHit = groups[0]?.hits[0];
     if (firstHit) return `${groups[0].spec.kind}-${firstHit.id}`;
+    if (addRows.length) return addRows[0].key;
     const firstNav = navGroups[0]?.items[0];
     if (firstNav) return `nav-${firstNav.id}`;
     return query.trim() ? '__ask_agent__' : '';
-  }, [groups, navGroups, query]);
+  }, [groups, addRows, navGroups, query]);
 
   const [selected, setSelected] = useState('');
   useEffect(() => setSelected(topValue), [topValue]);
@@ -228,10 +285,15 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ variant = 'nav' }) =
             <CommandInput
               value={query}
               onValueChange={setQuery}
-              placeholder="Search people, customers, records, products, pages…"
+              placeholder="Search a name, VAT number, phone, record or page…"
             />
             <CommandList className="max-h-[60vh]">
               <CommandEmpty>{searching ? 'Searching…' : 'No results.'}</CommandEmpty>
+              {answered && !answered.ok && !searching && (
+                <p role="alert" className="px-3 py-2 text-xs text-muted-foreground">
+                  The search failed, so records may be missing. Try again.
+                </p>
+              )}
 
               {/* Records first, best match at the top — this is what Enter opens. */}
               {groups.map((group) => (
@@ -266,6 +328,20 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ variant = 'nav' }) =
                   ))}
                 </CommandGroup>
               ))}
+
+              {addRows.length > 0 && (
+                <CommandGroup heading="Add to CRM">
+                  {addRows.map((row) => (
+                    <CommandItem key={row.key} value={row.key} onSelect={() => startAdding(row.seed)}>
+                      <row.icon className="mr-2 h-4 w-4 text-muted-foreground" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm">{row.title}</span>
+                        <span className="block text-xs text-muted-foreground">{row.note}</span>
+                      </span>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )}
 
               {navGroups.map((group) => (
                 <CommandGroup key={group.key} heading={group.heading}>
@@ -307,6 +383,14 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ variant = 'nav' }) =
                     </span>
                     <CornerDownLeft className="ml-auto h-3.5 w-3.5 text-muted-foreground" />
                   </CommandItem>
+                  {addName?.type === 'name' && (
+                    <CommandItem value="__add_name__" onSelect={() => startAdding({ intent: addName })}>
+                      <UserPlus className="mr-2 h-4 w-4 text-muted-foreground" />
+                      <span>
+                        Add “<span className="font-medium">{addName.name}</span>” to CRM as a person or company
+                      </span>
+                    </CommandItem>
+                  )}
                   {browseOk && (
                     <CommandItem
                       value="__smart_search__"
@@ -327,6 +411,12 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ variant = 'nav' }) =
           </Command>
         </DialogContent>
       </Dialog>
+
+      {adding && (
+        <Suspense fallback={null}>
+          <AddPartyModal open onOpenChange={(o) => { if (!o) setAdding(null); }} {...addPartyProps(adding)} />
+        </Suspense>
+      )}
     </>
   );
 };

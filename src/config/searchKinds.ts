@@ -21,6 +21,7 @@ import {
   Receipt,
   ShoppingCart,
   User,
+  UserPlus,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -30,6 +31,7 @@ export type GlobalSearchKind =
   | 'person'
   | 'company'
   | 'contact'
+  | 'lead'
   | 'deal'
   | 'product'
   | 'project'
@@ -72,9 +74,7 @@ export interface GlobalSearchKindSpec {
   /**
    * Visible when the persona holds ANY of these. Omitted = no capability gate.
    *
-   * This MUST match the guard on whatever `route` returns. Offering a result that opens onto a
-   * permission wall is the same broken process as sending a person search to the catalogue — the
-   * user still ends up somewhere they did not ask to be.
+   * MUST match the guard on whatever `route` returns: a result must never open a permission wall.
    */
   requireAnyCapability?: readonly Capability[];
   /** Paid-module gate. Same slug vocabulary as `nav-items.ts`. */
@@ -119,6 +119,14 @@ export const GLOBAL_SEARCH_KINDS: readonly GlobalSearchKindSpec[] = [
     requireAnyCapability: ['crm.view'],
     moduleSlug: 'crm',
     route: (hit) => `/crm/contacts/${hit.id}`,
+  },
+  {
+    kind: 'lead',
+    label: 'Leads',
+    icon: UserPlus,
+    requireAnyCapability: ['crm.view'],
+    moduleSlug: 'crm',
+    route: (hit) => `/crm/leads/${hit.id}`,
   },
   {
     kind: 'deal',

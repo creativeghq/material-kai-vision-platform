@@ -107,6 +107,7 @@ const SINGULAR_LABEL: Partial<Record<GlobalSearchKind, string>> = {
   person: 'Person',
   company: 'Company',
   contact: 'Contact',
+  lead: 'Lead',
   deal: 'Deal',
   product: 'Product',
   project: 'Project',

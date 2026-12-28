@@ -60,14 +60,16 @@ export const AddPartyModal: React.FC<{
   companyCategoryIds?: string[];
   companyId?: string;
   initialIdentity?: Partial<CompanyIdentityDraft>;
+  /** A business kind already chosen: opens on the identity step and looks the VAT number up. */
+  initialKindId?: NewPartyKindId;
 }> = ({
   open, onOpenChange, categoryId, relationship, contactScope, companyScope, companyCategoryIds, companyId,
-  initialIdentity,
+  initialIdentity, initialKindId,
 }) => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [step, setStep] = useState<'kind' | 'identity'>('kind');
-  const [kindId, setKindId] = useState<NewPartyKindId | null>(null);
+  const [step, setStep] = useState<'kind' | 'identity'>(initialKindId ? 'identity' : 'kind');
+  const [kindId, setKindId] = useState<NewPartyKindId | null>(initialKindId ?? null);
   const seedIdentity = () => emptyCompanyIdentity(initialIdentity);
   const [identity, setIdentity] = useState<CompanyIdentityDraft>(seedIdentity);
   const [lookupBusy, setLookupBusy] = useState(false);
@@ -84,14 +86,16 @@ export const AddPartyModal: React.FC<{
     open,
     { step, kindId, identity },
     (d) => {
+      // A seeded party is a different one: the last half-finished draft must not leak into it.
+      if (initialIdentity) { reset(); return; }
       setStep(d?.step ?? 'kind');
       setKindId(d?.kindId ?? null);
-      setIdentity(initialIdentity ? seedIdentity() : d?.identity ?? emptyCompanyIdentity());
+      setIdentity(d?.identity ?? emptyCompanyIdentity());
     },
   );
 
   const reset = () => {
-    setStep('kind'); setKindId(null); setIdentity(seedIdentity()); setLookupBusy(false);
+    setStep(initialKindId ? 'identity' : 'kind'); setKindId(initialKindId ?? null); setIdentity(seedIdentity()); setLookupBusy(false);
     setShowAllKinds(false);
   };
 
@@ -209,6 +213,7 @@ export const AddPartyModal: React.FC<{
                 onChange={setIdentity}
                 onBusyChange={setLookupBusy}
                 onSubmit={createCompany}
+                autoLookup={!!initialKindId}
                 namePlaceholder={kind.companyRoles?.is_supplier ? 'e.g. Acme Tiles S.A.' : 'e.g. Acme LLC'}
               >
                 <Button

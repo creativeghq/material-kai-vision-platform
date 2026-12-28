@@ -1,15 +1,10 @@
 import { transliterateGreek } from './greekTransliteration.generated.ts';
 import { foldForSearch } from '../searchFold.ts';
+import { EU_VAT_FORMAT, euVatCheckDigitOk } from '../euVatFormat.generated.ts';
 
 export interface EuVat { cc: string; number: string }
 
-const FORMAT: Record<string, RegExp> = {
-  AT: /^U\d{8}$/, BE: /^[01]\d{9}$/, BG: /^\d{9,10}$/, CY: /^\d{8}[A-Z]$/, CZ: /^\d{8,10}$/, DE: /^\d{9}$/,
-  DK: /^\d{8}$/, EE: /^\d{9}$/, EL: /^\d{9}$/, ES: /^(?=.*[A-Z])[A-Z0-9]\d{7}[A-Z0-9]$/, FI: /^\d{8}$/,
-  FR: /^[0-9A-Z]{2}\d{9}$/, HR: /^\d{11}$/, HU: /^\d{8}$/, IE: /^(\d{7}[A-Z]{1,2}|\d[A-Z+*]\d{5}[A-Z])$/,
-  IT: /^\d{11}$/, LT: /^(\d{9}|\d{12})$/, LU: /^\d{8}$/, LV: /^\d{11}$/, MT: /^\d{8}$/, NL: /^\d{9}B\d{2}$/,
-  PL: /^\d{10}$/, PT: /^\d{9}$/, RO: /^\d{2,10}$/, SE: /^\d{12}$/, SI: /^\d{8}$/, SK: /^\d{10}$/,
-};
+const FORMAT = EU_VAT_FORMAT;
 
 const COUNTRY_CODE: Record<string, string> = {
   AUSTRIA: 'AT', BELGIUM: 'BE', BULGARIA: 'BG', CYPRUS: 'CY', 'CZECH REPUBLIC': 'CZ', CZECHIA: 'CZ', GERMANY: 'DE',
@@ -30,20 +25,10 @@ export function euCountryCode(country: string | null | undefined): string | null
 }
 
 /** The Italian partita IVA carries a check digit, so a stray 11-digit run is not sent to VIES. */
-function italianChecksumOk(n: string): boolean {
-  let sum = 0;
-  for (let i = 0; i < 10; i++) {
-    let d = Number(n[i]);
-    if (i % 2 === 1) { d *= 2; if (d > 9) d -= 9; }
-    sum += d;
-  }
-  return (10 - (sum % 10)) % 10 === Number(n[10]);
-}
-
 function valid(cc: string, number: string): boolean {
   const re = FORMAT[cc];
   if (!re || !re.test(number)) return false;
-  return cc !== 'IT' || italianChecksumOk(number);
+  return cc !== 'IT' || euVatCheckDigitOk('IT', number);
 }
 
 const PREFIXES = [...Object.keys(FORMAT), 'GR'].join('|');

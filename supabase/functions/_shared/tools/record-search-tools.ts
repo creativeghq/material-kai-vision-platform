@@ -18,7 +18,7 @@ import { callerDbClient } from '../caller-client.ts';
  * (src/services/globalSearchService.ts) and the CTE roster in the RPC.
  */
 const KINDS = [
-  'person', 'company', 'contact', 'deal', 'product', 'project', 'moodboard', 'quote',
+  'person', 'company', 'contact', 'lead', 'deal', 'product', 'project', 'moodboard', 'quote',
   'order', 'invoice', 'property', 'catalog', 'blueprint', 'template', 'email_template',
   'conversation', 'inbox_thread',
 ] as const;
@@ -28,6 +28,7 @@ const PATHS: Record<string, (id: string) => string> = {
   person: (id) => `/u/${id}`,
   company: (id) => `/crm/companies/${id}`,
   contact: (id) => `/crm/contacts/${id}`,
+  lead: (id) => `/crm/leads/${id}`,
   deal: (id) => `/crm/deals/${id}`,
   product: (id) => `/discover?product=${id}`,
   project: (id) => `/projects/${id}`,
@@ -141,9 +142,9 @@ export const createFindRecordsTool = (
     {
       name: 'find_records',
       description:
-        'Find a RECORD in this workspace by its name, title or number — a person or teammate, a CRM company or contact, a deal, product, project, moodboard, quote, order, invoice, property, catalog, blueprint, template, email template, past agent chat or inbox thread. Use this whenever the user names something and wants to find or open it ("find Tsatsos", "open the Botguard company", "where is the kitchen renovation project", "pull up invoice 2024-0113"). Returns each match with a `path` you should link to. This matches NAMES and NUMBERS, not content: use material_search for product/material content, knowledge_base_search for how-to articles, and search_workspace_docs for internal documentation.',
+        'Find a RECORD in this workspace by its name, title, number, VAT number, phone or email — a person or teammate, a CRM company, contact or lead, a deal, product, project, moodboard, quote, order, invoice, property, catalog, blueprint, template, email template, past agent chat or inbox thread. Use this whenever the user names something and wants to find or open it ("find Tsatsos", "open the Botguard company", "where is the kitchen renovation project", "pull up invoice 2024-0113"). Returns each match with a `path` you should link to. This matches NAMES and NUMBERS, not content: use material_search for product/material content, knowledge_base_search for how-to articles, and search_workspace_docs for internal documentation.',
       schema: z.object({
-        query: z.string().describe('The name, title or number to look for'),
+        query: z.string().describe('The name, title, number, VAT number, phone or email to look for'),
         kinds: z.array(z.enum(KINDS)).optional()
           .describe('Restrict to these record types. Omit to search everything the user can see.'),
         limit: z.number().default(5).describe('Max results per record type (1-20)'),

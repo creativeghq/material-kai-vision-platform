@@ -1,5 +1,6 @@
 import React, { useId, useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
+import { useRecordFormKey } from '@/modules/crm/hooks/useRecordFormKey';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { ArrowLeft, Mail, Phone, Building2, MapPin, Calendar, User, FileText, Save, Link as LinkIcon, Unlink, UserPlus, Receipt, Percent, Tag, Tags, Send, Wallet, Clock, MessageSquare, MessageCircle, X, ChevronDown, Sparkles, Loader2, RefreshCw, FolderKanban , Wrench, Merge, Home, Package, ListPlus, LifeBuoy, Gift, Globe, Landmark } from 'lucide-react';
 import { HubSectionTabs, HubSubViews, type HubSectionGroup } from '@/components/core/hub';
@@ -153,7 +154,9 @@ interface Contact {
  * Full page view for a single CRM contact with comprehensive information
  * Supports creating new contacts when id is "new"
  */
-export const ContactDetailPage: React.FC = () => {
+export const ContactDetailPage: React.FC = () => <ContactRecord key={useRecordFormKey()} />;
+
+const ContactRecord: React.FC = () => {
   const fieldUid = useId();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();

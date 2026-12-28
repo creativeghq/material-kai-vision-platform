@@ -52,10 +52,6 @@ export const VAT_COUNTRY_OPTIONS: VatCountryOption[] = [
   { code: 'CA', name: 'Canada',          eu: false },
   { code: 'AU', name: 'Australia',       eu: false },
   { code: 'JP', name: 'Japan',           eu: false },
-  // The countries we actually source from. Until 2026-09-14 the list stopped at the EU plus six,
-  // so a Chinese, Indian, Turkish or Ukrainian supplier was stored with `country_code` set and
-  // `country` NULL — country_ref() could not name it, and every surface that reads the name
-  // rendered a blank. Nothing raises on a NULL country, which is why it survived a full CRM.
   { code: 'CN', name: 'China',           eu: false },
   { code: 'IN', name: 'India',           eu: false },
   { code: 'TR', name: 'Türkiye',         eu: false },

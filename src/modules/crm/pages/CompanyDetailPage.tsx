@@ -1,5 +1,6 @@
 import React, { useId, useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { useRecordFormKey } from '@/modules/crm/hooks/useRecordFormKey';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { ModuleTabGate } from '@/components/core/ModuleTabGate';
 import { CompanySignalsPanel } from '@/components/signals/CompanySignalsPanel';
@@ -211,7 +212,9 @@ interface Company {
   contacts?: any[];
 }
 
-export const CompanyDetailPage: React.FC = () => {
+export const CompanyDetailPage: React.FC = () => <CompanyRecord key={useRecordFormKey()} />;
+
+const CompanyRecord: React.FC = () => {
   const fieldUid = useId();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
