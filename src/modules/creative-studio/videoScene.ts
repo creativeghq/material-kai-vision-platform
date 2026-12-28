@@ -1409,8 +1409,8 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
         if (parent !== node) return;
         made.forEach(({ card, turn }, i) => {
           const step: Timed = { at: l.at + 0.15 + i * l.stagger, dur: 0.45, sound: 'paper', gain: 0.8 };
-          animate(card, step); cue(step);
-          draws.push((t) => { const p = clamp((t - step.at / tempo) / (0.45 * style.pace)); card.style.transform = `rotate(${turn + 6 * (1 - p) ** 2 + 0.6 * Math.sin(t * 1.3 + i)}deg) scale(${1 + 0.45 * (1 - p) ** 3})`; });
+          if (i) { animate(card, step); cue(step); }
+          draws.push((t) => { const p = i ? clamp((t - step.at / tempo) / (0.45 * style.pace)) : 1; card.style.transform = `rotate(${turn + 6 * (1 - p) ** 2 + 0.6 * Math.sin(t * 1.3 + i)}deg) scale(${1 + 0.45 * (1 - p) ** 3})`; });
         });
       };
       const node = el(root, 'position:absolute;inset:0;overflow:hidden;');
