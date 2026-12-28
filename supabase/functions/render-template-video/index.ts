@@ -405,7 +405,8 @@ async function shapes(db: DbClient, asset: any, plan: any, ratios: unknown, user
     if (res.ok) { started.push(ratio); continue; }
     const why = String((await res.json()).error);
     problems.push(`${ratio}: ${why}`);
-    await db.from('creative_assets').update({ status: 'failed', error: why }).eq('id', row.id).eq('status', 'planned');
+    const { error: noteErr } = await db.from('creative_assets').update({ status: 'failed', error: why }).eq('id', row.id).eq('status', 'planned');
+    if (noteErr) problems.push(`${ratio}: ${noteErr.message}`);
     if (res.status === 402) break;
   }
   if (!started.length && problems.length) return fail(problems.join(' '), 409);

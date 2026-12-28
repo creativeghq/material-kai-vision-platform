@@ -67,7 +67,8 @@ import { AgentResultCard, primaryListCount } from './AgentResultCard';
 import { ARTIFACT_PLACEHOLDER, INTERNAL_RESULT_TYPES, isResultCardRow, dropRepeats, layoutTurns, type TurnMessage } from './agentTurnShape';
 import { FlightOffersCard } from './FlightOffersCard';
 import { VideoIdeasCard, type VideoIdeasData } from '@/modules/creative-studio/components/VideoIdeasCard';
-import { CreativePlanView, type CreativePlanViewModel } from '@/modules/creative-studio/components/CreativePlanView';
+import { CreativePlanPanel } from '@/modules/creative-studio/components/CreativePlanPanel';
+import type { CreativePlanViewModel } from '@/modules/creative-studio/components/CreativePlanView';
 import { PriceLookupSources, PriceResolutionTable } from '@/components/features/pricing/PriceLookupChatCards';
 import { useRecordLinkAccess } from '@/hooks/useRecordLinkAccess';
 import { ConversationManagerModal } from './ConversationManagerModal';
@@ -6266,8 +6267,8 @@ export const AgentHub: React.FC<AgentHubProps> = ({
     // from `agentResultData.title` — and the sub-tab renders it a second time. Three copies of
     // "Records found" above three rows of data.
     if (message.agentResultData?.resultType === 'flight_offers_card') return <FlightOffersCard data={message.agentResultData.data} />;
-    if (message.agentResultData?.resultType === 'creative_plan' && message.agentResultData.data?.plan) {
-      return <CreativePlanView plan={message.agentResultData.data.plan as CreativePlanViewModel} />;
+    if (workspaceId && message.agentResultData?.resultType === 'creative_plan' && message.agentResultData.data?.plan) {
+      return <CreativePlanPanel workspaceId={workspaceId} plan={message.agentResultData.data.plan as CreativePlanViewModel} />;
     }
     if (workspaceId && /^creative_video_(ideas|templates)$/.test(message.agentResultData?.resultType ?? '')) {
       return <VideoIdeasCard workspaceId={workspaceId} data={message.agentResultData!.data as VideoIdeasData} onAsk={handleCardAsk} />;

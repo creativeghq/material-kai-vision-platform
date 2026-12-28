@@ -1,0 +1,59 @@
+import React, { useCallback, useEffect, useState } from 'react';
+
+import { useToast } from '@/hooks/use-toast';
+
+import { creativeStudioService } from '../services/creativeStudioService';
+import { CreativeOverlayDialog } from './CreativeOverlayDialog';
+import { CreativePlanView, type CreativeAssetView, type CreativePlanViewModel, type VideoAction } from './CreativePlanView';
+import { PlanVideoDialog } from './PlanVideoDialog';
+import { VideoCoverDialog } from './VideoCoverDialog';
+import { VideoShapesDialog } from './VideoShapesDialog';
+
+/** A plan with everything that can be done to its results. `plan` may be an old copy from a conversation, so the current one is read. */
+export const CreativePlanPanel: React.FC<{ workspaceId: string; plan: CreativePlanViewModel }> = ({ workspaceId, plan: given }) => {
+  const { toast } = useToast();
+  const [plan, setPlan] = useState(given);
+  const [tool, setTool] = useState<{ action: VideoAction | 'edit'; asset: CreativeAssetView } | null>(null);
+  const close = useCallback(() => setTool(null), []);
+  const reload = useCallback(async () => {
+    const next = await creativeStudioService.getPlan(workspaceId, given.id).catch(() => null);
+    if (next) setPlan(next);
+  }, [workspaceId, given.id]);
+
+  useEffect(() => { setPlan(given); void reload(); }, [given, reload]);
+
+  const rendering = plan.assets.filter((a) => a.status === 'rendering' && a.layout?.template).map((a) => a.id).join(',');
+  useEffect(() => {
+    if (!rendering) return;
+    let live = true;
+    const timer = setInterval(() => {
+      void Promise.all(rendering.split(',').map((id) => creativeStudioService.videoStatus(id))).then((all) => {
+        const settled = all.filter((s) => s.status !== 'rendering');
+        if (!live || !settled.length) return;
+        const problem = settled.find((s) => s.status === 'failed' || s.attach_error);
+        if (problem) toast({ title: 'Video not finished', description: problem.error ?? problem.attach_error, variant: 'destructive' });
+        void reload();
+      }).catch(() => undefined);
+    }, 5000);
+    return () => { live = false; clearInterval(timer); };
+  }, [rendering, reload, toast]);
+
+  const onVideo = (action: VideoAction, asset: CreativeAssetView) => {
+    if (action !== 'use') { setTool({ action, asset }); return; }
+    creativeStudioService.useVideoOnPost(asset.id)
+      .then(() => toast({ title: 'Draft post changed', description: 'It now carries this shape of the video.' }))
+      .catch((e: Error) => toast({ title: 'Draft post not changed', description: e.message, variant: 'destructive' }));
+  };
+  const asset = tool?.asset;
+  const groupImage = plan.assets.find((a) => a.group === asset?.group && a.kind === 'image' && a.status === 'done')?.output_url ?? null;
+
+  return (
+    <>
+      <CreativePlanView plan={plan} onEditCreative={(a) => setTool({ action: 'edit', asset: a })} onVideo={onVideo} />
+      {asset && tool.action === 'cover' && <VideoCoverDialog asset={asset} onClose={close} onSaved={reload} />}
+      {asset && tool.action === 'shapes' && <VideoShapesDialog workspaceId={workspaceId} asset={asset} groupImage={groupImage} onClose={close} onSaved={reload} />}
+      {asset?.layout?.template && tool?.action === 'edit' && <PlanVideoDialog workspaceId={workspaceId} asset={asset} groupImage={groupImage} onClose={close} onSaved={reload} />}
+      <CreativeOverlayDialog asset={tool?.action === 'edit' && !asset?.layout?.template ? asset ?? null : null} onClose={close} onSaved={reload} />
+    </>
+  );
+};
