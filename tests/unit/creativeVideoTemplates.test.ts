@@ -65,7 +65,7 @@ describe('Creative Studio template videos', () => {
     for (const tempo of [0.85, 1, 1.2]) expect(Math.abs(videoDuration(SCENE, tempo) * 30 % 1)).toBeLessThan(1e-6);
   });
 
-  const mount = (layers: VideoScene['layers'], shot?: { node: unknown; draw: (turn: number, close: number) => void }) => {
+  const mount = (layers: VideoScene['layers'], shot?: { node: unknown; draw: (turn: number, close: number) => void }, photos: string[] = [], copy: Parameters<typeof mountVideoScene>[1]['copy'] = {}) => {
     const made: SceneElement[] = [];
     const node = (): SceneElement => {
       const style = { setProperty: () => undefined } as unknown as SceneElement['style'];
@@ -76,22 +76,60 @@ describe('Creative Studio template videos', () => {
     };
     const handle = mountVideoScene(node(), {
       width: 1080, height: 1920, safe: { top: 0, bottom: 0, side: 0 }, scene: { duration: 8, background: 'dark', layers }, tempo: 1,
-      style: VIDEO_STYLE_PARAMS.editorial, copy: {}, photos: [], shot, logo: {}, colors: videoColors(null), font: 'x',
+      style: VIDEO_STYLE_PARAMS.editorial, copy, photos, shot, logo: {}, colors: videoColors(null), font: 'x',
     });
-    return { handle, panel: made[1] };
+    return { handle, panel: made[1], made };
   };
   const panel = (extra: object): VideoScene['layers'] => [{ type: 'panel', x: 0, y: 0, w: 1, h: 1, fill: 'dark', at: 2, dur: 1, ...extra }];
 
   it('every entrance starts hidden and ends exactly in place', () => {
-    for (const fx of ['fade', 'rise', 'slide', 'wipe', 'pop', 'push', 'curtain', 'iris', 'zoom', 'slant', 'unfold'] satisfies VideoFx[]) {
+    for (const fx of ['fade', 'rise', 'slide', 'wipe', 'pop', 'push', 'curtain', 'iris', 'zoom', 'slant', 'unfold', 'blinds', 'slats', 'diamond', 'light'] satisfies VideoFx[]) {
       const { handle, panel: el } = mount(panel({ fx }));
       handle.seek(1.9);
       expect(el.style.visibility, fx).toBe('hidden');
       handle.seek(5);
       expect([undefined, 'none', 'scale(1)', 'translateX(0px)', 'translateY(0px)', 'translateX(0%)'], fx).toContain(el.style.transform);
       expect([undefined, 'none'], fx).toContain(el.style.clipPath);
+      expect([undefined, 'none'], fx).toContain(el.style.maskImage);
       expect(el.style.opacity, fx).toBe('1');
     }
+  });
+
+  it('a picture cut into pieces is whole again when the pieces land, and footage is never cut', () => {
+    const full = { x: 0, y: 0, w: 1, h: 1 };
+    for (const fx of ['tiles', 'bricks', 'columns', 'doors'] satisfies VideoFx[]) {
+      const layers: VideoScene['layers'] = [{ ...full, type: 'photo', photo: 0, at: 0, dur: 0 }, { ...full, type: 'photo', photo: 1, at: 2, dur: 1, fx }];
+      const { handle, made } = mount(layers, undefined, ['a.jpg', 'b.jpg']);
+      const holder = made.find((e) => /perspective:/.test(e.style.cssText));
+      handle.seek(2.4);
+      expect(holder?.style.visibility, fx).toBe('visible');
+      handle.seek(4);
+      expect(holder?.style.visibility, fx).toBe('hidden');
+      expect(made.filter((e) => e.style.visibility === 'visible' && e.style.opacity === '1').length, fx).toBe(2);
+      expect(mount(layers, undefined, ['a.jpg', 'b.mp4']).made.some((e) => /perspective:/.test(e.style.cssText)), fx).toBe(false);
+    }
+  });
+
+  it('measures words at their final size, not while an entrance still shrinks them', () => {
+    const seen: string[] = [];
+    const { handle, made } = mount([{ type: 'stack', x: 0, y: 0, w: 1, h: 1, anchor: 'top', align: 'left', gap: 0, at: 0, items: [{ type: 'price', size: 90, fill: 'accent', color: 'onAccent', at: 1, fx: 'pop' }] }], undefined, [], { price: '€24.90' });
+    const tag = made.find((e) => e.textContent === '€24.90')!;
+    Object.defineProperty(made[2], 'offsetHeight', { get: () => { seen.push(tag.style.transform); return 0; } });
+    handle.seek(0);
+    handle.fit();
+    expect(seen).toEqual(['scale(1)']);
+    expect(tag.style.transform).not.toBe('scale(1)');
+  });
+
+  it('refuses an old price or a last day that is not complete', () => {
+    const scene = (layer: VideoScene['layers'][number]): VideoScene => ({ duration: 5, background: 'light', layers: [layer] });
+    const drop = scene({ type: 'stack', x: 0, y: 0, w: 1, h: 1, anchor: 'top', align: 'left', gap: 0, at: 0, items: [{ type: 'was', size: 80, color: 'light', mark: 'accent', at: 1 }] });
+    const ends = scene({ type: 'calendar', x: 0, y: 0, w: 1, h: 1, at: 0, stagger: 0.2 });
+    expect(videoFields(drop).details && videoFields(ends).details).toBe(true);
+    expect(videoDetailsProblem(drop, {})).toMatch(/old price/);
+    expect(videoDetailsProblem(drop, { details: ['€34.90'] })).toBeNull();
+    for (const details of [['31'], ['32', 'May'], ['soon', 'May']]) expect(videoDetailsProblem(ends, { details })).toMatch(/last day/);
+    expect(videoDetailsProblem(ends, { details: ['31', 'May'] })).toBeNull();
   });
 
   it('a tap sounds when the piece lands, a whoosh when it sets off', () => {

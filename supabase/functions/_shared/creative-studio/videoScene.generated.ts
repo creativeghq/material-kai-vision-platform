@@ -56,33 +56,44 @@ export const VIDEO_MUSIC_NONE = 'none';
 export const VIDEO_MUSIC_GAIN = 0.45;
 export const isVideoClip = (url: string): boolean => /\.(mp4|webm|mov)(\?|$)/i.test(url);
 /** AI footage replaces a photo that fills a layer; a before/after slider needs both stills. */
-export const videoTakesFootage = (scene: VideoScene): boolean => scene.layers.some((l) => l.type === 'photo' || l.type === 'slides');
+export const videoTakesFootage = (scene: VideoScene): boolean => scene.layers.some((l) => l.type === 'photo' || l.type === 'slides')
+  && !scene.layers.some((l) => ['stock', 'room', 'mosaic', 'hall', 'poster', 'shapes'].includes(l.type));
 
 export const videoNeedsModel = (scene: VideoScene): boolean => scene.layers.some((l) => l.type === 'model');
 
 export type VideoColor = 'primary' | 'onPrimary' | 'accent' | 'onAccent' | 'dark' | 'light';
-export type VideoFx = 'fade' | 'rise' | 'slide' | 'wipe' | 'pop' | 'words' | 'push' | 'curtain' | 'iris' | 'zoom' | 'slant' | 'unfold';
+export type VideoFx = 'fade' | 'rise' | 'slide' | 'wipe' | 'pop' | 'words' | 'push' | 'curtain' | 'iris' | 'zoom' | 'slant' | 'unfold'
+  | 'blinds' | 'slats' | 'diamond' | 'light' | 'tiles' | 'bricks' | 'columns' | 'doors';
 interface Timed { at: number; until?: number; dur?: number; fx?: VideoFx; sound?: VideoSound; gain?: number }
-interface Box { x: number; y: number; w: number; h: number }
+/** `beside`: on a wide video the words take the left and this layer the right. */
+interface Box { x: number; y: number; w: number; h: number; beside?: boolean }
 
 export type VideoStackItem = Timed & (
   | { type: 'text'; field: 'headline' | 'subhead' | 'note'; size: number; color: VideoColor }
   | { type: 'price'; size: number; fill: VideoColor; color: VideoColor }
   | { type: 'button'; size: number; fill: VideoColor; color: VideoColor }
   | { type: 'list'; size: number; color: VideoColor; mark: VideoColor; stagger: number; numbered?: boolean }
+  | { type: 'was'; size: number; color: VideoColor; mark: VideoColor }
   | { type: 'logo'; size: number; on: 'primary' | 'dark' | 'light' }
   | { type: 'rule'; color: VideoColor; w: number }
 );
 
 export type VideoLayer = Timed & (
-  | (Box & { type: 'photo'; photo: number; radius?: number; zoom?: [number, number]; fit?: 'cover' | 'contain'; look?: 'sketch' | 'clay' | 'night' })
+  | (Box & { type: 'photo'; photo: number; radius?: number; zoom?: [number, number]; fit?: 'cover' | 'contain'; look?: 'sketch' | 'clay' | 'night' | 'blueprint'; lean?: [number, number] })
   | (Box & { type: 'slides'; radius?: number; zoom?: [number, number]; captions?: boolean; size?: number })
   | (Box & { type: 'compare'; before: number; after: number; reveal: [number, number]; labels?: boolean; size?: number; zoom?: [number, number] })
   | (Box & { type: 'model'; close: [number, number] })
-  | (Box & { type: 'grid'; stagger: number; captions?: boolean; size?: number; zoom?: [number, number] })
+  | (Box & { type: 'grid'; stagger: number; captions?: boolean; size?: number; zoom?: [number, number]; plus?: boolean })
   | (Box & { type: 'frames'; gather: number; captions?: boolean; size?: number })
   | (Box & { type: 'under'; open: number; stagger: number; size?: number })
   | (Box & { type: 'tags'; stagger: number; size?: number })
+  | (Box & { type: 'calendar'; stagger: number })
+  | (Box & { type: 'stock'; drop: number; stagger: number })
+  | (Box & { type: 'room'; stagger: number; wall?: number })
+  | (Box & { type: 'mosaic'; done: number })
+  | (Box & { type: 'hall'; done: number })
+  | (Box & { type: 'poster' })
+  | (Box & { type: 'shapes'; captions?: boolean; size?: number })
   | (Box & { type: 'panel'; fill: VideoColor; opacity?: number; radius?: number })
   | { type: 'scrim'; from: 'top' | 'bottom' | 'full'; opacity: number; extent?: number }
   | (Box & { type: 'stack'; anchor: 'top' | 'center' | 'bottom'; align: 'left' | 'center'; gap: number; items: VideoStackItem[] })
@@ -125,13 +136,13 @@ export function videoFields(scene: VideoScene): { copy: VideoCopyField[]; detail
   const used = new Set<VideoCopyField>();
   let details = false;
   for (const l of scene.layers) {
-    if (((l.type === 'slides' || l.type === 'grid' || l.type === 'frames') && l.captions) || (l.type === 'compare' && l.labels) || l.type === 'under' || l.type === 'tags') details = true;
+    if (((l.type === 'slides' || l.type === 'grid' || l.type === 'frames' || l.type === 'shapes') && l.captions) || (l.type === 'compare' && l.labels) || l.type === 'under' || l.type === 'tags' || l.type === 'calendar') details = true;
     if (l.type !== 'stack') continue;
     for (const it of l.items) {
       if (it.type === 'text') used.add(it.field);
       if (it.type === 'price') used.add('price');
       if (it.type === 'button') used.add('cta');
-      if (it.type === 'list') details = true;
+      if (it.type === 'list' || it.type === 'was') details = true;
     }
   }
   return { copy: (Object.keys(VIDEO_COPY_LIMITS) as VideoCopyField[]).filter((f) => used.has(f)), details };
@@ -171,6 +182,8 @@ export function videoDetailsProblem(scene: VideoScene, copy: VideoCopy): string 
   const have = copy.details?.length ?? 0;
   if (scene.layers.some((l) => l.type === 'tags') && have !== 4) return 'This video needs exactly four details: first name, first price, second name, second price.';
   if (scene.layers.some((l) => l.type === 'under') && have < 3) return 'This video needs three to five details, one for each layer, from the top down.';
+  if (scene.layers.some((l) => l.type === 'stack' && l.items.some((i) => i.type === 'was')) && have !== 1) return 'This video needs exactly one detail: the old price.';
+  if (scene.layers.some((l) => l.type === 'calendar') && (have !== 2 || !/^([1-9]|[12]\d|3[01])$/.test(copy.details?.[0] ?? ''))) return 'This video needs exactly two details: the last day as a number from 1 to 31, then the month.';
   return null;
 }
 
@@ -232,10 +245,12 @@ function videoLines(scene: VideoScene, copy: VideoCopy): VideoLine[] {
       copy.details?.forEach((d, n) => add(first + n * l.stagger, l.until ?? cover?.at, d));
     }
     if (l.type === 'tags') [0, 1].forEach((n) => add(l.at + n * l.stagger, l.until ?? cover?.at, copy.details?.slice(n * 2, n * 2 + 2).join(' ')));
+    if (l.type === 'calendar') add(l.at + 6 * l.stagger, l.until ?? cover?.at, copy.details?.join(' '));
     if (l.type !== 'stack') return;
     for (const it of l.items) {
       if (it.type === 'text') add(it.at, it.until, copy[it.field]);
       if (it.type === 'price') add(it.at, it.until, copy.price);
+      if (it.type === 'was') add(it.at, it.until, copy.details?.[0]);
       if (it.type === 'button') add(it.at, it.until, copy.cta);
       if (it.type === 'list') copy.details?.forEach((d, n) => add(it.at + n * it.stagger, it.until, d));
     }
@@ -254,6 +269,9 @@ function holdVideoScene(scene: VideoScene, from: number, by: number): VideoScene
       if (next.type === 'compare') return { ...next, reveal: [move(next.reveal[0]), move(next.reveal[1])] };
       if (next.type === 'frames') return { ...next, gather: move(next.gather) };
       if (next.type === 'under') return { ...next, open: move(next.open) };
+      if (next.type === 'stock') return { ...next, drop: move(next.drop) };
+      if (next.type === 'mosaic' || next.type === 'hall') return { ...next, done: move(next.done) };
+      if (next.type === 'photo' && next.lean) return { ...next, lean: [move(next.lean[0]), move(next.lean[1])] };
       if (next.type === 'model') return { ...next, close: [move(next.close[0]), move(next.close[1])] };
       return next.type === 'stack' ? { ...next, items: next.items.map(timed) } : next;
     }),
@@ -280,7 +298,7 @@ export function paceVideoScene(scene: VideoScene, copy: VideoCopy, tempo: number
   }
   for (let i = 0; i < out.layers.length; i++) {
     const l = out.layers[i];
-    if ((l.type !== 'slides' && l.type !== 'frames') || !l.captions || !photos) continue;
+    if ((l.type !== 'slides' && l.type !== 'frames' && l.type !== 'shapes') || !l.captions || !photos) continue;
     const until = l.type === 'frames' ? l.gather : l.until ?? out.duration;
     const longest = Math.max(0, ...(copy.details ?? []).slice(0, photos).map((d) => Math.max(VIDEO_MIN_ON_SCREEN, videoReadSeconds(d)) + 0.1));
     const by = longest ? ((longest * tempo + 0.45) * photos) - (until - l.at) : 0;
@@ -330,6 +348,11 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
   const draws: Array<(t: number) => void> = [];
   const stacks: Array<{ el: SceneElement; box: SceneElement }> = [];
 
+  const layers = scene.layers.map((l): VideoLayer => {
+    if (l.type === 'scrim' || !l.beside || W < H * 1.3) return l;
+    if (l.type === 'stack') return { ...l, x: 0, y: 0, w: 0.42, h: 1, anchor: 'center' };
+    return l.type === 'slides' ? { ...l, x: 0.45, y: 0, w: 0.55, h: 1 } : { ...l, x: 0.46, y: 0.08, w: 0.5, h: 0.84 };
+  });
   const clamp = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
   const easing = (p: number) => {
     if (style.ease === 'spring') { const c = 1.4; return 1 + (c + 1) * (p - 1) ** 3 + c * (p - 1) ** 2; }
@@ -356,7 +379,7 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
     cues.push({ at: (l.at + offset) / tempo + (tap ? (l.dur ?? 0.6) * style.pace * 0.5 : 0), sound: l.sound, gain: l.gain ?? 1 });
   };
   const slantAt = (raw: number) => -14 + 128 * (raw < 0.5 ? 2 * raw * raw : 1 - (2 - 2 * raw) ** 2 / 2);
-  const solid: VideoFx[] = ['wipe', 'words', 'push', 'curtain', 'iris', 'slant', 'unfold'];
+  const solid: VideoFx[] = ['wipe', 'words', 'push', 'curtain', 'iris', 'slant', 'unfold', 'blinds', 'slats', 'diamond', 'light', 'tiles', 'bricks', 'columns', 'doors'];
   const animate = (node: SceneElement, l: Timed, offset = 0, base = 1) => {
     const start = (l.at + offset) / tempo;
     const len = (l.dur ?? 0.6) * style.pace;
@@ -377,7 +400,15 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
       if (fx === 'curtain') node.style.clipPath = raw >= 1 ? 'none' : `inset(${(1 - clamp(p)) * 100}% 0 0 0)`;
       if (fx === 'iris') node.style.clipPath = raw >= 1 ? 'none' : `circle(${clamp(p) * 75}% at 50% 50%)`;
       if (fx === 'unfold') { node.style.transformOrigin = '50% 0'; node.style.transform = raw >= 1 ? 'none' : `perspective(${px(W * 1.6)}) rotateX(${(p - 1) * 88}deg)`; }
-      if (fx === 'slant') { const x = slantAt(raw); node.style.clipPath = raw >= 1 ? 'none' : `polygon(0 0,${x + 12}% 0,${x - 12}% 100%,0 100%)`; }
+      if (fx === 'diamond') { const d = clamp(p) * 100; node.style.clipPath = raw >= 1 ? 'none' : `polygon(50% ${50 - d}%,${50 + d}% 50%,50% ${50 + d}%,${50 - d}% 50%)`; }
+      if (fx === 'blinds' || fx === 'slats') {
+        const step = (fx === 'blinds' ? H : W) / 9;
+        const edge = px(step * clamp(p));
+        const mask = raw >= 1 ? 'none' : `repeating-linear-gradient(to ${fx === 'blinds' ? 'bottom' : 'right'},#000 0,#000 ${edge},transparent ${edge},transparent ${px(step)})`;
+        node.style.maskImage = mask;
+        node.style.webkitMaskImage = mask;
+      }
+      if (fx === 'slant' || fx === 'light') { const x = slantAt(raw); node.style.clipPath = raw >= 1 ? 'none' : `polygon(0 0,${x + 12}% 0,${x - 12}% 100%,0 100%)`; }
       if (fx === 'wipe') node.style.clipPath = raw >= 1 ? 'none' : `inset(0 ${(1 - clamp(p)) * 100}% 0 0)`;
     });
   };
@@ -439,6 +470,84 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
       img.style.transform = `scale(${zoom[0] + (zoom[1] - zoom[0]) * p})`;
     });
   };
+  type Fill = (parent: SceneElement) => void;
+  const smooth = (p: number) => p * p * (3 - 2 * p);
+  let shown: Fill | null = null;
+  /** Brings a picture in: whole, cut into pieces, or behind the last picture as it opens. */
+  const enter = (node: SceneElement, b: Box, step: Timed, fill: Fill, still: boolean) => {
+    const fx = still ? step.fx : ['tiles', 'bricks', 'columns', 'doors'].includes(step.fx ?? '') ? 'slant' : step.fx;
+    const before = shown;
+    shown = still ? fill : null;
+    cue(step);
+    const start = step.at / tempo;
+    const len = (step.dur ?? 0.6) * style.pace;
+    const [w, h] = [b.w * W, b.h * H];
+    const cut = fx === 'tiles' || fx === 'bricks' || fx === 'columns';
+    const opens = fx === 'doors' && before;
+    if (len <= 0 || (!cut && !opens)) {
+      animate(node, { ...step, fx: fx === 'doors' ? 'slant' : fx });
+      if (len > 0 && (fx === 'slant' || fx === 'light')) {
+        const broad = (fx === 'light' ? 420 : 8) * unit;
+        const fillIn = fx === 'light' ? 'linear-gradient(to right,rgba(255,248,232,0),rgba(255,250,240,0.95) 50%,rgba(255,248,232,0))' : colors.accent;
+        const seam = el(root, `position:absolute;top:-5%;height:110%;width:${px(broad)};margin-left:${px(-broad / 2)};background:${fillIn};transform:rotate(${Math.atan((0.24 * w) / h)}rad);`);
+        draws.push((t) => {
+          const raw = clamp((t - start) / len);
+          seam.style.left = px((b.x + (slantAt(raw) / 100) * b.w) * W);
+          seam.style.visibility = raw > 0 && raw < 1 ? 'visible' : 'hidden';
+        });
+      }
+      return;
+    }
+    animate(node, { at: opens ? step.at : step.at + len * tempo, until: step.until, dur: 0 });
+    const holder = el(root, `${boxCss(b, frame)}overflow:hidden;perspective:${px(Math.max(w, h) * 1.4)};${fx === 'tiles' && before ? `background:${colors.dark};` : ''}`);
+    const piece = (x: number, y: number, pw: number, ph: number, css: string, from: Fill) => {
+      const cell = el(holder, `position:absolute;left:${px(x)};top:${px(y)};width:${px(pw)};height:${px(ph)};overflow:hidden;${css}`);
+      from(el(cell, `position:absolute;left:${px(-x)};top:${px(-y)};width:${px(w)};height:${px(h)};`));
+      return cell;
+    };
+    const parts: Array<{ cell: SceneElement; wait: number; pose: (p: number) => string }> = [];
+    if (opens) {
+      [0, 1].forEach((k) => {
+        const cell = piece((k * w) / 2, 0, w / 2, h, `transform-origin:${k ? 100 : 0}% 50%;`, before);
+        const shade = el(cell, 'position:absolute;inset:0;background:rgba(12,12,10,0.45);opacity:0;');
+        parts.push({ cell, wait: 0, pose: (p) => {
+          shade.style.opacity = String(clamp(p * 3));
+          return `rotateY(${(k ? 1 : -1) * 90 * smooth(p)}deg)`;
+        } });
+      });
+    } else {
+      const tall = fx === 'columns';
+      const cols = tall ? 6 : fx === 'bricks' ? Math.max(2, Math.round((w / h) * 5)) : Math.max(3, Math.round(4 * Math.max(1, w / h)));
+      const rows = tall ? 1 : fx === 'bricks' ? 9 : Math.max(2, Math.round(h / (w / cols)));
+      const [cw, ch] = [w / cols, h / rows];
+      for (let y = 0; y < rows; y++) {
+        const inset = fx === 'bricks' && y % 2 ? cw / 2 : 0;
+        for (let x = 0; x < cols + (inset ? 1 : 0); x++) {
+          const left = Math.max(0, x * cw - inset);
+          const wide = Math.min(w, (x + 1) * cw - inset) - left;
+          const cell = piece(left, y * ch, wide + 0.5, ch + 0.5, 'backface-visibility:hidden;', fill);
+          const across = (x + y) / Math.max(1, cols + rows - 2);
+          if (fx === 'tiles') {
+            const turn = (p: number, from: number) => `perspective(${px(cw * 4)}) rotateY(${from * 90 * (1 - p)}deg)`;
+            if (before) parts.push({ cell: piece(left, y * ch, wide + 0.5, ch + 0.5, 'backface-visibility:hidden;', before), wait: across, pose: (p) => turn(1 - clamp(smooth(p) * 2), 1) });
+            parts.push({ cell, wait: across, pose: (p) => (before ? turn(clamp(smooth(p) * 2 - 1), -1) : turn(p, -1)) });
+          }
+          else if (fx === 'columns') parts.push({ cell, wait: x / cols / 2, pose: (p) => `translateY(${(1 - p) * (x % 2 ? 101 : -101)}%)` });
+          else parts.push({ cell, wait: (rows - 1 - y + x / (cols + 1)) / rows, pose: (p) => `translateY(${px((p - 1) * (y + 1.2) * ch)})` });
+        }
+      }
+    }
+    const spread = opens ? 0 : 1.4;
+    draws.push((t) => {
+      const raw = clamp((t - start) / len);
+      holder.style.visibility = raw < 1 && t >= start ? 'visible' : 'hidden';
+      if (raw >= 1 || t < start) return;
+      for (const part of parts) {
+        const p = clamp(raw * (1 + spread) - part.wait * spread);
+        part.cell.style.transform = part.pose(opens || (fx === 'tiles' && before) ? p : 1 - (1 - p) ** 3);
+      }
+    });
+  };
   const words = (node: SceneElement, text: string, l: Timed) => {
     const list = text.split(/\s+/).filter(Boolean);
     list.forEach((w, i) => {
@@ -461,54 +570,63 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
   const wrap = `position:absolute;white-space:normal;overflow-wrap:anywhere;max-width:${px(inner.w)};`;
 
   const coveredAt = (l: VideoLayer) => {
-    const over = scene.layers.slice(scene.layers.indexOf(l) + 1).find((o) => (o.type === 'panel' || (o.type === 'photo' && Boolean(photos[o.photo]))) && o.w >= 1 && o.h >= 1);
+    const over = layers.slice(layers.indexOf(l) + 1).find((o) => (o.type === 'panel' || (o.type === 'photo' && Boolean(photos[o.photo]))) && o.w >= 1 && o.h >= 1);
     return over ? over.at + 1 : scene.duration;
   };
 
   root.textContent = '';
   root.style.cssText = `position:relative;overflow:hidden;width:${px(W)};height:${px(H)};background:${colors[scene.background] ?? colors.dark};font-family:${spec.font};`;
 
-  for (const l of scene.layers) {
+  for (const l of layers) {
     if (l.type === 'photo') {
       const src = photos[l.photo];
       if (!src) continue;
       const node = el(root, `${boxCss(l, frame)}overflow:hidden;border-radius:${px((l.radius ?? 0) * unit)};`);
       // Versions of one photo are laid over each other, so they must move as one.
-      const twins = scene.layers.filter((o): o is typeof l => o.type === 'photo' && o.photo === l.photo);
+      const twins = layers.filter((o): o is typeof l => o.type === 'photo' && o.photo === l.photo);
       const group = twins.some((o) => o.look) ? twins : [l];
       const from = Math.min(...group.map((o) => o.at)) / tempo;
       const to = Math.max(...group.map((o) => o.until ?? coveredAt(o))) / tempo;
-      const show = (css: string) => media(el(node, `position:absolute;inset:0;${css}`), src, l.fit ?? 'cover', l.zoom, from, to);
-      if (l.look === 'sketch') {
-        node.style.cssText += 'isolation:isolate;filter:contrast(1.5) sepia(0.12);background:#FFFFFF;';
-        show('filter:grayscale(1);');
-        show(`filter:grayscale(1) invert(1) blur(${px(3 * unit)});mix-blend-mode:color-dodge;`);
-      } else if (l.look === 'clay') {
-        show('filter:grayscale(1) contrast(0.75) brightness(1.2) sepia(0.12);');
-      } else if (l.look === 'night') {
-        node.style.cssText += 'isolation:isolate;';
-        show('filter:brightness(0.6) saturate(0.75);');
-        el(node, 'position:absolute;inset:0;background:#8E9CC9;mix-blend-mode:multiply;');
-      } else media(node, src, l.fit ?? 'cover', l.zoom, from, to);
-      animate(node, l); cue(l);
-      if (l.fx === 'slant') {
-        const seam = el(root, `position:absolute;top:-5%;height:110%;width:${px(8 * unit)};margin-left:${px(-4 * unit)};background:${colors.accent};transform:rotate(${Math.atan((0.24 * l.w * W) / (l.h * H))}rad);`);
-        const len = (l.dur ?? 0.6) * style.pace;
+      const fill: Fill = (parent) => {
+        const show = (css: string) => media(el(parent, `position:absolute;inset:0;${css}`), src, l.fit ?? 'cover', l.zoom, from, to);
+        const draft = (on: SceneElement) => {
+          for (const css of ['filter:grayscale(1);', `filter:grayscale(1) invert(1) blur(${px((l.look === 'blueprint' ? 7 : 3) * unit)});mix-blend-mode:color-dodge;`]) media(el(on, `position:absolute;inset:0;${css}`), src, l.fit ?? 'cover', l.zoom, from, to);
+        };
+        if (l.look === 'sketch') draft(el(parent, 'position:absolute;inset:0;isolation:isolate;filter:contrast(1.5) sepia(0.12);background:#FFFFFF;'));
+        else if (l.look === 'blueprint') {
+          const paper = el(parent, 'position:absolute;inset:0;isolation:isolate;background:#000000;');
+          draft(el(paper, 'position:absolute;inset:0;isolation:isolate;filter:invert(1) brightness(6) contrast(1.3);background:#FFFFFF;'));
+          const line = `rgba(255,255,255,0.14) 0,rgba(255,255,255,0.14) ${px(2 * unit)},transparent ${px(2 * unit)},transparent ${px(80 * unit)}`;
+          el(paper, `position:absolute;inset:0;mix-blend-mode:screen;background:repeating-linear-gradient(to right,${line}),repeating-linear-gradient(to bottom,${line}),#1C4478;`);
+        } else if (l.look === 'clay') show('filter:grayscale(1) contrast(0.75) brightness(1.2) sepia(0.12);');
+        else if (l.look === 'night') {
+          const dusk = el(parent, 'position:absolute;inset:0;isolation:isolate;');
+          media(el(dusk, 'position:absolute;inset:0;filter:brightness(0.6) saturate(0.75);'), src, l.fit ?? 'cover', l.zoom, from, to);
+          el(dusk, 'position:absolute;inset:0;background:#8E9CC9;mix-blend-mode:multiply;');
+        } else media(parent, src, l.fit ?? 'cover', l.zoom, from, to);
+      };
+      const { lean } = l;
+      if (lean) {
+        const sheet = el(node, 'position:absolute;inset:0;transform-origin:50% 60%;');
+        node.style.perspective = px(H);
+        node.style.overflow = 'visible';
+        fill(sheet);
         draws.push((t) => {
-          const raw = clamp((t - l.at / tempo) / len);
-          seam.style.left = px((l.x + (slantAt(raw) / 100) * l.w) * W);
-          seam.style.visibility = raw > 0 && raw < 1 ? 'visible' : 'hidden';
+          const p = smooth(clamp((t - lean[0] / tempo) / Math.max(0.01, (lean[1] - lean[0]) / tempo)));
+          sheet.style.transform = `translateY(${px(p * l.h * H * 0.12)}) rotateX(${p * 58}deg) scale(${1 + p * 1.1})`;
         });
-      }
+      } else fill(node);
+      enter(node, l, l, fill, !moves(src));
     } else if (l.type === 'slides') {
       const span = ((l.until ?? scene.duration) - l.at) / photos.length;
       photos.forEach((src, i) => {
         const at = l.at + i * span;
         const node = el(root, `${boxCss(l, frame)}overflow:hidden;border-radius:${px((l.radius ?? 0) * unit)};`);
         const until = i === photos.length - 1 ? l.until : at + span + 0.6;
-        media(node, src, 'cover', l.zoom, at / tempo, (at + span + 0.6) / tempo);
+        const fill: Fill = (parent) => media(parent, src, 'cover', l.zoom, at / tempo, (at + span + 0.6) / tempo);
+        fill(node);
         const step: Timed = { at, until, dur: i === 0 && l.at === 0 ? 0 : l.dur, fx: i === 0 ? 'fade' : l.fx, sound: i === 0 ? undefined : l.sound, gain: l.gain };
-        animate(node, step); cue(step);
+        enter(node, l, step, fill, !moves(src));
         const caption = l.captions ? copy.details?.[i] : null;
         if (caption) {
           const chip = tag(root, caption, l.size ?? 40, colors.light, colors.dark, `${wrap}left:${px(inner.x)};bottom:${px(H - inner.y - inner.h)};`);
@@ -557,6 +675,7 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
       const gap = 10 * unit;
       const rowH = (l.h * H - gap * (rows.length - 1)) / rows.length;
       let i = 0;
+      const spots: Array<[number, number]> = [];
       rows.forEach((cols, row) => {
         const colW = (l.w * W - gap * (cols - 1)) / cols;
         for (let c = 0; c < cols; c++, i++) {
@@ -565,6 +684,7 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
           const cell = el(root, `position:absolute;left:${px(left)};top:${px(top)};width:${px(colW)};height:${px(rowH)};overflow:hidden;`);
           const at = l.at + i * l.stagger;
           media(cell, photos[i], 'cover', l.zoom, at / tempo, (l.until ?? coveredAt(l)) / tempo);
+          spots.push([left + colW / 2, top + rowH / 2]);
           const step: Timed = { at, until: l.until, dur: at === 0 ? 0 : l.dur, fx: l.fx ?? 'zoom', sound: l.sound, gain: l.gain };
           animate(cell, step); cue(step);
           const caption = l.captions ? copy.details?.[i] : null;
@@ -573,6 +693,13 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
           const y = Math.max(top + gap * 2, inner.y);
           animate(tag(root, caption, l.size ?? 38, colors.light, colors.dark, `position:absolute;left:${px(x)};top:${px(y)};white-space:normal;max-width:${px(Math.min(left + colW, W - inner.x) - x - gap * 2)};`), { at: at + 0.25, until: l.until ?? (coveredAt(l) < scene.duration ? coveredAt(l) - 1 : undefined), fx: 'rise', dur: 0.45 });
         }
+      });
+      if (l.plus) spots.slice(1).forEach(([x, y], k) => {
+        const size = 104 * unit;
+        const sign = el(root, `position:absolute;left:${px((x + spots[k][0]) / 2 - size / 2)};top:${px((y + spots[k][1]) / 2 - size / 2)};width:${px(size)};height:${px(size)};border-radius:50%;background:${colors.accent};color:${colors.onAccent};`);
+        for (const css of [`left:28%;right:28%;top:50%;height:${px(8 * unit)};margin-top:${px(-4 * unit)};`, `top:28%;bottom:28%;left:50%;width:${px(8 * unit)};margin-left:${px(-4 * unit)};`]) el(sign, `position:absolute;background:${colors.onAccent};${css}`);
+        const step: Timed = { at: l.at + (k + 1) * l.stagger + 0.35, until: l.until, dur: 0.4, fx: 'pop', sound: 'pop', gain: 0.6 };
+        animate(sign, step); cue(step);
       });
     } else if (l.type === 'frames') {
       const area = { x: inner.x + l.x * inner.w, y: inner.y + l.y * inner.h, w: l.w * inner.w, h: l.h * inner.h };
@@ -676,6 +803,220 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
           swing.style.transform = `translateY(${px(-drop * (y + 300 * unit))}) rotate(${(k ? -1 : 1) * (6 * Math.exp(-1.1 * s) * Math.cos(4.2 * s) + 0.7 * Math.sin(1.4 * s))}deg)`;
         });
       });
+    } else if (l.type === 'calendar') {
+      const [day, month] = copy.details ?? [];
+      if (!day || !month) continue;
+      const side = Math.min(l.w * inner.w, (l.h * inner.h) / 1.16);
+      const card = el(root, `position:absolute;left:${px(inner.x + l.x * inner.w + (l.w * inner.w - side) / 2)};top:${px(inner.y + l.y * inner.h)};width:${px(side)};height:${px(side * 1.16)};perspective:${px(side * 3)};`);
+      const page = `position:absolute;left:0;top:${px(side * 0.26)};width:100%;height:${px(side * 0.9)};box-sizing:border-box;background:${colors.light};color:${colors.dark};border-radius:0 0 ${px(side * 0.05)} ${px(side * 0.05)};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:${px(side * 0.62)};line-height:1;`;
+      el(card, `${page}box-shadow:0 ${px(24 * unit)} ${px(60 * unit)} rgba(12,12,10,0.4);`, day);
+      const flips = Math.min(5, Number(day) - 1);
+      for (let k = flips; k >= 1; k--) {
+        const leaf = el(card, `${page}transform-origin:50% 0;backface-visibility:hidden;border-bottom:${px(2 * unit)} solid rgba(12,12,10,0.2);`, String(Number(day) - k));
+        const at = l.at + 0.6 + (flips - k) * l.stagger;
+        leaf.style.zIndex = String(k);
+        draws.push((t) => { const p = clamp((t - at / tempo) / 0.45); leaf.style.transform = `rotateX(${100 * p * p}deg)`; leaf.style.visibility = p >= 1 ? 'hidden' : 'inherit'; });
+        cue({ at, sound: 'click', gain: 0.7 });
+      }
+      const band = el(card, `position:absolute;z-index:9;left:0;top:0;width:100%;height:${px(side * 0.26)};background:${colors.accent};color:${colors.onAccent};border-radius:${px(side * 0.05)} ${px(side * 0.05)} 0 0;display:flex;align-items:center;justify-content:center;`);
+      const room = el(band, 'width:86%;height:86%;display:flex;align-items:center;justify-content:center;');
+      stacks.push({ box: room, el: el(room, `max-width:100%;text-align:center;font-weight:700;line-height:1.1;${type(76)}`, month) });
+      animate(card, { ...l, sound: undefined }); cue(l);
+    } else if (l.type === 'stock') {
+      if (!photos[0]) continue;
+      const [cols, rows] = l.w * W > l.h * H ? [6, 3] : [4, 4];
+      const gap = 12 * unit;
+      const size = Math.min((l.w * W - gap * (cols - 1)) / cols, (l.h * H - gap * (rows - 1)) / rows);
+      const x0 = l.x * W + (l.w * W - size * cols - gap * (cols - 1)) / 2;
+      const y0 = l.y * H + l.h * H - size * rows - gap * (rows - 1);
+      const stage = el(root, 'position:absolute;inset:0;');
+      animate(stage, { at: l.at, until: l.until, dur: l.dur }); cue(l);
+      for (let i = 0; i < cols * rows; i++) {
+        const [col, row] = [i % cols, Math.floor(i / cols)];
+        const cell = el(stage, `position:absolute;left:${px(x0 + col * (size + gap))};top:${px(y0 + row * (size + gap))};width:${px(size)};height:${px(size)};overflow:hidden;border-radius:${px(8 * unit)};box-shadow:0 ${px(8 * unit)} ${px(20 * unit)} rgba(12,12,10,0.25);`);
+        image(cell, photos[0], 'cover');
+        const order = row * cols + ((col * 5 + row * 3) % cols);
+        const last = row === rows - 1;
+        const at = l.drop + order * l.stagger;
+        if (!last && order % 3 === 0) cue({ at, sound: 'click', gain: 0.5 });
+        draws.push((t) => {
+          const p = last ? 0 : clamp((t - at / tempo) / (0.45 * style.pace));
+          cell.style.opacity = String(1 - p);
+          cell.style.transform = last ? `translateY(${px(Math.sin(t * 1.6 + col * 0.8) * 7 * unit)})` : `translateY(${px(-p * p * size * 0.9)}) scale(${1 - 0.25 * p})`;
+        });
+      }
+    } else if (l.type === 'room') {
+      if (!photos[0]) continue;
+      const area = { x: l.x * W, y: l.y * H, w: l.w * W, h: l.h * H };
+      const side = Math.min(area.w / 1.732, area.h / 1.72);
+      const high = side * 0.64;
+      const stage = el(root, `position:absolute;left:${px(area.x + area.w / 2)};top:${px(area.y + (area.h - side * 1.72) / 2 + high)};width:0;height:0;`);
+      animate(stage, { at: l.at, until: l.until, dur: l.dur }); cue(l);
+      const [from, to] = [l.at / tempo, (l.until ?? coveredAt(l)) / tempo];
+      draws.push((t) => { stage.style.transform = `scale(${0.94 + 0.08 * clamp((t - from) / (to - from))})`; });
+      const spot = (x: number, y: number, z: number): [number, number] => [0.866 * (x - y) * side, (0.5 * (x + y) - z) * side];
+      const plane = (parent: SceneElement, w: number, h: number, axes: string, at: [number, number], paint: string, shade = 0) => {
+        const node = el(parent, `position:absolute;left:0;top:0;width:${px(w * side)};height:${px(h * side)};transform-origin:0 0;transform:matrix(${axes},${at[0]},${at[1]});background:${paint};overflow:hidden;`);
+        if (shade) el(node, `position:absolute;inset:0;background:rgba(20,18,14,${shade});`);
+        return node;
+      };
+      const top = '0.866,0.5,-0.866,0.5';
+      const box = (parent: SceneElement, b: [number, number, number, number, number, number], paint: string) => {
+        const [x, y, z, w, d, h] = b;
+        plane(parent, w, h, '0.866,0.5,0,1', spot(x, y + d, z + h), paint, 0.18);
+        plane(parent, d, h, '0.866,-0.5,0,1', spot(x + w, y + d, z + h), paint, 0.34);
+        plane(parent, w, d, top, spot(x, y, z + h), paint);
+      };
+      box(stage, [0, 0, -0.07, 1, 1, 0.07], '#D9D4C9');
+      const n = 5;
+      const laid = l.at + 0.4 + n * n * l.stagger;
+      [0, 1].forEach((k) => {
+        const wall = plane(stage, 1, 0.64, '1,0,0,1', [0, 0], k ? '#EFEBE2' : '#F7F4EC');
+        const src = l.wall == null ? undefined : photos[l.wall];
+        if (src) for (let i = 0; i < 6; i++) image(el(wall, `position:absolute;left:${(i % 3) * 33.4}%;top:${i > 2 ? 50.4 : 0}%;width:33%;height:49.6%;overflow:hidden;`), src, 'cover');
+        el(wall, `position:absolute;inset:0;background:rgba(20,18,14,${k ? 0.16 : 0.05});`);
+        draws.push((t) => {
+          const p = 1 - (1 - clamp((t - (laid + k * 0.3) / tempo) / (0.9 * style.pace))) ** 4;
+          wall.style.visibility = p > 0 ? 'inherit' : 'hidden';
+          const [x, y] = k ? spot(0, 1, 0.64 * p) : spot(0, 0, 0.64 * p);
+          wall.style.transform = `matrix(0.866,${k ? -0.5 : 0.5},0,${p},${x},${y})`;
+        });
+        cue({ at: laid + k * 0.3, sound: 'thud', gain: 0.6 });
+      });
+      for (let i = 0; i < n * n; i++) {
+        const [x, y] = [i % n, Math.floor(i / n)];
+        const at = l.at + 0.4 + i * l.stagger;
+        const tile = plane(stage, 0.985 / n, 0.985 / n, top, spot(x / n, y / n, 0), colors.light);
+        image(tile, photos[0], 'cover');
+        const [tx, ty] = spot(x / n, y / n, 0);
+        draws.push((t) => {
+          const p = clamp((t - at / tempo) / 0.35);
+          tile.style.opacity = String(clamp(p * 2));
+          tile.style.transform = `matrix(${top},${tx},${ty - (1 - p) ** 2 * side * 0.35})`;
+        });
+        if (i % 5 === 0) cue({ at: at + 0.2, sound: 'click', gain: 0.6 });
+      }
+      const pieces: Array<Array<[[number, number, number, number, number, number], string]>> = [
+        [[[0.3, 0.32, 0.002, 0.52, 0.5, 0.004], '#E9E1D0']],
+        [[[0.24, 0.06, 0, 0.56, 0.07, 0.24], colors.primary], [[0.24, 0.13, 0, 0.56, 0.18, 0.12], colors.primary], [[0.24, 0.13, 0, 0.07, 0.18, 0.17], colors.primary], [[0.73, 0.13, 0, 0.07, 0.18, 0.17], colors.primary]],
+        [[[0.42, 0.48, 0, 0.26, 0.18, 0.09], '#B58B5E']],
+        [[[0.05, 0.62, 0, 0.12, 0.12, 0.12], colors.accent], [[0.08, 0.65, 0.12, 0.06, 0.06, 0.16], '#6E8660']],
+      ];
+      pieces.forEach((parts, k) => {
+        const group = el(stage, 'position:absolute;left:0;top:0;width:0;height:0;');
+        for (const [b, paint] of parts) box(group, b, paint);
+        const at = laid + 1 + k * 0.28;
+        draws.push((t) => {
+          const p = clamp((t - at / tempo) / 0.45);
+          group.style.visibility = p > 0 ? 'inherit' : 'hidden';
+          group.style.opacity = String(clamp(p * 2));
+          group.style.transform = `translateY(${px(-((1 - p) ** 3) * side * 0.3)})`;
+        });
+        if (k) cue({ at: at + 0.2, sound: 'pop', gain: 0.5 });
+      });
+    } else if (l.type === 'mosaic') {
+      if (!photos[0]) continue;
+      const small = photos.length > 1 ? photos.slice(1) : photos;
+      const cols = W > H ? 14 : 8;
+      const cw = (l.w * W) / cols;
+      const rows = Math.round((l.h * H) / cw);
+      const ch = (l.h * H) / rows;
+      const node = el(root, `${boxCss(l, frame)}overflow:hidden;background:${colors.dark};`);
+      const wall = el(node, 'position:absolute;inset:0;');
+      for (let i = 0; i < cols * rows; i++) {
+        const [col, row] = [i % cols, Math.floor(i / cols)];
+        image(el(wall, `position:absolute;left:${px(col * cw)};top:${px(row * ch)};width:${px(cw - 3 * unit)};height:${px(ch - 3 * unit)};overflow:hidden;`), small[(col + row * 2 + Math.floor(row / 3)) % small.length], 'cover');
+      }
+      const over = el(node, 'position:absolute;inset:0;');
+      image(over, photos[0], 'cover');
+      const [from, to] = [l.at / tempo, l.done / tempo];
+      const [ox, oy] = [(Math.floor(cols / 2) + 0.5) * cw, (Math.floor(rows / 2) + 0.5) * ch];
+      draws.push((t) => {
+        const p = clamp((t - from) / (to - from));
+        const near = 1 + (cols / 2 - 1) * (1 - smooth(p)) ** 2 + 0.012 * Math.max(0, t - to);
+        for (const layer of [wall, over]) { layer.style.transformOrigin = `${px(ox)} ${px(oy)}`; layer.style.transform = `scale(${near})`; }
+        over.style.opacity = String(0.74 * smooth(clamp((p - 0.35) / 0.4)) + 0.26 * smooth(clamp((t - to) / 1.2)));
+      });
+      animate(node, l); cue(l);
+    } else if (l.type === 'hall') {
+      const n = photos.length;
+      if (!n) continue;
+      const deep = Math.max(W, H) * 0.55;
+      const eye = Math.max(W, H) * 0.8;
+      const node = el(root, `${boxCss(l, frame)}overflow:hidden;perspective:${px(eye)};background:linear-gradient(to bottom,#1B1A18 0%,#2B2926 48%,#55504A 52%,#24221F 100%);`);
+      const cards = photos.map((src, k) => {
+        const last = k === n - 1;
+        const [w, h] = last ? [W, H] : [Math.min(W, H) * 0.7, Math.min(W, H) * 0.86];
+        const card = el(node, `position:absolute;left:${px((W - w) / 2)};top:${px((H - h) / 2)};width:${px(w)};height:${px(h)};overflow:hidden;box-sizing:border-box;border:${last ? 0 : px(14 * unit)} solid ${colors.light};box-shadow:0 ${px(30 * unit)} ${px(70 * unit)} rgba(0,0,0,0.5);`);
+        image(card, src, 'cover');
+        return { card, z: -(last ? n - 0.2 : k + 0.55) * deep, side: last ? 0 : k % 2 ? 1 : -1 };
+      });
+      const [from, to] = [l.at / tempo, l.done / tempo];
+      draws.push((t) => {
+        const p = clamp((t - from) / (to - from));
+        const camera = (n - 0.2) * deep * (0.45 * p + 0.55 * smooth(p)) + 26 * unit * Math.max(0, t - to);
+        for (const c of cards) {
+          const z = c.z + camera;
+          c.card.style.visibility = z > eye * 0.82 ? 'hidden' : 'inherit';
+          c.card.style.zIndex = String(1000 + Math.round(z / 10));
+          c.card.style.transform = `translate3d(${px(c.side * Math.min(W, H) * 0.56)},0,${px(z)}) rotateY(${c.side * -38}deg)`;
+        }
+      });
+      animate(node, l); cue(l);
+    } else if (l.type === 'poster') {
+      if (!photos[0]) continue;
+      const area = { x: l.x * W, y: l.y * H, w: l.w * W, h: l.h * H };
+      const wide = Math.min(area.w * 0.62, area.h * 0.74);
+      const x = area.x + (area.w - wide) / 2 + wide * 0.12;
+      const y = area.y + area.h * 0.06;
+      const tall = area.h * 0.94;
+      const shape = (left: number, up: number, w: number, h: number, css: string, at: number, dx: number, dy: number) => {
+        const node = el(root, `position:absolute;left:${px(left)};top:${px(up)};width:${px(w)};height:${px(h)};overflow:hidden;${css}`);
+        const step: Timed = { at: l.at + at, until: l.until, dur: 0 };
+        animate(node, step);
+        draws.push((t) => {
+          const p = easing(clamp((t - (l.at + at) / tempo) / (0.8 * style.pace)));
+          node.style.transform = `translate(${px(dx * (1 - p) * W + Math.sin(t * 0.9 + left) * 6 * unit)},${px(dy * (1 - p) * H + Math.cos(t * 0.8 + up) * 8 * unit)})`;
+        });
+        return node;
+      };
+      shape(x - wide * 0.42, y + tall * 0.1, wide * 0.72, wide * 0.72, `border-radius:50%;background:${colors.accent};`, 0, -1, 0);
+      shape(x + wide * 0.72, y + tall * 0.42, wide * 0.4, tall * 0.4, `background:${colors.primary};`, 0.15, 1, 0);
+      const arch = shape(x, y, wide, tall, `border-radius:${px(wide / 2)} ${px(wide / 2)} 0 0;`, 0, 0, 0);
+      drift(image(arch, photos[0], 'cover'), [1.04, 1.2], l.at / tempo, (l.until ?? scene.duration) / tempo);
+      const round = wide * 0.52;
+      if (photos[1]) image(shape(x - wide * 0.34, y + tall - round * 1.06, round, round, `border-radius:50%;border:${px(12 * unit)} solid ${colors[scene.background]};box-sizing:border-box;`, 0.5, 0, 1), photos[1], 'cover');
+      cue(l);
+    } else if (l.type === 'shapes') {
+      const n = photos.length;
+      if (!n) continue;
+      const area = { x: l.x * W, y: l.y * H, w: l.w * W, h: l.h * H };
+      const gap = 18 * unit;
+      const wide = (area.w - gap * 2) / 3;
+      const span = ((l.until ?? scene.duration) - l.at) / n;
+      const turned = [`${px(wide / 2)} ${px(wide / 2)} 0 0`, `0 0 ${px(wide / 2)} ${px(wide / 2)}`, `${px(wide)} 0 0 0`, `0 ${px(wide)} 0 0`];
+      const beat = span / 2;
+      for (let c = 0; c < 3; c++) {
+        const col = el(root, `position:absolute;left:${px(area.x + c * (wide + gap))};top:${px(area.y)};width:${px(wide)};height:${px(area.h)};overflow:hidden;`);
+        const wall = el(col, `position:absolute;left:${px(-c * (wide + gap))};top:0;width:${px(area.w)};height:${px(area.h)};`);
+        const faces = photos.map((src) => { const face = el(wall, 'position:absolute;inset:0;'); drift(image(face, src, 'cover'), [1.05, 1.22], l.at / tempo, (l.until ?? scene.duration) / tempo); return face; });
+        draws.push((t) => {
+          const into = t * tempo - l.at - c * 0.12;
+          const k = Math.min(n - 1, Math.max(0, Math.floor(into / span)));
+          faces.forEach((face, i) => { face.style.visibility = i === k ? 'inherit' : 'hidden'; });
+          const step = Math.max(0, Math.floor(into / beat));
+          const since = clamp((into - step * beat) / 0.3);
+          col.style.borderRadius = turned[(c + step) % 4];
+          col.style.transform = `scale(${step ? 0.9 + 0.1 * easing(since) : 1})`;
+        });
+        animate(col, { at: l.at, until: l.until, dur: 0 });
+      }
+      for (let at = l.at + beat; at < (l.until ?? scene.duration) - 0.1; at += beat) cue({ at, sound: 'thud', gain: 0.45 });
+      if (l.captions) photos.forEach((_, i) => {
+        const name = copy.details?.[i];
+        if (!name) return;
+        animate(tag(root, name, l.size ?? 52, colors.accent, colors.onAccent, `${wrap}left:${px(area.x)};top:${px(area.y + area.h - 40 * unit)};`), { at: l.at + i * span + 0.15, until: i === n - 1 ? l.until : l.at + (i + 1) * span - 0.05, fx: 'rise', dur: 0.35 });
+      });
     } else if (l.type === 'panel') {
       const node = el(root, `${boxCss(l, frame)}background:${colors[l.fill] ?? colors.dark};border-radius:${px((l.radius ?? 0) * unit)};`);
       animate(node, l, 0, l.opacity ?? 1); cue(l);
@@ -704,6 +1045,14 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
           if (!text) continue;
           const node = tag(inside, text, it.size, colors[it.fill], colors[it.color], `border-radius:${px(6 * unit)};`);
           animate(node, it); cue(it);
+        } else if (it.type === 'was') {
+          const text = copy.details?.[0];
+          if (!text) continue;
+          const node = el(inside, `position:relative;${size}color:${colors[it.color]};line-height:1.15;white-space:nowrap;`, text);
+          const line = el(node, `position:absolute;left:-4%;top:46%;width:108%;height:0.11em;background:${colors[it.mark]};transform-origin:0 50%;`);
+          const at = (it.at + 0.9) / tempo;
+          draws.push((t) => { line.style.transform = `rotate(-5deg) scaleX(${easing(clamp((t - at) / 0.4))})`; });
+          animate(node, it); cue(it); cue({ at: it.at + 0.9, sound: 'whoosh', gain: 0.6 });
         } else if (it.type === 'list') {
           (copy.details ?? []).forEach((d, i) => {
             const row = el(inside, `${size}color:${colors[it.color]};line-height:1.25;display:flex;gap:0.6em;align-items:baseline;`);
@@ -738,8 +1087,13 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
 
   /** Shrinks a stack until every line is inside its box; long Greek copy is the usual reason. */
   const problems: string[] = [];
+  let now = 0;
+  const seek = (t: number) => { now = t; for (const d of draws) d(t); };
   const fit = () => {
     problems.length = 0;
+    const back = now;
+    // A piece still scaled down by its entrance measures smaller than it ends up.
+    seek(duration + 60);
     for (const s of stacks) {
       let fits = false;
       for (let k = 1; k >= 0.4; k -= 0.04) {
@@ -748,8 +1102,8 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
       }
       if (!fits) problems.push('The words do not fit at a readable size. Shorten the longest lines.');
     }
+    seek(back);
   };
-  const seek = (t: number) => { for (const d of draws) d(t); };
   fit();
   seek(0);
   return { duration, cues: cues.filter((c) => c.at < duration).sort((a, b) => a.at - b.at), problems, seek, fit, destroy: () => { for (const p of players) p.pause?.(); root.textContent = ''; } };
