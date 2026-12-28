@@ -15,6 +15,7 @@ const PRODUCERS: Record<string, { reads: boolean; checks: boolean; why: string }
   'supabase/functions/generate-email-copy/index.ts': { reads: true, checks: true, why: 'email campaign subject, preview text and body' },
   'supabase/functions/_shared/tools/social-tools.ts': { reads: true, checks: true, why: 'the caption an agent publishes' },
   'supabase/functions/_shared/tools/email-marketing-tools.ts': { reads: true, checks: true, why: 'a draft campaign\'s name and subject line' },
+  'supabase/functions/_shared/tools/creative-tools.ts': { reads: true, checks: true, why: 'the words on a planned video or picture, by website' },
   'supabase/functions/inbox-api/index.ts': { reads: true, checks: true, why: 'auto-reply, suggest_reply, the cron draft, assist rewrites' },
   'supabase/functions/gmail-api/index.ts': { reads: true, checks: true, why: 'Gmail reply drafts and rewrites' },
   'supabase/functions/seo-api/handlers/content-brief.ts': { reads: true, checks: false, why: 'the SEO writer\'s brief' },

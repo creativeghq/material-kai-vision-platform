@@ -13,7 +13,9 @@ import type {
 } from '../creativeVocabulary';
 
 export type BrandKitRow = Database['public']['Tables']['workspace_brand_kits']['Row'];
-export type BrandKitInput = Omit<BrandKitRow, 'workspace_id' | 'updated_at' | 'updated_by'>;
+export type BrandKitInput = Omit<BrandKitRow, 'id' | 'website_id' | 'workspace_id' | 'updated_at' | 'updated_by'>;
+export interface BrandWebsite { id: string; name: string }
+export type CreativeBrand = BrandKitInput & { name: string | null };
 export type PlanSummary = Database['public']['Views']['creative_plan_summaries']['Row'];
 export type LayoutPreset = Pick<Database['public']['Tables']['creative_layout_presets']['Row'], 'slug' | 'name' | 'description' | 'aspect_ratios'>;
 export type CreativeCopy = Partial<Record<CreativeCopyField, string>>;
@@ -61,11 +63,6 @@ export interface LibraryAsset {
   finished_at: string | null;
 }
 
-export interface BusinessIdentity {
-  business_name: string | null;
-  logo_url: string | null;
-}
-
 const BUCKET = 'generation-images';
 const LOGO_MAX_BYTES = 5 * 1024 * 1024;
 const PHOTO_MAX_BYTES = 20 * 1024 * 1024;
@@ -106,11 +103,16 @@ export const creativeStudioService = {
     if (plan.error) throw plan.error;
     if (assets.error) throw assets.error;
     if (!plan.data) return null;
+    const posts = [...new Set((assets.data ?? []).flatMap((a) => (a.kind === 'caption' && a.social_post_id ? [a.social_post_id] : [])))];
+    const tagged = posts.length ? await supabase.from('social_posts').select('id, hashtags').in('id', posts) : null;
+    if (tagged?.error) throw tagged.error;
+    const tags = new Map<string, string[]>((tagged?.data ?? []).map((t) => [t.id, t.hashtags ?? []]));
     return {
       id: plan.data.id ?? planId,
       title: plan.data.title ?? '',
       status: (plan.data.status ?? 'draft') as CreativePlanStatus,
       brief: (plan.data.brief ?? null) as Record<string, unknown> | null,
+      website_id: plan.data.website_id,
       estimated_credits: Number(plan.data.estimated_credits ?? 0),
       credits_used: Number(plan.data.credits_used ?? 0),
       compliance: asReview(review.data?.compliance),
@@ -120,7 +122,7 @@ export const creativeStudioService = {
         duration_seconds: a.duration_seconds, prompt: a.prompt,
         layout: (a.layout ?? {}) as CreativeAssetView['layout'], reference_image_urls: a.reference_image_urls, estimated_credits: Number(a.estimated_credits),
         status: a.status as CreativeAssetStatus, post_id: a.social_post_id, output_url: a.output_url,
-        output_text: a.output_text, credits_used: a.credits_used == null ? null : Number(a.credits_used), error: a.error,
+        output_text: a.output_text, hashtags: a.kind === 'caption' && a.social_post_id ? tags.get(a.social_post_id) : undefined, credits_used: a.credits_used == null ? null : Number(a.credits_used), error: a.error,
         compliance: asReview(a.compliance), product_id: a.product_id, project_id: a.project_id, cover_url: a.cover_url, cover_at: a.cover_at == null ? null : Number(a.cover_at),
       })),
     };
@@ -199,11 +201,26 @@ export const creativeStudioService = {
     if (error) throw error;
   },
 
-  async getVideoBrand(workspaceId: string): Promise<VideoBrand> {
-    const { kit, identity } = await this.getBrandKit(workspaceId);
+  async listWebsites(workspaceId: string): Promise<BrandWebsite[]> {
+    const { data, error } = await supabase.from('user_websites').select('id, url, display_name').eq('workspace_id', workspaceId).eq('is_active', true)
+      .order('is_default', { ascending: false }).order('created_at');
+    if (error) throw error;
+    return (data ?? []).map((w) => ({ id: w.id, name: w.display_name?.trim() || w.url }));
+  },
+
+  async getCreativeBrand(workspaceId: string, websiteId: string | null): Promise<CreativeBrand> {
+    const { data, error } = await supabase.rpc('get_creative_brand', { p_workspace_id: workspaceId, ...(websiteId ? { p_website_id: websiteId } : {}) });
+    if (error) throw error;
+    return data as unknown as CreativeBrand;
+  },
+
+  /** Without a website: the default one, as a new plan takes it. */
+  async getVideoBrand(workspaceId: string, websiteId?: string | null): Promise<VideoBrand> {
+    const site = websiteId === undefined ? (await this.listWebsites(workspaceId))[0]?.id ?? null : websiteId;
+    const kit = await this.getCreativeBrand(workspaceId, site);
     return {
-      font: kit?.font_family ?? null, color_primary: kit?.color_primary ?? null, color_accent: kit?.color_accent ?? null,
-      logo: { light: logoPublicUrl(kit?.logo_storage_path) ?? identity.logo_url, dark: logoPublicUrl(kit?.logo_dark_storage_path), name: identity.business_name },
+      font: kit.font_family, color_primary: kit.color_primary, color_accent: kit.color_accent,
+      logo: { light: logoPublicUrl(kit.logo_storage_path), dark: logoPublicUrl(kit.logo_dark_storage_path), name: kit.name },
     };
   },
 
@@ -284,25 +301,22 @@ export const creativeStudioService = {
     return data as VideoRenderStatus;
   },
 
-  async getBrandKit(workspaceId: string): Promise<{ kit: BrandKitRow | null; identity: BusinessIdentity }> {
-    const [kit, identity] = await Promise.all([
-      supabase.from('workspace_brand_kits').select('*').eq('workspace_id', workspaceId).maybeSingle(),
-      supabase.from('finance_settings').select('business_name, business_logo_path').eq('workspace_id', workspaceId).maybeSingle(),
+  /** `own` is what this website (or, with null, the workspace) sets itself; `used` is what a video gets. */
+  async getBrandKit(workspaceId: string, websiteId: string | null): Promise<{ own: BrandKitRow | null; used: CreativeBrand }> {
+    const rows = supabase.from('workspace_brand_kits').select('*').eq('workspace_id', workspaceId);
+    const [own, used] = await Promise.all([
+      (websiteId ? rows.eq('website_id', websiteId) : rows.is('website_id', null)).maybeSingle(),
+      this.getCreativeBrand(workspaceId, websiteId),
     ]);
-    if (kit.error) throw kit.error;
-    return {
-      kit: kit.data ?? null,
-      identity: {
-        business_name: identity.data?.business_name ?? null,
-        logo_url: logoPublicUrl(identity.data?.business_logo_path),
-      },
-    };
+    if (own.error) throw own.error;
+    return { own: own.data ?? null, used };
   },
 
-  async saveBrandKit(workspaceId: string, input: BrandKitInput): Promise<BrandKitRow> {
+  async saveBrandKit(workspaceId: string, websiteId: string | null, input: BrandKitInput): Promise<BrandKitRow> {
     const { data: { user } } = await supabase.auth.getUser();
     const { data, error } = await supabase.from('workspace_brand_kits').upsert({
       workspace_id: workspaceId,
+      website_id: websiteId,
       logo_storage_path: input.logo_storage_path,
       logo_dark_storage_path: input.logo_dark_storage_path,
       color_primary: input.color_primary,
@@ -314,7 +328,7 @@ export const creativeStudioService = {
       default_cta: input.default_cta,
       disclaimer: input.disclaimer,
       updated_by: user?.id ?? null,
-    }, { onConflict: 'workspace_id' }).select('*').single();
+    }, { onConflict: 'workspace_id,website_id' }).select('*').single();
     if (error) throw error;
     return data;
   },

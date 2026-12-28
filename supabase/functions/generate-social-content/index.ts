@@ -76,12 +76,16 @@ Deno.serve(withApiLogging('generate-social-content', async (req) => {
   if (!topic && !sourceText) return jsonResponse({ success: false, error: 'topic or source_text is required' }, 400);
   if (!platform) return jsonResponse({ success: false, error: 'platform is required' }, 400);
 
-  let websiteId: string | null = null;
+  let websiteId = text(body.website_id);
+  if (websiteId) {
+    if (!ws) return jsonResponse({ success: false, error: 'workspace_id is required with website_id' }, 400);
+    await assertSameWorkspace(supabase, 'user_websites', websiteId, ws, 'website');
+  }
   if (socialAccountId) {
     if (!ws) return jsonResponse({ success: false, error: 'workspace_id is required with social_account_id' }, 400);
     await assertSameWorkspace(supabase, 'social_accounts', socialAccountId, ws, 'social account');
     const { data: acct } = await supabase.from('social_accounts').select('website_id').eq('id', socialAccountId).eq('workspace_id', ws).maybeSingle();
-    websiteId = acct?.website_id ?? null;
+    websiteId ??= acct?.website_id ?? null;
   }
 
   const rules = await loadCopyRules(supabase, platform);
@@ -112,7 +116,7 @@ Deno.serve(withApiLogging('generate-social-content', async (req) => {
       ask_max: rule.ask_max ?? 1,
       links_note: rule.links_clickable ? 'Links in the text are clickable.' : 'Links in the text are NOT clickable; never put a URL in it.',
       hashtag_instruction: tagCount > 0
-        ? `Return at most ${tagCount} hashtags — ${rule.hashtag_style ?? 'specific topic labels'}.`
+        ? `Return ${tagCount} hashtag${tagCount === 1 ? '' : 's'}, never more — ${rule.hashtag_style ?? 'specific topic labels'}.`
         : 'Return no hashtags (an empty list).',
     }) + (brand ? await formatBrandContextForPrompt(supabase, brand, 'internal') : '');
 

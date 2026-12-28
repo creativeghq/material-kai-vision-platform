@@ -14,13 +14,14 @@ import {
   BRAND_KIT_COLOR_FIELDS, BRAND_KIT_COLOR_LABELS, BRAND_KIT_FONTS, isHexColor, type BrandKitColorField,
 } from '../creativeVocabulary';
 import { logoColours } from '../logoImage';
-import { creativeStudioService, logoPublicUrl, type BrandKitInput, type BusinessIdentity } from '../services/creativeStudioService';
+import { creativeStudioService, logoPublicUrl, type BrandKitInput, type BrandWebsite, type CreativeBrand } from '../services/creativeStudioService';
 
 const EMPTY: BrandKitInput = {
   logo_storage_path: null, logo_dark_storage_path: null, color_primary: null, color_secondary: null,
   color_accent: null, color_text: null, font_family: null, tagline: null, default_cta: null, disclaimer: null,
 };
 const NO_FONT = '__none';
+const WHOLE_WORKSPACE = '__workspace';
 type LogoField = 'logo_storage_path' | 'logo_dark_storage_path';
 
 function LogoPicker({ label, hint, path, fallbackUrl, busy, onPick, onClear, dark }: {
@@ -30,7 +31,7 @@ function LogoPicker({ label, hint, path, fallbackUrl, busy, onPick, onClear, dar
   const input = useRef<HTMLInputElement>(null);
   const url = logoPublicUrl(path) ?? fallbackUrl ?? null;
   return (
-    <FormField label={label} hint={path ? hint : fallbackUrl ? 'Using the logo from your business details until you upload one here.' : hint} optional={dark}>
+    <FormField label={label} hint={path ? hint : fallbackUrl ? 'Taken from the company until you upload one here.' : hint} optional={dark}>
       <div className="flex items-center gap-3">
         <div className={`flex h-16 w-28 items-center justify-center rounded-sm border border-hairline ${dark ? 'bg-neutral-900' : 'bg-white'}`}>
           {url ? <img src={url} alt={label} className="max-h-14 max-w-[6.5rem] object-contain" /> : <span className="text-xs text-muted-foreground">No logo</span>}
@@ -49,7 +50,9 @@ function LogoPicker({ label, hint, path, fallbackUrl, busy, onPick, onClear, dar
 export const BrandKitTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { toast } = useToast();
   const [form, setForm] = useState<BrandKitInput>(EMPTY);
-  const [identity, setIdentity] = useState<BusinessIdentity | null>(null);
+  const [used, setUsed] = useState<CreativeBrand | null>(null);
+  const [websites, setWebsites] = useState<BrandWebsite[]>([]);
+  const [siteId, setSiteId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState<LogoField | null>(null);
@@ -58,19 +61,19 @@ export const BrandKitTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
   useEffect(() => {
     let live = true;
     setLoading(true);
-    creativeStudioService.getBrandKit(workspaceId)
-      .then(({ kit, identity: id }) => {
+    setError(null);
+    Promise.all([creativeStudioService.getBrandKit(workspaceId, siteId), creativeStudioService.listWebsites(workspaceId)])
+      .then(([kit, sites]) => {
         if (!live) return;
-        setIdentity(id);
-        if (kit) {
-          const { workspace_id: _w, updated_at: _u, updated_by: _b, ...rest } = kit;
-          setForm(rest);
-        }
+        setUsed(kit.used);
+        setWebsites(sites);
+        const { id: _i, website_id: _s, workspace_id: _w, updated_at: _u, updated_by: _b, ...rest } = kit.own ?? { ...EMPTY, id: '', website_id: null, workspace_id: '', updated_at: '', updated_by: null };
+        setForm(rest);
       })
       .catch((e: Error) => { if (live) setError(e.message); })
       .finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
-  }, [workspaceId]);
+  }, [workspaceId, siteId]);
 
   const set = <K extends keyof BrandKitInput>(key: K, value: BrandKitInput[K]) => setForm((f) => ({ ...f, [key]: value }));
   const text = (v: string) => (v.trim() ? v : null);
@@ -86,7 +89,10 @@ export const BrandKitTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
     }
   };
 
-  const logoUrl = logoPublicUrl(form.logo_storage_path) ?? identity?.logo_url ?? null;
+  const ownLogo = Boolean(form.logo_storage_path || form.logo_dark_storage_path);
+  const inheritedLogo = ownLogo ? null : logoPublicUrl(used?.logo_storage_path);
+  const taken = (field: 'tagline' | 'default_cta' | 'disclaimer') => (siteId && used?.[field] ? `From the company: ${used[field]}` : undefined);
+  const logoUrl = logoPublicUrl(form.logo_storage_path) ?? inheritedLogo;
   const fromLogo = async () => {
     try {
       const [primary, accent] = await logoColours(logoUrl!);
@@ -100,7 +106,7 @@ export const BrandKitTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
     if (badColours.length) return;
     setSaving(true);
     try {
-      await creativeStudioService.saveBrandKit(workspaceId, form);
+      await creativeStudioService.saveBrandKit(workspaceId, siteId, form);
       toast({ title: 'Brand kit saved', description: 'New creatives use it from now on.' });
     } catch (e) {
       toast({ title: 'Brand kit not saved', description: (e as Error).message, variant: 'destructive' });
@@ -121,14 +127,27 @@ export const BrandKitTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
         <CardDescription>
           How your creatives look. How they sound comes from the brand voice of your website in{' '}
           <Link className="text-primary underline" to="/profile?tab=websites">Profile → Websites</Link>
-          {identity?.business_name ? `, and they are signed as ${identity.business_name}.` : '.'}
+          {used?.name ? `, and they are signed as ${used.name}.` : '.'}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
+        {websites.length > 0 && (
+          <FormGrid>
+            <FormField label="Brand Of" hint={siteId ? 'Only for this website. What you leave empty is taken from the company.' : 'Used by every website that sets nothing of its own.'}>
+              <Select value={siteId ?? WHOLE_WORKSPACE} onValueChange={(v) => setSiteId(v === WHOLE_WORKSPACE ? null : v)}>
+                <SelectTrigger aria-label="Brand of"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={WHOLE_WORKSPACE}>Company</SelectItem>
+                  {websites.map((w) => <SelectItem key={w.id} value={w.id}>{w.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </FormField>
+          </FormGrid>
+        )}
         <FormSection title="Logos">
           <FormGrid>
             <LogoPicker label="Logo" hint="A transparent PNG or SVG, shown on light backgrounds. In an SVG, convert text to outlines: live text is not drawn." path={form.logo_storage_path}
-              fallbackUrl={identity?.logo_url} busy={uploading === 'logo_storage_path'}
+              fallbackUrl={inheritedLogo} busy={uploading === 'logo_storage_path'}
               onPick={(f) => void upload('logo_storage_path', f)} onClear={() => set('logo_storage_path', null)} />
             <LogoPicker label="Logo on Dark" hint="A light version for dark backgrounds." path={form.logo_dark_storage_path} dark
               busy={uploading === 'logo_dark_storage_path'}
@@ -144,7 +163,7 @@ export const BrandKitTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                 <div className="flex items-center gap-2">
                   <input type="color" aria-label={`${BRAND_KIT_COLOR_LABELS[field]} picker`} className="h-9 w-10 cursor-pointer rounded-sm border border-hairline bg-transparent"
                     value={isHexColor(form[field]) ? form[field]! : '#000000'} onChange={(e) => set(field, e.target.value.toUpperCase())} />
-                  <Input value={form[field] ?? ''} placeholder="#1F6F5C" maxLength={7}
+                  <Input value={form[field] ?? ''} placeholder={(!form.color_primary && used?.[field]) || '#1F6F5C'} maxLength={7}
                     onChange={(e) => set(field, text(e.target.value.toUpperCase()))} />
                 </div>
               </FormField>
@@ -167,14 +186,14 @@ export const BrandKitTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
         <FormSection title="Words on Every Creative">
           <FormGrid>
             <FormField label="Tagline" optional hint="Up to 160 characters.">
-              <Input value={form.tagline ?? ''} maxLength={160} onChange={(e) => set('tagline', text(e.target.value))} />
+              <Input value={form.tagline ?? ''} placeholder={taken('tagline')} maxLength={160} onChange={(e) => set('tagline', text(e.target.value))} />
             </FormField>
             <FormField label="Default Call to Action" optional hint="Up to 60 characters, e.g. Book a showroom visit.">
-              <Input value={form.default_cta ?? ''} maxLength={60} onChange={(e) => set('default_cta', text(e.target.value))} />
+              <Input value={form.default_cta ?? ''} placeholder={taken('default_cta')} maxLength={60} onChange={(e) => set('default_cta', text(e.target.value))} />
             </FormField>
           </FormGrid>
           <FormField label="Disclaimer" optional hint="Printed small where an ad needs it, e.g. prices include VAT.">
-            <Textarea value={form.disclaimer ?? ''} maxLength={500} rows={2} onChange={(e) => set('disclaimer', text(e.target.value))} />
+            <Textarea value={form.disclaimer ?? ''} placeholder={taken('disclaimer')} maxLength={500} rows={2} onChange={(e) => set('disclaimer', text(e.target.value))} />
           </FormField>
         </FormSection>
 

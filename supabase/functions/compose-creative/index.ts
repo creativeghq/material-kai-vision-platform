@@ -16,6 +16,7 @@ import {
   type CreativeAspectRatio, type CreativeCopyField,
 } from '../_shared/creative-studio/creativeVocabulary.generated.ts';
 import { encodeBase64 } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
+import { loadCreativeBrand } from '../_shared/creative-studio/brand.ts';
 import { reviewPlan } from '../_shared/creative-studio/compliance.ts';
 
 const MODULE_SLUG = 'creative-studio';
@@ -117,7 +118,7 @@ Deno.serve(withApiLogging('compose-creative', async (req) => {
   if (!ent.ok) return ent.response;
   if (asset.kind !== 'creative') return fail('Only a branded creative asset is composed.', 400);
 
-  const { data: plan } = await db.from('creative_plans').select('id, status, compliance')
+  const { data: plan } = await db.from('creative_plans').select('id, status, compliance, website_id')
     .eq('id', asset.plan_id).eq('workspace_id', asset.workspace_id).maybeSingle();
   if (!plan) return fail('Not found', 404);
   if ((plan.compliance as any)?.verdict === 'blocked') return fail('This plan was blocked by the compliance review; nothing in it is composed.', 409);
@@ -155,10 +156,7 @@ Deno.serve(withApiLogging('compose-creative', async (req) => {
     review = checked.review;
   }
 
-  const [{ data: kit }, { data: identity }] = await Promise.all([
-    db.from('workspace_brand_kits').select('*').eq('workspace_id', asset.workspace_id).maybeSingle(),
-    db.from('finance_settings').select('business_logo_path').eq('workspace_id', asset.workspace_id).maybeSingle(),
-  ]);
+  const kit = await loadCreativeBrand(db, asset.workspace_id, plan.website_id ?? null);
   const ratio = (asset.aspect_ratio ?? '4:5') as CreativeAspectRatio;
   const px = CREATIVE_FORMAT_PIXELS[ratio] ?? CREATIVE_FORMAT_PIXELS['4:5'];
 
@@ -166,12 +164,12 @@ Deno.serve(withApiLogging('compose-creative', async (req) => {
   try {
     const [background, light, dark] = await Promise.all([
       fetchOwnPublicImage(backgroundUrl),
-      downloadLogo(db, kit?.logo_storage_path ?? identity?.business_logo_path),
-      downloadLogo(db, kit?.logo_dark_storage_path),
+      downloadLogo(db, kit.logo_storage_path),
+      downloadLogo(db, kit.logo_dark_storage_path),
     ]);
     png = await renderCreative({
       width: px.width, height: px.height, background, logo: { light, dark },
-      kit: kit ?? {}, copy, layout: preset.layout as PresetLayout,
+      kit, copy, layout: preset.layout as PresetLayout,
     });
   } catch (e) {
     return fail(`The creative could not be rendered: ${(e as Error).message}`, 422);

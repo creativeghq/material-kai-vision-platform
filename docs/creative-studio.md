@@ -83,6 +83,8 @@ Every plan is reviewed against Meta / TikTok / Google / LinkedIn ad rules (`_sha
 
 ## Brand kit
 
+**The brand is per website.** A plan carries `creative_plans.website_id`: the website the agent was told, else the workspace's default one. `get_creative_brand(workspace, website)` is the one derivation of its look, read by the tool, `render-template-video`, `compose-creative` and the previews. A website's own kit wins; what it leaves empty comes from the company's kit (`website_id` NULL). Logos are taken as a pair and colours as a palette, never half from each. The name is the website profile's publisher name, then the website's display name, then the company's. The caption gets the same website's brand profile, language and usual ask, and wording a brand avoids is refused when the plan is proposed. With several websites the agent asks which one.
+
 `workspace_brand_kits` holds the VISUAL brand only: logos (`generation-images` paths), `color_primary/secondary/accent/text`, font, tagline, default CTA, disclaimer. Voice stays in `workspace_brand_profile`, the business name and fallback logo in `finance_settings.business_*`. Colour columns are `color_*` because `primary_color` is a retired product-registry field name. Brand colours reach image prompts; logo, font, CTA and disclaimer reach the branded creative. A brand face without Greek letters has a partner that does (`BRAND_KIT_FONT_SOURCES.greek`). An SVG logo is turned into a PNG in the browser, because the bucket refuses SVG, and the main colours can be read off the logo.
 
 ## Access

@@ -399,6 +399,24 @@ describe('Creative Studio template videos', () => {
     expect(readdirSync(join(ROOT, 'public/static/video-voices')).filter((f) => f.endsWith('.mp3')).length).toBeGreaterThanOrEqual(5);
   });
 
+  it('the caption writer is told what the video says and asks, so both ask for the same thing', () => {
+    const tool = read('supabase/functions/_shared/tools/creative-tools.ts');
+    const call = tool.slice(tool.indexOf("callEdge(jwt, 'generate-social-content'"));
+    expect(call.slice(0, call.indexOf('});'))).toContain('source_text: shownWords(siblings');
+    expect(call.slice(0, call.indexOf('});'))).toContain('website_id: plan.website_id');
+    const words = tool.slice(tool.indexOf('function shownWords('), tool.indexOf('async function runAsset('));
+    for (const field of ['headline', 'voice_text', 'cta']) expect(words).toContain(`l?.${field}`);
+  });
+
+  it('every picture, video and preview reads the brand of the plan\'s website from the one derivation', () => {
+    for (const file of ['_shared/tools/creative-tools.ts', 'render-template-video/index.ts', 'compose-creative/index.ts']) {
+      const code = read(`supabase/functions/${file}`);
+      expect(code, file).toContain('loadCreativeBrand(');
+      expect(code, `${file} reads the brand kit past get_creative_brand`).not.toMatch(/workspace_brand_kits|business_logo_path/);
+    }
+    expect(read('src/modules/creative-studio/components/useVideoAsset.ts')).toContain('getVideoBrand(workspaceId, websiteId)');
+  });
+
   it('ships the licence with the music', () => {
     const files = readdirSync(join(ROOT, 'public/static/video-music'));
     expect(files).toContain('LICENSE.txt');

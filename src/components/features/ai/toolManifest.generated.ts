@@ -1631,6 +1631,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'video_change', type: 'object', optional: true, description: 'edit_video: only what changes; the rest is kept.' },
       { name: 'plan_id', type: 'string', optional: true, description: 'approve / run / status / retry_failed / cancel / edit_video / video_shapes / video_cover: the plan.' },
       { name: 'title', type: 'string', optional: true, description: 'propose_plan: a short name for the campaign.' },
+      { name: 'website_id', type: 'string', optional: true, description: 'brand_kit / propose_plan: the website it is for, from brand_kit. Its brand, voice and language are used. Omit when there is only one.' },
       { name: 'brief', type: 'object', optional: true },
       { name: 'assets', type: 'array', optional: true, description: 'propose_plan: the deliverables, in any order.' },
       { name: 'category', type: 'enum', enum: ['product', 'project', 'offer', 'teach', 'company'], optional: true, description: 'video_ideas / video_templates: only this group. product, project, offer, teach for tips, or company (holidays, new year, anniversary, team, story, address, delivery).' },

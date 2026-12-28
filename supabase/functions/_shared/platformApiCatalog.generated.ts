@@ -1792,6 +1792,10 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "social_account_id": {
         "type": "string",
         "description": "The account the post is for; picks the brand profile of the website it writes for."
+      },
+      "website_id": {
+        "type": "string",
+        "description": "The website the post is for, when no account is chosen yet; wins over the account's website."
       }
     }
   },

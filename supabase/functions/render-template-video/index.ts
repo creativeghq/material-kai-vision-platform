@@ -15,6 +15,7 @@ import { listenWithTimings, speakWithTimings } from '../_shared/ai-client.ts';
 import { resolveSecrets } from '../_shared/secrets.ts';
 import { runInBackground } from '../_shared/background.ts';
 import type { DbClient } from '../_shared/supabase-client.ts';
+import { loadCreativeBrand, planWebsite } from '../_shared/creative-studio/brand.ts';
 import { reviewPlan } from '../_shared/creative-studio/compliance.ts';
 import { CREATIVE_ASPECT_RATIOS, CREATIVE_FORMAT_PIXELS, type CreativeAspectRatio } from '../_shared/creative-studio/creativeVocabulary.generated.ts';
 import { videoPageHtml } from '../_shared/creative-studio/video-page.ts';
@@ -286,10 +287,7 @@ async function prepare(db: DbClient, asset: any, body: Partial<Body>, userId: st
   const speech = videoSpeechFits(kept, voice, filmed?.url ?? null) ? { ...kept, captions: editVideoCaptions(kept.captions, body.captions) } : null;
   if (photos.length < template.photos_min) return fail(`This template needs ${countOf(template.photos_min, 'photo')} and has ${photos.length}.`, 409);
 
-  const [{ data: kit }, { data: identity }] = await Promise.all([
-    db.from('workspace_brand_kits').select('*').eq('workspace_id', asset.workspace_id).maybeSingle(),
-    db.from('finance_settings').select('business_name, business_logo_path').eq('workspace_id', asset.workspace_id).maybeSingle(),
-  ]);
+  const kit = await loadCreativeBrand(db, asset.workspace_id, await planWebsite(db, asset.plan_id));
   const tempo = VIDEO_TEMPO_RATES[settings.tempo];
   const paced = paceVideoScene(template.scene as unknown as VideoScene, copy, tempo, Math.min(photos.length, template.photos_max));
   const timed = timeVideoScene(paced, tempo, filmed?.seconds ?? null, voice ? speech?.seconds ?? videoVoiceSeconds(voice.text) : null);
@@ -318,8 +316,8 @@ async function prepare(db: DbClient, asset: any, body: Partial<Body>, userId: st
   if (stored.footage && !clip && photos.some(privatePhoto)) return fail('A private listing or project photo cannot be turned into AI footage; leave footage out.', 400);
   const spec = {
     ...CREATIVE_FORMAT_PIXELS[ratio], safe: VIDEO_SAFE_AREA[ratio], scene: timed.scene, tempo: timed.tempo, style: VIDEO_STYLE_PARAMS[settings.style],
-    copy, photos: shown, map, focus, colors: videoColors(kit), font: kit?.font_family ?? null,
-    logo: { light: logo(kit?.logo_storage_path ?? identity?.business_logo_path), dark: logo(kit?.logo_dark_storage_path), name: identity?.business_name ?? null },
+    copy, photos: shown, map, focus, colors: videoColors(kit), font: kit.font_family,
+    logo: { light: logo(kit.logo_storage_path), dark: logo(kit.logo_dark_storage_path), name: kit.name },
   };
   return { template, copy, settings, photos: shown, model, map, focus, spec, seconds: videoDuration(timed.scene, timed.tempo), compliance, voice, speech, clip: filmed, paced, tempo };
 }

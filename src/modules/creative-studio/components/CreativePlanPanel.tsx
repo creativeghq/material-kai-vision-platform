@@ -51,8 +51,8 @@ export const CreativePlanPanel: React.FC<{ workspaceId: string; plan: CreativePl
     <>
       <CreativePlanView plan={plan} onEditCreative={(a) => setTool({ action: 'edit', asset: a })} onVideo={onVideo} />
       {asset && tool.action === 'cover' && <VideoCoverDialog asset={asset} onClose={close} onSaved={reload} />}
-      {asset && tool.action === 'shapes' && <VideoShapesDialog workspaceId={workspaceId} asset={asset} groupImage={groupImage} onClose={close} onSaved={reload} />}
-      {asset?.layout?.template && tool?.action === 'edit' && <PlanVideoDialog workspaceId={workspaceId} asset={asset} groupImage={groupImage} onClose={close} onSaved={reload} />}
+      {asset && tool.action === 'shapes' && <VideoShapesDialog workspaceId={workspaceId} websiteId={plan.website_id ?? null} asset={asset} groupImage={groupImage} onClose={close} onSaved={reload} />}
+      {asset?.layout?.template && tool?.action === 'edit' && <PlanVideoDialog workspaceId={workspaceId} websiteId={plan.website_id ?? null} asset={asset} groupImage={groupImage} onClose={close} onSaved={reload} />}
       <CreativeOverlayDialog asset={tool?.action === 'edit' && !asset?.layout?.template ? asset ?? null : null} onClose={close} onSaved={reload} />
     </>
   );

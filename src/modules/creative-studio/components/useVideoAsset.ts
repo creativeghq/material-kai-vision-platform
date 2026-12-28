@@ -9,6 +9,7 @@ import type { VideoBrand } from './VideoScenePreview';
 
 export interface VideoAssetProps {
   workspaceId: string;
+  websiteId: string | null;
   asset: CreativeAssetView;
   groupImage: string | null;
   onClose: () => void;
@@ -24,7 +25,7 @@ export function videoAssetPhotos(asset: CreativeAssetView, groupImage: string | 
   return photos;
 }
 
-export function useVideoAsset({ workspaceId, asset, groupImage, onClose }: VideoAssetProps) {
+export function useVideoAsset({ workspaceId, websiteId, asset, groupImage, onClose }: VideoAssetProps) {
   const { toast } = useToast();
   const [loaded, setLoaded] = useState<{ template: VideoTemplate; brand: VideoBrand; tracks: VideoTrack[]; voices: VideoVoiceRow[]; shown: Record<string, string>; choices: string[] } | null>(null);
   const slug = asset.layout?.template;
@@ -37,7 +38,7 @@ export function useVideoAsset({ workspaceId, asset, groupImage, onClose }: Video
     const current = JSON.parse(photos) as string[];
     const read = async () => {
       const [all, brand, tracks, voices, found] = await Promise.all([
-        creativeStudioService.listVideoTemplates(), creativeStudioService.getVideoBrand(workspaceId), creativeStudioService.listVideoMusic(), creativeStudioService.listVideoVoices(),
+        creativeStudioService.listVideoTemplates(), creativeStudioService.getVideoBrand(workspaceId, websiteId), creativeStudioService.listVideoMusic(), creativeStudioService.listVideoVoices(),
         creativeStudioService.videoPhotoChoices(product, project, current),
       ]);
       const template = all.find((t) => t.slug === slug);
@@ -51,7 +52,7 @@ export function useVideoAsset({ workspaceId, asset, groupImage, onClose }: Video
       onClose();
     });
     return () => { live = false; };
-  }, [slug, photos, product, project, workspaceId, toast, onClose]);
+  }, [slug, photos, product, project, workspaceId, websiteId, toast, onClose]);
 
   return loaded ? { ...loaded, photos: JSON.parse(photos) as string[] } : null;
 }

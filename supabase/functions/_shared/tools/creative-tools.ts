@@ -38,6 +38,8 @@ import {
 } from '../creative-studio/video-ideas.ts';
 import { findPrivatePhotos, isPicturePath, privatePhoto, privatePhotoRef } from '../creative-studio/privatePhotos.generated.ts';
 import { readStreetMap } from '../creative-studio/street-map.ts';
+import { loadCreativeBrand, pickSite } from '../creative-studio/brand.ts';
+import { avoidListHits, brandContextLines, loadBrandContext } from '../brand-context.ts';
 
 const MODULE_SLUG = 'creative-studio';
 const CAPABILITY = 'marketing.seo';
@@ -356,7 +358,7 @@ function planProblems(assets: AssetInput[]): string[] {
 
 async function readPlan(svc: any, ws: string, planId: string) {
   const { data: plan, error } = await svc.from('creative_plans')
-    .select('id, title, status, brief, language, approved_at, created_at, compliance').eq('id', planId).eq('workspace_id', ws).maybeSingle();
+    .select('id, title, status, brief, language, website_id, approved_at, created_at, compliance').eq('id', planId).eq('workspace_id', ws).maybeSingle();
   if (error) return { error: `Could not read the plan: ${error.message}` };
   if (!plan) return { error: 'No such plan in this workspace.' };
   const { data: assets, error: aErr } = await svc.from('creative_assets')
@@ -375,6 +377,7 @@ function planView(plan: any, assets: any[]) {
     status: plan.status as CreativePlanStatus,
     status_label: CREATIVE_PLAN_STATUS_LABELS[plan.status as CreativePlanStatus] ?? plan.status,
     brief: plan.brief,
+    website_id: plan.website_id,
     compliance: plan.compliance && Object.keys(plan.compliance).length ? plan.compliance : null,
     estimated_credits: Math.round(estimated * 100) / 100,
     credits_used: Math.round(used * 100) / 100,
@@ -392,10 +395,9 @@ function planView(plan: any, assets: any[]) {
 }
 
 /** Brand colours for the picture; the words and logo arrive later through the overlay, never from the model. */
-async function brandPromptLine(svc: any, ws: string, overlaid: boolean): Promise<string> {
-  const { data } = await svc.from('workspace_brand_kits')
-    .select('color_primary, color_secondary, color_accent').eq('workspace_id', ws).maybeSingle();
-  const colours = [data?.color_primary, data?.color_secondary, data?.color_accent].filter(Boolean);
+async function brandPromptLine(svc: any, ws: string, websiteId: string | null, overlaid: boolean): Promise<string> {
+  const brand = await loadCreativeBrand(svc, ws, websiteId);
+  const colours = [brand.color_primary, brand.color_secondary, brand.color_accent].filter(Boolean);
   return (colours.length ? ` Colour palette: ${colours.join(', ')}.` : '')
     + ' No text, logos or watermarks in the image.'
     + (overlaid ? ' Keep calm, uncluttered space for a headline overlay.' : '');
@@ -409,14 +411,26 @@ function firstCaption(data: any): string | null {
 
 type Outcome = { status: CreativeAssetStatus; patch: Record<string, unknown>; stopRun?: string };
 
+function shownWords(siblings: any[], usualAsk?: string | null, language?: string | null): string | undefined {
+  const lines: string[] = siblings.filter((s) => s.kind === 'video' || s.kind === 'creative').flatMap(({ kind, layout: l }) => {
+    const on = kind === 'video' ? 'video' : 'picture';
+    const words = [l?.headline, l?.subhead, ...(Array.isArray(l?.details) ? l.details : []), l?.price, l?.note].filter(Boolean).join(' | ');
+    return [words && `Words on the ${on}: ${words}`, l?.voice_text && `Spoken in the ${on}: ${l.voice_text}`, l?.cta && `Ask shown in the ${on}: ${l.cta}`].filter(Boolean);
+  });
+  if (usualAsk && !lines.some((l) => l.startsWith('Ask shown'))) lines.push(`The brand's usual ask: ${usualAsk}`);
+  if (language) lines.push(`Language of the post: ${language}`);
+  return lines.length ? lines.join('\n') : undefined;
+}
+
 async function runAsset(svc: any, jwt: string, userId: string, ws: string, plan: any, asset: any, siblings: any[]): Promise<Outcome> {
   const groupPost = siblings.find((s) => s.social_post_id)?.social_post_id ?? null;
   const hasVideo = siblings.some((s) => s.kind === 'video');
   let res: Edge;
   if (asset.kind === 'caption') {
+    const brand = await loadCreativeBrand(svc, ws, plan.website_id ?? null);
     res = await callEdge(jwt, 'generate-social-content', {
       topic: asset.prompt, platform: asset.channel, tone: plan.brief?.tone ?? undefined,
-      format: hasVideo ? 'reel' : 'photo', workspace_id: ws, post_id: groupPost ?? undefined,
+      format: hasVideo ? 'reel' : 'photo', source_text: shownWords(siblings, brand.default_cta, plan.brief?.language ?? brand.language), website_id: plan.website_id ?? undefined, workspace_id: ws, post_id: groupPost ?? undefined,
     });
     if (!res.ok) return failed(res);
     return {
@@ -426,7 +440,7 @@ async function runAsset(svc: any, jwt: string, userId: string, ws: string, plan:
   }
   if (asset.kind === 'image') {
     res = await callEdge(jwt, 'generate-social-image', {
-      prompt: asset.prompt + await brandPromptLine(svc, ws, siblings.some((s) => s.kind === 'creative')), platform: asset.channel,
+      prompt: asset.prompt + await brandPromptLine(svc, ws, plan.website_id ?? null, siblings.some((s) => s.kind === 'creative')), platform: asset.channel,
       aspect_ratio: asset.aspect_ratio ?? '1:1', workspace_id: ws, post_id: groupPost ?? undefined,
     });
     if (!res.ok) return failed(res);
@@ -628,26 +642,26 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
     const { action, confirm } = input;
 
     if (action === 'brand_kit') {
-      const [kit, identity, voice] = await Promise.all([
-        svc.from('workspace_brand_kits').select('*').eq('workspace_id', workspaceId).maybeSingle(),
-        svc.from('finance_settings').select('business_name, business_logo_path, business_website').eq('workspace_id', workspaceId).maybeSingle(),
-        svc.from('workspace_brand_profile').select('id, tone_attributes, positioning').eq('workspace_id', workspaceId).limit(1).maybeSingle(),
-      ]);
-      const k = kit.data ?? null;
+      const picked = await pickSite(svc, workspaceId, input.website_id);
+      if ('error' in picked) return fail(picked.error);
+      const [k, voice] = await Promise.all([loadCreativeBrand(svc, workspaceId, picked.site?.id ?? null), loadBrandContext(svc, workspaceId, picked.site?.id ?? null)]);
+      if (voice.status === 'unavailable') return fail(`Could not read the brand voice: ${voice.error}`);
       const missing = [
-        !(k?.logo_storage_path || identity.data?.business_logo_path) && 'logo',
-        !k?.color_primary && 'primary colour',
-        !voice.data && 'brand voice (Profile → Websites → Brand)',
+        !(k.logo_storage_path || k.logo_dark_storage_path) && 'logo',
+        !k.color_primary && 'primary colour',
+        !voice.profile && 'brand voice (Profile → Websites → Brand)',
       ].filter(Boolean);
       const view = {
-        business_name: identity.data?.business_name ?? null,
-        logo: k?.logo_storage_path ?? identity.data?.business_logo_path ?? null,
-        colours: { primary: k?.color_primary ?? null, secondary: k?.color_secondary ?? null, accent: k?.color_accent ?? null, text: k?.color_text ?? null },
-        font: k?.font_family ?? null, tagline: k?.tagline ?? null, default_cta: k?.default_cta ?? null, disclaimer: k?.disclaimer ?? null,
-        voice_set: Boolean(voice.data), missing,
+        website: picked.site?.name ?? null, name: k.name, logo: k.logo_storage_path ?? k.logo_dark_storage_path,
+        colours: { primary: k.color_primary, secondary: k.color_secondary, accent: k.color_accent, text: k.color_text },
+        font: k.font_family, tagline: k.tagline, default_cta: k.default_cta, disclaimer: k.disclaimer,
+        voice_set: Boolean(voice.profile), missing,
       };
       onChunk?.({ type: 'creative_brand_kit', brand_kit: view, timestamp: Date.now() });
-      return JSON.stringify({ success: true, brand_kit: view, edit_at: 'Creative Studio → Brand Kit' });
+      return JSON.stringify({
+        success: true, website_id: picked.site?.id ?? null, brand_kit: view, voice: brandContextLines(voice, 'internal'), language: k.language, websites: picked.sites, edit_at: 'Creative Studio → Brand Kit',
+        ...(picked.sites.length > 1 ? { next: 'This workspace has several websites, each with its own brand. Unless the user or the conversation says which one this is for, ask, then pass website_id to propose_plan.' } : {}),
+      });
     }
 
     if (action === 'presets') {
@@ -757,7 +771,15 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       if (assets.length > CREATIVE_PLAN_MAX_ASSETS) return fail(`A plan holds at most ${CREATIVE_PLAN_MAX_ASSETS} assets; split it into two plans.`);
       const ordered = orderAssets(assets.map((a) => ({ ...a, group: a.group || 'g1', channel: a.channel.toLowerCase() })));
       const problems = [...await attachProducts(jwt, userId, workspaceId, ordered), ...await privatePhotoProblems(jwt, userId, workspaceId, ordered), ...await projectProblems(jwt, userId, workspaceId, ordered), ...planProblems(ordered)];
-      const { data: kitCta } = await svc.from('workspace_brand_kits').select('default_cta').eq('workspace_id', workspaceId).maybeSingle();
+      const picked = await pickSite(svc, workspaceId, input.website_id);
+      if ('error' in picked) return fail(picked.error);
+      const site = picked.site;
+      const [kitCta, voiceRules] = await Promise.all([loadCreativeBrand(svc, workspaceId, site?.id ?? null), loadBrandContext(svc, workspaceId, site?.id ?? null)]);
+      if (voiceRules.status === 'unavailable') return fail(`Could not read the brand voice: ${voiceRules.error}`);
+      for (const a of ordered) {
+        const hits = avoidListHits([a.headline, a.subhead, a.cta, a.price, a.note, a.voice_text, ...(a.details ?? [])].filter(Boolean).join('\n'), voiceRules.profile?.avoid_list);
+        if (hits.length) problems.push(`Group "${a.group}"'s ${a.kind} uses words this brand avoids: ${hits.join(', ')}.`);
+      }
       const { data: tracks } = await svc.from('creative_video_music').select('slug').eq('is_active', true);
       const { data: voiceRows } = await svc.from('creative_video_voices').select('slug').eq('is_active', true).order('sort_order');
       const voices = ((voiceRows ?? []) as any[]).map((v) => v.slug as string);
@@ -802,7 +824,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
 
       const { data: plan, error } = await svc.from('creative_plans').insert({
         workspace_id: workspaceId, created_by: userId, title: String(input.title).slice(0, 200),
-        brief: input.brief ?? {}, language: input.brief?.language ?? 'en', status: 'draft',
+        brief: input.brief ?? {}, language: input.brief?.language ?? kitCta.language ?? 'en', website_id: site?.id ?? null, status: 'draft',
       }).select('id').single();
       if (error) return fail(`Could not save the plan: ${error.message}`);
       const imageRatio = (group: string) => ordered.find((x) => x.group === group && x.kind === 'image')?.aspect_ratio ?? '1:1';
@@ -831,8 +853,9 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       const view = planView(loaded.plan, loaded.assets);
       onChunk?.({ type: 'creative_plan', plan: view, timestamp: Date.now() });
       return JSON.stringify({
-        success: true, plan: view,
+        success: true, plan: view, website: site?.name ?? null,
         message: `Plan saved with ${countOf(view.assets.length, 'asset')}, estimated ${view.estimated_credits} credits. Nothing has been generated. `
+          + (site && picked.sites.length > 1 ? `It uses the brand of ${site.name}; say so. ` : '')
           + 'Show the plan and the estimate, change it if asked, and call approve when the user wants it made.',
       });
     }
@@ -964,7 +987,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
     description: [
       'Creative Studio: turn one brief into a campaign PLAN, show its credit estimate, and generate it once the user approves.',
       'Actions:',
-      '  brand_kit    → the visual brand (logo, colours, font, CTA, disclaimer) and what is missing. 0 credits.',
+      '  brand_kit    → one website\'s brand: name, logo, colours, font, CTA, voice, language, and what is missing. 0 credits.',
       '  propose_plan → save a plan: title, brief, and assets (caption / image / creative / video, each with a channel and prompt).',
       '                 A `creative` is the group image with the brand ON it: logo, headline, subhead, CTA button, price, disclaimer.',
       '                 It costs 0 credits; write its words in the post language. Without one the image goes out bare.',
@@ -1006,12 +1029,13 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       }).optional().describe('edit_video: only what changes; the rest is kept.'),
       plan_id: z.string().uuid().optional().describe('approve / run / status / retry_failed / cancel / edit_video / video_shapes / video_cover: the plan.'),
       title: z.string().max(200).optional().describe('propose_plan: a short name for the campaign.'),
+      website_id: z.string().uuid().optional().describe('brand_kit / propose_plan: the website it is for, from brand_kit. Its brand, voice and language are used. Omit when there is only one.'),
       brief: z.object({
         goal: z.string().optional().describe('What the campaign should achieve.'),
         audience: z.string().optional(),
         offer: z.string().optional().describe('The product, service or offer it promotes.'),
         tone: z.string().optional(),
-        language: z.string().optional().describe('Two-letter code. Default en.'),
+        language: z.string().optional().describe('Two-letter code. Omit for the language of the website.'),
         notes: z.string().optional(),
       }).optional(),
       assets: z.array(assetInput).max(CREATIVE_PLAN_MAX_ASSETS).optional().describe('propose_plan: the deliverables, in any order.'),

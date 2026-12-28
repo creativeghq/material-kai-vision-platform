@@ -35,6 +35,7 @@ export interface CreativeAssetView {
   post_id: string | null;
   output_url: string | null;
   output_text: string | null;
+  hashtags?: string[];
   credits_used: number | null;
   error: string | null;
   compliance?: ComplianceReview | null;
@@ -51,6 +52,7 @@ export interface CreativePlanViewModel {
   title: string;
   status: CreativePlanStatus;
   brief?: Record<string, unknown> | null;
+  website_id?: string | null;
   estimated_credits: number;
   credits_used: number;
   compliance?: ComplianceReview | null;
@@ -133,7 +135,12 @@ function AssetResult({ asset, onEdit, onVideo }: { asset: CreativeAssetView; onE
     );
   }
   if (asset.kind === 'caption' && asset.output_text) {
-    return <p className="line-clamp-3 max-w-[22rem] whitespace-pre-line text-xs">{asset.output_text}</p>;
+    return (
+      <div className="max-w-[22rem] space-y-1 text-xs">
+        <p className="line-clamp-3 whitespace-pre-line">{asset.output_text}</p>
+        {asset.hashtags && asset.hashtags.length > 0 && <p className="text-muted-foreground">{asset.hashtags.map((t) => `#${t.replace(/^#/, '')}`).join(' ')}</p>}
+      </div>
+    );
   }
   return <div><span className="text-xs text-muted-foreground">{asset.status === 'rendering' ? 'Rendering…' : '—'}</span>{edit}</div>;
 }

@@ -3837,6 +3837,7 @@ export type Database = {
           status: string
           title: string
           updated_at: string
+          website_id: string | null
           workspace_id: string
         }
         Insert: {
@@ -3852,6 +3853,7 @@ export type Database = {
           status?: string
           title: string
           updated_at?: string
+          website_id?: string | null
           workspace_id: string
         }
         Update: {
@@ -3867,6 +3869,7 @@ export type Database = {
           status?: string
           title?: string
           updated_at?: string
+          website_id?: string | null
           workspace_id?: string
         }
         Relationships: []
@@ -30909,6 +30912,8 @@ export type Database = {
           color_text: string | null
           updated_at: string
           updated_by: string | null
+          id: string
+          website_id: string | null
           workspace_id: string
         }
         Insert: {
@@ -30924,6 +30929,8 @@ export type Database = {
           color_text?: string | null
           updated_at?: string
           updated_by?: string | null
+          id?: string
+          website_id?: string | null
           workspace_id: string
         }
         Update: {
@@ -30939,6 +30946,8 @@ export type Database = {
           color_text?: string | null
           updated_at?: string
           updated_by?: string | null
+          id?: string
+          website_id?: string | null
           workspace_id?: string
         }
         Relationships: []
@@ -36658,6 +36667,7 @@ export type Database = {
           status: string | null
           title: string | null
           updated_at: string | null
+          website_id: string | null
           workspace_id: string | null
         }
         Relationships: []
@@ -37443,6 +37453,10 @@ export type Database = {
       }
     }
     Functions: {
+      get_creative_brand: {
+        Args: { p_website_id?: string; p_workspace_id: string }
+        Returns: Json
+      }
       video_suggestions: {
         Args: { p_days?: number; p_workspace_id: string }
         Returns: { id: string; image_url: string; kind: string; name: string; since: string }[]
