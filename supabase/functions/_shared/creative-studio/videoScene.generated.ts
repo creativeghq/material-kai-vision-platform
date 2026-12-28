@@ -54,16 +54,20 @@ export const VIDEO_FPS = 30;
 export const VIDEO_MAX_SECONDS = 30;
 export const VIDEO_MUSIC_NONE = 'none';
 export const VIDEO_MUSIC_GAIN = 0.45;
+/** A listing photo is private, so an asset keeps this reference and the address is signed when it is used. */
+export const propertyPhotoRef = (id: string) => `property-photo:${id}`;
+export const propertyPhotoId = (url: string) => /^property-photo:([0-9a-f-]{36})$/i.exec(url)?.[1] ?? null;
+
 export const isVideoClip = (url: string): boolean => /\.(mp4|webm|mov)(\?|$)/i.test(url);
 /** AI footage replaces a photo that fills a layer; a before/after slider needs both stills. */
 export const videoTakesFootage = (scene: VideoScene): boolean => scene.layers.some((l) => l.type === 'photo' || l.type === 'slides')
-  && !scene.layers.some((l) => ['stock', 'room', 'mosaic', 'hall', 'poster', 'shapes'].includes(l.type));
+  && !scene.layers.some((l) => ['stock', 'room', 'mosaic', 'hall', 'poster', 'shapes', 'dive', 'pattern', 'box'].includes(l.type) || (l.type === 'photo' && l.lean));
 
 export const videoNeedsModel = (scene: VideoScene): boolean => scene.layers.some((l) => l.type === 'model');
 
 export type VideoColor = 'primary' | 'onPrimary' | 'accent' | 'onAccent' | 'dark' | 'light';
 export type VideoFx = 'fade' | 'rise' | 'slide' | 'wipe' | 'pop' | 'words' | 'push' | 'curtain' | 'iris' | 'zoom' | 'slant' | 'unfold'
-  | 'blinds' | 'slats' | 'diamond' | 'light' | 'tiles' | 'bricks' | 'columns' | 'doors';
+  | 'blinds' | 'slats' | 'diamond' | 'light' | 'tiles' | 'bricks' | 'columns' | 'doors' | 'shuffle' | 'glass' | 'plot';
 interface Timed { at: number; until?: number; dur?: number; fx?: VideoFx; sound?: VideoSound; gain?: number }
 /** `beside`: on a wide video the words take the left and this layer the right. */
 interface Box { x: number; y: number; w: number; h: number; beside?: boolean }
@@ -74,6 +78,8 @@ export type VideoStackItem = Timed & (
   | { type: 'button'; size: number; fill: VideoColor; color: VideoColor }
   | { type: 'list'; size: number; color: VideoColor; mark: VideoColor; stagger: number; numbered?: boolean }
   | { type: 'was'; size: number; color: VideoColor; mark: VideoColor }
+  | { type: 'figures'; size: number; color: VideoColor; mark: VideoColor; stagger: number }
+  | { type: 'chat'; size: number; stagger: number }
   | { type: 'logo'; size: number; on: 'primary' | 'dark' | 'light' }
   | { type: 'rule'; color: VideoColor; w: number }
 );
@@ -94,6 +100,10 @@ export type VideoLayer = Timed & (
   | (Box & { type: 'hall'; done: number })
   | (Box & { type: 'poster' })
   | (Box & { type: 'shapes'; captions?: boolean; size?: number })
+  | (Box & { type: 'dive'; start: number; done: number })
+  | (Box & { type: 'pattern'; size?: number })
+  | (Box & { type: 'shout'; size?: number })
+  | (Box & { type: 'box'; open: number })
   | (Box & { type: 'panel'; fill: VideoColor; opacity?: number; radius?: number })
   | { type: 'scrim'; from: 'top' | 'bottom' | 'full'; opacity: number; extent?: number }
   | (Box & { type: 'stack'; anchor: 'top' | 'center' | 'bottom'; align: 'left' | 'center'; gap: number; items: VideoStackItem[] })
@@ -136,13 +146,14 @@ export function videoFields(scene: VideoScene): { copy: VideoCopyField[]; detail
   const used = new Set<VideoCopyField>();
   let details = false;
   for (const l of scene.layers) {
-    if (((l.type === 'slides' || l.type === 'grid' || l.type === 'frames' || l.type === 'shapes') && l.captions) || (l.type === 'compare' && l.labels) || l.type === 'under' || l.type === 'tags' || l.type === 'calendar') details = true;
+    if (((l.type === 'slides' || l.type === 'grid' || l.type === 'frames' || l.type === 'shapes') && l.captions) || (l.type === 'compare' && l.labels) || l.type === 'under' || l.type === 'tags' || l.type === 'calendar' || l.type === 'pattern' || l.type === 'shout') details = true;
     if (l.type !== 'stack') continue;
     for (const it of l.items) {
       if (it.type === 'text') used.add(it.field);
       if (it.type === 'price') used.add('price');
       if (it.type === 'button') used.add('cta');
-      if (it.type === 'list' || it.type === 'was') details = true;
+      if (it.type === 'chat') used.add('headline');
+      if (it.type === 'list' || it.type === 'was' || it.type === 'figures' || it.type === 'chat') details = true;
     }
   }
   return { copy: (Object.keys(VIDEO_COPY_LIMITS) as VideoCopyField[]).filter((f) => used.has(f)), details };
@@ -183,6 +194,10 @@ export function videoDetailsProblem(scene: VideoScene, copy: VideoCopy): string 
   if (scene.layers.some((l) => l.type === 'tags') && have !== 4) return 'This video needs exactly four details: first name, first price, second name, second price.';
   if (scene.layers.some((l) => l.type === 'under') && have < 3) return 'This video needs three to five details, one for each layer, from the top down.';
   if (scene.layers.some((l) => l.type === 'stack' && l.items.some((i) => i.type === 'was')) && have !== 1) return 'This video needs exactly one detail: the old price.';
+  const holds = (type: VideoStackItem['type']) => scene.layers.some((l) => l.type === 'stack' && l.items.some((i) => i.type === type));
+  if (holds('figures') && (have < 2 || !copy.details?.every((d) => /\d/.test(d)))) return 'This video needs two to five details that each contain a number, for example "320 m² of floor".';
+  if (scene.layers.some((l) => l.type === 'pattern') && (have < 2 || have > 4)) return 'This video needs two to four details: the names of straight, brick bond, herringbone and diagonal laying, in that order.';
+  if (scene.layers.some((l) => l.type === 'shout') && have < 2) return 'This video needs two to five details: one short phrase for each screen.';
   if (scene.layers.some((l) => l.type === 'calendar') && (have !== 2 || !/^([1-9]|[12]\d|3[01])$/.test(copy.details?.[0] ?? ''))) return 'This video needs exactly two details: the last day as a number from 1 to 31, then the month.';
   return null;
 }
@@ -252,7 +267,8 @@ function videoLines(scene: VideoScene, copy: VideoCopy): VideoLine[] {
       if (it.type === 'price') add(it.at, it.until, copy.price);
       if (it.type === 'was') add(it.at, it.until, copy.details?.[0]);
       if (it.type === 'button') add(it.at, it.until, copy.cta);
-      if (it.type === 'list') copy.details?.forEach((d, n) => add(it.at + n * it.stagger, it.until, d));
+      if (it.type === 'chat') add(it.at, it.until, copy.headline);
+      if (it.type === 'list' || it.type === 'figures' || it.type === 'chat') copy.details?.forEach((d, n) => add(it.at + (it.type === 'chat' ? n + 1 : n) * it.stagger, it.until, d));
     }
   });
   return lines;
@@ -269,6 +285,8 @@ function holdVideoScene(scene: VideoScene, from: number, by: number): VideoScene
       if (next.type === 'compare') return { ...next, reveal: [move(next.reveal[0]), move(next.reveal[1])] };
       if (next.type === 'frames') return { ...next, gather: move(next.gather) };
       if (next.type === 'under') return { ...next, open: move(next.open) };
+      if (next.type === 'dive') return { ...next, start: move(next.start), done: move(next.done) };
+      if (next.type === 'box') return { ...next, open: move(next.open) };
       if (next.type === 'stock') return { ...next, drop: move(next.drop) };
       if (next.type === 'mosaic' || next.type === 'hall') return { ...next, done: move(next.done) };
       if (next.type === 'photo' && next.lean) return { ...next, lean: [move(next.lean[0]), move(next.lean[1])] };
@@ -298,10 +316,13 @@ export function paceVideoScene(scene: VideoScene, copy: VideoCopy, tempo: number
   }
   for (let i = 0; i < out.layers.length; i++) {
     const l = out.layers[i];
-    if ((l.type !== 'slides' && l.type !== 'frames' && l.type !== 'shapes') || !l.captions || !photos) continue;
+    const own = l.type === 'pattern' || l.type === 'shout';
+    if (!own && ((l.type !== 'slides' && l.type !== 'frames' && l.type !== 'shapes') || !l.captions)) continue;
+    const parts = own ? copy.details?.length ?? 0 : photos;
+    if (!parts) continue;
     const until = l.type === 'frames' ? l.gather : l.until ?? out.duration;
-    const longest = Math.max(0, ...(copy.details ?? []).slice(0, photos).map((d) => Math.max(VIDEO_MIN_ON_SCREEN, videoReadSeconds(d)) + 0.1));
-    const by = longest ? ((longest * tempo + 0.45) * photos) - (until - l.at) : 0;
+    const longest = Math.max(0, ...(copy.details ?? []).slice(0, parts).map((d) => Math.max(VIDEO_MIN_ON_SCREEN, videoReadSeconds(d)) + 0.1));
+    const by = longest ? ((longest * tempo + 0.45) * parts) - (until - l.at) : 0;
     // The headline over the slides leaves just before they do, so the hold starts ahead of both.
     if (by > 0) out = holdVideoScene(out, l.type === 'frames' ? until : until - 0.5, by);
   }
@@ -379,7 +400,7 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
     cues.push({ at: (l.at + offset) / tempo + (tap ? (l.dur ?? 0.6) * style.pace * 0.5 : 0), sound: l.sound, gain: l.gain ?? 1 });
   };
   const slantAt = (raw: number) => -14 + 128 * (raw < 0.5 ? 2 * raw * raw : 1 - (2 - 2 * raw) ** 2 / 2);
-  const solid: VideoFx[] = ['wipe', 'words', 'push', 'curtain', 'iris', 'slant', 'unfold', 'blinds', 'slats', 'diamond', 'light', 'tiles', 'bricks', 'columns', 'doors'];
+  const solid: VideoFx[] = ['wipe', 'words', 'push', 'curtain', 'iris', 'slant', 'unfold', 'blinds', 'slats', 'diamond', 'light', 'tiles', 'bricks', 'columns', 'doors', 'shuffle', 'glass', 'plot'];
   const animate = (node: SceneElement, l: Timed, offset = 0, base = 1) => {
     const start = (l.at + offset) / tempo;
     const len = (l.dur ?? 0.6) * style.pace;
@@ -475,14 +496,14 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
   let shown: Fill | null = null;
   /** Brings a picture in: whole, cut into pieces, or behind the last picture as it opens. */
   const enter = (node: SceneElement, b: Box, step: Timed, fill: Fill, still: boolean) => {
-    const fx = still ? step.fx : ['tiles', 'bricks', 'columns', 'doors'].includes(step.fx ?? '') ? 'slant' : step.fx;
+    const fx = still ? step.fx : ['tiles', 'bricks', 'columns', 'doors', 'shuffle', 'glass', 'plot'].includes(step.fx ?? '') ? 'slant' : step.fx;
     const before = shown;
     shown = still ? fill : null;
     cue(step);
     const start = step.at / tempo;
     const len = (step.dur ?? 0.6) * style.pace;
     const [w, h] = [b.w * W, b.h * H];
-    const cut = fx === 'tiles' || fx === 'bricks' || fx === 'columns';
+    const cut = ['tiles', 'bricks', 'columns', 'shuffle', 'glass', 'plot'].includes(fx ?? '');
     const opens = fx === 'doors' && before;
     if (len <= 0 || (!cut && !opens)) {
       animate(node, { ...step, fx: fx === 'doors' ? 'slant' : fx });
@@ -500,12 +521,14 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
     }
     animate(node, { at: opens ? step.at : step.at + len * tempo, until: step.until, dur: 0 });
     const holder = el(root, `${boxCss(b, frame)}overflow:hidden;perspective:${px(Math.max(w, h) * 1.4)};${fx === 'tiles' && before ? `background:${colors.dark};` : ''}`);
+    let within = holder;
     const piece = (x: number, y: number, pw: number, ph: number, css: string, from: Fill) => {
       const cell = el(holder, `position:absolute;left:${px(x)};top:${px(y)};width:${px(pw)};height:${px(ph)};overflow:hidden;${css}`);
-      from(el(cell, `position:absolute;left:${px(-x)};top:${px(-y)};width:${px(w)};height:${px(h)};`));
+      within = el(cell, `position:absolute;left:${px(-x)};top:${px(-y)};width:${px(w)};height:${px(h)};`);
+      from(within);
       return cell;
     };
-    const parts: Array<{ cell: SceneElement; wait: number; pose: (p: number) => string }> = [];
+    const parts: Array<{ cell: SceneElement; wait: number; pose: (p: number) => string; also?: (raw: number) => void }> = [];
     if (opens) {
       [0, 1].forEach((k) => {
         const cell = piece((k * w) / 2, 0, w / 2, h, `transform-origin:${k ? 100 : 0}% 50%;`, before);
@@ -516,10 +539,19 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
         } });
       });
     } else {
-      const tall = fx === 'columns';
-      const cols = tall ? 6 : fx === 'bricks' ? Math.max(2, Math.round((w / h) * 5)) : Math.max(3, Math.round(4 * Math.max(1, w / h)));
-      const rows = tall ? 1 : fx === 'bricks' ? 9 : Math.max(2, Math.round(h / (w / cols)));
+      const tall = fx === 'columns' || fx === 'glass';
+      const cols = fx === 'glass' ? Math.round(12 * Math.max(1, w / h)) : tall ? 6 : fx === 'plot' ? 1 : fx === 'bricks' ? Math.max(2, Math.round((w / h) * 5)) : Math.max(3, Math.round(4 * Math.max(1, w / h)));
+      const rows = tall ? 1 : fx === 'plot' ? 14 : fx === 'bricks' ? 9 : Math.max(2, Math.round(h / (w / cols)));
       const [cw, ch] = [w / cols, h / rows];
+      const pen = fx === 'plot' ? el(root, `position:absolute;z-index:1;width:${px(26 * unit)};height:${px(26 * unit)};margin:${px(-13 * unit)};border-radius:50%;background:${colors.accent};`) : null;
+      if (pen) draws.push((t) => {
+        const at = clamp((t - start) / len) * rows;
+        const [row, along] = [Math.min(rows - 1, Math.floor(at)), at % 1];
+        pen.style.visibility = t >= start && t < start + len ? 'visible' : 'hidden';
+        pen.style.left = px(b.x * W + (row % 2 ? 1 - along : along) * w);
+        pen.style.top = px(b.y * H + (row + 0.5) * ch);
+      });
+      const hop = [7, 5, 11, 13].find((k) => (cols * rows) % k) ?? 1;
       for (let y = 0; y < rows; y++) {
         const inset = fx === 'bricks' && y % 2 ? cw / 2 : 0;
         for (let x = 0; x < cols + (inset ? 1 : 0); x++) {
@@ -532,6 +564,25 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
             if (before) parts.push({ cell: piece(left, y * ch, wide + 0.5, ch + 0.5, 'backface-visibility:hidden;', before), wait: across, pose: (p) => turn(1 - clamp(smooth(p) * 2), 1) });
             parts.push({ cell, wait: across, pose: (p) => (before ? turn(clamp(smooth(p) * 2 - 1), -1) : turn(p, -1)) });
           }
+          else if (fx === 'plot') parts.push({ cell, wait: 0, pose: () => 'none', also: (raw) => { const open = (1 - clamp(raw * rows - y)) * 100; cell.style.clipPath = y % 2 ? `inset(0 0 0 ${open}%)` : `inset(0 ${open}% 0 0)`; } });
+          else if (fx === 'glass') {
+            const pane = within;
+            pane.style.transformOrigin = `${px(left + cw / 2)} 50%`;
+            const rib = el(cell, 'position:absolute;inset:0;background:linear-gradient(to right,rgba(255,255,255,0.45),rgba(255,255,255,0) 35%,rgba(12,12,10,0.28));');
+            parts.push({ cell, wait: 0, pose: () => 'none', also: (raw) => {
+              const clear = smooth(clamp((raw - 0.35 - (0.25 * x) / cols) / 0.4));
+              cell.style.opacity = String(clamp(raw * 4 - x / cols));
+              rib.style.opacity = String(1 - clear);
+              pane.style.transform = `translateX(${px((1 - clear) * cw * 1.5)}) scaleX(${1 + 2.2 * (1 - clear)})`;
+            } });
+          } else if (fx === 'shuffle') {
+            const from = ((y * cols + x) * hop + 3) % (cols * rows);
+            const [dx, dy] = [(from % cols) - x, Math.floor(from / cols) - y];
+            parts.push({ cell, wait: 0, pose: () => 'none', also: (raw) => {
+              const go = 1 - smooth(clamp((raw - 0.38 - 0.2 * across) / 0.42));
+              cell.style.transform = `translate(${px(dx * cw * go)},${px(dy * ch * go)}) scale(${clamp(raw * 5 - (from / (cols * rows)) * 1.2) * (1 - 0.06 * Math.sin(go * Math.PI))})`;
+            } });
+          }
           else if (fx === 'columns') parts.push({ cell, wait: x / cols / 2, pose: (p) => `translateY(${(1 - p) * (x % 2 ? 101 : -101)}%)` });
           else parts.push({ cell, wait: (rows - 1 - y + x / (cols + 1)) / rows, pose: (p) => `translateY(${px((p - 1) * (y + 1.2) * ch)})` });
         }
@@ -543,6 +594,7 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
       holder.style.visibility = raw < 1 && t >= start ? 'visible' : 'hidden';
       if (raw >= 1 || t < start) return;
       for (const part of parts) {
+        if (part.also) { part.also(raw); continue; }
         const p = clamp(raw * (1 + spread) - part.wait * spread);
         part.cell.style.transform = part.pose(opens || (fx === 'tiles' && before) ? p : 1 - (1 - p) ** 3);
       }
@@ -619,11 +671,12 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
       enter(node, l, l, fill, !moves(src));
     } else if (l.type === 'slides') {
       const span = ((l.until ?? scene.duration) - l.at) / photos.length;
+      const under = l.fx === 'shuffle' ? (l.dur ?? 0.6) * style.pace * tempo : 0.6;
       photos.forEach((src, i) => {
         const at = l.at + i * span;
         const node = el(root, `${boxCss(l, frame)}overflow:hidden;border-radius:${px((l.radius ?? 0) * unit)};`);
-        const until = i === photos.length - 1 ? l.until : at + span + 0.6;
-        const fill: Fill = (parent) => media(parent, src, 'cover', l.zoom, at / tempo, (at + span + 0.6) / tempo);
+        const until = i === photos.length - 1 ? l.until : at + span + under;
+        const fill: Fill = (parent) => media(parent, src, 'cover', l.zoom, at / tempo, (at + span + under) / tempo);
         fill(node);
         const step: Timed = { at, until, dur: i === 0 && l.at === 0 ? 0 : l.dur, fx: i === 0 ? 'fade' : l.fx, sound: i === 0 ? undefined : l.sound, gain: l.gain };
         enter(node, l, step, fill, !moves(src));
@@ -1017,6 +1070,120 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
         if (!name) return;
         animate(tag(root, name, l.size ?? 52, colors.accent, colors.onAccent, `${wrap}left:${px(area.x)};top:${px(area.y + area.h - 40 * unit)};`), { at: l.at + i * span + 0.15, until: i === n - 1 ? l.until : l.at + (i + 1) * span - 0.05, fx: 'rise', dur: 0.35 });
       });
+    } else if (l.type === 'dive') {
+      if (!photos[0] || !photos[1]) continue;
+      const node = el(root, `${boxCss(l, frame)}overflow:hidden;`);
+      const [near, far] = [photos[1], photos[0]].map((src) => { const face = el(node, 'position:absolute;inset:0;transform-origin:50% 82%;'); image(face, src, 'cover'); return face; });
+      const [from, to] = [l.start / tempo, l.done / tempo];
+      draws.push((t) => {
+        const p = smooth(clamp((t - from) / (to - from)));
+        far.style.transform = `scale(${(1.02 + 0.04 * clamp(t / from)) * 7 ** p})`;
+        far.style.opacity = String(1 - clamp((p - 0.45) / 0.35));
+        near.style.transform = `scale(${1 + 0.4 * p + 0.02 * Math.max(0, t - to)})`;
+      });
+      animate(node, l); cue({ at: l.start, sound: l.sound, gain: l.gain });
+    } else if (l.type === 'pattern') {
+      const names = (copy.details ?? []).slice(0, 4);
+      if (!photos[0] || !names.length) continue;
+      const [w, h] = [l.w * W, l.h * H];
+      const u = Math.min(w, h) / 5;
+      const node = el(root, `${boxCss(l, frame)}overflow:hidden;background:#B4ADA0;`);
+      const floor = el(node, `position:absolute;left:${px(w / 2)};top:${px(h / 2)};width:0;height:0;`);
+      const reach = Math.ceil(Math.hypot(w, h) / 2 / u) + 2;
+      const lay = (kind: number) => {
+        const spots: Array<[number, number, number]> = [];
+        for (let y = -reach; y <= reach; y++) for (let x = -reach; x <= reach; x++) {
+          const d = (((x - y) % 4) + 4) % 4;
+          const flat = kind === 2 ? d === 0 : (x + (kind === 1 && y % 2 ? 1 : 0)) % 2 === 0;
+          if (!flat && !(kind === 2 && d === 3)) continue;
+          const at: [number, number] = flat ? [x + 1, y + 0.5] : [x + 0.5, y + 1];
+          const turn = kind >= 2 ? Math.PI / 4 : 0;
+          const [cx, cy] = [at[0] * Math.cos(turn) - at[1] * Math.sin(turn), at[0] * Math.sin(turn) + at[1] * Math.cos(turn)];
+          if (Math.abs(cx) * u < w / 2 + u * 1.2 && Math.abs(cy) * u < h / 2 + u * 1.2) spots.push([cx * u, cy * u, (flat ? 0 : 90) + (turn ? 45 : 0)]);
+        }
+        return spots.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+      };
+      const plans = names.map((_, k) => lay(k));
+      const span = ((l.until ?? scene.duration) - l.at) / names.length;
+      const many = Math.max(...plans.map((p) => p.length));
+      const gap = 5 * unit;
+      for (let i = 0; i < many; i++) {
+        const tile = el(floor, `position:absolute;left:${px(gap / 2 - u)};top:${px(gap / 2 - u / 2)};width:${px(2 * u - gap)};height:${px(u - gap)};overflow:hidden;`);
+        const face = image(tile, photos[0], 'cover');
+        face.style.transform = 'scale(1.8)';
+        face.style.transformOrigin = `${(i * 37) % 100}% ${(i * 61) % 100}%`;
+        draws.push((t) => {
+          const into = (t * tempo - l.at) / span;
+          const k = Math.min(names.length - 1, Math.max(0, Math.floor(into)));
+          const p = k ? smooth(clamp(((into - k) * span - 0.5 * (i / many)) / 0.8)) : 1;
+          const [a, z] = [plans[Math.max(0, k - 1)], plans[k]].map((plan) => plan[i % plan.length]);
+          tile.style.transform = `translate(${px(a[0] + (z[0] - a[0]) * p)},${px(a[1] + (z[1] - a[1]) * p)}) rotate(${a[2] + (z[2] - a[2]) * p}deg)`;
+        });
+      }
+      draws.push((t) => { floor.style.transform = `scale(${1 + 0.006 * t})`; });
+      animate(node, { at: l.at, until: l.until, dur: 0 });
+      names.forEach((name, i) => {
+        if (i) { cue({ at: l.at + i * span, sound: l.sound, gain: l.gain }); cue({ at: l.at + i * span + 0.9, sound: 'thud', gain: 0.5 }); }
+        animate(tag(root, name, l.size ?? 56, colors.accent, colors.onAccent, `${wrap}left:${px(inner.x)};bottom:${px(H - inner.y - inner.h)};`), { at: l.at + i * span + (i ? 0.5 : 0.15), until: i === names.length - 1 ? l.until : l.at + (i + 1) * span, fx: 'rise', dur: 0.35 });
+      });
+    } else if (l.type === 'shout') {
+      const lines = copy.details ?? [];
+      const span = ((l.until ?? scene.duration) - l.at) / Math.max(1, lines.length);
+      const looks: Array<[string, string, VideoFx]> = [[colors.primary, colors.onPrimary, 'fade'], [colors.accent, colors.onAccent, 'slant'], [colors.dark, colors.light, 'curtain'], [colors.light, colors.dark, 'diamond'], [colors.primary, colors.onPrimary, 'push']];
+      lines.forEach((line, i) => {
+        const [fill, ink, fx] = looks[i % looks.length];
+        const at = l.at + i * span;
+        const last = i === lines.length - 1;
+        const node = el(root, `${boxCss(l, frame)}overflow:hidden;background:${fill};`);
+        const step: Timed = { at, until: last ? l.until : at + span + 0.8, dur: i ? 0.5 : 0, fx, sound: i ? l.sound : undefined, gain: l.gain };
+        animate(node, step); cue(step);
+        const box = el(node, `position:absolute;left:${px(inner.x)};top:${px(inner.y)};width:${px(inner.w)};height:${px(inner.h)};display:flex;align-items:center;`);
+        const text = el(box, `max-width:100%;font-weight:700;line-height:1.04;letter-spacing:-0.02em;color:${ink};${type(l.size ?? 240)}`);
+        words(text, line, { at: i ? at + 0.15 : -5, dur: 0.5 });
+        stacks.push({ box, el: text });
+        draws.push((t) => { box.style.transform = `scale(${1 + 0.02 * Math.max(0, t - at / tempo)})`; });
+      });
+    } else if (l.type === 'box') {
+      if (!photos[0]) continue;
+      const area = { w: l.w * W, h: l.h * H };
+      const bw = Math.min(area.w * 0.66, area.h * 0.55);
+      const [bh, bd] = [bw * 0.6, bw * 0.78];
+      const node = el(root, `${boxCss(l, frame)}perspective:${px(bw * 4)};`);
+      const turn = el(node, `position:absolute;left:50%;top:${px(area.h - bh * 0.95)};width:0;height:0;transform-style:preserve-3d;`);
+      const board = (w: number, h: number, up: number, css: string, paint: string) =>
+        el(turn, `position:absolute;left:${px(-w / 2)};top:${px(up)};width:${px(w)};height:${px(h)};background:${paint};overflow:hidden;${css}`);
+      board(bw, bd, -bd / 2, `transform:translateY(${px(bh / 2)}) rotateX(90deg);`, '#8F6B45');
+      board(bw, bh, -bh / 2, `transform:translateZ(${px(-bd / 2)});`, '#A27C52');
+      for (const side of [-90, 90]) board(bd, bh, -bh / 2, `transform:rotateY(${side}deg) translateZ(${px(bw / 2)});`, side < 0 ? '#B48C5F' : '#AD8558');
+      const [cw, ch] = [bw * 0.84, bw * 0.8];
+      const card = board(cw, ch, -ch / 2, `border-radius:${px(8 * unit)};`, colors.light);
+      drift(image(card, photos[0], 'cover'), [1.02, 1.14], l.open / tempo, (l.until ?? scene.duration) / tempo);
+      const front = board(bw, bh, -bh / 2, `transform:translateZ(${px(bd / 2)});display:flex;align-items:center;justify-content:center;`, '#CBA376');
+      const mark = spec.logo.light ?? null;
+      if (mark) { const img = image(front, mark, 'contain'); img.style.cssText = 'display:block;max-width:56%;max-height:44%;'; }
+      else if (spec.logo.name) el(front, `max-width:80%;text-align:center;font-weight:700;line-height:1.1;font-size:${px(Math.min(bw * 0.12, (bw * 1.3) / spec.logo.name.length))};color:${colors.dark};`, spec.logo.name);
+      const flap = (w: number, h: number, place: string, sign: number, wait: number, paint: string, tape: boolean) => {
+        const leaf = board(w, h, -bh / 2 - h, 'transform-origin:50% 100%;', paint);
+        if (tape) el(leaf, `position:absolute;left:0;right:0;top:0;height:22%;background:${colors.accent};`);
+        const at = (l.open + wait) / tempo;
+        draws.push((t) => {
+          const p = easing(clamp((t - at) / (0.7 * style.pace)));
+          leaf.style.transform = `${place} rotateX(${sign * (90 - 215 * p)}deg)`;
+        });
+      };
+      for (const side of [-90, 90]) flap(bd, bw / 2, `translateY(${px(2)}) rotateY(${side}deg) translateZ(${px(bw / 2)})`, 1, 0.3, '#BD9568', false);
+      flap(bw, bd / 2, `translateZ(${px(-bd / 2)})`, -1, 0, '#C59D70', true);
+      flap(bw, bd / 2, `translateZ(${px(bd / 2)})`, 1, 0.1, '#D2AB7F', true);
+      const [open, rise] = [l.open / tempo, (l.open + 0.75) / tempo];
+      draws.push((t) => {
+        const shake = t < open ? Math.sin(t * 34) * 1.6 * clamp((t - open + 0.7) / 0.3) : 0;
+        turn.style.transform = `rotateX(-24deg) rotateY(${-34 + 5 * t}deg) rotateZ(${shake}deg)`;
+        const p = smooth(clamp((t - rise) / 1.1));
+        card.style.visibility = t >= open ? 'inherit' : 'hidden';
+        card.style.transform = `translateY(${px(-p * (bh * 0.5 + ch * 0.56) + Math.sin(t * 1.8) * 5 * unit * p)}) scale(${0.55 + 0.45 * p}) rotateY(${(34 - 5 * t) * p}deg)`;
+      });
+      animate(node, { ...l, sound: undefined });
+      cue({ at: l.open, sound: 'pop', gain: 0.8 }); cue({ at: l.open + 0.7, sound: l.sound, gain: l.gain });
     } else if (l.type === 'panel') {
       const node = el(root, `${boxCss(l, frame)}background:${colors[l.fill] ?? colors.dark};border-radius:${px((l.radius ?? 0) * unit)};`);
       animate(node, l, 0, l.opacity ?? 1); cue(l);
@@ -1053,6 +1220,40 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
           const at = (it.at + 0.9) / tempo;
           draws.push((t) => { line.style.transform = `rotate(-5deg) scaleX(${easing(clamp((t - at) / 0.4))})`; });
           animate(node, it); cue(it); cue({ at: it.at + 0.9, sound: 'whoosh', gain: 0.6 });
+        } else if (it.type === 'figures') {
+          (copy.details ?? []).forEach((d, i) => {
+            const [, before, digits, after] = /^(\D*)(\d(?:[\d.,]*\d)?)\s*(.*)$/.exec(d) ?? [];
+            if (!digits) return;
+            const row = el(inside, `line-height:1.05;color:${colors[it.color]};`);
+            const big = el(row, `${size}font-weight:700;color:${colors[it.mark]};font-variant-numeric:tabular-nums;`, before + digits);
+            if (after) el(row, `${type(it.size * 0.36)}line-height:1.2;`, after);
+            const whole = Number(digits.replace(/\D/g, ''));
+            const from = (it.at + i * it.stagger) / tempo;
+            draws.push((t) => {
+              const now = String(Math.round(whole * (1 - (1 - clamp((t - from) / 1.2)) ** 3))).padStart(digits.replace(/\D/g, '').length, '0');
+              let n = 0;
+              big.textContent = before + (Number(now) === whole ? digits : digits.replace(/\d/g, () => now[n++]).replace(/^[0.,]+(?=\d)/, ''));
+            });
+            animate(row, it, i * it.stagger); cue(it, i * it.stagger);
+          });
+        } else if (it.type === 'chat') {
+          [copy.headline, ...(copy.details ?? [])].forEach((line, i) => {
+            if (!line) return;
+            const row = el(inside, `position:relative;width:${px(l.w * inner.w)};display:flex;justify-content:${i ? 'flex-end' : 'flex-start'};`);
+            const round = i ? '1em 1em 0.2em 1em' : '1em 1em 1em 0.2em';
+            const [fill, ink] = i ? [colors.accent, colors.onAccent] : [colors.light, colors.dark];
+            const bubble = el(row, `${size}max-width:84%;box-sizing:border-box;padding:0.6em 0.85em;border-radius:${round};background:${fill};color:${ink};line-height:1.25;overflow-wrap:break-word;`, line);
+            const at = it.at + i * it.stagger;
+            animate(bubble, { ...it, at, fx: 'pop' }); cue({ ...it, at });
+            bubble.style.transformOrigin = i ? '100% 100%' : '0 100%';
+            if (!i) return;
+            const typing = el(row, `${size}position:absolute;right:0;bottom:0;display:flex;gap:0.3em;padding:0.75em 0.85em;border-radius:${round};background:${fill};`);
+            [0, 1, 2].forEach((k) => {
+              const dot = el(typing, `width:0.32em;height:0.32em;border-radius:50%;background:${ink};`);
+              draws.push((t) => { dot.style.transform = `translateY(${-0.22 * Math.max(0, Math.sin(t * 9 - k * 0.9))}em)`; });
+            });
+            draws.push((t) => { typing.style.visibility = t >= (at - Math.min(0.9, it.stagger * 0.6)) / tempo && t < at / tempo ? 'visible' : 'hidden'; });
+          });
         } else if (it.type === 'list') {
           (copy.details ?? []).forEach((d, i) => {
             const row = el(inside, `${size}color:${colors[it.color]};line-height:1.25;display:flex;gap:0.6em;align-items:baseline;`);

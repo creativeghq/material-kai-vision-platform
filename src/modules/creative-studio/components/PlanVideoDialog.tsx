@@ -18,15 +18,16 @@ export const PlanVideoDialog: React.FC<{
   onSaved: () => Promise<void>;
 }> = ({ workspaceId, asset, groupImage, onClose, onSaved }) => {
   const { toast } = useToast();
-  const [loaded, setLoaded] = useState<{ template: VideoTemplate; brand: VideoBrand; tracks: VideoTrack[] } | null>(null);
+  const [loaded, setLoaded] = useState<{ template: VideoTemplate; brand: VideoBrand; tracks: VideoTrack[]; shown: Record<string, string> } | null>(null);
   const slug = asset.layout?.template;
+  const stored = JSON.stringify([...new Set([groupImage, ...(asset.reference_image_urls ?? [])].filter((p): p is string => Boolean(p)))]);
 
   useEffect(() => {
     let live = true;
-    Promise.all([creativeStudioService.listVideoTemplates(), creativeStudioService.getVideoBrand(workspaceId), creativeStudioService.listVideoMusic()]).then(([all, brand, tracks]) => {
+    Promise.all([creativeStudioService.listVideoTemplates(), creativeStudioService.getVideoBrand(workspaceId), creativeStudioService.listVideoMusic(), creativeStudioService.signVideoPhotos(JSON.parse(stored) as string[])]).then(([all, brand, tracks, shown]) => {
       if (!live) return;
       const template = all.find((t) => t.slug === slug);
-      if (template) { setLoaded({ template, brand, tracks }); return; }
+      if (template) { setLoaded({ template, brand, tracks, shown }); return; }
       toast({ title: 'Template unavailable', description: 'This video\'s template was withdrawn, so it cannot be edited.', variant: 'destructive' });
       onClose();
     }).catch((e: Error) => {
@@ -35,10 +36,10 @@ export const PlanVideoDialog: React.FC<{
       onClose();
     });
     return () => { live = false; };
-  }, [slug, workspaceId, toast, onClose]);
+  }, [slug, stored, workspaceId, toast, onClose]);
 
   if (!loaded) return null;
-  const photos = [...new Set([groupImage, ...(asset.reference_image_urls ?? [])].filter((p): p is string => Boolean(p)))];
+  const photos = (JSON.parse(stored) as string[]).map((p) => loaded.shown[p]).filter(Boolean);
   if (asset.layout?.clip_url) photos.splice(Math.max(0, photos.findIndex((p) => !isVideoClip(p))), 1, asset.layout.clip_url);
   return (
     <VideoTemplateDialog

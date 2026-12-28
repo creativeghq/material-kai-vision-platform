@@ -97,7 +97,7 @@ describe('Creative Studio template videos', () => {
 
   it('a picture cut into pieces is whole again when the pieces land, and footage is never cut', () => {
     const full = { x: 0, y: 0, w: 1, h: 1 };
-    for (const fx of ['tiles', 'bricks', 'columns', 'doors'] satisfies VideoFx[]) {
+    for (const fx of ['tiles', 'bricks', 'columns', 'doors', 'shuffle', 'glass', 'plot'] satisfies VideoFx[]) {
       const layers: VideoScene['layers'] = [{ ...full, type: 'photo', photo: 0, at: 0, dur: 0 }, { ...full, type: 'photo', photo: 1, at: 2, dur: 1, fx }];
       const { handle, made } = mount(layers, undefined, ['a.jpg', 'b.jpg']);
       const holder = made.find((e) => /perspective:/.test(e.style.cssText));
@@ -219,7 +219,8 @@ describe('Creative Studio template videos', () => {
     expect(start.indexOf('await prepare(')).toBeGreaterThan(0);
     expect(start.indexOf('await prepare(')).toBeLessThan(claim);
     expect(start.indexOf('makeClip(')).toBeGreaterThan(claim);
-    expect(fn.slice(fn.indexOf('async function prepare('), fn.indexOf('async function start('))).toMatch(/some\(\(p\) => !ownPublic\(p\)\)/);
+    expect(fn.slice(fn.indexOf('async function prepare('), fn.indexOf('async function start('))).toMatch(/some\(\(p\) => !propertyPhotoId\(p\) && !ownPublic\(p\)\)/);
+    expect(fn.slice(fn.indexOf('async function signPropertyPhotos('), fn.indexOf('async function attachToPost('))).toMatch(/from\('property_photos'\)[^;]+\.eq\('workspace_id', workspaceId\)/);
   });
 
   it('refunds the render but never the clip, which stays usable', () => {
@@ -233,6 +234,28 @@ describe('Creative Studio template videos', () => {
     expect(isVideoClip('https://x/a.mp4.jpg')).toBe(false);
     expect(videoTakesFootage(SCENE)).toBe(true);
     expect(videoTakesFootage({ ...SCENE, layers: [{ type: 'compare', x: 0, y: 0, w: 1, h: 1, before: 0, after: 1, reveal: [1, 2], at: 0 }] })).toBe(false);
+  });
+
+  const words = (size = 40): Extract<VideoScene['layers'][number], { type: 'stack' }> =>
+    ({ type: 'stack', x: 0, y: 0, w: 1, h: 1, anchor: 'top', align: 'left', gap: 0, at: 0, items: [{ type: 'figures', size, color: 'light', mark: 'accent', at: 1, stagger: 0.5 }] });
+
+  it('a figure counts up and ends on exactly the text that was given', () => {
+    const { handle, made } = mount([words()], undefined, [], { details: ['1.250 m² of floor', '07 days'] });
+    const shown = () => made.map((e) => e.textContent).filter((t) => /^[\d.]+$/.test(t ?? ''));
+    handle.seek(1.3);
+    expect(shown()[0]).not.toBe('1.250');
+    handle.seek(6);
+    expect(shown()).toEqual(['1.250', '07']);
+  });
+
+  it('refuses details a new layout cannot show', () => {
+    const scene = (layer: object): VideoScene => ({ duration: 8, background: 'dark', layers: [layer as VideoScene['layers'][number]] });
+    const full = { x: 0, y: 0, w: 1, h: 1, at: 0 };
+    expect(videoDetailsProblem(scene(words()), { details: ['320 m²', 'many rooms'] })).toMatch(/number/);
+    expect(videoDetailsProblem(scene(words()), { details: ['320 m²', '3 rooms'] })).toBeNull();
+    expect(videoDetailsProblem(scene({ ...full, type: 'pattern' }), { details: ['a', 'b', 'c', 'd', 'e'] })).toMatch(/two to four/);
+    expect(videoDetailsProblem(scene({ ...full, type: 'shout' }), { details: ['a'] })).toMatch(/two to five/);
+    for (const type of ['dive', 'pattern', 'box']) expect(videoTakesFootage(scene({ ...full, type })), type).toBe(false);
   });
 
   it('the 3D module is self-contained too, and the renderer loads the three.js the app bundles', () => {

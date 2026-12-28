@@ -28,17 +28,20 @@ import {
 } from '../creative-studio/creativeVocabulary.generated.ts';
 
 import {
-  VIDEO_DETAILS_MAX, VIDEO_DETAIL_CHARS, VIDEO_MAX_PHOTOS, VIDEO_STYLES, VIDEO_TEMPLATE_SERVICE, VIDEO_TEMPO_RATES, VIDEO_TEMPOS,
-  VIDEO_MUSIC_NONE, cleanVideoCopy, cleanVideoSettings, isVideoClip, missingVideoCopy, paceVideoScene, videoDetailsProblem, videoDuration, videoFields, videoLengthProblem, videoNeedsModel, videoTakesFootage, type VideoScene, type VideoStyle, type VideoTempo,
+  VIDEO_CATEGORIES, VIDEO_DETAILS_MAX, VIDEO_DETAIL_CHARS, VIDEO_MAX_PHOTOS, VIDEO_STYLES, VIDEO_TEMPLATE_SERVICE, VIDEO_TEMPO_RATES, VIDEO_TEMPOS,
+  VIDEO_MUSIC_NONE, cleanVideoCopy, cleanVideoSettings, isVideoClip, missingVideoCopy, paceVideoScene, propertyPhotoId, propertyPhotoRef, videoDetailsProblem, videoDuration, videoFields, videoLengthProblem, videoNeedsModel, videoTakesFootage, type VideoScene, type VideoStyle, type VideoTempo,
 } from '../creative-studio/videoScene.generated.ts';
 import { cleanVideoModel, type VideoModel as VideoSubject } from '../creative-studio/videoModel.generated.ts';
+
+import {
+  IDEA_PHOTO_SHOWS, fillVideoPhotos, productSubject, propertySubject, videoIdeas, type IdeaPhoto, type IdeaSubject, type IdeaTemplate,
+} from '../creative-studio/video-ideas.ts';
 
 const MODULE_SLUG = 'creative-studio';
 const CAPABILITY = 'marketing.seo';
 const IMAGE_PRICING_KEY = 'gemini-nano-banana-3';
 const CAPTION_PRICING_KEY = 'social-caption';
 const RUN_BUDGET_MS = 100_000;
-/** A claimed asset still `running` after this long was interrupted, not slow. */
 const STALE_RUNNING_MS = 10 * 60_000;
 
 const VIDEO_MODELS = Object.keys(CREDIT_COSTS) as [VideoModel, ...VideoModel[]];
@@ -139,7 +142,9 @@ interface AssetInput {
   footage?: boolean;
 }
 
-/** The product's cover photo, read AS the user so row-level security decides what they may advertise. */
+const usesCover = (a: AssetInput, all: AssetInput[]) => (a.kind === 'creative' || a.kind === 'video')
+  && (!a.template || (!a.reference_image_urls?.length && all.some((x) => x.group === a.group && x.kind === 'image')));
+
 async function attachProducts(jwt: string, userId: string, ws: string, assets: AssetInput[]): Promise<string[]> {
   const ids = [...new Set(assets.filter((a) => a.product_id).map((a) => a.product_id!))];
   if (!ids.length) return [];
@@ -149,19 +154,20 @@ async function attachProducts(jwt: string, userId: string, ws: string, assets: A
   for (const id of ids) {
     const { data: product } = await db.from('products').select('id, name').eq('id', id).maybeSingle();
     if (!product) { problems.push(`No product ${id} is visible to you.`); continue; }
+    if (!assets.some((a) => a.product_id === id && usesCover(a, assets))) continue;
     const { data: images } = await db.rpc('product_image_order', { p_product_id: id });
     covers.set(id, ((images ?? []) as any[]).find((i) => i.image_url)?.image_url ?? null);
     if (!covers.get(id)) problems.push(`"${product.name}" has no photo to build an ad on; add an image to the group instead.`);
   }
   for (const a of assets) {
     const cover = a.product_id ? covers.get(a.product_id) : null;
-    if (!cover || a.kind === 'caption' || a.kind === 'image') continue;
+    if (!cover || !usesCover(a, assets)) continue;
     if (!a.reference_image_urls?.includes(cover)) a.reference_image_urls = [cover, ...(a.reference_image_urls ?? [])].slice(0, 10);
   }
   return problems;
 }
 
-async function attachModel(jwt: string, userId: string, ws: string, a: AssetInput): Promise<string | null> {
+async function attachModel(jwt: string, userId: string, ws: string, a: Pick<AssetInput, 'product_id' | 'product_colour' | 'template' | 'model'>): Promise<string | null> {
   if (!a.product_id) return `The "${a.template}" video shows one catalogue product in 3D: give it a product_id.`;
   const db = callerDbClient(jwt, userId, ws);
   const { data, error } = await db.rpc('product_video_model', { p_product_id: a.product_id, p_colour: a.product_colour ?? null });
@@ -172,6 +178,55 @@ async function attachModel(jwt: string, userId: string, ws: string, a: AssetInpu
   if (!model) return found?.reason ?? `No product ${a.product_id} is visible to you.`;
   a.model = model;
   return null;
+}
+
+type Subject = { name: string; subject: IdeaSubject };
+
+async function readProduct(jwt: string, userId: string, ws: string, id: string, colour?: string): Promise<Subject | string> {
+  const db = callerDbClient(jwt, userId, ws);
+  const [facts, prices, no3d] = await Promise.all([
+    db.rpc('video_product_facts', { p_product_id: id }),
+    db.from('product_prices').select('list_price, discount_price, currency, unit, valid_until').eq('product_id', id).eq('workspace_id', ws).not('confirmed_at', 'is', null),
+    attachModel(jwt, userId, ws, { product_id: id, product_colour: colour }),
+  ]);
+  if (facts.error) return `The product could not be read: ${facts.error.message}`;
+  if (!facts.data) return `No product ${id} is visible to you.`;
+  const today = new Date().toISOString().slice(0, 10);
+  const printed = new Set(((prices.data ?? []) as any[]).filter((p) => !p.valid_until || p.valid_until >= today)
+    .map((p) => `${p.discount_price ?? p.list_price} ${p.currency}${p.unit ? ` per ${p.unit}` : ''}`));
+  return { name: facts.data.name, subject: productSubject(facts.data, { colour, no3d, price: printed.size === 1 ? [...printed][0] : null }) };
+}
+
+async function readSubject(jwt: string, userId: string, ws: string, input: any): Promise<Subject | string> {
+  const own = ((input.photos ?? []) as Array<IdeaPhoto & { label?: string }>).map((p) => ({ url: p.url, shows: p.shows, colour: p.label ?? null, own: true }));
+  let found: Subject | string = { name: '', subject: { kind: null, photos: [], facts: [], figures: [], plank: true, no3d: 'a catalogue product to show in 3D', price: null } };
+  const db = callerDbClient(jwt, userId, ws);
+  if (input.product_id) found = await readProduct(jwt, userId, ws, input.product_id, input.product_colour);
+  else if (input.project_id) {
+    const { data } = await db.from('projects').select('name, cover_image_url').eq('id', input.project_id).eq('workspace_id', ws).maybeSingle();
+    if (!data) return `No project ${input.project_id} is visible to you.`;
+    found = { name: data.name, subject: { kind: 'project', photos: data.cover_image_url ? [{ url: data.cover_image_url, shows: 'room' }] : [], facts: [], figures: [], plank: false, no3d: null, price: null } };
+  } else if (input.property_id) {
+    const [{ data }, photos] = await Promise.all([
+      db.from('properties').select('title, reference_code, area_built, bedrooms, bathrooms, year_built, price, currency, price_period, price_on_request').eq('id', input.property_id).eq('workspace_id', ws).maybeSingle(),
+      db.from('property_photos').select('id, kind').eq('property_id', input.property_id).eq('workspace_id', ws).order('is_cover', { ascending: false }).order('sort_order'),
+    ]);
+    if (!data) return `No listing ${input.property_id} is visible to you.`;
+    if (photos.error) return `The listing's photos could not be read: ${photos.error.message}`;
+    found = { name: data.title ?? data.reference_code, subject: propertySubject(data, (photos.data ?? []) as any[], propertyPhotoRef) };
+  }
+  if (typeof found === 'string' || !own.length) return found;
+  return { ...found, subject: { ...found.subject, photos: [...own, ...found.subject.photos] } };
+}
+
+async function propertyPhotoProblems(jwt: string, userId: string, ws: string, assets: AssetInput[]): Promise<string[]> {
+  const using = assets.filter((a) => a.reference_image_urls?.some(propertyPhotoId));
+  if (!using.length) return [];
+  const problems = using.filter((a) => a.kind !== 'video' || !a.template || a.footage).map((a) => `The ${a.kind} in group "${a.group}" cannot use a listing photo; only a template video without footage can.`);
+  const ids = [...new Set(using.flatMap((a) => a.reference_image_urls!.map(propertyPhotoId).filter((id): id is string => Boolean(id))))];
+  const { data } = await callerDbClient(jwt, userId, ws).from('property_photos').select('id').in('id', ids).eq('workspace_id', ws);
+  if ((data ?? []).length < ids.length) problems.push('Some listing photos are not visible to you; call video_ideas for that listing again.');
+  return problems;
 }
 
 async function estimateAsset(svc: any, a: AssetInput): Promise<{ credits: number | null; model: string | null }> {
@@ -190,8 +245,8 @@ async function estimateAsset(svc: any, a: AssetInput): Promise<{ credits: number
   return { credits: CREDIT_COSTS[model] ?? null, model };
 }
 
-type TemplateRow = { slug: string; scene: VideoScene; required: string[]; photos_min: number; photos_max: number; default_style: string; default_music: string | null; saved?: Record<string, unknown> };
-const TEMPLATE_COLUMNS = 'slug, scene, required, photos_min, photos_max, default_style, default_music';
+type TemplateRow = { slug: string; scene: VideoScene; required: string[]; photos_min: number; photos_max: number; photo_roles: string[]; default_style: string; default_music: string | null; saved?: Record<string, unknown> };
+const TEMPLATE_COLUMNS = 'slug, scene, required, photos_min, photos_max, photo_roles, default_style, default_music';
 
 async function findTemplate(svc: any, ws: string, ref: string): Promise<TemplateRow | null> {
   let slug = ref;
@@ -560,9 +615,29 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       return JSON.stringify({ success: true, default: DEFAULT_CREATIVE_PRESET, presets: data ?? [] });
     }
 
+    if (action === 'video_ideas') {
+      const about = await readSubject(jwt, userId, workspaceId, input);
+      if (typeof about === 'string') return fail(about);
+      if (!about.subject.kind && !about.subject.photos.length) return fail('video_ideas needs a product_id, project_id or property_id, or photos. Find the record first; for a video with no photo call video_templates.');
+      const [rows, credits] = await Promise.all([
+        svc.from('creative_video_templates').select('slug, name, description, category, when_to_use, required, photos_min, photos_max, photo_roles, subjects, details_from, user_supplies, scene').eq('is_active', true).order('sort_order'),
+        estimateServiceCredits(svc, VIDEO_TEMPLATE_SERVICE),
+      ]);
+      if (rows.error) return fail(`Could not read the video templates: ${rows.error.message}`);
+      const ideas = videoIdeas(((rows.data ?? []) as unknown as IdeaTemplate[]).filter((t) => !input.category || t.category === input.category), about.subject);
+      const { kind, facts, figures, price } = about.subject;
+      const subject = { kind, name: about.name, facts, figures, price_on_record: price, colour: input.product_colour ?? null, id: input.product_id ?? input.project_id ?? input.property_id ?? null };
+      onChunk?.({ type: 'creative_video_ideas', subject, ideas: ideas.map(({ when_to_use: _w, write: _f, ...i }) => i), timestamp: Date.now() });
+      return JSON.stringify({
+        success: true, subject, credits_per_video: credits, ready: ideas.filter((i) => i.ready).length, ideas,
+        next: 'Recommend two or three that suit the goal and say why; they are shown as playable cards. For propose_plan copy `photos` in the same order into reference_image_urls. '
+          + '`photo_names` are the catalogue names of those photos: put them in details in that order, in the post language. Use only `facts` and `figures` listed here. Ask the user for everything under `needs`.',
+      });
+    }
+
     if (action === 'video_templates') {
       const [starters, own, credits, music] = await Promise.all([
-        svc.from('creative_video_templates').select(`${TEMPLATE_COLUMNS}, name, description, when_to_use, category`).eq('is_active', true).order('sort_order'),
+        svc.from('creative_video_templates').select(`${TEMPLATE_COLUMNS}, name, description, when_to_use, category, user_supplies`).eq('is_active', true).in('category', input.category ? [input.category] : [...VIDEO_CATEGORIES]).order('sort_order'),
         svc.from('workspace_video_templates').select('id, name, template_slug, settings').eq('workspace_id', workspaceId).order('name'),
         estimateServiceCredits(svc, VIDEO_TEMPLATE_SERVICE),
         svc.from('creative_video_music').select('slug, title, mood').eq('is_active', true).order('sort_order'),
@@ -573,7 +648,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       const templates = ((starters.data ?? []) as any[]).map((t) => {
         const fields = videoFields(t.scene);
         return {
-          template: t.slug, name: t.name, category: t.category, description: t.description, when_to_use: t.when_to_use,
+          template: t.slug, name: t.name, category: t.category, description: t.description, when_to_use: t.when_to_use, user_supplies: t.user_supplies,
           required: t.required, fields: [...fields.copy, ...(fields.details ? ['details'] : [])],
           photos: t.photos_min === t.photos_max ? `${t.photos_min}` : `${t.photos_min}-${t.photos_max}`,
           seconds: Math.round(t.scene.duration), default_style: t.default_style, default_music: t.default_music, needs_product_in_3d: videoNeedsModel(t.scene), can_use_footage: videoTakesFootage(t.scene),
@@ -581,8 +656,8 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       });
       const saved = ((own.data ?? []) as any[]).map((o) => ({ template: o.id, name: o.name, based_on: o.template_slug, settings: o.settings }));
       onChunk?.({ type: 'creative_video_templates', video_templates: [
-        ...saved.map((s) => ({ name: s.name, use: `Your copy of ${templates.find((t) => t.template === s.based_on)?.name ?? s.based_on}`, photos: null, seconds: null })),
-        ...templates.map((t) => ({ name: t.name, use: t.description, photos: t.photos, seconds: t.seconds })),
+        ...saved.filter((s) => templates.some((t) => t.template === s.based_on)).map((s) => ({ template: s.based_on, saved_id: s.template, name: s.name })),
+        ...templates.map((t) => ({ template: t.template, name: t.name })),
       ], timestamp: Date.now() });
       return JSON.stringify({ success: true, credits_per_video: credits, footage_adds_credits: CREDIT_COSTS[DEFAULT_REEL_MODEL], saved, templates, music: music.data ?? [], edit_at: 'Creative Studio → Video Templates' });
     }
@@ -603,7 +678,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       if (assets.length === 0) return fail('propose_plan needs at least one asset.');
       if (assets.length > CREATIVE_PLAN_MAX_ASSETS) return fail(`A plan holds at most ${CREATIVE_PLAN_MAX_ASSETS} assets; split it into two plans.`);
       const ordered = orderAssets(assets.map((a) => ({ ...a, group: a.group || 'g1', channel: a.channel.toLowerCase() })));
-      const problems = [...await attachProducts(jwt, userId, workspaceId, ordered), ...planProblems(ordered)];
+      const problems = [...await attachProducts(jwt, userId, workspaceId, ordered), ...await propertyPhotoProblems(jwt, userId, workspaceId, ordered), ...planProblems(ordered)];
       const { data: kitCta } = await svc.from('workspace_brand_kits').select('default_cta').eq('workspace_id', workspaceId).maybeSingle();
       const { data: tracks } = await svc.from('creative_video_music').select('slug').eq('is_active', true);
       const trackSlugs = new Set<string>(((tracks ?? []) as any[]).map((t) => t.slug));
@@ -613,6 +688,16 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         if (!t) { problems.push(`There is no video template "${a.template}"; call video_templates for the list.`); continue; }
         const flat = videoNeedsModel(t.scene) ? await attachModel(jwt, userId, workspaceId, a) : null;
         if (flat) problems.push(flat);
+        if (a.product_id && t.photos_max && !a.reference_image_urls?.length && !ordered.some((x) => x.group === a.group && x.kind === 'image')) {
+          const about = await readProduct(jwt, userId, workspaceId, a.product_id, a.product_colour);
+          if (typeof about !== 'string') {
+            const filled = fillVideoPhotos(t, about.subject);
+            a.reference_image_urls = filled.photos;
+            if (filled.names?.length && a.details?.length !== filled.names.length) {
+              problems.push(`The "${a.template}" video shows these colours in this order: ${filled.names.join(', ')}. Give details with exactly those ${filled.names.length} names in the post language, or choose the photos yourself.`);
+            }
+          }
+        }
         const photos = (a.reference_image_urls?.length ?? 0) + (ordered.some((x) => x.group === a.group && x.kind === 'image') ? 1 : 0);
         const made = templateLayout(a, t, kitCta?.default_cta ?? null, Math.min(photos, VIDEO_MAX_PHOTOS), trackSlugs);
         problems.push(...made.problems);
@@ -768,6 +853,8 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       '  run          → continue an approved plan (a run stops after ~100s; call again until nothing is left).',
       '  status       → the plan, each asset and its result; collects videos that finished rendering.',
       '  retry_failed → re-run failed assets (asks for approval).   cancel → stop a plan.   list_plans → recent plans.',
+      '  video_ideas  → START HERE for any video: give a product_id, project_id, property_id or photos and get the templates that record can fill now,',
+      '                 with the right photo for each slot, its confirmed facts, and what is missing for the others. 0 credits.',
       '  video_templates → ready-made video designs (product with price, before/after, room materials, tips…) and the ones this workspace saved.',
       '                 PREFER a template video over AI footage: it shows the real photos and the exact words, and costs a fraction. Set `template`,',
       '                 its required words and its photos on the video asset. It has music and can sit over moving AI footage (`footage: true`).',
@@ -777,7 +864,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       'Plan from the brand kit and the brand voice: check brand_kit first. Keep video to what was asked — it is the expensive part.',
     ].join('\n'),
     schema: z.object({
-      action: z.enum(['brand_kit', 'presets', 'video_templates', 'list_plans', 'propose_plan', 'approve', 'run', 'status', 'retry_failed', 'cancel']),
+      action: z.enum(['brand_kit', 'presets', 'video_ideas', 'video_templates', 'list_plans', 'propose_plan', 'approve', 'run', 'status', 'retry_failed', 'cancel']),
       plan_id: z.string().uuid().optional().describe('approve / run / status / retry_failed / cancel: the plan.'),
       title: z.string().max(200).optional().describe('propose_plan: a short name for the campaign.'),
       brief: z.object({
@@ -789,6 +876,14 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         notes: z.string().optional(),
       }).optional(),
       assets: z.array(assetInput).max(CREATIVE_PLAN_MAX_ASSETS).optional().describe('propose_plan: the deliverables, in any order.'),
+      category: z.enum(VIDEO_CATEGORIES).optional().describe('video_ideas / video_templates: only this group. product, project, offer, or teach for tips.'),
+      product_id: z.string().uuid().optional().describe('video_ideas: the catalogue product the video is about.'),
+      product_colour: z.string().max(60).optional().describe('video_ideas: one colour of that product, as the catalogue spells it.'),
+      project_id: z.string().uuid().optional().describe('video_ideas: the project the video is about. Add its photos in `photos`.'),
+      property_id: z.string().uuid().optional().describe('video_ideas: the listing the video is about; its own photos are used.'),
+      photos: z.array(z.object({
+        url: z.string().url(), shows: z.enum(IDEA_PHOTO_SHOWS), label: z.string().max(VIDEO_DETAIL_CHARS).optional(),
+      })).max(10).optional().describe('video_ideas: photos stored on this platform that the user gave. shows: surface = flat material, room, plan = floor plan, other. label: its colour or name, only when known.'),
       confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),
     }),
   },

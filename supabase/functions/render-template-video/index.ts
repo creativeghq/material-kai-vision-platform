@@ -20,7 +20,7 @@ import { videoPageHtml } from '../_shared/creative-studio/video-page.ts';
 import { cleanVideoModel, type VideoModel } from '../_shared/creative-studio/videoModel.generated.ts';
 import {
   VIDEO_FPS, VIDEO_SAFE_AREA, VIDEO_STYLE_PARAMS, VIDEO_TEMPO_RATES, cleanVideoCopy, cleanVideoSettings, missingVideoCopy,
-  VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, isVideoClip, paceVideoScene, videoColors, videoDetailsProblem, videoDuration, videoLengthProblem, videoNeedsModel, VIDEO_TEMPLATE_SERVICE, type VideoCopy, type VideoScene, type VideoSettings,
+  VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, isVideoClip, paceVideoScene, propertyPhotoId, videoColors, videoDetailsProblem, videoDuration, videoLengthProblem, videoNeedsModel, VIDEO_TEMPLATE_SERVICE, type VideoCopy, type VideoScene, type VideoSettings,
 } from '../_shared/creative-studio/videoScene.generated.ts';
 
 const MODULE_SLUG = 'creative-studio';
@@ -42,13 +42,26 @@ async function renderer(db: DbClient): Promise<{ url: string; headers: Record<st
   return url && key ? { url, headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' } } : null;
 }
 
-/** Only this project's PUBLIC storage objects reach the renderer. */
 function ownPublic(url: string): boolean {
   try {
     const base = new URL(Deno.env.get('SUPABASE_URL') ?? '');
     const u = new URL(url);
     return u.protocol === 'https:' && u.host === base.host && u.pathname.startsWith('/storage/v1/object/public/');
   } catch { return false; }
+}
+
+async function signPropertyPhotos(db: DbClient, workspaceId: string, photos: string[]): Promise<string[] | null> {
+  const ids = photos.map(propertyPhotoId).filter((id): id is string => Boolean(id));
+  if (!ids.length) return photos;
+  const { data: rows, error } = await db.from('property_photos').select('id, storage_bucket, storage_path').in('id', ids).eq('workspace_id', workspaceId);
+  if (error) throw new Error(`the listing photos could not be read: ${error.message}`);
+  const signed = new Map<string, string>();
+  for (const row of rows ?? []) {
+    const { data } = await db.storage.from(row.storage_bucket || 'property-media').createSignedUrl(row.storage_path, 3600);
+    if (data?.signedUrl) signed.set(row.id, data.signedUrl);
+  }
+  const out = photos.map((p) => { const id = propertyPhotoId(p); return id ? signed.get(id) ?? null : p; });
+  return out.every((p): p is string => Boolean(p)) ? out : null;
 }
 
 async function attachToPost(db: DbClient, asset: any, url: string, credits: number, userId: string): Promise<string | null> {
@@ -215,7 +228,7 @@ async function prepare(db: DbClient, asset: any, body: Partial<Body>, userId: st
   const photos = [...new Set([...(siblings ?? []).map((s: any) => s.output_url), ...(asset.reference_image_urls ?? [])].filter(Boolean))] as string[];
   const clip = typeof stored.clip_url === 'string' ? stored.clip_url : null;
   if (clip) photos.splice(Math.max(0, photos.findIndex((p) => !isVideoClip(p))), 1, clip);
-  if (photos.some((p) => !ownPublic(p))) return fail('Every photo must be an image stored on this platform.', 400);
+  if (photos.some((p) => !propertyPhotoId(p) && !ownPublic(p))) return fail('Every photo must be an image stored on this platform.', 400);
   const model = videoNeedsModel(template.scene as unknown as VideoScene) ? cleanVideoModel(stored.model) : null;
   if (videoNeedsModel(template.scene as unknown as VideoScene) && !(model && ownPublic(model.url))) return fail('This template needs a product that can be shown in 3D.', 409);
   if (photos.length < template.photos_min) return fail(`This template needs ${countOf(template.photos_min, 'photo')} and has ${photos.length}.`, 409);
@@ -242,7 +255,9 @@ async function prepare(db: DbClient, asset: any, body: Partial<Body>, userId: st
 
   const ratio = (asset.aspect_ratio ?? '9:16') as CreativeAspectRatio;
   const logo = (path: string | null | undefined) => (path ? db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl : null);
-  const shown = photos.slice(0, template.photos_max);
+  const shown = await signPropertyPhotos(db, asset.workspace_id, photos.slice(0, template.photos_max));
+  if (!shown) return fail('One of the listing photos is no longer available. Choose another and try again.', 409);
+  if (stored.footage && !clip && photos.some(propertyPhotoId)) return fail('A listing photo cannot be turned into AI footage; leave footage out.', 400);
   const spec = {
     ...CREATIVE_FORMAT_PIXELS[ratio], safe: VIDEO_SAFE_AREA[ratio], scene, tempo, style: VIDEO_STYLE_PARAMS[settings.style],
     copy, photos: shown, colors: videoColors(kit), font: kit?.font_family ?? null,

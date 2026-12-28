@@ -6,7 +6,7 @@ import type { ComplianceReview, CreativeAssetView, CreativePlanViewModel } from 
 import type { VideoBrand } from '../components/VideoScenePreview';
 import type { VideoDraft } from '../components/VideoTemplateDialog';
 import type { VideoModel } from '../videoModel';
-import type { VideoCopy, VideoScene, VideoSettings } from '../videoScene';
+import { propertyPhotoId, type VideoCopy, type VideoScene, type VideoSettings } from '../videoScene';
 import type {
   CreativeAspectRatio, CreativeAssetKind, CreativeAssetStatus, CreativeCopyField, CreativePlanStatus,
 } from '../creativeVocabulary';
@@ -27,6 +27,7 @@ export interface VideoTemplate {
   photos_max: number;
   default_style: string;
   default_music: string | null;
+  details_from: string | null;
   scene: VideoScene;
   sample: { photos: string[]; copy: VideoCopy; model?: VideoModel };
 }
@@ -138,10 +139,26 @@ export const creativeStudioService = {
 
   async listVideoTemplates(): Promise<VideoTemplate[]> {
     const { data, error } = await supabase.from('creative_video_templates')
-      .select('slug, name, description, category, required, photos_min, photos_max, default_style, default_music, scene, sample')
+      .select('slug, name, description, category, required, photos_min, photos_max, default_style, default_music, details_from, scene, sample')
       .eq('is_active', true).order('sort_order');
     if (error) throw error;
     return (data ?? []).map((t) => ({ ...t, scene: t.scene as unknown as VideoScene, sample: t.sample as unknown as VideoTemplate['sample'] }));
+  },
+
+  /** Address to show for each photo; a listing photo is private and is signed as the signed-in user. */
+  async signVideoPhotos(photos: string[]): Promise<Record<string, string>> {
+    const out = Object.fromEntries(photos.filter((p) => !propertyPhotoId(p)).map((p) => [p, p]));
+    const refs = photos.filter(propertyPhotoId);
+    if (!refs.length) return out;
+    const { data, error } = await supabase.from('property_photos').select('id, storage_path').in('id', refs.map((p) => propertyPhotoId(p)!));
+    if (error) throw error;
+    const { data: signed, error: signError } = await supabase.storage.from('property-media').createSignedUrls((data ?? []).map((r) => r.storage_path), 3600);
+    if (signError) throw signError;
+    for (const ref of refs) {
+      const at = (data ?? []).findIndex((r) => r.id === propertyPhotoId(ref));
+      if (signed?.[at]?.signedUrl) out[ref] = signed[at].signedUrl;
+    }
+    return out;
   },
 
   async listVideoMusic(): Promise<VideoTrack[]> {

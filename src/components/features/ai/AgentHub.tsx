@@ -66,6 +66,7 @@ import { DemoAgentResults } from './DemoAgentResults';
 import { AgentResultCard, primaryListCount } from './AgentResultCard';
 import { ARTIFACT_PLACEHOLDER, INTERNAL_RESULT_TYPES, isResultCardRow, dropRepeats, layoutTurns, type TurnMessage } from './agentTurnShape';
 import { FlightOffersCard } from './FlightOffersCard';
+import { VideoIdeasCard, type VideoIdeasData } from '@/modules/creative-studio/components/VideoIdeasCard';
 import { CreativePlanView, type CreativePlanViewModel } from '@/modules/creative-studio/components/CreativePlanView';
 import { PriceLookupSources, PriceResolutionTable } from '@/components/features/pricing/PriceLookupChatCards';
 import { useRecordLinkAccess } from '@/hooks/useRecordLinkAccess';
@@ -683,6 +684,7 @@ const AGENT_RESULT_TITLES: Record<string, string> = {
   creative_brand_kit: 'Brand Kit',
   creative_plans: 'Campaign Plans',
   creative_video_templates: 'Video Templates',
+  creative_video_ideas: 'Video Ideas',
   social_post: 'Social Post',
   social_best_time: 'Best Time to Post',
   social_insights: 'Social Insights',
@@ -6266,6 +6268,9 @@ export const AgentHub: React.FC<AgentHubProps> = ({
     if (message.agentResultData?.resultType === 'flight_offers_card') return <FlightOffersCard data={message.agentResultData.data} />;
     if (message.agentResultData?.resultType === 'creative_plan' && message.agentResultData.data?.plan) {
       return <CreativePlanView plan={message.agentResultData.data.plan as CreativePlanViewModel} />;
+    }
+    if (workspaceId && /^creative_video_(ideas|templates)$/.test(message.agentResultData?.resultType ?? '')) {
+      return <VideoIdeasCard workspaceId={workspaceId} data={message.agentResultData!.data as VideoIdeasData} onAsk={handleCardAsk} />;
     }
     if (message.agentResultData?.resultType === 'price_resolution') return <PriceResolutionTable data={message.agentResultData.data} />;
     if (message.agentResultData?.resultType === 'price_lookup_matches') return <PriceLookupSources data={message.agentResultData.data} />;

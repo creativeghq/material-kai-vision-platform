@@ -2222,14 +2222,40 @@ export const TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Make a product video', description: 'A finished video from your own photos', icon: 'Video',
-        prompt: 'Make a short video from a template.',
-        promptTemplate: 'Make a short {{channel}} video from a video template about: {{subject}}. Price or offer: {{price}}. Template: {{template}}. Read video_templates and pick the best fit if I named none, use real photos from our catalogue or projects, propose the plan with its credit estimate, and wait for my approval.',
+        label: 'Video ideas', description: 'Which videos a product, project or listing can make now', icon: 'Lightbulb',
+        prompt: 'Which videos can we make?',
+        promptTemplate: 'Which videos can we make about: {{subject}}? Find it in our products, projects or listings, run video_ideas on it, recommend the best two or three with the reason, and tell me what the others still need. Make nothing yet.',
         form: [
-          { key: 'subject', label: 'What Is It About?', kind: 'text', required: true, placeholder: 'The product, project or tip' },
+          { key: 'subject', label: 'Product, Project or Listing', kind: 'text', required: true, placeholder: 'Its name or code' },
+        ],
+      },
+      {
+        label: 'Make a product video', description: 'A finished video from your own photos', icon: 'Video',
+        prompt: 'Make a short product video.',
+        promptTemplate: 'Make a short {{channel}} video about our product: {{subject}}. Price to show: {{price}}. Find the product, run video_ideas on it, pick the template that suits it best, propose the plan with its credit estimate, and wait for my approval.',
+        form: [
+          { key: 'subject', label: 'Product', kind: 'text', required: true, placeholder: 'Its name or code' },
           { key: 'channel', label: 'Channel', kind: 'text', required: true, placeholder: 'Instagram' },
-          { key: 'price', label: 'Price or Offer', kind: 'text', required: false, placeholder: 'From €24.90/m², until 31 December' },
-          { key: 'template', label: 'Template', kind: 'text', required: false, placeholder: 'Product with Price' },
+          { key: 'price', label: 'Price', kind: 'text', required: false, placeholder: 'From €24.90/m²' },
+        ],
+      },
+      {
+        label: 'Make an offer or news video', description: 'A sale, last pieces, an opening or an event', icon: 'Megaphone',
+        prompt: 'Make a short offer or announcement video.',
+        promptTemplate: 'Make a short {{channel}} video that announces: {{news}}. Until or on: {{date}}. Read the offer video templates (video_templates, category offer), pick the best fit, use only what I told you, propose the plan with its credit estimate, and wait for my approval.',
+        form: [
+          { key: 'news', label: 'Offer or News', kind: 'text', required: true, placeholder: 'Last 14 m² of a floor tile, or a new showroom' },
+          { key: 'date', label: 'Date', kind: 'text', required: false, placeholder: '31 January' },
+          { key: 'channel', label: 'Channel', kind: 'text', required: true, placeholder: 'Instagram' },
+        ],
+      },
+      {
+        label: 'Answer a question in a video', description: 'One tip or customer question, explained', icon: 'MessageCircleQuestion',
+        prompt: 'Make a short video that answers a customer question.',
+        promptTemplate: 'Make a short {{channel}} video that answers: {{question}}. Check the answer in our knowledge base or product data first and tell me the source. Read the tip video templates (video_templates, category teach), pick the best fit, propose the plan with its credit estimate, and wait for my approval.',
+        form: [
+          { key: 'question', label: 'Question or Tip', kind: 'text', required: true, placeholder: 'Can this tile go outside?' },
+          { key: 'channel', label: 'Channel', kind: 'text', required: true, placeholder: 'Instagram' },
         ],
       },
       {

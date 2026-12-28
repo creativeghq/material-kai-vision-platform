@@ -3902,8 +3902,10 @@ export type Database = {
           default_music: string | null
           default_style: string
           description: string
+          details_from: string | null
           is_active: boolean
           name: string
+          photo_roles: string[]
           photos_max: number
           photos_min: number
           required: string[]
@@ -3911,7 +3913,9 @@ export type Database = {
           scene: Json
           slug: string
           sort_order: number
+          subjects: string[]
           updated_at: string
+          user_supplies: string | null
           when_to_use: string
         }
         Insert: {
@@ -3920,8 +3924,10 @@ export type Database = {
           default_music?: string | null
           default_style?: string
           description: string
+          details_from?: string | null
           is_active?: boolean
           name: string
+          photo_roles?: string[]
           photos_max?: number
           photos_min?: number
           required?: string[]
@@ -3929,7 +3935,9 @@ export type Database = {
           scene: Json
           slug: string
           sort_order?: number
+          subjects?: string[]
           updated_at?: string
+          user_supplies?: string | null
           when_to_use: string
         }
         Update: {
@@ -3938,8 +3946,10 @@ export type Database = {
           default_music?: string | null
           default_style?: string
           description?: string
+          details_from?: string | null
           is_active?: boolean
           name?: string
+          photo_roles?: string[]
           photos_max?: number
           photos_min?: number
           required?: string[]
@@ -3947,7 +3957,9 @@ export type Database = {
           scene?: Json
           slug?: string
           sort_order?: number
+          subjects?: string[]
           updated_at?: string
+          user_supplies?: string | null
           when_to_use?: string
         }
         Relationships: [
@@ -37579,6 +37591,10 @@ export type Database = {
       set_document_pnl_exclusion: {
         Args: { p_exclude: boolean; p_id: string; p_kind: string }
         Returns: boolean
+      }
+      video_product_facts: {
+        Args: { p_product_id: string }
+        Returns: Json
       }
       whatsapp_audience_preview: {
         Args: { p_workspace_id: string; p_filter: Json }
