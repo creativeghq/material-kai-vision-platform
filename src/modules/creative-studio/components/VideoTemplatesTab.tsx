@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { HubEmptyState, HubTabNav, type HubTabItem } from '@/components/core/hub';
 
 import { creativeStudioService, type SavedVideoTemplate, type VideoTemplate, type VideoTrack } from '../services/creativeStudioService';
-import { VIDEO_CATEGORIES, VIDEO_CATEGORY_LABELS, VIDEO_TEMPO_RATES, cleanVideoSettings, paceVideoScene, videoDuration, type VideoCopy } from '../videoScene';
+import { VIDEO_CATEGORIES, VIDEO_CATEGORY_LABELS, VIDEO_TEMPO_RATES, cleanVideoSettings, paceVideoScene, videoDuration, videoNeedsModel, type VideoCopy, type VideoScene } from '../videoScene';
 import { VideoScenePreview, type VideoBrand } from './VideoScenePreview';
 import { VideoTemplateDialog, type VideoDraft } from './VideoTemplateDialog';
 
@@ -16,8 +16,8 @@ type Open = { template: VideoTemplate; saved: SavedVideoTemplate | null };
 
 const FILTERS: HubTabItem[] = [{ id: 'all', label: 'All' }, ...VIDEO_CATEGORIES.map((c) => ({ id: c, label: VIDEO_CATEGORY_LABELS[c] }))];
 
-const agentUrl = (name: string, ref: string) =>
-  `/agent-hub?capability=creative-studio&prompt=${encodeURIComponent(`Make a video with the video template "${name}" (template ${ref}). Ask me what it is about, which photos or clips to use, and whether to turn the photo into moving footage, then propose the plan with its credit estimate.`)}`;
+const agentUrl = (name: string, ref: string, scene: VideoScene) =>
+  `/agent-hub?capability=creative-studio&prompt=${encodeURIComponent(`Make a video with the video template "${name}" (template ${ref}). Ask me what it is about, ${videoNeedsModel(scene) ? 'which product and which colour to show' : 'which photos or clips to use, and whether to turn the photo into moving footage'}, then propose the plan with its credit estimate.`)}`;
 
 const draftOf = ({ template, saved }: Open): VideoDraft => ({
   name: saved?.name ?? `My ${template.name}`,
@@ -35,15 +35,16 @@ function TemplateCard({ item, brand, onOpen, onUse, onDelete }: {
   const seconds = Math.round(videoDuration(
     paceVideoScene(template.scene, draft.copy, VIDEO_TEMPO_RATES[draft.settings.tempo], template.sample.photos.length), VIDEO_TEMPO_RATES[draft.settings.tempo]));
   const photos = template.photos_min === template.photos_max ? `${template.photos_min}` : `${template.photos_min}–${template.photos_max}`;
+  const needs = videoNeedsModel(template.scene) ? 'one product, in 3D' : `${photos} photo${photos === '1' ? '' : 's'}`;
   return (
     <div className="flex flex-col gap-2 rounded-md border border-hairline bg-card p-2">
       <button type="button" onClick={onOpen} onMouseEnter={() => setPlaying(true)} onMouseLeave={stop} onFocus={() => setPlaying(true)} onBlur={stop} aria-label={`Open ${draft.name}`}>
-        <VideoScenePreview scene={template.scene} settings={draft.settings} copy={draft.copy} photos={template.sample.photos} brand={brand} playing={playing} onEnd={stop} />
+        <VideoScenePreview scene={template.scene} settings={draft.settings} copy={draft.copy} photos={template.sample.photos} model={template.sample.model} brand={brand} playing={playing} onEnd={stop} />
       </button>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{saved?.name ?? template.name}</p>
         <p className="text-xs text-muted-foreground">{saved ? `Your copy of ${template.name}` : template.description}</p>
-        <p className="mt-1 text-xs text-muted-foreground tabular-nums">{seconds}s · {photos} photo{photos === '1' ? '' : 's'}</p>
+        <p className="mt-1 text-xs text-muted-foreground tabular-nums">{seconds}s · {needs}</p>
       </div>
       <div className="flex flex-wrap gap-1">
         <Button size="sm" variant="secondary" onClick={onUse}><Sparkles className="mr-1 h-3.5 w-3.5" />Use</Button>
@@ -115,7 +116,7 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
             {own.map((item) => (
               <TemplateCard
                 key={item.saved!.id} item={item} brand={brand} onOpen={() => setOpen(item)}
-                onUse={() => navigate(agentUrl(item.saved!.name, item.saved!.id))} onDelete={() => void remove(item.saved!)}
+                onUse={() => navigate(agentUrl(item.saved!.name, item.saved!.id, item.template.scene))} onDelete={() => void remove(item.saved!)}
               />
             ))}
           </div>
@@ -139,7 +140,7 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
             {starters.map((t) => (
               <TemplateCard
                 key={t.slug} item={{ template: t, saved: null }} brand={brand}
-                onOpen={() => setOpen({ template: t, saved: null })} onUse={() => navigate(agentUrl(t.name, t.slug))}
+                onOpen={() => setOpen({ template: t, saved: null })} onUse={() => navigate(agentUrl(t.name, t.slug, t.scene))}
               />
             ))}
           </div>
@@ -147,7 +148,7 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
       </Card>
       {open && (
         <VideoTemplateDialog
-          mode="library" template={open.template} initial={draftOf(open)} photos={open.template.sample.photos} brand={brand} tracks={tracks}
+          mode="library" template={open.template} initial={draftOf(open)} photos={open.template.sample.photos} model={open.template.sample.model} brand={brand} tracks={tracks}
           submitLabel={open.saved ? 'Save' : 'Save my copy'}
           onClose={() => setOpen(null)}
           onSubmit={async (draft) => {

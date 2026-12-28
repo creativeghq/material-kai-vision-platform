@@ -81,7 +81,7 @@ export function reviewPlan(
 ): Promise<ReviewOutcome> {
   const plan = assets.map((a) => ({
     position: a.position, kind: a.kind, channel: a.channel, prompt: a.prompt,
-    ...(a.layout && Object.keys(a.layout).length ? { printed_words: a.layout } : {}),
+    ...(a.layout && Object.keys(a.layout).length ? { printed_words: { ...a.layout, model: undefined } } : {}),
   }));
   return review(db, ctx, PLAN_REVIEW_SERVICE, 'social_creative_plan_review', 'creative_compliance_plan', CREATIVE_PLAN_REVIEW_CODES, [
     { type: 'text', text: `<plan>${JSON.stringify(plan)}</plan>` },

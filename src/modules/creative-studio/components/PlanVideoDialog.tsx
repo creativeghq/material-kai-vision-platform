@@ -4,6 +4,7 @@ import { useToast } from '@/hooks/use-toast';
 
 import { creativeStudioService, type VideoTemplate, type VideoTrack } from '../services/creativeStudioService';
 import { cleanVideoCopy, cleanVideoSettings, isVideoClip } from '../videoScene';
+import { cleanVideoModel } from '../videoModel';
 import type { CreativeAssetView } from './CreativePlanView';
 import type { VideoBrand } from './VideoScenePreview';
 import { VideoTemplateDialog } from './VideoTemplateDialog';
@@ -42,7 +43,7 @@ export const PlanVideoDialog: React.FC<{
   return (
     <VideoTemplateDialog
       mode="asset" template={loaded.template} brand={loaded.brand} tracks={loaded.tracks} ratio={asset.aspect_ratio ?? '9:16'}
-      photos={photos.slice(0, loaded.template.photos_max)}
+      photos={photos.slice(0, loaded.template.photos_max)} model={cleanVideoModel(asset.layout?.model)}
       initial={{ name: '', copy: cleanVideoCopy(asset.layout), settings: cleanVideoSettings(asset.layout, loaded.template.default_style, loaded.template.default_music) }}
       submitLabel="Make the video" onClose={onClose}
       onSubmit={async (draft) => {

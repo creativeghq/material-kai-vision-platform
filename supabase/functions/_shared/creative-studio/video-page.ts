@@ -1,6 +1,8 @@
 /** The page the video renderer opens: the scene engine, its data and its fonts, with nothing else on it. */
 
 import { FONTSOURCE_PINS, brandFontFamilies, fontsourceUrl } from './creativeVocabulary.generated.ts';
+import { unstatedMetal } from './gltfMetalness.generated.ts';
+import { VIDEO_THREE_VERSION, mountVideoModel, type VideoModel } from './videoModel.generated.ts';
 import { mountVideoScene, type VideoSceneSpec } from './videoScene.generated.ts';
 
 function fontFaces(font: string | null | undefined, serif: boolean): { css: string; family: string } {
@@ -18,16 +20,26 @@ function fontFaces(font: string | null | undefined, serif: boolean): { css: stri
   return { css: css.join('\n'), family: names.map((n) => `"${n}"`).join(',') };
 }
 
-export function videoPageHtml(spec: Omit<VideoSceneSpec, 'font'>, brandFont: string | null | undefined): string {
+const THREE_URL = `https://cdn.jsdelivr.net/npm/three@${VIDEO_THREE_VERSION}/`;
+const THREE_MAP = JSON.stringify({ imports: { three: `${THREE_URL}build/three.module.js`, 'three/addons/': `${THREE_URL}examples/jsm/` } });
+
+const shotScript = (model: VideoModel | null, width: number, height: number) => (model ? `
+    const [THREE, { GLTFLoader }, { MeshoptDecoder }, { RoomEnvironment }] = await Promise.all([import('three'), import('three/addons/loaders/GLTFLoader.js'),
+      import('three/addons/libs/meshopt_decoder.module.js'), import('three/addons/environments/RoomEnvironment.js')]);
+    data.shot = await (${mountVideoModel.toString()})({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvironment, unstatedMetal: (${unstatedMetal.toString()}) },
+      ${JSON.stringify(model).replace(/</g, '\\u003c')}, ${width}, ${height}, 1);` : '');
+
+export function videoPageHtml(spec: Omit<VideoSceneSpec, 'font' | 'shot'>, brandFont: string | null | undefined, model: VideoModel | null = null): string {
   const font = fontFaces(brandFont, spec.style.serif);
   const data = JSON.stringify({ ...spec, font: font.family }).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   return `<!doctype html><html><head><meta charset="utf-8"><style>${font.css}
-html,body{margin:0;padding:0;overflow:hidden}*{box-sizing:border-box}</style></head><body><div id="scene"></div><script>
+html,body{margin:0;padding:0;overflow:hidden}*{box-sizing:border-box}</style>${model ? `<script type="importmap">${THREE_MAP}</script>` : ''}</head><body><div id="scene"></div><script>
 (async () => {
   try {
     const faces = [...document.fonts];
     await Promise.all(faces.map((f) => f.load()));
-    const scene = (${mountVideoScene.toString()})(document.getElementById('scene'), { ...${data}, clips: window.__clips });
+    const data = { ...${data}, clips: window.__clips };${shotScript(model, spec.width, spec.height)}
+    const scene = (${mountVideoScene.toString()})(document.getElementById('scene'), data);
     await Promise.all([...document.images].map((i) => i.decode()));
     scene.fit();
     if (scene.problems.length) throw new Error(scene.problems[0]);

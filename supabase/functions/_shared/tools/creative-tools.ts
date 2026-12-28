@@ -29,8 +29,9 @@ import {
 
 import {
   VIDEO_DETAILS_MAX, VIDEO_DETAIL_CHARS, VIDEO_MAX_PHOTOS, VIDEO_STYLES, VIDEO_TEMPLATE_SERVICE, VIDEO_TEMPO_RATES, VIDEO_TEMPOS,
-  VIDEO_MUSIC_NONE, cleanVideoCopy, cleanVideoSettings, isVideoClip, missingVideoCopy, paceVideoScene, videoDuration, videoFields, videoLengthProblem, videoTakesFootage, type VideoScene, type VideoStyle, type VideoTempo,
+  VIDEO_MUSIC_NONE, cleanVideoCopy, cleanVideoSettings, isVideoClip, missingVideoCopy, paceVideoScene, videoDuration, videoFields, videoLengthProblem, videoNeedsModel, videoTakesFootage, type VideoScene, type VideoStyle, type VideoTempo,
 } from '../creative-studio/videoScene.generated.ts';
+import { cleanVideoModel, type VideoModel as VideoSubject } from '../creative-studio/videoModel.generated.ts';
 
 const MODULE_SLUG = 'creative-studio';
 const CAPABILITY = 'marketing.seo';
@@ -98,6 +99,7 @@ const assetInput = z.object({
     'template video only: first turn the photo into a moving AI clip, then lay the template over it. Set it for TikTok ads and whenever the user wants movement; it adds the clip\'s credits. '
     + '`prompt` is then the camera and motion. Not needed when a reference URL is already a video.',
   ),
+  product_colour: z.string().max(60).optional().describe('3D template video only: which colour of the product to show, spelled as the plan error or the catalogue lists it. Omit for the best picture.'),
   product_id: z.string().uuid().optional().describe(
     'creative / video: the catalogue product it advertises. A creative then uses the product cover photo as its background (no image needed in the group); a video keeps the product in shot.',
   ),
@@ -126,6 +128,8 @@ interface AssetInput {
   price?: string;
   preset?: string;
   product_id?: string;
+  product_colour?: string;
+  model?: VideoSubject;
   template?: string;
   details?: string[];
   video_style?: VideoStyle;
@@ -155,6 +159,19 @@ async function attachProducts(jwt: string, userId: string, ws: string, assets: A
     if (!a.reference_image_urls?.includes(cover)) a.reference_image_urls = [cover, ...(a.reference_image_urls ?? [])].slice(0, 10);
   }
   return problems;
+}
+
+async function attachModel(jwt: string, userId: string, ws: string, a: AssetInput): Promise<string | null> {
+  if (!a.product_id) return `The "${a.template}" video shows one catalogue product in 3D: give it a product_id.`;
+  const db = callerDbClient(jwt, userId, ws);
+  const { data, error } = await db.rpc('product_video_model', { p_product_id: a.product_id, p_colour: a.product_colour ?? null });
+  if (error) return `The product could not be read for 3D: ${error.message}`;
+  const found = data as { kind?: string; bucket?: string; path?: string; url?: string; reason?: string } | null;
+  const url = found?.path ? db.storage.from(found.bucket!).getPublicUrl(found.path).data.publicUrl : found?.url;
+  const model = cleanVideoModel({ ...found, url });
+  if (!model) return found?.reason ?? `No product ${a.product_id} is visible to you.`;
+  a.model = model;
+  return null;
 }
 
 async function estimateAsset(svc: any, a: AssetInput): Promise<{ credits: number | null; model: string | null }> {
@@ -199,13 +216,13 @@ function templateLayout(a: AssetInput, t: TemplateRow, kitCta: string | null, ph
   if (missing.length) problems.push(`The "${t.slug}" video needs ${missing.join(', ')}.`);
   if (photos < t.photos_min) problems.push(`The "${t.slug}" video needs ${countOf(t.photos_min, 'photo')} and has ${photos}; add reference_image_urls stored on this platform.`);
   if (settings.music !== VIDEO_MUSIC_NONE && !tracks.has(settings.music)) problems.push(`There is no music track "${settings.music}"; call video_templates for the list.`);
-  if (a.footage && !videoTakesFootage(t.scene)) problems.push(`"${t.slug}" compares two photos, so it cannot use AI footage.`);
+  if (a.footage && !videoTakesFootage(t.scene)) problems.push(`"${t.slug}" cannot use AI footage; leave footage out.`);
   const tempo = VIDEO_TEMPO_RATES[settings.tempo];
   const paced = paceVideoScene(t.scene, copy, tempo, Math.min(photos, t.photos_max));
   const tooLong = videoLengthProblem(paced, tempo);
   if (tooLong) problems.push(`The "${t.slug}" video: ${tooLong}`);
   const footage = a.footage && !a.reference_image_urls?.some(isVideoClip) ? { footage: a.video_model ?? DEFAULT_REEL_MODEL } : {};
-  return { problems, layout: { template: t.slug, ...settings, ...copy, ...footage }, seconds: Math.round(videoDuration(paced, tempo)) };
+  return { problems, layout: { template: t.slug, ...settings, ...copy, ...footage, ...(a.model ? { model: a.model } : {}) }, seconds: Math.round(videoDuration(paced, tempo)) };
 }
 
 function orderAssets(assets: AssetInput[]): AssetInput[] {
@@ -559,7 +576,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
           template: t.slug, name: t.name, category: t.category, description: t.description, when_to_use: t.when_to_use,
           required: t.required, fields: [...fields.copy, ...(fields.details ? ['details'] : [])],
           photos: t.photos_min === t.photos_max ? `${t.photos_min}` : `${t.photos_min}-${t.photos_max}`,
-          seconds: Math.round(t.scene.duration), default_style: t.default_style, default_music: t.default_music, can_use_footage: videoTakesFootage(t.scene),
+          seconds: Math.round(t.scene.duration), default_style: t.default_style, default_music: t.default_music, needs_product_in_3d: videoNeedsModel(t.scene), can_use_footage: videoTakesFootage(t.scene),
         };
       });
       const saved = ((own.data ?? []) as any[]).map((o) => ({ template: o.id, name: o.name, based_on: o.template_slug, settings: o.settings }));
@@ -594,6 +611,8 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       for (const a of ordered.filter((x) => x.kind === 'video' && x.template)) {
         const t = await findTemplate(svc, workspaceId, a.template!);
         if (!t) { problems.push(`There is no video template "${a.template}"; call video_templates for the list.`); continue; }
+        const flat = videoNeedsModel(t.scene) ? await attachModel(jwt, userId, workspaceId, a) : null;
+        if (flat) problems.push(flat);
         const photos = (a.reference_image_urls?.length ?? 0) + (ordered.some((x) => x.group === a.group && x.kind === 'image') ? 1 : 0);
         const made = templateLayout(a, t, kitCta?.default_cta ?? null, Math.min(photos, VIDEO_MAX_PHOTOS), trackSlugs);
         problems.push(...made.problems);

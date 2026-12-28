@@ -17,9 +17,10 @@ import type { DbClient } from '../_shared/supabase-client.ts';
 import { reviewPlan } from '../_shared/creative-studio/compliance.ts';
 import { CREATIVE_FORMAT_PIXELS, type CreativeAspectRatio } from '../_shared/creative-studio/creativeVocabulary.generated.ts';
 import { videoPageHtml } from '../_shared/creative-studio/video-page.ts';
+import { cleanVideoModel, type VideoModel } from '../_shared/creative-studio/videoModel.generated.ts';
 import {
   VIDEO_FPS, VIDEO_SAFE_AREA, VIDEO_STYLE_PARAMS, VIDEO_TEMPO_RATES, cleanVideoCopy, cleanVideoSettings, missingVideoCopy,
-  VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, isVideoClip, paceVideoScene, videoColors, videoDuration, videoLengthProblem, VIDEO_TEMPLATE_SERVICE, type VideoCopy, type VideoScene, type VideoSettings,
+  VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, isVideoClip, paceVideoScene, videoColors, videoDuration, videoLengthProblem, videoNeedsModel, VIDEO_TEMPLATE_SERVICE, type VideoCopy, type VideoScene, type VideoSettings,
 } from '../_shared/creative-studio/videoScene.generated.ts';
 
 const MODULE_SLUG = 'creative-studio';
@@ -141,7 +142,7 @@ async function collect(db: DbClient, asset: any, userId: string): Promise<Respon
   }
 }
 
-interface Ready { template: any; copy: VideoCopy; settings: VideoSettings; photos: string[]; spec: any; seconds: number; compliance: unknown }
+interface Ready { template: any; copy: VideoCopy; settings: VideoSettings; photos: string[]; model: VideoModel | null; spec: any; seconds: number; compliance: unknown }
 
 async function makeClip(db: DbClient, asset: any, ready: Ready, still: string, jwt: string, userId: string): Promise<void> {
   const asked = new Date().toISOString();
@@ -215,6 +216,8 @@ async function prepare(db: DbClient, asset: any, body: Partial<Body>, userId: st
   const clip = typeof stored.clip_url === 'string' ? stored.clip_url : null;
   if (clip) photos.splice(Math.max(0, photos.findIndex((p) => !isVideoClip(p))), 1, clip);
   if (photos.some((p) => !ownPublic(p))) return fail('Every photo must be an image stored on this platform.', 400);
+  const model = videoNeedsModel(template.scene as unknown as VideoScene) ? cleanVideoModel(stored.model) : null;
+  if (videoNeedsModel(template.scene as unknown as VideoScene) && !(model && ownPublic(model.url))) return fail('This template needs a product that can be shown in 3D.', 409);
   if (photos.length < template.photos_min) return fail(`This template needs ${countOf(template.photos_min, 'photo')} and has ${photos.length}.`, 409);
 
   const [{ data: kit }, { data: identity }] = await Promise.all([
@@ -245,7 +248,7 @@ async function prepare(db: DbClient, asset: any, body: Partial<Body>, userId: st
     copy, photos: shown, colors: videoColors(kit), font: kit?.font_family ?? null,
     logo: { light: logo(kit?.logo_storage_path ?? identity?.business_logo_path), dark: logo(kit?.logo_dark_storage_path), name: identity?.business_name ?? null },
   };
-  return { template, copy, settings, photos: shown, spec, seconds: videoDuration(scene, tempo), compliance };
+  return { template, copy, settings, photos: shown, model, spec, seconds: videoDuration(scene, tempo), compliance };
 }
 
 async function start(db: DbClient, asset: any, plan: any, body: Body, userId: string, jwt: string): Promise<Response> {
@@ -294,7 +297,7 @@ async function renderStage(db: DbClient, asset: any, ready: Ready, userId: strin
     const res = await fetch(`${r.url}/render`, {
       method: 'POST', headers: r.headers, signal: AbortSignal.timeout(60_000),
       body: JSON.stringify({
-        html: videoPageHtml(scene, font), width: spec.width, height: spec.height, fps: VIDEO_FPS, duration: ready.seconds,
+        html: videoPageHtml(scene, font, ready.model), width: spec.width, height: spec.height, fps: VIDEO_FPS, duration: ready.seconds,
         sound: settings.sound, music: settings.music === VIDEO_MUSIC_NONE ? null : settings.music, music_gain: VIDEO_MUSIC_GAIN,
         clips: ready.photos.filter(isVideoClip),
       }),
@@ -304,7 +307,7 @@ async function renderStage(db: DbClient, asset: any, ready: Ready, userId: strin
     const { error } = await db.from('creative_assets').update({
       render_ref: job.id, credits_used: clipCredits + debit.credits_debited, model_used: 'template',
       layout: {
-        template: template.slug, ...settings, ...copy,
+        template: template.slug, ...settings, ...copy, ...(ready.model ? { model: ready.model } : {}),
         ...(asset.layout.footage ? { footage: asset.layout.footage } : {}), ...(asset.layout.clip_url ? { clip_url: asset.layout.clip_url, clip_credits: clipCredits } : {}),
       },
       duration_seconds: Math.round(ready.seconds), ...(ready.compliance ? { compliance: ready.compliance } : {}),

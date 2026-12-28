@@ -5,6 +5,7 @@ import type { Database } from '@/integrations/supabase/types';
 import type { ComplianceReview, CreativeAssetView, CreativePlanViewModel } from '../components/CreativePlanView';
 import type { VideoBrand } from '../components/VideoScenePreview';
 import type { VideoDraft } from '../components/VideoTemplateDialog';
+import type { VideoModel } from '../videoModel';
 import type { VideoCopy, VideoScene, VideoSettings } from '../videoScene';
 import type {
   CreativeAspectRatio, CreativeAssetKind, CreativeAssetStatus, CreativeCopyField, CreativePlanStatus,
@@ -27,7 +28,7 @@ export interface VideoTemplate {
   default_style: string;
   default_music: string | null;
   scene: VideoScene;
-  sample: { photos: string[]; copy: VideoCopy };
+  sample: { photos: string[]; copy: VideoCopy; model?: VideoModel };
 }
 export interface VideoTrack { slug: string; title: string; mood: string }
 export interface SavedVideoTemplate { id: string; name: string; template_slug: string; settings: Record<string, unknown> }

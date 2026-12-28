@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { stripComments } from '../helpers/stripComments';
+import { VIDEO_THREE_VERSION, cleanVideoModel, mountVideoModel } from '@/modules/creative-studio/videoModel';
 import {
   VIDEO_DETAILS_MAX, VIDEO_SOUNDS, VIDEO_STYLES, VIDEO_STYLE_PARAMS, cleanVideoCopy, cleanVideoSettings, missingVideoCopy,
   mountVideoScene, paceVideoScene, videoColors, videoContrast, videoDuration, videoFields, videoLengthProblem, videoReadSeconds, videoTakesFootage, isVideoClip, type SceneElement, type VideoFx, type VideoScene,
@@ -64,7 +65,7 @@ describe('Creative Studio template videos', () => {
     for (const tempo of [0.85, 1, 1.2]) expect(Math.abs(videoDuration(SCENE, tempo) * 30 % 1)).toBeLessThan(1e-6);
   });
 
-  const mount = (layers: VideoScene['layers']) => {
+  const mount = (layers: VideoScene['layers'], shot?: { node: unknown; draw: (turn: number, close: number) => void }) => {
     const made: SceneElement[] = [];
     const node = (): SceneElement => {
       const style = { setProperty: () => undefined } as unknown as SceneElement['style'];
@@ -75,7 +76,7 @@ describe('Creative Studio template videos', () => {
     };
     const handle = mountVideoScene(node(), {
       width: 1080, height: 1920, safe: { top: 0, bottom: 0, side: 0 }, scene: { duration: 8, background: 'dark', layers }, tempo: 1,
-      style: VIDEO_STYLE_PARAMS.editorial, copy: {}, photos: [], logo: {}, colors: videoColors(null), font: 'x',
+      style: VIDEO_STYLE_PARAMS.editorial, copy: {}, photos: [], shot, logo: {}, colors: videoColors(null), font: 'x',
     });
     return { handle, panel: made[1] };
   };
@@ -172,6 +173,33 @@ describe('Creative Studio template videos', () => {
     expect(videoTakesFootage({ ...SCENE, layers: [{ type: 'compare', x: 0, y: 0, w: 1, h: 1, before: 0, after: 1, reveal: [1, 2], at: 0 }] })).toBe(false);
   });
 
+  it('the 3D module is self-contained too, and the renderer loads the three.js the app bundles', () => {
+    const source = mountVideoModel.toString();
+    const module = readFileSync(join(ROOT, 'src/modules/creative-studio/videoModel.ts'), 'utf8');
+    for (const [, name] of module.matchAll(/^export (?:const|function) (\w+)/gm)) expect(source).not.toMatch(new RegExp(`\\b${name}\\b`));
+    expect(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).dependencies.three).toBe(VIDEO_THREE_VERSION);
+  });
+
+  it('accepts only a complete 3D subject', () => {
+    expect(cleanVideoModel({ kind: 'slab', url: 'https://x/a.jpg', w: 0.6, h: 1.2, reason: 'x' })).toEqual({ kind: 'slab', url: 'https://x/a.jpg', w: 0.6, h: 1.2, gloss: false });
+    for (const bad of [null, {}, { kind: 'slab', url: 'https://x/a.jpg' }, { kind: 'slab', url: 'https://x/a.jpg', w: 60, h: 120 }, { kind: 'obj', url: 'x' }]) expect(cleanVideoModel(bad)).toBeNull();
+    expect(read('supabase/functions/render-template-video/index.ts')).toMatch(/!\(model && ownPublic\(model\.url\)\)\) return fail/);
+  });
+
+  it('turns the subject through the whole shot and moves the camera with the held scene', () => {
+    const calls: Array<[number, number]> = [];
+    const layers: VideoScene['layers'] = [
+      { type: 'model', x: 0, y: 0, w: 1, h: 1, at: 0, dur: 0, close: [2, 5] },
+      { type: 'stack', x: 0, y: 0, w: 1, h: 1, anchor: 'top', align: 'left', gap: 0, at: 0, items: [{ type: 'text', field: 'headline', size: 80, color: 'dark', at: 0, until: 1 }] },
+    ];
+    const { handle } = mount(layers, { node: {}, draw: (turn, close) => calls.push([turn, close]) });
+    calls.length = 0;
+    for (const t of [0, 4, 8]) handle.seek(t);
+    expect(calls).toEqual([[0, 0], [0.5, 1], [1, 0]]);
+    const paced = paceVideoScene({ duration: 8, background: 'light', layers }, { headline: 'word '.repeat(10).trim() }, 1, 0).layers[0];
+    expect(paced.type === 'model' && paced.close).toEqual([4, 7]);
+  });
+
   it('ships the licence with the music', () => {
     const files = readdirSync(join(ROOT, 'public/static/video-music'));
     expect(files).toContain('LICENSE.txt');
@@ -179,6 +207,6 @@ describe('Creative Studio template videos', () => {
   });
 
   it('sends the printed words of a template video to the compliance review', () => {
-    expect(read('supabase/functions/_shared/creative-studio/compliance.ts')).toMatch(/Object\.keys\(a\.layout\)\.length \? \{ printed_words: a\.layout \}/);
+    expect(read('supabase/functions/_shared/creative-studio/compliance.ts')).toMatch(/Object\.keys\(a\.layout\)\.length \? \{ printed_words: \{ \.\.\.a\.layout, model: undefined \} \}/);
   });
 });

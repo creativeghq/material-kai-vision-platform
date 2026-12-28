@@ -17,6 +17,7 @@ import {
   VIDEO_COPY_LABELS, VIDEO_COPY_LIMITS, VIDEO_DETAILS_MAX, VIDEO_DETAIL_CHARS, VIDEO_MUSIC_NONE, VIDEO_STYLES, VIDEO_STYLE_LABELS, VIDEO_TEMPOS, VIDEO_TEMPO_LABELS,
   VIDEO_TEMPO_RATES, cleanVideoCopy, missingVideoCopy, paceVideoScene, videoDuration, videoFields, videoLengthProblem, type VideoCopy, type VideoSettings, type VideoStyle, type VideoTempo,
 } from '../videoScene';
+import type { VideoModel } from '../videoModel';
 import { VideoScenePreview, type VideoBrand } from './VideoScenePreview';
 
 export interface VideoDraft { copy: VideoCopy; settings: VideoSettings; name: string }
@@ -25,6 +26,7 @@ export const VideoTemplateDialog: React.FC<{
   template: VideoTemplate;
   initial: VideoDraft;
   photos: string[];
+  model?: VideoModel | null;
   brand: VideoBrand;
   ratio?: CreativeAspectRatio;
   /** `library` names and keeps a copy; `asset` renders one video of a plan again. */
@@ -33,7 +35,7 @@ export const VideoTemplateDialog: React.FC<{
   tracks: VideoTrack[];
   onClose: () => void;
   onSubmit: (draft: VideoDraft) => Promise<void>;
-}> = ({ template, initial, photos, brand, ratio, mode, submitLabel, tracks, onClose, onSubmit }) => {
+}> = ({ template, initial, photos, model, brand, ratio, mode, submitLabel, tracks, onClose, onSubmit }) => {
   const { toast } = useToast();
   const [copy, setCopy] = useState<VideoCopy>(initial.copy);
   const [details, setDetails] = useState((initial.copy.details ?? []).join('\n'));
@@ -136,7 +138,7 @@ export const VideoTemplateDialog: React.FC<{
           </div>
           <div className="space-y-2">
             <VideoScenePreview
-              scene={template.scene} settings={settings} copy={words} photos={photos} brand={brand} ratio={ratio}
+              scene={template.scene} settings={settings} copy={words} photos={photos} model={model} brand={brand} ratio={ratio}
               playing={playing} audible onEnd={stop} onProblem={setMisfit}
             />
             <p className={problem ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'} role={problem ? 'alert' : undefined}>

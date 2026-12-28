@@ -54,6 +54,8 @@ export const isVideoClip = (url: string): boolean => /\.(mp4|webm|mov)(\?|$)/i.t
 /** AI footage replaces a photo that fills a layer; a before/after slider needs both stills. */
 export const videoTakesFootage = (scene: VideoScene): boolean => scene.layers.some((l) => l.type === 'photo' || l.type === 'slides');
 
+export const videoNeedsModel = (scene: VideoScene): boolean => scene.layers.some((l) => l.type === 'model');
+
 export type VideoColor = 'primary' | 'onPrimary' | 'accent' | 'onAccent' | 'dark' | 'light';
 export type VideoFx = 'fade' | 'rise' | 'slide' | 'wipe' | 'pop' | 'words' | 'push' | 'curtain' | 'iris' | 'zoom';
 interface Timed { at: number; until?: number; dur?: number; fx?: VideoFx; sound?: VideoSound; gain?: number }
@@ -72,6 +74,7 @@ export type VideoLayer = Timed & (
   | (Box & { type: 'photo'; photo: number; radius?: number; zoom?: [number, number]; fit?: 'cover' | 'contain' })
   | (Box & { type: 'slides'; radius?: number; zoom?: [number, number]; captions?: boolean; size?: number })
   | (Box & { type: 'compare'; before: number; after: number; reveal: [number, number]; labels?: boolean; size?: number; zoom?: [number, number] })
+  | (Box & { type: 'model'; close: [number, number] })
   | (Box & { type: 'panel'; fill: VideoColor; opacity?: number; radius?: number })
   | { type: 'scrim'; from: 'top' | 'bottom' | 'full'; opacity: number; extent?: number }
   | (Box & { type: 'stack'; anchor: 'top' | 'center' | 'bottom'; align: 'left' | 'center'; gap: number; items: VideoStackItem[] })
@@ -91,6 +94,8 @@ export interface VideoSceneSpec {
   photos: string[];
   /** The renderer's Chromium cannot play MP4, so it serves each clip as numbered frames. */
   clips?: Record<string, { base: string; count: number; fps: number }>;
+  /** Already loaded by `mountVideoModel`; drawing a frame of it is synchronous. */
+  shot?: { node: unknown; draw: (turn: number, close: number) => void };
   logo: { light?: string | null; dark?: string | null; name?: string | null };
   colors: Record<VideoColor, string>;
   font: string;
@@ -226,6 +231,7 @@ function holdVideoScene(scene: VideoScene, from: number, by: number): VideoScene
     layers: scene.layers.map((l) => {
       const next = timed(l);
       if (next.type === 'compare') return { ...next, reveal: [move(next.reveal[0]), move(next.reveal[1])] };
+      if (next.type === 'model') return { ...next, close: [move(next.close[0]), move(next.close[1])] };
       return next.type === 'stack' ? { ...next, items: next.items.map(timed) } : next;
     }),
   };
@@ -484,6 +490,15 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
         if (copy.details?.[0]) animate(tag(root, copy.details[0], l.size ?? 44, colors.dark, colors.light, place), { at: l.at + 0.3, until: mid, fx: 'fade' });
         if (copy.details?.[1]) animate(tag(root, copy.details[1], l.size ?? 44, colors.accent, colors.onAccent, place), { at: mid + 0.35, until: l.until, fx: 'pop' });
       }
+    } else if (l.type === 'model') {
+      const { shot } = spec;
+      if (!shot) continue;
+      const node = el(root, `${boxCss(l, frame)}overflow:hidden;background:radial-gradient(circle at 50% 55%,#FFFFFF 0%,${colors.light} 45%,#DDD9D0 100%);`);
+      node.appendChild(shot.node);
+      const [from, to] = [l.at / tempo, (l.until ?? scene.duration) / tempo];
+      const glide = (t: number, at: number) => { const p = clamp((t - at) / 1.3); return p * p * (3 - 2 * p); };
+      draws.push((t) => { if (t >= from && t <= to + 0.4) shot.draw(clamp((t - from) / (to - from)), glide(t, l.close[0] / tempo) - glide(t, l.close[1] / tempo)); });
+      animate(node, l); cue(l);
     } else if (l.type === 'panel') {
       const node = el(root, `${boxCss(l, frame)}background:${colors[l.fill] ?? colors.dark};border-radius:${px((l.radius ?? 0) * unit)};`);
       animate(node, l, 0, l.opacity ?? 1); cue(l);

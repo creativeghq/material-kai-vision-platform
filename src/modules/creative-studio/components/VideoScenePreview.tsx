@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { CREATIVE_FORMAT_PIXELS, FONTSOURCE_PINS, brandFontFamilies, fontsourceUrl, type CreativeAspectRatio } from '../creativeVocabulary';
+import { mountVideoModel, type VideoModel, type VideoShot } from '../videoModel';
 import {
   VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, VIDEO_SAFE_AREA, VIDEO_STYLE_PARAMS, VIDEO_TEMPO_RATES, mountVideoScene, paceVideoScene, videoColors,
   type SceneElement, type VideoCopy, type VideoScene, type VideoSceneHandle, type VideoSettings,
@@ -40,6 +41,14 @@ async function loadFonts(font: string | null, serif: boolean): Promise<string> {
   return [...names, 'sans-serif'].join(',');
 }
 
+async function loadShot(model: VideoModel, size: { width: number; height: number }): Promise<VideoShot> {
+  const [THREE, { GLTFLoader }, { MeshoptDecoder }, { RoomEnvironment }, { unstatedMetal }] = await Promise.all([
+    import('three'), import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js'),
+    import('three/examples/jsm/environments/RoomEnvironment.js'), import('@/lib/scene/gltfMetalness'),
+  ]);
+  return mountVideoModel({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvironment, unstatedMetal }, model, size.width, size.height, 0.6);
+}
+
 const SOUND_URL = (name: string) => `/static/video-sounds/${name}.wav`;
 const MUSIC_URL = (slug: string) => `/static/video-music/${slug}.mp3`;
 
@@ -48,6 +57,7 @@ export const VideoScenePreview: React.FC<{
   settings: VideoSettings;
   copy: VideoCopy;
   photos: string[];
+  model?: VideoModel | null;
   brand: VideoBrand;
   ratio?: CreativeAspectRatio;
   playing: boolean;
@@ -57,31 +67,34 @@ export const VideoScenePreview: React.FC<{
   onEnd?: () => void;
   onProblem?: (problem: string | null) => void;
   className?: string;
-}> = ({ scene, settings, copy, photos, brand, ratio = '9:16', playing, poster = 0.38, audible = false, onEnd, onProblem, className }) => {
+}> = ({ scene, settings, copy, photos, model = null, brand, ratio = '9:16', playing, poster = 0.38, audible = false, onEnd, onProblem, className }) => {
   const frame = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const [handle, setHandle] = useState<VideoSceneHandle | null>(null);
   const size = CREATIVE_FORMAT_PIXELS[ratio];
   const report = useRef(onProblem);
   report.current = onProblem;
-  const inputs = JSON.stringify({ scene, style: settings.style, tempo: settings.tempo, copy, photos, brand, ratio });
+  const inputs = JSON.stringify({ scene, style: settings.style, tempo: settings.tempo, copy, photos, model, brand, ratio });
 
   useEffect(() => {
     let live = true;
     let mounted: VideoSceneHandle | null = null;
-    const input = JSON.parse(inputs) as { scene: VideoScene; copy: VideoCopy; photos: string[]; brand: VideoBrand };
+    const input = JSON.parse(inputs) as { scene: VideoScene; copy: VideoCopy; photos: string[]; model: VideoModel | null; brand: VideoBrand };
+    let shot: VideoShot | null = null;
     const style = VIDEO_STYLE_PARAMS[settings.style];
-    void loadFonts(input.brand.font, style.serif).then((font) => {
-      if (!live || !stage.current) return;
+    const subject = input.model ? loadShot(input.model, CREATIVE_FORMAT_PIXELS[ratio]).catch(() => null) : null;
+    void Promise.all([loadFonts(input.brand.font, style.serif), subject]).then(([font, drawn]) => {
+      if (!live || !stage.current) { drawn?.dispose(); return; }
+      shot = drawn;
       mounted = mountVideoScene(stage.current as unknown as SceneElement, {
         ...CREATIVE_FORMAT_PIXELS[ratio], safe: VIDEO_SAFE_AREA[ratio], scene: paceVideoScene(input.scene, input.copy, VIDEO_TEMPO_RATES[settings.tempo], input.photos.length),
         tempo: VIDEO_TEMPO_RATES[settings.tempo], style,
-        copy: input.copy, photos: input.photos, logo: input.brand.logo, colors: videoColors(input.brand), font,
+        copy: input.copy, photos: input.photos, shot: shot ?? undefined, logo: input.brand.logo, colors: videoColors(input.brand), font,
       });
-      report.current?.(mounted.problems[0] ?? null);
+      report.current?.(mounted.problems[0] ?? (input.model && !shot ? 'The 3D product could not be shown in this browser.' : null));
       setHandle(mounted);
     });
-    return () => { live = false; setHandle(null); mounted?.destroy(); };
+    return () => { live = false; setHandle(null); mounted?.destroy(); shot?.dispose(); };
   }, [inputs, ratio, settings.style, settings.tempo]);
 
   useEffect(() => {
