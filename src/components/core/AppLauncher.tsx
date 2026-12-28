@@ -220,7 +220,7 @@ export const AppLauncher: React.FC = () => {
         align="end"
         sideOffset={10}
         collisionPadding={24}
-        className="w-[min(62rem,calc(100vw-3rem))] p-0 rounded-2xl shadow-xl border-border/60 overflow-hidden"
+        className="flex max-h-[var(--radix-popover-content-available-height)] w-[min(62rem,calc(100vw-3rem))] flex-col p-0 rounded-2xl shadow-xl border-border/60 overflow-hidden"
       >
         <PopoverPrimitive.Arrow className="fill-popover" width={16} height={8} />
 
@@ -230,9 +230,9 @@ export const AppLauncher: React.FC = () => {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-[224px_minmax(0,1fr)_244px]">
+            <div className="grid min-h-0 grid-cols-1 overflow-y-auto md:min-h-[min(460px,50vh)] md:grid-cols-[224px_minmax(0,1fr)_244px] md:grid-rows-[minmax(0,1fr)] md:overflow-hidden">
               {/* ── Left rail: the Hubs — click one to fill the middle ── */}
-              <aside className="border-b md:border-b-0 md:border-r border-border/60 bg-muted/20 p-2.5 md:min-h-[460px] md:max-h-[70vh] md:overflow-y-auto">
+              <aside className="border-b md:border-b-0 md:border-r border-border/60 bg-muted/20 p-2.5 md:overflow-y-auto">
                 <div className="px-2 pb-1.5 pt-1 text-xs text-muted-foreground">Hubs</div>
                 {hubGroups.length ? (
                   <div className="space-y-0.5">
@@ -277,7 +277,7 @@ export const AppLauncher: React.FC = () => {
               </aside>
 
               {/* ── Center: the selected Hub's apps, each with its inner links ── */}
-              <section className="p-4 md:p-5 min-w-0">
+              <section key={activeHubKey ?? 'none'} className="p-4 md:p-5 min-w-0 md:overflow-y-auto">
                 {!activeHubGroup ? (
                   <div className="flex h-full items-center justify-center py-12 text-sm text-muted-foreground">Pick a hub on the left.</div>
                 ) : (
@@ -307,7 +307,7 @@ export const AppLauncher: React.FC = () => {
               </section>
 
               {/* ── Right rail: THIS hub's direct apps + its shortcuts, then global Recent ── */}
-              <aside className="border-t md:border-t-0 md:border-l border-border/60 bg-muted/20 p-4">
+              <aside className="border-t md:border-t-0 md:border-l border-border/60 bg-muted/20 p-4 md:overflow-y-auto">
                 {/* Keyed on the hub so React remounts the block and it fades in — the rail changing
                     under you is the point, and a silent swap reads as "nothing happened". */}
                 <div key={activeHubKey ?? 'none'} className="animate-in fade-in-0 slide-in-from-right-1 duration-200">
@@ -357,7 +357,7 @@ export const AppLauncher: React.FC = () => {
             </div>
 
             {/* ── Support strip ── (Tools sits first, before Help & Support) */}
-            <div className="grid grid-cols-2 md:grid-cols-4 border-t border-border/60 bg-muted/30">
+            <div className="grid shrink-0 grid-cols-2 md:grid-cols-4 border-t border-border/60 bg-muted/30">
               <button type="button" onClick={() => go('/tools')} className="flex items-center gap-3 border-r border-border/60 px-4 py-3.5 text-left hover:bg-accent/40 transition-colors">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent/60 text-[hsl(var(--accent-text))] shrink-0"><Wrench className="h-5 w-5" /></span>
                 <span className="min-w-0"><span className="block text-sm truncate">Tools</span><span className="block text-xs text-muted-foreground truncate">Scanners, calculators &amp; agent tools</span></span>
