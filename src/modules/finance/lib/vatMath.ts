@@ -70,3 +70,10 @@ export const VAT_PCT_TO_CATEGORY: Readonly<Record<number, number>> = Object.free
 export function vatCategory(pct: number): number {
   return VAT_PCT_TO_CATEGORY[Math.round(Number(pct) || 0)] ?? 7;
 }
+
+export type LineDiscountMode = 'percent' | 'amount';
+
+/** A line's discount in currency, to the cent: the figure `invoice_items.discounted_price` stores. */
+export function lineDiscountAmount(quantity: number, unitPrice: number, discount: number, mode: LineDiscountMode): number {
+  return round2(mode === 'percent' ? (quantity * unitPrice * discount) / 100 : discount);
+}

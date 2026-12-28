@@ -36,7 +36,7 @@ import { QuickAddCompanyDialog } from '@/components/business/crm/QuickAddCompany
 import { financeCategoriesService, type FinanceCategory } from '@/modules/finance/services/financeCategoriesService';
 import { servicesService, type ServiceItem } from '@/modules/finance/services/servicesService';
 import { financeService, formatMoney, VAT_CATEGORIES, vatPctForCat, extractNet } from '@/modules/finance/services/financeService';
-import { round2, lineVat } from '@/modules/finance/lib/vatMath';
+import { round2, lineVat, lineDiscountAmount, type LineDiscountMode } from '@/modules/finance/lib/vatMath';
 import { invoiceDisplayNumber, mydataDocNumber } from '@/modules/finance/documentNumber';
 import {
   buyerIsConsumer as isConsumerBuyer, supplyKindOf, mydataSalesDocumentType,
@@ -89,7 +89,8 @@ interface LineItem {
   quantity: string;
   unit_price: string;
   unit_cost: string;
-  discount: string;                // line-level discount amount (currency)
+  discount: string;                // a percentage or an amount off the whole line, per discount_mode
+  discount_mode: LineDiscountMode;
   unit: string;                    // free-text unit label (e.g. "pcs", "m²")
   measurement_unit_code: string;   // myDATA measurement unit code
   /**
@@ -262,6 +263,8 @@ const EDIT_LINE_COLUMNS = 'id, description, sku, quantity, unit_price, unit, mea
 
 const emptyLine = (g?: Partial<LineItem>): LineItem => ({
   description: '', sku: '', quantity: '1', unit_price: '0', unit_cost: '', discount: '', unit: '',
+  // A stored discount is always an amount.
+  discount_mode: g?.discount ? 'amount' : 'percent',
   measurement_unit_code: '', selected_attributes: {}, color: '', size: '',
   vat_category: '', vat_exemption: '',
   income_classification_type: '',
@@ -1035,8 +1038,10 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
 
   // ── Totals (per-line VAT via category when set, else global rate) ──
   // Net for one line, honoring the VAT-inclusive toggle (price already contains VAT).
+  const discountOf = (l: LineItem) =>
+    lineDiscountAmount(parseDecimalOr(l.quantity, 0), parseDecimalOr(l.unit_price, 0), parseDecimalOr(l.discount, 0), l.discount_mode);
   const lineAmountOf = (l: LineItem) =>
-    Math.max(0, parseDecimalOr(l.quantity, 0) * parseDecimalOr(l.unit_price, 0) - parseDecimalOr(l.discount, 0));
+    Math.max(0, parseDecimalOr(l.quantity, 0) * parseDecimalOr(l.unit_price, 0) - discountOf(l));
   const lineNetOf = (l: LineItem) => {
     const pct = vatPctForCat(l.vat_category || undefined, parseDecimalOr(vatRate, 0));
     const gross = lineAmountOf(l);
@@ -1046,7 +1051,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
     lineVat(round2(lineNetOf(l)), pricesIncludeVat ? lineAmountOf(l) : null, pct, pricesIncludeVat);
   /** A discount larger than qty × price is floored to a €0 line above, so it must be refused, not stored. */
   const discountExceedsLine = (l: LineItem) =>
-    parseDecimalOr(l.discount, 0) > parseDecimalOr(l.quantity, 0) * parseDecimalOr(l.unit_price, 0) + 0.005;
+    discountOf(l) > parseDecimalOr(l.quantity, 0) * parseDecimalOr(l.unit_price, 0) + 0.005;
   /** The reference table a document-tax bucket picks its category from. Deductions has none. */
   const refsForTaxType = useCallback((taxType: string): TaxRef[] => {
     switch (parseInt(taxType, 10)) {
@@ -1366,7 +1371,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
       setTab('items');
       toast({
         title: 'A discount is larger than its line',
-        description: `"${overDiscounted.description.trim()}": the discount (€) is more than quantity × price. Price / Unit is the price of one piece; Line Discount is an amount taken off the whole line.`,
+        description: `"${overDiscounted.description.trim()}": the discount is more than quantity × price. Price / Unit is the price of one piece; Line Discount is taken off the whole line, as a % or an amount.`,
         variant: 'destructive',
       });
       return;
@@ -1483,7 +1488,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
 
       const linePayload = clean.map((l, li) => {
         const q = parseDecimalOr(l.quantity, 0); const p = parseDecimalOr(l.unit_price, 0);
-        const disc = parseDecimalOr(l.discount, 0);
+        const disc = discountOf(l);
         const pct = vatPctForCat(l.vat_category || undefined, parseDecimalOr(vatRate, 0));
         const net = lineNetOf(l);
         // Store the NET unit price so per-line myDATA VAT stays correct when prices include VAT.
@@ -1718,7 +1723,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
       return {
         description: l.description, sku: l.sku || null, quantity: parseDecimalOr(l.quantity, 0),
         unit: l.unit || null, measurement_unit_code: l.measurement_unit_code ? parseInt(l.measurement_unit_code, 10) : null,
-        unit_price: parseDecimalOr(l.unit_price, 0), net_value: net, line_total: net,
+        unit_price: parseDecimalOr(l.unit_price, 0), discounted_price: discountOf(l) || null, net_value: net, line_total: net,
         vat_category: l.vat_category ? parseInt(l.vat_category, 10) : null, vat_percent: pct,
         selected_attributes: l.selected_attributes ?? {}, selected_color: l.color || null, selected_size: l.size || null, line_comments: l.line_comments || null,
       };
@@ -2189,7 +2194,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                 <div className="flex items-center gap-2 px-2 text-xs text-muted-foreground">
                   <span className="w-4" /><span className="flex-1">Description</span>
                   <span className="w-14 text-right">Qty</span><span className="w-16">Unit</span><span className="w-20 text-right">Price / Unit</span>
-                  <span className="w-16 text-right">Line Discount</span><span className="w-16 text-right">VAT</span>
+                  <span className="w-24 text-right">Line Discount</span><span className="w-16 text-right">VAT</span>
                   <span className="w-20 text-right">Net</span><span className="w-20 text-right">Total incl. VAT</span>
                   {lines.length > 1 && <span className="w-3.5" />}
                 </div>
@@ -2293,7 +2298,14 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                           </Select>
                         </div>
                         <div className="w-20"><Input className="h-8 text-right text-sm" type="text" inputMode="decimal" value={l.unit_price} onChange={(e) => update(idx, { unit_price: e.target.value })} placeholder="Price" title="Price of one unit. The line total is quantity × this, less the line discount." /></div>
-                        <div className="w-16"><Input className={`h-8 text-right text-sm ${discountExceedsLine(l) ? 'border-destructive text-destructive' : ''}`} type="text" inputMode="decimal" value={l.discount} onChange={(e) => update(idx, { discount: e.target.value })} placeholder="0.00" aria-invalid={discountExceedsLine(l)} title={discountExceedsLine(l) ? 'Discount is larger than quantity × price — did you mean to enter it as the Price?' : 'Amount taken off the whole line, not off each piece'} /></div>
+                        <div className="flex w-24 gap-1"><Input aria-label="Line discount" className={`h-8 min-w-0 flex-1 px-2 text-right text-sm ${discountExceedsLine(l) ? 'border-destructive text-destructive' : ''}`} type="text" inputMode="decimal" value={l.discount} onChange={(e) => update(idx, { discount: e.target.value })} placeholder="0" aria-invalid={discountExceedsLine(l)} title={discountExceedsLine(l) ? 'Discount is larger than quantity × price — did you mean to enter it as the Price?' : `Taken off the whole line: ${discountOf(l).toFixed(2)} ${currency}`} />
+                          <Button
+                            type="button" size="sm" variant="outline" className="h-8 w-8 shrink-0 px-0"
+                            aria-label={l.discount_mode === 'percent' ? 'Discount is a percentage. Switch to an amount' : 'Discount is an amount. Switch to a percentage'}
+                            title={l.discount_mode === 'percent' ? 'Percentage. Click for an amount' : 'Amount. Click for a percentage'}
+                            onClick={() => update(idx, { discount_mode: l.discount_mode === 'percent' ? 'amount' : 'percent' })}
+                          >{l.discount_mode === 'percent' ? '%' : (currency === 'EUR' ? '€' : currency)}</Button>
+                        </div>
                         <div className="w-16">
                           <Select value={l.vat_category || 'none'} onValueChange={(v) => update(idx, { vat_category: v === 'none' ? '' : v, vat_pinned: true })}>
                             <SelectTrigger className="h-8 px-2 text-xs" title="VAT rate for this line"><SelectValue>{linePct}%</SelectValue></SelectTrigger>
