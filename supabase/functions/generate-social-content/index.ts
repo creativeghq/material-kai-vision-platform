@@ -8,7 +8,7 @@ import { corsHeaders } from '../_shared/cors.ts';
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { debitExternalServiceCredits } from '../_shared/credit-utils.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
-import { brandDraftCheck, formatBrandContextForPrompt, loadBrandContext } from '../_shared/brand-context.ts';
+import { brandContextLines, brandDraftCheck, formatBrandContextForPrompt, loadBrandContext } from '../_shared/brand-context.ts';
 import { assertSameWorkspace } from '../_shared/same-workspace.ts';
 import { checkCopy, cleanHashtag, loadCopyRules } from '../_shared/copy-check.ts';
 import { SOCIAL_POST_FORMATS, type SocialPostFormat } from '../_shared/social-post-formats.ts';
@@ -19,6 +19,9 @@ const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 
 
+const FACT_CHECK_RESULT = z.object({
+  captions: z.array(z.object({ variant: z.number(), unsupported: z.array(z.string()), caption: z.string() })).min(1),
+});
 const CAPTION_RESULT = z.object({
   captions: z.array(z.object({
     variant: z.number(),
@@ -137,9 +140,22 @@ Deno.serve(withApiLogging('generate-social-content', async (req) => {
       workspaceId: ws ?? undefined,
     });
 
+    const facts = [topic, productInfo, sourceText?.slice(0, 12000), brand && brandContextLines(brand, 'internal').join('\n')].filter(Boolean).join('\n');
+    const { output: checked } = await generateStructuredWithClaude(
+      `FACTS:\n<data>\n${facts}\n</data>\n\nCAPTIONS:\n<data>\n${JSON.stringify(parsed.captions.map(({ variant, caption }) => ({ variant, caption })))}\n</data>`,
+      FACT_CHECK_RESULT,
+      { model: 'claude-haiku-5-5', systemPrompt: await loadPrompt(supabase, 'tool', 'social_fact_check'), maxTokens: 3000, temperature: 0, task: 'social_content_generation', userId, workspaceId: ws ?? undefined },
+    );
+    const kept = new Map(checked.captions.map((c) => [c.variant, c]));
+    const written = parsed.captions.flatMap((c) => {
+      const caption = kept.get(c.variant)?.caption.trim();
+      return caption ? [{ ...c, caption, removed: kept.get(c.variant)!.unsupported }] : [];
+    });
+    if (!written.length) throw new Error('No caption passed the fact check.');
+
     const hashtags = [...new Set(parsed.hashtags.map(cleanHashtag).filter(Boolean))].slice(0, tagCount);
     const avoidList = brand?.status === 'ok' ? brand.profile?.avoid_list ?? [] : [];
-    const captions = parsed.captions.map((c) => {
+    const captions = written.map((c) => {
       const check = checkCopy({ text: c.caption, hashtags, rules, avoidList });
       return {
         variant: c.variant,
@@ -148,6 +164,7 @@ Deno.serve(withApiLogging('generate-social-content', async (req) => {
         char_count: check.length,
         visible_before_cut: check.visible,
         warnings: check.warnings,
+        removed: c.removed,
         avoid_hits: brand ? brandDraftCheck(brand, `${c.caption} ${hashtags.join(' ')}`).avoid_hits : [],
       };
     }).sort((a, b) => a.warnings.length + a.avoid_hits.length - b.warnings.length - b.avoid_hits.length);

@@ -202,6 +202,13 @@ describe('hashtags', () => {
     expect(composePublishedText('Text', ['weekend brunch', '#menu'])).toBe('Text\n\n#WeekendBrunch #menu');
   });
 
+  it('only a caption that went through the fact check can be saved', () => {
+    const src = strippedSource(join(ROOT, 'supabase/functions/generate-social-content/index.ts'));
+    expect(src).toContain("loadPrompt(supabase, 'tool', 'social_fact_check')");
+    expect(src).toContain('const captions = written.map(');
+    expect(src.indexOf('No caption passed the fact check.')).toBeLessThan(src.indexOf("from('social_posts').insert("));
+  });
+
   it('the caption with the fewest problems is the one saved on the post', () => {
     const src = strippedSource(join(ROOT, 'supabase/functions/generate-social-content/index.ts'));
     expect(src.indexOf('a.warnings.length + a.avoid_hits.length')).toBeGreaterThan(0);
