@@ -14,6 +14,10 @@ const SRC = join(ROOT, 'src');
  * capability is given a home, never on to quieten a new one.
  */
 const EXEMPT: Record<string, string> = {
+  'VideoTemplateCard.onOpen':
+    'The chat card starts a video through the agent and has no template editor to open; clicking its preview plays it.',
+  'VideoTemplateCard.onDelete':
+    'Only a saved copy can be deleted, and only where copies are managed: a starter belongs to the platform, and the chat only picks one.',
   'StockList.onRetry':
     'VerticalGapsPanel reads its lists in one go and, when that fails, replaces the whole panel with one '
     + 'error and one Try again, so the tables below it never render in a failed state.',

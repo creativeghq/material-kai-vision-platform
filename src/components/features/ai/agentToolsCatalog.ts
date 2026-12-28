@@ -2222,7 +2222,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Video ideas', description: 'Which videos a product, project or listing can make now', icon: 'Lightbulb',
+        label: 'Video Ideas', description: 'Which videos a product, project or listing can make now', icon: 'Lightbulb',
         prompt: 'Which videos can we make?',
         promptTemplate: 'Which videos can we make about: {{subject}}? Find it in our products, projects or listings, run video_ideas on it, recommend the best two or three with the reason, and tell me what the others still need. Make nothing yet.',
         form: [
