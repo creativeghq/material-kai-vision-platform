@@ -671,7 +671,7 @@ always.
 6. Tables: sortable headers, right-aligned numbers, an empty state that offers something (§6b).
 7. Both themes, dark first.
 8. 320, 390, 768 and 1440 wide (§8b).
-9. `npm run lint:fast && npm run typecheck`, then watch the Deploy run go green.
+9. `npm run check`, then watch the Deploy run go green.
 
 **Restyling an existing page:** list its actions, fields, filters and tabs before you start, and check
 every one is still there after.

@@ -382,27 +382,38 @@ export function commentLineTotal(source, fileName = 'file.tsx') {
   return lines.size;
 }
 
+/** `[commentLines, lines]` for one file, or null when the mass does not count it. */
+export function fileMass(relPath, source) {
+  if (isGeneratedFile(relPath, source)) return null;
+  try { return [commentLineTotal(source, relPath), source.split('\n').length]; } catch { return null; }
+}
+
+export function sumMass(counts) {
+  const areas = {};
+  let total = 0;
+  let codeLines = 0;
+  for (const [rel, mass] of counts) {
+    if (!mass) continue;
+    codeLines += mass[1];
+    if (!mass[0]) continue;
+    areas[areaOf(rel)] = (areas[areaOf(rel)] ?? 0) + mass[0];
+    total += mass[0];
+  }
+  return { total, codeLines, areas };
+}
+
 /** The repo's comment mass by area: the number the ratchet defends. */
 export async function measureCommentMass(root) {
   const hit = massCache.get(root);
   if (hit) return hit;
   const { readFile } = await import('node:fs/promises');
   const { relative, sep } = await import('node:path');
-  const areas = {};
-  let total = 0;
-  let codeLines = 0;
+  const counts = [];
   for (const file of await walkRepo(root)) {
     const rel = relative(root, file).split(sep).join('/');
-    const src = await readFile(file, 'utf8');
-    if (isGeneratedFile(rel, src)) continue;
-    let n;
-    try { n = commentLineTotal(src, rel); } catch { continue; }
-    codeLines += src.split('\n').length;
-    if (!n) continue;
-    areas[areaOf(rel)] = (areas[areaOf(rel)] ?? 0) + n;
-    total += n;
+    counts.push([rel, fileMass(rel, await readFile(file, 'utf8'))]);
   }
-  const result = { total, codeLines, areas };
+  const result = sumMass(counts);
   massCache.set(root, result);
   return result;
 }

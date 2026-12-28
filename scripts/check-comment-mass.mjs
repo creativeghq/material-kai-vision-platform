@@ -1,17 +1,11 @@
 #!/usr/bin/env node
-/**
- * Comment mass: how much of the repo is comment, by area, against a down-only baseline.
- *
- * The per-comment budget caps one comment and nothing caps how many there are, which is how the
- * platform reached 12.2% comment while passing every check. This is the other half. `--write`
- * lowers the baseline to what the tree now holds. It REFUSES to raise it.
- */
+/** Comment lines by area against a down-only baseline. `--write` lowers it and REFUSES to raise it. */
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { measureCommentMass } from './lib/commentBudget.mjs';
+import { measureCommentMassCached } from './lib/commentMassCache.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE = resolve(ROOT, '.github', 'comment-mass-baseline.json');
@@ -19,7 +13,7 @@ const BASELINE = resolve(ROOT, '.github', 'comment-mass-baseline.json');
 const write = process.argv.includes('--write');
 const force = process.argv.includes('--force');
 
-const { total, codeLines, areas } = await measureCommentMass(ROOT);
+const { total, codeLines, areas } = measureCommentMassCached(ROOT);
 const pct = (100 * total) / codeLines;
 
 if (!existsSync(BASELINE)) {
