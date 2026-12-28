@@ -5,15 +5,15 @@
  * the shared 3-dots action menu. Delivery/goods-receipt notes (`delivery_notes`) and the
  * Expenses inbox (`inbound_documents`) are fully wired surfaces alongside invoices.
  */
-import { UploadSupplierInvoiceButton } from '@/modules/finance/components/UploadSupplierInvoiceButton';
+import { useSupplierInvoiceUpload } from '@/modules/finance/components/useSupplierInvoiceUpload';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { Loader2, Plus, FileText, Receipt, Wallet, Tags, Repeat, Pause, Play, Trash2, Truck, ChevronDown, ChevronRight, Send, Building2, CreditCard, Code2, Eye } from 'lucide-react';
+import { Loader2, Plus, FileText, Receipt, Wallet, Tags, Repeat, Pause, Play, Trash2, Truck, ChevronDown, ChevronRight, Send, Building2, CreditCard, Code2, Eye, FilePlus2, FileUp } from 'lucide-react';
 import { CardTerminalPaymentDialog } from '@/modules/finance/components/CardTerminalPaymentDialog';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/core/ui/dropdown-menu';
 import { Button } from '@/components/core/ui/button';
 import { Checkbox } from '@/components/core/ui/checkbox';
@@ -535,6 +535,9 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
     catch (err: any) { toast({ title: 'Failed to set category', description: err?.message, variant: 'destructive' }); void load(); }
   };
 
+  const [recordDocumentOpen, setRecordDocumentOpen] = useState(false);
+  const supplierUpload = useSupplierInvoiceUpload(activeWorkspaceId, () => void load());
+
   // Type-conditional header actions — shared by the dispatch (board) and table layouts so the
   // title/actions look identical whether the content is a Card table or the kanban board.
   const docFilters = (
@@ -593,23 +596,55 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
           <Tags className="h-3.5 w-3.5 mr-1" /> Income category
         </Button>
       )}
-      {/* The same inbox by ISSUER — filing a supplier once files their whole run and everything
-          that arrives afterwards. It used to be a panel on top of this list, which is why the
-          documents this tab exists to show started below the fold. */}
       {type === 'expenses' && (
-        <Button asChild size="sm" variant="outline" title="Group this inbox by supplier — file in bulk, and see one supplier's whole history"><Link to={financeTabUrl(FINANCE_TAB.expenseSuppliers)}>
-            <Building2 className="h-3.5 w-3.5 mr-1" /> By supplier
-          </Link></Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="sm" variant="outline">
+              <Layers className="h-3.5 w-3.5 mr-1" /> Organise <ChevronDown className="h-3.5 w-3.5 ml-1" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem asChild>
+              <Link to={financeTabUrl(FINANCE_TAB.expenseSuppliers)}><Building2 className="h-4 w-4 mr-2" /> By supplier</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link to={financeTabUrl(FINANCE_TAB.expenseKinds)}><Layers className="h-4 w-4 mr-2" /> Every expense, by kind</Link>
+            </DropdownMenuItem>
+            {canOperateFinance && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setCategoryKind('expense')}>
+                  <Tags className="h-4 w-4 mr-2" /> Expense category
+                </DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
-      {type === 'expenses' && canOperateFinance && (
-        <Button size="sm" variant="outline" onClick={() => setCategoryKind('expense')} title="Add an internal expense category">
-          <Tags className="h-3.5 w-3.5 mr-1" /> Expense category
-        </Button>
-      )}
-      {type === 'expenses' && canOperateFinance && (
-        <Button size="sm" onClick={() => setNewExpenseOpen(true)} title="Record a business expense (rent, utilities, fees…)">
-          <Plus className="h-3.5 w-3.5 mr-1" /> Add expense
-        </Button>
+      {type === 'expenses' && activeWorkspaceId && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="sm" disabled={supplierUpload.busy}>
+              {supplierUpload.busy ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Plus className="h-3.5 w-3.5 mr-1" />}
+              {supplierUpload.busy ? 'Reading…' : 'Add expense'} <ChevronDown className="h-3.5 w-3.5 ml-1" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {canOperateFinance && (
+              <>
+                <DropdownMenuItem onClick={() => setNewExpenseOpen(true)}>
+                  <Plus className="h-4 w-4 mr-2" /> Add expense
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={supplierUpload.pick}>
+                  <FileUp className="h-4 w-4 mr-2" /> Upload supplier invoice
+                </DropdownMenuItem>
+              </>
+            )}
+            <DropdownMenuItem onClick={() => setRecordDocumentOpen(true)}>
+              <FilePlus2 className="h-4 w-4 mr-2" /> Record an expense document
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
       {(type === 'invoices' || type === 'receipts') && !isAccountant && (
         <Button size="sm" onClick={() => setNewInvoiceOpen(true)}><Plus className="h-3.5 w-3.5 mr-1" /> New</Button>
@@ -667,17 +702,16 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
           {/* Content — the document-type nav lives in FinancePage's DOC_TABS sidebar. */}
           <div className="min-w-0 flex-1 space-y-3">
-            {/* Above the list because 111 delivery notes and 45 credit notes in it are NOT work
-                outstanding, and without this they look exactly like work outstanding. */}
             {type === 'expenses' && activeWorkspaceId && (
-              <div className="flex flex-wrap items-center gap-2">
-                <Button asChild variant="outline" size="sm" className="h-9">
-                  <Link to={`/finance?tab=${FINANCE_TAB.expenseKinds}`}>
-                    <Layers className="mr-1.5 h-3.5 w-3.5" /> Every expense, by kind
-                  </Link>
-                </Button>
-                <RecordExpenseDocumentDialog workspaceId={activeWorkspaceId} onRecorded={() => void load()} />
-              </div>
+              <>
+                {supplierUpload.input}
+                <RecordExpenseDocumentDialog
+                  workspaceId={activeWorkspaceId}
+                  open={recordDocumentOpen}
+                  onOpenChange={setRecordDocumentOpen}
+                  onRecorded={() => void load()}
+                />
+              </>
             )}
             {type === 'dispatch' ? (
               <>
@@ -691,7 +725,7 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
             <FinanceSheet filters={docFilters} actions={docActions}>
                 {/* A source that FAILED must not render as a source that is empty. */}
                 {loadErrors[type] && (
-                  <div className="flex items-center justify-between gap-3 border-b border-primary/40 bg-[hsl(var(--accent-soft))] px-4 py-2 text-xs text-primary">
+                  <div className="flex items-center justify-between gap-3 mb-3 rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))] px-4 py-2 text-xs text-primary">
                     <span>
                       Could not load {DOC_LABEL[type]} — <span className="opacity-80">{loadErrors[type]}</span>.
                       This list is <strong>not</strong> a statement that there are none.
@@ -704,7 +738,7 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
                     not check whether a delivery note answers it. Keyed by its own name, so it is
                     not swallowed by the tab-keyed banner above. */}
                 {type === 'expenses' && loadErrors.document_links && (
-                  <div className="flex items-center justify-between gap-3 border-b border-primary/40 bg-[hsl(var(--accent-soft))] px-4 py-2 text-xs text-primary">
+                  <div className="flex items-center justify-between gap-3 mb-3 rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))] px-4 py-2 text-xs text-primary">
                     <span>
                       Could not load document correlations — <span className="opacity-80">{loadErrors.document_links}</span>.
                       Delivery notes are <strong>not</strong> being matched to the invoices that bill them.
@@ -723,13 +757,8 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
                     {/* A truncated list looks exactly like a short one. Say it out loud rather
                         than showing a prefix and letting the operator conclude the older
                         documents were never fetched. */}
-                    {canOperateFinance && activeWorkspaceId && (
-                      <div className="flex justify-end border-b border-hairline px-4 py-2">
-                        <UploadSupplierInvoiceButton workspaceId={activeWorkspaceId} onDone={() => void load()} />
-                      </div>
-                    )}
                     {inboundTotal > inbound.length && (
-                      <p className="border-b border-hairline bg-surface-sunken px-4 py-2 text-xs text-primary">
+                      <p className="mb-3 text-xs text-muted-foreground">
                         Showing the {inbound.length.toLocaleString()} most recent of {inboundTotal.toLocaleString()} documents.
                         Older ones are not loaded — narrow the issue-date filter to reach them.
                       </p>

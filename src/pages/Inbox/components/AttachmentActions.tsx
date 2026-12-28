@@ -6,7 +6,7 @@ import { inboundService } from '@/modules/finance/services/inboundService';
 import { financeService } from '@/modules/finance/services/financeService';
 import { financeCategoriesService, type FinanceCategory } from '@/modules/finance/services/financeCategoriesService';
 import { VAT_CATEGORIES } from '@/modules/finance/vatVocabulary';
-import { describeIngest } from '@/modules/finance/components/UploadSupplierInvoiceButton';
+import { describeIngest } from '@/modules/finance/components/useSupplierInvoiceUpload';
 import { INBOX_DOCUMENT_KIND_LABELS } from '@/modules/messaging/inboxDocumentKinds';
 import { mailRulesApi, type MailDocumentContext } from '@/services/mailRulesApi';
 import type { InboxAttachmentDocument } from '@/services/inboxApi';

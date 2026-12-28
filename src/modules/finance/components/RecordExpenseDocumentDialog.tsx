@@ -1,5 +1,5 @@
 import React from 'react';
-import { FilePlus2, Loader2, Send, ShieldQuestion } from 'lucide-react';
+import { Loader2, Send, ShieldQuestion } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Input } from '@/components/core/ui/input';
@@ -19,12 +19,13 @@ const VAT_RATE: Record<number, number> = { 1: 24, 2: 13, 3: 6, 4: 17, 5: 9, 6: 4
 
 interface Props {
   workspaceId: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   onRecorded?: () => void;
 }
 
-export const RecordExpenseDocumentDialog: React.FC<Props> = ({ workspaceId, onRecorded }) => {
+export const RecordExpenseDocumentDialog: React.FC<Props> = ({ workspaceId, open, onOpenChange: setOpen, onRecorded }) => {
   const { toast } = useToast();
-  const [open, setOpen] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [types, setTypes] = React.useState<RefRow[]>([]);
   const [expTypes, setExpTypes] = React.useState<RefRow[]>([]);
@@ -135,139 +136,133 @@ export const RecordExpenseDocumentDialog: React.FC<Props> = ({ workspaceId, onRe
   };
 
   return (
-    <>
-      <Button size="sm" variant="outline" className="h-9" onClick={() => setOpen(true)}>
-        <FilePlus2 className="mr-1.5 h-3.5 w-3.5" /> Record an expense document
-      </Button>
+    <Dialog open={open} onOpenChange={(o) => !busy && setOpen(o)}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Record an expense document</DialogTitle>
+          <DialogDescription>
+            Rent, a foreign purchase, a contract or your own payroll entry. These are yours to
+            file, so they go straight to ΑΑΔΕ rather than through an e-invoicing provider.
+          </DialogDescription>
+        </DialogHeader>
 
-      <Dialog open={open} onOpenChange={(o) => !busy && setOpen(o)}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Record an expense document</DialogTitle>
-            <DialogDescription>
-              Rent, a foreign purchase, a contract or your own payroll entry. These are yours to
-              file, so they go straight to ΑΑΔΕ rather than through an e-invoicing provider.
-            </DialogDescription>
-          </DialogHeader>
+        <div className="space-y-5">
+          <FormSection title="Document">
+            <FormGrid cols={3}>
+              <FormField label="Document Type" htmlFor="xd-type" className="sm:col-span-3">
+                <Select value={form.docType} onValueChange={(v) => set('docType', v)}>
+                  <SelectTrigger id="xd-type" className="h-9"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {types.map((t) => (
+                      <SelectItem key={t.code} value={t.code}>{t.code} — {t.description}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FormField>
+              <FormField label="Series" htmlFor="xd-series">
+                <Input id="xd-series" className="h-9" value={form.series} onChange={(e) => set('series', e.target.value)} />
+              </FormField>
+              <FormField label="Number" htmlFor="xd-aa">
+                <Input id="xd-aa" className="h-9" value={form.aa} onChange={(e) => set('aa', e.target.value)} />
+              </FormField>
+              <FormField label="Issue date" htmlFor="xd-date">
+                <Input id="xd-date" type="date" className="h-9" value={form.issueDate} onChange={(e) => set('issueDate', e.target.value)} />
+              </FormField>
+            </FormGrid>
+          </FormSection>
 
-          <div className="space-y-5">
-            <FormSection title="Document">
-              <FormGrid cols={3}>
-                <FormField label="Document Type" htmlFor="xd-type" className="sm:col-span-3">
-                  <Select value={form.docType} onValueChange={(v) => set('docType', v)}>
-                    <SelectTrigger id="xd-type" className="h-9"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {types.map((t) => (
-                        <SelectItem key={t.code} value={t.code}>{t.code} — {t.description}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+          {!isEntity && (
+            <FormSection title="Supplier">
+              <FormGrid cols={6}>
+                <FormField label="ΑΦΜ / VAT number" htmlFor="xd-vat" className="sm:col-span-2">
+                  <Input id="xd-vat" className="h-9" value={form.issuerVat} onChange={(e) => set('issuerVat', e.target.value)} />
                 </FormField>
-                <FormField label="Series" htmlFor="xd-series">
-                  <Input id="xd-series" className="h-9" value={form.series} onChange={(e) => set('series', e.target.value)} />
+                <FormField label="Name" htmlFor="xd-name" className="sm:col-span-3">
+                  <Input id="xd-name" className="h-9" value={form.issuerName} onChange={(e) => set('issuerName', e.target.value)} />
                 </FormField>
-                <FormField label="Number" htmlFor="xd-aa">
-                  <Input id="xd-aa" className="h-9" value={form.aa} onChange={(e) => set('aa', e.target.value)} />
-                </FormField>
-                <FormField label="Issue date" htmlFor="xd-date">
-                  <Input id="xd-date" type="date" className="h-9" value={form.issueDate} onChange={(e) => set('issueDate', e.target.value)} />
+                <FormField label="Country" htmlFor="xd-country">
+                  <Input id="xd-country" maxLength={2} className="h-9 uppercase" value={form.issuerCountry} onChange={(e) => set('issuerCountry', e.target.value)} />
                 </FormField>
               </FormGrid>
             </FormSection>
+          )}
 
-            {!isEntity && (
-              <FormSection title="Supplier">
-                <FormGrid cols={6}>
-                  <FormField label="ΑΦΜ / VAT number" htmlFor="xd-vat" className="sm:col-span-2">
-                    <Input id="xd-vat" className="h-9" value={form.issuerVat} onChange={(e) => set('issuerVat', e.target.value)} />
-                  </FormField>
-                  <FormField label="Name" htmlFor="xd-name" className="sm:col-span-3">
-                    <Input id="xd-name" className="h-9" value={form.issuerName} onChange={(e) => set('issuerName', e.target.value)} />
-                  </FormField>
-                  <FormField label="Country" htmlFor="xd-country">
-                    <Input id="xd-country" maxLength={2} className="h-9 uppercase" value={form.issuerCountry} onChange={(e) => set('issuerCountry', e.target.value)} />
-                  </FormField>
-                </FormGrid>
-              </FormSection>
-            )}
+          <FormSection title="Amounts">
+            <FormGrid cols={3}>
+              <FormField label="Net Amount" htmlFor="xd-net">
+                <Input id="xd-net" type="number" step="0.01" inputMode="decimal" className="h-9 text-right tabular-nums" value={form.net} onChange={(e) => set('net', e.target.value)} />
+              </FormField>
+              <FormField label="VAT category" htmlFor="xd-vatcat">
+                <Select value={form.vatCategory} onValueChange={(v) => set('vatCategory', v)}>
+                  <SelectTrigger id="xd-vatcat" className="h-9"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {VAT_CATEGORIES.map((c) => <SelectItem key={c.code} value={String(c.code)}>{c.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </FormField>
+              <FormField label="VAT amount" htmlFor="xd-vatamt">
+                <Input id="xd-vatamt" type="number" step="0.01" inputMode="decimal" className="h-9 text-right tabular-nums" value={form.vatAmount} disabled={zeroRated} onChange={(e) => set('vatAmount', e.target.value)} />
+              </FormField>
 
-            <FormSection title="Amounts">
-              <FormGrid cols={3}>
-                <FormField label="Net Amount" htmlFor="xd-net">
-                  <Input id="xd-net" type="number" step="0.01" inputMode="decimal" className="h-9 text-right tabular-nums" value={form.net} onChange={(e) => set('net', e.target.value)} />
-                </FormField>
-                <FormField label="VAT category" htmlFor="xd-vatcat">
-                  <Select value={form.vatCategory} onValueChange={(v) => set('vatCategory', v)}>
-                    <SelectTrigger id="xd-vatcat" className="h-9"><SelectValue /></SelectTrigger>
+              {needsExemption && (
+                <FormField
+                  label="Exemption Article"
+                  htmlFor="xd-exempt"
+                  hint="ΑΑΔΕ refuses a 0% line that does not state one."
+                  className="sm:col-span-3"
+                >
+                  <Select value={form.vatExemption} onValueChange={(v) => set('vatExemption', v)}>
+                    <SelectTrigger id="xd-exempt" className="h-9"><SelectValue placeholder="Choose the article…" /></SelectTrigger>
                     <SelectContent>
-                      {VAT_CATEGORIES.map((c) => <SelectItem key={c.code} value={String(c.code)}>{c.label}</SelectItem>)}
+                      {exemptions.map((e) => <SelectItem key={e.code} value={e.code}>{e.code} — {e.description}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </FormField>
-                <FormField label="VAT amount" htmlFor="xd-vatamt">
-                  <Input id="xd-vatamt" type="number" step="0.01" inputMode="decimal" className="h-9 text-right tabular-nums" value={form.vatAmount} disabled={zeroRated} onChange={(e) => set('vatAmount', e.target.value)} />
-                </FormField>
+              )}
 
-                {needsExemption && (
-                  <FormField
-                    label="Exemption Article"
-                    htmlFor="xd-exempt"
-                    hint="ΑΑΔΕ refuses a 0% line that does not state one."
-                    className="sm:col-span-3"
-                  >
-                    <Select value={form.vatExemption} onValueChange={(v) => set('vatExemption', v)}>
-                      <SelectTrigger id="xd-exempt" className="h-9"><SelectValue placeholder="Choose the article…" /></SelectTrigger>
-                      <SelectContent>
-                        {exemptions.map((e) => <SelectItem key={e.code} value={e.code}>{e.code} — {e.description}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </FormField>
-                )}
+              <div className="flex items-baseline justify-between border-t border-hairline pt-2 sm:col-span-3">
+                <span className="text-xs text-muted-foreground">Total</span>
+                <span className="text-sm font-semibold tabular-nums">{total.toFixed(2)}</span>
+              </div>
+            </FormGrid>
+          </FormSection>
 
-                <div className="flex items-baseline justify-between border-t border-hairline pt-2 sm:col-span-3">
-                  <span className="text-xs text-muted-foreground">Total</span>
-                  <span className="text-sm font-semibold tabular-nums">{total.toFixed(2)}</span>
-                </div>
-              </FormGrid>
-            </FormSection>
+          <FormSection title="Classification">
+            <FormGrid>
+              <FormField label="Type" htmlFor="xd-ecls-type" optional>
+                <Select value={form.classificationType} onValueChange={(v) => set('classificationType', v)}>
+                  <SelectTrigger id="xd-ecls-type" className="h-9"><SelectValue placeholder="Choose a type…" /></SelectTrigger>
+                  <SelectContent>
+                    {expTypes.map((t) => <SelectItem key={t.code} value={t.code}>{t.code} — {t.description}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </FormField>
+              <FormField label="Category" htmlFor="xd-ecls-cat">
+                <Select value={form.classificationCategory} onValueChange={(v) => set('classificationCategory', v)}>
+                  <SelectTrigger id="xd-ecls-cat" className="h-9"><SelectValue placeholder="Choose a category…" /></SelectTrigger>
+                  <SelectContent>
+                    {expCats.map((c) => <SelectItem key={c.code} value={c.code}>{c.code} — {c.description}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </FormField>
+            </FormGrid>
+          </FormSection>
+        </div>
 
-            <FormSection title="Classification">
-              <FormGrid>
-                <FormField label="Type" htmlFor="xd-ecls-type" optional>
-                  <Select value={form.classificationType} onValueChange={(v) => set('classificationType', v)}>
-                    <SelectTrigger id="xd-ecls-type" className="h-9"><SelectValue placeholder="Choose a type…" /></SelectTrigger>
-                    <SelectContent>
-                      {expTypes.map((t) => <SelectItem key={t.code} value={t.code}>{t.code} — {t.description}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </FormField>
-                <FormField label="Category" htmlFor="xd-ecls-cat">
-                  <Select value={form.classificationCategory} onValueChange={(v) => set('classificationCategory', v)}>
-                    <SelectTrigger id="xd-ecls-cat" className="h-9"><SelectValue placeholder="Choose a category…" /></SelectTrigger>
-                    <SelectContent>
-                      {expCats.map((c) => <SelectItem key={c.code} value={c.code}>{c.code} — {c.description}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </FormField>
-              </FormGrid>
-            </FormSection>
-          </div>
-
-          <DialogFooter className="border-t border-hairline pt-4">
-            <Button variant="ghost" onClick={checkRights} disabled={busy} className="sm:mr-auto">
-              <ShieldQuestion className="mr-1 h-3.5 w-3.5" /> Check my ΑΑΔΕ rights
-            </Button>
-            <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>Cancel</Button>
-            <Button variant="secondary" onClick={() => void save(false)} disabled={busy || !form.classificationCategory}>
-              {busy && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />} Record only
-            </Button>
-            <Button onClick={() => void save(true)} disabled={busy || !form.classificationCategory}>
-              {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Send className="mr-1 h-3.5 w-3.5" />}
-              Record and file with ΑΑΔΕ
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
+        <DialogFooter className="border-t border-hairline pt-4">
+          <Button variant="ghost" onClick={checkRights} disabled={busy} className="sm:mr-auto">
+            <ShieldQuestion className="mr-1 h-3.5 w-3.5" /> Check my ΑΑΔΕ rights
+          </Button>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>Cancel</Button>
+          <Button variant="secondary" onClick={() => void save(false)} disabled={busy || !form.classificationCategory}>
+            {busy && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />} Record only
+          </Button>
+          <Button onClick={() => void save(true)} disabled={busy || !form.classificationCategory}>
+            {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Send className="mr-1 h-3.5 w-3.5" />}
+            Record and file with ΑΑΔΕ
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 };

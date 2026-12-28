@@ -256,7 +256,9 @@ export interface SupplierReturnLine {
  * documents over 29 months here); when a workspace outgrows it the UI says so out loud rather
  * than quietly showing a prefix.
  */
-export const INBOUND_LIST_LIMIT = 2000;
+export const INBOUND_LIST_LIMIT = 10000;
+/** PostgREST returns at most this many rows per request, whatever `limit` asks for. */
+const INBOUND_PAGE_SIZE = 1000;
 
 /**
  * One expense supplier, from `inbound_issuers_summary`. Every figure here is DERIVED in SQL —
@@ -475,24 +477,32 @@ export const inboundService = {
     workspaceId: string,
     { issuedFrom, issuedTo, limit = INBOUND_LIST_LIMIT }: { issuedFrom?: string; issuedTo?: string; limit?: number } = {},
   ): Promise<{ rows: InboundDocument[]; total: number }> {
-    let query = supabase
-      .from('inbound_documents')
-      .select(this.LIST_COLUMNS, { count: 'exact' })
-      .eq('workspace_id', workspaceId);
-    if (issuedFrom) query = query.gte('issue_date', issuedFrom);
-    if (issuedTo) query = query.lte('issue_date', issuedTo);
-    const { data, error, count } = await query
-      // Nulls last: a document with no issue date is not the newest thing that ever happened.
-      .order('issue_date', { ascending: false, nullsFirst: false })
-      // Same-day documents fall back to arrival order, so the sort is total and paging is stable.
-      .order('created_at', { ascending: false })
-      // Bounded. The list had no LIMIT at all, so it grew linearly with inbound myDATA volume.
-      .limit(limit);
-    if (error) throw error;
+    const fetchPage = async (from: number) => {
+      let query = supabase
+        .from('inbound_documents')
+        .select(this.LIST_COLUMNS, from === 0 ? { count: 'exact' } : undefined)
+        .eq('workspace_id', workspaceId);
+      if (issuedFrom) query = query.gte('issue_date', issuedFrom);
+      if (issuedTo) query = query.lte('issue_date', issuedTo);
+      const { data, error, count } = await query
+        // Nulls last: a document with no issue date is not the newest thing that ever happened.
+        .order('issue_date', { ascending: false, nullsFirst: false })
+        .order('created_at', { ascending: false })
+        // One sync stamps many rows alike; the id makes the order total, so pages never overlap.
+        .order('id')
+        .range(from, Math.min(from + INBOUND_PAGE_SIZE, limit) - 1);
+      if (error) throw error;
+      return { data: data ?? [], count };
+    };
+    const first = await fetchPage(0);
+    const reachable = Math.min(first.count ?? 0, limit);
+    const starts: number[] = [];
+    for (let from = INBOUND_PAGE_SIZE; from < reachable; from += INBOUND_PAGE_SIZE) starts.push(from);
+    const rest = await Promise.all(starts.map(fetchPage));
     // The heavy columns are absent by design — `lines` defaults to [] so a consumer that reads it
     // before hydrating renders empty rather than crashing.
-    const rows = (data ?? []).map((d: any) => ({ lines: [], ...d })) as InboundDocument[];
-    return { rows, total: count ?? rows.length };
+    const rows = [first, ...rest].flatMap((p) => p.data as any[]).map((d) => ({ lines: [], ...d })) as InboundDocument[];
+    return { rows, total: first.count ?? rows.length };
   },
 
   /**

@@ -1,6 +1,4 @@
 import React, { useRef, useState } from 'react';
-import { FileUp, Loader2 } from 'lucide-react';
-import { Button } from '@/components/core/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { inboundService, type InboundIngestResult } from '@/modules/finance/services/inboundService';
 
@@ -29,12 +27,14 @@ export function describeIngest(r: InboundIngestResult): { title: string; descrip
   }
 }
 
-export const UploadSupplierInvoiceButton: React.FC<{ workspaceId: string; onDone: () => void }> = ({ workspaceId, onDone }) => {
+/** Render `input` once; `pick` opens the file chooser from any button or menu entry. */
+export function useSupplierInvoiceUpload(workspaceId: string | null | undefined, onDone: () => void) {
   const { toast } = useToast();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
 
   const upload = async (file: File) => {
+    if (!workspaceId) return;
     setBusy(true);
     try {
       toast(describeIngest(await inboundService.ingestSupplierDocument({ workspaceId, file })));
@@ -46,19 +46,18 @@ export const UploadSupplierInvoiceButton: React.FC<{ workspaceId: string; onDone
     }
   };
 
-  return (
-    <>
+  return {
+    busy,
+    pick: () => input.current?.click(),
+    input: (
       <input
         ref={input}
         type="file"
+        aria-label="Upload supplier invoice"
         accept="application/pdf,image/jpeg,image/png,image/webp"
         className="hidden"
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f); }}
       />
-      <Button size="sm" variant="outline" onClick={() => input.current?.click()} disabled={busy}>
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />}
-        {busy ? 'Reading…' : 'Upload supplier invoice'}
-      </Button>
-    </>
-  );
-};
+    ),
+  };
+}
