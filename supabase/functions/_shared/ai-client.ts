@@ -2076,9 +2076,6 @@ export async function generateVideoWithH3Max(
       if (Date.now() > deadline) {
         throw new Error(`fal request ${queued?.request_id ?? '?'} timed out`);
       }
-      // 1.5s, against Luma's 3s. The whole point of this model is that a 5-second clip is
-      // finished in about three, so a slower tick would spend more time waiting than
-      // generating and hand back the speed we switched vendors for.
       await new Promise((r) => setTimeout(r, 1_500));
       const poll = await fetch(statusUrl, { headers: authHeaders });
       if (!poll.ok) {
