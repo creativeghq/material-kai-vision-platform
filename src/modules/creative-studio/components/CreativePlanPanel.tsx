@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 
 import { useToast } from '@/hooks/use-toast';
 
-import { creativeStudioService } from '../services/creativeStudioService';
+import { creativeStudioService, type BrandWebsite } from '../services/creativeStudioService';
+import { BrandPicker } from './BrandPicker';
 import { CreativeOverlayDialog } from './CreativeOverlayDialog';
 import { CreativePlanView, type CreativeAssetView, type CreativePlanViewModel, type VideoAction } from './CreativePlanView';
 import { PlanVideoDialog } from './PlanVideoDialog';
@@ -14,6 +15,7 @@ export const CreativePlanPanel: React.FC<{ workspaceId: string; plan: CreativePl
   const { toast } = useToast();
   const [plan, setPlan] = useState(given);
   const [tool, setTool] = useState<{ action: VideoAction | 'edit'; asset: CreativeAssetView } | null>(null);
+  const [switching, setSwitching] = useState(false);
   const close = useCallback(() => setTool(null), []);
   const reload = useCallback(async () => {
     const next = await creativeStudioService.getPlan(workspaceId, given.id).catch(() => null);
@@ -44,16 +46,28 @@ export const CreativePlanPanel: React.FC<{ workspaceId: string; plan: CreativePl
       .then(() => toast({ title: 'Draft post changed', description: 'It now carries this shape of the video.' }))
       .catch((e: Error) => toast({ title: 'Draft post not changed', description: e.message, variant: 'destructive' }));
   };
+  const setBrand = async (site: BrandWebsite) => {
+    setSwitching(true);
+    try {
+      await creativeStudioService.setPlanWebsite(plan.id, site.id);
+      await reload();
+      const made = plan.assets.some((a) => a.status === 'done' && (a.kind === 'video' || a.kind === 'creative'));
+      toast({ title: `Brand changed to ${site.name}`, description: made ? 'What is already made keeps its old look until you edit and make it again.' : 'Everything in this plan is made in it.' });
+    } catch (e) {
+      toast({ title: 'Brand not changed', description: (e as Error).message, variant: 'destructive' });
+    } finally { setSwitching(false); }
+  };
   const asset = tool?.asset;
   const groupImage = plan.assets.find((a) => a.group === asset?.group && a.kind === 'image' && a.status === 'done')?.output_url ?? null;
 
   return (
     <>
+      <div className="mb-3"><BrandPicker workspaceId={workspaceId} siteId={plan.website_id ?? null} busy={switching} onPick={(s) => void setBrand(s)} /></div>
       <CreativePlanView plan={plan} onEditCreative={(a) => setTool({ action: 'edit', asset: a })} onVideo={onVideo} />
       {asset && tool.action === 'cover' && <VideoCoverDialog asset={asset} onClose={close} onSaved={reload} />}
       {asset && tool.action === 'shapes' && <VideoShapesDialog workspaceId={workspaceId} websiteId={plan.website_id ?? null} asset={asset} groupImage={groupImage} onClose={close} onSaved={reload} />}
       {asset?.layout?.template && tool?.action === 'edit' && <PlanVideoDialog workspaceId={workspaceId} websiteId={plan.website_id ?? null} asset={asset} groupImage={groupImage} onClose={close} onSaved={reload} />}
-      <CreativeOverlayDialog asset={tool?.action === 'edit' && !asset?.layout?.template ? asset ?? null : null} onClose={close} onSaved={reload} />
+      <CreativeOverlayDialog asset={tool?.action === 'edit' && !asset?.layout?.template ? asset ?? null : null} websiteId={plan.website_id ?? null} onClose={close} onSaved={reload} />
     </>
   );
 };

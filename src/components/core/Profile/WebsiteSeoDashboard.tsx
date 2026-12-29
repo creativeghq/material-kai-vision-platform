@@ -225,6 +225,8 @@ export const WebsiteSeoDashboard: React.FC<{ website: UserWebsite }> = ({ websit
           <WebsiteSeoOverviewPanel website={website} gscRead={gsc} onOpenTab={setTab} />
         </div>)}
 
+        {tab === 'brand' && <WebsiteBrandProfilePanel websiteId={website.id} onOpenCompetitors={() => setTab('competitors')} />}
+
         {tab === 'ai' && (<div className="space-y-6">
           {viewStrip('ai')}
           <WebsiteAiVisibilityPanel website={website} view={(view ?? 'overview') as AiCitationsView} onOpenView={(v) => writeTarget('ai', v)} />
@@ -275,14 +277,8 @@ export const WebsiteSeoDashboard: React.FC<{ website: UserWebsite }> = ({ websit
         </div>)}
 
         {tab === 'articles' && (<div className="space-y-6">
-          {view === 'brand' ? (
-            <WebsiteBrandProfilePanel websiteId={website.id} onOpenCompetitors={() => setTab('competitors')} />
-          ) : (
-            <>
-              <WebsiteArticlesPanel website={website} />
-              <TopicPlanCard websiteId={website.id} onOpenResearch={() => setTab('keywords/research')} />
-            </>
-          )}
+          <WebsiteArticlesPanel website={website} />
+          <TopicPlanCard websiteId={website.id} onOpenResearch={() => setTab('keywords/research')} />
         </div>)}
 
         {tab === 'health' && (<div className="space-y-6">

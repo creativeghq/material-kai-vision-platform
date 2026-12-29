@@ -1,6 +1,6 @@
 import React, { useCallback } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { Clapperboard, ClipboardList, Images, Palette, Sparkles } from 'lucide-react';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { Clapperboard, ClipboardList, Images, Sparkles } from 'lucide-react';
 
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -8,8 +8,8 @@ import { Button } from '@/components/core/ui/button';
 import { Card } from '@/components/core/ui/card';
 import { Tabs, TabsContent } from '@/components/core/ui/tabs';
 import { HubEmptyState, HubTabNav, type HubTabItem } from '@/components/core/hub';
+import { DEFAULT_BRAND_URL } from '@/utils/brandPage';
 
-import { BrandKitTab } from '../components/BrandKitTab';
 import { LibraryTab } from '../components/LibraryTab';
 import { AGENT_PLAN_LINK, PlansTab } from '../components/PlansTab';
 import { VideoTemplatesTab } from '../components/VideoTemplatesTab';
@@ -18,9 +18,8 @@ const TABS: HubTabItem[] = [
   { id: 'plans', label: 'Plans', icon: ClipboardList },
   { id: 'video-templates', label: 'Video Templates', icon: Clapperboard },
   { id: 'library', label: 'Library', icon: Images },
-  { id: 'brand-kit', label: 'Brand Kit', icon: Palette },
 ];
-type TabId = 'plans' | 'video-templates' | 'library' | 'brand-kit';
+type TabId = 'plans' | 'video-templates' | 'library';
 const isTab = (v: string | null): v is TabId => TABS.some((t) => t.id === v);
 
 export const CreativeStudioPage: React.FC = () => {
@@ -37,12 +36,14 @@ export const CreativeStudioPage: React.FC = () => {
     });
   }, [setSearchParams]);
 
+  if (tabParam === 'brand-kit') return <Navigate to={DEFAULT_BRAND_URL} replace />;
+
   return (
     <div className="min-h-screen">
       <PageHeader
         icon={Sparkles}
         title="Creative Studio"
-        subtitle="Campaign plans, what they generated, and the brand every creative is made in."
+        subtitle="Campaign plans, video templates, and everything they made, in the brand you pick."
         actions={<Button asChild size="sm"><Link to={AGENT_PLAN_LINK}><Sparkles className="h-4 w-4" />Plan a campaign</Link></Button>}
       >
         <HubTabNav page items={TABS} activeId={activeTab} onSelect={goToTab} aria-label="Creative Studio sections" />
@@ -56,7 +57,6 @@ export const CreativeStudioPage: React.FC = () => {
             <TabsContent value="plans" className="mt-0"><PlansTab workspaceId={activeWorkspaceId} /></TabsContent>
             <TabsContent value="video-templates" className="mt-0"><VideoTemplatesTab workspaceId={activeWorkspaceId} /></TabsContent>
             <TabsContent value="library" className="mt-0"><LibraryTab workspaceId={activeWorkspaceId} /></TabsContent>
-            <TabsContent value="brand-kit" className="mt-0"><BrandKitTab workspaceId={activeWorkspaceId} /></TabsContent>
           </Tabs>
         )}
       </div>

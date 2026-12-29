@@ -1,4 +1,4 @@
-/** Brand profile — the positioning and voice every content producer reads at runtime, a website's own or the workspace default. */
+/** A brand: look, positioning and voice, read by everything that writes or draws. A website's own, or the company's (`websiteId` null). */
 import React, { useCallback, useEffect, useState } from 'react';
 import { Check, Loader2, Save, ShieldCheck, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -12,6 +12,8 @@ import { Input } from '@/components/core/ui/input';
 import { Textarea } from '@/components/core/ui/textarea';
 import { FormField, FormGrid, FormSection } from '@/components/core/ui/form-layout';
 import { userWebsitesService, type CompetitorRow } from '@/services/userWebsitesService';
+import { BrandLookFields, EMPTY_LOOK, badBrandColours } from '@/components/core/Profile/BrandLookFields';
+import { creativeStudioService, type BrandLook, type CreativeBrand } from '@/modules/creative-studio/services/creativeStudioService';
 import { WebsiteBrandGuide } from '@/components/core/Profile/WebsiteBrandGuide';
 import { BRAND_EXAMPLE as EX } from '@/config/brandExample';
 import { platformLabel } from '@/components/core/icons/PlatformIcon';
@@ -19,7 +21,7 @@ import {
   BRAND_FIELD_LABELS, BRAND_SOURCE_LABELS, type BrandProposableField, type BrandProposalOp, type BrandProposalSource,
 } from '@/config/brandProfileFields';
 
-interface BrandProfile {
+interface BrandProfile extends BrandLook {
   positioning: string | null;
   icp: string | null;
   messaging_pillars: string[];
@@ -44,6 +46,7 @@ interface BrandProfile {
 }
 
 const EMPTY: BrandProfile = {
+  ...EMPTY_LOOK,
   positioning: null, icp: null, messaging_pillars: [], active_hypotheses: [],
   tone_attributes: [], personality_traits: [], writing_style: null,
   terminology_preferences: [], avoid_list: [], example_content_urls: [],
@@ -77,12 +80,13 @@ interface Proposal {
 
 const OP_WORD: Record<BrandProposalOp, string> = { add: 'Add', remove: 'Remove', set: 'Replace with' };
 
-export const WebsiteBrandProfilePanel: React.FC<{ websiteId: string; onOpenCompetitors?: () => void }> = ({ websiteId, onOpenCompetitors }) => {
+export const WebsiteBrandProfilePanel: React.FC<{ websiteId: string | null; onOpenCompetitors?: () => void }> = ({ websiteId, onOpenCompetitors }) => {
   const { activeWorkspaceId } = useWorkspace();
   const { toast } = useToast();
   const [p, setP] = useState<BrandProfile>(EMPTY);
   const [rows, setRows] = useState<Row[]>([]);
   const [ownVoice, setOwnVoice] = useState(false);
+  const [shown, setShown] = useState<{ company: CreativeBrand; name: string | null } | null>(null);
   const [glossary, setGlossary] = useState<GlossaryLesson[]>([]);
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [competitors, setCompetitors] = useState<CompetitorRow[] | null>(null);
@@ -95,31 +99,35 @@ export const WebsiteBrandProfilePanel: React.FC<{ websiteId: string; onOpenCompe
   const load = useCallback(async () => {
     if (!activeWorkspaceId) { setLoading(false); return; }
     setLoading(true);
-    const [{ data, error }, { data: lessons }, { data: pending }, comps, linked] = await Promise.all([
+    const [{ data, error }, { data: lessons }, { data: pending }, comps, linked, company, used] = await Promise.all([
       supabase.from('workspace_brand_profile').select('*').eq('workspace_id', activeWorkspaceId),
       supabase.from('seo_writer_lessons').select('id, from_text, to_text')
         .eq('workspace_id', activeWorkspaceId).eq('kind', 'glossary').eq('status', 'approved').order('created_at'),
       supabase.from('brand_profile_proposals' as never)
         .select('id, website_id, field, op, value, rationale, source, evidence, agent_id, created_at')
         .eq('workspace_id', activeWorkspaceId).eq('status', 'proposed').order('created_at'),
-      userWebsitesService.listCompetitors(websiteId).catch(() => null),
-      supabase.from('social_accounts').select('id, platform, handle')
-        .eq('workspace_id', activeWorkspaceId).eq('website_id', websiteId).order('platform'),
+      websiteId ? userWebsitesService.listCompetitors(websiteId).catch(() => null) : null,
+      (websiteId
+        ? supabase.from('social_accounts').select('id, platform, handle').eq('workspace_id', activeWorkspaceId).eq('website_id', websiteId)
+        : supabase.from('social_accounts').select('id, platform, handle').eq('workspace_id', activeWorkspaceId).is('website_id', null)).order('platform'),
+      creativeStudioService.getCreativeBrand(activeWorkspaceId, null).catch(() => null),
+      creativeStudioService.getCreativeBrand(activeWorkspaceId, websiteId).catch(() => null),
     ]);
     if (error) {
       // Leave the form unloaded: showing EMPTY would let Save write blanks over the real profile.
-      toast({ title: 'Could not load the brand profile', description: error.message, variant: 'destructive' });
+      toast({ title: 'Could not load the brand', description: error.message, variant: 'destructive' });
       setLoadFailed(true);
       setLoading(false);
       return;
     }
     setLoadFailed(false);
     const all = (data ?? []) as unknown as Row[];
-    const own = all.find((r) => r.website_id === websiteId);
-    const used = own ?? all.find((r) => r.website_id === null);
+    const own = websiteId ? all.find((r) => r.website_id === websiteId) : undefined;
+    const row = own ?? all.find((r) => r.website_id === null);
     setRows(all);
     setOwnVoice(!!own);
-    setP(used ? { ...EMPTY, ...used } : EMPTY);
+    setP(row ? { ...EMPTY, ...row } : EMPTY);
+    setShown(company ? { company, name: used?.name ?? null } : null);
     setGlossary((lessons ?? []) as GlossaryLesson[]);
     setProposals((pending ?? []) as unknown as Proposal[]);
     setCompetitors(comps ? comps.filter((c) => c.is_active) : null);
@@ -130,7 +138,7 @@ export const WebsiteBrandProfilePanel: React.FC<{ websiteId: string; onOpenCompe
   useEffect(() => { void load(); }, [load]);
 
   const save = async () => {
-    if (!activeWorkspaceId || loadFailed) return;
+    if (!activeWorkspaceId || loadFailed || badBrandColours(p).length) return;
     setSaving(true);
     const target = rows.find((r) => r.website_id === (ownVoice ? websiteId : null));
     const payload = pickProfile(p);
@@ -142,12 +150,12 @@ export const WebsiteBrandProfilePanel: React.FC<{ websiteId: string; onOpenCompe
     if (error || !written?.length) {
       toast({
         title: 'Could not save',
-        description: error?.message ?? 'Only a workspace admin can change the brand profile.',
+        description: error?.message ?? 'Only a workspace admin can change the brand.',
         variant: 'destructive',
       });
       return;
     }
-    toast({ title: 'Brand profile saved', description: 'Every agent writes from it on its next run.' });
+    toast({ title: 'Brand saved', description: 'Every article, post, picture and video uses it from now on.' });
     void load();
   };
 
@@ -179,7 +187,7 @@ export const WebsiteBrandProfilePanel: React.FC<{ websiteId: string; onOpenCompe
       toast({ title: 'Could not record the decision', description: error.message, variant: 'destructive' });
       return;
     }
-    toast({ title: decision === 'approved' ? 'Applied to the brand profile' : 'Dismissed' });
+    toast({ title: decision === 'approved' ? 'Applied to the brand' : 'Dismissed' });
     void load();
   };
 
@@ -219,13 +227,17 @@ export const WebsiteBrandProfilePanel: React.FC<{ websiteId: string; onOpenCompe
   if (loading) {
     return (
       <Card><CardContent className="py-8 text-sm text-muted-foreground flex items-center gap-2">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading brand profile…
+        <Loader2 className="h-4 w-4 animate-spin" /> Loading the brand…
       </CardContent></Card>
     );
   }
 
   const profileTarget = ownVoice ? websiteId : null;
   const pending = proposals.filter((x) => x.website_id === profileTarget);
+  const companyRow = rows.find((r) => r.website_id === null);
+  const companyLogoUnset = !companyRow?.logo_storage_path && !companyRow?.logo_dark_storage_path;
+  const fallback: BrandLook | null = !shown ? null : ownVoice ? shown.company
+    : { ...EMPTY_LOOK, logo_storage_path: companyLogoUnset ? shown.company.logo_storage_path : null };
 
   return (
     <>
@@ -271,29 +283,33 @@ export const WebsiteBrandProfilePanel: React.FC<{ websiteId: string; onOpenCompe
       <Card>
         <CardHeader className="flex flex-row items-start justify-between gap-4">
           <div>
-            <CardTitle className="flex items-center gap-2"><ShieldCheck className="h-4 w-4" /> Brand profile</CardTitle>
+            <CardTitle className="flex items-center gap-2"><ShieldCheck className="h-4 w-4" /> {websiteId ? 'Brand' : 'Company Brand'}</CardTitle>
             <CardDescription>
-              {ownVoice
-                ? 'This website has its own voice. Its articles, posts and videos use it instead of the company\'s.'
-                : 'This website uses the company\'s voice, shared by every website that has none of its own. A change here changes them all.'}
+              {!websiteId ? 'Used by every website that has no brand of its own, and by work that belongs to no website.'
+                : ownVoice ? 'This website has its own brand. Its articles, posts, pictures and videos use it instead of the company\'s.'
+                : 'This website uses the company\'s brand, shared by every website that has none of its own. A change here changes them all.'}
               {' '}A brief that names its own author always wins.
             </CardDescription>
-            <Button
-              variant="link" size="sm" className="h-auto px-0"
-              onClick={() => (ownVoice ? void revertToDefault() : setOwnVoice(true))}
-            >
-              {ownVoice ? 'Use the company\'s voice instead' : 'Give this website its own voice'}
-            </Button>
+            {websiteId && (
+              <Button
+                variant="link" size="sm" className="h-auto px-0"
+                onClick={() => { if (!ownVoice) setOwnVoice(true); else if (window.confirm('Delete this website\'s own brand and use the company\'s?')) void revertToDefault(); }}
+              >
+                {ownVoice ? 'Use the company\'s brand instead' : 'Give this website its own brand'}
+              </Button>
+            )}
           </div>
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-            <WebsiteBrandGuide websiteId={websiteId} />
-            <Button onClick={() => void save()} disabled={saving || loadFailed}>
+            <WebsiteBrandGuide />
+            <Button onClick={() => void save()} disabled={saving || loadFailed || badBrandColours(p).length > 0}>
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               <span className="ml-2">Save</span>
             </Button>
           </div>
         </CardHeader>
         <CardContent className="space-y-6">
+          {activeWorkspaceId && <BrandLookFields workspaceId={activeWorkspaceId} look={p} company={fallback} onChange={(patch) => setP((now) => ({ ...now, ...patch }))} />}
+
           <FormSection title="Positioning" description="Who we are for and what we say. Agents use it to decide what to write, never as copy to repeat.">
             <FormGrid cols={1}>
               {area('Positioning', 'positioning', EX.positioning)}
@@ -303,7 +319,7 @@ export const WebsiteBrandProfilePanel: React.FC<{ websiteId: string; onOpenCompe
               {list('Messaging Pillars', 'messaging_pillars', EX.messaging_pillars)}
               {list('Active Hypotheses', 'active_hypotheses', EX.active_hypotheses, 'Comma-separated. What we are testing right now.')}
             </FormGrid>
-            <FormField label="Competitors" hint="Read from this website's tracked competitors. Agents use them to differentiate.">
+            {websiteId && <FormField label="Competitors" hint="Read from this website's tracked competitors. Agents use them to differentiate.">
               <div className="flex flex-wrap items-center gap-2">
                 {competitors?.length
                   ? competitors.map((c) => <Badge key={c.id} variant="neutral">{c.display_label || c.competitor_domain}</Badge>)
@@ -312,7 +328,7 @@ export const WebsiteBrandProfilePanel: React.FC<{ websiteId: string; onOpenCompe
                   <Button variant="outline" size="sm" onClick={onOpenCompetitors}>Manage competitors</Button>
                 )}
               </div>
-            </FormField>
+            </FormField>}
           </FormSection>
 
           <FormSection title="Voice">
@@ -348,7 +364,7 @@ export const WebsiteBrandProfilePanel: React.FC<{ websiteId: string; onOpenCompe
               <div className="flex flex-wrap items-center gap-2">
                 {accounts?.length
                   ? accounts.map((a) => <Badge key={a.id} variant="neutral">{platformLabel(a.platform)}{a.handle ? ` · ${a.handle}` : ''}</Badge>)
-                  : <span className="text-xs text-muted-foreground">{accounts ? 'No social account writes as this website yet; they use the company\'s voice.' : 'Could not read the social accounts.'}</span>}
+                  : <span className="text-xs text-muted-foreground">{accounts ? websiteId ? 'No social account writes as this website yet; they use the company\'s brand.' : 'No account writes as the company.' : 'Could not read the social accounts.'}</span>}
                 <Button variant="outline" size="sm" asChild>
                   <Link to="/profile?tab=social-accounts">Manage social accounts</Link>
                 </Button>
@@ -356,12 +372,12 @@ export const WebsiteBrandProfilePanel: React.FC<{ websiteId: string; onOpenCompe
             </FormField>
           </FormSection>
 
-          <FormSection title="Who is writing">
+          <FormSection title="Who Is Writing">
             <FormGrid>
               {text('Author name', 'author_name')}
               {text('Author title', 'author_title', 'Technical Director')}
               {text('Author page URL', 'author_url', 'https://…/about/name')}
-              {text('Publisher', 'publisher_name', EX.website)}
+              {text('Publisher', 'publisher_name', shown?.name ?? EX.website)}
               {text('Reviewed by', 'reviewed_by', 'who checks it before publishing')}
               <FormField label="AI disclosure" htmlFor="ai_disclosure">
                 <select

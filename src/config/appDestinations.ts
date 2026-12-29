@@ -1,6 +1,7 @@
 // Where the platform's own places ARE — one registry, so naming a place and linking to it are
 // the same act.
 
+import { DEFAULT_BRAND_URL } from '@/utils/brandPage';
 import { FINANCE_BASE, FINANCE_TAB } from '@/modules/finance/routes';
 
 export interface AppDestination {
@@ -61,6 +62,7 @@ export const APP_DESTINATIONS: readonly AppDestination[] = [
     aliases: ['Profile → Schedule → Availability', 'Profile → Appointment Availability'],
   },
   { id: 'websites', breadcrumb: 'Profile → Websites', route: '/profile?tab=websites' },
+  { id: 'website-brand', breadcrumb: 'Profile → Websites → Brand', route: DEFAULT_BRAND_URL, aliases: ['Creative Studio → Brand Kit'] },
   { id: 'webhooks', breadcrumb: 'Profile → Webhooks', route: '/profile?tab=webhooks' },
   { id: 'credits', breadcrumb: 'Profile → Credits', route: '/profile?tab=credits' },
   { id: 'subscription', breadcrumb: 'Profile → Subscription', route: '/profile?tab=subscription' },
@@ -128,7 +130,6 @@ export const APP_DESTINATIONS: readonly AppDestination[] = [
   { id: 'creative-studio-plans', breadcrumb: 'Creative Studio → Plans', route: '/creative-studio?tab=plans' },
   { id: 'creative-studio-video-templates', breadcrumb: 'Creative Studio → Video Templates', route: '/creative-studio?tab=video-templates' },
   { id: 'creative-studio-library', breadcrumb: 'Creative Studio → Library', route: '/creative-studio?tab=library' },
-  { id: 'creative-studio-brand-kit', breadcrumb: 'Creative Studio → Brand Kit', route: '/creative-studio?tab=brand-kit' },
   { id: 'showroom-scenes', breadcrumb: 'Showroom Scenes → All Scenes', route: '/showroom-scenes' },
 
   // ── Operator surfaces (admin-only pages; the link still resolves, the page guards itself) ──

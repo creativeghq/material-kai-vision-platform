@@ -56,10 +56,10 @@ export function buildProductStudioUrl(args: {
   return `/agent-hub?${params.toString()}`;
 }
 
-export function buildCreateVideoUrl(kind: 'product' | 'project' | 'property', id: string, name: string): string {
+export function buildCreateVideoUrl(kind: 'product' | 'project' | 'property', id: string, name: string, brand = ''): string {
   const params = new URLSearchParams({
     capability: 'creative-studio',
-    prompt: `Show me the videos you can make for the ${kind === 'property' ? 'listing' : kind} "${name}" (${kind}_id ${id}), then help me choose one.`,
+    prompt: `Show me the videos you can make for the ${kind === 'property' ? 'listing' : kind} "${name}" (${kind}_id ${id}), then help me choose one.${brand}`,
   });
   return `/agent-hub?${params.toString()}`;
 }
@@ -70,7 +70,7 @@ export function buildCreateAdUrl(args: { productId: string; productName: string 
     capability: 'creative-studio',
     prompt:
       `Create a branded ad for "${productName}" (product_id ${productId}). ` +
-      'Check my brand kit, then propose a plan with a branded creative that uses this product\'s own photo ' +
+      'Check my brand, then propose a plan with a branded creative that uses this product\'s own photo ' +
       '(set product_id on it) and a caption. Ask me which channel and any price or offer to show before proposing.',
   });
   return `/agent-hub?${params.toString()}`;

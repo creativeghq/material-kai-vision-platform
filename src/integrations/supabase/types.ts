@@ -30898,57 +30898,120 @@ export type Database = {
           },
         ]
       }
-      workspace_brand_kits: {
+      workspace_brand_profile: {
         Row: {
+          active_hypotheses: string[]
+          ai_disclosure: string | null
+          author_bio: string | null
+          author_name: string | null
+          author_title: string | null
+          author_url: string | null
+          avoid_list: string[]
           color_accent: string | null
-          default_cta: string | null
-          disclaimer: string | null
-          font_family: string | null
-          logo_dark_storage_path: string | null
-          logo_storage_path: string | null
           color_primary: string | null
           color_secondary: string | null
-          tagline: string | null
           color_text: string | null
+          credentials: string | null
+          default_cta: string | null
+          disclaimer: string | null
+          example_content_urls: string[]
+          font_family: string | null
+          icp: string | null
+          id: string
+          logo_dark_storage_path: string | null
+          logo_storage_path: string | null
+          messaging_pillars: string[]
+          methodology: string | null
+          owned_examples: string[]
+          personality_traits: string[]
+          positioning: string | null
+          proprietary_data: string[]
+          publisher_name: string | null
+          reviewed_by: string | null
+          tagline: string | null
+          terminology_preferences: string[]
+          tone_attributes: string[]
           updated_at: string
           updated_by: string | null
-          id: string
           website_id: string | null
           workspace_id: string
+          writing_style: string | null
         }
         Insert: {
+          active_hypotheses?: string[]
+          ai_disclosure?: string | null
+          author_bio?: string | null
+          author_name?: string | null
+          author_title?: string | null
+          author_url?: string | null
+          avoid_list?: string[]
           color_accent?: string | null
-          default_cta?: string | null
-          disclaimer?: string | null
-          font_family?: string | null
-          logo_dark_storage_path?: string | null
-          logo_storage_path?: string | null
           color_primary?: string | null
           color_secondary?: string | null
-          tagline?: string | null
           color_text?: string | null
+          credentials?: string | null
+          default_cta?: string | null
+          disclaimer?: string | null
+          example_content_urls?: string[]
+          font_family?: string | null
+          icp?: string | null
+          id?: string
+          logo_dark_storage_path?: string | null
+          logo_storage_path?: string | null
+          messaging_pillars?: string[]
+          methodology?: string | null
+          owned_examples?: string[]
+          personality_traits?: string[]
+          positioning?: string | null
+          proprietary_data?: string[]
+          publisher_name?: string | null
+          reviewed_by?: string | null
+          tagline?: string | null
+          terminology_preferences?: string[]
+          tone_attributes?: string[]
           updated_at?: string
           updated_by?: string | null
-          id?: string
           website_id?: string | null
           workspace_id: string
+          writing_style?: string | null
         }
         Update: {
+          active_hypotheses?: string[]
+          ai_disclosure?: string | null
+          author_bio?: string | null
+          author_name?: string | null
+          author_title?: string | null
+          author_url?: string | null
+          avoid_list?: string[]
           color_accent?: string | null
-          default_cta?: string | null
-          disclaimer?: string | null
-          font_family?: string | null
-          logo_dark_storage_path?: string | null
-          logo_storage_path?: string | null
           color_primary?: string | null
           color_secondary?: string | null
-          tagline?: string | null
           color_text?: string | null
+          credentials?: string | null
+          default_cta?: string | null
+          disclaimer?: string | null
+          example_content_urls?: string[]
+          font_family?: string | null
+          icp?: string | null
+          id?: string
+          logo_dark_storage_path?: string | null
+          logo_storage_path?: string | null
+          messaging_pillars?: string[]
+          methodology?: string | null
+          owned_examples?: string[]
+          personality_traits?: string[]
+          positioning?: string | null
+          proprietary_data?: string[]
+          publisher_name?: string | null
+          reviewed_by?: string | null
+          tagline?: string | null
+          terminology_preferences?: string[]
+          tone_attributes?: string[]
           updated_at?: string
           updated_by?: string | null
-          id?: string
           website_id?: string | null
           workspace_id?: string
+          writing_style?: string | null
         }
         Relationships: []
       }

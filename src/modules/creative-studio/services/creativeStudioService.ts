@@ -12,10 +12,10 @@ import type {
   CreativeAspectRatio, CreativeAssetKind, CreativeAssetStatus, CreativeCopyField, CreativePlanStatus,
 } from '../creativeVocabulary';
 
-export type BrandKitRow = Database['public']['Tables']['workspace_brand_kits']['Row'];
-export type BrandKitInput = Omit<BrandKitRow, 'id' | 'website_id' | 'workspace_id' | 'updated_at' | 'updated_by'>;
+export type BrandLook = Pick<Database['public']['Tables']['workspace_brand_profile']['Row'],
+  'logo_storage_path' | 'logo_dark_storage_path' | 'color_primary' | 'color_secondary' | 'color_accent' | 'color_text' | 'font_family' | 'tagline' | 'default_cta' | 'disclaimer'>;
 export interface BrandWebsite { id: string; name: string }
-export type CreativeBrand = BrandKitInput & { name: string | null };
+export type CreativeBrand = BrandLook & { name: string | null; website_id: string | null };
 export type PlanSummary = Database['public']['Views']['creative_plan_summaries']['Row'];
 export type LayoutPreset = Pick<Database['public']['Tables']['creative_layout_presets']['Row'], 'slug' | 'name' | 'description' | 'aspect_ratios'>;
 export type CreativeCopy = Partial<Record<CreativeCopyField, string>>;
@@ -219,9 +219,15 @@ export const creativeStudioService = {
     const site = websiteId === undefined ? (await this.listWebsites(workspaceId))[0]?.id ?? null : websiteId;
     const kit = await this.getCreativeBrand(workspaceId, site);
     return {
-      font: kit.font_family, color_primary: kit.color_primary, color_accent: kit.color_accent,
+      website_id: kit.website_id, font: kit.font_family, color_primary: kit.color_primary, color_accent: kit.color_accent,
       logo: { light: logoPublicUrl(kit.logo_storage_path), dark: logoPublicUrl(kit.logo_dark_storage_path), name: kit.name },
     };
+  },
+
+  async setPlanWebsite(planId: string, websiteId: string): Promise<void> {
+    const { data, error } = await supabase.from('creative_plans').update({ website_id: websiteId }).eq('id', planId).select('id');
+    if (error) throw error;
+    if (!data?.length) throw new Error('You cannot change this plan.');
   },
 
   async renderVideo(assetId: string, input: { copy: VideoCopy; settings: VideoSettings; photos?: string[]; focus?: VideoFocus; voice?: VideoVoice | null; captions?: string[] }): Promise<void> {
@@ -299,38 +305,6 @@ export const creativeStudioService = {
     const { data, error } = await supabase.functions.invoke('render-template-video', { body: { action: 'status', asset_id: assetId } });
     if (error) throw await edgeError(error, 'The video could not be checked');
     return data as VideoRenderStatus;
-  },
-
-  /** `own` is what this website (or, with null, the workspace) sets itself; `used` is what a video gets. */
-  async getBrandKit(workspaceId: string, websiteId: string | null): Promise<{ own: BrandKitRow | null; used: CreativeBrand }> {
-    const rows = supabase.from('workspace_brand_kits').select('*').eq('workspace_id', workspaceId);
-    const [own, used] = await Promise.all([
-      (websiteId ? rows.eq('website_id', websiteId) : rows.is('website_id', null)).maybeSingle(),
-      this.getCreativeBrand(workspaceId, websiteId),
-    ]);
-    if (own.error) throw own.error;
-    return { own: own.data ?? null, used };
-  },
-
-  async saveBrandKit(workspaceId: string, websiteId: string | null, input: BrandKitInput): Promise<BrandKitRow> {
-    const { data: { user } } = await supabase.auth.getUser();
-    const { data, error } = await supabase.from('workspace_brand_kits').upsert({
-      workspace_id: workspaceId,
-      website_id: websiteId,
-      logo_storage_path: input.logo_storage_path,
-      logo_dark_storage_path: input.logo_dark_storage_path,
-      color_primary: input.color_primary,
-      color_secondary: input.color_secondary,
-      color_accent: input.color_accent,
-      color_text: input.color_text,
-      font_family: input.font_family,
-      tagline: input.tagline,
-      default_cta: input.default_cta,
-      disclaimer: input.disclaimer,
-      updated_by: user?.id ?? null,
-    }, { onConflict: 'workspace_id,website_id' }).select('*').single();
-    if (error) throw error;
-    return data;
   },
 
   async uploadLogo(workspaceId: string, file: File): Promise<string> {

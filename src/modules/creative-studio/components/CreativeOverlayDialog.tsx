@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { FormField, FormGrid, FormSection } from '@/components/core/ui/form-layout';
 import { Input } from '@/components/core/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
+import { brandPageUrl } from '@/utils/brandPage';
 
 import {
   CREATIVE_ASPECT_LABELS, CREATIVE_COPY_LABELS, CREATIVE_COPY_LIMITS, DEFAULT_CREATIVE_PRESET, type CreativeCopyField,
@@ -19,9 +20,10 @@ const FIELDS = Object.keys(CREATIVE_COPY_LIMITS) as CreativeCopyField[];
 
 export const CreativeOverlayDialog: React.FC<{
   asset: CreativeAssetView | null;
+  websiteId: string | null;
   onClose: () => void;
   onSaved: () => Promise<void>;
-}> = ({ asset, onClose, onSaved }) => {
+}> = ({ asset, websiteId, onClose, onSaved }) => {
   const { toast } = useToast();
   const [presets, setPresets] = useState<LayoutPreset[]>([]);
   const [copy, setCopy] = useState<CreativeCopy>({});
@@ -67,7 +69,7 @@ export const CreativeOverlayDialog: React.FC<{
           <DialogTitle>Edit Branded Creative</DialogTitle>
           <DialogDescription>
             The preview is the exact image that is saved. Logo, colours, font and disclaimer come from the{' '}
-            <Link className="text-primary underline" to="/creative-studio?tab=brand-kit">Brand Kit</Link>.
+            <Link className="text-primary underline" to={brandPageUrl(websiteId)}>brand</Link> of this plan.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 md:grid-cols-[1fr_minmax(0,22rem)]">

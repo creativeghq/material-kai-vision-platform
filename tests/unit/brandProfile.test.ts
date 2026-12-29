@@ -66,16 +66,21 @@ describe('it is actually applied, and reachable', () => {
   it('has a screen', () => {
     // A capability nobody can fill is the bug this fixes, not a smaller version of it.
     expect(DASH).toMatch(/WebsiteBrandProfilePanel/);
-    expect(DASH).toMatch(/view === 'brand'/);
-    expect(readFileSync('src/components/core/Profile/seo/sections.ts', 'utf8')).toMatch(/value: 'brand', label: 'Brand Profile'/);
+    expect(DASH).toMatch(/tab === 'brand' &&/);
+    expect(read('src/components/core/Profile/WebsitesTab.tsx')).toContain('<WebsiteBrandProfilePanel websiteId={null} />');
     expect(PANEL).toMatch(/from\('workspace_brand_profile'\)/);
     expect(PANEL).toMatch(/website_id: ownVoice \? websiteId : null/);
     expect(DASH).toMatch(/<WebsiteBrandProfilePanel websiteId=\{website\.id\}/);
   });
 
-  it('both screens that set a brand explain it with the example', () => {
-    expect(PANEL).toContain('<WebsiteBrandGuide websiteId={websiteId} />');
-    expect(readFileSync('src/modules/creative-studio/components/BrandKitTab.tsx', 'utf8')).toContain('<WebsiteBrandGuide websiteId={voiceSite} />');
+  it('look and voice are one record set on one screen; the Studio only picks which', () => {
+    expect(PANEL).toContain('<WebsiteBrandGuide />');
+    expect(PANEL).toContain('<BrandLookFields');
+    expect(PANEL).toMatch(/const EMPTY: BrandProfile = \{\s*\.\.\.EMPTY_LOOK,/);
+    const studio = 'src/modules/creative-studio/';
+    expect(read(`${studio}services/creativeStudioService.ts`)).not.toMatch(/from\('workspace_brand_(kits|profile)'\)/);
+    expect(read(`${studio}pages/CreativeStudioPage.tsx`)).toContain('<Navigate to={DEFAULT_BRAND_URL} replace />');
+    for (const f of ['VideoTemplatesTab', 'VideoIdeasCard', 'CreativePlanPanel']) expect(read(`${studio}components/${f}.tsx`), f).toContain('<BrandPicker');
   });
 
   it('blank AI disclosure means NOT STATED, never "human wrote it"', () => {

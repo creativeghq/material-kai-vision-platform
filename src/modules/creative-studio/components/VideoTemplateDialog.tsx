@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { Slider } from '@/components/core/ui/slider';
 import { Switch } from '@/components/core/ui/switch';
 import { Textarea } from '@/components/core/ui/textarea';
+import { brandPageUrl } from '@/utils/brandPage';
 import { countOf } from '@/utils/countOf';
 
 import type { CreativeAspectRatio } from '../creativeVocabulary';
@@ -105,7 +106,7 @@ export const VideoTemplateDialog: React.FC<{
           <DialogTitle>{mode === 'asset' ? 'Edit Video' : template.name}</DialogTitle>
           <DialogDescription>
             {template.description} Logo, colours and font come from the{' '}
-            <Link className="text-primary underline" to="/creative-studio?tab=brand-kit">Brand Kit</Link>.
+            <Link className="text-primary underline" to={brandPageUrl(brand.website_id)}>brand{brand.logo.name ? ` of ${brand.logo.name}` : ''}</Link>.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 md:grid-cols-[1fr_minmax(0,18rem)]">

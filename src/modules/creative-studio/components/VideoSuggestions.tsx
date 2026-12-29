@@ -8,12 +8,13 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { formatDate } from '@/utils/datetime';
 import { buildCreateVideoUrl } from '@/utils/testOnRoom';
 
-import { creativeStudioService, type VideoSuggestion } from '../services/creativeStudioService';
+import { creativeStudioService, type BrandWebsite, type VideoSuggestion } from '../services/creativeStudioService';
+import { brandForAgent } from './BrandPicker';
 
 const FIRST = 4;
 
 /** New products and finished projects with no video yet; hidden when there are none. */
-export const VideoSuggestions: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+export const VideoSuggestions: React.FC<{ workspaceId: string; site: BrandWebsite | null }> = ({ workspaceId, site }) => {
   const navigate = useNavigate();
   const { can } = usePermissions();
   const [rows, setRows] = useState<VideoSuggestion[]>([]);
@@ -45,7 +46,7 @@ export const VideoSuggestions: React.FC<{ workspaceId: string }> = ({ workspaceI
               <span className="block truncate text-sm font-medium">{r.name}</span>
               <span className="block text-xs text-muted-foreground">{r.kind === 'product' ? 'New product' : 'Finished project'}, {formatDate(r.since)}</span>
             </span>
-            <Button size="sm" variant="outline" onClick={() => navigate(buildCreateVideoUrl(r.kind, r.id, r.name))}><Clapperboard className="h-4 w-4" />Make a video</Button>
+            <Button size="sm" variant="outline" onClick={() => navigate(buildCreateVideoUrl(r.kind, r.id, r.name, brandForAgent(site)))}><Clapperboard className="h-4 w-4" />Make a video</Button>
           </li>
         ))}
       </ul>

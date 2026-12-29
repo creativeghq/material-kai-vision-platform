@@ -39,7 +39,7 @@ import {
 import { findPrivatePhotos, isPicturePath, privatePhoto, privatePhotoRef } from '../creative-studio/privatePhotos.generated.ts';
 import { readStreetMap } from '../creative-studio/street-map.ts';
 import { loadCreativeBrand, pickSite } from '../creative-studio/brand.ts';
-import { avoidListHits, brandContextLines, loadBrandContext } from '../brand-context.ts';
+import { avoidListHits, type BrandContext, brandContextLines, loadBrandContext } from '../brand-context.ts';
 
 const MODULE_SLUG = 'creative-studio';
 const CAPABILITY = 'marketing.seo';
@@ -356,6 +356,11 @@ function planProblems(assets: AssetInput[]): string[] {
   return problems;
 }
 
+function avoidedWords(words: Partial<Record<'headline' | 'subhead' | 'cta' | 'price' | 'note' | 'voice_text', unknown>> & { details?: unknown[] | null }, kind: string, group: string, brand: BrandContext): string | null {
+  const hits = avoidListHits([words.headline, words.subhead, words.cta, words.price, words.note, words.voice_text, ...(words.details ?? [])].filter(Boolean).join('\n'), brand.profile?.avoid_list);
+  return hits.length ? `Group "${group}"'s ${kind} uses words this brand avoids: ${hits.join(', ')}.` : null;
+}
+
 async function readPlan(svc: any, ws: string, planId: string) {
   const { data: plan, error } = await svc.from('creative_plans')
     .select('id, title, status, brief, language, website_id, approved_at, created_at, compliance').eq('id', planId).eq('workspace_id', ws).maybeSingle();
@@ -659,7 +664,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       };
       onChunk?.({ type: 'creative_brand_kit', brand_kit: view, timestamp: Date.now() });
       return JSON.stringify({
-        success: true, website_id: picked.site?.id ?? null, brand_kit: view, voice: brandContextLines(voice, 'internal'), language: k.language, websites: picked.sites, edit_at: 'Creative Studio → Brand Kit',
+        success: true, website_id: picked.site?.id ?? null, brand_kit: view, voice: brandContextLines(voice, 'internal'), language: k.language, websites: picked.sites, edit_at: 'Profile → Websites → Brand',
         ...(picked.sites.length > 1 ? { next: 'This workspace has several websites, each with its own brand. Unless the user or the conversation says which one this is for, ask, then pass website_id to propose_plan.' } : {}),
       });
     }
@@ -777,8 +782,8 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       const [kitCta, voiceRules] = await Promise.all([loadCreativeBrand(svc, workspaceId, site?.id ?? null), loadBrandContext(svc, workspaceId, site?.id ?? null)]);
       if (voiceRules.status === 'unavailable') return fail(`Could not read the brand voice: ${voiceRules.error}`);
       for (const a of ordered) {
-        const hits = avoidListHits([a.headline, a.subhead, a.cta, a.price, a.note, a.voice_text, ...(a.details ?? [])].filter(Boolean).join('\n'), voiceRules.profile?.avoid_list);
-        if (hits.length) problems.push(`Group "${a.group}"'s ${a.kind} uses words this brand avoids: ${hits.join(', ')}.`);
+        const hit = avoidedWords(a, a.kind, a.group, voiceRules);
+        if (hit) problems.push(hit);
       }
       const { data: tracks } = await svc.from('creative_video_music').select('slug').eq('is_active', true);
       const { data: voiceRows } = await svc.from('creative_video_voices').select('slug').eq('is_active', true).order('sort_order');
@@ -876,6 +881,16 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       return JSON.stringify({ success: true, plan: told });
     }
 
+    if (action === 'set_brand') {
+      if (!input.website_id) return fail('set_brand needs the website_id, from brand_kit.');
+      const picked = await pickSite(svc, workspaceId, input.website_id);
+      if ('error' in picked) return fail(picked.error);
+      const { error } = await svc.from('creative_plans').update({ website_id: input.website_id }).eq('id', input.plan_id).eq('workspace_id', workspaceId);
+      if (error) return fail(`The brand was not changed: ${error.message}`);
+      onChunk?.({ type: 'creative_plan', plan: planView({ ...loaded.plan, website_id: input.website_id }, loaded.assets), timestamp: Date.now() });
+      return JSON.stringify({ success: true, website: picked.site?.name, message: 'The plan now uses this brand. Anything already made keeps its old look until it is made again (edit_video); captions already written stay as they are.' });
+    }
+
     if (action === 'approve') {
       if (loaded.plan.status !== 'draft') return fail(`This plan is already ${CREATIVE_PLAN_STATUS_LABELS[loaded.plan.status as CreativePlanStatus]}.`);
       const view = planView(loaded.plan, loaded.assets);
@@ -892,6 +907,10 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       if (loaded.plan.compliance?.verdict === 'blocked') {
         return fail('This plan was blocked by the compliance review. Propose a corrected plan instead.', { compliance: loaded.plan.compliance });
       }
+      const rules = await loadBrandContext(svc, workspaceId, loaded.plan.website_id ?? null);
+      if (rules.status === 'unavailable') return fail(`Could not read the brand voice: ${rules.error}`);
+      const avoided = loaded.assets.map((a) => avoidedWords(a.layout ?? {}, a.kind, a.group_key, rules)).filter(Boolean);
+      if (avoided.length) return fail(`${avoided.join(' ')} Propose a corrected plan. Nothing was charged.`);
       const checked = await reviewPlan(svc, { userId, workspaceId, meta: { plan_id: input.plan_id } }, loaded.assets);
       if (!checked.ok) return fail(checked.error);
       await svc.from('creative_plans').update({ compliance: checked.review }).eq('id', input.plan_id);
@@ -995,6 +1014,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       '  approve      → asks the user to Approve/Decline the estimate, then a compliance review of every prompt and printed word',
       '                 runs BEFORE any spend; a blocked plan names each issue: propose a corrected plan. Never set confirm yourself.',
       '                 Each generated image is reviewed too; one that breaks ad rules is HELD (kept off the post, refunded).',
+      '  set_brand    → make an existing plan in the brand of another website (website_id). 0 credits.',
       '  run          → continue an approved plan (a run stops after ~100s; call again until nothing is left).',
       '  status       → the plan, each asset and its result; collects videos that finished rendering.',
       '  retry_failed → re-run failed assets (asks for approval).   cancel → stop a plan.   list_plans → recent plans.',
@@ -1013,7 +1033,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       'Plan from the brand kit and the brand voice: check brand_kit first. Keep video to what was asked — it is the expensive part.',
     ].join('\n'),
     schema: z.object({
-      action: z.enum(['brand_kit', 'presets', 'video_ideas', 'video_suggestions', 'reviews', 'video_templates', 'list_plans', 'propose_plan', 'approve', 'run', 'status', 'retry_failed', 'edit_video', 'video_shapes', 'video_cover', 'cancel']),
+      action: z.enum(['brand_kit', 'presets', 'video_ideas', 'video_suggestions', 'reviews', 'video_templates', 'list_plans', 'propose_plan', 'approve', 'run', 'status', 'retry_failed', 'set_brand', 'edit_video', 'video_shapes', 'video_cover', 'cancel']),
       asset_id: z.string().uuid().optional().describe('edit_video / video_shapes / video_cover: the video, from status.'),
       ratios: z.array(z.enum(CREATIVE_ASPECT_RATIOS)).max(3).optional().describe('video_shapes: the other shapes to make.'),
       cover_at: z.number().min(0).max(60).optional().describe('video_cover: the second of the video to show.'),
@@ -1027,9 +1047,9 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         captions: z.array(z.string().max(80)).max(60).optional().describe('clip-captions: every caption line from status, in order, with the wrong ones corrected; an empty line is not shown.'),
         focus: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).optional().describe('living-photo: the middle of the area that moves, from the left and from the top of the photo.'),
       }).optional().describe('edit_video: only what changes; the rest is kept.'),
-      plan_id: z.string().uuid().optional().describe('approve / run / status / retry_failed / cancel / edit_video / video_shapes / video_cover: the plan.'),
+      plan_id: z.string().uuid().optional().describe('approve / run / status / retry_failed / cancel / set_brand / edit_video / video_shapes / video_cover: the plan.'),
       title: z.string().max(200).optional().describe('propose_plan: a short name for the campaign.'),
-      website_id: z.string().uuid().optional().describe('brand_kit / propose_plan: the website it is for, from brand_kit. Its brand, voice and language are used. Omit when there is only one.'),
+      website_id: z.string().uuid().optional().describe('brand_kit / propose_plan / set_brand: the website it is for, from brand_kit. Its brand, voice and language are used. Omit when there is only one.'),
       brief: z.object({
         goal: z.string().optional().describe('What the campaign should achieve.'),
         audience: z.string().optional(),

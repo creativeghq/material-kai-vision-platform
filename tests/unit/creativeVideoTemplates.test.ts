@@ -412,9 +412,17 @@ describe('Creative Studio template videos', () => {
     for (const file of ['_shared/tools/creative-tools.ts', 'render-template-video/index.ts', 'compose-creative/index.ts']) {
       const code = read(`supabase/functions/${file}`);
       expect(code, file).toContain('loadCreativeBrand(');
-      expect(code, `${file} reads the brand kit past get_creative_brand`).not.toMatch(/workspace_brand_kits|business_logo_path/);
+      expect(code, `${file} reads the brand kit past get_creative_brand`).not.toMatch(/from\('workspace_brand_profile'\)|business_logo_path/);
     }
     expect(read('src/modules/creative-studio/components/useVideoAsset.ts')).toContain('getVideoBrand(workspaceId, websiteId)');
+  });
+
+  it('a plan whose brand was changed is checked against that brand\'s words before it is approved', () => {
+    const tool = read('supabase/functions/_shared/tools/creative-tools.ts');
+    const approve = tool.slice(tool.indexOf("if (action === 'approve')"), tool.indexOf("if (action === 'run')"));
+    expect(approve).toContain('loaded.plan.website_id ?? null');
+    expect(approve.indexOf('avoidedWords(')).toBeGreaterThan(-1);
+    expect(approve.indexOf('avoidedWords(')).toBeLessThan(approve.indexOf('reviewPlan('));
   });
 
   it('ships the licence with the music', () => {

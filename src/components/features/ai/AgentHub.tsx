@@ -682,7 +682,7 @@ const AGENT_RESULT_TITLES: Record<string, string> = {
   google_ads_draft: 'Google Ads Campaign Draft',
   google_ads_change: 'Google Ads Change',
   creative_plan: 'Campaign Plan',
-  creative_brand_kit: 'Brand Kit',
+  creative_brand_kit: 'Brand',
   creative_plans: 'Campaign Plans',
   creative_video_templates: 'Video Templates',
   creative_video_ideas: 'Video Ideas',

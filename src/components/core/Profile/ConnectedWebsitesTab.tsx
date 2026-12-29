@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { timeAgo } from '@/utils/datetime';
+import { brandPageUrl } from '@/utils/brandPage';
 import {
   Globe, Plus, Trash2, RefreshCw, Loader2, ExternalLink, Star,
-  AlertTriangle, CheckCircle2, Pencil, MoreHorizontal, X,
+  AlertTriangle, CheckCircle2, Pencil, MoreHorizontal, Palette, X,
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -357,10 +359,13 @@ export const ConnectedWebsitesTab: React.FC<{ onOpen?: (w: UserWebsite) => void 
               The crawler reads your sitemap, fetches each page, and builds a semantic index. We never publish or modify anything on your site.
             </CardDescription>
           </div>
-          <Button onClick={openAdd} size="sm">
-            <Plus className="w-4 h-4 mr-1" />
-            Add website
-          </Button>
+          <div className="flex shrink-0 flex-wrap justify-end gap-2">
+            <Button asChild variant="outline" size="sm"><Link to={brandPageUrl(null)}><Palette className="h-4 w-4" />Company brand</Link></Button>
+            <Button onClick={openAdd} size="sm">
+              <Plus className="w-4 h-4 mr-1" />
+              Add website
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="p-0">
           <HubDataTable

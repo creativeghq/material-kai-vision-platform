@@ -403,7 +403,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
     id: 'manage_creative', name: 'Creative Studio', category: 'Creative Studio',
     moduleSlug: 'creative-studio',
     desc: 'Turns a campaign brief into a plan of captions, images, branded creatives (logo, headline, price on the image) and videos with a credit estimate, then generates it as draft posts once you approve.',
-    examples: ['Make a product video with its price for Instagram', 'Plan an Instagram campaign for our new porcelain series', 'Show my campaign plans', 'What is in my brand kit?'],
+    examples: ['Make a product video with its price for Instagram', 'Plan an Instagram campaign for our new porcelain series', 'Show my campaign plans', 'What is in my brand?'],
   },
 
   // ── Reviews (module-gated; per-user via RLS; public reply confirm-gated) ──
@@ -2213,7 +2213,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
       {
         label: 'Plan a campaign', description: 'Captions, images and video from one brief', icon: 'Sparkles',
         prompt: 'Plan a marketing campaign for me.',
-        promptTemplate: 'Plan a campaign: {{goal}}. Channels: {{channels}}. Price or offer to show: {{price}}. Video: {{video}}. Check my brand kit first, put my brand on every image as a branded creative, propose the plan with its credit estimate, and wait for my approval before generating anything.',
+        promptTemplate: 'Plan a campaign: {{goal}}. Channels: {{channels}}. Price or offer to show: {{price}}. Video: {{video}}. Check my brand first, put my brand on every image as a branded creative, propose the plan with its credit estimate, and wait for my approval before generating anything.',
         form: [
           { key: 'goal', label: 'What Should It Promote?', kind: 'text', required: true, placeholder: 'Our new large-format porcelain series' },
           { key: 'channels', label: 'Channels', kind: 'text', required: true, placeholder: 'Instagram and Facebook' },
@@ -2301,9 +2301,9 @@ export const TOOLKITS: ToolkitDefinition[] = [
         run: { tool: 'manage_creative', fixedArgs: { action: 'list_plans' } },
       },
       {
-        label: 'My Brand Kit', description: 'Logo, colours and what is missing', icon: 'Palette',
-        prompt: 'Show my brand kit.',
-        done: 'Here is your brand kit.',
+        label: 'My Brand', description: 'Logo, colours and what is missing', icon: 'Palette',
+        prompt: 'Show my brand.',
+        done: 'Here is your brand.',
         run: { tool: 'manage_creative', fixedArgs: { action: 'brand_kit' } },
       },
     ],

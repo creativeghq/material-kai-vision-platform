@@ -10,6 +10,7 @@ import {
 } from '../videoScene';
 
 export interface VideoBrand {
+  website_id?: string | null;
   font: string | null;
   color_primary: string | null;
   color_accent: string | null;

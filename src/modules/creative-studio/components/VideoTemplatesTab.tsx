@@ -7,9 +7,10 @@ import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { HubEmptyState, HubTabNav, type HubTabItem } from '@/components/core/hub';
 
-import { creativeStudioService, type SavedVideoTemplate, type VideoTemplate, type VideoTemplateResult, type VideoTrack } from '../services/creativeStudioService';
+import { creativeStudioService, type BrandWebsite, type SavedVideoTemplate, type VideoTemplate, type VideoTemplateResult, type VideoTrack } from '../services/creativeStudioService';
 import { VIDEO_CATEGORIES, VIDEO_CATEGORY_LABELS, cleanVideoExtras, videoNeedsClip, videoNeedsModel, type VideoScene } from '../videoScene';
 import { BrandGapNotice } from './BrandGapNotice';
+import { BrandPicker, brandForAgent } from './BrandPicker';
 import type { VideoBrand } from './VideoScenePreview';
 import { VideoTemplateCard, templateDraft, type OpenTemplate } from './VideoTemplateCard';
 import { VideoSuggestions } from './VideoSuggestions';
@@ -18,8 +19,8 @@ import { VideoTemplateDialog } from './VideoTemplateDialog';
 
 const FILTERS: HubTabItem[] = [{ id: 'all', label: 'All' }, ...VIDEO_CATEGORIES.map((c) => ({ id: c, label: VIDEO_CATEGORY_LABELS[c] }))];
 
-const agentUrl = (name: string, ref: string, scene: VideoScene, clip?: string) =>
-  `/agent-hub?capability=creative-studio&prompt=${encodeURIComponent(`Make a video with the video template "${name}" (template ${ref}). ${clip ? `My clip is ${clip}. ` : ''}Ask me what it is about, ${clip ? 'and the headline to open with' : videoNeedsModel(scene) ? 'which product and which colour to show' : 'which photos or clips to use, and whether to turn the photo into moving footage'}, then propose the plan with its credit estimate.`)}`;
+const agentUrl = (name: string, ref: string, scene: VideoScene, site: BrandWebsite | null, clip?: string) =>
+  `/agent-hub?capability=creative-studio&prompt=${encodeURIComponent(`Make a video with the video template "${name}" (template ${ref}).${brandForAgent(site)} ${clip ? `My clip is ${clip}. ` : ''}Ask me what it is about, ${clip ? 'and the headline to open with' : videoNeedsModel(scene) ? 'which product and which colour to show' : 'which photos or clips to use, and whether to turn the photo into moving footage'}, then propose the plan with its credit estimate.`)}`;
 
 export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { toast } = useToast();
@@ -33,8 +34,10 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
   const [filter, setFilter] = useState('all');
   const [open, setOpen] = useState<OpenTemplate | null>(null);
 
+  const [site, setSite] = useState<BrandWebsite | null>(null);
+  const siteId = site?.id;
   const [clipFor, setClipFor] = useState<OpenTemplate | null>(null);
-  const go = (item: OpenTemplate, clip?: string) => navigate(agentUrl(item.saved?.name ?? item.template.name, item.saved?.id ?? item.template.slug, item.template.scene, clip));
+  const go = (item: OpenTemplate, clip?: string) => navigate(agentUrl(item.saved?.name ?? item.template.name, item.saved?.id ?? item.template.slug, item.template.scene, site, clip));
   const clips = useClipPicker(workspaceId, (url) => { if (clipFor) go(clipFor, url); });
   const use = (item: OpenTemplate) => {
     if (!videoNeedsClip(item.template.scene)) { go(item); return; }
@@ -48,7 +51,7 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
       const [starters, own, look, music, past] = await Promise.all([
         creativeStudioService.listVideoTemplates(),
         creativeStudioService.listSavedVideoTemplates(workspaceId),
-        creativeStudioService.getVideoBrand(workspaceId),
+        creativeStudioService.getVideoBrand(workspaceId, siteId),
         creativeStudioService.listVideoMusic(),
         creativeStudioService.videoTemplateResults(workspaceId),
       ]);
@@ -58,8 +61,9 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
       setSaved(own);
       setBrand(look);
     } catch (e) { setError((e as Error).message); }
-  }, [workspaceId]);
+  }, [workspaceId, siteId]);
 
+  useEffect(() => { setSite(null); }, [workspaceId]);
   useEffect(() => { void load(); }, [load]);
 
   const remove = async (row: SavedVideoTemplate) => {
@@ -86,8 +90,9 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
     <div className="space-y-4">
       {clips.input}
       {clips.busy && <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status"><Loader2 className="h-4 w-4 animate-spin" />Uploading your clip</p>}
+      <BrandPicker workspaceId={workspaceId} siteId={siteId} onPick={setSite} />
       <BrandGapNotice brand={brand} />
-      <VideoSuggestions workspaceId={workspaceId} />
+      <VideoSuggestions workspaceId={workspaceId} site={site} />
       {own.length > 0 && (
         <Card>
           <CardHeader>

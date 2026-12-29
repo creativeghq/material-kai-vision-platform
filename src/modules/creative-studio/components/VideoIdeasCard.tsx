@@ -4,9 +4,10 @@ import { Clapperboard, List, Loader2 } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { HubEmptyState } from '@/components/core/hub';
 
-import { creativeStudioService, type SavedVideoTemplate, type VideoTemplate } from '../services/creativeStudioService';
+import { creativeStudioService, type BrandWebsite, type SavedVideoTemplate, type VideoTemplate } from '../services/creativeStudioService';
 import { VIDEO_DETAIL_CHARS, videoNeedsClip, type VideoCopy } from '../videoScene';
 import { BrandGapNotice } from './BrandGapNotice';
+import { BrandPicker, brandForAgent } from './BrandPicker';
 import type { VideoBrand } from './VideoScenePreview';
 import { useClipPicker } from './useClipPicker';
 import { VideoTemplateCard } from './VideoTemplateCard';
@@ -37,6 +38,8 @@ export const VideoIdeasCard: React.FC<{ workspaceId: string; data: VideoIdeasDat
   const [loaded, setLoaded] = useState<{ templates: VideoTemplate[]; saved: SavedVideoTemplate[]; brand: VideoBrand; photos: Record<string, string> } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [all, setAll] = useState(false);
+  const [site, setSite] = useState<BrandWebsite | null>(null);
+  const siteId = site?.id;
   const [clipFor, setClipFor] = useState<Row | null>(null);
   const clips = useClipPicker(workspaceId, (url) => { if (clipFor) ask(clipFor, url); });
   const { subject } = data;
@@ -47,11 +50,11 @@ export const VideoIdeasCard: React.FC<{ workspaceId: string; data: VideoIdeasDat
     let live = true;
     Promise.all([
       creativeStudioService.listVideoTemplates(), creativeStudioService.listSavedVideoTemplates(workspaceId),
-      creativeStudioService.getVideoBrand(workspaceId), creativeStudioService.signVideoPhotos(JSON.parse(refs) as string[]),
+      creativeStudioService.getVideoBrand(workspaceId, siteId), creativeStudioService.signVideoPhotos(JSON.parse(refs) as string[]),
     ]).then(([templates, saved, brand, photos]) => { if (live) setLoaded({ templates, saved, brand, photos }); })
       .catch((e: Error) => { if (live) setError(e.message); });
     return () => { live = false; };
-  }, [workspaceId, refs]);
+  }, [workspaceId, refs, siteId]);
 
   if (error) return <p className="p-4 text-sm text-destructive">Could not load the video templates: {error}</p>;
   if (!loaded) return <p className="flex items-center gap-2 p-4 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading videos</p>;
@@ -71,7 +74,7 @@ export const VideoIdeasCard: React.FC<{ workspaceId: string; data: VideoIdeasDat
   function ask(row: Row, clip?: string) {
     const about = subject?.name ? ` about ${subject.name}${subject.id ? ` (${subject.kind} ${subject.id}${subject.colour ? `, colour ${subject.colour}` : ''})` : ''}` : '';
     const first = row.needs?.length ? ` First ask me for what it still needs: ${row.needs.join('; ')}.` : subject ? '' : ' First ask me what it is about.';
-    onAsk(`Make the "${row.name}" video (template ${row.saved_id ?? row.template})${about}.${clip ? ` My clip is ${clip}.` : ''}${first} Then propose the plan with its credit estimate and wait for my approval.`);
+    onAsk(`Make the "${row.name}" video (template ${row.saved_id ?? row.template})${about}.${brandForAgent(site)}${clip ? ` My clip is ${clip}.` : ''}${first} Then propose the plan with its credit estimate and wait for my approval.`);
   }
   const ready = known.filter((k) => k.row.ready).length;
   const visible = all ? known : known.slice(0, FIRST);
@@ -82,6 +85,7 @@ export const VideoIdeasCard: React.FC<{ workspaceId: string; data: VideoIdeasDat
       </p>
       {clips.input}
       {clips.busy && <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status"><Loader2 className="h-4 w-4 animate-spin" />Uploading your clip</p>}
+      <BrandPicker workspaceId={workspaceId} siteId={siteId} onPick={setSite} />
       <BrandGapNotice brand={loaded.brand} />
       <div className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3">
         {visible.map(({ row, template, saved }) => {

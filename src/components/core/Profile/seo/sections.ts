@@ -1,6 +1,6 @@
 /** The per-website SEO sections: ONE declaration, read by the dashboard that renders it. */
 import {
-  Clock, Eye, FileBarChart, FileText, Gauge, KeyRound, Layers, LayoutDashboard, LineChart, Radar, Search, Sparkles, Spline,
+  Clock, Eye, FileBarChart, FileText, Gauge, KeyRound, Layers, LayoutDashboard, LineChart, Palette, Radar, Search, Sparkles, Spline,
   Swords, Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -8,7 +8,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { HubSectionGroup } from '@/components/core/hub/HubSectionTabs';
 
 export type SeoSectionId =
-  | 'overview' | 'families' | 'gsc' | 'keywords' | 'analytics'
+  | 'overview' | 'brand' | 'families' | 'gsc' | 'keywords' | 'analytics'
   | 'ai' | 'authority' | 'competitors'
   | 'articles' | 'health' | 'reports';
 
@@ -51,6 +51,7 @@ export type AiCitationsView = typeof AI_CITATIONS_VIEWS[number]['value'];
 
 export const SEO_SECTIONS: readonly SeoSection[] = [
   { value: 'overview', label: 'Overview', icon: LayoutDashboard, landing: true },
+  { value: 'brand', label: 'Brand', icon: Palette },
 
   {
     value: 'families', label: 'Page Families', icon: Layers, group: 'search',
@@ -95,10 +96,7 @@ export const SEO_SECTIONS: readonly SeoSection[] = [
     views: [{ value: 'domains', label: 'Competitors' }, { value: 'gap', label: 'Keyword Gap' }],
   },
 
-  {
-    value: 'articles', label: 'Articles', icon: FileText, group: 'content',
-    views: [{ value: 'articles', label: 'Articles' }, { value: 'brand', label: 'Brand Profile' }],
-  },
+  { value: 'articles', label: 'Articles', icon: FileText, group: 'content' },
 
   {
     value: 'health', label: 'Site Health', icon: Gauge, group: 'technical',
@@ -121,7 +119,7 @@ export const DEFAULT_SEO_SECTION: SeoSectionId = 'overview';
 export const SEO_SECTION_IDS: readonly SeoSectionId[] = SEO_SECTIONS.map((s) => s.value);
 
 /** Every `?section=` id that existed before the 10-section rail (#475), and where it lives now. Old links must keep landing. */
-export const LEGACY_SECTION_ALIASES: Readonly<Record<string, { section: SeoSectionId; view: string }>> = {
+export const LEGACY_SECTION_ALIASES: Readonly<Record<string, SeoTarget>> = {
   cannibalisation: { section: 'gsc', view: 'cannibalisation' },
   ranks: { section: 'keywords', view: 'tracked' },
   'serp-features': { section: 'keywords', view: 'serp' },
@@ -134,7 +132,7 @@ export const LEGACY_SECTION_ALIASES: Readonly<Record<string, { section: SeoSecti
   'analytics-retention': { section: 'analytics', view: 'retention' },
   rankings: { section: 'authority', view: 'summary' },
   domains: { section: 'authority', view: 'history' },
-  brand: { section: 'articles', view: 'brand' },
+  'articles/brand': { section: 'brand', view: null },
   crawl: { section: 'health', view: 'crawl' },
   llms: { section: 'health', view: 'llms' },
   runs: { section: 'reports', view: 'runs' },
@@ -153,7 +151,7 @@ export function resolveSeoTarget(rawSection: string | null | undefined, rawView?
   let sectionId = rawSection ?? '';
   let viewId = rawView ?? null;
   if (sectionId.includes('/')) [sectionId, viewId] = sectionId.split('/', 2);
-  const legacy = LEGACY_SECTION_ALIASES[sectionId];
+  const legacy = LEGACY_SECTION_ALIASES[sectionId] ?? LEGACY_SECTION_ALIASES[`${sectionId}/${viewId}`];
   if (legacy) return legacy;
   const section = BY_ID.get(sectionId) ?? BY_ID.get(DEFAULT_SEO_SECTION)!;
   if (!section.views?.length) return { section: section.value, view: null };
@@ -181,8 +179,8 @@ export function seoSectionTabs(): HubSectionGroup[] {
     tabs.push({
       label: SEO_SECTION_GROUPS[group],
       icon: GROUP_ICONS[group],
-      items: sectionOwnsTab(sections[0].value)
-        ? (sections[0].views ?? []).map((v) => ({ id: `${sections[0].value}/${v.value}`, label: v.label }))
+      items: sectionOwnsTab(sections[0].value) && sections[0].views
+        ? sections[0].views.map((v) => ({ id: `${sections[0].value}/${v.value}`, label: v.label }))
         : sections.map((s) => ({ id: s.value, label: s.label, icon: s.icon })),
     });
   }

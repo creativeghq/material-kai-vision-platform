@@ -2,6 +2,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Info } from 'lucide-react';
 
+import { brandPageUrl } from '@/utils/brandPage';
+
 const BRAND_CATEGORIES: Record<string, string> = {
   provenance: 'who wrote it and whether AI was used',
   firsthand_experience: 'your own experience, data and examples',
@@ -23,7 +25,7 @@ export const BrandGapNotice: React.FC<{ analysis: unknown; websiteId: string | n
       <span>
         Not a writing problem: the article has nothing on {gaps.map((g) => BRAND_CATEGORIES[g]).join(' or ')}.{' '}
         {websiteId ? (
-          <Link className="text-primary underline" to={`/websites/${websiteId}?section=articles&view=brand`}>Set it once under Brand</Link>
+          <Link className="text-primary underline" to={brandPageUrl(websiteId)}>Set it once under Brand</Link>
         ) : 'Set it once under the website’s Brand settings'}
         {' '}and every article written after that carries it.
       </span>

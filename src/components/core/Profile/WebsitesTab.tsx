@@ -1,8 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 import { ConnectedWebsitesTab } from '@/components/core/Profile/ConnectedWebsitesTab';
-import { type UserWebsite } from '@/services/userWebsitesService';
+import { WebsiteBrandProfilePanel } from '@/components/core/Profile/WebsiteBrandProfilePanel';
+import { Button } from '@/components/core/ui/button';
+import { useWorkspace } from '@/contexts/WorkspaceContext';
+import { type UserWebsite, userWebsitesService } from '@/services/userWebsitesService';
+import { brandPageUrl } from '@/utils/brandPage';
 import { useToast } from '@/hooks/use-toast';
 
 /** `/websites/:id`, optionally opening one pane of it. */
@@ -26,6 +30,8 @@ export const WebsitesTab: React.FC = () => {
 
   const websiteId = searchParams.get('website') || '';
   const gsc = searchParams.get('gsc');
+  const brand = searchParams.get('brand');
+  const { activeWorkspaceId } = useWorkspace();
 
   useEffect(() => {
     if (!gsc || handledReturn.current) return;
@@ -59,9 +65,27 @@ export const WebsitesTab: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [websiteId, gsc]);
 
+  useEffect(() => {
+    if (brand !== 'default' || !activeWorkspaceId) return;
+    let live = true;
+    userWebsitesService.list(activeWorkspaceId)
+      .then((sites) => { if (live) navigate(brandPageUrl((sites.find((s) => s.is_default) ?? sites[0])?.id), { replace: true }); })
+      .catch(() => { if (live) navigate('/profile?tab=websites', { replace: true }); });
+    return () => { live = false; };
+  }, [brand, activeWorkspaceId, navigate]);
+
   const openWebsite = (w: UserWebsite) => navigate(detailPath(w.id));
 
-  if (websiteId || gsc) {
+  if (brand === 'company') {
+    return (
+      <div className="space-y-3">
+        <Button variant="ghost" size="sm" onClick={() => navigate('/profile?tab=websites')}><ArrowLeft className="h-4 w-4" />All websites</Button>
+        <WebsiteBrandProfilePanel websiteId={null} />
+      </div>
+    );
+  }
+
+  if (websiteId || gsc || brand === 'default') {
     return (
       <div className="flex items-center justify-center gap-3 py-16 text-sm text-muted-foreground">
         <Loader2 className="w-5 h-5 animate-spin" />

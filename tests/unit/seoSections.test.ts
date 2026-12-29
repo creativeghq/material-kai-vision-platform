@@ -21,8 +21,8 @@ const PRE_475_IDS = [
 ];
 
 describe('the website sections (#475)', () => {
-  it('has eleven sections', () => {
-    expect(SEO_SECTIONS).toHaveLength(11);
+  it('has twelve sections', () => {
+    expect(SEO_SECTIONS).toHaveLength(12);
   });
 
   it('every pre-#475 ?section= id still lands on a real section and view', () => {
@@ -37,8 +37,10 @@ describe('the website sections (#475)', () => {
 
   it('every alias names a view its section declares', () => {
     for (const [legacy, t] of Object.entries(LEGACY_SECTION_ALIASES)) {
-      expect(seoSectionViews(t.section).some((v) => v.value === t.view), legacy).toBe(true);
+      const views = seoSectionViews(t.section);
+      expect(views.length ? views.some((v) => v.value === t.view) : t.view === null, legacy).toBe(true);
     }
+    expect(resolveSeoTarget('articles', 'brand')).toEqual({ section: 'brand', view: null });
   });
 
   it('every section/view pair is reachable, and an unknown view falls back to the first', () => {
@@ -60,7 +62,7 @@ describe('the website sections (#475)', () => {
   it('every section and every view is reachable from the tabs or a view strip', () => {
     const tabs = seoSectionTabs();
     expect(tabs.map((t) => t.label ?? t.items[0].label))
-      .toEqual(['Overview', 'Search', 'Audience', 'Visibility', 'Content', 'Technical', 'Activity']);
+      .toEqual(['Overview', 'Brand', 'Search', 'Audience', 'Visibility', 'Content', 'Technical', 'Activity']);
     const ids = tabs.flatMap((t) => t.items.map((i) => i.id));
     expect(new Set(ids).size).toBe(ids.length);
     const src = readFileSync('src/components/core/Profile/WebsiteSeoDashboard.tsx', 'utf8');

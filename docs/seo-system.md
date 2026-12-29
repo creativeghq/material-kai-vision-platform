@@ -22,11 +22,12 @@ The list is **Profile → Websites** (`WebsitesTab`); one site is its own page a
 | `ai` AI Citations | `overview` · `asked` · `discover` · `pages` · `beyond` | §8 |
 | `authority` | `summary` (Backlinks & Authority) · `history` | `seo-domain-tracker` → `seo_domain_snapshots`; `get_website_domain_history` (snapshots + earlier `seo_domain_audit_history`, one series) |
 | `competitors` | `domains` · `gap` | `seo_tracked_domains`; `get_competitor_keyword_gap` |
-| `articles` | `articles` · `brand` | `seo_articles`; brand profile (website-specific since #484) |
+| `articles` | — | `seo_articles` |
+| `brand` | — | `workspace_brand_profile`: look and voice, the website's own or the company's |
 | `health` Site Health | `crawl` · `pages` · `homepage` · `llms` | full crawl; page review (§8.4); `website_health_audits`; llms.txt |
 | `reports` | `reports` · `runs` · `schedules` | `seo-reports`; `seo_research_runs`; `website_collector_schedules` (§8.1) |
 
-`LEGACY_SECTION_ALIASES` maps every pre-#475 `?section=` id (`cannibalisation`, `ranks`, `research`, `analytics-*`, `rankings`, `domains`, `brand`, `crawl`, `llms`, `runs`, …) to its new section/view, and the URL is rewritten to the canonical form; navigation also accepts `section/view`. Guarded by [tests/unit/seoSections.test.ts](../tests/unit/seoSections.test.ts) (every old id resolves, every view reachable, one vertical rail).
+`LEGACY_SECTION_ALIASES` maps every pre-#475 `?section=` id (`cannibalisation`, `ranks`, `research`, `analytics-*`, `rankings`, `domains`, `brand`, `crawl`, `llms`, `runs`, …) to its new section/view, and the URL is rewritten to the canonical form; navigation also accepts `section/view`. Guarded by [tests/unit/seoSections.test.ts](../tests/unit/seoSections.test.ts) (every old id resolves, `articles/brand` included, every view reachable, one vertical rail).
 
 Read pages land in `user_website_pages` (`crawl-user-website`, on the website's `page_crawl` collector schedule — §8.1 — or a manual Recrawl) and are what the inter-linking suggester links *between*. A page is read because **search demand names it**, never because the sitemap lists it — see *The crawl follows search demand* below.
 
