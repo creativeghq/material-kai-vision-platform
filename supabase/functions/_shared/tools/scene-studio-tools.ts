@@ -125,7 +125,7 @@ async function drawingPage(
 }
 
 async function pdfPages(source: Uint8Array, pages: number[] | null): Promise<{ bytes: Uint8Array; count: number } | { error: string }> {
-  const { PDFDocument } = await import('https://esm.sh/pdf-lib@1.17.1');
+  const { PDFDocument } = await import('npm:pdf-lib@1.17.1');
   const src = await PDFDocument.load(source, { ignoreEncryption: true });
   const count = src.getPageCount();
   const wanted = pages ?? Array.from({ length: Math.min(count, MAX_SHEETS) }, (_, i) => i + 1);
@@ -139,7 +139,7 @@ async function pdfPages(source: Uint8Array, pages: number[] | null): Promise<{ b
 }
 
 async function sheetsToPdf(images: Array<{ bytes: Uint8Array; mimeType: string }>): Promise<Uint8Array | { error: string }> {
-  const { PDFDocument } = await import('https://esm.sh/pdf-lib@1.17.1');
+  const { PDFDocument } = await import('npm:pdf-lib@1.17.1');
   const doc = await PDFDocument.create();
   for (const img of images) {
     if (img.mimeType !== 'image/png' && img.mimeType !== 'image/jpeg') return { error: 'Several plans are read together only as PNG or JPEG images.' };
