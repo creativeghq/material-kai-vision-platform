@@ -8,6 +8,8 @@ const TOOLS = join(ROOT, 'supabase', 'functions', '_shared', 'tools');
 
 const hub = readFileSync(join(ROOT, 'src/components/features/ai/AgentHub.tsx'), 'utf8').replace(/\r\n/g, '\n');
 
+const runFold = readFileSync(join(ROOT, 'src/components/features/ai/runs/runDerivation.ts'), 'utf8');
+
 /** Every `type: 'x'` a tool hands to `onChunk` / `safeEmit` / `emit`. */
 function emittedChunkTypes(): Set<string> {
   const out = new Set<string>();
@@ -51,6 +53,7 @@ describe('#395 — a tool chunk is never dropped in silence', () => {
       if (titles.has(t)) return false;
       if (t.startsWith('seo_') && t.endsWith('_card')) return false;      // → SEOGenericCard
       if (t.startsWith('catalog_')) return !arms.has(t.replace(/^catalog_/, ''));
+      if (hub.includes('applyRunChunk(') && runFold.includes(`case '${t}':`)) return false;
       // A few are consumed by a dedicated branch keyed on the literal, not the titles map.
       return !hub.includes(`'${t}'`) && !hub.includes(`"${t}"`);
     }).sort();

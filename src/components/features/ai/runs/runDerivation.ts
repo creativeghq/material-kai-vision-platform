@@ -10,12 +10,12 @@ type Chunk = Record<string, unknown> & { type?: string };
 
 /** Tools that only reach for something else: said by what they are for, and their counts mean nothing to a reader. */
 const PLUMBING_TITLE: Record<string, string> = {
-  discover_platform_data: 'Finding the right figures',
-  call_platform_rpc: 'Reading your figures',
-  discover_platform_api: 'Finding the right action',
-  call_platform_api: 'Working in the platform',
-  load_toolkit: 'Opening the right tools',
-  request_input: 'Preparing a question for you',
+  discover_platform_data: 'Finding the Right Figures',
+  call_platform_rpc: 'Reading Your Figures',
+  discover_platform_api: 'Finding the Right Action',
+  call_platform_api: 'Working in the Platform',
+  load_toolkit: 'Opening the Right Tools',
+  request_input: 'Preparing a Question for You',
 };
 
 /**

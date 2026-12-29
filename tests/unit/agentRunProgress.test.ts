@@ -417,7 +417,7 @@ describe('the working list speaks to a person', () => {
     run = applyRunChunk(run, { type: 'tool_call', tool: 'call_platform_rpc' });
     const lines = workingLines(run);
     expect(lines.map((l) => [l.title, l.status])).toEqual([
-      ['Finding the right figures', 'done'], ['Reading your figures', 'running'],
+      ['Finding the Right Figures', 'done'], ['Reading Your Figures', 'running'],
     ]);
     expect(JSON.stringify(lines)).not.toMatch(/rpc|platform|_|6/i);
   });
