@@ -287,6 +287,7 @@ export const createBusinessPerformanceTool = (
       }),
       guidance: 'The user already sees every figure with a chart, so do not repeat them in a table. Answer in under 120 words: '
         + 'say first whether the user is right, then what moved most, including the last 7 days against the 7 before, then one or two next steps. '
+        + 'Judge each thing the user asked about on BOTH periods and name every one that fell in the last 7 days; never say it is not falling when last_7_days is below prior_7_days. '
         + 'State a cause only when a figure here shows it, otherwise call it a possibility. A status other than ok means unknown, never zero. '
         + 'Messages include suppliers. No MODE or Confidence lines.',
     });
