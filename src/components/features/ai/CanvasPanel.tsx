@@ -5,7 +5,7 @@
 import React from 'react';
 import {
   FileText, Package, Camera, LayoutGrid, Image as ImageIcon, Video,
-  ArrowUpRight, Sparkles, Radar, ClipboardList,
+  ChevronRight, Sparkles, Radar, ClipboardList,
   Briefcase, Boxes, PackageCheck, MessageSquare, Bot, TrendingUp, Images,
   Wand2, Calculator, MessageSquareQuote, ShieldQuestion, MoreHorizontal, X, Trash2,
   ListChecks, PanelRight, CornerDownLeft, Box,
@@ -466,10 +466,7 @@ interface ArtifactCardProps {
   onDeleteArtifact?: (id: string) => void;
 }
 
-/**
- * The artifact, as it appears in the conversation: a card you click to open it, inside the
- * message it belongs to. `bg-background`, not `bg-card`: the light bubble IS `--card`.
- */
+/** A thing the turn made or is asking, as one slim card in the reply's row. */
 export const ArtifactCard: React.FC<ArtifactCardProps> = ({
   artifact, active, onOpen, onCloseArtifact, onDeleteArtifact,
 }) => {
@@ -482,79 +479,61 @@ export const ArtifactCard: React.FC<ArtifactCardProps> = ({
   const pending = PENDING_KINDS.has(artifact.kind);
   const meta = artifact.meta?.filter(Boolean) ?? [];
 
+  const menu = artifact.kind !== 'run' && Boolean(onCloseArtifact || onDeleteArtifact);
+
   return (
-    // A container, not a button: the kebab is a second control, and a button inside a button is
+    // A container, not a button: the menu is a second control, and a button inside a button is
     // invalid markup and unclickable.
     <div
       className={cn(
-        'panel-interactive group flex items-stretch rounded-md border bg-background transition-colors',
-        showPreview ? 'w-full max-w-lg' : 'w-full max-w-md',
-        active ? 'border-primary' : pending ? 'border-primary/40' : 'border-hairline',
+        'group relative flex max-w-[17rem] shrink-0 snap-start rounded-md border border-hairline bg-background transition-colors hover:bg-surface-sunken',
+        (active || pending) && 'border-primary bg-primary/10',
       )}
     >
       <button
         onClick={onOpen}
         aria-label={`Open ${artifact.title}`}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-md p-3 text-left"
+        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         {showPreview ? (
           <img
             src={artifact.preview}
             alt=""
             loading="lazy"
-            className="h-12 w-12 shrink-0 rounded-sm border border-hairline object-cover"
+            className="h-10 w-10 shrink-0 rounded-sm object-cover"
             onError={() => setPreviewFailed(true)}
           />
         ) : (
-          // Accent-tinted: `surface-sunken` on `card` is two barely-different creams on the light
-          // themes, so the tile read as an empty square.
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-sm bg-primary/10 text-primary">
-            <Icon className="h-5 w-5" />
-          </span>
+          <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
         )}
-        <span className="min-w-0 flex-1 space-y-1">
-          <span className="block truncate text-sm font-medium leading-snug text-foreground">
-            {artifact.title}
-          </span>
-          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-snug">
-            <span className={pending ? 'font-medium text-primary' : 'text-muted-foreground'}>
-              {KIND_LABEL[artifact.kind]}
-            </span>
-            {meta.map((m) => (
-              <React.Fragment key={m}>
-                <span aria-hidden className="text-muted-foreground/50">&middot;</span>
-                <span className="tabular-nums text-muted-foreground">{m}</span>
-              </React.Fragment>
-            ))}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium leading-snug text-foreground">{artifact.title}</span>
+          <span className="block truncate text-xs leading-snug tabular-nums text-muted-foreground">
+            {meta.length > 0 ? meta.join(' · ') : KIND_LABEL[artifact.kind]}
           </span>
         </span>
-        <span
-          className={cn(
-            'flex shrink-0 items-center gap-1 rounded-sm px-2 py-1 text-[11px] font-medium transition-colors',
-            pending
-              ? 'bg-primary text-primary-foreground'
-              : active
-                ? 'bg-primary/10 text-primary'
-                : 'bg-surface-sunken text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary',
-          )}
-        >
-          {CTA_LABEL[artifact.kind] ?? (active ? 'Open' : 'View')}
-          <ArrowUpRight className="h-3.5 w-3.5" />
-        </span>
+        {CTA_LABEL[artifact.kind] ? (
+          <span
+            className={cn(
+              'flex h-8 shrink-0 items-center rounded-sm px-3 text-sm font-medium',
+              pending ? 'bg-primary text-primary-foreground' : 'border border-hairline text-foreground',
+            )}
+          >
+            {CTA_LABEL[artifact.kind]}
+          </span>
+        ) : (
+          <ChevronRight aria-hidden="true" className={cn('h-4 w-4 shrink-0 text-muted-foreground', menu && 'lg:group-focus-within:opacity-0 lg:group-hover:opacity-0')} />
+        )}
       </button>
-      {/* Close / delete without opening it first, hover-revealed on a pointer device and hidden
-          below `sm` where the modal carries it. `cursor-default` because `panel-interactive` puts
-          a pointer on the whole card and these ~40px open nothing. */}
-      {artifact.kind !== 'run' && (onCloseArtifact || onDeleteArtifact) && (
-        <span className="hidden shrink-0 cursor-default items-start p-1.5 sm:flex">
+      {/* Takes the arrow's place on hover, so it reserves no empty column. Below `lg` the opened result carries it. */}
+      {menu && !CTA_LABEL[artifact.kind] && (
+        <span className="absolute right-1 top-1/2 hidden -translate-y-1/2 lg:block">
           <ArtifactMenu
             id={artifact.id}
             title={artifact.title}
             onCloseArtifact={onCloseArtifact}
             onDeleteArtifact={onDeleteArtifact}
-            // Radix portals the menu OUT of the group, so hover is lost the moment it opens and the
-            // trigger would fade under its own dropdown.
-            className="opacity-100 data-[state=open]:opacity-100 lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100"
+            className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100"
           />
         </span>
       )}

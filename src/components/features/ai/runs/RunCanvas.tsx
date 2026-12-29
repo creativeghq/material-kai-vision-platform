@@ -363,9 +363,20 @@ export const RunChip: React.FC<{
   run: AgentRunState;
   active: boolean;
   onOpen: () => void;
-}> = ({ run, active, onOpen }) => {
+  /** Only where the question itself is not on screen right above. */
+  title?: string;
+}> = ({ run, active, onOpen, title }) => {
   const progress = runProgress(run);
   const running = run.status === 'running';
+  if (run.status === 'done') {
+    return (
+      <button type="button" onClick={onOpen} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+        <Check aria-hidden="true" className="h-3.5 w-3.5" />
+        {`Done in ${progress.total} ${progress.total === 1 ? 'step' : 'steps'}`}
+        <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
+      </button>
+    );
+  }
   return (
     <button
       type="button"
@@ -383,13 +394,15 @@ export const RunChip: React.FC<{
             : <Check className="h-3.5 w-3.5 text-[hsl(var(--success))]" />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium">{run.title}</span>
+        <span className="block truncate text-sm font-medium">
+          {title ?? (running ? 'Working on it' : 'Stopped before finishing')}
+        </span>
         <span className="block truncate text-[11px] text-muted-foreground">
           {progress.total === 0
             ? (running ? 'Starting…' : 'No steps recorded')
-            : progress.currentTitle
-              ? `${progress.currentTitle} · ${progress.settled}/${progress.total}`
-              : `${progress.settled}/${progress.total} steps`}
+            : running
+              ? progress.currentTitle ?? 'Writing the answer'
+              : `${progress.total} ${progress.total === 1 ? 'step' : 'steps'}`}
         </span>
       </span>
       <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />

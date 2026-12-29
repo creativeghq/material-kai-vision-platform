@@ -306,7 +306,7 @@ export const createCallPlatformApiTool = (
         });
       }
 
-      onChunk?.({ type: 'tool_progress', status: `Calling ${name}…`, timestamp: Date.now() });
+      onChunk?.({ type: 'tool_progress', status: `Using ${name.replace(/[-_]/g, ' ')}…`, timestamp: Date.now() });
 
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), CALL_TIMEOUT_MS);

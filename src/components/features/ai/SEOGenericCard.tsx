@@ -1,13 +1,16 @@
 /** SEOGenericCard — one renderer for every Wave 1B–3 chunk type. */
 
 import { countOf } from '@/utils/countOf';
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
+import { byMonth, resultTrend } from './resultFacts';
 import { safeHref } from '@/utils/safeUrl';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { SeoMetricTile } from '@/components/core/Profile/seo/SeoMetricTile';
 import { formatCount, metricDescriptor, statusPresentation, type SeoMetric } from '@/components/core/Profile/seo/seoMetrics';
 import { PAGE_RECOMMENDATION_KIND_LABELS, PAGE_REVIEW_VERDICT_LABELS } from '@/services/seo/pageReviewVocabulary';
 import { PresencePlatforms } from '@/components/core/Profile/seo/PresencePlatforms';
+
+const TrendChart = lazy(() => import('./TrendChart'));
 
 export interface SEOGenericCardData {
   type: string;
@@ -910,7 +913,7 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
     return (
       <Card>
         <Header icon="🌐" title={`Domain Snapshot — ${data.domain}`} subtitle={data.country || ''} />
-        <Primer>A one-glance health check of this domain's organic footprint: how many keywords it ranks for, the traffic that earns, its authority rank and its backlink count.</Primer>
+        <Primer>An outside estimate of this domain's search footprint, not a measurement of its visitors: how many keywords it ranks for, the traffic that earns, its authority rank and its backlink count.</Primer>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
           <Stat label="Ranking Keywords" value={fmtNum(m.count)} />
           <Stat label="Est. Traffic /Mo" value={fmtNum(m.etv)} />
@@ -1833,8 +1836,9 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
 
   // ── Historical rank overview ──────────────────────────
   if (t === 'seo_historical_rank_card') {
-    const items: any[] = data.items || [];
+    const items: any[] = byMonth(data.items || []);
     const point = (i: any) => i?.metrics?.organic || i?.organic || i || {};
+    const trend = resultTrend(data);
     const last = point(items[items.length - 1]);
     return (
       <Card>
@@ -1852,6 +1856,7 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
               <Stat label="Est. Traffic" value={fmtNum(last.etv)} />
               <Stat label="Traffic Value" value={last.estimated_paid_traffic_cost != null ? `$${fmtNum(last.estimated_paid_traffic_cost)}` : '—'} />
             </div>
+            {trend && <Suspense fallback={<div className="h-40" />}><TrendChart label={trend.label} points={trend.points} height={160} /></Suspense>}
             <ItemList
               max={6}
               rows={items.slice(-6).reverse().map((i: any) => {

@@ -45,6 +45,7 @@
     "fx_rate_to_eur",
     "generate_order_from_quote",
     "get_asset_book_values",
+    "get_business_performance",
     "get_buyer_finance_limits",
     "get_configured_product_price",
     "get_cooccurring_products",

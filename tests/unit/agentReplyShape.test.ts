@@ -33,6 +33,12 @@ describe('a turn reads as one reply', () => {
     expect(absorbed.size).toBe(0);
   });
 
+  it('results share one row while the answer is still being written', () => {
+    const { attached, absorbed } = layoutTurns(turn.slice(0, 3), titleOf);
+    expect(attached.get('c1')?.map((m) => m.id)).toEqual(['c2']);
+    expect([...absorbed]).toEqual(['c2']);
+  });
+
   it('a card stays with the reply its tool led to, not with a later message of the same turn', () => {
     const { attached, absorbed } = layoutTurns([
       { id: 'u', role: 'user', content: 'generate again' },

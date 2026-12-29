@@ -33,7 +33,7 @@ export const TOOLKIT_CLUSTERS: Record<string, ToolkitCluster> = {
   },
   'core': {
     alwaysOn: true,
-    tool_ids: ['find_records', 'my_day', 'my_agent_lessons', 'knowledge_base_search', 'read_document_section', 'material_search', 'visual_search', 'analyze_inspiration_url'],
+    tool_ids: ['find_records', 'my_day', 'business_performance', 'my_agent_lessons', 'knowledge_base_search', 'read_document_section', 'material_search', 'visual_search', 'analyze_inspiration_url'],
   },
   'web-research': {
     alwaysOn: true,

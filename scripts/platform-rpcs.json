@@ -111,6 +111,20 @@
     ]
   },
   {
+    "name": "get_business_performance",
+    "args": [
+      {
+        "name": "p_workspace_id",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "p_days",
+        "type": "integer"
+      }
+    ]
+  },
+  {
     "name": "get_buyer_finance_limits",
     "args": [
       {

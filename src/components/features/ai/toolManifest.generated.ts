@@ -326,6 +326,15 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     ],
   },
   {
+    name: 'business_performance',
+    file: 'supabase/functions/_shared/tools/record-search-tools.ts',
+    factory: 'createBusinessPerformanceTool',
+    description: 'How the business is doing, from its OWN measured data in one read: website visits (Google Analytics), clicks from Google (Search Console), calls, WhatsApp, email and form actions on the website, new leads, messages re…',
+    params: [
+      { name: 'days', type: 'number', optional: true, description: 'Length of the period in days, default 28.' },
+    ],
+  },
+  {
     name: 'calculate_heat_pump_sizing',
     file: 'supabase/functions/_shared/tools/calculator-tools.ts',
     factory: 'createHeatPumpSizingTool',

@@ -137,6 +137,21 @@ export const PLATFORM_RPC_CATALOG: readonly PlatformRpcEntry[] = [
     ]
   },
   {
+    "name": "get_business_performance",
+    "subject": "how the business is doing: website visits traffic analytics calls whatsapp leads messages sales trend",
+    "args": [
+      {
+        "name": "p_workspace_id",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "p_days",
+        "type": "integer"
+      }
+    ]
+  },
+  {
     "name": "get_buyer_finance_limits",
     "subject": "buyer finance limits",
     "args": [
@@ -208,7 +223,7 @@ export const PLATFORM_RPC_CATALOG: readonly PlatformRpcEntry[] = [
   },
   {
     "name": "get_channel_overview",
-    "subject": "channel overview",
+    "subject": "online store orders and margin per sales channel",
     "args": [
       {
         "name": "p_workspace_id",
@@ -495,7 +510,7 @@ export const PLATFORM_RPC_CATALOG: readonly PlatformRpcEntry[] = [
   },
   {
     "name": "get_embed_analytics_summary",
-    "subject": "embed analytics summary",
+    "subject": "product widget embedded on other sites",
     "args": [
       {
         "name": "p_workspace_id",
@@ -747,7 +762,7 @@ export const PLATFORM_RPC_CATALOG: readonly PlatformRpcEntry[] = [
   },
   {
     "name": "get_gsc_summary",
-    "subject": "gsc summary",
+    "subject": "google search console clicks and top queries",
     "args": [
       {
         "name": "p_website_id",
@@ -2925,7 +2940,7 @@ export const PLATFORM_RPC_CATALOG: readonly PlatformRpcEntry[] = [
   },
   {
     "name": "seo_website_ga_summary",
-    "subject": "seo website ga summary",
+    "subject": "website traffic visits sessions users conversions from google analytics",
     "args": [
       {
         "name": "p_website_id",
@@ -2940,7 +2955,7 @@ export const PLATFORM_RPC_CATALOG: readonly PlatformRpcEntry[] = [
   },
   {
     "name": "seo_website_gsc_summary",
-    "subject": "seo website gsc summary",
+    "subject": "website clicks impressions position from google search console",
     "args": [
       {
         "name": "p_website_id",

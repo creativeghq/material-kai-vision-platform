@@ -8,6 +8,16 @@ import type { AgentRunState, AgentRunStatus, AgentRunStep, AgentRunStepStatus } 
 /** A stream chunk, as loosely typed as it arrives. */
 type Chunk = Record<string, unknown> & { type?: string };
 
+/** Tools that only reach for something else: said by what they are for, and their counts mean nothing to a reader. */
+const PLUMBING_TITLE: Record<string, string> = {
+  discover_platform_data: 'Finding the right figures',
+  call_platform_rpc: 'Reading your figures',
+  discover_platform_api: 'Finding the right action',
+  call_platform_api: 'Working in the platform',
+  load_toolkit: 'Opening the right tools',
+  request_input: 'Preparing a question for you',
+};
+
 /**
  * Human label for a tool id.
  *
@@ -16,6 +26,7 @@ type Chunk = Record<string, unknown> & { type?: string };
  * already shown a customer "Done — ran manage_appointments." once.
  */
 export function stepTitleForTool(toolId: string): string {
+  if (PLUMBING_TITLE[toolId]) return PLUMBING_TITLE[toolId];
   const known = findTool(toolId);
   if (known?.name) return known.name;
   const words = toolId.replace(/[_-]+/g, ' ').trim();
@@ -91,6 +102,11 @@ function openStepForTool(run: AgentRunState, toolId: string): AgentRunStep | und
   return undefined;
 }
 
+/** The server's own line for a call, unless it only names the tool ("Running seo_x..."). */
+function callLine(chunk: Chunk, toolId: string): string | undefined {
+  return typeof chunk.message === 'string' && !chunk.message.includes(toolId) ? chunk.message : undefined;
+}
+
 /** Newest step still running, whatever tool it belongs to. */
 function newestRunningStep(run: AgentRunState): AgentRunStep | undefined {
   for (let i = run.step_order.length - 1; i >= 0; i--) {
@@ -150,7 +166,7 @@ export function applyRunChunk(run: AgentRunState, chunk: Chunk): AgentRunState {
         return withStep(run, {
           ...plannedStep,
           status: 'running',
-          status_line: typeof chunk.message === 'string' ? chunk.message : plannedStep.status_line,
+          status_line: callLine(chunk, toolId) ?? plannedStep.status_line,
           started_at: now,
         });
       }
@@ -164,7 +180,7 @@ export function applyRunChunk(run: AgentRunState, chunk: Chunk): AgentRunState {
         description: known?.desc,
         icon: stepIconNameForTool(toolId),
         status: 'running',
-        status_line: typeof chunk.message === 'string' ? chunk.message : undefined,
+        status_line: callLine(chunk, toolId),
         tool_id: toolId,
         started_at: now,
       });
@@ -259,6 +275,27 @@ export function applyRunChunk(run: AgentRunState, chunk: Chunk): AgentRunState {
     default:
       return run;
   }
+}
+
+export interface WorkingLine { title: string; status: 'running' | 'done' | 'failed'; detail?: string }
+
+/** The steps of a live run as a reader follows them: a repeated step is one line, not five. */
+export function workingLines(run: AgentRunState): WorkingLine[] {
+  const byTitle = new Map<string, AgentRunStep[]>();
+  for (const id of run.step_order) {
+    const step = run.steps[id];
+    if (step) byTitle.set(step.title, [...(byTitle.get(step.title) ?? []), step]);
+  }
+  return [...byTitle].map(([title, steps]) => {
+    const running = steps.filter((s) => s.status === 'running' || s.status === 'awaiting_input');
+    const status = running.length > 0 ? 'running' : steps.every((s) => s.status === 'failed') ? 'failed' : 'done';
+    const last = running[running.length - 1] ?? steps[steps.length - 1];
+    const plumbing = !!last.tool_id && last.tool_id in PLUMBING_TITLE;
+    const detail = status === 'failed' ? 'Did not work, trying another way'
+      : status === 'running' ? last.status_line
+        : steps.length === 1 && !plumbing && last.status_line !== 'Done' ? last.status_line : undefined;
+    return { title, status, detail };
+  });
 }
 
 /**

@@ -26,8 +26,18 @@ select string_agg(name || ' :: ' || args, chr(10) order by name, length(args) de
 // figure of ours. Excluded, not withheld. `get_mydata_book_vs_ledger` stays: it labels both sides.
 const EXCLUDED = new Set(['get_mydata_book_aggregate']);
 
+const SUBJECTS = {
+  get_business_performance: 'how the business is doing: website visits traffic analytics calls whatsapp leads messages sales trend',
+  get_embed_analytics_summary: 'product widget embedded on other sites',
+  seo_website_ga_summary: 'website traffic visits sessions users conversions from google analytics',
+  seo_website_gsc_summary: 'website clicks impressions position from google search console',
+  get_gsc_summary: 'google search console clicks and top queries',
+  get_channel_overview: 'online store orders and margin per sales channel',
+};
+
 /** A word a person would actually use for this reader, from its own name. */
 function keywords(name) {
+  if (SUBJECTS[name]) return SUBJECTS[name];
   return name.replace(/^(get|list|search)_/, '').replace(/_/g, ' ').trim();
 }
 

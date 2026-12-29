@@ -165,17 +165,6 @@ const PALETTES: Array<{ what: string; strings: string[] }> = [
     strings: classStrings(block('src/pages/Inbox/inboxFormat.ts', 'function avatarTint', '\n}')),
   },
   {
-    // Not an Inbox chip, but the same defect wearing the same hat: one set of `-600`/`-400`
-    // classes per step kind, picked against plum-black. On cream the italic thinking line
-    // measured 2.63:1 and the user reported it as an orange smudge. The trace sits on
-    // `bg-primary/5` over the PAGE rather than on a card — a slightly darker ground than the
-    // one measured below, so card is the lenient reading and clearing it is the floor.
-    what: 'agent reasoning trace (src/components/features/ai/AgentHub.tsx → REASONING_STEP_TONE)',
-    strings: classStrings(
-      block('src/components/features/ai/AgentHub.tsx', 'const REASONING_STEP_TONE', '\n};'),
-    ),
-  },
-  {
     // The platform-wide tone helper, and the last place this defect could hide: every module
     // imports it, so nobody owns it. `emerald-600` measured 3.57:1 on cream, `amber-600` 3.02:1,
     // `red-500` 3.57:1 — one file, every table in the app.

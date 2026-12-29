@@ -1116,7 +1116,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'knowledge_base_search', 'read_document_section', 'material_search', 'visual_search', 'analyze_inspiration_url',
       // Cross-entity record lookup — "find Tsatsos", "open the Botguard company". Before this the
       // agent had 171 tools and none of them answered "find the record called X".
-      'find_records', 'my_day',
+      'find_records', 'my_day', 'business_performance',
       'my_agent_lessons',
       'discover_platform_api', 'call_platform_api',
       'discover_platform_data', 'call_platform_rpc',
@@ -1328,7 +1328,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       // The orchestrator routes silently, so a gap here loses the tool mid-turn.
       'web_search', 'web_fetch', 'web_research_validate',
       // Core record search (see Pepper's note): every specialist the router can pick gets it.
-      'find_records', 'my_day',
+      'find_records', 'my_day', 'business_performance',
       'my_agent_lessons',
       // The platform's own API, for work no dedicated tool covers. Every specialist the router
       // can pick gets it, for the same reason they all get find_records: which capability is
@@ -1376,7 +1376,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'manage_real_estate',
       'web_search', 'web_fetch', 'web_research_validate',
       // Core record search (see Pepper's note): every specialist the router can pick gets it.
-      'find_records', 'my_day',
+      'find_records', 'my_day', 'business_performance',
       'my_agent_lessons',
       // The platform's own API, for work no dedicated tool covers. Every specialist the router
       // can pick gets it, for the same reason they all get find_records: which capability is
@@ -1429,7 +1429,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       // router sends "find the record called X" here too — and Pepper, with four lookups that
       // each need an id, answered "no record named Tsatsos exists" for a person KAI finds in three
       // places (golden case records.find, 2026-09-05). A confident wrong answer from a missing binding.
-      'find_records', 'my_day',
+      'find_records', 'my_day', 'business_performance',
       'my_agent_lessons',
       // The platform's own API, for work no dedicated tool covers. Every specialist the router
       // can pick gets it, for the same reason they all get find_records: which capability is
@@ -1473,7 +1473,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'seo_my_rankings', 'seo_site_report', 'seo_gsc_striking_distance', 'seo_opportunities', 'seo_gsc_top_movers',
       'seo_serp_content_analysis',
       // Core record search (see Pepper's note): every specialist the router can pick gets it.
-      'find_records', 'my_day',
+      'find_records', 'my_day', 'business_performance',
       'my_agent_lessons',
       // The platform's own API, for work no dedicated tool covers. Every specialist the router
       // can pick gets it, for the same reason they all get find_records: which capability is
@@ -1512,7 +1512,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'knowledge_base_search', 'read_document_section', 'material_search',
       'web_search', 'web_fetch', 'web_research_validate',
       // Trinity quotes and invoices, so it must be able to FIND one by number or customer name.
-      'find_records', 'my_day',
+      'find_records', 'my_day', 'business_performance',
       'my_agent_lessons',
       'manage_custom_fields',
       'discover_platform_api', 'call_platform_api',
@@ -1571,7 +1571,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'knowledge_base_search', 'read_document_section',
       'web_search', 'web_fetch', 'web_research_validate',
       // Core record search (see Pepper's note): every specialist the router can pick gets it.
-      'find_records', 'my_day',
+      'find_records', 'my_day', 'business_performance',
       'my_agent_lessons',
       // The platform's own API, for work no dedicated tool covers. Every specialist the router
       // can pick gets it, for the same reason they all get find_records: which capability is
@@ -2357,7 +2357,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   // Loading them at boot exceeds the 2s Supabase Edge Runtime limit.
   const needsSearch = config.tools.some((t: string) => ['knowledge_base_search', 'read_document_section', 'material_search', 'visual_search', 'analyze_inspiration_url'].includes(t));
   const needsDocs = config.tools.includes('search_workspace_docs') || config.tools.includes('manage_docs') || config.tools.includes('document_templates');
-  const needsRecordSearch = config.tools.includes('find_records') || config.tools.includes('my_day');
+  const needsRecordSearch = config.tools.includes('find_records') || config.tools.includes('my_day') || config.tools.includes('business_performance');
   const needsPlatformApi = config.tools.some((t: string) => ['discover_platform_api', 'call_platform_api'].includes(t));
   const needsPlatformRpc = config.tools.some((t: string) => ['discover_platform_data', 'call_platform_rpc'].includes(t));
   const needsGen = config.tools.some((t: string) => ['generate_3d'].includes(t));
@@ -2736,6 +2736,9 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   if (config.tools.includes('my_day') && recordSearchMod?.createMyDayTool) {
     tools.push(recordSearchMod.createMyDayTool(workspaceId, userJwt, onChunk, userId));
   }
+  if (config.tools.includes('business_performance') && recordSearchMod?.createBusinessPerformanceTool) {
+    tools.push(recordSearchMod.createBusinessPerformanceTool(workspaceId, userJwt, onChunk, userId));
+  }
 
   // The platform's own API, for work no dedicated tool covers. `userJwt` is load-bearing: the
   // tool refuses without it, because acting as the USER is the whole reason it is safe to offer.
@@ -2899,7 +2902,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
     tools.push(createSEOAuditUrlTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_domain_snapshot') && createSEODomainSnapshotTool) {
-    tools.push(createSEODomainSnapshotTool(userId, onChunk, { supabase, workspaceId }));
+    tools.push(createSEODomainSnapshotTool(userId, onChunk, { supabase, workspaceId, defaultWebsite: seoDefaultWebsite }));
   }
   if (config.tools.includes('seo_ranked_keywords') && createSEORankedKeywordsTool) {
     tools.push(createSEORankedKeywordsTool(userId, onChunk, { supabase, workspaceId }));
@@ -3002,7 +3005,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
     tools.push(createSEOSubdomainsTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_relevant_pages') && createSEORelevantPagesTool) {
-    tools.push(createSEORelevantPagesTool(userId, onChunk, { supabase, workspaceId }));
+    tools.push(createSEORelevantPagesTool(userId, onChunk, { supabase, workspaceId, defaultWebsite: seoDefaultWebsite }));
   }
   if (config.tools.includes('seo_historical_serps') && createSEOHistoricalSerpsTool) {
     tools.push(createSEOHistoricalSerpsTool(userId, onChunk, { supabase, workspaceId }));
@@ -3023,7 +3026,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   if (config.tools.includes('seo_onpage_issues') && createSEOOnpageIssuesTool) tools.push(createSEOOnpageIssuesTool(userId, onChunk, { supabase, workspaceId }));
   if (config.tools.includes('seo_backlinks_timeseries') && createSEOBacklinksTimeseriesTool) tools.push(createSEOBacklinksTimeseriesTool(userId, onChunk, { supabase, workspaceId }));
   if (config.tools.includes('seo_backlinks_competitors') && createSEOBacklinksCompetitorsTool) tools.push(createSEOBacklinksCompetitorsTool(userId, onChunk, { supabase, workspaceId }));
-  if (config.tools.includes('seo_historical_rank_overview') && createSEOHistoricalRankOverviewTool) tools.push(createSEOHistoricalRankOverviewTool(userId, onChunk, { supabase, workspaceId }));
+  if (config.tools.includes('seo_historical_rank_overview') && createSEOHistoricalRankOverviewTool) tools.push(createSEOHistoricalRankOverviewTool(userId, onChunk, { supabase, workspaceId, defaultWebsite: seoDefaultWebsite }));
   if (config.tools.includes('seo_keywords_for_site') && createSEOKeywordsForSiteTool) tools.push(createSEOKeywordsForSiteTool(userId, onChunk, { supabase, workspaceId }));
   if (config.tools.includes('seo_keyword_ideas') && createSEOKeywordIdeasTool) tools.push(createSEOKeywordIdeasTool(userId, onChunk, { supabase, workspaceId }));
   if (config.tools.includes('seo_related_keywords') && createSEORelatedKeywordsTool) tools.push(createSEORelatedKeywordsTool(userId, onChunk, { supabase, workspaceId }));

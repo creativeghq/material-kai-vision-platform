@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  applyRunChunk, createRun, finishRun, runFromWorkflow, resultLine, stepTitleForTool,
+  applyRunChunk, createRun, finishRun, runFromWorkflow, resultLine, stepTitleForTool, workingLines,
 } from '@/components/features/ai/runs/runDerivation';
 import { runProgress, type AgentRunState } from '@/components/features/ai/runs/runTypes';
 import { iconNameForCategory } from '@/components/features/ai/runs/stepIcons';
@@ -404,5 +404,21 @@ describe('the run is wired to the stream and to the canvas', () => {
     const occurrences = hub.split('handleWorkflowStepAction').length - 1;
     // Declaration + the tracker + the canvas. A fourth copy means somebody inlined it again.
     expect(occurrences).toBe(3);
+  });
+});
+
+describe('the working list speaks to a person', () => {
+  it('shows a repeated internal call once, in plain words', () => {
+    let run = createRun({ runId: 'r', title: 'How are we doing?' });
+    for (const tool of ['discover_platform_data', 'call_platform_rpc', 'discover_platform_data', 'call_platform_rpc']) {
+      run = applyRunChunk(run, { type: 'tool_call', tool });
+      run = applyRunChunk(run, { type: 'tool_result', tool, resultCount: 6 });
+    }
+    run = applyRunChunk(run, { type: 'tool_call', tool: 'call_platform_rpc' });
+    const lines = workingLines(run);
+    expect(lines.map((l) => [l.title, l.status])).toEqual([
+      ['Finding the right figures', 'done'], ['Reading your figures', 'running'],
+    ]);
+    expect(JSON.stringify(lines)).not.toMatch(/rpc|platform|_|6/i);
   });
 });

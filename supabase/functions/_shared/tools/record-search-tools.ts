@@ -229,6 +229,7 @@ export const createMyDayTool = (
             amount: i.value == null ? undefined : `${i.value} ${i.currency}`, late: i.tone === 'attention' || undefined, path: i.url,
           })),
           note: s.note ?? undefined,
+          rows_shown: rows.length ? `only the first ${rows.length}; say nothing about the kind of rows not shown` : undefined,
         };
       });
 
@@ -250,5 +251,55 @@ export const createMyDayTool = (
       + 'stock, HR and open conversations, with what is late first. Use it FIRST and usually alone for "what needs me today", "what is on my calendar", '
       + '"what is late", "plan my day" and similar. It reads live records, so no document search is needed.',
     schema: z.object({}),
+  },
+);
+
+export const createBusinessPerformanceTool = (
+  workspaceId: string,
+  userJwt?: string,
+  onChunk?: (c: any) => void,
+  userId = '',
+) => tool(
+  async ({ days }: { days?: number }) => {
+    if (!userJwt || !workspaceId) {
+      return JSON.stringify({ success: false, error: 'This needs a signed-in user and an active workspace.' });
+    }
+    onChunk?.({ type: 'tool_progress', status: 'Reading your website, leads, messages and sales…', timestamp: Date.now() });
+    const { data, error } = await callerDbClient(userJwt, userId, workspaceId)
+      .rpc('get_business_performance', { p_workspace_id: workspaceId, p_days: days ?? 28 });
+    if (error || !data) {
+      console.error('[business_performance]', error?.message);
+      return JSON.stringify({
+        success: false,
+        error: error?.code === '42501'
+          ? 'This user may not see how the business is doing.'
+          : 'The figures could not be read right now. Say so; do not estimate them another way.',
+      });
+    }
+    onChunk?.({ type: 'business_performance', data });
+    const { metrics, ...rest } = data as { metrics: Array<{ metric: Record<string, unknown> }> };
+    return JSON.stringify({
+      success: true,
+      ...rest,
+      metrics: metrics.map((m) => {
+        const { series: _series, ...metric } = m.metric;
+        return { ...m, metric };
+      }),
+      guidance: 'The user already sees every figure with a chart, so do not repeat them in a table. Answer in under 120 words: '
+        + 'say first whether the user is right, then what moved most, including the last 7 days against the 7 before, then one or two next steps. '
+        + 'State a cause only when a figure here shows it, otherwise call it a possibility. A status other than ok means unknown, never zero. '
+        + 'Messages include suppliers. No MODE or Confidence lines.',
+    });
+  },
+  {
+    name: 'business_performance',
+    description:
+      'How the business is doing, from its OWN measured data in one read: website visits (Google Analytics), clicks from Google (Search Console), '
+      + 'calls, WhatsApp, email and form actions on the website, new leads, messages received and sales, each against the period before. '
+      + 'Use it FIRST and usually alone for "how are we doing", "how are our analytics", "are we going down", "why fewer calls or messages", '
+      + '"how is the website performing". Never answer those from outside SEO estimates.',
+    schema: z.object({
+      days: z.number().int().min(7).max(180).optional().describe('Length of the period in days, default 28.'),
+    }),
   },
 );

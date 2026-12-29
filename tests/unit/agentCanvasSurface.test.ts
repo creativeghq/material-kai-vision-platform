@@ -57,7 +57,8 @@ describe('an artifact is named once', () => {
     expect(between(hub, 'const renderTurnCards', 'const renderCanvasArtifact')).toContain('renderArtifactCard(message)');
     // The light bubble IS `--card`, so a `bg-card` card inside it is the bubble's own colour.
     const card = canvas.slice(canvas.indexOf('export const ArtifactCard'));
-    expect(card).toContain('rounded-md border bg-background');
+    expect(card).not.toContain('bg-card');
+    expect(card).toContain('rounded-md border border-hairline bg-background');
 
     // The bubble's ACTUAL closing tag, by matching `<div>` depth from its opening tag. Anchoring
     // on the first `</div>` after `msg-assistant` looked equivalent and was not: that one closes
@@ -106,11 +107,18 @@ describe('an artifact is named once', () => {
      * whole viewport away from the title. A bubble can carry that width because it is full of
      * text; a card has nothing to fill it with.
      */
-    expect(canvas, 'the card must carry its own max width').toMatch(/max-w-lg' : 'w-full max-w-md/);
     const placement = between(hub, 'const renderTurnCards', 'const renderCanvasArtifact');
+    expect(placement, 'results sit side by side and scroll, never stack').toContain('snap-x gap-2 overflow-x-auto');
     expect(placement, 'a width imposed by the stream is what stretched it into a bar')
       .not.toMatch(/max-w-\[88%\]|sm:max-w-\[75%\]/);
     expect(placement).toContain('items-start');
+  });
+
+  it('data the answer was written from is a line of links, never boxes', () => {
+    const placement = between(hub, 'const renderTurnCards', 'const renderCanvasArtifact');
+    expect(placement).toContain("['seo', 'result'].includes(");
+    expect(placement).toContain('!sources.includes(m)');
+    expect(placement).toContain('Full data:');
   });
 
   it('a question that BLOCKS the turn does not look like a finished result', () => {
@@ -153,10 +161,9 @@ describe('an artifact is named once', () => {
     expect(card, 'the reader must be told how many there are').toMatch(/rows\.length === 1 \? 'row' : 'rows'/);
   });
 
-  it('the card is a panel that is itself the click target', () => {
-    // The design system's own answer for a panel you click through on: the border goes to the
-    // accent and the ground warms a step, with no translation. Not a bespoke hover here.
-    expect(canvas).toContain('panel-interactive');
+  it('the whole card is the click target, with no empty column beside it', () => {
+    expect(canvas).toContain('flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 py-2 text-left');
+    expect(canvas).toContain('absolute right-1 top-1/2');
   });
 
   it('a result you can recognise before you open it', () => {

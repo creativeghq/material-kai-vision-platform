@@ -64,7 +64,8 @@ import { transcribeRecording } from '@/services/voiceDictationService';
 import { useToast } from '@/hooks/use-toast';
 import { DemoAgentResults } from './DemoAgentResults';
 import { AgentResultCard, primaryListCount } from './AgentResultCard';
-import { ARTIFACT_PLACEHOLDER, INTERNAL_RESULT_TYPES, isResultCardRow, dropRepeats, layoutTurns, type TurnMessage } from './agentTurnShape';
+import { seoFacts } from './resultFacts';
+import { ARTIFACT_PLACEHOLDER, INLINE_RESULT_TYPES, INTERNAL_RESULT_TYPES, isResultCardRow, dropRepeats, layoutTurns, type TurnMessage } from './agentTurnShape';
 import { FlightOffersCard } from './FlightOffersCard';
 import { VideoIdeasCard, type VideoIdeasData } from '@/modules/creative-studio/components/VideoIdeasCard';
 import { CreativePlanPanel } from '@/modules/creative-studio/components/CreativePlanPanel';
@@ -120,6 +121,7 @@ import { getWorkflow as getWorkflowDefinition, toolkitForWorkflow } from './work
 import { CABINET_HARDWARE_OPTIONS } from '@/config/cabinetHardware';
 import { autoApprovable } from '@/config/platformApiAccess';
 import type { WorkflowRuntimeState } from './workflows/types';
+import { LiveRunSteps } from './runs/LiveRunSteps';
 import { RunCanvas, RunChip } from './runs/RunCanvas';
 import { applyRunChunk, createRun, finishRun, runFromWorkflow, runTabTitle } from './runs/runDerivation';
 import type { AgentRunState } from './runs/runTypes';
@@ -318,48 +320,6 @@ const AGENTS: AgentDefinition[] = [
   },
 ];
 
-/** Tone for each kind of reasoning step, as light/dark PAIRS. */
-const REASONING_STEP_TONE: Record<'thinking' | 'tool_call' | 'tool_result' | 'iteration', string> = {
-  thinking: 'text-muted-foreground italic',
-  tool_call: 'text-foreground',
-  tool_result: 'text-green-800 dark:text-green-400',
-  iteration: 'text-foreground',
-};
-
-const TOOL_EMOJI: Record<string, string> = {
-  material_search: '🧱', visual_search: '🖼️', knowledge_base_search: '📚', read_document_section: '📖',
-  find_records: '🗂️', my_day: '🗓️', load_toolkit: '🧰', request_input: '📝', price_lookup: '💶', factory_pricing: '🏭',
-  customer_discounts: '🏷️', set_product_price: '💶', submit_price_proposal: '💶', create_quote: '🧾',
-  list_my_quotes: '🧾', manage_finance: '📊', contact_discovery: '👥', company_website_scrape: '🌐',
-};
-const TOOL_EMOJI_BY_PREFIX: Array<[string, string]> = [
-  ['generate_', '🎨'], ['b2b_', '🏢'], ['company_', '🏢'], ['seo_', '📈'], ['web_', '🌐'],
-  ['manage_stock', '📦'], ['manage_', '🛠️'], ['send_', '✉️'], ['search_', '🔎'], ['list_', '📋'],
-];
-
-/** The emoji a working-panel row leads with. */
-function stepEmoji(step: { type: string; tool?: string; message: string }): string {
-  if (step.tool) {
-    return TOOL_EMOJI[step.tool]
-      ?? TOOL_EMOJI_BY_PREFIX.find(([p]) => step.tool!.startsWith(p))?.[1]
-      ?? '⚙️';
-  }
-  if (step.type === 'thinking') return '💭';
-  if (step.message.startsWith('Handing over')) return '🤝';
-  if (step.message.includes('knowledge base')) return '📚';
-  return '✨';
-}
-
-/**
- * Jarvis-voice copy for the backend's own `status` messages. Anything not listed is shown
- * verbatim — a new emitter reads plainly the day it ships rather than being flattened into
- * whatever line happened to be hardcoded here.
- */
-const STATUS_STEP_COPY: Record<string, string> = {
-  'Initializing agent...': 'Getting started',
-  'Consulting the knowledge base…': 'Checking the knowledge base',
-};
-
 /** SEOGenericCard's chunks. One predicate, so the two branches below cannot disagree. */
 // A `run:` quick-start calls its tool with no model turn, so silence is by design and the card
 // IS the answer — "No response from agent" reads as a failure on a turn that succeeded.
@@ -404,6 +364,7 @@ const AGENT_RESULT_TITLES: Record<string, string> = {
   // The capability ledger. Renders through the generic structured card below.
   workspace_capabilities: 'What this workspace can do',
   my_day: 'Your Day',
+  business_performance: 'How The Business Is Doing',
   scene_library_result: 'Free Library',
   writer_bench_board: 'Writer Benchmark',
   platform_jobs_board: 'Background Jobs',
@@ -2057,14 +2018,6 @@ export const AgentHub: React.FC<AgentHubProps> = ({
   const [ratingAsk, setRatingAsk] = useState<{ messageId: string; rowId: string; metadata: Record<string, unknown> } | null>(null);
   const [ratingReason, setRatingReason] = useState('');
 
-  // Real reasoning steps from agent (Jarvis-style)
-  const [reasoningSteps, setReasoningSteps] = useState<{
-    type: 'thinking' | 'tool_call' | 'tool_result' | 'iteration';
-    message: string;
-    timestamp: number;
-    tool?: string;
-    failed?: boolean;
-  }[]>([]);
   // Text the model is writing RIGHT NOW, appended delta by delta. The edge function streams
   // the completion instead of resolving it in one lump, so this is what turns a 10-80s blank
   // wait into words appearing about a second in.
@@ -2233,7 +2186,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
   useEffect(() => {
     if (messages.length === 0) return;
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, reasoningSteps]);
+  }, [messages, runs]);
 
   // Track thinking start/end (timer rendering is in ThinkingTimer component)
   useEffect(() => {
@@ -2285,78 +2238,6 @@ export const AgentHub: React.FC<AgentHubProps> = ({
 
     return () => { channel.unsubscribe(); supabase.removeChannel(channel); };
   }, [currentConversationId]);
-
-  /** The working-panel line for one agent event: plain, one line. */
-  const toJarvisStyle = (
-    type: 'thinking' | 'tool_call' | 'tool_result' | 'iteration',
-    data: {
-      tool?: string;
-      content?: string;
-      iteration?: number;
-      resultCount?: number | null;
-      zeroResult?: boolean;
-      failed?: boolean;
-    },
-  ): string => {
-    // Verbs for the tools worth naming properly. Everything else is humanised from its own
-    // name below, so a new tool reads sensibly the day it ships instead of falling into a
-    // generic bucket nobody remembers to update.
-    const toolVerbs: Record<string, string> = {
-      material_search: 'Searching Materials',
-      visual_search: 'Searching by Image',
-      knowledge_base_search: 'Searching the knowledge base',
-      read_document_section: 'Reading the document',
-      find_records: 'Searching your records',
-      my_day: 'Reading your day',
-      load_toolkit: 'Loading More Tools',
-      b2b_company_search: 'Researching companies',
-      b2b_manufacturer_search: 'Researching manufacturers',
-      company_enrichment: 'Enriching the company',
-      company_website_scrape: 'Reading their website',
-      contact_discovery: 'Finding Contacts',
-      generate_3d: 'Rendering in 3D',
-      generate_gemini: 'Generating the image',
-      price_lookup: 'Checking Prices',
-      submit_price_proposal: 'Preparing the price proposal',
-      set_product_price: 'Saving the Price',
-      factory_pricing: 'Factory Pricing',
-      customer_discounts: 'Customer Discounts',
-      create_quote: 'Drafting the quote',
-      list_my_quotes: 'Fetching Quotes',
-      manage_finance: 'Working Through the Finances',
-      request_input: 'Putting a form on screen',
-    };
-
-    /** `manage_stock` → "Manage stock". Covers every tool without a hand-written entry. */
-    const humanise = (name: string) => {
-      const words = name.replace(/[_-]+/g, ' ').trim();
-      return words.charAt(0).toUpperCase() + words.slice(1);
-    };
-
-    switch (type) {
-      case 'tool_call': {
-        const label = data.tool ? (toolVerbs[data.tool] ?? humanise(data.tool)) : 'Working';
-        return `${label}…`;
-      }
-
-      case 'tool_result': {
-        const label = data.tool ? (toolVerbs[data.tool] ?? humanise(data.tool)) : 'Done';
-        if (data.failed) return `${label} — didn't work, trying another way`;
-        if (data.zeroResult) return `${label} — nothing found`;
-        if (typeof data.resultCount === 'number') return `${label} — ${data.resultCount} found`;
-        return label;
-      }
-
-      case 'iteration':
-        return data.iteration ? `Step ${data.iteration}` : 'Working';
-
-      case 'thinking':
-      default:
-        // Guard: content must be a string (edge function could send a raw Claude content block)
-        if (typeof data.content === 'string' && data.content.trim()) return data.content.trim();
-        return 'Thinking…';
-    }
-  };
 
   // Handle message rating
   const handleMessageRating = async (messageId: string, rating: 'up' | 'down') => {
@@ -2947,7 +2828,6 @@ export const AgentHub: React.FC<AgentHubProps> = ({
     renderedResultCardRef.current = false;
     awaitingUserRef.current = false;
     turnConfirmRef.current = null;
-    setReasoningSteps([]); // Clear reasoning steps for new message
     setStreamingText('');
 
     try {
@@ -3184,95 +3064,14 @@ export const AgentHub: React.FC<AgentHubProps> = ({
 
               // Capture reasoning steps for Jarvis-style display
               if (chunk.type === 'agent_routed') {
-                // JARVIS auto-routed this turn to a specialist. The reasoning step alone was not
-                // enough: reasoning is cleared between turns, so once the answer landed nothing on
-                // screen said a handoff had happened at all.
                 setRoutingTo({ id: chunk.to, name: chunk.name || chunk.to });
-                setReasoningSteps((prev) => [
-                  ...prev,
-                  {
-                    type: 'iteration',
-                    message: `Handing over to ${chunk.name || chunk.to}`,
-                    timestamp: Date.now(),
-                  },
-                ]);
-              } else if (chunk.type === 'status') {
-                // A status chunk carries its OWN message and there is more than one emitter:
-                // agent-chat opens the turn with "Initializing agent...", knowledge-grounding
-                // sends "Consulting the knowledge base…" partway through. This branch used to
-                // throw `chunk.message` away and push one hardcoded line for all of them, so two
-                // different things happening rendered as the same sentence twice in a row and
-                // read as a duplicate.
-                const raw = typeof chunk.message === 'string' ? chunk.message.trim() : '';
-                const message = STATUS_STEP_COPY[raw] ?? (raw || 'Getting started');
-                setReasoningSteps((prev) => (
-                  prev[prev.length - 1]?.message === message
-                    ? prev
-                    : [...prev, { type: 'iteration', message, timestamp: Date.now() }]
-                ));
               } else if (chunk.type === 'text_delta') {
-                // The model is writing. Append as it arrives — no reasoning step, this IS the
+                // The model is writing. Append as it arrives — this IS the
                 // output and it renders live at the bottom of the working panel.
                 setStreamingText((prev) => prev + String(chunk.delta ?? ''));
               } else if (chunk.type === 'assistant_thinking') {
-                // Streamed text has already been shown character by character. When the turn
-                // continues into tools, fold what was written into the step list and clear the
-                // buffer so the NEXT iteration streams into an empty line rather than appending
-                // to the last one. When it does not, leave it on screen — it is the answer, and
-                // final_result is about to replace it with the same text.
-                if (chunk.streamed && chunk.hasToolCalls) {
-                  const written = typeof chunk.content === 'string' ? chunk.content.trim() : '';
-                  if (written) {
-                    setReasoningSteps((prev) => [
-                      ...prev,
-                      { type: 'thinking', message: written, timestamp: Date.now() },
-                    ]);
-                  }
-                  setStreamingText('');
-                } else if (!chunk.streamed) {
-                  setReasoningSteps((prev) => [
-                    ...prev,
-                    {
-                      type: 'thinking',
-                      message: toJarvisStyle('thinking', { content: chunk.content }),
-                      timestamp: Date.now(),
-                    },
-                  ]);
-                }
-              } else if (chunk.type === 'tool_call') {
-                setReasoningSteps((prev) => [
-                  ...prev,
-                  {
-                    type: 'tool_call',
-                    message: toJarvisStyle('tool_call', { tool: chunk.tool }),
-                    timestamp: Date.now(),
-                    tool: chunk.tool,
-                  },
-                ]);
-              } else if (chunk.type === 'tool_result' || chunk.type === 'tool_error') {
-                const done = {
-                  type: 'tool_result' as const,
-                  message: toJarvisStyle('tool_result', {
-                    tool: chunk.tool,
-                    resultCount: chunk.resultCount,
-                    zeroResult: chunk.zeroResult,
-                    failed: chunk.type === 'tool_error' || chunk.failed,
-                  }),
-                  timestamp: Date.now(),
-                  tool: chunk.tool,
-                  failed: chunk.type === 'tool_error' || !!chunk.failed,
-                };
-                setReasoningSteps((prev) => {
-                  const i = prev.map((st) => st.type === 'tool_call' && st.tool === chunk.tool).lastIndexOf(true);
-                  return i < 0 ? [...prev, done] : [...prev.slice(0, i), done, ...prev.slice(i + 1)];
-                });
-              } else if (chunk.type === 'tool_progress' && chunk.status) {
-                // Mid-tool progress lines (~60 emit sites across job/mention/price/project/sourcing/seo
-                // tools). Surface them as reasoning steps rather than dropping them.
-                setReasoningSteps((prev) => [
-                  ...prev,
-                  { type: 'tool_call', message: String(chunk.status), timestamp: Date.now() },
-                ]);
+                // Words written before a tool call are not the answer: clear them for the next pass.
+                if (chunk.streamed && chunk.hasToolCalls) setStreamingText('');
               }
 
               // Handle generation_job_created - IMMEDIATE response
@@ -5062,7 +4861,6 @@ export const AgentHub: React.FC<AgentHubProps> = ({
     setAttachedImages([]);
     setPinnedMaterials([]);
     setSelectedGenerationMode(null);
-    setReasoningSteps([]);
     setActiveToolkits([...ALWAYS_ON_TOOLKIT_IDS]);
   }, [onConversationChange]);
 
@@ -5188,7 +4986,9 @@ export const AgentHub: React.FC<AgentHubProps> = ({
     if (m.mentionFeedData) return { id: m.id, kind: 'mentions', title: 'Mention feed' };
     if (m.seoResearchData) return { id: m.id, kind: 'seo', title: 'SEO research' };
     // A turn producing three SEO cards used to give the strip three tabs labelled "SEO".
-    if (m.seoGenericData) return { id: m.id, kind: 'seo', title: seoCardTitle(m.seoGenericData.type) };
+    if (m.seoGenericData) {
+      return { id: m.id, kind: 'seo', title: seoCardTitle(m.seoGenericData.type), meta: seoFacts(m.seoGenericData) };
+    }
     if (m.articleData) return { id: m.id, kind: 'seo', title: 'SEO article' };
     if (m.catalogExtractionData) return { id: m.id, kind: 'catalog', title: 'Catalog candidates', meta: count(m.catalogExtractionData.candidates?.length, 'candidate') };
     if (m.catalogImageCandidatesData) return { id: m.id, kind: 'catalog', title: m.catalogImageCandidatesData.material_name ? `Images · ${m.catalogImageCandidatesData.material_name}` : 'Catalog images', meta: count(m.catalogImageCandidatesData.candidates?.length, 'image') };
@@ -5268,6 +5068,14 @@ export const AgentHub: React.FC<AgentHubProps> = ({
     for (const run of displayRuns) if (run.user_message_id) map.set(run.user_message_id, run);
     return map;
   }, [displayRuns]);
+
+  /** The run the working panel is showing; its own line waits until the turn is over. */
+  const liveRun = useMemo(() => {
+    if (!isLoading) return undefined;
+    const asked = visibleMessages.filter((m) => m.role === 'user').pop();
+    const run = asked && runsByUserMessage.get(asked.id);
+    return run?.status === 'running' ? run : undefined;
+  }, [isLoading, visibleMessages, runsByUserMessage]);
 
   /** The canvas tab strip, one entry per TURN rather than per message. */
   const canvasGroups = useMemo(() => {
@@ -6017,9 +5825,39 @@ export const AgentHub: React.FC<AgentHubProps> = ({
     if (reply.role !== 'assistant') return null;
     const cards = [reply, ...(turnLayout.attached.get(reply.id) ?? [])].filter((m) => getCanvasArtifact(m));
     if (cards.length === 0) return null;
+    const inline = cards.filter((m) => INLINE_RESULT_TYPES.has(m.agentResultData?.resultType ?? ''));
+    // Data the answer was written from is not a second answer: links under the words, nothing while working.
+    const answered = !bubbleRepeatsTheCard(reply);
+    const working = !!liveRun && !visibleMessages.slice(visibleMessages.indexOf(reply)).some((m) => m.role === 'user');
+    const isData = (m: Message) => ['seo', 'result'].includes(getCanvasArtifact(m)?.kind ?? '');
+    const sources = cards.filter((m) => !inline.includes(m) && isData(m) && (answered || working));
+    const rows = cards.filter((m) => !inline.includes(m) && !sources.includes(m));
+    if (inline.length + rows.length === 0 && !answered) return null;
     return (
-      <div className="mt-3 flex flex-col items-start gap-2">
-        {cards.map((message) => <React.Fragment key={message.id}>{renderArtifactCard(message)}</React.Fragment>)}
+      <div className="mt-3 flex flex-col items-start gap-3">
+        {inline.map((message) => <div key={message.id} className="w-full">{renderCanvasArtifact(message)}</div>)}
+        {rows.length > 0 && (
+          <div className="flex w-full max-w-full snap-x gap-2 overflow-x-auto">
+            {rows.map((message) => <React.Fragment key={message.id}>{renderArtifactCard(message)}</React.Fragment>)}
+          </div>
+        )}
+        {answered && sources.length > 0 && (
+          <p className="text-xs text-muted-foreground">
+            Full data:{' '}
+            {sources.map((m, i) => (
+              <React.Fragment key={m.id}>
+                {i > 0 && ', '}
+                <button
+                  type="button"
+                  onClick={() => focusCanvas(m.id)}
+                  className="underline decoration-hairline underline-offset-2 hover:text-foreground"
+                >
+                  {getCanvasArtifact(m)?.title}
+                </button>
+              </React.Fragment>
+            ))}
+          </p>
+        )}
       </div>
     );
   };
@@ -6711,6 +6549,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                 <RunChip
                   key={`chip-${run.run_id}`}
                   run={run}
+                  title={run.title}
                   active={activeCanvasId === `run:${run.run_id}`}
                   onOpen={() => focusCanvas(`run:${run.run_id}`)}
                 />
@@ -6983,7 +6822,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                   )}
                 </div>
                 )}
-                {bubbleRepeatsTheCard(message) && (
+                {bubbleRepeatsTheCard(message) && renderTurnCards(message) && (
                   <div className="flex justify-start gap-3">
                     {(() => {
                       const ma = agentForMessage(message);
@@ -7003,6 +6842,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                     return <div className="pl-11">{renderWorkflowTracker(wf)}</div>;
                   }
                   if (run.status !== 'running' && run.step_order.length === 0) return null;
+                  if (run === liveRun) return null;
                   return (
                     <div className="flex justify-start pl-11">
                       <div className="w-full max-w-md">
@@ -7025,55 +6865,20 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                     const live = (routingTo && AGENTS.find((a) => a.id === routingTo.id)) || currentAgent;
                     return <AgentAvatar agentId={live?.id} className={cn('w-8 h-8 animate-pulse', live?.color)} />;
                   })()}
-                  <div className="min-w-0 max-w-[88%] sm:max-w-[80%] rounded-2xl p-3.5 sm:p-5 bg-primary/5 border border-primary/20">
+                  <div className="min-w-0 flex-1 sm:max-w-[80%]">
                     <div className="flex flex-col gap-3">
-                      <div className="flex items-center gap-2.5">
-                        <span className="text-base leading-none animate-pulse" aria-hidden>⚡</span>
-                        <span className="text-sm font-semibold text-foreground">Working on it</span>
-                        <div className="flex gap-1">
-                          <div className="w-1.5 h-1.5 rounded-full bg-[hsl(var(--accent-text))] animate-bounce [animation-delay:-0.3s]"></div>
-                          <div className="w-1.5 h-1.5 rounded-full bg-[hsl(var(--accent-text))] animate-bounce [animation-delay:-0.15s]"></div>
-                          <div className="w-1.5 h-1.5 rounded-full bg-[hsl(var(--accent-text))] animate-bounce"></div>
-                        </div>
-                        <ThinkingTimer isActive={isLoading} onElapsedCapture={elapsedTimeRef} />
-                      </div>
-
-                      {/* One row per step; a tool's result replaces its own pending row. */}
-                      {reasoningSteps.length > 0 && (
-                        <ul className="space-y-1.5 text-sm">
-                          {reasoningSteps.slice(-4).map((step, idx, shown) => {
-                            const isLast = idx === shown.length - 1;
-                            const running = step.type === 'tool_call' || (isLast && step.type !== 'tool_result');
-                            return (
-                              <li
-                                key={`${step.timestamp}-${idx}`}
-                                title={step.message}
-                                className={cn(
-                                  'animate-fade-in flex items-center gap-2.5 min-w-0 rounded-sm border border-hairline bg-card px-2.5 py-1.5',
-                                )}
-                              >
-                                <span className="text-base leading-none flex-shrink-0" aria-hidden>{stepEmoji(step)}</span>
-                                <span className={cn('truncate flex-1', step.failed ? 'text-muted-foreground' : REASONING_STEP_TONE[step.type])}>
-                                  {step.message}
-                                </span>
-                                {step.failed ? (
-                                  <span className="flex-shrink-0 text-sm leading-none" aria-label="Did not work">⚠️</span>
-                                ) : running ? (
-                                  <Loader2 className="w-4 h-4 flex-shrink-0 animate-spin text-primary" aria-label="In progress" />
-                                ) : (
-                                  <Check className={cn('w-4 h-4 flex-shrink-0', REASONING_STEP_TONE.tool_result)} aria-label="Done" />
-                                )}
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      )}
+                      <LiveRunSteps
+                        run={liveRun}
+                        handedTo={routingTo?.name}
+                        timer={<ThinkingTimer isActive={isLoading} onElapsedCapture={elapsedTimeRef} />}
+                        onOpen={liveRun ? () => focusCanvas(`run:${liveRun.run_id}`) : undefined}
+                      />
 
                       {/* The answer as it is being written. Appears about a second into the
                           turn instead of after the whole completion lands, which is the
                           difference between a blank wait and watching it work. */}
                       {streamingText && (
-                        <div className="text-sm whitespace-pre-wrap break-words border-t border-primary/15 pt-3">
+                        <div className="text-sm whitespace-pre-wrap break-words border-t border-hairline pt-3">
                           {streamingText}
                           <span className="inline-block w-1.5 h-4 -mb-0.5 ml-0.5 bg-primary/70 animate-pulse" />
                         </div>

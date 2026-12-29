@@ -38,16 +38,22 @@ function capResult(value: unknown): { result: unknown; truncated?: string } {
   };
 }
 
-function score(entry: PlatformRpcEntry, terms: string[]): number {
+function termWeights(terms: string[]): Map<string, number> {
+  return new Map(terms.map((t) => {
+    const holders = PLATFORM_RPC_CATALOG.filter((e) => e.name.includes(t) || e.subject.toLowerCase().includes(t)).length;
+    return [t, Math.log(1 + PLATFORM_RPC_CATALOG.length / Math.max(holders, 1))];
+  }));
+}
+
+function score(entry: PlatformRpcEntry, weights: Map<string, number>): number {
   const name = entry.name.toLowerCase();
   const subject = entry.subject.toLowerCase();
   let total = 0;
-  for (const t of terms) {
-    if (!t) continue;
-    if (name === t || subject === t) total += 6;
-    else if (subject.split(' ').includes(t)) total += 4;
-    else if (name.includes(t)) total += 2;
-    else if (subject.includes(t)) total += 1;
+  for (const [t, w] of weights) {
+    if (name === t || subject === t) total += 6 * w;
+    else if (subject.split(' ').includes(t)) total += 4 * w;
+    else if (name.includes(t)) total += 2 * w;
+    else if (subject.includes(t)) total += w;
   }
   return total;
 }
@@ -57,7 +63,8 @@ function describe(entry: PlatformRpcEntry) {
   return {
     reader: entry.name,
     answers: entry.subject,
-    arguments: entry.args.filter((a) => a.name !== 'p_workspace_id'),
+    arguments: entry.args.filter((a) => a.name !== 'p_workspace_id' && a.name !== 'p_website_id'),
+    website: entry.args.some((a) => a.name === 'p_website_id') ? 'p_website_id is the workspace\'s own website unless you pass another' : undefined,
     workspace: entry.args.some((a) => a.name === 'p_workspace_id') ? 'filled in for you — do not pass it' : undefined,
     withheld: access.access === 'withheld' ? access.reason : undefined,
   };
@@ -67,8 +74,9 @@ export const createDiscoverPlatformDataTool = (onChunk?: (chunk: AnyRow) => void
   async ({ query, limit }: AnyRow) => {
     const terms = String(query ?? '').toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length > 2);
     const cap = Math.min(Math.max(Number(limit) || 8, 1), 20);
+    const weights = termWeights(terms);
     const ranked = PLATFORM_RPC_CATALOG
-      .map((e) => ({ e, s: score(e, terms) }))
+      .map((e) => ({ e, s: score(e, weights) }))
       .filter((r) => r.s > 0)
       .sort((a, b) => b.s - a.s)
       .slice(0, cap)
@@ -98,6 +106,21 @@ export const createDiscoverPlatformDataTool = (onChunk?: (chunk: AnyRow) => void
     }),
   },
 );
+
+async function ownWebsiteId(jwt: string, userId: string, workspaceId: string): Promise<string | null> {
+  const q = new URLSearchParams({
+    select: 'id', workspace_id: `eq.${workspaceId}`, is_active: 'eq.true', order: 'is_default.desc.nullslast,created_at.asc', limit: '1',
+  });
+  try {
+    const resp = await fetch(`${supabaseUrl()}/rest/v1/user_websites?${q}`, {
+      method: 'GET', headers: { ...callerRestHeaders(jwt, userId), Accept: 'application/json' }, signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
+    });
+    const rows = resp.ok ? await resp.json() : [];
+    return rows?.[0]?.id ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export const createCallPlatformRpcTool = (
   jwt: string | undefined,
@@ -139,6 +162,10 @@ export const createCallPlatformRpcTool = (
     const declared = new Set(known.args.map((a) => a.name));
     // The session's workspace, never the model's (invariant 1); the RPC still checks membership.
     if (declared.has('p_workspace_id') && workspaceId) supplied.p_workspace_id = workspaceId;
+    if (declared.has('p_website_id') && !supplied.p_website_id && workspaceId) {
+      const siteId = await ownWebsiteId(jwt, userId, workspaceId);
+      if (siteId) supplied.p_website_id = siteId;
+    }
     const unknownArgs = Object.keys(supplied).filter((k) => !declared.has(k));
     if (unknownArgs.length) {
       return JSON.stringify({
@@ -161,7 +188,7 @@ export const createCallPlatformRpcTool = (
       search.set(k, Array.isArray(v) || typeof v === 'object' ? JSON.stringify(v) : String(v));
     }
 
-    onChunk?.({ type: 'tool_progress', status: `Reading ${name}…`, timestamp: Date.now() });
+    onChunk?.({ type: 'tool_progress', status: `Reading ${name.replace(/^_?(get|seo|list)_/, '').replace(/_/g, ' ')}…`, timestamp: Date.now() });
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), CALL_TIMEOUT_MS);

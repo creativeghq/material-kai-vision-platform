@@ -27,6 +27,9 @@ export const INTERNAL_RESULT_TYPES: ReadonlySet<string> = new Set([
   'price_resolution', 'price_lookup_matches', 'my_day',
 ]);
 
+/** Results that ARE the answer: drawn open in the reply, never as a line to click. */
+export const INLINE_RESULT_TYPES: ReadonlySet<string> = new Set(['business_performance']);
+
 const proseOf = (content: unknown): string => (typeof content === 'string' ? content : '').trim();
 
 /** A result card's own row, not something the agent SAID — it never goes back to the model as prose. */
@@ -78,6 +81,12 @@ export function layoutTurns<M extends TurnMessage>(
       attached.set(id, [...(attached.get(id) ?? []), m]);
       absorbed.add(m.id);
     });
+    // Still working, or a run with no words: the results share one row under the first of them.
+    const loose = turn.filter((m) => !absorbed.has(m.id) && !awaitsUser(m) && !speaks(m) && artifactTitle(m) !== null);
+    if (firstReply < 0 && loose.length > 1) {
+      attached.set(loose[0].id, loose.slice(1));
+      loose.slice(1).forEach((m) => absorbed.add(m.id));
+    }
     turn = [];
   };
   for (const m of messages) {

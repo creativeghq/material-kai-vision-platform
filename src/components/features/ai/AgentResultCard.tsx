@@ -18,6 +18,10 @@ import type { RecordLinkAccess } from '@/hooks/useRecordLinkAccess';
 import { RecordPeekDialog } from './RecordPeekDialog';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { safeHref } from '@/utils/safeUrl';
+import { BusinessPerformanceCard } from './BusinessPerformanceCard';
+import { resultTrend } from './resultFacts';
+
+const TrendChart = React.lazy(() => import('./TrendChart'));
 
 /**
  * Generic structured renderer for agent result chunks that were
@@ -630,6 +634,7 @@ export const AgentResultCard: React.FC<{
   // the list-unwrapping below already exists to stop. On the canvas that is the whole artifact, so
   // the same six expenses read as a debug dump there and as a clean table in the chat.
   const data = useMemo(() => unwrapResultData(rawData), [rawData]);
+  const trend = useMemo(() => resultTrend(data), [data]);
 
   // Rail-3 reverse handoff: resolve the owning capability's page + Hub label.
   const capId = resultType ? RESULT_TYPE_CAPABILITY[resultType] : undefined;
@@ -686,10 +691,18 @@ export const AgentResultCard: React.FC<{
     [access, listEntry, resultType],
   );
 
+  if (resultType === 'business_performance') return <BusinessPerformanceCard data={data} />;
+
   return (
     <RecordLinkContext.Provider value={linkCtx}>
     <div className="bg-card text-card-foreground rounded-xl p-4 border border-border">
       {!hideTitle && <div className="text-xs text-muted-foreground mb-2">{title}</div>}
+      {trend && (
+        <figure className="mb-4">
+          <figcaption className="mb-1 text-sm font-medium text-foreground">{trend.label}</figcaption>
+          <React.Suspense fallback={<div className="h-40" />}><TrendChart label={trend.label} points={trend.points} height={160} /></React.Suspense>
+        </figure>
+      )}
       {/*
         A payload that is just a wrapper around one list — `{ flows: [...] }`, `{ deals: [...] }` —
         renders the table directly. Otherwise the card reads "Workspace Flows" and then, one line

@@ -58,6 +58,15 @@ const KAI_TOOLS: AgentToolEntry[] = [
     ],
   },
   {
+    id: 'business_performance', name: 'How The Business Is Doing', category: 'Search',
+    desc: 'Website visits, Google clicks, calls and WhatsApp clicks, new leads, messages and sales in one read, each with its change and a chart.',
+    examples: [
+      'How are we doing?',
+      'Why do we get fewer calls and messages?',
+      'How is our website performing?',
+    ],
+  },
+  {
     id: 'my_agent_lessons', name: 'What I Have Learned', category: 'Search',
     desc: 'The working rules this assistant has learned in your workspace from conversations that went wrong or were corrected. List them, or retire one that is wrong (owner or admin, with your approval).',
     examples: [
@@ -1670,7 +1679,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
     icon: 'Compass',
     alwaysOn: true,
     tool_ids: [
-      'find_records', 'my_day', 'my_agent_lessons',
+      'find_records', 'my_day', 'business_performance', 'my_agent_lessons',
       'knowledge_base_search', 'read_document_section', 'material_search', 'visual_search', 'analyze_inspiration_url',
     ],
     quick_starts: [
@@ -1679,6 +1688,12 @@ export const TOOLKITS: ToolkitDefinition[] = [
         prompt: 'What needs me today?',
         done: 'Here is your day.',
         run: { tool: 'my_day' },
+      },
+      {
+        label: 'Business Performance', description: 'Visits, calls, leads, messages and sales, with charts', icon: 'BarChart3',
+        prompt: 'How are we doing?',
+        done: 'Here is how the last four weeks went.',
+        run: { tool: 'business_performance' },
       },
       {
         label: 'Find a record', description: 'Look anything up by name or number', icon: 'Search',
@@ -4324,7 +4339,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
     capability: 'marketing.seo',
     moduleSlug: 'seo-toolkit',
     name: 'SEO Domain Intel',
-    description: 'Domain snapshot, ranked keywords, competitor + keyword gap, traffic estimation.',
+    description: 'Outside estimates for any domain, best for competitors: snapshot, ranked keywords, keyword gap, traffic estimation.',
     icon: 'Globe',
     tool_ids: [
       'seo_domain_snapshot', 'seo_ranked_keywords', 'seo_domain_competitors',

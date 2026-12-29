@@ -728,7 +728,8 @@ function trimMetric(m: any) {
   return {
     value: m.value ?? null, previous: m.previous ?? null,
     delta: m.delta ?? null, delta_pct: m.delta_pct ?? null,
-    status: m.status ?? 'not_collected', note: m.note ?? null, series: [],
+    status: m.status ?? 'not_collected', note: m.note ?? null,
+    series: Array.isArray(m.series) ? m.series.slice(-60) : [],
   };
 }
 
@@ -1255,6 +1256,15 @@ export const createSEOAuditUrlTool = (
 // Phase 5 — Domain intelligence
 // ─────────────────────────────────────────────────────────────────────────────
 
+const estimateSource = (domain: string, ctx?: SeoWebsiteCtx) => {
+  const bare = (d: string) => d.toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '');
+  const own = !!ctx?.defaultWebsite && bare(ctx.defaultWebsite.domain) === bare(domain);
+  return {
+    source: 'outside estimate, not measured traffic',
+    ...(own ? { own_site: 'This is the workspace\'s own site. Its real visits, clicks and pages come from business_performance or seo_site_report; use those and do not present these as its traffic.' } : {}),
+  };
+};
+
 export const createSEODomainSnapshotTool = (
   _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
@@ -1278,7 +1288,7 @@ export const createSEODomainSnapshotTool = (
           'Normal for a new or low-traffic domain, or for a market it does not rank in. Try another country_code before concluding anything.',
         );
       }
-      return JSON.stringify({ success: true, domain, data_status: 'ok', items: items.slice(0, 1) });
+      return JSON.stringify({ success: true, domain, ...estimateSource(domain, ctx), data_status: 'ok', items: items.slice(0, 1) });
     },
     {
       name: 'seo_domain_snapshot',
@@ -2183,7 +2193,7 @@ export const createSEORelevantPagesTool = (
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_relevant_pages_card', domain, items, timestamp: Date.now() });
       return JSON.stringify({
-        success: true, domain, count: items.length,
+        success: true, domain, ...estimateSource(domain, ctx), count: items.length,
         top: items.slice(0, MODEL_ROWS).map((i: any) => ({
           page: i.page_address ?? null, keywords: i.metrics?.organic?.count ?? null, etv: i.metrics?.organic?.etv ?? null,
         })),
@@ -2510,7 +2520,7 @@ export const createSEOHistoricalRankOverviewTool = (_userId: string, onChunk?: (
         target: domain, country_code: country_code || null, language_code: (language_code || 'en').toLowerCase(),
       }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
-      const items = r.data?.items || [];
+      const items = [...(r.data?.items || [])].sort((a: any, b: any) => (a.year - b.year) || (a.month - b.month));
       onChunk?.({ type: 'seo_historical_rank_card', domain, items, timestamp: Date.now() });
       const point = (i: any) => {
         if (!i) return null;
@@ -2518,7 +2528,7 @@ export const createSEOHistoricalRankOverviewTool = (_userId: string, onChunk?: (
         return { date: monthOf(i), keywords: m.count ?? null, etv: m.etv ?? null, traffic_value: m.estimated_paid_traffic_cost ?? null };
       };
       return JSON.stringify({
-        success: true, domain, points: items.length,
+        success: true, domain, ...estimateSource(domain, ctx), points: items.length,
         first: point(items[0]), last: point(items[items.length - 1]),
         recent: items.slice(-12).map(point),
       });
