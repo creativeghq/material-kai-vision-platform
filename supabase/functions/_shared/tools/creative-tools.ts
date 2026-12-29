@@ -367,7 +367,7 @@ async function readPlan(svc: any, ws: string, planId: string) {
   if (error) return { error: `Could not read the plan: ${error.message}` };
   if (!plan) return { error: 'No such plan in this workspace.' };
   const { data: assets, error: aErr } = await svc.from('creative_assets')
-    .select('id, position, group_key, kind, channel, aspect_ratio, model, duration_seconds, prompt, layout, reference_image_urls, estimated_credits, status, compliance, social_post_id, output_url, output_text, job_id, credits_used, model_used, error, started_at, cover_url')
+    .select('id, position, group_key, kind, channel, aspect_ratio, model, duration_seconds, prompt, layout, reference_image_urls, estimated_credits, status, compliance, social_post_id, output_url, output_text, job_id, credits_used, model_used, error, started_at, cover_url, critique, openings')
     .eq('plan_id', planId).order('position');
   if (aErr) return { error: `Could not read the plan's assets: ${aErr.message}` };
   return { plan, assets: (assets ?? []) as any[] };
@@ -395,6 +395,7 @@ function planView(plan: any, assets: any[]) {
       post_id: a.social_post_id, output_url: a.output_url, output_text: a.output_text,
       credits_used: a.credits_used == null ? null : Number(a.credits_used), error: a.error,
       compliance: a.compliance && Object.keys(a.compliance).length ? a.compliance : null, cover_url: a.cover_url,
+      critique: a.critique ?? undefined, openings: a.openings ?? undefined,
     })),
   };
 }
@@ -992,6 +993,37 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       return JSON.stringify({ success: true, ...(res.data.problems?.length ? { problems: res.data.problems } : {}), message: action === 'video_cover' ? 'Cover saved.' : 'Started. Call status with this plan_id in a minute to collect it.' });
     }
 
+    if (action === 'video_review' || action === 'apply_review' || action === 'video_openings' || action === 'use_openings') {
+      const asset = loaded.assets.find((a) => a.id === input.asset_id && a.kind === 'video' && a.layout?.template);
+      if (!asset) return fail(`${action} needs the asset_id of a template video in this plan; call status for the list.`);
+      const lines: string[] = input.opening_lines ?? [];
+      const spends = action === 'apply_review' || (action === 'use_openings' && asset.status !== 'planned');
+      if (spends && confirm !== true) {
+        const each = await estimateServiceCredits(svc, VIDEO_TEMPLATE_SERVICE) ?? 0;
+        const many = action === 'use_openings' ? Math.max(1, lines.length - (lines.includes(asset.layout.headline) ? 1 : 0)) : 1;
+        onChunk?.({
+          type: 'action_confirmation', tool: 'manage_creative', input: { action, plan_id: input.plan_id, asset_id: asset.id, opening_lines: input.opening_lines },
+          title: action === 'apply_review' ? 'Make the suggested change' : 'Make with this first line',
+          summary: action === 'apply_review'
+            ? `Make video ${asset.position} again with the reviewer's change; it replaces the one on its draft post, about ${each} credits.`
+            : `Make video ${asset.position} with: ${lines.map((l) => `"${l}"`).join(' and ')}, about ${Math.round(each * many * 100) / 100} credits.${lines.length > 1 ? ' The second is a separate draft post.' : ''}`,
+          timestamp: Date.now(),
+        });
+        return JSON.stringify({ success: true, awaiting_confirmation: true, message: "Awaiting the user's approval. Do not retry." });
+      }
+      const edgeAction = { video_review: 'critique', apply_review: 'apply_critique', video_openings: 'openings', use_openings: 'use_openings' }[action as 'video_review'];
+      const res = await callEdge(jwt, 'render-template-video', { action: edgeAction, asset_id: asset.id, lines });
+      if (!res.ok) return fail(res.error);
+      const again = await readPlan(svc, workspaceId, input.plan_id);
+      if (!('error' in again)) onChunk?.({ type: 'creative_plan', plan: planView(again.plan, again.assets), timestamp: Date.now() });
+      return JSON.stringify({
+        success: true, critique: res.data.critique, openings: res.data.openings,
+        message: action === 'video_review' ? 'Say the note in one sentence. If `change` is set, offer apply_review; without it say what to change and offer edit_video. One round only: never ask for a second opinion on the improved video.'
+          : action === 'video_openings' ? 'Show the lines with their reasons and let the user choose one, or two to post on different days and compare. Then call use_openings with the exact text.'
+          : res.data.planned ? 'Saved in the plan. Nothing was generated.' : 'Started. Call status with this plan_id in a minute to collect it.',
+      });
+    }
+
     if (action === 'cancel') {
       if (loaded.plan.status === 'cancelled') return fail('This plan is already cancelled.');
       await svc.from('creative_assets').update({ status: 'skipped', error: 'Plan cancelled.' }).eq('plan_id', input.plan_id).eq('status', 'planned');
@@ -1028,13 +1060,18 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       '  video_suggestions → new products and finished projects that have no video yet. reviews → real customer reviews, for a review video.',
       '  edit_video   → change the words, photos, style, speed, music, voice or captions of ONE video that exists; video_shapes → the same video square, portrait or wide;',
       '                 video_cover → the second of the video shown before it plays (free). All need plan_id and asset_id. Never propose a new plan for these.',
+      '  video_openings → writes competing first lines for a template video and keeps the best three; use_openings → takes one, or two as two separate draft posts',
+      '                 to publish days apart. Offer it on a draft plan BEFORE approve: the first seconds decide whether people stay.',
+      '  video_review → a fresh critic watches a finished template video and names the ONE change that would help most; apply_review → makes that change.',
+      '                 One round per video. Both need plan_id and asset_id.',
       '  presets      → the overlay layouts a creative can use, with the formats each suits. 0 credits.',
       'Everything generated is a DRAFT social post. Publishing is manage_social publish/schedule, only for what the user approves.',
       'Plan from the brand kit and the brand voice: check brand_kit first. Keep video to what was asked — it is the expensive part.',
     ].join('\n'),
     schema: z.object({
-      action: z.enum(['brand_kit', 'presets', 'video_ideas', 'video_suggestions', 'reviews', 'video_templates', 'list_plans', 'propose_plan', 'approve', 'run', 'status', 'retry_failed', 'set_brand', 'edit_video', 'video_shapes', 'video_cover', 'cancel']),
-      asset_id: z.string().uuid().optional().describe('edit_video / video_shapes / video_cover: the video, from status.'),
+      action: z.enum(['brand_kit', 'presets', 'video_ideas', 'video_suggestions', 'reviews', 'video_templates', 'list_plans', 'propose_plan', 'approve', 'run', 'status', 'retry_failed', 'set_brand', 'edit_video', 'video_shapes', 'video_cover', 'video_openings', 'use_openings', 'video_review', 'apply_review', 'cancel']),
+      asset_id: z.string().uuid().optional().describe('edit_video / video_shapes / video_cover / video_openings / use_openings / video_review / apply_review: the video, from status.'),
+      opening_lines: z.array(z.string().max(CREATIVE_COPY_LIMITS.headline)).min(1).max(2).optional().describe('use_openings: one or two lines exactly as video_openings returned them; the line it has now also counts.'),
       ratios: z.array(z.enum(CREATIVE_ASPECT_RATIOS)).max(3).optional().describe('video_shapes: the other shapes to make.'),
       cover_at: z.number().min(0).max(60).optional().describe('video_cover: the second of the video to show.'),
       video_change: z.object({
@@ -1047,7 +1084,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         captions: z.array(z.string().max(80)).max(60).optional().describe('clip-captions: every caption line from status, in order, with the wrong ones corrected; an empty line is not shown.'),
         focus: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).optional().describe('living-photo: the middle of the area that moves, from the left and from the top of the photo.'),
       }).optional().describe('edit_video: only what changes; the rest is kept.'),
-      plan_id: z.string().uuid().optional().describe('approve / run / status / retry_failed / cancel / set_brand / edit_video / video_shapes / video_cover: the plan.'),
+      plan_id: z.string().uuid().optional().describe('approve / run / status / retry_failed / cancel / set_brand / any action on one video: the plan.'),
       title: z.string().max(200).optional().describe('propose_plan: a short name for the campaign.'),
       website_id: z.string().uuid().optional().describe('brand_kit / propose_plan / set_brand: the website it is for, from brand_kit. Its brand, voice and language are used. Omit when there is only one.'),
       brief: z.object({

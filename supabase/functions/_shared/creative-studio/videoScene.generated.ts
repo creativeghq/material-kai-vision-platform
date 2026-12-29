@@ -298,6 +298,12 @@ export function videoFields(scene: VideoScene): { copy: VideoCopyField[]; detail
   return { copy: (Object.keys(VIDEO_COPY_LIMITS) as VideoCopyField[]).filter((f) => used.has(f)), details };
 }
 
+export function videoOpeningAt(scene: VideoScene): number | null {
+  const at = scene.layers.flatMap((l) => (l.type === 'letters' ? [l.at]
+    : l.type === 'stack' ? l.items.flatMap((i) => ((i.type === 'text' && i.field === 'headline') || i.type === 'chat' ? [i.at] : [])) : []));
+  return at.length ? Math.min(...at) : null;
+}
+
 /** Keeps known words, trimmed to their limits; everything else in the object is dropped. */
 export function cleanVideoCopy(raw: unknown): VideoCopy {
   const from = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;

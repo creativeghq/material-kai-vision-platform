@@ -8,6 +8,7 @@ import { CreativeOverlayDialog } from './CreativeOverlayDialog';
 import { CreativePlanView, type CreativeAssetView, type CreativePlanViewModel, type VideoAction } from './CreativePlanView';
 import { PlanVideoDialog } from './PlanVideoDialog';
 import { VideoCoverDialog } from './VideoCoverDialog';
+import { VideoOpeningsDialog } from './VideoOpeningsDialog';
 import { VideoShapesDialog } from './VideoShapesDialog';
 
 /** A plan with everything that can be done to its results. `plan` may be an old copy from a conversation, so the current one is read. */
@@ -16,6 +17,7 @@ export const CreativePlanPanel: React.FC<{ workspaceId: string; plan: CreativePl
   const [plan, setPlan] = useState(given);
   const [tool, setTool] = useState<{ action: VideoAction | 'edit'; asset: CreativeAssetView } | null>(null);
   const [switching, setSwitching] = useState(false);
+  const [coaching, setCoaching] = useState(false);
   const close = useCallback(() => setTool(null), []);
   const reload = useCallback(async () => {
     const next = await creativeStudioService.getPlan(workspaceId, given.id).catch(() => null);
@@ -40,7 +42,20 @@ export const CreativePlanPanel: React.FC<{ workspaceId: string; plan: CreativePl
     return () => { live = false; clearInterval(timer); };
   }, [rendering, reload, toast]);
 
+  const coach = async (action: 'critique' | 'apply', asset: CreativeAssetView) => {
+    if (coaching) return;
+    setCoaching(true);
+    if (action === 'critique') toast({ title: 'Watching the video', description: 'A fresh reviewer looks for the one change that would help most. About 20 seconds.' });
+    try {
+      await (action === 'critique' ? creativeStudioService.critiqueVideo(asset.id) : creativeStudioService.applyCritique(asset.id));
+      if (action === 'apply') toast({ title: 'Video started', description: 'It takes about a minute and replaces the one on the draft post.' });
+      await reload();
+    } catch (e) {
+      toast({ title: action === 'critique' ? 'Video not reviewed' : 'Video not started', description: (e as Error).message, variant: 'destructive' });
+    } finally { setCoaching(false); }
+  };
   const onVideo = (action: VideoAction, asset: CreativeAssetView) => {
+    if (action === 'critique' || action === 'apply') { void coach(action, asset); return; }
     if (action !== 'use') { setTool({ action, asset }); return; }
     creativeStudioService.useVideoOnPost(asset.id)
       .then(() => toast({ title: 'Draft post changed', description: 'It now carries this shape of the video.' }))
@@ -66,6 +81,7 @@ export const CreativePlanPanel: React.FC<{ workspaceId: string; plan: CreativePl
       <CreativePlanView plan={plan} onEditCreative={(a) => setTool({ action: 'edit', asset: a })} onVideo={onVideo} />
       {asset && tool.action === 'cover' && <VideoCoverDialog asset={asset} onClose={close} onSaved={reload} />}
       {asset && tool.action === 'shapes' && <VideoShapesDialog workspaceId={workspaceId} websiteId={plan.website_id ?? null} asset={asset} groupImage={groupImage} onClose={close} onSaved={reload} />}
+      {asset && tool.action === 'openings' && <VideoOpeningsDialog workspaceId={workspaceId} websiteId={plan.website_id ?? null} asset={asset} groupImage={groupImage} onClose={close} onSaved={reload} />}
       {asset?.layout?.template && tool?.action === 'edit' && <PlanVideoDialog workspaceId={workspaceId} websiteId={plan.website_id ?? null} asset={asset} groupImage={groupImage} onClose={close} onSaved={reload} />}
       <CreativeOverlayDialog asset={tool?.action === 'edit' && !asset?.layout?.template ? asset ?? null : null} websiteId={plan.website_id ?? null} onClose={close} onSaved={reload} />
     </>

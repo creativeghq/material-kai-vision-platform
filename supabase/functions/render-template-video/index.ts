@@ -9,7 +9,7 @@ import { corsHeaders } from '../_shared/cors.ts';
 import { authenticate, authFailureStatus, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { assertEntitled } from '../_shared/entitlement.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
-import { debitExternalServiceCredits } from '../_shared/credit-utils.ts';
+import { debitExternalServiceCredits, estimateServiceCredits } from '../_shared/credit-utils.ts';
 import { refundCredits } from '../_shared/credit-reserve.ts';
 import { listenWithTimings, speakWithTimings } from '../_shared/ai-client.ts';
 import { resolveSecrets } from '../_shared/secrets.ts';
@@ -17,6 +17,9 @@ import { runInBackground } from '../_shared/background.ts';
 import type { DbClient } from '../_shared/supabase-client.ts';
 import { loadCreativeBrand, planWebsite } from '../_shared/creative-studio/brand.ts';
 import { reviewPlan } from '../_shared/creative-studio/compliance.ts';
+import { loadBrandContext } from '../_shared/brand-context.ts';
+import { critiqueSeconds, critiqueVideo, writeVideoOpenings, type CoachSubject } from '../_shared/creative-studio/video-coach.ts';
+import { asVideoCritique, asVideoOpenings, videoCritiqueState } from '../_shared/creative-studio/videoCoach.generated.ts';
 import { CREATIVE_ASPECT_RATIOS, CREATIVE_FORMAT_PIXELS, type CreativeAspectRatio } from '../_shared/creative-studio/creativeVocabulary.generated.ts';
 import { videoPageHtml } from '../_shared/creative-studio/video-page.ts';
 import { readStreetMap } from '../_shared/creative-studio/street-map.ts';
@@ -25,7 +28,7 @@ import { findPrivatePhotos, privatePhoto, signPrivatePhotos } from '../_shared/c
 import { cleanVideoModel, type VideoModel } from '../_shared/creative-studio/videoModel.generated.ts';
 import {
   VIDEO_FPS, VIDEO_SAFE_AREA, VIDEO_STYLE_PARAMS, VIDEO_TEMPO_RATES, cleanVideoCopy, cleanVideoSettings, missingVideoCopy,
-  VIDEO_COVER_POINT, VIDEO_MAX_PHOTOS, VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, isVideoClip, videoCoverPath, paceVideoScene, videoColors, videoDetailsProblem, videoDuration, videoLengthProblem, videoNeedsFootage, videoNeedsMap, videoNeedsModel, cleanVideoFocus, cleanVideoMap, type VideoFocus, type VideoMap, VIDEO_TEMPLATE_SERVICE, type VideoCopy, type VideoScene, type VideoSettings,
+  VIDEO_COVER_POINT, VIDEO_MAX_PHOTOS, VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, isVideoClip, videoCoverPath, paceVideoScene, videoColors, videoDetailsProblem, videoDuration, videoLengthProblem, videoNeedsFootage, videoNeedsMap, videoNeedsModel, cleanVideoFocus, cleanVideoMap, videoOpeningAt, type VideoFocus, type VideoMap, VIDEO_TEMPLATE_SERVICE, type VideoCopy, type VideoScene, type VideoSettings,
   VIDEO_LISTEN_SERVICE, VIDEO_VOICE_SERVICE, cleanVideoSpeech, cleanVideoVoice, editVideoCaptions, timeVideoScene, videoCaptionLines, videoNeedsClip, videoSpeechAt, videoSpeechFits, videoVoiceSeconds, videoVoiceUnits, type VideoSpeech, type VideoVoice,
 } from '../_shared/creative-studio/videoScene.generated.ts';
 
@@ -36,11 +39,11 @@ const OPERATION = 'creative_template_video';
 const RUNNABLE_PLAN_STATUSES = ['approved', 'running', 'partially_failed', 'completed'];
 const GIVE_UP_MS = 15 * 60_000;
 
-const ACTIONS = ['start', 'status', 'cover', 'shapes', 'use_on_post'] as const;
-interface Body { asset_id?: string; action?: typeof ACTIONS[number]; copy?: unknown; settings?: unknown; photos?: unknown; focus?: unknown; voice?: unknown; captions?: unknown; cover_at?: unknown; ratios?: unknown }
+const ACTIONS = ['start', 'status', 'cover', 'shapes', 'use_on_post', 'critique', 'apply_critique', 'openings', 'use_openings'] as const;
+interface Body { asset_id?: string; action?: typeof ACTIONS[number]; copy?: unknown; settings?: unknown; photos?: unknown; focus?: unknown; voice?: unknown; captions?: unknown; cover_at?: unknown; ratios?: unknown; lines?: unknown }
 
 const fail = (error: string, status: number, extra: Record<string, unknown> = {}) => jsonResponse({ success: false, error, ...extra }, status);
-const ASSET = 'id, plan_id, workspace_id, group_key, position, kind, channel, prompt, aspect_ratio, status, layout, reference_image_urls, social_post_id, output_url, render_ref, job_id, credits_used, started_at, duration_seconds, product_id, project_id, model, estimated_credits, compliance, cover_url, cover_at';
+const ASSET = 'id, plan_id, workspace_id, group_key, position, kind, channel, prompt, aspect_ratio, status, layout, reference_image_urls, social_post_id, output_url, render_ref, job_id, credits_used, started_at, duration_seconds, product_id, project_id, model, estimated_credits, compliance, cover_url, cover_at, critique, openings';
 
 async function renderer(db: DbClient): Promise<{ url: string; headers: Record<string, string> } | null> {
   const s = await resolveSecrets(db as any, ['VIDEO_RENDER_URL', 'VIDEO_RENDER_KEY']);
@@ -59,15 +62,20 @@ function ownPublic(url: string): boolean {
 
 interface Cover { url: string; at: number }
 
-/** One picture of the finished video, stored beside it; the networks show it before the video plays. */
-async function makeCover(db: DbClient, asset: any, videoUrl: string, at: number): Promise<Cover> {
+async function takeStill(db: DbClient, videoUrl: string, at: number): Promise<Uint8Array<ArrayBuffer>> {
   const r = await renderer(db);
   if (!r) throw new Error('the video renderer is not configured');
   if (!ownPublic(videoUrl)) throw new Error('the video is not stored on this platform');
   const res = await fetch(`${r.url}/cover`, { method: 'POST', headers: r.headers, body: JSON.stringify({ url: videoUrl, at }), signal: AbortSignal.timeout(60_000) });
   if (!res.ok) { await res.body?.cancel(); throw new Error(`the picture could not be taken (${res.status})`); }
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+/** One picture of the finished video, stored beside it; the networks show it before the video plays. */
+async function makeCover(db: DbClient, asset: any, videoUrl: string, at: number): Promise<Cover> {
+  const still = await takeStill(db, videoUrl, at);
   const path = videoCoverPath(new URL(videoUrl).pathname.split(`/public/${BUCKET}/`)[1] ?? `creative-studio/${asset.workspace_id}/${asset.id}/video.mp4`, at);
-  const { error } = await db.storage.from(BUCKET).upload(path, new Uint8Array(await res.arrayBuffer()), { contentType: 'image/jpeg', upsert: false });
+  const { error } = await db.storage.from(BUCKET).upload(path, still, { contentType: 'image/jpeg', upsert: false });
   if (error && !/exists|duplicate/i.test(error.message)) throw new Error(`the picture could not be stored: ${error.message}`);
   const url = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
   const { error: saveErr } = await db.from('creative_assets').update({ cover_url: url, cover_at: at }).eq('id', asset.id);
@@ -76,6 +84,14 @@ async function makeCover(db: DbClient, asset: any, videoUrl: string, at: number)
 }
 
 const onPost = (cover: Cover | null) => ({ video_cover_url: cover?.url ?? null, video_cover_ms: cover ? Math.round(cover.at * 1000) : null });
+
+async function firstPostWords(db: DbClient, asset: any): Promise<{ caption?: string; hashtags?: string[] }> {
+  if (!asset.layout?.opening_of) return {};
+  const { data: first } = await db.from('creative_assets').select('social_post_id').eq('id', asset.layout.opening_of).eq('workspace_id', asset.workspace_id).maybeSingle();
+  if (!first?.social_post_id) return {};
+  const { data: post } = await db.from('social_posts').select('caption, hashtags').eq('id', first.social_post_id).eq('workspace_id', asset.workspace_id).maybeSingle();
+  return post ? { caption: post.caption, hashtags: post.hashtags } : {};
+}
 
 async function attachToPost(db: DbClient, asset: any, url: string, credits: number, userId: string, cover: Cover | null): Promise<string | null> {
   let postId: string | null = asset.social_post_id;
@@ -98,6 +114,7 @@ async function attachToPost(db: DbClient, asset: any, url: string, credits: numb
     }
   }
   const { data, error } = await db.from('social_posts').insert({
+    ...await firstPostWords(db, asset),
     workspace_id: asset.workspace_id, user_id: userId, platform: asset.channel, post_type: 'video', video_url: url, ...onPost(cover),
     status: 'draft', credits_used: credits, credits_breakdown: { video: credits }, generation_model: 'template', metadata: { creative_asset_id: asset.id },
   }).select('id').single();
@@ -459,7 +476,7 @@ async function renderStage(db: DbClient, asset: any, ready: Ready, userId: strin
       layout: {
         template: template.slug, ...settings, ...copy, ...(ready.model ? { model: ready.model } : {}), ...(ready.map ? { map: ready.map } : {}), ...(ready.focus ? { focus: ready.focus } : {}),
         ...(ready.voice ? { voice_text: ready.voice.text, voice: ready.voice.voice } : {}), ...(speech ? { speech, speech_credits: heard.credits } : {}),
-        ...(asset.layout.photos ? { photos: asset.layout.photos } : {}), ...(asset.layout.shape_of ? { shape_of: asset.layout.shape_of } : {}),
+        ...(asset.layout.photos ? { photos: asset.layout.photos } : {}), ...(asset.layout.shape_of ? { shape_of: asset.layout.shape_of } : {}), ...(asset.layout.opening_of ? { opening_of: asset.layout.opening_of } : {}),
         ...(asset.layout.footage ? { footage: asset.layout.footage } : {}), ...(asset.layout.clip_url ? { clip_url: asset.layout.clip_url, clip_credits: clipCredits } : {}),
       },
       duration_seconds: Math.round(seconds), ...(compliance ? { compliance } : {}),
@@ -470,6 +487,14 @@ async function renderStage(db: DbClient, asset: any, ready: Ready, userId: strin
     await refundCredits(db, userId, asset.workspace_id, debit.credits_debited, OPERATION, { plan_id: asset.plan_id, asset_id: asset.id });
     return release(`The video could not be started: ${(e as Error).message}`, 502);
   }
+}
+
+async function photosOf(db: DbClient, asset: any): Promise<string[]> {
+  if (asset.layout.photos) return asset.layout.photos;
+  const { data: images, error } = await db.from('creative_assets').select('output_url')
+    .eq('plan_id', asset.plan_id).eq('group_key', asset.group_key).eq('kind', 'image').eq('status', 'done');
+  if (error) throw new Error(error.message);
+  return [...new Set([...(images ?? []).map((i) => i.output_url), ...(asset.reference_image_urls ?? [])].filter(Boolean))] as string[];
 }
 
 /** The same video in other shapes: one row each, made again when the original changes, and never put on the post by itself. */
@@ -484,9 +509,7 @@ async function shapes(db: DbClient, asset: any, plan: any, ratios: unknown, user
   const started: string[] = [];
   const problems: string[] = [];
   const { photos: _p, shape_of: _s, clip_credits: _c, speech_credits: _v, ...rest } = asset.layout;
-  const { data: images } = asset.layout.photos ? { data: null } : await db.from('creative_assets').select('output_url')
-    .eq('plan_id', asset.plan_id).eq('group_key', asset.group_key).eq('kind', 'image').eq('status', 'done');
-  const layout = { ...rest, shape_of: asset.id, photos: asset.layout.photos ?? [...new Set([...(images ?? []).map((i) => i.output_url), ...(asset.reference_image_urls ?? [])].filter(Boolean))] };
+  const layout = { ...rest, shape_of: asset.id, photos: await photosOf(db, asset) };
   for (const ratio of wanted) {
     let row: any = (rows ?? []).find((r) => (r.layout as any)?.shape_of === asset.id && r.aspect_ratio === ratio);
     if (row?.status === 'rendering') continue;
@@ -512,6 +535,118 @@ async function shapes(db: DbClient, asset: any, plan: any, ratios: unknown, user
   }
   if (!started.length && problems.length) return fail(problems.join(' '), 409);
   return jsonResponse({ success: true, started, problems });
+}
+
+async function coachSubject(db: DbClient, asset: any): Promise<CoachSubject | string> {
+  const [template, plan, product] = await Promise.all([
+    db.from('creative_video_templates').select('scene, required, default_style, default_music').eq('slug', String(asset.layout.template)).eq('is_active', true).maybeSingle(),
+    db.from('creative_plans').select('brief, language, website_id').eq('id', asset.plan_id).maybeSingle(),
+    asset.product_id ? db.from('products').select('name, description').eq('id', asset.product_id).maybeSingle() : { data: null, error: null },
+  ]);
+  const failed = template.error ?? plan.error ?? product.error;
+  if (failed) return `The video could not be read: ${failed.message}`;
+  if (!template.data) return 'This video\'s template was withdrawn.';
+  const brand = await loadBrandContext(db, asset.workspace_id, plan.data?.website_id ?? null);
+  if (brand.status === 'unavailable') return `The brand voice could not be read: ${brand.error}`;
+  return {
+    scene: template.data.scene as unknown as VideoScene, required: template.data.required, layout: asset.layout, settings: cleanVideoSettings(asset.layout, template.data.default_style, template.data.default_music),
+    prompt: asset.prompt, channel: asset.channel, seconds: asset.duration_seconds, language: plan.data?.language ?? null, brief: plan.data?.brief ?? null, product: product.data, brand,
+  };
+}
+
+async function critique(db: DbClient, asset: any, userId: string): Promise<Response> {
+  if (asset.layout.shape_of) return fail('Ask about the original video.', 400);
+  if (asset.status !== 'done' || !asset.output_url) return fail('This video is not finished yet.', 409);
+  const before = asVideoCritique(asset.critique);
+  const state = videoCritiqueState(before, asset.output_url);
+  if (state === 'current') return jsonResponse({ success: true, critique: before, credits_used: 0 });
+  if (state === 'spent') return fail('This video was already improved once. Another round changes taste, not quality; edit it yourself if something still bothers you.', 409);
+  const subject = await coachSubject(db, asset);
+  if (typeof subject === 'string') return fail(subject, 409);
+  let stills: Array<{ at: number; jpeg: Uint8Array }>;
+  try {
+    stills = await Promise.all(critiqueSeconds(Number(asset.duration_seconds ?? 10)).map(async (at) => ({ at, jpeg: await takeStill(db, asset.output_url, at) })));
+  } catch (e) { return fail(`The video could not be watched: ${(e as Error).message}.`, 502); }
+  const told = await critiqueVideo(db, { userId, workspaceId: asset.workspace_id, meta: { plan_id: asset.plan_id, asset_id: asset.id } }, subject, stills);
+  if (!told.ok) return fail(told.error, told.outOfCredits ? 402 : 503);
+  const kept = { ...told.value, video_url: asset.output_url, checked_at: new Date().toISOString(), apply_credits: told.value.change ? await estimateServiceCredits(db, VIDEO_TEMPLATE_SERVICE) : null };
+  const { error } = await db.from('creative_assets').update({ critique: kept }).eq('id', asset.id);
+  if (error) return fail(`The note could not be saved: ${error.message}`, 500);
+  return jsonResponse({ success: true, critique: kept });
+}
+
+async function applyCritique(db: DbClient, asset: any, plan: any, userId: string, jwt: string, caller: DbClient | null): Promise<Response> {
+  const note = asVideoCritique(asset.critique);
+  if (!note?.change || videoCritiqueState(note, asset.output_url) !== 'current') return fail('There is no change waiting for this video.', 409);
+  const change = { [note.change.field]: note.change.value };
+  const res = await start(db, asset, plan, { copy: { ...cleanVideoCopy(asset.layout), ...change }, settings: { ...asset.layout, ...change } }, userId, jwt, caller);
+  if (!res.ok) return res;
+  // Only counts once a new video replaces the one the note is about, so a failed render can be tried again.
+  const { error } = await db.from('creative_assets').update({ critique: { ...note, applied_at: new Date().toISOString() } }).eq('id', asset.id);
+  if (error) console.error('[render-template-video] critique not stamped:', error.message);
+  return res;
+}
+
+async function openings(db: DbClient, asset: any, plan: any, userId: string): Promise<Response> {
+  if (asset.layout.shape_of) return fail('Choose the first line on the original video.', 400);
+  if (plan.compliance?.verdict === 'blocked') return fail('This plan was blocked by the compliance review. Propose a corrected plan instead.', 409);
+  const subject = await coachSubject(db, asset);
+  if (typeof subject === 'string') return fail(subject, 409);
+  if (videoOpeningAt(subject.scene) == null) return fail('This design prints no first line of its own.', 409);
+  const written = await writeVideoOpenings(db, { userId, workspaceId: asset.workspace_id, meta: { plan_id: asset.plan_id, asset_id: asset.id } }, subject);
+  if (!written.ok) return fail(written.error, written.outOfCredits ? 402 : 503);
+  const kept = { written_at: new Date().toISOString(), lines: written.value };
+  const { error } = await db.from('creative_assets').update({ openings: kept }).eq('id', asset.id);
+  if (error) return fail(`The lines could not be saved: ${error.message}`, 500);
+  return jsonResponse({ success: true, openings: kept, now: cleanVideoCopy(asset.layout).headline ?? null });
+}
+
+async function useOpenings(db: DbClient, asset: any, plan: any, asked: unknown, userId: string, jwt: string, caller: DbClient | null): Promise<Response> {
+  if (asset.layout.shape_of) return fail('Choose the first line on the original video.', 400);
+  const now = cleanVideoCopy(asset.layout).headline ?? null;
+  const offered = new Set([...(asVideoOpenings(asset.openings)?.lines ?? []).map((l) => l.text), now].filter(Boolean));
+  const chosen = [...new Set(Array.isArray(asked) ? asked.filter((l): l is string => offered.has(l)) : [])];
+  if (!chosen.length || chosen.length > 2) return fail('Choose one or two of the offered lines.', 400);
+  const own = now && chosen.includes(now) ? now : chosen[0];
+  const second = chosen.find((l) => l !== own) ?? null;
+  if (own === now && !second) return fail('The video already opens with this line.', 409);
+
+  const planned = asset.status === 'planned' && plan.status === 'draft' && plan.compliance?.verdict !== 'blocked';
+  if (!planned && asset.status !== 'done' && asset.status !== 'failed') return fail('Wait until this video is finished.', 409);
+  const { data: rows, error } = await db.from('creative_assets').select('id, position, group_key, kind, status, layout').eq('plan_id', asset.plan_id);
+  if (error) return fail(error.message, 500);
+  if (second && (rows ?? []).some((r) => (r.layout as any)?.opening_of === asset.id && (r.layout as any)?.headline === second)) return fail('There is already a video that opens with this line.', 409);
+  if (second && !asset.layout.photos && (rows ?? []).some((r) => r.group_key === asset.group_key && r.kind === 'image' && r.status !== 'done')) {
+    return fail('The picture of this post is not made yet. Make the video first, then a second one with another first line.', 409);
+  }
+
+  if (own !== now) {
+    if (planned) {
+      const { data: saved, error: saveErr } = await db.from('creative_assets').update({ layout: { ...asset.layout, headline: own } }).eq('id', asset.id).eq('status', 'planned').select('id');
+      if (saveErr || !saved?.length) return fail(`The line was not saved: ${saveErr?.message ?? 'the video changed'}`, 409);
+    } else {
+      const res = await start(db, asset, plan, { copy: { ...cleanVideoCopy(asset.layout), headline: own }, settings: asset.layout }, userId, jwt, caller);
+      if (!res.ok) return res;
+    }
+  }
+  if (!second) return jsonResponse({ success: true, started: planned ? 0 : 1, planned });
+
+  const { clip_credits: _c, speech_credits: _v, ...layout } = asset.layout;
+  const position = Math.max(...(rows ?? []).map((r) => r.position)) + 1;
+  const { data: made, error: addErr } = await db.from('creative_assets').insert({
+    plan_id: asset.plan_id, workspace_id: asset.workspace_id, position, group_key: `${asset.group_key.slice(0, 32)}-${position}`, kind: 'video', channel: asset.channel, prompt: asset.prompt,
+    aspect_ratio: asset.aspect_ratio, layout: { ...layout, headline: planned ? second : now ?? second, opening_of: asset.id, photos: await photosOf(db, asset) }, model: asset.model, product_id: asset.product_id,
+    project_id: asset.project_id, duration_seconds: asset.duration_seconds, reference_image_urls: asset.reference_image_urls, compliance: asset.compliance ?? undefined, cover_at: asset.cover_at,
+    estimated_credits: planned || (layout.footage && !layout.clip_url) ? asset.estimated_credits : await estimateServiceCredits(db, VIDEO_TEMPLATE_SERVICE) ?? asset.estimated_credits,
+  }).select(ASSET).single();
+  if (addErr) return fail(`The second video was not added: ${addErr.message}`, 500);
+  if (planned) return jsonResponse({ success: true, started: 0, planned });
+  const res = await start(db, made, plan, { copy: { ...cleanVideoCopy(asset.layout), headline: second }, settings: asset.layout }, userId, jwt, caller);
+  if (res.ok) return jsonResponse({ success: true, started: own === now ? 1 : 2, planned });
+  const why = String((await res.json()).error);
+  const { error: dropErr } = await db.from('creative_assets').delete().eq('id', made.id).eq('status', 'planned');
+  if (dropErr) console.error('[render-template-video] unused second video left behind:', dropErr.message);
+  return fail(own === now ? why : `The first video is being made, the second was not: ${why}`, res.status);
 }
 
 Deno.serve(withApiLogging('render-template-video', async (req) => {
@@ -547,12 +682,16 @@ Deno.serve(withApiLogging('render-template-video', async (req) => {
   }
   if (asset.kind !== 'video' || !(asset.layout as any)?.template) return fail('Only a video made from a template is rendered here.', 400);
   if (body.action === 'status') return collect(db, asset, auth.userId);
+  if (body.action === 'critique') return critique(db, asset, auth.userId);
 
   const { data: plan } = await db.from('creative_plans').select('id, status, compliance')
     .eq('id', asset.plan_id).eq('workspace_id', asset.workspace_id).maybeSingle();
   if (!plan) return fail('Not found', 404);
   const jwt = req.headers.get('Authorization') ?? '';
   const caller = auth.supabaseAsUser ?? null;
+  if (body.action === 'apply_critique') return applyCritique(db, asset, plan, auth.userId, jwt, caller);
+  if (body.action === 'openings') return openings(db, asset, plan, auth.userId);
+  if (body.action === 'use_openings') return useOpenings(db, asset, plan, body.lines, auth.userId, jwt, caller);
   if (body.action === 'shapes') return shapes(db, asset, plan, body.ratios, auth.userId, jwt, caller);
   return start(db, asset, plan, body, auth.userId, jwt, caller);
 }));

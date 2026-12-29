@@ -48,6 +48,7 @@ export const VOCABULARIES = [
   ['src/modules/google-ads/audit.ts', 'supabase/functions/_shared/google-ads/audit.generated.ts'],
   ['src/modules/creative-studio/creativeVocabulary.ts', 'supabase/functions/_shared/creative-studio/creativeVocabulary.generated.ts'],
   ['src/modules/creative-studio/videoScene.ts', 'supabase/functions/_shared/creative-studio/videoScene.generated.ts'],
+  ['src/modules/creative-studio/videoCoach.ts', 'supabase/functions/_shared/creative-studio/videoCoach.generated.ts'],
   ['src/modules/creative-studio/privatePhotos.ts', 'supabase/functions/_shared/creative-studio/privatePhotos.generated.ts'],
   ['src/modules/creative-studio/videoModel.ts', 'supabase/functions/_shared/creative-studio/videoModel.generated.ts'],
   ['src/lib/scene/gltfMetalness.ts', 'supabase/functions/_shared/creative-studio/gltfMetalness.generated.ts'],

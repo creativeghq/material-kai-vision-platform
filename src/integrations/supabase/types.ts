@@ -3683,6 +3683,7 @@ export type Database = {
           cover_url: string | null
           created_at: string
           credits_used: number | null
+          critique: Json | null
           duration_seconds: number | null
           error: string | null
           estimated_credits: number
@@ -3694,6 +3695,7 @@ export type Database = {
           layout: Json
           model: string | null
           model_used: string | null
+          openings: Json | null
           output_text: string | null
           output_url: string | null
           plan_id: string
@@ -3717,6 +3719,7 @@ export type Database = {
           cover_url?: string | null
           created_at?: string
           credits_used?: number | null
+          critique?: Json | null
           duration_seconds?: number | null
           error?: string | null
           estimated_credits?: number
@@ -3728,6 +3731,7 @@ export type Database = {
           layout?: Json
           model?: string | null
           model_used?: string | null
+          openings?: Json | null
           output_text?: string | null
           output_url?: string | null
           plan_id: string
@@ -3751,6 +3755,7 @@ export type Database = {
           cover_url?: string | null
           created_at?: string
           credits_used?: number | null
+          critique?: Json | null
           duration_seconds?: number | null
           error?: string | null
           estimated_credits?: number
@@ -3762,6 +3767,7 @@ export type Database = {
           layout?: Json
           model?: string | null
           model_used?: string | null
+          openings?: Json | null
           output_text?: string | null
           output_url?: string | null
           plan_id?: string
@@ -37523,6 +37529,10 @@ export type Database = {
       video_suggestions: {
         Args: { p_days?: number; p_workspace_id: string }
         Returns: { id: string; image_url: string; kind: string; name: string; since: string }[]
+      }
+      video_opening_results: {
+        Args: { p_workspace_id: string }
+        Returns: { against_usual: number | null; asset_id: string; headline: string; status: string; views: number }[]
       }
       video_template_results: {
         Args: { p_workspace_id: string }

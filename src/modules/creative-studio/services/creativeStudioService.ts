@@ -7,6 +7,7 @@ import type { VideoBrand } from '../components/VideoScenePreview';
 import type { VideoDraft } from '../components/VideoTemplateDialog';
 import { svgToPng } from '../logoImage';
 import { isPicturePath, privatePhoto, privatePhotoRef, signPrivatePhotos } from '../privatePhotos';
+import { asVideoCritique, asVideoOpenings, type VideoOpenings } from '../videoCoach';
 import { type VideoCopy, type VideoFocus, type VideoScene, type VideoSettings, type VideoVoice } from '../videoScene';
 import type {
   CreativeAspectRatio, CreativeAssetKind, CreativeAssetStatus, CreativeCopyField, CreativePlanStatus,
@@ -38,6 +39,7 @@ export interface VideoVoiceRow { slug: string; name: string; description: string
 export interface VideoTrack { slug: string; title: string; mood: string }
 export interface VideoSuggestion { kind: 'product' | 'project'; id: string; name: string; image_url: string | null; since: string }
 export interface VideoTemplateResult { template: string; posts: number; against_usual: number | null; status: 'ok' | 'few_posts' | 'nothing_to_compare' }
+export interface VideoOpeningResult { asset_id: string; headline: string; views: number; against_usual: number | null }
 export interface SavedVideoTemplate { id: string; name: string; template_slug: string; settings: Record<string, unknown> }
 export interface VideoRenderStatus { status: CreativeAssetStatus; error?: string | null; attach_error?: string }
 
@@ -69,7 +71,7 @@ const PHOTO_MAX_BYTES = 20 * 1024 * 1024;
 const CLIP_TYPES = ['video/mp4', 'video/quicktime'];
 const CLIP_MAX_BYTES = 100 * 1024 * 1024;
 
-const ASSET_COLUMNS = 'id, position, group_key, kind, channel, aspect_ratio, model, model_used, duration_seconds, prompt, layout, reference_image_urls, estimated_credits, status, compliance, social_post_id, output_url, output_text, credits_used, error, product_id, project_id, cover_url, cover_at';
+const ASSET_COLUMNS = 'id, position, group_key, kind, channel, aspect_ratio, model, model_used, duration_seconds, prompt, layout, reference_image_urls, estimated_credits, status, compliance, social_post_id, output_url, output_text, credits_used, error, product_id, project_id, cover_url, cover_at, critique, openings';
 
 const asReview = (v: unknown): ComplianceReview | null =>
   v && typeof v === 'object' && 'verdict' in v ? v as ComplianceReview : null;
@@ -124,6 +126,7 @@ export const creativeStudioService = {
         status: a.status as CreativeAssetStatus, post_id: a.social_post_id, output_url: a.output_url,
         output_text: a.output_text, hashtags: a.kind === 'caption' && a.social_post_id ? tags.get(a.social_post_id) : undefined, credits_used: a.credits_used == null ? null : Number(a.credits_used), error: a.error,
         compliance: asReview(a.compliance), product_id: a.product_id, project_id: a.project_id, cover_url: a.cover_url, cover_at: a.cover_at == null ? null : Number(a.cover_at),
+        critique: asVideoCritique(a.critique), openings: asVideoOpenings(a.openings),
       })),
     };
   },
@@ -252,6 +255,34 @@ export const creativeStudioService = {
   async useVideoOnPost(assetId: string): Promise<void> {
     const { error } = await supabase.functions.invoke('render-template-video', { body: { action: 'use_on_post', asset_id: assetId } });
     if (error) throw await edgeError(error, 'The draft post could not be changed');
+  },
+
+  async critiqueVideo(assetId: string): Promise<void> {
+    const { error } = await supabase.functions.invoke('render-template-video', { body: { action: 'critique', asset_id: assetId } });
+    if (error) throw await edgeError(error, 'The video could not be reviewed');
+  },
+
+  async applyCritique(assetId: string): Promise<void> {
+    const { error } = await supabase.functions.invoke('render-template-video', { body: { action: 'apply_critique', asset_id: assetId } });
+    if (error) throw await edgeError(error, 'The video could not be started');
+  },
+
+  async writeOpenings(assetId: string): Promise<VideoOpenings> {
+    const { data, error } = await supabase.functions.invoke('render-template-video', { body: { action: 'openings', asset_id: assetId } });
+    if (error) throw await edgeError(error, 'The first lines could not be written');
+    return (data as { openings: VideoOpenings }).openings;
+  },
+
+  async useOpenings(assetId: string, lines: string[]): Promise<{ started: number; planned: boolean }> {
+    const { data, error } = await supabase.functions.invoke('render-template-video', { body: { action: 'use_openings', asset_id: assetId, lines } });
+    if (error) throw await edgeError(error, 'The video could not be started');
+    return data as { started: number; planned: boolean };
+  },
+
+  async openingResults(workspaceId: string): Promise<VideoOpeningResult[]> {
+    const { data, error } = await supabase.rpc('video_opening_results', { p_workspace_id: workspaceId });
+    if (error) throw error;
+    return data ?? [];
   },
 
   async projectPhotos(projectId: string): Promise<string[]> {

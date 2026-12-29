@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Captions, Download, Image as ImageIcon, MoreHorizontal, Palette, PencilLine, RectangleVertical, Send, Video } from 'lucide-react';
+import { Captions, Download, Image as ImageIcon, Eye, MoreHorizontal, Palette, PencilLine, RectangleVertical, Send, TextQuote, Video, WandSparkles } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -11,6 +11,8 @@ import {
   CREATIVE_ASPECT_LABELS, CREATIVE_ASSET_STATUS_LABELS, CREATIVE_KIND_LABELS, CREATIVE_PLAN_STATUS_LABELS, CREATIVE_REVIEW_LABELS,
   type CreativeAspectRatio, type CreativeReviewCode, type CreativeAssetKind, type CreativeAssetStatus, type CreativeCopyField, type CreativePlanStatus,
 } from '../creativeVocabulary';
+import { videoCritiqueState, type VideoCritique, type VideoCritiqueField, type VideoOpenings } from '../videoCoach';
+import { VIDEO_COPY_LABELS, VIDEO_STYLE_LABELS, VIDEO_TEMPO_LABELS, type VideoStyle, type VideoTempo } from '../videoScene';
 
 export interface ComplianceReview {
   reviewed_at: string;
@@ -28,7 +30,7 @@ export interface CreativeAssetView {
   model: string | null;
   duration_seconds: number | null;
   prompt: string;
-  layout?: Partial<Record<CreativeCopyField | 'preset' | 'template' | 'clip_url' | 'shape_of' | 'voice_text' | 'voice', string>> & { speech?: unknown; model?: unknown; map?: unknown; focus?: unknown; photos?: string[] };
+  layout?: Partial<Record<CreativeCopyField | 'preset' | 'template' | 'clip_url' | 'shape_of' | 'opening_of' | 'voice_text' | 'voice', string>> & { speech?: unknown; model?: unknown; map?: unknown; focus?: unknown; photos?: string[] };
   reference_image_urls?: string[];
   estimated_credits: number;
   status: CreativeAssetStatus;
@@ -43,9 +45,11 @@ export interface CreativeAssetView {
   project_id?: string | null;
   cover_url?: string | null;
   cover_at?: number | null;
+  critique?: VideoCritique | null;
+  openings?: VideoOpenings | null;
 }
 
-export type VideoAction = 'cover' | 'shapes' | 'use';
+export type VideoAction = 'cover' | 'shapes' | 'use' | 'critique' | 'apply' | 'openings';
 
 export interface CreativePlanViewModel {
   id: string;
@@ -85,16 +89,23 @@ const ASSET_STATUS_VARIANT: Record<CreativeAssetStatus, 'success' | 'warning' | 
   held: 'warning',
 };
 
+const CHANGE_LABELS: Record<VideoCritiqueField, string> = { headline: VIDEO_COPY_LABELS.headline, subhead: VIDEO_COPY_LABELS.subhead, cta: VIDEO_COPY_LABELS.cta, tempo: 'Speed', style: 'Style' };
+
 const credits = (n: number | null | undefined) => formatNumber(n == null ? null : Number(n));
 
-function VideoMenu({ asset, onVideo }: { asset: CreativeAssetView; onVideo: (action: VideoAction, asset: CreativeAssetView) => void }) {
+type OnVideo = (action: VideoAction, asset: CreativeAssetView) => void;
+
+function VideoMenu({ asset, onVideo }: { asset: CreativeAssetView; onVideo: OnVideo }) {
   const isShape = Boolean(asset.layout?.shape_of);
+  const own = asset.layout?.template && !isShape;
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild><Button variant="outline" size="icon" className="h-8 w-8" aria-label={`More for video ${asset.position}`}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
       <DropdownMenuContent align="start">
+        {own && videoCritiqueState(asset.critique ?? null, asset.output_url) === 'none' && <DropdownMenuItem onSelect={() => onVideo('critique', asset)}><Eye className="mr-2 h-4 w-4" />Ask what would improve it</DropdownMenuItem>}
+        {own && asset.layout?.headline && <DropdownMenuItem onSelect={() => onVideo('openings', asset)}><TextQuote className="mr-2 h-4 w-4" />Try other first lines</DropdownMenuItem>}
         <DropdownMenuItem onSelect={() => onVideo('cover', asset)}><ImageIcon className="mr-2 h-4 w-4" />Choose the cover picture</DropdownMenuItem>
-        {asset.layout?.template && !isShape && <DropdownMenuItem onSelect={() => onVideo('shapes', asset)}><RectangleVertical className="mr-2 h-4 w-4" />Make other shapes</DropdownMenuItem>}
+        {own && <DropdownMenuItem onSelect={() => onVideo('shapes', asset)}><RectangleVertical className="mr-2 h-4 w-4" />Make other shapes</DropdownMenuItem>}
         {isShape && <DropdownMenuItem onSelect={() => onVideo('use', asset)}><Send className="mr-2 h-4 w-4" />Use this shape on the post</DropdownMenuItem>}
         <DropdownMenuItem asChild><a href={`${asset.output_url}?download`}><Download className="mr-2 h-4 w-4" />Download</a></DropdownMenuItem>
       </DropdownMenuContent>
@@ -102,7 +113,24 @@ function VideoMenu({ asset, onVideo }: { asset: CreativeAssetView; onVideo: (act
   );
 }
 
-function AssetResult({ asset, onEdit, onVideo }: { asset: CreativeAssetView; onEdit?: (asset: CreativeAssetView) => void; onVideo?: (action: VideoAction, asset: CreativeAssetView) => void }) {
+function CritiqueNote({ asset, onVideo }: { asset: CreativeAssetView; onVideo?: OnVideo }) {
+  const note = asset.critique ?? null;
+  if (!note || videoCritiqueState(note, asset.output_url) !== 'current') return null;
+  return (
+    <div className="mt-2 max-w-[18rem] space-y-1 border-t border-hairline pt-2 text-xs">
+      <p className="font-medium">{note.keep ? 'The Reviewer Would Publish It' : note.leave_at != null ? `People May Leave at ${note.leave_at}s` : 'What Would Improve It'}</p>
+      <p className="text-muted-foreground">{note.note}</p>
+      {note.change && <p>{`${CHANGE_LABELS[note.change.field]}: ${note.change.field === 'tempo' ? VIDEO_TEMPO_LABELS[note.change.value as VideoTempo] : note.change.field === 'style' ? VIDEO_STYLE_LABELS[note.change.value as VideoStyle] : `“${note.change.value}”`}`}</p>}
+      {note.change && onVideo && (
+        <Button variant="outline" size="sm" onClick={() => onVideo('apply', asset)}>
+          <WandSparkles className="mr-1 h-3.5 w-3.5" />{`Make this change${note.apply_credits != null ? ` (${credits(note.apply_credits)} credits)` : ''}`}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function AssetResult({ asset, onEdit, onVideo }: { asset: CreativeAssetView; onEdit?: (asset: CreativeAssetView) => void; onVideo?: OnVideo }) {
   const edit = onEdit && (asset.kind === 'creative' || Boolean(asset.layout?.template)) && asset.status !== 'running' && asset.status !== 'rendering' && (
     <Button variant="outline" size="sm" className="mt-1" onClick={() => onEdit(asset)}><PencilLine className="mr-1 h-3.5 w-3.5" />{asset.kind === 'video' ? 'Edit video' : 'Edit overlay'}</Button>
   );
@@ -131,6 +159,7 @@ function AssetResult({ asset, onEdit, onVideo }: { asset: CreativeAssetView; onE
       <div className="flex flex-col items-start">
         <video src={asset.output_url} poster={asset.cover_url ?? undefined} className="h-28 w-24 rounded-sm border border-hairline object-cover" controls preload="metadata" />
         <div className="flex items-end gap-1">{edit}{onVideo && <VideoMenu asset={asset} onVideo={onVideo} />}</div>
+        <CritiqueNote asset={asset} onVideo={onVideo} />
       </div>
     );
   }
@@ -142,14 +171,17 @@ function AssetResult({ asset, onEdit, onVideo }: { asset: CreativeAssetView; onE
       </div>
     );
   }
-  return <div><span className="text-xs text-muted-foreground">{asset.status === 'rendering' ? 'Rendering…' : '—'}</span>{edit}</div>;
+  const lines = onVideo && asset.status === 'planned' && asset.layout?.template && asset.layout.headline && (
+    <Button variant="outline" size="sm" className="mt-1" onClick={() => onVideo('openings', asset)}><TextQuote className="mr-1 h-3.5 w-3.5" />Try other first lines</Button>
+  );
+  return <div><span className="text-xs text-muted-foreground">{asset.status === 'rendering' ? 'Rendering…' : '—'}</span>{edit}{lines}</div>;
 }
 
 export const CreativePlanView: React.FC<{
   plan: CreativePlanViewModel;
   showHeader?: boolean;
   onEditCreative?: (asset: CreativeAssetView) => void;
-  onVideo?: (action: VideoAction, asset: CreativeAssetView) => void;
+  onVideo?: OnVideo;
 }> = ({ plan, showHeader = true, onEditCreative, onVideo }) => {
   const posts = [...new Set(plan.assets.map((a) => a.post_id).filter(Boolean))];
   return (
