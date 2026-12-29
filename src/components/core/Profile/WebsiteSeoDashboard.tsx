@@ -225,7 +225,7 @@ export const WebsiteSeoDashboard: React.FC<{ website: UserWebsite }> = ({ websit
           <WebsiteSeoOverviewPanel website={website} gscRead={gsc} onOpenTab={setTab} />
         </div>)}
 
-        {tab === 'brand' && <WebsiteBrandProfilePanel websiteId={website.id} onOpenCompetitors={() => setTab('competitors')} />}
+        {tab === 'brand' && <WebsiteBrandProfilePanel websiteId={website.id} />}
 
         {tab === 'ai' && (<div className="space-y-6">
           {viewStrip('ai')}

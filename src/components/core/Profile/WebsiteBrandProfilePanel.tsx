@@ -80,7 +80,7 @@ interface Proposal {
 
 const OP_WORD: Record<BrandProposalOp, string> = { add: 'Add', remove: 'Remove', set: 'Replace with' };
 
-export const WebsiteBrandProfilePanel: React.FC<{ websiteId: string | null; onOpenCompetitors?: () => void }> = ({ websiteId, onOpenCompetitors }) => {
+export const WebsiteBrandProfilePanel: React.FC<{ websiteId: string | null }> = ({ websiteId }) => {
   const { activeWorkspaceId } = useWorkspace();
   const { toast } = useToast();
   const [p, setP] = useState<BrandProfile>(EMPTY);
@@ -324,9 +324,7 @@ export const WebsiteBrandProfilePanel: React.FC<{ websiteId: string | null; onOp
                 {competitors?.length
                   ? competitors.map((c) => <Badge key={c.id} variant="neutral">{c.display_label || c.competitor_domain}</Badge>)
                   : <span className="text-xs text-muted-foreground">{competitors ? 'None tracked for this website.' : 'Could not read the tracked competitors.'}</span>}
-                {onOpenCompetitors && (
-                  <Button variant="outline" size="sm" onClick={onOpenCompetitors}>Manage competitors</Button>
-                )}
+                <Button asChild variant="outline" size="sm"><Link to={`/websites/${websiteId}?section=competitors`}>Manage competitors</Link></Button>
               </div>
             </FormField>}
           </FormSection>
