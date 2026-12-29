@@ -581,7 +581,6 @@ async function applyCritique(db: DbClient, asset: any, plan: any, userId: string
   const change = { [note.change.field]: note.change.value };
   const res = await start(db, asset, plan, { copy: { ...cleanVideoCopy(asset.layout), ...change }, settings: { ...asset.layout, ...change } }, userId, jwt, caller);
   if (!res.ok) return res;
-  // Only counts once a new video replaces the one the note is about, so a failed render can be tried again.
   const { error } = await db.from('creative_assets').update({ critique: { ...note, applied_at: new Date().toISOString() } }).eq('id', asset.id);
   if (error) console.error('[render-template-video] critique not stamped:', error.message);
   return res;
