@@ -21,14 +21,20 @@ const FILTERS: HubTabItem[] = [
   { id: 'caption', label: 'Captions' },
 ];
 
+const FRAME = 'block aspect-square w-full bg-surface-sunken';
+
 function Preview({ asset }: { asset: LibraryAsset }) {
   if ((asset.kind === 'image' || asset.kind === 'creative') && asset.output_url) {
-    return <img src={asset.output_url} alt={asset.prompt} className="aspect-square w-full rounded-sm object-cover" loading="lazy" />;
+    return <img src={asset.output_url} alt={asset.prompt} className={`${FRAME} object-contain`} loading="lazy" />;
   }
   if (asset.kind === 'video' && asset.output_url) {
-    return <video src={asset.output_url} className="aspect-square w-full rounded-sm object-cover" controls muted preload="metadata" />;
+    return <video src={asset.output_url} className={`${FRAME} object-contain`} controls muted preload="metadata" />;
   }
-  return <p className="line-clamp-[8] whitespace-pre-line text-xs">{asset.output_text ?? '—'}</p>;
+  return (
+    <div className={`${FRAME} overflow-y-auto p-4`} tabIndex={0} role="region" aria-label={`Caption from ${asset.plan_title}`}>
+      <p className="whitespace-pre-line break-words text-sm">{asset.output_text ?? '—'}</p>
+    </div>
+  );
 }
 
 export const LibraryTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
@@ -75,18 +81,20 @@ export const LibraryTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) =
           action={<Button size="sm" variant="outline" onClick={() => setFilter('all')}><List className="h-4 w-4" />Show all</Button>}
         />
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3 px-6 pb-6">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-4 px-6 pb-6 pt-4">
           {paginate(shown, clampPage(page, shown.length, 24), 24).map((a) => (
-            <div key={a.id} className="space-y-2 rounded-md">
+            <div key={a.id} className="overflow-hidden rounded-md border border-hairline bg-card">
               <Preview asset={a} />
-              <div className="flex items-center gap-1.5 text-xs">
-                <PlatformIcon platform={a.channel} className="h-3.5 w-3.5" />
-                <span>{platformLabel(a.channel)}</span>
-                <span className="text-muted-foreground">· {CREATIVE_KIND_LABELS[a.kind]}</span>
+              <div className="space-y-1 border-t border-hairline p-3">
+                <p className="truncate text-sm font-medium" title={a.plan_title}>{a.plan_title}</p>
+                <div className="flex min-w-0 items-center gap-1.5 text-xs">
+                  <PlatformIcon platform={a.channel} className="h-3.5 w-3.5" />
+                  <span>{platformLabel(a.channel)}</span>
+                  <span className="truncate text-muted-foreground">
+                    · {CREATIVE_KIND_LABELS[a.kind]}{a.aspect_ratio ? ` · ${CREATIVE_ASPECT_LABELS[a.aspect_ratio] ?? a.aspect_ratio}` : ''}
+                  </span>
+                </div>
               </div>
-              <p className="truncate text-xs text-muted-foreground" title={a.plan_title}>
-                {a.plan_title}{a.aspect_ratio ? ` · ${CREATIVE_ASPECT_LABELS[a.aspect_ratio] ?? a.aspect_ratio}` : ''}
-              </p>
             </div>
           ))}
         </div>
