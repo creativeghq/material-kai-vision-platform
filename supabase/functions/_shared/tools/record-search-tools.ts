@@ -260,11 +260,11 @@ export const createBusinessPerformanceTool = (
   onChunk?: (c: any) => void,
   userId = '',
 ) => tool(
-  async ({ days }: { days?: number }) => {
+  async ({ days, include_sales }: { days?: number; include_sales?: boolean }) => {
     if (!userJwt || !workspaceId) {
       return JSON.stringify({ success: false, error: 'This needs a signed-in user and an active workspace.' });
     }
-    onChunk?.({ type: 'tool_progress', status: 'Reading your website, leads, messages and sales…', timestamp: Date.now() });
+    onChunk?.({ type: 'tool_progress', status: include_sales ? 'Reading your website, leads, messages and sales…' : 'Reading your website, leads and messages…', timestamp: Date.now() });
     const { data, error } = await callerDbClient(userJwt, userId, workspaceId)
       .rpc('get_business_performance', { p_workspace_id: workspaceId, p_days: days ?? 28 });
     if (error || !data) {
@@ -276,8 +276,9 @@ export const createBusinessPerformanceTool = (
           : 'The figures could not be read right now. Say so; do not estimate them another way.',
       });
     }
-    onChunk?.({ type: 'business_performance', data });
-    const { metrics, ...rest } = data as { metrics: Array<{ metric: Record<string, unknown> }> };
+    const { metrics: all, ...rest } = data as { metrics: Array<{ key: string; metric: Record<string, unknown> }> };
+    const metrics = include_sales ? all : all.filter((m) => m.key !== 'sales');
+    onChunk?.({ type: 'business_performance', data: { ...rest, metrics } });
     return JSON.stringify({
       success: true,
       ...rest,
@@ -296,11 +297,12 @@ export const createBusinessPerformanceTool = (
     name: 'business_performance',
     description:
       'How the business is doing, from its OWN measured data in one read: website visits (Google Analytics), clicks from Google (Search Console), '
-      + 'calls, WhatsApp, email and form actions on the website, new leads, messages received and sales, each against the period before. '
+      + 'calls, WhatsApp, email and form actions on the website, new leads and messages received, each against the period before; sales only with include_sales. '
       + 'Use it FIRST and usually alone for "how are we doing", "how are our analytics", "are we going down", "why fewer calls or messages", '
       + '"how is the website performing". Never answer those from outside SEO estimates.',
     schema: z.object({
       days: z.number().int().min(7).max(180).optional().describe('Length of the period in days, default 28.'),
+      include_sales: z.boolean().optional().describe('True only when the user asks about sales, revenue, money or the business as a whole. Leave out for analytics, website, calls or messages.'),
     }),
   },
 );

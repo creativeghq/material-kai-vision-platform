@@ -329,9 +329,10 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     name: 'business_performance',
     file: 'supabase/functions/_shared/tools/record-search-tools.ts',
     factory: 'createBusinessPerformanceTool',
-    description: 'How the business is doing, from its OWN measured data in one read: website visits (Google Analytics), clicks from Google (Search Console), calls, WhatsApp, email and form actions on the website, new leads, messages re…',
+    description: 'How the business is doing, from its OWN measured data in one read: website visits (Google Analytics), clicks from Google (Search Console), calls, WhatsApp, email and form actions on the website, new leads and messages…',
     params: [
       { name: 'days', type: 'number', optional: true, description: 'Length of the period in days, default 28.' },
+      { name: 'include_sales', type: 'boolean', optional: true, description: 'True only when the user asks about sales, revenue, money or the business as a whole. Leave out for analytics, website, calls or messages.' },
     ],
   },
   {

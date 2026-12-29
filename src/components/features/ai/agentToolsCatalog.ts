@@ -1693,7 +1693,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         label: 'Business Performance', description: 'Visits, calls, leads, messages and sales, with charts', icon: 'BarChart3',
         prompt: 'How are we doing?',
         done: 'Here is how the last four weeks went.',
-        run: { tool: 'business_performance' },
+        run: { tool: 'business_performance', fixedArgs: { include_sales: true } },
       },
       {
         label: 'Find a record', description: 'Look anything up by name or number', icon: 'Search',
