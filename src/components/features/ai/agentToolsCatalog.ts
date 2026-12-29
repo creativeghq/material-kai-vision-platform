@@ -5176,9 +5176,10 @@ export function getAgentSignatureToolkits(
   role: 'viewer' | 'member' | 'admin' | 'owner' = 'member',
   enabledModules: string[] = [],
 ): ToolkitDefinition[] {
-  return getAccessibleToolkits(role, enabledModules).filter(
-    (t) => !t.alwaysOn && (TOOLKIT_AGENTS[t.id] ?? []).includes(agentId),
-  );
+  const order = Object.keys(TOOLKIT_AGENTS);
+  return getAccessibleToolkits(role, enabledModules)
+    .filter((t) => !t.alwaysOn && (TOOLKIT_AGENTS[t.id] ?? []).includes(agentId))
+    .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 }
 
 /** Which agent should run a toolkit's quick-start, given who is selected right now. */

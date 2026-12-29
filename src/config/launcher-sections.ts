@@ -8,7 +8,7 @@ import {
   Users, Contact, Building2, Tags, ArrowUpCircle, ShoppingCart,
   FileText, Banknote, BarChart3, Plane, CalendarDays, Clock, Briefcase, Wallet,
   FolderOpen, Send, Settings, UserPlus, Receipt, FilePlus, FolderPlus,
-  MessageSquarePlus, Megaphone, LayoutTemplate, Store, Landmark, UserMinus, Sparkles,
+  MessageSquarePlus, Megaphone, LayoutTemplate, Store, Landmark, UserMinus,
   CalendarClock, Timer, ClipboardCheck,
   Boxes, TrendingUp, Ship, Truck, ArrowLeftRight, ClipboardList, MapPin, Scale,
   Calculator, Flame, Thermometer, Grid3x3, BookOpen,
@@ -16,7 +16,7 @@ import {
   Wand2, Lightbulb, ListChecks, PauseCircle, Workflow,
   Share2, Globe, Coins, CreditCard, ScanLine, MessagesSquare,
   Link2, FileSearch, Layers, BadgeCheck, Bot,
-  Bell, Inbox, Images, Gift,
+  Bell, Inbox, Images, Gift, Clapperboard,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { HubId } from './nav-items';
@@ -232,8 +232,12 @@ export const LAUNCHER_SECTIONS: Record<string, LauncherSection[]> = {
     { label: 'Full Site Audit', to: '/agent-hub?capability=seo-composite', icon: BadgeCheck, moduleSlug: 'seo-toolkit', requireAnyCapability: ['agent.use'] },
     { label: 'AI visibility', to: '/agent-hub?capability=ai-visibility', icon: Bot, moduleSlug: 'seo-toolkit', requireAnyCapability: ['agent.use'] },
     { label: 'Google Ads', to: '/google-ads', icon: Megaphone, moduleSlug: 'google-ads', requireAnyCapability: ['marketing.seo'] },
-    { label: 'Creative Studio', to: '/creative-studio', icon: Sparkles, moduleSlug: 'creative-studio', requireAnyCapability: ['marketing.seo'] },
     { label: 'Showroom Scenes', to: '/showroom-scenes', icon: Images, moduleSlug: 'showroom-scenes', requireAnyCapability: ['moodboards.use'] },
+  ],
+  'creative-studio': [
+    { label: 'Plans', to: '/creative-studio?tab=plans', icon: ClipboardList },
+    { label: 'Video Templates', to: '/creative-studio?tab=video-templates', icon: Clapperboard },
+    { label: 'Library', to: '/creative-studio?tab=library', icon: Images },
   ],
   // Image Studio (agent app). Its path uses ?generation_mode= rather than ?capability=, so the
   // launcher's capability-quickstart fallback can't resolve anything → it rendered empty. These

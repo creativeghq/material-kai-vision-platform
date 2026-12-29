@@ -14,7 +14,7 @@ import { readRecentApps, pushRecentApp } from '@/services/launcherRecent';
 import { SIDEBAR_NAV_ITEMS, HUBS } from '@/config/nav-items';
 import { LAUNCHER_ACTIONS, LAUNCHER_HUB_SHORTCUTS, LAUNCHER_SHORTCUTS } from '@/config/launcher-sections';
 import type { LauncherApp } from '@/hooks/useLauncherApps';
-import { TOOLKITS } from '@/components/features/ai/agentToolsCatalog';
+import { TOOLKITS, getAgentSignatureToolkits } from '@/components/features/ai/agentToolsCatalog';
 
 const ROOT = process.cwd();
 const rel = (p: string) => relative(ROOT, p).split(sep).join('/');
@@ -96,13 +96,26 @@ describe('appLinkSet', () => {
   });
 
   it('an agent app with no sections falls back to its toolkit quick-starts, each resolved to a URL', () => {
-    const s = appLinkSet(app('interior'), OPEN, TOOLKITS);
+    const s = appLinkSet(app('social'), OPEN, TOOLKITS);
     expect(s.sections).toEqual([]);
     expect(s.quickStarts.length).toBeGreaterThan(0);
     for (const qs of s.quickStarts) {
-      expect(qs.to).toMatch(/^\/agent-hub\?capability=interior&quickstart=generation:/);
+      expect(qs.to).toMatch(/^\/agent-hub\?capability=social-post&quickstart=social:/);
     }
     expect(s.hasLinks).toBe(true);
+  });
+
+  it('Interior Design opens its agent instead of listing the whole toolkit in the menu', () => {
+    expect(app('interior').path).toBe('/agent-hub?agent=interior-designer');
+    expect(appLinkSet(app('interior'), OPEN, TOOLKITS).hasLinks).toBe(false);
+    expect(getAgentSignatureToolkits('interior-designer', 'owner', ['projects'])[0]?.id).toBe('generation');
+  });
+
+  it('Creative Studio is its own Studio app, listed once', () => {
+    expect(app('creative-studio').hub).toBe('studio');
+    const elsewhere = SIDEBAR_NAV_ITEMS.filter((i) => i.surface === 'app' && i.id !== 'creative-studio')
+      .filter((i) => appLinkSet(app(i.id), OPEN).sections.some((s) => s.to.startsWith('/creative-studio')));
+    expect(elsewhere.map((i) => i.id)).toEqual([]);
   });
 
   it('create actions come from the table, for an active app', () => {
@@ -145,7 +158,7 @@ describe('matchAppForLocation', () => {
   });
 
   it('agent apps sharing /agent-hub are told apart by ?capability=, and bare /agent-hub is nobody', () => {
-    expect(at('/agent-hub?capability=interior')).toBe('interior');
+    expect(at('/agent-hub?agent=interior-designer')).toBe('interior');
     expect(at('/agent-hub?capability=seo-research')).toBe('seo');
     expect(at('/agent-hub')).toBeNull();
   });

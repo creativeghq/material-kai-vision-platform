@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { AgentHub as AgentHubComponent } from '@/components/features/ai/AgentHub';
 import { supabase } from '@/integrations/supabase/client';
@@ -14,9 +14,15 @@ import { useToast } from '@/hooks/use-toast';
 
 const ALERT_PARAM = /^(price|mention|job):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
+const LAUNCH_PARAMS = ['agent', 'capability', 'quickstart', 'prompt', 'q', 'pinned_product_id', 'image', 'images', 'generation_mode'];
+
 const AgentHubPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  // A link followed while a chat is open starts a fresh hub; the hub reads its launch props once.
+  const { key: locationKey } = useLocation();
+  const [launchKey, setLaunchKey] = useState(locationKey);
+  if (launchKey !== locationKey && LAUNCH_PARAMS.some((p) => searchParams.has(p))) setLaunchKey(locationKey);
   // `q` is honored as an alias of `prompt` — ~8 handoff call sites across the app
   // (dashboard hero, SEO dashboard, catalogs, Pinterest import, …) navigate with
   // `?q=…`, which was silently dropped before. Rail #1 of the Capability Fabric:
@@ -150,6 +156,7 @@ const AgentHubPage: React.FC = () => {
     <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
       {/* Agent Hub Component - Full Screen */}
       <AgentHubComponent
+        key={launchKey}
         userRole={userRole}
         initialPrompt={initialPrompt}
         initialConversationId={initialConversationId && liveConversations.has(initialConversationId) ? initialConversationId : undefined}

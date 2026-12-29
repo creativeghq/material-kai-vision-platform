@@ -7,6 +7,7 @@
  * checked by deepLinkTargets.test.ts along with every other link in the repo.
  */
 import {
+  Clapperboard,
   Activity, Bot, Building2, CalendarClock, Contact, DraftingCompass, FileSignature, FileText,
   FolderKanban, Globe, Grid3x3, Handshake, ImagePlus, Inbox, KeyRound, LayoutDashboard, Wallet,
   BookOpen, Boxes, Megaphone, Palette, Radar, Ruler, ScanLine, Share2, Sofa, Sparkles, Store,
@@ -250,8 +251,16 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
       {
         label: 'Interior Design',
         description: 'Design, render, stage, empty or re-light a room — and floor plan to 3D.',
-        route: '/agent-hub?capability=interior',
+        route: '/agent-hub?agent=interior-designer',
         icon: Sofa,
+      },
+      {
+        label: 'Creative Studio',
+        description: 'Campaign plans, videos and branded pictures from one brief, in your brand.',
+        route: '/creative-studio',
+        icon: Clapperboard,
+        moduleSlug: 'creative-studio',
+        requireCapability: 'marketing.seo',
       },
       {
         label: 'MoodBoards',

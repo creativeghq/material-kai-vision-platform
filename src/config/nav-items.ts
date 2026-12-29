@@ -43,6 +43,7 @@ import {
   Plug,
   BookText,
   Sparkles,
+  Clapperboard,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { PRODUCT_BROWSE_ANY, type Capability } from '@/auth/capabilities';
@@ -148,9 +149,9 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
   { id: 'reviews', label: 'Reviews', path: '/profile?tab=reviews', icon: Star, moduleSlug: 'reviews', surface: 'app', hub: 'service', description: 'Reviews about you, and your replies.' },
   { id: 'projects', label: 'Projects', path: '/projects', icon: FolderKanban, moduleSlug: 'projects', surface: 'app', hub: 'projects', description: 'Run jobs end to end: tasks, schedule, site, costs, visits and team.' },
   { id: 'moodboard', label: 'MoodBoards', path: '/moodboard', icon: Palette, surface: 'app', hub: 'studio', description: 'Curate materials and design inspiration.' },
-  // Interior Design is agent-first (the Vision agent + generation toolkit on the canvas), so the
-  // Studio Hub entry deep-links into the Agent Hub with Vision pre-selected rather than a static page.
-  { id: 'interior', label: 'Interior Design', path: '/agent-hub?capability=interior', icon: Sofa, surface: 'app', hub: 'studio', description: 'Design, render & stage rooms with the AI studio.' },
+  { id: 'creative-studio', label: 'Creative Studio', path: '/creative-studio', icon: Clapperboard, requireCapability: 'marketing.seo', moduleSlug: 'creative-studio', surface: 'app', hub: 'studio', launcherOrder: -10, description: 'Campaign plans, video templates and everything they made, in your brand.' },
+  // Opens the agent, not a capability: its start page lists every toolkit, and a click loads one.
+  { id: 'interior', label: 'Interior Design', path: '/agent-hub?agent=interior-designer', icon: Sofa, surface: 'app', hub: 'studio', description: 'Design, render & stage rooms with the AI studio.' },
   { id: 'surface-visualizer', label: 'Surface Visualizer', path: '/visualizer', icon: Grid3x3, surface: 'app', hub: 'studio', description: 'A tile, stone or floor on a room photo, at its real size — drawn in the browser.' },
   { id: 'blueprints', label: 'Blueprints', path: '/blueprints', icon: DraftingCompass, surface: 'app', hub: 'projects', description: 'Reusable room and scope templates that price a project in one click.' },
   { id: 'installation-guides', label: 'Installation Guides', path: '/guides', icon: BookOpen, moduleSlug: 'installation-guides', surface: 'app', hub: 'projects', description: 'Upload a supplier manual and watch it put together, step by step, in 3D.' },
@@ -358,6 +359,7 @@ export const BOTTOM_NAV_PRIORITY: readonly string[] = [
   'projects',
   'stock',
   // Design studio
+  'creative-studio',
   'moodboard',
   'interior',
   'surface-visualizer',
