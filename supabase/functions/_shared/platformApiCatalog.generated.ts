@@ -4261,7 +4261,11 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
           "status",
           "cover",
           "shapes",
-          "use_on_post"
+          "use_on_post",
+          "critique",
+          "apply_critique",
+          "openings",
+          "use_openings"
         ],
         "required": true,
         "description": "Which operation to run"
@@ -4294,6 +4298,10 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "ratios": {
         "type": "array",
         "description": "any of 1:1, 4:5, 9:16, 16:9 other than its own"
+      },
+      "lines": {
+        "type": "array",
+        "description": "one or two lines exactly as offered; the line the video has now also counts"
       }
     }
   },

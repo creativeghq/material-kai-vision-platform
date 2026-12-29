@@ -359,6 +359,64 @@
           }
         ],
         "response": "{success: boolean, post_id: string}"
+      },
+      {
+        "name": "critique",
+        "summary": "A fresh reviewer looks at stills of a finished video and names the one change that would help most. Debits `creative-video-critique`; asking again about the same video is free, and a video already improved once is refused.",
+        "params": [
+          {
+            "name": "asset_id",
+            "type": "string",
+            "required": true,
+            "desc": "creative_assets id of a template video"
+          }
+        ],
+        "response": "{success: boolean, critique: {note: string, keep: boolean, leave_at: number|null, change: {field, value}|null, apply_credits: number|null}}"
+      },
+      {
+        "name": "apply_critique",
+        "summary": "Render the video again with the reviewer's change.",
+        "params": [
+          {
+            "name": "asset_id",
+            "type": "string",
+            "required": true,
+            "desc": "creative_assets id of a template video"
+          }
+        ],
+        "response": "{success: boolean, status: 'rendering', credits_used: number}"
+      },
+      {
+        "name": "openings",
+        "summary": "Write competing first lines and keep the best three. Debits `creative-video-openings`.",
+        "params": [
+          {
+            "name": "asset_id",
+            "type": "string",
+            "required": true,
+            "desc": "creative_assets id of a template video"
+          }
+        ],
+        "response": "{success: boolean, openings: {written_at: string, lines: [{text, why}]}, now: string|null}"
+      },
+      {
+        "name": "use_openings",
+        "summary": "Use one offered first line, or two: the second becomes another video with its own draft post. On a draft plan only the plan changes.",
+        "params": [
+          {
+            "name": "asset_id",
+            "type": "string",
+            "required": true,
+            "desc": "creative_assets id of a template video"
+          },
+          {
+            "name": "lines",
+            "type": "string[]",
+            "required": true,
+            "desc": "one or two lines exactly as offered; the line the video has now also counts"
+          }
+        ],
+        "response": "{success: boolean, started: number, planned: boolean}"
       }
     ]
   },
@@ -8517,14 +8575,54 @@
     ],
     "actions": [],
     "request": [
-      { "name": "run", "type": "string", "required": true, "desc": "Run label (folder under bench/)" },
-      { "name": "name", "type": "string", "required": true, "desc": "Case label" },
-      { "name": "model", "type": "string", "required": true, "desc": "gemini-nano-banana-3, flux-depth-pro, grok-aurora, gpt-image-1, r-<replicate roster id>, flux-fill-pro, flux-fill-dev or region-gemini" },
-      { "name": "prompt", "type": "string", "required": true, "desc": "Generation or edit prompt" },
-      { "name": "source_url", "type": "string", "required": false, "desc": "Room photo to edit; required for flux-depth-pro" },
-      { "name": "mask_rect", "type": "array", "required": false, "desc": "[x0,y0,x1,y1] fractions of the source; the region a fill / region-gemini model may change" },
-      { "name": "delay_ms", "type": "number", "required": false, "desc": "Wait before starting (max 120000), to serialise Replicate bursts" },
-      { "name": "style_url", "type": "string", "required": false, "desc": "Inspiration image for a two-image copy-style call (Gemini models)" }
+      {
+        "name": "run",
+        "type": "string",
+        "required": true,
+        "desc": "Run label (folder under bench/)"
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "required": true,
+        "desc": "Case label"
+      },
+      {
+        "name": "model",
+        "type": "string",
+        "required": true,
+        "desc": "gemini-nano-banana-3, flux-depth-pro, grok-aurora, gpt-image-1, r-<replicate roster id>, flux-fill-pro, flux-fill-dev or region-gemini"
+      },
+      {
+        "name": "prompt",
+        "type": "string",
+        "required": true,
+        "desc": "Generation or edit prompt"
+      },
+      {
+        "name": "source_url",
+        "type": "string",
+        "required": false,
+        "desc": "Room photo to edit; required for flux-depth-pro"
+      },
+      {
+        "name": "mask_rect",
+        "type": "array",
+        "required": false,
+        "desc": "[x0,y0,x1,y1] fractions of the source; the region a fill / region-gemini model may change"
+      },
+      {
+        "name": "delay_ms",
+        "type": "number",
+        "required": false,
+        "desc": "Wait before starting (max 120000), to serialise Replicate bursts"
+      },
+      {
+        "name": "style_url",
+        "type": "string",
+        "required": false,
+        "desc": "Inspiration image for a two-image copy-style call (Gemini models)"
+      }
     ],
     "response": "{ ok, model, name, ms, url } or { ok: false, error }"
   },
@@ -11224,11 +11322,35 @@
         "name": "record_classifier_outcome",
         "summary": "A thread member confirms or corrects one AI verdict: the kind of an attachment (inbox_document_kind) or what the conversation is about (inbox_conversation_intent). The verdict, its confidence, model and inputs are re-read from the stored record, never taken from the request; the row feeds classifier_calibration",
         "params": [
-          { "name": "classifier", "required": true, "type": "string", "desc": "inbox_document_kind | inbox_conversation_intent" },
-          { "name": "thread_id", "required": true, "type": "string (uuid)" },
-          { "name": "human_verdict", "required": true, "type": "string", "desc": "A document kind or an intent from the same vocabulary the classifier uses" },
-          { "name": "message_id", "required": false, "type": "string (uuid)", "desc": "Required for inbox_document_kind" },
-          { "name": "attachment_index", "required": false, "type": "integer", "desc": "Position on the message, 0-based. Default 0" }
+          {
+            "name": "classifier",
+            "required": true,
+            "type": "string",
+            "desc": "inbox_document_kind | inbox_conversation_intent"
+          },
+          {
+            "name": "thread_id",
+            "required": true,
+            "type": "string (uuid)"
+          },
+          {
+            "name": "human_verdict",
+            "required": true,
+            "type": "string",
+            "desc": "A document kind or an intent from the same vocabulary the classifier uses"
+          },
+          {
+            "name": "message_id",
+            "required": false,
+            "type": "string (uuid)",
+            "desc": "Required for inbox_document_kind"
+          },
+          {
+            "name": "attachment_index",
+            "required": false,
+            "type": "integer",
+            "desc": "Position on the message, 0-based. Default 0"
+          }
         ],
         "response": "{ok, agreed}"
       },
@@ -19806,12 +19928,43 @@
     "request": {
       "content_type": "application/json",
       "fields": {
-        "action": { "type": "string", "enum": ["search", "use"], "required": true, "description": "search lists library items; use stores one (once) and puts it on the target." },
-        "floor_plan_id": { "type": "string", "format": "uuid", "required": true, "description": "The 3D room." },
-        "target": { "type": "object", "required": true, "description": "{kind:surface,room_id,surface} | {kind:finish,object_id,slot} | {kind:object,object_id} | {kind:prop,room_id,prop,on_object_id?}" },
-        "query": { "type": "string", "description": "Plain words for what is wanted (e.g. white marble worktop); built from the target when omitted." },
-        "pick": { "type": "object", "description": "use: {source: polyhaven|ambientcg|abo|aether|objaverse|imagineio|simready|hssd|robocasa|ikea|artvip|futuremodels|grscenes|coohom, source_id} chosen from search; omitted = the clear best match." },
-        "picked": { "type": "string", "enum": ["auto", "user", "agent"], "description": "use: who chose it (recorded)." }
+        "action": {
+          "type": "string",
+          "enum": [
+            "search",
+            "use"
+          ],
+          "required": true,
+          "description": "search lists library items; use stores one (once) and puts it on the target."
+        },
+        "floor_plan_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "description": "The 3D room."
+        },
+        "target": {
+          "type": "object",
+          "required": true,
+          "description": "{kind:surface,room_id,surface} | {kind:finish,object_id,slot} | {kind:object,object_id} | {kind:prop,room_id,prop,on_object_id?}"
+        },
+        "query": {
+          "type": "string",
+          "description": "Plain words for what is wanted (e.g. white marble worktop); built from the target when omitted."
+        },
+        "pick": {
+          "type": "object",
+          "description": "use: {source: polyhaven|ambientcg|abo|aether|objaverse|imagineio|simready|hssd|robocasa|ikea|artvip|futuremodels|grscenes|coohom, source_id} chosen from search; omitted = the clear best match."
+        },
+        "picked": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "user",
+            "agent"
+          ],
+          "description": "use: who chose it (recorded)."
+        }
       }
     },
     "response": "search: 200 { candidates[], auto_pick, credit[], unreachable[], room_style } | use: 200 { target_id, asset } | 200 { success:false, status: no_match, candidates } | 409 catalogue material wins"

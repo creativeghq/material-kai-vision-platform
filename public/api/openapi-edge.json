@@ -627,7 +627,7 @@
         ],
         "summary": "Make a Creative Studio template video: the workspace's own photos and words, in its brand, as an MP4",
         "operationId": "post_render_template_video",
-        "description": "Requires the `creative-studio` module and `marketing.seo` on the asset's workspace. The asset is a `creative_assets` row of kind `video` whose layout names a `creative_video_templates` slug; its plan must be approved. `start` reviews changed wording, claims the asset, debits `creative-template-video` and hands the scene to the render service (about a minute); a failed start is refunded. `status` collects the finished file: it is stored, put on the group's draft post (or opens one) and the asset is marked done; a failed render is refunded once and an earlier version stays in place. Photos must be PUBLIC objects in this project's storage.\n\n**Actions** (`action` in the body):\n- `start` — Render the video, optionally with new words or movement. When the layout asks for footage, an AI clip of the photo is made first (about a minute more). → `{success: boolean, status: 'rendering', credits_used: number}`\n- `status` — Collect the video when it is finished. → `{success: boolean, status: string, video_url?: string, post_id?: string, error?: string, refunded?: number}`\n- `cover` — Choose the picture shown before a finished video plays. Free. → `{success: boolean, cover_url: string}`\n- `shapes` — Make a template video again in other shapes, one new asset each; each is charged like start. → `{success: boolean, started: string[], problems: string[]}`\n- `use_on_post` — Put a finished video and its cover on the draft post of its group. Free. → `{success: boolean, post_id: string}`",
+        "description": "Requires the `creative-studio` module and `marketing.seo` on the asset's workspace. The asset is a `creative_assets` row of kind `video` whose layout names a `creative_video_templates` slug; its plan must be approved. `start` reviews changed wording, claims the asset, debits `creative-template-video` and hands the scene to the render service (about a minute); a failed start is refunded. `status` collects the finished file: it is stored, put on the group's draft post (or opens one) and the asset is marked done; a failed render is refunded once and an earlier version stays in place. Photos must be PUBLIC objects in this project's storage.\n\n**Actions** (`action` in the body):\n- `start` — Render the video, optionally with new words or movement. When the layout asks for footage, an AI clip of the photo is made first (about a minute more). → `{success: boolean, status: 'rendering', credits_used: number}`\n- `status` — Collect the video when it is finished. → `{success: boolean, status: string, video_url?: string, post_id?: string, error?: string, refunded?: number}`\n- `cover` — Choose the picture shown before a finished video plays. Free. → `{success: boolean, cover_url: string}`\n- `shapes` — Make a template video again in other shapes, one new asset each; each is charged like start. → `{success: boolean, started: string[], problems: string[]}`\n- `use_on_post` — Put a finished video and its cover on the draft post of its group. Free. → `{success: boolean, post_id: string}`\n- `critique` — A fresh reviewer looks at stills of a finished video and names the one change that would help most. Debits `creative-video-critique`; asking again about the same video is free, and a video already improved once is refused. → `{success: boolean, critique: {note: string, keep: boolean, leave_at: number|null, change: {field, value}|null, apply_credits: number|null}}`\n- `apply_critique` — Render the video again with the reviewer's change. → `{success: boolean, status: 'rendering', credits_used: number}`\n- `openings` — Write competing first lines and keep the best three. Debits `creative-video-openings`. → `{success: boolean, openings: {written_at: string, lines: [{text, why}]}, now: string|null}`\n- `use_openings` — Use one offered first line, or two: the second becomes another video with its own draft post. On a draft plan only the plan changes. → `{success: boolean, started: number, planned: boolean}`",
         "security": [
           {
             "supabaseJwt": []
@@ -830,6 +830,98 @@
                       }
                     },
                     "description": "Returns: {success: boolean, post_id: string}"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "asset_id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "critique"
+                        ],
+                        "description": "A fresh reviewer looks at stills of a finished video and names the one change that would help most. Debits `creative-video-critique`; asking again about the same video is free, and a video already improved once is refused."
+                      },
+                      "asset_id": {
+                        "type": "string",
+                        "description": "creative_assets id of a template video"
+                      }
+                    },
+                    "description": "Returns: {success: boolean, critique: {note: string, keep: boolean, leave_at: number|null, change: {field, value}|null, apply_credits: number|null}}"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "asset_id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "apply_critique"
+                        ],
+                        "description": "Render the video again with the reviewer's change."
+                      },
+                      "asset_id": {
+                        "type": "string",
+                        "description": "creative_assets id of a template video"
+                      }
+                    },
+                    "description": "Returns: {success: boolean, status: 'rendering', credits_used: number}"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "asset_id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "openings"
+                        ],
+                        "description": "Write competing first lines and keep the best three. Debits `creative-video-openings`."
+                      },
+                      "asset_id": {
+                        "type": "string",
+                        "description": "creative_assets id of a template video"
+                      }
+                    },
+                    "description": "Returns: {success: boolean, openings: {written_at: string, lines: [{text, why}]}, now: string|null}"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "asset_id",
+                      "lines"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "use_openings"
+                        ],
+                        "description": "Use one offered first line, or two: the second becomes another video with its own draft post. On a draft plan only the plan changes."
+                      },
+                      "asset_id": {
+                        "type": "string",
+                        "description": "creative_assets id of a template video"
+                      },
+                      "lines": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "one or two lines exactly as offered; the line the video has now also counts"
+                      }
+                    },
+                    "description": "Returns: {success: boolean, started: number, planned: boolean}"
                   }
                 ],
                 "discriminator": {
