@@ -729,7 +729,7 @@ function AmbassadorshipEditor({
           id="ambassador-headline" rows={2} maxLength={HEADLINE_MAX}
           value={draft.headline ?? ''}
           onChange={(e) => setDraft((d) => ({ ...d, headline: e.target.value }))}
-          placeholder="e.g. I have specified their large-format porcelain on every hospitality project since 2019."
+          placeholder="e.g. I have specified their products on every hospitality project since 2019."
         />
         <p className="text-xs text-muted-foreground tabular-nums">
           {(draft.headline ?? '').length}/{HEADLINE_MAX}

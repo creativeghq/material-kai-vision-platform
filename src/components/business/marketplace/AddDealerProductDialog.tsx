@@ -233,7 +233,7 @@ export const AddDealerProductDialog: React.FC<{
               )}
             </FormField>
             <FormField label="Category" htmlFor="dp-category" optional>
-              <Input id="dp-category" list="dealer-cat-suggestions" value={category} onChange={(e) => setCategory(e.target.value.toLowerCase())} placeholder="tiles, wood…" />
+              <Input id="dp-category" list="dealer-cat-suggestions" value={category} onChange={(e) => setCategory(e.target.value.toLowerCase())} placeholder="Pick or type a category" />
               <datalist id="dealer-cat-suggestions">
                 {CATEGORY_SUGGESTIONS.map((c) => <option key={c} value={c} />)}
               </datalist>

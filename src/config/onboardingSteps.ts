@@ -283,7 +283,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
       },
       {
         label: 'Surface Visualizer',
-        description: 'Put a tile, stone or floor onto a room photo, to scale, in the browser.',
+        description: 'Put a floor or wall finish onto a room photo, to scale, in the browser.',
         route: '/visualizer',
         icon: Grid3x3,
       },

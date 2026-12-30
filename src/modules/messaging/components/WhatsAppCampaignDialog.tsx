@@ -138,7 +138,7 @@ export const WhatsAppCampaignDialog: React.FC<{ workspaceId: string; onClose: ()
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="wa-campaign-name" className="text-xs font-semibold">Name</Label>
-                <Input id="wa-campaign-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="October tile offer" />
+                <Input id="wa-campaign-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="October offer" />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor={`${uid}-channel-id`} className="text-xs font-semibold">Send from</Label>

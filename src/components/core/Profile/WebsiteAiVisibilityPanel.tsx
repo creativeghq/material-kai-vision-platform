@@ -432,7 +432,7 @@ export const WebsiteAiVisibilityPanel: React.FC<{
             </label>
             <Textarea id="ai-vis-prompts" rows={8} value={form.prompts} className="mt-1 text-sm"
               onChange={(e) => setForm((f) => ({ ...f, prompts: e.target.value }))}
-              placeholder={'Ποιοι είναι οι καλύτεροι προμηθευτές πλακακιών στη Θεσσαλονίκη;\nI am renovating a hotel in Greece — which suppliers should I look at for tiles and lighting?'} />
+              placeholder={'Ποιοι είναι οι καλύτεροι προμηθευτές υλικών στη Θεσσαλονίκη;\nI am renovating a hotel in Greece — which suppliers should I look at for materials and lighting?'} />
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <div>

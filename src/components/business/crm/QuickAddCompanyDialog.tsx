@@ -208,7 +208,7 @@ export const QuickAddCompanyDialog: React.FC<Props> = ({
           disabled={saving}
           autoFocusName={!initialName && !initialVat}
           autoFocusVat={!initialVat && !!splitPartyQuery(initialName).vatNumber}
-          namePlaceholder="e.g. Acme Tiles S.A."
+          namePlaceholder="e.g. Acme S.A."
         >
           {duplicate && (
             <div className="flex items-center justify-between gap-2 rounded-md border border-hairline bg-[hsl(var(--accent-soft))] p-2 text-xs">

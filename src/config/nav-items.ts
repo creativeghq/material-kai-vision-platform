@@ -152,7 +152,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
   { id: 'creative-studio', label: 'Creative Studio', path: '/creative-studio', icon: Clapperboard, requireCapability: 'marketing.seo', moduleSlug: 'creative-studio', surface: 'app', hub: 'studio', launcherOrder: -10, description: 'Campaign plans, video templates and everything they made, in your brand.' },
   // Opens the agent, not a capability: its start page lists every toolkit, and a click loads one.
   { id: 'interior', label: 'Interior Design', path: '/agent-hub?agent=interior-designer', icon: Sofa, surface: 'app', hub: 'studio', description: 'Design, render & stage rooms with the AI studio.' },
-  { id: 'surface-visualizer', label: 'Surface Visualizer', path: '/visualizer', icon: Grid3x3, surface: 'app', hub: 'studio', description: 'A tile, stone or floor on a room photo, at its real size — drawn in the browser.' },
+  { id: 'surface-visualizer', label: 'Surface Visualizer', path: '/visualizer', icon: Grid3x3, surface: 'app', hub: 'studio', description: 'A floor or wall finish on a room photo, at its real size — drawn in the browser.' },
   { id: 'blueprints', label: 'Blueprints', path: '/blueprints', icon: DraftingCompass, surface: 'app', hub: 'projects', description: 'Reusable room and scope templates that price a project in one click.' },
   { id: 'installation-guides', label: 'Installation Guides', path: '/guides', icon: BookOpen, moduleSlug: 'installation-guides', surface: 'app', hub: 'projects', description: 'Upload a supplier manual and watch it put together, step by step, in 3D.' },
   // Catalogs — agent-driven builder (Pepper); the create/extract tools self-gate to admin/owner.

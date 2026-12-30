@@ -81,7 +81,7 @@ export const HrToday: React.FC<{
         <section aria-label="The next two weeks" className="flex min-w-0 flex-[3_1_min(38rem,100%)] flex-col rounded-[1.5rem] border border-hairline bg-card px-[1.375rem] pb-3.5 pt-[1.375rem]">
           <div className="mb-2.5 flex flex-wrap items-center gap-x-[1.375rem] gap-y-2 text-sm text-muted-foreground">
             <h2 className="flex flex-[1_1_16rem] items-center gap-2.5 text-lg font-medium text-foreground">
-              <CalendarDays aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" />Two weeks ahead, one tile per {step === 1 ? 'person' : `${step} people`}
+              <CalendarDays aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" />Two weeks ahead, one bar per {step === 1 ? 'person' : `${step} people`}
             </h2>
             {LEGEND.map((l) => (
               <span key={l.kind} className="inline-flex items-center gap-1.5"><i aria-hidden="true" className={cn('h-[9px] w-[13px] rounded-[1px]', TILE[l.kind])} />{l.label}</span>

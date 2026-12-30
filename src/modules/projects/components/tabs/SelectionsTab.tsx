@@ -401,7 +401,7 @@ export const SelectionsTab: React.FC<Props> = ({ projectId, workspaceId, currenc
 
             <div className="flex flex-wrap items-end gap-2 rounded-sm border border-hairline p-2">
               <FormField label="Allowance" className="w-44">
-                <Input className="h-8 text-xs" value={allowance.label} placeholder="e.g. Bathroom Tiles"
+                <Input className="h-8 text-xs" value={allowance.label} placeholder="e.g. Bathroom Finishes"
                   onChange={(e) => setAllowance((a) => ({ ...a, label: e.target.value }))} />
               </FormField>
               <FormField label="Room" className="w-40">
@@ -587,7 +587,7 @@ const AddSelectionDialog: React.FC<{
             ))}
             <FormField label="Description" optional={mode === 'catalog'}>
               <Input value={description} onChange={(e) => setDescription(e.target.value)}
-                placeholder={mode === 'catalog' ? 'e.g. Matt finish, 60x120' : 'e.g. Bespoke oak door'} />
+                placeholder={mode === 'catalog' ? 'e.g. Matt finish, 60x120' : 'e.g. Made-to-measure door'} />
             </FormField>
           </FormSection>
 

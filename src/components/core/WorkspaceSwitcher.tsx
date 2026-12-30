@@ -137,7 +137,7 @@ const CreateWorkspaceDialog: React.FC<{
         <div className="space-y-3">
           <div className="space-y-1">
             <Label htmlFor={`${uid}-name`}>Name</Label>
-            <Input id={`${uid}-name`} value={name} onChange={(e) => setName(e.target.value)} placeholder="Acme Tiles (dealer)" />
+            <Input id={`${uid}-name`} value={name} onChange={(e) => setName(e.target.value)} placeholder="Acme (dealer)" />
           </div>
           {parentRank === 'operator' && (
             <div className="space-y-1">

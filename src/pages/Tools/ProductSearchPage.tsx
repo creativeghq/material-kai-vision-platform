@@ -111,7 +111,7 @@ export default function ProductSearchPage() {
             <Label htmlFor="product-query">What are you looking for?</Label>
             <Input
               id="product-query"
-              placeholder="e.g. matte black porcelain tile, oak veneer, brass tap…"
+              placeholder="e.g. matte black, 60x120, brass tap…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && turnstileToken && !scanning) onSearch(); }}

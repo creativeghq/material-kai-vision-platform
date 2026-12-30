@@ -432,7 +432,7 @@ const PurchaseItemDialog: React.FC<{
                 </Select>
               </FormField>
               <FormField label="Name" htmlFor="pi-name" className="sm:col-span-2">
-                <Input id="pi-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={itemType === 'window' ? 'e.g. Living room tilt-turn window' : 'e.g. Master bedroom oak door'} />
+                <Input id="pi-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={itemType === 'window' ? 'e.g. Living room tilt-turn window' : 'e.g. Master bedroom door'} />
               </FormField>
             </FormGrid>
           </FormSection>

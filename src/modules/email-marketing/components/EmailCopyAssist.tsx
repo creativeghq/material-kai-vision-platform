@@ -43,7 +43,7 @@ export const EmailCopyAssist: React.FC<{
     <FormSection title="Write with AI" description="Subject options, preview text and a body outline, written in the chosen website's brand voice and checked against the email writing rules. Uses credits.">
       <FormField label="What Is This Email About?" htmlFor="c-ai-brief">
         <Textarea id="c-ai-brief" rows={2} value={ai.brief} onChange={(e) => setAi({ ...ai, brief: e.target.value })}
-          placeholder="New large-format porcelain range in stock; invite architects to the showroom." />
+          placeholder="New range in stock; invite architects to the showroom." />
       </FormField>
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField label="Audience" htmlFor="c-ai-aud" optional>

@@ -257,7 +257,7 @@ export const SocialPostEditorDialog: React.FC<{
                 value={hashtags}
                 onChange={(e) => setHashtags(e.target.value)}
                 disabled={!editable}
-                placeholder="tiles thessaloniki interiors"
+                placeholder="renovation thessaloniki interiors"
                 className="mt-1 font-mono text-xs"
               />
               <p className="mt-1 text-xs text-muted-foreground">

@@ -82,7 +82,7 @@ export const LeadFormFields: React.FC<Props> = ({ form, onChange, disabled }) =>
       </div>
       <div className="space-y-1 sm:col-span-2">
         <Label htmlFor="lead-title">Interested In</Label>
-        <Input id="lead-title" disabled={disabled} value={form.title} onChange={(e) => set('title', e.target.value)} placeholder="e.g. Floor tiles ~70m²" />
+        <Input id="lead-title" disabled={disabled} value={form.title} onChange={(e) => set('title', e.target.value)} placeholder="e.g. Flat renovation, 70 m²" />
       </div>
       <div className="space-y-1 sm:col-span-2">
         <Label htmlFor="lead-request">Request</Label>

@@ -214,7 +214,7 @@ export const AddPartyModal: React.FC<{
                 onBusyChange={setLookupBusy}
                 onSubmit={createCompany}
                 autoLookup={!!initialKindId}
-                namePlaceholder={kind.companyRoles?.is_supplier ? 'e.g. Acme Tiles S.A.' : 'e.g. Acme LLC'}
+                namePlaceholder={kind.companyRoles?.is_supplier ? 'e.g. Acme S.A.' : 'e.g. Acme LLC'}
               >
                 <Button
                   type="button"

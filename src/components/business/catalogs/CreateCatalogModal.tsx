@@ -61,7 +61,7 @@ export const CreateCatalogModal: React.FC<Props> = ({ open, onClose, onCreated }
         <div className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor={`${uid}-title`}>Title *</Label>
-            <Input id={`${uid}-title`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Spring 2026 — Porcelain Range" />
+            <Input id={`${uid}-title`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Spring 2026 — New Range" />
           </div>
           <div className="space-y-2">
             <Label htmlFor={`${uid}-subtitle`}>Subtitle</Label>

@@ -328,7 +328,7 @@ export const NewCreditNoteDialog: React.FC<{
 
           <div className="space-y-1">
             <Label htmlFor={`${uid}-reason`}>Reason</Label>
-            <Textarea id={`${uid}-reason`} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Customer return — chipped tile" />
+            <Textarea id={`${uid}-reason`} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Customer return — damaged item" />
           </div>
 
         </div>

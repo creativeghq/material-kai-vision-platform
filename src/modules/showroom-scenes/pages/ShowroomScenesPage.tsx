@@ -109,7 +109,7 @@ export const ShowroomScenesPage: React.FC = () => {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="scene-category">Category (optional)</Label>
-              <Input id="scene-category" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Tiles" />
+              <Input id="scene-category" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Product category" />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="scene-photo">Photo</Label>

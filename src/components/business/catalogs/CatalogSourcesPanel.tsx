@@ -268,7 +268,7 @@ export const CatalogSourcesPanel: React.FC<Props> = ({ catalog, onChanged }) => 
               <Input
                 value={extractQuery}
                 onChange={(e) => setExtractQuery(e.target.value)}
-                placeholder='e.g. "white porcelain tiles on discount"'
+                placeholder='e.g. "white products on discount"'
                 onKeyDown={(e) => { if (e.key === 'Enter') handleExtract(); }}
               />
               <Button onClick={handleExtract} disabled={extracting || !extractQuery.trim()}>

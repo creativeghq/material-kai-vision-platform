@@ -462,7 +462,7 @@ export const InboxComposer: React.FC<{ m: MailComposerModel; context?: React.Rea
                   maxLength={1000}
                   onChange={(e) => ai.setSteer(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void ai.suggest(); } }}
-                  placeholder="e.g. Offer the oak decking at the price on file and say we can deliver next week."
+                  placeholder="e.g. Offer the item at the price on file and say we can deliver next week."
                   className="min-h-[72px] text-sm bg-card"
                   autoFocus
                 />

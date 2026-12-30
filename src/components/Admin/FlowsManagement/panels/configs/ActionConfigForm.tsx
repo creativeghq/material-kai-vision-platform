@@ -1264,7 +1264,7 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             <Input id={`${uid}-category`}
               value={cfg.category || ''}
               onChange={(e) => onChange({ ...cfg, category: e.target.value })}
-              placeholder="e.g., ceramic tiles, bathroom furniture"
+              placeholder="e.g., product or service category"
               className="h-8 text-sm"
             />
           </div>

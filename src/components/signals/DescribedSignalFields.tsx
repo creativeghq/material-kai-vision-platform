@@ -84,7 +84,7 @@ export function DescribedSignalFields({ description, onDescriptionChange, spec, 
             onChange={(e) => { onDescriptionChange(e.target.value); onSpecChange(null); setTest(null); }}
             rows={3}
             maxLength={1000}
-            placeholder="Tile or sanitaryware companies in Greece opening a new showroom or expanding retail"
+            placeholder="Construction or design companies in Greece opening a new office or showroom"
           />
         </FormField>
         <Button type="button" variant="secondary" onClick={() => void draft()} disabled={drafting || description.trim().length < 10}>

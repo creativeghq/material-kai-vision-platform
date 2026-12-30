@@ -99,7 +99,7 @@ export const ProjectVisitsPanel: React.FC<{ project: ProjectWithClient; isOwner:
             icon={CalendarClock}
             title={isOwner ? 'Nothing booked for this project' : 'No visits booked with you'}
             description={isOwner
-              ? 'Invite the client to the showroom to pick tiles and materials, book a site survey, or schedule a design presentation.'
+              ? 'Invite the client to the showroom to pick materials, book a site survey, or schedule a design presentation.'
               : 'Pick a time the team is free and they will confirm it.'}
             action={action}
           />
@@ -256,7 +256,7 @@ const BookVisitDialog: React.FC<{
             )}
           </div>
           <div className="space-y-1.5"><Label htmlFor="visit-loc">Where</Label><Input id="visit-loc" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Showroom, site address, or a call link" /></div>
-          <div className="space-y-1.5"><Label htmlFor="visit-notes">Notes</Label><Textarea id="visit-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. bring the kitchen plan; prepare the large-format tile samples" /></div>
+          <div className="space-y-1.5"><Label htmlFor="visit-notes">Notes</Label><Textarea id="visit-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. bring the kitchen plan; prepare the samples" /></div>
           {contact && (
             <label className="flex items-center gap-2 text-sm"><Checkbox checked={invite} onCheckedChange={(v) => setInvite(!!v)} />Email a calendar invite to {contact.name ?? 'the client'}</label>
           )}
@@ -365,7 +365,7 @@ const RequestVisitDialog: React.FC<{
               </div>
             ))}
           </div>
-          <div className="space-y-1.5"><Label htmlFor="visit-msg">Message (optional)</Label><Textarea id="visit-msg" rows={2} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="e.g. I'd like to see the oak flooring and matt tiles" /></div>
+          <div className="space-y-1.5"><Label htmlFor="visit-msg">Message (optional)</Label><Textarea id="visit-msg" rows={2} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="e.g. I'd like to see the flooring and wall finishes" /></div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}><X />Cancel</Button>

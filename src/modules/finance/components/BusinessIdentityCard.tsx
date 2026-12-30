@@ -27,7 +27,7 @@ type Lang = 'en' | 'gr';
 type Field = { key: string; label: string; bilingual?: boolean; textarea?: boolean; placeholder?: string };
 
 const BILLING: Field[] = [
-  { key: 'business_name', label: 'Company Name', bilingual: true, placeholder: 'Acme Tiles S.A.' },
+  { key: 'business_name', label: 'Company Name', bilingual: true, placeholder: 'Acme S.A.' },
   { key: 'business_profession', label: 'Activity', bilingual: true, placeholder: 'Wholesale of building materials' },
   { key: 'business_vat', label: 'VAT number', placeholder: 'EL123456789' },
   { key: 'business_gemi', label: 'GEMI number', placeholder: '123456789000' },
@@ -48,7 +48,7 @@ const BILLING: Field[] = [
   { key: 'business_other', label: 'Other', bilingual: true, placeholder: 'e.g. branch / notes' },
 ];
 const CUSTOMER_CONTACT: Field[] = [
-  { key: 'contact_title', label: 'Display Name / Brand', bilingual: true, placeholder: 'Acme Tiles' },
+  { key: 'contact_title', label: 'Display Name / Brand', bilingual: true, placeholder: 'Acme' },
   { key: 'contact_email', label: 'Contact Email', placeholder: 'hello@acme.gr' },
   { key: 'contact_phone', label: 'Company Phone', placeholder: '+30 210 1234567' },
   { key: 'contact_fax', label: 'Fax', placeholder: '+30 210 1234568' },

@@ -181,7 +181,7 @@ export const ShowroomSceneDetailPage: React.FC = () => {
           {painting && (
             <RegionEditCanvas
               imageUrl={baseUrl}
-              markOnly={{ placeholder: 'Name this area, e.g. Wall tiles', applyLabel: 'Save area' }}
+              markOnly={{ placeholder: 'Name this area, e.g. Back wall', applyLabel: 'Save area' }}
               onClose={() => setPainting(false)}
               onApply={async (r) => {
                 try { await addZone(scene, r.prompt, r.maskDataUrl); setPainting(false); await load(); }
@@ -244,7 +244,7 @@ export const ShowroomSceneDetailPage: React.FC = () => {
           <HubEmptyState
             icon={Brush}
             title="No areas yet"
-            description="Mark the surface that changes, like the wall tiles or the floor."
+            description="Mark the surface that changes, like a wall or the floor."
             action={<Button onClick={() => setPainting(true)}><Brush className="mr-1.5 h-4 w-4" />Mark an area</Button>}
           />
         ) : (

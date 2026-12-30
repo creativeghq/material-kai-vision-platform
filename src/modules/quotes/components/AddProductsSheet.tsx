@@ -642,7 +642,7 @@ export const AddProductsSheet: React.FC<AddProductsSheetProps> = ({
                 <FormSection title="Product">
                 <FormGrid>
                   <FormField label="Product Name" htmlFor="cp-name" className="sm:col-span-2">
-                    <Input id="cp-name" value={customForm.name} onChange={e => setCustomField('name', e.target.value)} placeholder="e.g. Custom Marble Slab" />
+                    <Input id="cp-name" value={customForm.name} onChange={e => setCustomField('name', e.target.value)} placeholder="e.g. Made-to-order item" />
                   </FormField>
                   <FormField label="SKU / Code" htmlFor="cp-sku" optional>
                     <Input id="cp-sku" value={customForm.sku} onChange={e => setCustomField('sku', e.target.value)} placeholder="e.g. MRB-001" />

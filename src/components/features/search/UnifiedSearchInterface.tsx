@@ -516,7 +516,7 @@ export const UnifiedSearchInterface: React.FC<UnifiedSearchInterfaceProps> = ({
 
             <div className="flex-1 relative">
               <Input
-                placeholder="Search materials: 'Cement tile 60x120', 'Fire resistance', 'Waterproof flooring'..."
+                placeholder="Search materials: '60x120 matt grey', 'Fire resistance', 'Waterproof flooring'..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => {

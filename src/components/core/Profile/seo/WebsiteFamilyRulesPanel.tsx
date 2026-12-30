@@ -128,7 +128,7 @@ export const WebsiteFamilyRulesPanel: React.FC<{ websiteId: string; onSaved?: ()
           <details className="w-full text-sm text-muted-foreground">
             <summary className="cursor-pointer font-medium text-foreground">How to write a rule</summary>
             <ul className="mt-2 list-disc space-y-1 pl-5">
-              <li>In a path, <code>*</code> is one folder level and <code>**</code> any depth. <code>/tiles/**</code> also matches <code>/tiles</code>.</li>
+              <li>In a path, <code>*</code> is one folder level and <code>**</code> any depth. <code>/shop/**</code> also matches <code>/shop</code>.</li>
               <li>If different kinds of page share a folder, match on the page type the page declares (e.g. <code>Product</code>, or <code>CollectionPage+Brand</code> for both) or on the sitemap that lists it.</li>
               <li>Every rule you fill in must hold. Exact pages always match.</li>
             </ul>
@@ -221,12 +221,12 @@ export const WebsiteFamilyRulesPanel: React.FC<{ websiteId: string; onSaved?: ()
                     </div>
                     <div>
                       <Label htmlFor={`pat-${d.key}`}>URL Patterns (one per line)</Label>
-                      <Textarea id={`pat-${d.key}`} rows={3} className="font-mono text-xs" placeholder="/products/tiles/**"
+                      <Textarea id={`pat-${d.key}`} rows={3} className="font-mono text-xs" placeholder="/products/category/**"
                         value={d.patternsText} onChange={(e) => update(d.key, { patternsText: e.target.value })} />
                     </div>
                     <div>
                       <Label htmlFor={`mem-${d.key}`}>Exact Pages (optional, one per line) {memberCount > 0 && <span className="font-normal text-muted-foreground">· {memberCount.toLocaleString()}</span>}</Label>
-                      <Textarea id={`mem-${d.key}`} rows={3} className="font-mono text-xs" placeholder="/products/tiles/marazzi"
+                      <Textarea id={`mem-${d.key}`} rows={3} className="font-mono text-xs" placeholder="/products/category/brand"
                         value={d.membersText} onChange={(e) => update(d.key, { membersText: e.target.value })} />
                     </div>
                   </div>

@@ -730,7 +730,7 @@ export default function PageWatchesPage() {
             <div className="space-y-2">
               <Label htmlFor="pw-name">What is it</Label>
               <Input
-                id="pw-name" value={form.name} placeholder="Acme Tiles — payment terms"
+                id="pw-name" value={form.name} placeholder="Acme — payment terms"
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
               />
               <p className="text-xs text-muted-foreground">

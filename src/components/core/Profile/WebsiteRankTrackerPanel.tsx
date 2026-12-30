@@ -389,7 +389,7 @@ export const WebsiteRankTrackerPanel: React.FC<{ website: UserWebsite }> = ({ we
       <Textarea
         value={adding}
         onChange={(e) => setAdding(e.target.value)}
-        placeholder={'πλακακια μπανιου\nbathroom tiles greece\nporcelain tile supplier'}
+        placeholder={'ανακαινιση σπιτιου\nhome renovation greece\nbuilding supplies near me'}
         rows={4}
         className="text-sm"
       />

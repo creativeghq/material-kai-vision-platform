@@ -450,7 +450,7 @@ const ImportOpeningStockDialog: React.FC<{
         </DialogHeader>
         <Textarea
           rows={10} value={text} onChange={(e) => setText(e.target.value)}
-          placeholder={'SKU, Qty, Name, Reorder\nTILE-WHT-60, 120, White tile 60x60, 20\nOAK-PLANK-15, 45'}
+          placeholder={'SKU, Qty, Name, Reorder\nSKU-001, 120, Product name, 20\nSKU-002, 45'}
           className="font-mono text-xs"
         />
         <div className="text-xs text-muted-foreground">
