@@ -121,9 +121,24 @@ export interface InvoiceItem {
   discounted_price: number | null;
   unit_cost_snapshot: number | null;
   line_total: number;
-  line_cost: number;
-  line_margin: number;
+  /** Null while the unit cost is unknown. */
+  line_cost: number | null;
+  line_margin: number | null;
   added_at: string;
+  net_value?: number | null;
+  vat_amount?: number | null;
+  vat_category?: number | null;
+  vat_exemption_category?: number | null;
+  selected_size?: string | null;
+  selected_color?: string | null;
+  line_comments?: string | null;
+  income_classification_type?: string | null;
+  income_classification_category?: string | null;
+  fees_amount?: number | null;
+  stamp_duty_amount?: number | null;
+  other_taxes_amount?: number | null;
+  withheld_amount?: number | null;
+  deductions_amount?: number | null;
 }
 
 export interface InvoiceWithItems extends Invoice {
@@ -1085,10 +1100,16 @@ const _financeServiceCore = {
       .order('added_at', { ascending: true });
     if (itemsErr) throw itemsErr;
     const lineCosts = await financeService.invoiceItemCosts([invoiceId]);
-    const itemsWithCost = (items ?? []).map((it: any) => ({
-      ...it,
-      unit_cost_snapshot: lineCosts.get(it.id)?.unit_cost_snapshot ?? null,
-    }));
+    const itemsWithCost = (items ?? []).map((it: any) => {
+      const cost = lineCosts.get(it.id);
+      return {
+        ...it,
+        unit_cost_snapshot: cost?.unit_cost_snapshot ?? null,
+        // SQL counts an unknown cost as 0, which would read as 100% profit.
+        line_cost: cost?.unit_cost_snapshot == null ? null : cost.line_cost,
+        line_margin: cost?.unit_cost_snapshot == null ? null : cost.line_margin,
+      };
+    });
 
     const { data: allocs } = await supabase
       .from('payment_allocations')
@@ -1126,6 +1147,17 @@ const _financeServiceCore = {
       payments,
       credit_notes: (creditNotes ?? []) as CreditNote[],
     };
+  },
+
+  /** Our cost of one unit on an invoice line; null clears it. Internal, so allowed after issue too. */
+  async setInvoiceLineCost(itemId: string, unitCost: number | null): Promise<InvoiceLineCost> {
+    const { data, error } = await (supabase as any).rpc('set_invoice_line_cost', { p_item_id: itemId, p_unit_cost: unitCost });
+    if (error) throw error;
+    const r = (data as InvoiceLineCost[] | null)?.[0];
+    if (!r) throw new Error('The line was not found.');
+    return r.unit_cost_snapshot == null
+      ? { unit_cost_snapshot: null, line_cost: null, line_margin: null }
+      : { unit_cost_snapshot: Number(r.unit_cost_snapshot), line_cost: Number(r.line_cost), line_margin: Number(r.line_margin) };
   },
 
   /** Per-line COGS for a set of invoices, keyed by invoice_item id. */

@@ -19,6 +19,8 @@ import {
 } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { financeService, formatMoney, type InvoiceWithItems } from '@/modules/finance/services/financeService';
+import { InvoiceLinesCard } from '@/modules/finance/components/InvoiceLinesCard';
+import { invoiceMargin } from '@/modules/finance/utils/invoiceMargin';
 import { ReceiveReturnDialog } from '@/modules/finance/components/ReceiveReturnDialog';
 import { fiscalConnectorService } from '@/services/fiscalConnectorService';
 import { mydataPaymentLabel } from '@/modules/finance/paymentVocabulary';
@@ -222,11 +224,7 @@ const InvoiceDetailPage: React.FC = () => {
   const transmitted = inv.fiscal_status === 'accepted' || inv.fiscal_status === 'offline';
   const canSendFiscal = invoice.status !== 'draft' && !transmitted;
 
-  const totalMargin = invoice.items.reduce((acc, it) => acc + (it.line_margin ?? 0), 0);
-  const totalCogs = invoice.items.reduce((acc, it) => acc + (it.line_cost ?? 0), 0);
-  const costKnown = invoice.items.some((it) => it.line_cost != null);
-  const marginPct =
-    costKnown && invoice.subtotal_net > 0 ? (totalMargin / invoice.subtotal_net) * 100 : null;
+  const profit = invoiceMargin(invoice.items.map((it) => ({ ...it, net: Number(it.net_value ?? it.line_total) })));
   const party = resolvePrintedCounterparty(inv.counterparty_snapshot?.row ?? null, liveParty as any);
   const customerTo = invoice.customer_company_id
     ? `/crm/companies/${invoice.customer_company_id}`
@@ -379,9 +377,11 @@ const InvoiceDetailPage: React.FC = () => {
         },
         {
           label: 'Margin',
-          value: costKnown ? formatMoney(totalMargin, cur) : '—',
-          help: 'Net line amounts minus the cost recorded on each line. Lines with no recorded cost add nothing to either side.',
-          note: costKnown ? `COGS ${formatMoney(totalCogs, cur)}${marginPct != null ? ` · ${marginPct.toFixed(1)}% of net` : ''}` : 'No cost recorded on any line',
+          value: profit.known ? formatMoney(profit.margin, cur) : '—',
+          help: 'What you keep: the net amount of each line minus your cost. Lines with no cost are left out. Type a cost under Your Cost / Unit.',
+          note: profit.known
+            ? `Cost ${formatMoney(profit.cost, cur)}${profit.pct != null ? ` · ${profit.pct.toFixed(1)}% of net` : ''}${profit.known < profit.total ? ` · ${profit.known} of ${profit.total} lines have a cost` : ''}`
+            : 'No cost recorded on any line',
         },
       ]}
       badges={
@@ -459,44 +459,11 @@ const InvoiceDetailPage: React.FC = () => {
 
       <WholesaleCardNotice invoiceId={invoiceId ?? null} />
 
-      <Card>
-        <CardHeader className="border-b border-hairline px-5 py-3">
-          <CardTitle>Line Items</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="table-scroll">
-          <table className="w-full text-sm">
-            <thead className="bg-surface-sunken text-xs font-semibold text-muted-foreground">
-              <tr className="border-b border-border/60">
-                <th className="px-4 py-2 text-left">Description</th>
-                <th className="px-4 py-2 text-left">SKU</th>
-                <th className="px-4 py-2 text-right">Qty</th>
-                <th className="px-4 py-2 text-right">Unit Price</th>
-                <th className="px-4 py-2 text-right">Line Total</th>
-                <th className="px-4 py-2 text-right">Cost</th>
-                <th className="px-4 py-2 text-right">Margin</th>
-              </tr>
-            </thead>
-            <tbody>
-              {invoice.items.length === 0 && (
-                <tr><td colSpan={7} className="px-4 py-6 text-center text-muted-foreground">No line items.</td></tr>
-              )}
-              {invoice.items.map((it) => (
-                <tr key={it.id} className="border-b border-border/30">
-                  <td className="px-4 py-2">{it.description ?? '(no description)'}</td>
-                  <td className="px-4 py-2 font-mono text-xs">{it.sku ?? '—'}</td>
-                  <td className="px-4 py-2 text-right tabular-nums">{it.quantity}</td>
-                  <td className="px-4 py-2 text-right tabular-nums">{formatMoney(it.unit_price, cur)}</td>
-                  <td className="px-4 py-2 text-right font-medium tabular-nums">{formatMoney(it.line_total, cur)}</td>
-                  <td className="px-4 py-2 text-right tabular-nums">{it.line_cost == null ? '—' : formatMoney(it.line_cost, cur)}</td>
-                  <td className={`px-4 py-2 text-right font-medium tabular-nums ${it.line_margin < 0 ? 'text-destructive' : ''}`}>
-                    {it.line_cost == null ? '—' : formatMoney(it.line_margin, cur)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
+      <InvoiceLinesCard
+        invoice={invoice}
+        canEditCost={can('finance.operate')}
+        onCostSaved={(itemId, cost) => setInvoice((prev) => prev && ({ ...prev, items: prev.items.map((it) => (it.id === itemId ? { ...it, ...cost } : it)) }))}
+      >
           <dl className="ml-auto w-full max-w-xs space-y-1 px-5 py-4 text-sm">
             <div className="flex justify-between"><dt className="text-muted-foreground">Net</dt><dd className="tabular-nums">{formatMoney(invoice.subtotal_net, cur)}</dd></div>
             <div className="flex justify-between"><dt className="text-muted-foreground">VAT</dt><dd className="tabular-nums">{formatMoney(invoice.vat_amount, cur)}</dd></div>
@@ -508,8 +475,7 @@ const InvoiceDetailPage: React.FC = () => {
               <div className="flex justify-between text-xs"><dt className="text-muted-foreground">Credited</dt><dd className="tabular-nums">{formatMoney(credited, cur)}</dd></div>
             )}
           </dl>
-        </CardContent>
-      </Card>
+      </InvoiceLinesCard>
 
       <CustomFieldsGateNotice recordType="invoice" recordId={invoice.id} watch={[invoice.status, invoice.issued_at]} />
 

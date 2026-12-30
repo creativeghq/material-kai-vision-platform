@@ -785,6 +785,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
           label: p?.name || [p?.first_name, p?.last_name].filter(Boolean).join(' ') || p?.email || 'Customer',
         };
       }
+      const costs = await financeService.invoiceItemCosts([v.id]);
       if (cancelled) return;
       pendingEdit.current = { addrUnitId: v.customer_address_unit_id ?? null, seriesId: v.chosen_series_id ?? null };
       setEditing({ status: v.status, number: invoiceDisplayNumber(v), total: Number(v.total ?? 0), settled: Math.max(0, Number(v.total ?? 0) - Number(v.amount_due ?? v.total ?? 0)) });
@@ -824,7 +825,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
         return emptyLine({
           id: r.id, description: r.description ?? '', sku: r.sku ?? '', quantity: str(r.quantity ?? 1),
           unit_price: str(v.prices_include_vat ? Number((unit * (1 + pct / 100)).toFixed(4)) : unit),
-          unit_cost: '', discount: Number(r.discounted_price) ? str(r.discounted_price) : '',
+          unit_cost: str(costs.get(r.id)?.unit_cost_snapshot), discount: Number(r.discounted_price) ? str(r.discounted_price) : '',
           unit: r.unit ?? '', measurement_unit_code: str(r.measurement_unit_code),
           selected_attributes: r.selected_attributes ?? {}, color: r.selected_color ?? '', size: r.selected_size ?? '',
           vat_category: str(r.vat_category), vat_exemption: str(r.vat_exemption_category),
