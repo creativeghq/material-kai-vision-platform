@@ -117,6 +117,13 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
 
   const go = (suffix = '') => navigate(`${financeBase}/invoices/${invoiceId}${suffix}`);
 
+  const openEdit = async () => {
+    const { data, error } = await supabase.rpc('get_invoice_edit_verdict' as never, { p_invoice_id: invoiceId } as never);
+    const verdict = data as { editable: boolean; reason: string | null } | null;
+    if (verdict?.editable) { go('?action=edit'); return; }
+    toast({ title: 'This invoice cannot be edited', description: verdict?.reason ?? error?.message, variant: 'destructive' });
+  };
+
   const copyMark = async () => {
     let m = mark;
     if (!m) { const { data } = await supabase.from('invoices').select('fiscal_mark').eq('id', invoiceId).maybeSingle(); m = (data as any)?.fiscal_mark ?? null; }
@@ -357,6 +364,7 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
             navigation, and printing is what "Download PDF" below does. */}
         {record?.leadingItems}
         {!record && <DropdownMenuItem onClick={() => go()}><Eye className="h-4 w-4 mr-2" /> Open</DropdownMenuItem>}
+        {!record && canOperateFinance && !isAccountant && <DropdownMenuItem onClick={() => void openEdit()}><Pencil className="h-4 w-4 mr-2" /> Edit invoice</DropdownMenuItem>}
         {showPayment && <DropdownMenuItem onClick={() => (record?.onRecordPayment ? record.onRecordPayment() : go('?action=payment'))}><CreditCard className="h-4 w-4 mr-2" /> Record payment</DropdownMenuItem>}
         <DropdownMenuItem onClick={downloadPdf}><Download className="h-4 w-4 mr-2" /> Download PDF</DropdownMenuItem>
         <DropdownMenuItem onClick={downloadEn16931}><Download className="h-4 w-4 mr-2" /> Download EN 16931 XML</DropdownMenuItem>

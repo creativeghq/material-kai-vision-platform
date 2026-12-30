@@ -95,7 +95,8 @@ const InvoiceDetailPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
     const action = searchParams.get('action');
-    if (!action || !invoice) return;
+    if (!action || !invoice || (action === 'edit' && !editVerdict)) return;
+    if (action === 'edit' && editVerdict?.editable) setEditOpen(true);
     const actionable = invoice.status !== 'void' && invoice.status !== 'credit_noted' && invoice.status !== 'draft';
     if (actionable) {
       if (action === 'payment') setPaymentDialogOpen(true);
@@ -104,7 +105,7 @@ const InvoiceDetailPage: React.FC = () => {
     const next = new URLSearchParams(searchParams);
     next.delete('action');
     setSearchParams(next, { replace: true });
-  }, [invoice, searchParams, setSearchParams]);
+  }, [invoice, editVerdict, searchParams, setSearchParams]);
 
 
   useEffect(() => {
