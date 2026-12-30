@@ -7,6 +7,7 @@ import { formatMoney } from '../_shared/money.ts';
 import { encodeBase64 } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { escapeHtml } from '../_shared/html.ts';
+import { emailRefusal } from '../_shared/email-refusal.ts';
 import { ensureInvoiceRf } from '../_shared/payments/invoice-rf.ts';
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
@@ -100,16 +101,14 @@ Deno.serve(withApiLogging('finance-send-invoice-email', async (req) => {
     console.warn('pay link skipped', e);
   }
 
-  // Generate (or reuse) the invoice PDF and attach it — best-effort, forwarding the
-  // caller's auth to the finance-invoice-pdf function.
+  // Best-effort. The service key, because the caller is already authorised and an automatic send has no user.
   let attachments: Array<{ filename: string; content: string }> | undefined;
   try {
     let pdfPath = inv.pdf_storage_path as string | null;
     const r = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/finance-invoice-pdf`, {
       method: 'POST',
       headers: {
-        'Authorization': req.headers.get('Authorization') ?? '',
-        'apikey': Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+        'Authorization': `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ invoice_id }),
@@ -231,9 +230,8 @@ Deno.serve(withApiLogging('finance-send-invoice-email', async (req) => {
         attachments, workspace_id: inv.workspace_id, requireWorkspaceSender: true,
       },
     });
-    if (sendErr || !(sent as any)?.success) {
-      return json({ ok: false, error: sendErr?.message ?? 'reminder send failed' }, 502);
-    }
+    const refused = await emailRefusal(sent, sendErr);
+    if (refused) return json({ ok: false, code: refused.code, error: refused.error }, refused.status);
     return json({ ok: true, sent_to: email });
   }
 
@@ -290,8 +288,7 @@ Deno.serve(withApiLogging('finance-send-invoice-email', async (req) => {
       attachments, workspace_id: inv.workspace_id, requireWorkspaceSender: true,
     },
   });
-  if (dispatchErr || !(dispatch as any)?.success) {
-    return json({ ok: false, error: dispatchErr?.message ?? 'email send failed' }, 502);
-  }
+  const refused = await emailRefusal(dispatch, dispatchErr);
+  if (refused) return json({ ok: false, code: refused.code, error: refused.error }, refused.status);
   return json({ ok: true, sent_to: email });
 }));

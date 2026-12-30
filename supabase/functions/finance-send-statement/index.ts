@@ -11,6 +11,7 @@ import { escapeHtml } from '../_shared/html.ts';
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { resolveSecret } from '../_shared/secrets.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
+import { emailRefusal } from '../_shared/email-refusal.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { chargeCronWorkspace } from '../_shared/cron-billing.ts';
 import { getStripe } from '../_shared/stripe-clients.ts';
@@ -403,7 +404,7 @@ async function buildPayLinks(supabase: DbClient, workspaceId: string, partyType:
   return { open, links };
 }
 
-interface SendResult { ok: boolean; email_sent_to: string | null; pdf_url: string | null; rows: number; closing_balance: number; error?: string; note?: string }
+interface SendResult { ok: boolean; email_sent_to: string | null; pdf_url: string | null; rows: number; closing_balance: number; error?: string; code?: string; note?: string }
 
 // Render + (optionally) email one party's statement. Shared by single + cron modes.
 async function sendOneStatement(
@@ -518,8 +519,9 @@ async function sendOneStatement(
     // email-api 503 (code=workspace_sender_required) until BYOK is configured; root workspace exempt.
     body: { action: 'send', to: targetEmail, subject, html, emailType: 'transactional', attachments: [{ filename: attachmentName, content: pdfBase64 }], tags: { feature: 'finance_statement', party_type: partyType, party_id: party.party_id }, workspace_id: party.workspace_id, requireWorkspaceSender: true },
   });
-  if (dispatchErr || !(dispatch as any)?.success) {
-    return { ok: false, email_sent_to: null, pdf_url: pdfUrl, rows: ledger.rows.length, closing_balance: closing, error: dispatchErr?.message ?? (dispatch as any)?.error ?? 'email send failed' };
+  const refused = await emailRefusal(dispatch, dispatchErr);
+  if (refused) {
+    return { ok: false, email_sent_to: null, pdf_url: pdfUrl, rows: ledger.rows.length, closing_balance: closing, code: refused.code, error: refused.error };
   }
   return { ok: true, email_sent_to: targetEmail, pdf_url: pdfUrl, rows: ledger.rows.length, closing_balance: closing };
 }
@@ -942,7 +944,7 @@ Deno.serve(withApiLogging('finance-send-statement', async (req) => {
 
     const res = await sendOneStatement(supabase, party, settings, { side, from, to, lang, email: body.email, dryRun: body.dry_run, publicAppUrl });
     // Keep the legacy response keys the frontend reads (email_sent_to, pdf_url) + new ones.
-    return json({ ...res, lines: res.rows, total_outstanding: res.closing_balance });
+    return json({ ...res, lines: res.rows, total_outstanding: res.closing_balance }, res.code === 'workspace_sender_required' ? 503 : 200);
   } catch (err: any) {
     console.error('finance-send-statement error', err);
     return json({ error: err?.message ?? 'Internal error' }, 500);

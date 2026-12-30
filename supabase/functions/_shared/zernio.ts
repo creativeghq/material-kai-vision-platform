@@ -170,13 +170,14 @@ export async function fetchZernioMediaUrl(
 
 /** One inbound attachment, fetched from the endpoint that actually serves it. */
 export async function fetchZernioAttachment(params: {
+  accountId: string;
   conversationId: string;
   messageId: string;
   index: number;
 }): Promise<{ bytes: Uint8Array; contentType: string; fileName?: string } | null> {
   const path = `/inbox/conversations/${encodeURIComponent(params.conversationId)}`
     + `/messages/${encodeURIComponent(params.messageId)}`
-    + `/attachments/${params.index}`;
+    + `/attachments/${params.index}?accountId=${encodeURIComponent(params.accountId)}`;
 
   let res: Response;
   try {

@@ -211,7 +211,7 @@ export async function handleCrmStripe(req: Request): Promise<Response> {
         .eq('user_id', userId)
         .order('created_at', { ascending: false })
         .limit(1)
-        .single();
+        .maybeSingle();
 
       if (error) {
         return new Response(

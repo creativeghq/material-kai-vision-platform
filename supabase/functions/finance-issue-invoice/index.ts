@@ -214,8 +214,9 @@ async function buyerRiskBlocks(supabase: any, invoiceId: string): Promise<string
         ? `a ${docType} is a cross-border document, but the buyer is ${country ? 'in Greece' : 'not given a country'} — set the buyer's country or issue a domestic invoice`
         : `a ${docType} is for ${crossBorder === 'intra_community' ? 'an EU' : 'a non-EU'} buyer, but this buyer is in ${country}`);
     }
-    const { data: vatLines } = await supabase.from('invoice_items')
-      .select('id').eq('invoice_id', invoiceId).gt('vat_percent', 0).limit(1);
+    const { data: vatLines, error: vatErr } = await supabase.from('invoice_items')
+      .select('id').eq('invoice_id', invoiceId).gt('vat_amount', 0).limit(1);
+    if (vatErr) throw vatErr;
     if (vatLines?.length) blocks.push(`a ${docType} carries no Greek VAT — every line must be 0% with its exemption cause`);
     if (crossBorder === 'intra_community' && !(isCompany && buyer.vat_validated === true)) {
       blocks.push("an intra-community document needs the buyer's EU VAT number validated in VIES first");

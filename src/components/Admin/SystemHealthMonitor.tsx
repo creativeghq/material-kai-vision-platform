@@ -37,6 +37,7 @@ import {
   Mail,
   Cog,
   Inbox,
+  CreditCard,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -114,6 +115,7 @@ interface HealthStatus {
     paddleocr?: AIServiceHealth;
     voyage_ai?: AIServiceHealth;
     supabase?: AIServiceHealth;
+    provider_credit?: AIServiceHealth;
   };
   timestamp: string;
 }
@@ -305,6 +307,7 @@ export const SystemHealthMonitor: React.FC = () => {
         voyage_ai: fromCheck(voyageResult),
         embeddings: fromCheck(embeddingsResult),
         ai_services: fromCheck(aiServicesResult),
+        provider_credit: fromCheck(edgeResults?.provider_credit ?? null),
         supabase: { status: supabaseHealthy ? 'healthy' : 'unhealthy', message: supabaseHealthy ? 'Database connected' : 'Connection failed' },
       };
 
@@ -945,6 +948,26 @@ export const SystemHealthMonitor: React.FC = () => {
                   <Badge variant="secondary"><MinusCircle className="h-3 w-3 mr-1" />Via Backend</Badge>
                 ) : (
                   <Badge variant="error"><XCircle className="h-3 w-3 mr-1" />Offline</Badge>
+                )}
+              </div>
+
+              {/* Provider Credit */}
+              <div className="flex items-center justify-between gap-3 p-3 bg-card border border-hairline rounded-sm">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <CreditCard className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                    <span className="text-sm font-medium text-foreground">Provider Credit</span>
+                  </div>
+                  {health.ai_services.provider_credit?.error && (
+                    <p className="mt-1 text-xs text-muted-foreground">{health.ai_services.provider_credit.error}</p>
+                  )}
+                </div>
+                {health.ai_services.provider_credit?.status === 'healthy' ? (
+                  <Badge variant="success">Paid Up</Badge>
+                ) : health.ai_services.provider_credit?.status === 'unhealthy' && health.ai_services.provider_credit.error?.startsWith('Out of credit') ? (
+                  <Badge variant="error">Out of Credit</Badge>
+                ) : (
+                  <Badge variant="neutral">Unknown</Badge>
                 )}
               </div>
 

@@ -5,6 +5,7 @@ import { PDFDocument, rgb, degrees } from 'pdf-lib';
 import { embedOpenSans } from '../_shared/fonts/open-sans.ts';
 import { escapeHtml } from '../_shared/html.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
+import { emailRefusal } from '../_shared/email-refusal.ts';
 import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
 import { emitFlowEvent } from '../_shared/flow-events.ts';
 import { fetchImageGuardedOrNull } from '../_shared/fetch-image.ts';
@@ -830,7 +831,7 @@ async function handlePurchaseOrder(body: Body, admin: any, reader: any): Promise
       <p style="color:#666;font-size:13px">The full order detail is in the attached PDF.</p>
     </div>`;
 
-    const { error: mailErr } = await admin.functions.invoke('email-api', {
+    const { data: mail, error: mailErr } = await admin.functions.invoke('email-api', {
       body: {
         action: 'send',
         to: recipient,
@@ -845,7 +846,12 @@ async function handlePurchaseOrder(body: Body, admin: any, reader: any): Promise
         requireWorkspaceSender: true,
       },
     });
-    if (mailErr) throw new HttpError(502, `Email send failed: ${mailErr.message ?? 'unknown'}`);
+    const refused = await emailRefusal(mail, mailErr);
+    if (refused) {
+      return new Response(JSON.stringify({ success: false, code: refused.code, error: refused.error }), {
+        status: refused.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
     sent = true;
 
     // Mark the PO placed (draft → confirmed) once it's actually been sent.

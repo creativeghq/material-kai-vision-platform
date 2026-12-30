@@ -65,7 +65,6 @@ const KEY_REFUSED: Record<string, string> = {
 };
 
 const CALLER_TOKEN_REVIEWED: Record<string, string> = {
-  'finance-send-invoice-email': 'Forwards to finance-invoice-pdf, an edge function that authenticates the key itself.',
   'xml-import-orchestrator': 'Forwards the caller to MIVAA only when auth.level === user; a key sends the service key.',
   'myaade-rgwspublic2': 'The caller-scoped client serves verify-reseller-application, which refuses non-user callers.',
   'mivaa-gateway': 'A key is refused before the caller header is forwarded, except liveness/docs, which send the platform key.',

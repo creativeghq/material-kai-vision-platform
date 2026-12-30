@@ -48,7 +48,7 @@ describe('#377 ViDA gap 1 — a sale to a buyer outside Greece is a cross-border
     const fn = read('supabase/functions/finance-issue-invoice/index.ts');
     const gate = fn.slice(fn.indexOf('const crossBorder = CROSS_BORDER_TYPES[docType]'));
     expect(gate).toMatch(/saleRegimeForCountry\(country, true\)/);
-    expect(gate).toMatch(/\.gt\('vat_percent', 0\)/);
+    expect(gate).toMatch(/\.gt\('vat_amount', 0\)/);
     expect(gate).toMatch(/crossBorder === 'intra_community' && !\(isCompany && buyer\.vat_validated === true\)/);
     expect(fn).toContain("'1.2': 'intra_community', '2.2': 'intra_community', '1.3': 'export', '2.3': 'export'");
   });

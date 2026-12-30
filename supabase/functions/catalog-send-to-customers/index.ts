@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { jsonResponse } from '../_shared/http.ts';
 import { catalogPublicUrl } from '../_shared/catalogPublicUrl.generated.ts';
 import { corsHeaders } from '../_shared/cors.ts';
+import { emailRefusal } from '../_shared/email-refusal.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { emitFlowEvent } from '../_shared/flow-events.ts';
 // One answer to "may this workspace send" (#357 AE-1).
@@ -252,9 +253,10 @@ Deno.serve(withApiLogging('catalog-send-to-customers', async (req) => {
             requireWorkspaceSender: true,
           },
         });
-        if (dispatchErr || !dispatch?.success) {
+        const refused = await emailRefusal(dispatch, dispatchErr);
+        if (refused) {
           status = 'failed';
-          statusMessage = dispatchErr?.message || dispatch?.error || 'email-api dispatch failed';
+          statusMessage = refused.error;
         } else {
           resendMessageId = dispatch?.messageId || dispatch?.resend_id || null;
           emailLogId = dispatch?.emailLogId || dispatch?.email_log_id || null;

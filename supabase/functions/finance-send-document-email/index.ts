@@ -8,6 +8,7 @@ import { jsonResponse as json } from '../_shared/http.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { escapeHtml as esc } from '../_shared/html.ts';
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
+import { emailRefusal } from '../_shared/email-refusal.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { formatMoney } from '../_shared/money.ts';
 import { customerAccountUrl, customerAccountLinkHtml } from '../_shared/customer-account-link.ts';
@@ -149,11 +150,7 @@ Deno.serve(withApiLogging('finance-send-document-email', async (req) => {
       entityType: kind, entityId: id,
     },
   });
-  if (dispatchErr || !(dispatch as any)?.success) {
-    const ctx = (dispatchErr as any)?.context;
-    const parsed = ctx && typeof ctx.json === 'function' ? await ctx.json().catch(() => null) : null;
-    if (parsed?.code === 'workspace_sender_required') return json({ ok: false, code: parsed.code, error: parsed.error }, 503);
-    return json({ ok: false, error: parsed?.error ?? dispatchErr?.message ?? 'email send failed' }, 502);
-  }
+  const refused = await emailRefusal(dispatch, dispatchErr);
+  if (refused) return json({ ok: false, code: refused.code, error: refused.error }, refused.status);
   return json({ ok: true, sent_to: email });
 }));

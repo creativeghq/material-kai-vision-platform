@@ -1304,7 +1304,12 @@ async function generateMultiImageWithGemini(
       workspaceId: config.workspaceId,
       chargedSeparately: config.chargedSeparately,
     });
-    throw new Error(`Gemini multi-image generation failed: ${err}`);
+    console.error('[ai-client] gemini multi-image failed:', response.status, err.slice(0, 500));
+    throw new Error(response.status === 402
+      ? 'The image service has run out of credit..'
+      : response.status === 429 || response.status >= 500
+        ? 'The image service is busy right now. Try again in a minute.'
+        : `The image service refused this picture (error ${response.status}).`);
   }
 
   const result = await response.json();

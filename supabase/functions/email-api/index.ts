@@ -472,8 +472,24 @@ Deno.serve(withApiLogging('email-api', async (req) => {
         // otherwise the platform key + global email_settings sender.
         const sender = await resolveWorkspaceEmailSender(supabaseClient, body.workspace_id);
 
+        const link = resolveEntityLink(body);
+        const recordFailure = async (reason: string, emailLogId: string | null = null) => {
+          if (!link.entityType || !link.entityId) return;
+          await recordEmailEvent(supabaseClient, 'send_failed', {
+            entityType: link.entityType,
+            entityId: link.entityId,
+            workspaceId: attributionWorkspaceId,
+            ownerUserId: attributionWorkspaceId ? null : (user?.id ?? null),
+            actorEmail: toList[0],
+            actorUserId: user?.id ?? null,
+            emailLogId,
+            metadata: { reason },
+          });
+        };
+
         /** BYOK gate, now for EVERY send rather than the ones that opted in (#357 AE-1). */
         if (sender.source === 'unconfigured') {
+          await recordFailure('Your workspace has no email sender connected. Add one in Profile → Keys.');
           return new Response(
             JSON.stringify({
               success: false,
@@ -780,7 +796,7 @@ Deno.serve(withApiLogging('email-api', async (req) => {
         // sends `{ feature:'invoice_email', invoice_id }`), so those keep working
         // unchanged. Validated against the registry — an unknown type would fail
         // the email_logs CHECK and take the whole send down with it.
-        const { entityType, entityId } = resolveEntityLink(body);
+        const { entityType, entityId } = link;
 
         // Get domain for tracking
         const domain = fromEmail.split('@')[1];
@@ -788,7 +804,7 @@ Deno.serve(withApiLogging('email-api', async (req) => {
           .from('email_domains')
           .select('id')
           .eq('domain', domain)
-          .single();
+          .maybeSingle();
 
         // Create email log
         const { data: logData, error: logError } = await supabaseClient
@@ -881,6 +897,7 @@ Deno.serve(withApiLogging('email-api', async (req) => {
               `[email-api] send failed AND could not mark log ${logData.id} failed: ${markErr.message}`,
             );
           }
+          await recordFailure(reason, logData.id);
           throw sendErr;
         }
 

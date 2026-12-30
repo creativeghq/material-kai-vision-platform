@@ -135,6 +135,18 @@ async function readGpuWatch(admin: SupabaseClient): Promise<GpuWatchRow[]> {
   return (data ?? []) as GpuWatchRow[];
 }
 
+/** Reads our own failed calls: a spent balance still passes every reachability and key check. */
+async function checkProviderCredit(admin: SupabaseClient): Promise<CloudflareCheck> {
+  const { data, error } = await admin.rpc('providers_out_of_credit');
+  if (error) return { status: 'unknown', latency_ms: 0, error: error.message };
+  const spent = (data ?? []) as Array<{ model_name: string; since: string }>;
+  if (spent.length === 0) return { status: 'healthy', latency_ms: 0, message: 'No provider has refused a call for lack of credit' };
+  return {
+    status: 'unhealthy', latency_ms: 0, detail: { spent },
+    error: `Out of credit: ${spent.map((m) => `${m.model_name} since ${m.since.slice(0, 10)}`).join(', ')}`,
+  };
+}
+
 /** Per-app summary for the System Health tiles: a scaled-to-zero app is healthy, not unknown. */
 function gpuAppStatus(rows: GpuWatchRow[], app: string): ServiceResult {
   const idle = rows.find((r) => r.service === 'modal.gpu_idle');
@@ -589,7 +601,7 @@ serve(withApiLogging('health-check', async (req) => {
   const [
     claude, gpu, voyage_ai,
     embeddings, ai_services,
-    turnstile, emailRoutingMx, workers, inboundSpool, inboundDelivery,
+    turnstile, emailRoutingMx, workers, inboundSpool, providerCredit, inboundDelivery,
     ...externalResults
   ] = await Promise.all([
     checkClaude(),
@@ -601,6 +613,7 @@ serve(withApiLogging('health-check', async (req) => {
     checkEmailRoutingMx(cfConfig),
     checkCloudflareWorkers(cfConfig),
     checkInboundSpool(cfConfig),
+    checkProviderCredit(gpuAdmin),
     // Delivery OUTCOMES for the Email Routing → Worker → email-webhooks path. Read through the
     // caller's own client so the RPC's is_platform_admin() self-guard applies.
     (async () => {
@@ -643,6 +656,7 @@ serve(withApiLogging('health-check', async (req) => {
       ['mivaa.embeddings', embeddings], ['mivaa.ai_services', ai_services],
       ['cloudflare.turnstile', turnstile], ['cloudflare.email_routing', emailRoutingMx], ['cloudflare.workers', workers],
       ['cloudflare.inbound_spool', inboundSpool],
+      ['ai.credit', providerCredit],
     ];
     await recordAndPage(supabase, [
       ...core.map(([service, r]) => ({ service, paged: true, ...r })),
@@ -654,6 +668,7 @@ serve(withApiLogging('health-check', async (req) => {
   return new Response(JSON.stringify({
     claude, slig, paddleocr, voyage_ai,
     embeddings, ai_services,
+    provider_credit: providerCredit,
     gpu,
     cloudflare,
     external,

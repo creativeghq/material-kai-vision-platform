@@ -322,16 +322,17 @@ export function isReactionPlaceholder(text: unknown): boolean {
 /** Pull the customer's files off Zernio and into OUR storage. */
 async function fetchAndStoreInboundAttachments(
   supabase: any,
-  params: { threadId: string; conversationId: string; messageId: string; max?: number },
+  params: { accountId: string | undefined; threadId: string; conversationId: string; messageId: string; max?: number },
 ): Promise<Array<Record<string, unknown>>> {
   const out: Array<Record<string, unknown>> = [];
-  if (!params.conversationId || !params.messageId) return out;
+  if (!params.accountId || !params.conversationId || !params.messageId) return out;
 
   const max = params.max ?? 10;
   for (let i = 0; i < max; i++) {
     let got: Awaited<ReturnType<typeof fetchZernioAttachment>>;
     try {
       got = await fetchZernioAttachment({
+        accountId: params.accountId,
         conversationId: params.conversationId,
         messageId: params.messageId,
         index: i,
@@ -491,6 +492,7 @@ async function handleInboundMessage(supabase: any, payload: any): Promise<Inboun
     }
     if (!repaired.length) {
       repaired = await fetchAndStoreInboundAttachments(supabase, {
+        accountId,
         threadId: repairThreadId,
         conversationId: String(msg.conversationId ?? ''),
         messageId: String(msg.id ?? msg.platformMessageId ?? ''),
@@ -667,6 +669,7 @@ async function handleInboundMessage(supabase: any, payload: any): Promise<Inboun
   } else if (!submission && (!msg.text || isMediaPlaceholder(msg.text))) {
     // Nothing inline but the message clearly had something: fall back to the per-index endpoint.
     const fetched = await fetchAndStoreInboundAttachments(supabase, {
+        accountId,
       threadId,
       conversationId: String(msg.conversationId ?? ''),
       messageId: String(msg.id ?? msg.platformMessageId ?? ''),

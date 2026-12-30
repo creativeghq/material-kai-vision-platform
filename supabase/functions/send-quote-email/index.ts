@@ -1,5 +1,6 @@
 /** send-quote-email */
 import { createClient } from '@supabase/supabase-js';
+import { emailRefusal } from '../_shared/email-refusal.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { authenticate } from '../_shared/auth.ts';
 import { escapeHtml } from '../_shared/html.ts';
@@ -208,9 +209,8 @@ Deno.serve(withApiLogging('send-quote-email', async (req) => {
         requireWorkspaceSender: true,
       },
     });
-    if (dErr || !dispatch?.success) {
-      return json({ success: false, error: dErr?.message || dispatch?.error || 'email-api dispatch failed' }, 502);
-    }
+    const refused = await emailRefusal(dispatch, dErr);
+    if (refused) return json({ success: false, code: refused.code, error: refused.error }, refused.status);
   } catch (err) {
     return json({ success: false, error: err instanceof Error ? err.message : 'send failed' }, 500);
   }
