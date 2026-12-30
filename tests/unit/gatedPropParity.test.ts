@@ -4,6 +4,9 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 import { blankComments } from '../helpers/stripComments';
+import { hubSource } from '../helpers/hubSource';
+import { invoiceFormSource } from '../helpers/invoiceFormSource';
+import { productDetailSource } from '../helpers/productDetailSource';
 
 const ROOT = process.cwd();
 const SRC = join(ROOT, 'src');
@@ -93,6 +96,12 @@ function walk(dir: string, out: string[] = []): string[] {
 
 const FILES = walk(SRC);
 const SOURCES = new Map(FILES.map((f) => [f, blankComments(readFileSync(f, 'utf8'))]));
+// A component split over a folder declares its props in one file and gates on them in another.
+for (const [file, source] of [
+  ['src/components/features/ai/AgentHub.tsx', hubSource],
+  ['src/modules/finance/components/NewInvoiceDialog.tsx', invoiceFormSource],
+  ['src/components/features/products/ProductDetailModal.tsx', productDetailSource],
+] as const) SOURCES.set(join(ROOT, file), blankComments(source((p) => readFileSync(join(ROOT, p), 'utf8'))));
 
 /** Optional props declared in a file: `onFoo?:` / `allowFoo?: boolean`. */
 function optionalProps(src: string): Set<string> {

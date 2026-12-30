@@ -11,7 +11,11 @@ const STOCK_PANEL = 'src/components/business/marketplace/ProductStockPanel.tsx';
 const COST_CARD = 'src/components/business/marketplace/ProductCostCard.tsx';
 const PRICING_CARD = 'src/components/business/marketplace/ProductPricingCard.tsx';
 const PRICE_PANEL = 'src/components/features/pricing/ProductPricePanel.tsx';
-const MODAL = 'src/components/features/products/ProductDetailModal.tsx';
+const PD = 'src/components/features/products/product-detail';
+const HEADER = `${PD}/ProductHeader.tsx`;
+const GALLERY = `${PD}/useProductState.ts`;
+const FACTS = `${PD}/productFacts.ts`;
+const SECTIONS = `${PD}/productSections.tsx`;
 
 /**
  * Where each intake field is read back, and the token that proves the surface still handles it.
@@ -30,19 +34,19 @@ const COVERAGE: Record<string, { file: string | null; token?: string; why?: stri
   billedQty: { file: null, why: 'divisor for the unit cost when the count differs from the bill — the bill line keeps the figure' },
 
   // ── Product identity ──────────────────────────────────────────────────────────────────
-  name: { file: MODAL, token: 'product.name' },
-  sku: { file: MODAL, token: 'product.sku' },
+  name: { file: HEADER, token: 'product.name' },
+  sku: { file: HEADER, token: 'product.sku' },
   supplierCode: { file: COST_CARD, token: 'external_sku' },
-  images: { file: MODAL, token: 'loadedImages' },
+  images: { file: GALLERY, token: 'loadedImages' },
 
   // ── Catalog metadata. These land in products.metadata, which the Details tab walks
   //    exhaustively — unknown keys get their own card and orphan leaves are dumped under
   //    "Every remaining field", so a new metadata key can never go missing. ─────────────
-  manufacturer: { file: MODAL, token: 'factory_name' },
-  finish: { file: MODAL, token: 'allData?.finish' },
-  series: { file: MODAL, token: 'collection' },
-  color: { file: MODAL, token: 'consumedKeys' },
-  grade: { file: MODAL, token: 'consumedKeys' },
+  manufacturer: { file: FACTS, token: 'factory_name' },
+  finish: { file: FACTS, token: 'allData?.finish' },
+  series: { file: FACTS, token: 'collection' },
+  color: { file: SECTIONS, token: 'consumedKeys' },
+  grade: { file: SECTIONS, token: 'consumedKeys' },
   width: { file: STOCK_PANEL, token: 'width_mm' },
   length: { file: STOCK_PANEL, token: 'length_mm' },
   thickness: { file: STOCK_PANEL, token: 'thickness_mm' },

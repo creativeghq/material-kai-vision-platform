@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describeValue } from '@/components/features/products/productSpecDisplay';
 import { blankComments } from '../helpers/stripComments';
+import { productDetailSource } from '../helpers/productDetailSource';
 
 describe('describeValue lists', () => {
   it('reads a list of numbers as distinct sorted values', () => {
@@ -17,7 +18,7 @@ describe('describeValue lists', () => {
 
 describe('product modal detected text', () => {
   const src = blankComments(
-    readFileSync(join(process.cwd(), 'src/components/features/products/ProductDetailModal.tsx'), 'utf8'),
+    productDetailSource((p) => readFileSync(join(process.cwd(), p), 'utf8')),
   );
 
   it('has no card of its own', () => {

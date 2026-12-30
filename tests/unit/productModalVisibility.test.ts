@@ -3,8 +3,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PERSONA_CAPABILITIES, personaCan, type Persona } from '@/auth/capabilities';
+import { productDetailSource } from '../helpers/productDetailSource';
 
-const MODAL = join(process.cwd(), 'src/components/features/products/ProductDetailModal.tsx');
 
 /** The gates as the modal defines them, restated here so drift is visible. */
 const sees = (p: Persona) => ({
@@ -53,14 +53,14 @@ describe('product modal — internal surfaces by persona', () => {
   it('availability does NOT key off quotes.use', () => {
     // The outsider persona used to hold `quotes.use`, so gating availability on the ability to
     // quote showed stock levels to a customer. It holds nothing now; the gate still must not.
-    const modal = readFileSync(MODAL, 'utf8');
+    const modal = productDetailSource((p) => readFileSync(join(process.cwd(), p), 'utf8'));
     expect(modal).not.toMatch(/availability[^\n]*quotes\.use/);
     expect(sees('guest')).toEqual({ stock: false, availability: false, cost: false, fiscal: false });
   });
 });
 
 describe('product modal — the gates are still conjunctions with ownership', () => {
-  const src = readFileSync(MODAL, 'utf8');
+  const src = productDetailSource((p) => readFileSync(join(process.cwd(), p), 'utf8'));
 
   it.each(['canSeeStock', 'canSeeAvailability', 'canSeeCost', 'canSeeFiscal'])(
     '%s requires isOwnProduct',
@@ -84,9 +84,9 @@ describe('product modal — the gates are still conjunctions with ownership', ()
 
 /** The modal must survive `product === null`. */
 describe('product modal — null product is a render, not a crash', () => {
-  const src = readFileSync(MODAL, 'utf8');
-  const GUARD = 'if (!product) return null;';
-  const BODY_OPEN = '}) => {';
+  const src = productDetailSource((p) => readFileSync(join(process.cwd(), p), 'utf8'));
+  const GUARD = 'if (!state.product) return null;';
+  const BODY_OPEN = '}: ProductDetailModalProps) {';
 
   /** Comments and string/template literals blanked in place, so prose mentioning "product" and
    *  braces inside literals cannot trip the scan. Length is preserved to keep line numbers honest. */
@@ -114,10 +114,13 @@ describe('product modal — null product is a render, not a crash', () => {
   };
 
   it('the guard runs before any top-level use of the prop', () => {
-    const bodyOpen = src.indexOf(BODY_OPEN, src.indexOf('export const ProductDetailModal'));
-    const guardAt = src.indexOf(GUARD);
-    expect(bodyOpen, 'component signature not found — was it renamed?').toBeGreaterThan(-1);
-    expect(guardAt, `"${GUARD}" not found — the null guard must stay verbatim`).toBeGreaterThan(bodyOpen);
+    const bodyOpen = src.indexOf(BODY_OPEN, src.indexOf('export function useProductState'));
+    const guardAt = src.indexOf('\n  return {', bodyOpen);
+    expect(bodyOpen, 'hook signature not found — was it renamed?').toBeGreaterThan(-1);
+    expect(guardAt).toBeGreaterThan(bodyOpen);
+    const shell = src.slice(src.indexOf('export const ProductDetailModal'));
+    expect(shell.indexOf(GUARD), `"${GUARD}" not found — the null guard must stay verbatim`).toBeGreaterThan(-1);
+    expect(shell.indexOf('buildProductDetail({')).toBeGreaterThan(shell.indexOf(GUARD));
 
     const start = bodyOpen + BODY_OPEN.length;
     const region = blankNoise(src.slice(start, guardAt));

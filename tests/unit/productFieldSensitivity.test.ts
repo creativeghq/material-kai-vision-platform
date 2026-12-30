@@ -16,13 +16,13 @@ import {
 import { stripComments as sharedStripComments, blankComments as sharedBlankComments } from '../helpers/stripComments';
 import { productFacetFields } from '../../src/pages/discoverFilters';
 import { normalizeFieldKey } from '../../src/utils/fieldKeyNormalize';
+import { productDetailSource } from '../helpers/productDetailSource';
 
 const ROOT = process.cwd();
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 const blankComments = (src: string) =>
   sharedBlankComments(src);
 
-const MODAL = 'src/components/features/products/ProductDetailModal.tsx';
 const REGISTRY_SERVICE = 'src/services/fieldRegistryService.ts';
 
 /** The pattern as `internal_product_field_pattern()` returns it. */
@@ -129,7 +129,7 @@ describe('field sensitivity — the registry answers, the pattern is the floor',
 });
 
 describe('the modal withholds anything it cannot vouch for', () => {
-  const src = blankComments(read(MODAL));
+  const src = blankComments(productDetailSource(read));
 
   it('the walker filters both the flat keys and the keys inside nested groups', () => {
     // Two entry points, and a fix that reached only one of them would leave the nested path —
@@ -168,7 +168,7 @@ describe('one source for the pattern', () => {
 });
 
 describe('the stacked product is fetched through the sanitized RPC', () => {
-  const src = blankComments(read(MODAL));
+  const src = blankComments(productDetailSource(read));
 
   it('nothing in the modal selects * from products', () => {
     // #368 PD-2. `products` carries cost, cost_source, markup_percent, supplier_company_id and

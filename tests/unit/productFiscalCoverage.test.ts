@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { productDetailSource } from '../helpers/productDetailSource';
 
 const ROOT = process.cwd();
 const WAREHOUSE_SERVICE = join(ROOT, 'src/services/warehouseService.ts');
@@ -76,7 +77,7 @@ describe('customs data written by the pipeline is readable on the product page',
   it('the Details tab reads products.attributes', () => {
     // The catch-all renderer walks `allData`. When `attributes` was not spread into it, the
     // normalised product_type / material the classifier perceives had nowhere to appear.
-    const modal = readFileSync(join(ROOT, 'src/components/features/products/ProductDetailModal.tsx'), 'utf8');
+    const modal = productDetailSource((p) => readFileSync(join(ROOT, p), 'utf8'));
     const decl = modal.slice(modal.indexOf('const allData = {'), modal.indexOf('};', modal.indexOf('const allData = {')));
     expect(decl).toContain('attributes');
     expect(decl).toContain('product.metadata');

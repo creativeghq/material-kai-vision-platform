@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { blankComments } from '../helpers/stripComments';
+import { productDetailSource } from '../helpers/productDetailSource';
 
-const MODAL = 'src/components/features/products/ProductDetailModal.tsx';
-const src = blankComments(readFileSync(join(process.cwd(), MODAL), 'utf8').replace(/\r\n/g, '\n'));
+const src = blankComments(productDetailSource((p) => readFileSync(join(process.cwd(), p), 'utf8')).replace(/\r\n/g, '\n'));
 
 describe('product modal values', () => {
   it('has no private value formatter beside displayValue', () => {

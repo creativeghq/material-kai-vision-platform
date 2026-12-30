@@ -15,6 +15,7 @@ import { parseEditorText, toEditorText, valueKind } from '../../src/components/A
 import { cartKey, parseCartKey } from '../../src/modules/finance/services/storefrontService';
 import { productStatusBadge } from '../../src/services/productPublishService';
 import type { FieldRegistrySnapshot, RegistryField } from '../../src/services/fieldRegistryService';
+import { productDetailSource } from '../helpers/productDetailSource';
 
 const src = (p: string) => blankComments(readFileSync(join(process.cwd(), p), 'utf8').replace(/\r\n/g, '\n'));
 
@@ -198,7 +199,7 @@ describe('product display', () => {
   });
 
   it('the modal registry section cards apply the per-key gate', () => {
-    const s = src('src/components/features/products/ProductDetailModal.tsx');
+    const s = productDetailSource(src);
     expect(s).toMatch(/fieldRegistry\.isInternalField\(field\.key\) !== false/);
   });
 

@@ -4,13 +4,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
 import { ordersSource } from '../helpers/ordersSource';
+import { productDetailSource } from '../helpers/productDetailSource';
 
 const read = (p: string) => stripComments(readFileSync(join(process.cwd(), p), 'utf8').replace(/\r\n/g, '\n'));
 
 const DRAWER = read('src/components/features/pricing/PriceLookupDrawer.tsx');
 const PANEL = read('src/components/features/pricing/ProductPricePanel.tsx');
 const LIST = read('src/components/features/pricing/SupplierPriceListSection.tsx');
-const MODAL = read('src/components/features/products/ProductDetailModal.tsx');
+const MODAL = productDetailSource(read);
 const CARD = read('src/components/business/marketplace/ProductPricingCard.tsx');
 const FISCAL = read('src/components/business/marketplace/ProductFiscalCard.tsx');
 const ORDERS = ordersSource(read);

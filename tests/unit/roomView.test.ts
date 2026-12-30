@@ -6,6 +6,7 @@ import { stripComments } from '../helpers/stripComments';
 import {
   pinPointForSurface, staleProductIds, orderQuantityForUnit, computeCoverage, type Coverage, type Pt,
 } from '../../src/lib/surfaceRenderer';
+import { productDetailSource } from '../helpers/productDetailSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8')).replace(/\r\n/g, '\n');
@@ -114,7 +115,7 @@ describe('the room_view sheet is wired end to end', () => {
 
   it('every place a product or room is worked on can open the visualizer', () => {
     expect(read('src/components/features/products/ProductCard.tsx')).toMatch(/\/visualizer\?product=/);
-    expect(read('src/components/features/products/ProductDetailModal.tsx')).toMatch(/\/visualizer\?product=/);
+    expect(productDetailSource(read)).toMatch(/\/visualizer\?product=/);
     expect(read('src/pages/DiscoverPage.tsx')).toMatch(/\/visualizer\?product=/);
     expect(read('src/modules/projects/components/tabs/RoomsTab.tsx')).toMatch(/tab=room-views&new=1/);
     expect(read('src/components/business/moodboard/MoodBoardDetailPage.tsx')).toMatch(/p\.set\('tab', 'room-views'\)/);

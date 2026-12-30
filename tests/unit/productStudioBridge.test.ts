@@ -8,6 +8,7 @@ import {
   type ProductStudioMode,
 } from '../../src/utils/testOnRoom';
 import { TOOLKITS } from '../../src/components/features/ai/agentToolsCatalog';
+import { productDetailSource } from '../helpers/productDetailSource';
 
 const MODES: ProductStudioMode[] = ['product-shot', 'product-lifestyle', 'material-texture'];
 
@@ -66,10 +67,7 @@ describe('product studio bridge', () => {
   it('the Product modal reaches the studio, not just the room flow', () => {
     // The regression this guards: the modal offered "Test on a room" alone for months
     // while three product modes sat unreachable behind it.
-    const modal = readFileSync(
-      join(process.cwd(), 'src/components/features/products/ProductDetailModal.tsx'),
-      'utf8',
-    );
+    const modal = productDetailSource((p) => readFileSync(join(process.cwd(), p), 'utf8'));
     expect(modal).toContain('buildProductStudioUrl');
     expect(modal).toContain("mode: 'product-shot'");
     expect(modal).toContain("mode: 'product-lifestyle'");

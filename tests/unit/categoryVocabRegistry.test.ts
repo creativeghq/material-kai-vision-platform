@@ -107,7 +107,7 @@ describe('category vocabulary — one source', () => {
       'src/lib/categoryFieldRegistry.ts': 'fuzzy ladder for free text that is neither a key nor a vocabulary value',
       'src/types/materials.ts': 'the MaterialCategory enum (completeness asserted above)',
       'src/components/features/ai/MaterialPickerModal.tsx': 'per-category vector-search query terms',
-      'src/components/features/products/ProductDetailModal.tsx': 'curated headline-spec rows per category',
+      'src/components/features/products/product-detail/ProductSummary.tsx': 'curated headline-spec rows per category',
     };
     const keys = CATEGORY_VOCAB.map((c) => c.key);
     const offenders: string[] = [];

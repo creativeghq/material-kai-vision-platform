@@ -2,20 +2,20 @@
 import { describe, expect, it } from 'vitest';
 import { join } from 'node:path';
 import { blankedSource } from '../helpers/sourceIndex';
+import { productDetailSource } from '../helpers/productDetailSource';
 
 const ROOT = join(__dirname, '..', '..');
-const MODAL = join(ROOT, 'src/components/features/products/ProductDetailModal.tsx');
 const MIVAA_KB = join(ROOT, 'mivaa-pdf-extractor/app/api/knowledge_base.py');
 
 describe('product knowledge readers include category-linked docs', () => {
   it('the product modal reads the merged set from get_product_kb_docs, not the attachments table alone', () => {
-    const src = blankedSource(MODAL);
+    const src = productDetailSource((p) => blankedSource(join(ROOT, p)));
     expect(src).toContain("rpc('get_product_kb_docs'");
     expect(src).not.toMatch(/from\(\s*'kb_doc_attachments'\s*\)/);
   });
 
   it('a source-PDF download is offered only for a doc attached to the product itself', () => {
-    const src = blankedSource(MODAL);
+    const src = productDetailSource((p) => blankedSource(join(ROOT, p)));
     expect(src).toMatch(/link_source === 'product' && \(doc\.metadata as any\)\?\.source_document_id/);
   });
 
