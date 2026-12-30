@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 
 import { readSource, strippedSource, sourceIndex, posix } from '../helpers/sourceIndex';
 import { aadeVerdict, booksVerdict, bookingStateCopy } from '@/modules/finance/pnlStatus';
+import { ordersSource } from '../helpers/ordersSource';
 
 const DASHBOARD = 'src/pages/Admin/FinancePage.tsx';
 const INDEX = sourceIndex({ roots: ['src'] });
@@ -439,7 +440,7 @@ describe('planning is two questions, and both can be acted on', () => {
     // The dialog was shared everywhere; the BUTTON was not. On an order, paying an attached
     // expense meant opening its ledger first — two clicks and a dialog hop from the row that
     // names it — while Payables and Planning paid in one.
-    const orders = strippedSource('src/modules/finance/components/OrdersPanel.tsx');
+    const orders = ordersSource(strippedSource);
     expect(orders, 'the expense row pays directly').toMatch(/setPayInOpen\(\{ amount: Number\(b\.amount_due\), expenseId: b\.id \}\)/);
   });
 
@@ -451,7 +452,7 @@ describe('planning is two questions, and both can be acted on', () => {
     const dlg = strippedSource('src/modules/finance/components/RecordPaymentDialog.tsx');
     expect(dlg, 'the gate this depends on').toMatch(/allowExpense = payingExpense && !orderId && !presetInvoiceId/);
 
-    const orders = strippedSource('src/modules/finance/components/OrdersPanel.tsx');
+    const orders = ordersSource(strippedSource);
     // The expense branch must carry presetExpenseId and NOT orderId / presetInvoiceId.
     const branch = orders.slice(orders.indexOf('payInOpen?.expenseId'), orders.indexOf('{connectEmailGate}'));
     const expenseBranch = branch.slice(0, branch.indexOf(': {'));

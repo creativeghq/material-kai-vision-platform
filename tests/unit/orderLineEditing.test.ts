@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { strippedSource } from '../helpers/sourceIndex';
+import { ordersSource } from '../helpers/ordersSource';
 
-const panel = strippedSource('src/modules/finance/components/OrdersPanel.tsx');
+const panel = ordersSource(strippedSource);
 const service = strippedSource('src/modules/finance/services/ordersService.ts');
 const aging = strippedSource('src/modules/finance/services/agingLedger.ts');
 

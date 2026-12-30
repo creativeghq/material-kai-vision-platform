@@ -16,7 +16,7 @@ const SERVICE = 'src/services/customerAssetsService.ts';
 const TAB = 'src/components/business/crm/WarrantiesTab.tsx';
 const PRODUCT_PANEL = 'src/components/features/products/ProductServiceDefaultsPanel.tsx';
 /** The order-side half: registering a sold line into the installed base with a cover period. */
-const ORDERS_PANEL = 'src/modules/finance/components/OrdersPanel.tsx';
+const ORDERS_PANEL = 'src/modules/finance/components/orders/LineWarrantyDialog.tsx';
 
 const ALL_SOURCES = [CRON, API, SERVICE, TAB, PRODUCT_PANEL, ORDERS_PANEL];
 

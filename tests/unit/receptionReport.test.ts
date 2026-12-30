@@ -14,13 +14,14 @@ import {
   hasClaims, claimsOldestFirst, claimedQuantity, linkIsSevered,
   type ReceptionReport, type ReceptionLine, type ReceptionClaim,
 } from '@/modules/stock/receptionRules';
+import { ordersSource } from '../helpers/ordersSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8'));
 
 const service = read('src/modules/stock/services/receptionService.ts');
 const card = read('src/modules/stock/components/ReceptionReportCard.tsx');
-const ordersPanel = read('src/modules/finance/components/OrdersPanel.tsx');
+const ordersPanel = ordersSource(read);
 
 const claim = (over: Partial<ReceptionClaim>): ReceptionClaim => ({
   sales_order_id: 'so', order_number: 'SO-1', sales_item_id: 'si',

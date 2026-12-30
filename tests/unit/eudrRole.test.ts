@@ -16,13 +16,14 @@ import {
   EUDR_OBLIGATIONS, EUDR_APPLIES_FROM,
   type EudrOrderLine,
 } from '@/modules/finance/offerSafetyRules';
+import { ordersSource } from '../helpers/ordersSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8'));
 
 const service = read('src/modules/finance/services/eudrService.ts');
 const card = read('src/modules/finance/components/OrderEudrCard.tsx');
-const ordersPanel = read('src/modules/finance/components/OrdersPanel.tsx');
+const ordersPanel = ordersSource(read);
 const fiscalCard = read('src/components/business/marketplace/ProductFiscalCard.tsx');
 
 const line = (over: Partial<EudrOrderLine>): EudrOrderLine => ({

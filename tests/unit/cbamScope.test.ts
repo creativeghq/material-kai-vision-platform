@@ -16,6 +16,7 @@ import {
   dopcNeedsAttention, formatDeclaredValue, NO_PERFORMANCE_DECLARED,
   type CbamYearPosition, type DopcVerdict, type DopcStatus,
 } from '@/modules/finance/complianceRules';
+import { ordersSource } from '../helpers/ordersSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8'));
@@ -24,7 +25,7 @@ const service = read('src/modules/finance/services/cbamService.ts');
 const card = read('src/modules/finance/components/OrderCbamCard.tsx');
 const notice = read('src/components/business/marketplace/RegulatoryRoleNotice.tsx');
 const fiscalCard = read('src/components/business/marketplace/ProductFiscalCard.tsx');
-const ordersPanel = read('src/modules/finance/components/OrdersPanel.tsx');
+const ordersPanel = ordersSource(read);
 const dopcPanel = read('src/components/business/marketplace/DopcPanel.tsx');
 const positionCard = read('src/modules/finance/components/CbamPositionCard.tsx');
 const settingsTab = read('src/modules/finance/tabs/SettingsTab.tsx');

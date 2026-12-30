@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { strippedSource } from '../helpers/sourceIndex';
+import { ordersSource } from '../helpers/ordersSource';
 
 const PANEL = 'src/components/business/custom-fields/CustomFieldsPanel.tsx';
 const SERVICE = 'src/services/customFieldsService.ts';
@@ -140,7 +141,7 @@ describe('a product-failure claim can be completed on the card', () => {
 
 describe('a warranty start nobody typed follows the delivery', () => {
   it('the order dialog declares a provisional start instead of inventing an install date', () => {
-    const panel = strippedSource('src/modules/finance/components/OrdersPanel.tsx');
+    const panel = ordersSource(strippedSource);
     expect(panel).toMatch(/const provisional = undelivered && !datesTyped/);
     expect(panel.match(/setDatesTyped\(true\)/g)?.length).toBe(2);
     expect(strippedSource(ASSETS)).toContain('installed_on: input.provisional_months ? null : input.starts_on');

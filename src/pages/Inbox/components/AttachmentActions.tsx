@@ -19,7 +19,7 @@ import { NewOrderDialog, type CustomerOption } from '@/modules/quotes/components
 import { NewExpenseDialog } from '@/modules/finance/components/NewExpenseDialog';
 import { documentOrderLines, documentSplit } from '../documentPrefill';
 
-const NewOrderModal = lazy(() => import('@/modules/finance/components/OrdersPanel').then((m) => ({ default: m.NewOrderModal })));
+const NewOrderModal = lazy(() => import('@/modules/finance/components/orders/NewOrderModal').then((m) => ({ default: m.NewOrderModal })));
 const RecordPaymentDialog = lazy(() => import('@/modules/finance/components/RecordPaymentDialog').then((m) => ({ default: m.RecordPaymentDialog })));
 const ExpensePaymentsDialog = lazy(() => import('@/modules/finance/components/ExpensePaymentsDialog').then((m) => ({ default: m.ExpensePaymentsDialog })));
 

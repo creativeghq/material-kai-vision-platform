@@ -11,7 +11,7 @@ import { ReceiveToWarehouseDialog } from '@/modules/finance/components/ReceiveTo
 import { ReturnToSupplierDialog } from '@/modules/finance/components/ReturnToSupplierDialog';
 import { RecordPaymentDialog } from '@/modules/finance/components/RecordPaymentDialog';
 import { SettleExpenseDialog } from '@/modules/finance/components/SettleExpenseDialog';
-import { NewOrderModal } from '@/modules/finance/components/OrdersPanel';
+import { NewOrderModal } from '@/modules/finance/components/orders/NewOrderModal';
 import { BillToExistingOrderDialog } from '@/modules/finance/components/BillToExistingOrderDialog';
 import { NewInvoiceDialog } from '@/modules/finance/components/NewInvoiceDialog';
 import { FINANCE_BASE } from '@/modules/finance/routes';

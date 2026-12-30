@@ -29,7 +29,7 @@ describe('custom fields · related records and integrations', () => {
     'src/modules/crm/pages/DealDetailPage.tsx',
     'src/modules/quotes/pages/QuoteDetailAdminPage.tsx',
     'src/pages/Admin/InvoiceDetailPage.tsx',
-    'src/modules/finance/components/OrdersPanel.tsx',
+    'src/modules/finance/components/orders/OrderDetailDialog.tsx',
   ])('%s shows the related party\'s fields', (file) => {
     expect(strippedSource(file)).toContain('<RelatedPartyFields');
   });

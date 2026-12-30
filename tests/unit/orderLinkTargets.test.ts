@@ -3,10 +3,10 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { stripComments as sharedStripComments, blankComments as sharedBlankComments } from '../helpers/stripComments';
+import { ordersSource } from '../helpers/ordersSource';
 
 const ROOT = process.cwd();
 const ORDERS_SERVICE = join(ROOT, 'src/modules/finance/services/ordersService.ts');
-const ORDERS_PANEL = join(ROOT, 'src/modules/finance/components/OrdersPanel.tsx');
 const LINK_PICKER = join(ROOT, 'src/modules/finance/components/OrderLinkPicker.tsx');
 
 /** Strip comments so prose describing the rule doesn't satisfy a check about the code. */
@@ -42,7 +42,7 @@ describe('merging lines into an existing order', () => {
   });
 
   it('the merge call site passes the target order type through rather than assuming one', () => {
-    const panel = read(ORDERS_PANEL);
+    const panel = ordersSource((p) => read(join(ROOT, p)));
     const call = panel.slice(panel.indexOf('ordersService.appendItems'));
     expect(call.slice(0, 400)).toMatch(/expectOrderType:\s*link\.orderType/);
   });
@@ -52,7 +52,7 @@ describe('merging lines into an existing order', () => {
    * would be booked twice — once merged into the target and once as a brand-new order.
    */
   it('returns instead of falling through to create()', () => {
-    const panel = read(ORDERS_PANEL);
+    const panel = ordersSource((p) => read(join(ROOT, p)));
     expect(panel).toContain("link.kind === 'merge_order'");
     // Anchored to the SUCCESS path specifically. An earlier version of this test looked for any
     // `return;` in the branch and was satisfied by the `if (!merged.ok) { … return; }` guard above
@@ -106,6 +106,9 @@ describe('every offered link kind is handled by its call site', () => {
     return found.sort();
   })();
 
+  const handlers = (rel: string, src: string) =>
+    rel.includes('/components/orders/') ? ordersSource((p) => read(join(ROOT, p))) : src;
+
   it('finds the mounts at all — an empty sweep would vacuously pass every rule below', () => {
     expect(CALLERS.length).toBeGreaterThanOrEqual(3);
   });
@@ -131,6 +134,7 @@ describe('every offered link kind is handled by its call site', () => {
     const offenders: string[] = [];
     for (const rel of CALLERS) {
       const src = read(join(ROOT, rel));
+      const screen = handlers(rel, src);
       // Each <OrderLinkPicker …> usage is judged on its OWN handler. A file-level search is not
       // enough: OrdersPanel mounts two pickers, and the new-order form's handling of 'customer'
       // would otherwise vouch for the detail panel's handler, which does not handle it at all.
@@ -139,7 +143,7 @@ describe('every offered link kind is handled by its call site', () => {
         if (/allowRaiseCustomerOrder=\{false\}/.test(usage) || /allowCustomer=\{false\}/.test(usage)) continue;
 
         const inlineDispatch = /onChange=\{\([^)]*\)\s*=>\s*\{[\s\S]*?kind === '/.test(usage);
-        const handled = handlesKind(usage, src, 'customer', inlineDispatch);
+        const handled = handlesKind(usage, screen, 'customer', inlineDispatch);
         if (!handled) {
           offenders.push(`${rel}: a picker offers "New sales order for …" but its handler ignores kind === 'customer'`);
         }
@@ -192,6 +196,7 @@ describe('every offered link kind is handled by its call site', () => {
     const offenders: string[] = [];
     for (const rel of CALLERS) {
       const src = read(join(ROOT, rel));
+      const screen = handlers(rel, src);
       for (const m of src.matchAll(/<OrderLinkPicker\b[\s\S]*?\/>/g)) {
         const usage = m[0];
         const inlineDispatch = /onChange=\{\([^)]*\)\s*=>\s*\{[\s\S]*?kind === '/.test(usage);
@@ -201,7 +206,7 @@ describe('every offered link kind is handled by its call site', () => {
           const present = new RegExp(`\\b${prop}\\b`).test(usage);
           const off = new RegExp(`\\b${prop}=\\{false\\}`).test(usage);
           if (!present || off) continue;
-          const handled = handlesKind(usage, src, kind, inlineDispatch);
+          const handled = handlesKind(usage, screen, kind, inlineDispatch);
           if (!handled) {
             offenders.push(`${rel}: a picker sets ${prop} but its handler ignores kind === '${kind}'`);
           }
@@ -324,7 +329,7 @@ describe('the filing links reach a column', () => {
 
 describe('an order is filed under one thing', () => {
   it('filing it under one kind clears the other two in the same write', () => {
-    const src = read(ORDERS_PANEL);
+    const src = ordersSource((p) => read(join(ROOT, p)));
     const start = src.indexOf('const fileOrderUnder');
     expect(start).toBeGreaterThan(-1);
     const body = src.slice(start, src.indexOf('const changeFilingKind', start));
@@ -402,7 +407,7 @@ describe('a property has one name', () => {
 
   it('the surfaces that resolve a stored property use the shared helper', () => {
     const LINK_SURFACES = [
-      'src/modules/finance/components/OrdersPanel.tsx',
+      'src/modules/finance/components/orders/useOrderDetail.tsx',
       'src/modules/finance/components/OrderLinkPicker.tsx',
       'src/modules/finance/components/EditSupplierBillDialog.tsx',
       'src/modules/finance/components/NewExpenseDialog.tsx',

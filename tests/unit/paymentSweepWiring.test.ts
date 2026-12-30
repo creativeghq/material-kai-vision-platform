@@ -3,12 +3,13 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { stripComments as sharedStripComments, blankComments as sharedBlankComments } from '../helpers/stripComments';
+import { ordersSource } from '../helpers/ordersSource';
 
 const read = (p: string) => readFileSync(resolve(process.cwd(), p), 'utf8');
 
 const financeService = read('src/modules/finance/services/financeService.ts');
 const ordersService = read('src/modules/finance/services/ordersService.ts');
-const ordersPanel = read('src/modules/finance/components/OrdersPanel.tsx');
+const ordersPanel = ordersSource(read);
 const types = read('src/integrations/supabase/types.ts');
 
 /** Comments describe the history on purpose; only real call sites count. */

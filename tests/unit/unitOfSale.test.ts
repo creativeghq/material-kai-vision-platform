@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { join } from 'node:path';
 import { strippedSource } from '../helpers/sourceIndex';
+import { ordersSource } from '../helpers/ordersSource';
 
 const ROOT = process.cwd();
 const src = (p: string) => strippedSource(join(ROOT, p));
@@ -9,7 +10,7 @@ const LINE_WRITERS = [
   'src/modules/quotes/services/QuotesService.ts',
   'src/modules/finance/services/ordersService.ts',
   'src/modules/finance/components/NewInvoiceDialog.tsx',
-  'src/modules/finance/components/OrdersPanel.tsx',
+  'src/modules/finance/components/orders/orderShared.tsx',
   'supabase/functions/_shared/tools/quote-tools.ts',
 ];
 
@@ -28,7 +29,7 @@ describe('a line takes its unit from the variant, not the product', () => {
   });
 
   it('picking a product on an order prices in its unit of sale, not the blank line placeholder', () => {
-    expect(src('src/modules/finance/components/OrdersPanel.tsx')).not.toMatch(/unit: line\?\.unit_code \?\? DEFAULT_UNIT/);
+    expect(ordersSource(src)).not.toMatch(/unit: line\?\.unit_code \?\? DEFAULT_UNIT/);
   });
 });
 

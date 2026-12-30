@@ -73,7 +73,7 @@ describe('every shareable finance document has a public view and a menu entry', 
     const sources = [
       'src/modules/finance/components/InvoiceActionsMenu.tsx',
       'src/modules/finance/pages/DocumentsPage.tsx',
-      'src/modules/finance/components/OrdersPanel.tsx',
+      'src/modules/finance/components/orders/OrderDetailHeader.tsx',
     ].map(code).join('\n');
     expect(sources).toMatch(new RegExp(`customerLink(Handlers|MenuActions)\\('${kind}'`));
   });

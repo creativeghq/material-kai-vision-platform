@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
 import { SUBJECT_LABEL } from '../../src/modules/finance/approvalRules';
 import { PROJECT_SECTION_LABELS, PROJECT_TABS } from '../../src/modules/projects/projectSections';
+import { ordersSource } from '../helpers/ordersSource';
 
 const read = (p: string) => stripComments(readFileSync(resolve(process.cwd(), p), 'utf8'));
 const TABS = 'src/modules/projects/components/tabs';
@@ -81,7 +82,7 @@ describe('one question per tab', () => {
 describe('approvals and early warning', () => {
   it('a project purchase order is on the approval spine', () => {
     expect(SUBJECT_LABEL.project_purchase_order).toBeTruthy();
-    expect(read('src/modules/finance/components/OrdersPanel.tsx')).toContain("subject: 'project_purchase_order'");
+    expect(ordersSource(read)).toContain("subject: 'project_purchase_order'");
   });
 
   it('the early warning view reads the flags SQL derived', () => {

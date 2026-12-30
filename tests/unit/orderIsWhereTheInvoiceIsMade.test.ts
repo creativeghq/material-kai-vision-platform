@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { ordersSource } from '../helpers/ordersSource';
 
-const orders = readFileSync('src/modules/finance/components/OrdersPanel.tsx', 'utf8').replace(/\r/g, '');
+const orders = ordersSource((p) => readFileSync(p, 'utf8')).replace(/\r/g, '');
 const quote = readFileSync('src/modules/quotes/pages/QuoteDetailAdminPage.tsx', 'utf8').replace(/\r/g, '');
 
 describe('quote, then order, then invoice', () => {

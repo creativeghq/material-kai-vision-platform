@@ -4,7 +4,7 @@ import { FINANCE_BASE } from '@/modules/finance/routes';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
-import { OrderDetailDialog } from '@/modules/finance/components/OrdersPanel';
+import { OrderDetailDialog } from '@/modules/finance/components/orders/OrderDetailDialog';
 import { financeCategoriesService, type FinanceCategory } from '@/modules/finance/services/financeCategoriesService';
 
 /** Dedicated page for ONE order: `/finance/orders/:orderId`. */

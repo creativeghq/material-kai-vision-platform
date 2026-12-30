@@ -15,13 +15,14 @@ import {
   deliveryFellShort, outcomeNeedsPhoto, inspectionStartsClaim, quantitiesAgree,
   type DeliveryOutcome, type Disposition, type ReceiptInspection,
 } from '@/modules/stock/evidenceRules';
+import { ordersSource } from '../helpers/ordersSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8'));
 
 const service = read('src/modules/stock/services/evidenceService.ts');
 const card = read('src/modules/stock/components/DeliveryEvidenceCard.tsx');
-const ordersPanel = read('src/modules/finance/components/OrdersPanel.tsx');
+const ordersPanel = ordersSource(read);
 
 const insp = (over: Partial<ReceiptInspection>): ReceiptInspection => ({
   id: 'i', received_quantity: null, accepted_quantity: null, rejected_quantity: null,

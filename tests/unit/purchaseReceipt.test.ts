@@ -9,11 +9,12 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
+import { ordersSource } from '../helpers/ordersSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8'));
 
-const ORDERS = read('src/modules/finance/components/OrdersPanel.tsx');
+const ORDERS = ordersSource(read);
 const DIALOG = read('src/modules/finance/components/ReceiveOrderLinesDialog.tsx');
 const SERVICE = read('src/modules/finance/services/ordersService.ts');
 

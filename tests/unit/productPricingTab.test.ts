@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
+import { ordersSource } from '../helpers/ordersSource';
 
 const read = (p: string) => stripComments(readFileSync(join(process.cwd(), p), 'utf8').replace(/\r\n/g, '\n'));
 
@@ -12,7 +13,7 @@ const LIST = read('src/components/features/pricing/SupplierPriceListSection.tsx'
 const MODAL = read('src/components/features/products/ProductDetailModal.tsx');
 const CARD = read('src/components/business/marketplace/ProductPricingCard.tsx');
 const FISCAL = read('src/components/business/marketplace/ProductFiscalCard.tsx');
-const ORDERS = read('src/modules/finance/components/OrdersPanel.tsx');
+const ORDERS = ordersSource(read);
 
 describe('a supplier price is what we pay, never what we sell for', () => {
   it('the lookup drawer writes no catalogue price itself', () => {

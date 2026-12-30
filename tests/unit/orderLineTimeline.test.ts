@@ -15,6 +15,7 @@ import {
   lineIsUndated, isTerminalStatus, needsSupplierClaim, ladderPosition,
   type QueueRow, type FulfilmentType,
 } from '@/modules/finance/orderLineRules';
+import { ordersSource } from '../helpers/ordersSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8'));
@@ -25,7 +26,7 @@ const queue = read('src/modules/finance/components/LineWorkQueueCard.tsx');
 const lost = read('src/modules/finance/components/LostSaleDialog.tsx');
 const pos = read('src/modules/finance/pages/PosPage.tsx');
 const planning = read('src/modules/finance/tabs/PlanningTab.tsx');
-const ordersPanel = read('src/modules/finance/components/OrdersPanel.tsx');
+const ordersPanel = ordersSource(read);
 
 const row = (over: Partial<QueueRow>): QueueRow => ({
   order_item_id: 'i', description: 'vanity', order_number: 'SO-1', order_type: 'sales',

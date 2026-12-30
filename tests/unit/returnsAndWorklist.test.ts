@@ -10,13 +10,14 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
+import { ordersSource } from '../helpers/ordersSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8'));
 
 const RETURN_DLG = read('src/modules/finance/components/ReceiveReturnDialog.tsx');
 const INVOICE = read('src/pages/Admin/InvoiceDetailPage.tsx');
-const ORDERS = read('src/modules/finance/components/OrdersPanel.tsx');
+const ORDERS = ordersSource(read);
 const WORKLIST = read('src/modules/finance/components/OrderWorklistPanel.tsx');
 const FINANCE_TOOL = read('supabase/functions/_shared/tools/finance-tools.ts');
 

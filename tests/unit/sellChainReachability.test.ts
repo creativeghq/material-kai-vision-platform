@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
 import { inboxUiSource } from '../helpers/inboxSource';
+import { ordersSource } from '../helpers/ordersSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8'));
@@ -19,7 +20,7 @@ const DISPATCH_SVC = read('src/modules/finance/services/deliveryNotesService.ts'
 const BOARD = read('src/modules/finance/components/DispatchBoard.tsx');
 const QUOTE_ADMIN = read('src/modules/quotes/pages/QuoteDetailAdminPage.tsx');
 const QUOTE_STATUS_MENU = read('src/modules/quotes/components/QuoteStatusActions.tsx');
-const ORDERS = read('src/modules/finance/components/OrdersPanel.tsx');
+const ORDERS = ordersSource(read);
 const INVOICE = read('src/pages/Admin/InvoiceDetailPage.tsx');
 const QUOTE_LINES = read('src/modules/quotes/components/QuoteItemsList.tsx');
 

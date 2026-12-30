@@ -8,6 +8,7 @@ import {
   configuredOptionsLabel,
   lineDetailLabel,
 } from '../../src/modules/finance/invoice-templates/configuredOptions';
+import { ordersSource } from '../helpers/ordersSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
@@ -55,7 +56,7 @@ describe('#375 — what the line prints', () => {
     // The PDF prints the options; the order line beside it printed the product name and an empty
     // variant picker. Same fact, two surfaces — and the one the operator uses to answer "what did
     // they order?" was the one that did not know.
-    const panel = src('src/modules/finance/components/OrdersPanel.tsx');
+    const panel = ordersSource(src);
     expect(panel).toMatch(/configuredOptionsLabel\(l\.configured_options\)/);
     // Read-only on purpose: the price was frozen from these choices, so editing them here would
     // change what the customer was quoted without re-pricing it.
