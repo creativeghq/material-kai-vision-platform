@@ -94,8 +94,8 @@ export const CustomPricingRulesCard: React.FC<{ workspaceId: string }> = ({ work
       if (to) params.to = to;
     }
     if (type === 'payment_terms') {
-      if (!terms.trim()) { toast({ title: 'Name the payment terms', variant: 'destructive' }); return; }
-      params.terms = terms.trim();
+      if (!/^\d+$/.test(terms.trim())) { toast({ title: 'Enter the payment terms in days', variant: 'destructive' }); return; }
+      params.terms = String(Number(terms));
     }
     if (type === 'bundle') {
       const required = bundleCats.filter(Boolean);
@@ -120,7 +120,7 @@ export const CustomPricingRulesCard: React.FC<{ workspaceId: string }> = ({ work
 
   const describe = (r: Rule) => {
     if (r.rule_type === 'cash_payment') return `Paid upfront → ${r.discount_pct}% off the whole order`;
-    if (r.rule_type === 'payment_terms') return `Terms ${r.params?.terms ?? 'any'} → ${r.discount_pct}% off the whole order`;
+    if (r.rule_type === 'payment_terms') return `Customers on ${r.params?.terms ?? 'any'} days to pay → ${r.discount_pct}% off the whole order`;
     if (r.rule_type === 'first_order') return `A customer's first order → ${r.discount_pct}% off the whole order`;
     if (r.rule_type === 'bundle') return `${(r.params?.required ?? []).join(' + ') || '?'} bought together → ${r.discount_pct}% off the whole order`;
     if (r.rule_type === 'date_window') {
@@ -212,8 +212,8 @@ export const CustomPricingRulesCard: React.FC<{ workspaceId: string }> = ({ work
           )}
           {type === 'payment_terms' && (
             <div className="space-y-1">
-              <Label htmlFor={`${uid}-terms`} className="text-xs">Terms</Label>
-              <Input id={`${uid}-terms`} className="h-8 w-32 text-xs" value={terms} onChange={(e) => setTerms(e.target.value)} placeholder="net_7" />
+              <Label htmlFor={`${uid}-terms`} className="text-xs">Terms (Days)</Label>
+              <Input id={`${uid}-terms`} className="h-8 w-32 text-xs" value={terms} onChange={(e) => setTerms(e.target.value)} inputMode="numeric" placeholder="7" />
             </div>
           )}
           {type === 'bundle' && (

@@ -39916,6 +39916,15 @@ export type Database = {
           is_lowest: boolean
         }[]
       }
+      get_order_rule_discount: {
+        Args: {
+          p_company_id?: string
+          p_contact_id?: string
+          p_product_ids?: string[]
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
       get_payment_terms_discount_pct: {
         Args: { p_terms: string; p_workspace_id: string }
         Returns: number

@@ -1,5 +1,5 @@
 {
-  "total": 99,
+  "total": 96,
   "files": {
     "src/modules/email/services/campaignService.ts": [
       "getCampaignStats",
@@ -11,10 +11,7 @@
     ],
     "src/modules/finance/services/financeService.ts": [
       "deletePlannedPayment",
-      "getBundleDiscountPct",
       "getDigestFlowId",
-      "getFirstOrderDiscountPct",
-      "getPaymentTermsDiscountPct",
       "methodsForAccountKind",
       "refreshInvoicePdfUrl",
       "voidInvoice",

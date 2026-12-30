@@ -37,6 +37,8 @@ import {
   pctOf, UNIT_OPTIONS, variantUnitCode, type Line, blankLine,
 } from '@/modules/finance/components/orders/orderShared';
 
+const DISCOUNT_RULE_LABEL = { first_order: 'First Order', payment_terms: 'Payment Terms', bundle: 'Bought Together' } as const;
+
 type Party = { type: 'company' | 'contact'; id: string; name: string; vat?: string | null; sub?: string | null };
 
 export const NewOrderModal: React.FC<{
@@ -94,6 +96,8 @@ export const NewOrderModal: React.FC<{
   // Order-level discount off the net — a % or a flat cash amount (applied proportionally so VAT stays exact).
   const [discountType, setDiscountType] = useState<'percent' | 'amount'>('percent');
   const [discountValue, setDiscountValue] = useState('');
+  const [discountTyped, setDiscountTyped] = useState(false);
+  const [discountRule, setDiscountRule] = useState<keyof typeof DISCOUNT_RULE_LABEL | null>(null);
 
   // Seeded from a supplier's document: its figures are evidence, so they are shown, not edited.
   const locked = !!prefill?.fromDocument;
@@ -178,7 +182,7 @@ export const NewOrderModal: React.FC<{
     setParty(null); setPartySearch(''); setPartyOpts([]); setActiveLine(null); setLineProdOpts([]);
     setLink(initialProject ? { kind: 'project', projectId: initialProject.id, label: initialProject.name } : { kind: 'none' }); setCurrency('EUR');
     setCategoryId('none'); setExpectedDate('');
-    setDiscountType('percent'); setDiscountValue('');
+    setDiscountType('percent'); setDiscountValue(''); setDiscountTyped(false); setDiscountRule(null);
     setCurrency(prefill?.currency || 'EUR');
     setNotes(prefill?.notes || '');
     setItems(prefill?.lines?.length
@@ -433,6 +437,26 @@ export const NewOrderModal: React.FC<{
     return () => { cancelled = true; window.clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [repriceKey, locked, orderType, workspaceId, party?.id, party?.type]);
+
+  const productIdsKey = [...new Set(items.map((l) => l.product_id).filter((id): id is string => !!id))].sort().join(',');
+  useEffect(() => {
+    if (!open || !isSales || locked || discountTyped || !party) return;
+    let cancelled = false;
+    financeService.getOrderRuleDiscount({
+      workspaceId,
+      companyId: party.type === 'company' ? party.id : null,
+      contactId: party.type === 'contact' ? party.id : null,
+      productIds: productIdsKey ? productIdsKey.split(',') : [],
+    }).then(({ pct, rule }) => {
+      if (cancelled) return;
+      setDiscountType('percent');
+      setDiscountValue(pct > 0 ? String(pct) : '');
+      setDiscountRule(pct > 0 ? rule : null);
+    }).catch((e) => {
+      if (!cancelled) toast({ title: 'Could not check your discount rules', description: e?.message, variant: 'destructive' });
+    });
+    return () => { cancelled = true; };
+  }, [open, isSales, locked, discountTyped, party, workspaceId, productIdsKey, toast]);
 
   const calc = items.map((l) => {
     const net = (Number(l.quantity) || 0) * (Number(l.unit_price) || 0);
@@ -1077,17 +1101,18 @@ export const NewOrderModal: React.FC<{
             {isSales ? (
               <FormField label="Discount" htmlFor="neworder-discount-type" optional>
                 <div className="flex items-center gap-1.5">
-                  <Select value={discountType} onValueChange={(v: any) => setDiscountType(v)}>
+                  <Select value={discountType} onValueChange={(v: any) => { setDiscountTyped(true); setDiscountRule(null); setDiscountType(v); }}>
                     <SelectTrigger id="neworder-discount-type" className="h-8 w-24 text-xs"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="percent">%</SelectItem>
                       <SelectItem value="amount">{currency}</SelectItem>
                     </SelectContent>
                   </Select>
-                  <MoneyInput className="h-8 w-28 text-right text-sm px-2" placeholder="0" value={discountValue === '' ? null : (parseDecimal(discountValue) ?? null)} onValueChange={(v) => setDiscountValue(v == null ? '' : String(v))} />
+                  <MoneyInput className="h-8 w-28 text-right text-sm px-2" placeholder="0" value={discountValue === '' ? null : (parseDecimal(discountValue) ?? null)} onValueChange={(v) => { setDiscountTyped(true); setDiscountRule(null); setDiscountValue(v == null ? '' : String(v)); }} />
                   {effDiscountPct > 0 && (
                     <span className="text-xs text-muted-foreground">≈ {effDiscountPct.toFixed(effDiscountPct < 10 ? 1 : 0)}% off</span>
                   )}
+                  {discountRule && <span className="text-xs text-muted-foreground">From your rule: {DISCOUNT_RULE_LABEL[discountRule]}</span>}
                 </div>
               </FormField>
             ) : <div />}

@@ -30,10 +30,10 @@ const SQL_RESOLVERS: Record<(typeof ALLOWED_RULE_TYPES)[number], string> = {
   // Document-level: taken off the order subtotal. Never folded into the line resolver, or the
   // discount would apply twice — the reason cash_payment stayed out of it in phase 1.1.
   cash_payment: 'get_workspace_cash_discount_pct',
-  payment_terms: 'get_payment_terms_discount_pct',
-  first_order: 'get_first_order_discount_pct',
+  payment_terms: 'get_order_rule_discount',
+  first_order: 'get_order_rule_discount',
   // The only one needing the whole basket; the line resolver sees one product at a time.
-  bundle: 'get_bundle_discount_pct',
+  bundle: 'get_order_rule_discount',
 };
 
 /** The authoring surface. A type it cannot offer is unreachable from the other direction. */

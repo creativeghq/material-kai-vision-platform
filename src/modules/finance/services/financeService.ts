@@ -1589,33 +1589,18 @@ const _financeServiceCore = {
     return Number(data) || 0;
   },
 
-  async getPaymentTermsDiscountPct(workspaceId: string, terms: string): Promise<number> {
-    const { data, error } = await supabase.rpc('get_payment_terms_discount_pct', {
-      p_workspace_id: workspaceId, p_terms: terms,
+  async getOrderRuleDiscount(input: {
+    workspaceId: string; companyId: string | null; contactId: string | null; productIds: string[];
+  }): Promise<{ pct: number; rule: 'first_order' | 'payment_terms' | 'bundle' | null }> {
+    const { data, error } = await supabase.rpc('get_order_rule_discount', {
+      p_workspace_id: input.workspaceId,
+      p_company_id: input.companyId ?? undefined,
+      p_contact_id: input.contactId ?? undefined,
+      p_product_ids: input.productIds,
     });
     if (error) throw error;
-    return Number(data) || 0;
-  },
-
-  async getFirstOrderDiscountPct(
-    workspaceId: string, companyId?: string | null, contactId?: string | null,
-  ): Promise<number> {
-    const { data, error } = await supabase.rpc('get_first_order_discount_pct', {
-      p_workspace_id: workspaceId,
-      p_company_id: companyId ?? null,
-      p_contact_id: contactId ?? null,
-    });
-    if (error) throw error;
-    return Number(data) || 0;
-  },
-
-  async getBundleDiscountPct(workspaceId: string, categoryKeys: string[]): Promise<number> {
-    const { data, error } = await supabase.rpc('get_bundle_discount_pct', {
-      p_workspace_id: workspaceId,
-      p_category_keys: categoryKeys,
-    });
-    if (error) throw error;
-    return Number(data) || 0;
+    const row = data as { pct?: number; rule?: 'first_order' | 'payment_terms' | 'bundle' | null } | null;
+    return { pct: Number(row?.pct) || 0, rule: row?.rule ?? null };
   },
 
   // Customer discount/level change: applied directly for finance/admin, or routed to
