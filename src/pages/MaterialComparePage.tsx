@@ -102,7 +102,7 @@ export default function MaterialComparePage() {
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
 
-  const ids = searchParams.get('ids')?.split(',').filter(Boolean) ?? [];
+  const ids = useMemo(() => searchParams.get('ids')?.split(',').filter(Boolean) ?? [], [searchParams]);
 
   const loadProducts = useCallback(async (productIds: string[]) => {
     if (productIds.length === 0) {
@@ -176,14 +176,15 @@ export default function MaterialComparePage() {
   const searchProducts = useCallback(async (query: string) => {
     if (!query.trim()) { setSearchResults([]); return; }
     setSearching(true);
-    const { data } = await supabase.rpc('search_catalogue', { p_query: query, p_limit: 12, p_workspace_id: activeWorkspaceId ?? undefined });
+    const { data, error } = await supabase.rpc('search_catalogue', { p_query: query, p_limit: 12, p_workspace_id: activeWorkspaceId ?? undefined });
+    if (error) toast({ title: 'The search did not work', description: error.message, variant: 'destructive' });
     const taken = new Set(ids);
     setSearchResults(((data ?? []) as Array<{ id: string; name: string; description: string | null }>)
       .filter((r) => !taken.has(r.id))
       .slice(0, 8)
       .map((r) => ({ id: r.id, name: r.name, description: r.description ?? '' })));
     setSearching(false);
-  }, [ids, activeWorkspaceId]);
+  }, [ids, activeWorkspaceId, toast]);
 
   useEffect(() => {
     const timer = setTimeout(() => searchProducts(searchQuery), 300);
@@ -222,6 +223,47 @@ export default function MaterialComparePage() {
     );
   }
 
+  // Rendered in ONE place at a time: two popovers on one `searchOpen` close each other at once.
+  const picker = (
+    <Popover open={searchOpen} onOpenChange={setSearchOpen}>
+      <PopoverTrigger asChild>
+        <Button variant={products.length ? 'outline' : 'default'} className="gap-2">
+          <Plus className="h-4 w-4" />
+          Add material
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-80 p-0" align={products.length ? 'end' : 'center'}>
+        <Command shouldFilter={false}>
+          <CommandInput
+            placeholder="Search materials..."
+            value={searchQuery}
+            onValueChange={setSearchQuery}
+          />
+          <CommandList>
+            {searching ? (
+              <div className="p-3 text-sm text-muted-foreground">Searching...</div>
+            ) : searchResults.length === 0 ? (
+              <CommandEmpty>{searchQuery.trim() ? 'No results found.' : 'Type a name to search.'}</CommandEmpty>
+            ) : (
+              <CommandGroup>
+                {searchResults.map((r) => (
+                  <CommandItem key={r.id} onSelect={() => addProduct(r.id)}>
+                    <div>
+                      <p className="font-medium text-sm">{r.name}</p>
+                      {r.description && (
+                        <p className="text-xs text-muted-foreground line-clamp-1">{r.description}</p>
+                      )}
+                    </div>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+
   return (
     <div className="p-4 md:p-6 space-y-6">
       {/* Header */}
@@ -233,45 +275,7 @@ export default function MaterialComparePage() {
         <SectionHeader
           title="Material Comparison"
           subtitle={`${products.length} of ${MAX_COMPARE} materials selected`}
-          actions={products.length < MAX_COMPARE ? (
-            <Popover open={searchOpen} onOpenChange={setSearchOpen}>
-              <PopoverTrigger asChild>
-                <Button variant="outline" className="gap-2">
-                  <Plus className="h-4 w-4" />
-                  Add material
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-80 p-0" align="end">
-                <Command>
-                  <CommandInput
-                    placeholder="Search materials..."
-                    value={searchQuery}
-                    onValueChange={setSearchQuery}
-                  />
-                  <CommandList>
-                    {searching ? (
-                      <div className="p-3 text-sm text-muted-foreground">Searching...</div>
-                    ) : searchResults.length === 0 ? (
-                      <CommandEmpty>No results found.</CommandEmpty>
-                    ) : (
-                      <CommandGroup>
-                        {searchResults.map((r) => (
-                          <CommandItem key={r.id} onSelect={() => addProduct(r.id)}>
-                            <div>
-                              <p className="font-medium text-sm">{r.name}</p>
-                              {r.description && (
-                                <p className="text-xs text-muted-foreground line-clamp-1">{r.description}</p>
-                              )}
-                            </div>
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    )}
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
-          ) : undefined}
+          actions={products.length > 0 && products.length < MAX_COMPARE ? picker : undefined}
         />
       </div>
 
@@ -282,34 +286,7 @@ export default function MaterialComparePage() {
             <h2 className="text-lg font-medium">No materials selected</h2>
             <p className="text-muted-foreground text-sm">Add at least {MIN_COMPARE} materials to start comparing.</p>
           </div>
-          <Popover open={searchOpen} onOpenChange={setSearchOpen}>
-            <PopoverTrigger asChild>
-              <Button>
-                <Plus className="h-4 w-4 mr-2" />
-                Add material
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-80 p-0">
-              <Command>
-                <CommandInput placeholder="Search materials..." value={searchQuery} onValueChange={setSearchQuery} />
-                <CommandList>
-                  {searching ? (
-                    <div className="p-3 text-sm text-muted-foreground">Searching...</div>
-                  ) : searchResults.length === 0 ? (
-                    <CommandEmpty>No results found.</CommandEmpty>
-                  ) : (
-                    <CommandGroup>
-                      {searchResults.map((r) => (
-                        <CommandItem key={r.id} onSelect={() => addProduct(r.id)}>
-                          <p className="font-medium text-sm">{r.name}</p>
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  )}
-                </CommandList>
-              </Command>
-            </PopoverContent>
-          </Popover>
+          {picker}
         </div>
       )}
 
