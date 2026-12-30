@@ -232,7 +232,6 @@ All tables use RLS policies that restrict access based on workspace membership. 
 **Consolidation Notes:**
 - ✅ PDF Extraction endpoints (`/api/pdf/extract/*`) consolidated into `/api/rag/documents/upload`
 - ✅ All extraction functionality available via RAG pipeline with deep processing mode
-- ✅ Internal utilities preserved in `app/core/extractor.py`
 
 ---
 

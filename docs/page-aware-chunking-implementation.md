@@ -42,10 +42,9 @@ TEXT, and keeps TABLE regions atomic. See [PDF Processing Pipeline](./pdf-proces
 ### 2. RAGService (`mivaa-pdf-extractor/app/services/rag_service.py`)
 
 #### Updated Method: `index_pdf_content()`
-- **Old Behavior**: Called `pymupdf4llm.to_markdown(tmp_path)` returning a single markdown string, then chunked it without page awareness
-- **New Behavior**: Calls `pymupdf4llm.to_markdown(tmp_path, page_chunks=True)` returning a list of page dicts, then calls `chunking_service.chunk_pages(pages=pages, ...)`
+- Takes `page_chunks`, the per-page text Stage 2 reads from the Stage 1 layout cache, and calls `chunking_service.chunk_pages(pages=pages, ...)`. It never opens the PDF; without page text it returns `success: False`.
 - **Benefits**:
-  - Preserves page metadata from PyMuPDF4LLM
+  - Preserves the page number of every page
   - Each chunk knows which page it came from
   - Enables accurate page-based relevance scoring
 
