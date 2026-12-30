@@ -1589,6 +1589,2234 @@ const _financeServiceCore = {
     return Number(data) || 0;
   },
 
+  /** The other three DOCUMENT-level discounts (#347 phase 8). */
+  async getPaymentTermsDiscountPct(workspaceId: string, terms: string): Promise<number> {
+    const { data, error } = await supabase.rpc('get_payment_terms_discount_pct', {
+      p_workspace_id: workspaceId, p_terms: terms,
+    });
+    if (error) throw error;
+    return Number(data) || 0;
+  },
+
+  /**
+   * Whether this customer has ever bought before is derived IN SQL from their order history —
+   * never passed in. A caller-supplied "this is their first order" flag is a caller-supplied
+   * discount.
+   */
+  async getFirstOrderDiscountPct(
+    workspaceId: string, companyId?: string | null, contactId?: string | null,
+  ): Promise<number> {
+    const { data, error } = await supabase.rpc('get_first_order_discount_pct', {
+      p_workspace_id: workspaceId,
+      p_company_id: companyId ?? null,
+      p_contact_id: contactId ?? null,
+    });
+    if (error) throw error;
+    return Number(data) || 0;
+  },
+
+  /**
+   * Bundle discounts need the WHOLE basket, which is why they cannot live in the per-line
+   * resolver: it sees one product at a time. Pass every category present on the order.
+   */
+  async getBundleDiscountPct(workspaceId: string, categoryKeys: string[]): Promise<number> {
+    const { data, error } = await supabase.rpc('get_bundle_discount_pct', {
+      p_workspace_id: workspaceId,
+      p_category_keys: categoryKeys,
+    });
+    if (error) throw error;
+    return Number(data) || 0;
+  },
+
+  // Customer discount/level change: applied directly for finance/admin, or routed to
+  // a pending approval request for the 'sales' persona (enforced server-side in the RPC).
+  async proposeOrApplyCustomerPricing(input: {
+    subjectType: 'company' | 'contact'; subjectId: string;
+    userLevelKey: string | null; discountPercent: number | null;
+  }): Promise<{ status: 'applied' | 'pending' | 'unchanged'; request_id?: string }> {
+    const { data, error } = await supabase.rpc('propose_or_apply_customer_pricing', {
+      p_subject_type: input.subjectType,
+      p_subject_id: input.subjectId,
+      p_user_level_key: input.userLevelKey,
+      p_discount_percent: input.discountPercent,
+    });
+    if (error) throw error;
+    return (data ?? { status: 'unchanged' }) as any;
+  },
+
+  // Finance approvers (owner/admin) of a workspace, for fanning out approval notifications.
+  async listWorkspaceApproverIds(workspaceId: string): Promise<string[]> {
+    const { data, error } = await supabase
+      .from('workspace_members')
+      .select('user_id')
+      .eq('workspace_id', workspaceId)
+      .in('role', ['owner', 'admin']);
+    if (error) throw error;
+    return (data ?? []).map((r: any) => r.user_id).filter(Boolean);
+  },
+
+  async listPendingDiscountRequests(workspaceId: string): Promise<Array<{
+    id: string; target_id: string; before: any; after: any; requested_by: string | null; created_at: string;
+  }>> {
+    const { data, error } = await supabase
+      .from('pricing_change_requests')
+      .select('id, target_id, before, after, requested_by, created_at')
+      .eq('workspace_id', workspaceId)
+      .eq('target_type', 'customer_discount')
+      .eq('status', 'pending')
+      .order('created_at', { ascending: true });
+    if (error) throw error;
+    return (data ?? []) as any;
+  },
+
+  async decidePricingRequest(requestId: string, approve: boolean, note?: string): Promise<{ subject_type?: string; subject_id?: string }> {
+    const { data, error } = await supabase.rpc('decide_customer_pricing_request', {
+      p_request_id: requestId, p_approve: approve, p_note: note ?? null,
+    });
+    if (error) throw error;
+    return (data ?? {}) as any;
+  },
+
+  /** Customer open balance: sum of open-invoice amount_due − sum of unallocated inbound payments. */
+  async getCustomerBalance(workspaceId: string, party: { companyId?: string | null; contactId?: string | null; excludeInvoiceId?: string | null }): Promise<{
+    open_invoices_due: number; customer_credit: number; net_balance: number; currency: string;
+  }> {
+    const { data, error } = await supabase.rpc('get_customer_open_balance', {
+      p_workspace_id: workspaceId,
+      p_company_id: party.companyId ?? null,
+      p_contact_id: party.contactId ?? null,
+      p_exclude_invoice_id: party.excludeInvoiceId ?? null,
+    });
+    if (error) throw error;
+    return data as any;
+  },
+
+  /**
+   * One party's credit position — read straight off `vw_finance_parties`, so the order panel,
+   * the Parties list and the nightly sweep all answer "is there money to release here?" the same
+   * way. Returns null when the party has no row (nothing invoiced, nothing paid).
+   */
+  async getPartyCreditPosition(workspaceId: string, party: { companyId?: string | null; contactId?: string | null }): Promise<{
+    party_type: 'company' | 'contact'; party_id: string; display_name: string;
+    on_account_credit: number; credit_releasable: boolean; receivable_outstanding: number;
+  } | null> {
+    const partyType = party.companyId ? 'company' : 'contact';
+    const partyId = party.companyId ?? party.contactId;
+    if (!partyId) return null;
+    const { data, error } = await supabase.from('vw_finance_parties')
+      .select('party_type, party_id, display_name, on_account_credit, credit_releasable, receivable_outstanding')
+      .eq('workspace_id', workspaceId)
+      .eq('party_type', partyType)
+      .eq('party_id', partyId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    const r = data as any;
+    return {
+      party_type: r.party_type, party_id: r.party_id, display_name: r.display_name,
+      on_account_credit: Number(r.on_account_credit ?? 0),
+      credit_releasable: !!r.credit_releasable,
+      receivable_outstanding: Number(r.receivable_outstanding ?? 0),
+    };
+  },
+
+  /**
+   * Claim the right to nudge somebody about this party's leftover credit.
+   *
+   * TRUE at most once per party per cooldown window, shared with the nightly sweep — closing four
+   * orders for the same customer in one afternoon must not produce four notifications about one
+   * €400. The RPC stamps the claim itself, so a caller that forgets to check cannot double-fire.
+   */
+  async claimCreditPrompt(workspaceId: string, party: { partyType: 'company' | 'contact'; partyId: string }, amount: number, cooldownDays = 30): Promise<boolean> {
+    const { data, error } = await supabase.rpc('finance_claim_credit_prompt', {
+      p_workspace_id: workspaceId,
+      p_party_type: party.partyType,
+      p_party_id: party.partyId,
+      p_amount: amount,
+      p_cooldown_days: cooldownDays,
+    });
+    if (error) throw error;
+    return data === true;
+  },
+
+  /** Stop holding a party's leftover on-account money: release it to income. */
+  async releaseCustomerCredit(input: {
+    workspaceId: string;
+    companyId?: string | null;
+    contactId?: string | null;
+    amount?: number | null;
+    categoryId?: string | null;
+    currency?: string;
+    notes?: string | null;
+  }): Promise<{ released: number; release_id: string | null }> {
+    const { data, error } = await supabase.rpc('release_customer_credit', {
+      p_workspace_id: input.workspaceId,
+      p_company_id: input.companyId ?? undefined,
+      p_contact_id: input.contactId ?? undefined,
+      p_amount: input.amount ?? undefined,
+      p_category_id: input.categoryId ?? undefined,
+      p_currency: input.currency ?? 'EUR',
+      p_notes: input.notes ?? undefined,
+    });
+    if (error) throw error;
+    const r = (data ?? {}) as { released?: number; release_id?: string | null };
+    return { released: Number(r.released ?? 0), release_id: r.release_id ?? null };
+  },
+
+  /** Undo a release — the allocations cascade away and the credit reappears on the party's account. */
+  async reverseCreditRelease(releaseId: string): Promise<number> {
+    const { data, error } = await supabase.rpc('reverse_credit_release', { p_release_id: releaseId });
+    if (error) throw error;
+    return Number((data as { reversed?: number } | null)?.reversed ?? 0);
+  },
+
+  /** Credit already released to income for a party (newest first) — the audit trail + undo list. */
+  async listCreditReleases(workspaceId: string, party: { companyId?: string | null; contactId?: string | null } = {}): Promise<CreditRelease[]> {
+    let q = supabase.from('finance_credit_releases').select('*')
+      .eq('workspace_id', workspaceId)
+      .order('released_at', { ascending: false });
+    if (party.companyId) q = q.eq('counterparty_company_id', party.companyId);
+    else if (party.contactId) q = q.eq('counterparty_contact_id', party.contactId);
+    const { data, error } = await q;
+    if (error) throw error;
+    return (data ?? []) as CreditRelease[];
+  },
+
+  /**
+   * What an order made and how much of it has been taken as profit.
+   *
+   * `get_order_profit_positions` is the ONE derivation — the dialog's cap, the button's
+   * visibility, the panel's figures and the allocate RPC's own guard all read it, so the number
+   * offered and the number enforced cannot drift apart. Never recompute margin beside it.
+   */
+  async orderProfitPositions(orderIds: string[]): Promise<Map<string, OrderProfitPosition>> {
+    const ids = [...new Set(orderIds.filter(Boolean))];
+    if (ids.length === 0) return new Map();
+    const { data, error } = await (supabase as any).rpc('get_order_profit_positions', { p_order_ids: ids });
+    if (error) throw error;
+    const out = new Map<string, OrderProfitPosition>();
+    for (const r of (data ?? []) as Array<Record<string, unknown>>) {
+      out.set(String(r.order_id), {
+        order_id: String(r.order_id),
+        currency: String(r.currency ?? 'EUR'),
+        revenue_net: Number(r.revenue_net ?? 0),
+        cogs: Number(r.cogs ?? 0),
+        margin: Number(r.margin ?? 0),
+        allocated: Number(r.allocated ?? 0),
+        available: Number(r.available ?? 0),
+      });
+    }
+    return out;
+  },
+
+  /**
+   * Take an order's margin (or part of it) as profit. The cash does not move — this records that
+   * the money the order made has been claimed, with a date, a category and an undo.
+   *
+   * `allocatedOn` is the OPERATOR's local day and is required by the RPC: the DB session is UTC,
+   * so a server-stamped date would read yesterday for a Greek operator before 03:00.
+   */
+  async allocateOrderProfit(input: {
+    orderId: string;
+    amount?: number | null;
+    categoryId?: string | null;
+    allocatedOn: string;
+    notes?: string | null;
+  }): Promise<{ allocated: number; available: number; allocation_id: string | null }> {
+    const { data, error } = await (supabase as any).rpc('allocate_order_profit', {
+      p_order_id: input.orderId,
+      p_amount: input.amount ?? undefined,
+      p_category_id: input.categoryId ?? undefined,
+      p_allocated_on: input.allocatedOn,
+      p_notes: input.notes ?? undefined,
+    });
+    if (error) throw error;
+    const r = (data ?? {}) as { allocated?: number; available?: number; allocation_id?: string | null };
+    return {
+      allocated: Number(r.allocated ?? 0),
+      available: Number(r.available ?? 0),
+      allocation_id: r.allocation_id ?? null,
+    };
+  },
+
+  /**
+   * What is takeable across ALL of one party's sales orders — the party-screen counterpart of
+   * `orderProfitPositions`, and an aggregation of the very same per-order derivation rather than
+   * a second answer to "how much may be taken". Refuses (22000) when the party's orders span more
+   * than one currency: a cross-currency sum is a confident number in no currency at all.
+   */
+  async getPartyProfitPosition(workspaceId: string, party: { companyId?: string | null; contactId?: string | null }): Promise<PartyProfitPosition> {
+    const { data, error } = await (supabase as any).rpc('get_party_profit_position', {
+      p_workspace_id: workspaceId,
+      p_company_id: party.companyId ?? null,
+      p_contact_id: party.companyId ? null : (party.contactId ?? null),
+    });
+    if (error) throw error;
+    const r = (data ?? {}) as Record<string, unknown>;
+    return {
+      currency: String(r.currency ?? 'EUR'),
+      margin: Number(r.margin ?? 0),
+      allocated: Number(r.allocated ?? 0),
+      available: Number(r.available ?? 0),
+      order_count: Number(r.order_count ?? 0),
+      orders: ((r.orders ?? []) as Array<Record<string, unknown>>).map((o) => ({
+        order_id: String(o.order_id),
+        order_number: (o.order_number as string | null) ?? null,
+        available: Number(o.available ?? 0),
+      })),
+    };
+  },
+
+  /**
+   * Take margin across a party's orders in one go — spread oldest-first, capped per order by the
+   * same derivation, one `finance_profit_allocations` row per order. Never a party-level row: each
+   * order has to keep telling the truth about itself, and each take stays separately reversible.
+   *
+   * `allocatedOn` is the OPERATOR's local day and is required by the RPC — same reason as
+   * `allocateOrderProfit`.
+   */
+  async allocatePartyProfit(input: {
+    workspaceId: string;
+    companyId?: string | null;
+    contactId?: string | null;
+    amount?: number | null;
+    categoryId?: string | null;
+    allocatedOn: string;
+    notes?: string | null;
+  }): Promise<{ allocated: number; available: number; currency: string; orders: Array<{ order_id: string; order_number: string | null; amount: number }> }> {
+    const { data, error } = await (supabase as any).rpc('allocate_party_profit', {
+      p_workspace_id: input.workspaceId,
+      p_company_id: input.companyId ?? null,
+      p_contact_id: input.companyId ? null : (input.contactId ?? null),
+      p_amount: input.amount ?? undefined,
+      p_category_id: input.categoryId ?? undefined,
+      p_allocated_on: input.allocatedOn,
+      p_notes: input.notes ?? undefined,
+    });
+    if (error) throw error;
+    const r = (data ?? {}) as Record<string, unknown>;
+    return {
+      allocated: Number(r.allocated ?? 0),
+      available: Number(r.available ?? 0),
+      currency: String(r.currency ?? 'EUR'),
+      orders: ((r.orders ?? []) as Array<Record<string, unknown>>).map((o) => ({
+        order_id: String(o.order_id),
+        order_number: (o.order_number as string | null) ?? null,
+        amount: Number(o.amount ?? 0),
+      })),
+    };
+  },
+
+  /** Undo one profit allocation. Soft — the row stays, marked reversed, so the trail survives. */
+  async reverseProfitAllocation(allocationId: string): Promise<number> {
+    const { data, error } = await (supabase as any).rpc('reverse_profit_allocation', { p_allocation_id: allocationId });
+    if (error) throw error;
+    return Number((data as { reversed?: number } | null)?.reversed ?? 0);
+  },
+
+  /**
+   * "Profit taken" — allocations grouped by category, by the day they were TAKEN.
+   *
+   * Deliberately a different date basis from the per-party `profit_allocated` figure, which is
+   * scoped by the order's date so that "earned" and "of which taken" describe the same orders.
+   * This one answers a different question: what was drawn out of the business this period.
+   */
+  async reportProfitTaken(workspaceId: string, from: string, to: string): Promise<ProfitTakenRow[]> {
+    const { data, error } = await (supabase as any).rpc('report_profit_taken', {
+      p_workspace_id: workspaceId, p_from: from, p_to: to,
+    });
+    if (error) throw error;
+    return (data ?? []) as ProfitTakenRow[];
+  },
+
+  /**
+   * Claimed against actually drawn — the two halves of taking profit, side by side.
+   *
+   * Allocating margin is a RECORD and moves nothing; the cash leaves only on a money-out payment.
+   * Both facts existed and nothing compared them, so the one question an operator has at this point
+   * — how much of what I have claimed is still sitting in the bank — had no answer anywhere.
+   *
+   * `drawn` counts money-out payments in the owner-distribution categories. A bill in one
+   * category with no payment against it is an intention, not a drawing.
+   */
+  async getProfitDrawdown(workspaceId: string, from?: string | null, to?: string | null): Promise<{
+    category_id: string | null; claimed: number; drawn: number; undrawn: number;
+    /** Drawn beyond what has been claimed — an advance against future margin, not a negative balance. */
+    over_drawn: number;
+    currency: string;
+    /** Claims and withdrawals in more than one currency: the comparison is not meaningful, say so. */
+    mixed_currency: boolean;
+  }> {
+    const { data, error } = await (supabase as any).rpc('get_profit_drawdown', {
+      p_workspace_id: workspaceId, p_from: from ?? null, p_to: to ?? null,
+    });
+    if (error) throw error;
+    const r = (data ?? {}) as Record<string, unknown>;
+    return {
+      category_id: (r.category_id as string | null) ?? null,
+      claimed: Number(r.claimed ?? 0),
+      drawn: Number(r.drawn ?? 0),
+      undrawn: Number(r.undrawn ?? 0),
+      over_drawn: Number(r.over_drawn ?? 0),
+      currency: String(r.currency ?? 'EUR'),
+      mixed_currency: !!r.mixed_currency,
+    };
+  },
+
+  /** Profit already taken off an order (newest first) — the audit trail + undo list. */
+  async listProfitAllocations(workspaceId: string, opts: { orderId?: string | null } = {}): Promise<ProfitAllocation[]> {
+    let q = supabase.from('finance_profit_allocations').select('*')
+      .eq('workspace_id', workspaceId)
+      .order('allocated_on', { ascending: false });
+    if (opts.orderId) q = q.eq('order_id', opts.orderId);
+    const { data, error } = await q;
+    if (error) throw error;
+    return (data ?? []) as unknown as ProfitAllocation[];
+  },
+
+  /**
+   * Gross margin earned on a customer, from the invoice lines' cost snapshots.
+   *
+   * `cost_coverage_pct` is the share of revenue whose line actually carries a cost — read the
+   * margin against it, because lines with no cost snapshot look like 100% margin.
+   */
+  async getCustomerProfitability(workspaceId: string, party: {
+    companyId?: string | null; contactId?: string | null; from?: string | null; to?: string | null;
+  }): Promise<{
+    revenue_net: number; cogs: number; gross_margin: number;
+    gross_margin_pct: number | null; cost_coverage_pct: number | null;
+    line_count: number; currency: string;
+    /** Of that margin, how much has been taken as profit (non-reversed allocations). */
+    profit_allocated: number;
+    /** What is left to take. `gross_margin − profit_allocated`, never negative. */
+    profit_unallocated: number;
+  }> {
+    const { data, error } = await supabase.rpc('report_customer_profitability', {
+      p_workspace_id: workspaceId,
+      p_company_id: party.companyId ?? null,
+      p_contact_id: party.contactId ?? null,
+      p_from: party.from ?? null,
+      p_to: party.to ?? null,
+    });
+    if (error) throw error;
+    return data as any;
+  },
+
+  async listPayments(opts: {
+    workspaceId?: string;
+    direction?: PaymentDirection;
+    counterpartyContactId?: string;
+    counterpartyCompanyId?: string;
+    limit?: number;
+  } = {}): Promise<PaymentWithAllocation[]> {
+    let q = supabase
+      .from('payments')
+      // Join the order (provenance) so the list can show its number, and the allocations so the
+      // row can show what's settled vs still on-account. The allocation targets come along so
+      // the row can name WHAT was settled. Party name is resolved in a 2nd batch.
+      // `bank_account` comes along because the ACCOUNT is what the lists show — the method is
+      // derived from it (see PaidFromSelect) and printing both said the same thing twice.
+      .select('*, allocations:payment_allocations(*, invoice:invoices(internal_number), supplier_bill:supplier_bills(supplier_bill_number, supplier_name), allocated_order:orders(order_number)), order:orders(order_number), bank_account:finance_bank_accounts(name, kind)')
+      .order('paid_at', { ascending: false });
+    if (opts.workspaceId) q = q.eq('workspace_id', opts.workspaceId);
+    if (opts.direction) q = q.eq('direction', opts.direction);
+    if (opts.counterpartyContactId) q = q.eq('counterparty_contact_id', opts.counterpartyContactId);
+    if (opts.counterpartyCompanyId) q = q.eq('counterparty_company_id', opts.counterpartyCompanyId);
+    if (opts.limit) q = q.limit(opts.limit);
+    const { data, error } = await q;
+    if (error) throw error;
+    const rows = (data ?? []) as any[];
+
+    // Batch-resolve counterparty names (companies + bare contacts) in two queries, not N.
+    const companyIds = [...new Set(rows.map((r) => r.counterparty_company_id).filter(Boolean))] as string[];
+    const contactIds = [...new Set(rows.map((r) => r.counterparty_contact_id).filter(Boolean))] as string[];
+    const [companies, contacts] = await Promise.all([
+      companyIds.length ? supabase.from('crm_companies').select('id, name').in('id', companyIds) : Promise.resolve({ data: [] as any[] }),
+      contactIds.length ? supabase.from('crm_contacts').select('id, name, first_name, last_name').in('id', contactIds) : Promise.resolve({ data: [] as any[] }),
+    ]);
+    const companyName = new Map<string, string>((companies.data ?? []).map((c: any) => [c.id, c.name]));
+    const contactName = new Map<string, string>((contacts.data ?? []).map((c: any) => [c.id, c.name || [c.first_name, c.last_name].filter(Boolean).join(' ')]));
+    // Carry the DERIVED remainder so the list formats it instead of re-summing the embedded
+    // allocations itself — DocumentsPage did, with its own third variant of the arithmetic.
+    const remainders = await financeService.paymentRemainders(rows.map((r) => r.id));
+
+    return rows.map((r) => ({
+      ...r,
+      unallocated: remainders.get(r.id)?.unallocated ?? 0,
+      order_number: r.order?.order_number ?? null,
+      bank_account_name: r.settled_outside ? SETTLED_OUTSIDE_LABEL : (r.bank_account?.name ?? null),
+      party_name: r.counterparty_company_id
+        ? (companyName.get(r.counterparty_company_id) ?? null)
+        : (r.counterparty_contact_id ? (contactName.get(r.counterparty_contact_id) ?? null) : null),
+      settled: (r.allocations ?? []).map((a: any) => {
+        if (a.invoice_id) {
+          return { kind: 'invoice' as const, id: a.invoice_id, amount: Number(a.amount ?? 0), label: a.invoice?.internal_number ?? 'Invoice' };
+        }
+        if (a.supplier_bill_id) {
+          return {
+            kind: 'expense' as const, id: a.supplier_bill_id, amount: Number(a.amount ?? 0),
+            label: a.supplier_bill?.supplier_bill_number || a.supplier_bill?.supplier_name || 'Expense',
+          };
+        }
+        if (a.order_id) {
+          return { kind: 'order' as const, id: a.order_id, amount: Number(a.amount ?? 0), label: a.allocated_order?.order_number ?? 'Order' };
+        }
+        return null;
+      }).filter(Boolean) as PaymentWithAllocation['settled'],
+    })) as PaymentWithAllocation[];
+  },
+
+  async deletePayment(paymentId: string): Promise<void> {
+    // Allocations cascade automatically; status-keeper trigger fires on each delete.
+    const { error } = await supabase.from('payments').delete().eq('id', paymentId);
+    if (error) throw error;
+  },
+
+  /** Correct a payment's METADATA only — bank account, method, date, reference, notes.
+   *  Amount / direction / allocations are immutable here: they drive invoice settlement
+   *  and treasury balances, so a value change goes through delete/return + re-record. */
+  async updatePayment(paymentId: string, patch: {
+    bankAccountId?: string | null; method?: PaymentMethod | null;
+    paidAt?: string; reference?: string | null; notes?: string | null;
+  }): Promise<void> {
+    const upd: Record<string, any> = {};
+    if (patch.bankAccountId !== undefined) upd.bank_account_id = patch.bankAccountId;
+    if (patch.method !== undefined) upd.method = patch.method;
+    if (patch.paidAt !== undefined) upd.paid_at = patch.paidAt;
+    if (patch.reference !== undefined) upd.reference = patch.reference;
+    if (patch.notes !== undefined) upd.notes = patch.notes;
+    if (Object.keys(upd).length === 0) return;
+    const { error } = await supabase.from('payments').update(upd).eq('id', paymentId);
+    if (error) throw error;
+  },
+
+  /** The invoices a payment is allocated to, with their myDATA transmission state.
+   *  A non-null `fiscal_mark` means the invoice is transmitted → it can't be deleted,
+   *  only reversed with a credit note (return). Drives the delete-vs-return branch. */
+  async getPaymentInvoiceAllocations(paymentId: string): Promise<Array<{
+    amount: number; invoice_id: string; internal_number: string | null;
+    currency: string | null; total: number | null; fiscal_mark: string | null; status: string | null;
+  }>> {
+    // payment_allocations has no `target_type` column — the target is whichever *_id FK is set.
+    // Invoice allocations are the rows with a non-null invoice_id (the embed resolves via that FK).
+    const { data, error } = await supabase
+      .from('payment_allocations')
+      .select('amount, invoice_id, invoice:invoices(id, internal_number, currency, total, fiscal_mark, status)')
+      .eq('payment_id', paymentId)
+      .not('invoice_id', 'is', null);
+    if (error) throw error;
+    return (data ?? [])
+      .filter((r: any) => r.invoice)
+      .map((r: any) => ({
+        amount: Number(r.amount), invoice_id: r.invoice.id, internal_number: r.invoice.internal_number,
+        currency: r.invoice.currency, total: r.invoice.total, fiscal_mark: r.invoice.fiscal_mark, status: r.invoice.status,
+      }));
+  },
+
+  // -------- Bank / cash accounts (where money sits) --------
+
+  /** Active (and optionally inactive) bank/cash accounts for a workspace. */
+  async listBankAccounts(workspaceId: string, opts: { includeInactive?: boolean } = {}): Promise<BankAccount[]> {
+    let q = supabase.from('finance_bank_accounts').select('*').eq('workspace_id', workspaceId)
+      .order('sort_order', { ascending: true }).order('created_at', { ascending: true });
+    if (!opts.includeInactive) q = q.eq('is_active', true);
+    const { data, error } = await q;
+    if (error) throw error;
+    return (data ?? []) as BankAccount[];
+  },
+
+  /** Treasury accounts flagged "Show on invoice" — the single source of the bank details
+   *  printed on invoices / statements / the on-screen preview. Ordered as configured. */
+  async listInvoiceBankAccounts(workspaceId: string): Promise<Array<{ name: string; kind: string; iban: string | null; account_ref: string | null }>> {
+    const { data, error } = await supabase.from('finance_bank_accounts')
+      .select('name, kind, iban, account_ref')
+      .eq('workspace_id', workspaceId).eq('is_active', true).eq('show_on_invoice', true)
+      .order('sort_order', { ascending: true });
+    if (error) throw error;
+    return (data ?? []) as Array<{ name: string; kind: string; iban: string | null; account_ref: string | null }>;
+  },
+
+  async invoicePaymentPolicy(invoiceId: string): Promise<{ providers: string[] | null; bank_transfer: boolean } | null> {
+    const { data, error } = await supabase.rpc('invoice_payment_policy', { p_invoice_id: invoiceId });
+    if (error) throw error;
+    const row = Array.isArray(data) ? data[0] : data;
+    return row ? { providers: row.providers ?? null, bank_transfer: row.bank_transfer !== false } : null;
+  },
+
+  /** Per-account running balances (opening + Σ in − Σ out). */
+  async getBankAccountBalances(
+    workspaceId: string,
+    opts: { includeInactive?: boolean } = {},
+  ): Promise<BankAccountBalance[]> {
+    let q = supabase.from('vw_bank_account_balances').select('*')
+      .eq('workspace_id', workspaceId).order('sort_order', { ascending: true });
+    if (!opts.includeInactive) q = q.eq('is_active', true);
+    const { data, error } = await q;
+    if (error) throw error;
+    return (data ?? []) as BankAccountBalance[];
+  },
+
+  async createBankAccount(input: {
+    workspaceId: string; name: string; kind?: BankAccountKind; currency?: string;
+    iban?: string | null; bic?: string | null; accountRef?: string | null; openingBalance?: number;
+    isDefault?: boolean; notes?: string | null; showOnInvoice?: boolean;
+  }): Promise<BankAccount> {
+    if (!input.name?.trim()) throw new Error('Account name is required');
+    // First account in a workspace becomes the default automatically.
+    const existing = await this.listBankAccounts(input.workspaceId, { includeInactive: true });
+    const makeDefault = input.isDefault ?? existing.length === 0;
+    if (makeDefault && existing.some((a) => a.is_default)) {
+      // supabase-js resolves on an RLS denial rather than throwing, so an unbound write
+      // is silent (#389). If this half fails and the insert below
+      // succeeds, the workspace has TWO default accounts — and the IBAN printed on an
+      // invoice as "pay here" becomes whichever one a query happens to return first.
+      const { error: clearDefaultError } = await supabase
+        .from('finance_bank_accounts')
+        .update({ is_default: false })
+        .eq('workspace_id', input.workspaceId);
+      if (clearDefaultError) throw clearDefaultError;
+    }
+    // mod-97 on the write path (#366 BU-9). A treasury account's IBAN is printed on invoices as
+    // "pay here", so a typo misroutes money in the other direction from the CRM one.
+    if (!isValidIban(input.iban)) throw new Error('That IBAN fails its checksum — check it against the bank statement.');
+    const { data, error } = await supabase.from('finance_bank_accounts').insert({
+      workspace_id: input.workspaceId,
+      name: input.name.trim(),
+      kind: input.kind ?? 'bank',
+      currency: input.currency ?? 'EUR',
+      iban: normalizeIban(input.iban) || null,
+      bic: input.bic?.trim().toUpperCase() || null,
+      account_ref: input.accountRef ?? null,
+      opening_balance: input.openingBalance ?? 0,
+      is_default: makeDefault,
+      show_on_invoice: input.showOnInvoice ?? false,
+      sort_order: existing.length,
+    }).select('*').single();
+    if (error) throw error;
+    return data as BankAccount;
+  },
+
+  async updateBankAccount(id: string, patch: Partial<Pick<BankAccount,
+    'name' | 'kind' | 'currency' | 'iban' | 'bic' | 'account_ref' | 'opening_balance' | 'is_active' | 'show_on_invoice' | 'sort_order' | 'notes'>>): Promise<void> {
+    if (patch.iban !== undefined && !isValidIban(patch.iban)) {
+      throw new Error('That IBAN fails its checksum — check it against the bank statement.');
+    }
+    const { error } = await supabase.from('finance_bank_accounts')
+      .update({
+        ...patch,
+        ...(patch.iban !== undefined ? { iban: normalizeIban(patch.iban) || null } : {}),
+        updated_at: new Date().toISOString(),
+      }).eq('id', id);
+    if (error) throw error;
+  },
+
+  /** Exactly one default account per workspace. */
+  async setDefaultBankAccount(workspaceId: string, accountId: string): Promise<void> {
+    const clear = await supabase.from('finance_bank_accounts').update({ is_default: false }).eq('workspace_id', workspaceId);
+    if (clear.error) throw clear.error;
+    const set = await supabase.from('finance_bank_accounts').update({ is_default: true }).eq('id', accountId);
+    if (set.error) throw set.error;
+  },
+
+  /** Delete an account. Payments keep their history (bank_account_id → NULL via FK). */
+  async deleteBankAccount(id: string): Promise<void> {
+    const { error } = await supabase.from('finance_bank_accounts').delete().eq('id', id);
+    if (error) throw error;
+  },
+
+  // -------- Supplier bills --------
+
+  async createSupplierBill(input: {
+    workspaceId: string;
+    supplierBillNumber?: string;
+    supplierCompanyId?: string;
+    supplierContactId?: string;
+    /** One-off supplier name when the supplier is NOT a saved CRM company/contact. */
+    supplierName?: string | null;
+    currency?: string;
+    subtotalNet: number;
+    vatAmount: number;
+    total: number;
+    issuedAt?: string;
+    dueAt?: string;
+    notes?: string;
+    /** Optional finance category (expense side) — required for the bill to appear in P&L per category. */
+    categoryId?: string | null;
+    /** Optional purchase order this bill is matched against (drives 3-way match). */
+    orderId?: string;
+    /** Optional project this cost belongs to. */
+    projectId?: string | null;
+    /**
+     * Optional SALES order this cost was incurred FOR. Deliberately not `orderId`: that one is the
+     * PURCHASE order this bill invoices and `compute_three_way_match` joins on it, so pointing it at
+     * a customer's order would corrupt the match.
+     */
+    coversOrderId?: string | null;
+    /** The expense card this cost is filed against. Reporting only — moves no money. */
+    tripReportId?: string | null;
+    /** The building this cost is for. Independent of `projectId`. */
+    propertyId?: string | null;
+    excludeFromPnl?: boolean;
+  }): Promise<SupplierBill> {
+    const { data, error } = await supabase
+      .from('supplier_bills')
+      .insert({
+        workspace_id: input.workspaceId,
+        supplier_bill_number: input.supplierBillNumber ?? null,
+        supplier_company_id: input.supplierCompanyId ?? null,
+        supplier_contact_id: input.supplierContactId ?? null,
+        supplier_name: (input.supplierCompanyId || input.supplierContactId) ? null : (input.supplierName?.trim() || null),
+        currency: input.currency ?? 'EUR',
+        subtotal_net: input.subtotalNet,
+        vat_amount: input.vatAmount,
+        total: input.total,
+        issued_at: input.issuedAt ?? null,
+        due_at: input.dueAt ?? null,
+        notes: input.notes ?? null,
+        category_id: input.categoryId ?? null,
+        order_id: input.orderId ?? null,
+        project_id: input.projectId ?? null,
+        covers_order_id: input.coversOrderId ?? null,
+        trip_report_id: input.tripReportId ?? null,
+        property_id: input.propertyId ?? null,
+        exclude_from_pnl: input.excludeFromPnl === true,
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    return data as SupplierBill;
+  },
+
+  async setDocumentPnlExclusion(kind: PnlExclusionKind, id: string, exclude: boolean): Promise<void> {
+    const { error } = await supabase.rpc('set_document_pnl_exclusion', { p_kind: kind, p_id: id, p_exclude: exclude });
+    if (error) throw error;
+  },
+
+  /**
+   * Edit a bill's DOCUMENT metadata after creation — the fields the supplier's paper/PDF
+   * invoice supplies (bill #, issue/due dates) plus category and notes. Bills recorded
+   * manually from an order usually lack the supplier's own invoice number (myDATA-created
+   * ones get `IN-<MARK>` stamped automatically); this is the backfill path.
+   */
+  async updateSupplierBillMeta(supplierBillId: string, patch: {
+    supplierBillNumber?: string | null;
+    issuedAt?: string | null;
+    dueAt?: string | null;
+    /**
+     * The day the document arrived on our desk (#444). From 1 July 2030 that date starts a
+     * five-day statutory clock under ViDA's new art. 263, and it is NOT the issue date -- a
+     * supplier's invoice dated the 1st that reaches us on the 20th has two different facts on it.
+     */
+    receivedOn?: string | null;
+    categoryId?: string | null;
+    /**
+     * Cost code — how this cost is classified in the job's own breakdown. Separate from
+     * `categoryId`, which is the accounting category: a plumber's invoice is category
+     * "Subcontractors" for the books and code "05.2 Plumbing & drainage" for the job, and a
+     * cost report built on either one alone answers a different question.
+     */
+    costCodeId?: string | null;
+    notes?: string | null;
+    excludeFromPnl?: boolean;
+    /**
+     * "What is this cost for?" — re-answered after the fact (#378 L1). Until this existed the
+     * link could only be written at the moment the expense was born, so a transport invoice that
+     * landed a week after the goods, customs, or a second supplier on the same job had no route
+     * onto the order or the project it belonged to except from the order's own side.
+     */
+    link?: {
+      projectId: string | null;
+      /** The PURCHASE order this bill invoices, or rides along with as a cost of. */
+      orderId: string | null;
+      /** The SALES order this cost was incurred FOR — never `orderId`, which three-way match joins on. */
+      coversOrderId: string | null;
+      tripReportId: string | null;
+      propertyId: string | null;
+    };
+  }): Promise<void> {
+    const row: Record<string, string | boolean | null> = {};
+    if ('supplierBillNumber' in patch) row.supplier_bill_number = patch.supplierBillNumber?.trim() || null;
+    if ('issuedAt' in patch) row.issued_at = patch.issuedAt || null;
+    if ('dueAt' in patch) row.due_at = patch.dueAt || null;
+    if ('receivedOn' in patch) row.received_on = patch.receivedOn || null;
+    if ('categoryId' in patch) row.category_id = patch.categoryId || null;
+    if ('costCodeId' in patch) row.cost_code_id = patch.costCodeId || null;
+    if ('notes' in patch) row.notes = patch.notes?.trim() || null;
+    if (patch.excludeFromPnl !== undefined) row.exclude_from_pnl = patch.excludeFromPnl;
+    if (patch.link) {
+      row.project_id = patch.link.projectId;
+      row.order_id = patch.link.orderId;
+      row.covers_order_id = patch.link.coversOrderId;
+      row.trip_report_id = patch.link.tripReportId;
+      row.property_id = patch.link.propertyId;
+    }
+    if (Object.keys(row).length === 0) return;
+    const { error } = await supabase.from('supplier_bills').update(row).eq('id', supplierBillId);
+    if (error) throw error;
+  },
+
+
+  /**
+   * Record a business operating expense (rent, utilities, fees, …). An expense IS a supplier
+   * bill — the canonical spend record that feeds Payables (AP aging) and the P&L per category.
+   * Party is optional (many operating costs have no CRM supplier). When `paidNow` is set, the
+   * matching money-out payment is booked and allocated to the bill in the same step, so it
+   * settles immediately (drops out of AP) and hits cash-out; otherwise it stays an open payable.
+   */
+  async createExpense(input: {
+    workspaceId: string;
+    categoryId: string;
+    description?: string;
+    reference?: string;
+    supplierCompanyId?: string;
+    supplierContactId?: string;
+    /** One-off payee name when the supplier is NOT a saved CRM company/contact. */
+    supplierName?: string | null;
+    currency?: string;
+    subtotalNet: number;
+    vatAmount: number;
+    issuedAt?: string;
+    dueAt?: string;
+    notes?: string;
+    /** When true, also record the outgoing payment now (bill is created as paid). */
+    paidNow?: boolean;
+    paidFromBankAccountId?: string | null;
+    paymentMethod?: PaymentMethod;
+    paidAt?: string;
+    /** The supplier's own bank (crm_bank_accounts) the money was paid to, on a Bank Payment. */
+    counterpartyBankAccountId?: string | null;
+    /** Paid by this bank-feed line: the payment carries its provider_ref, so it is booked once. */
+    paidFromBankLineId?: string | null;
+    /** Link this expense (the cost of goods) to the order it belongs to, so it shows on the order. */
+    orderId?: string | null;
+    /** What the cost is FOR — a project, and/or the customer's sales order it was incurred against. */
+    projectId?: string | null;
+    coversOrderId?: string | null;
+    /** …or an expense card, or a building. Filing links: neither changes a single figure. */
+    tripReportId?: string | null;
+    propertyId?: string | null;
+    excludeFromPnl?: boolean;
+  }): Promise<{ billId: string; paymentId: string | null; paymentError: string | null }> {
+    // A supplier bill needs a payee — a saved CRM supplier OR a one-off free-text name.
+    if (!input.supplierCompanyId && !input.supplierContactId && !input.supplierName?.trim()) {
+      throw new Error('An expense needs a supplier / payee.');
+    }
+    const currency = input.currency ?? 'EUR';
+    const subtotalNet = Number((input.subtotalNet || 0).toFixed(2));
+    const vatAmount = Number((input.vatAmount || 0).toFixed(2));
+    const total = Number((subtotalNet + vatAmount).toFixed(2));
+
+    const bill = await this.createSupplierBill({
+      workspaceId: input.workspaceId,
+      supplierBillNumber: input.reference || undefined,
+      supplierCompanyId: input.supplierCompanyId,
+      supplierContactId: input.supplierContactId,
+      supplierName: input.supplierName,
+      currency,
+      subtotalNet,
+      vatAmount,
+      total,
+      issuedAt: input.issuedAt,
+      dueAt: input.dueAt,
+      // `supplier_bills` has no description column, so Description has to ride in notes. The old
+      // `notes ?? description` DISCARDED Description whenever Notes was also filled — the expense
+      // then showed nothing about what it was actually for. Both are kept, Description first
+      // because it is the shorter "what was this" line.
+      notes: [input.description?.trim(), input.notes?.trim()].filter(Boolean).join('\n\n') || undefined,
+      categoryId: input.categoryId,
+      orderId: input.orderId ?? undefined,
+      projectId: input.projectId ?? null,
+      coversOrderId: input.coversOrderId ?? null,
+      tripReportId: input.tripReportId ?? null,
+      propertyId: input.propertyId ?? null,
+      excludeFromPnl: input.excludeFromPnl,
+    });
+
+    /** The bill above is COMMITTED (#351 C3). */
+    let paymentId: string | null = null;
+    let paymentError: string | null = null;
+    if (input.paidNow && total > 0 && input.paidFromBankLineId) {
+      const { data, error } = await supabase.rpc('attach_payment_to_supplier_bill', {
+        p_bill_id: bill.id, p_feed_row_id: input.paidFromBankLineId,
+      });
+      if (error) paymentError = error.message;
+      else paymentId = (data as { payment_id?: string } | null)?.payment_id ?? null;
+    } else if (input.paidNow && total > 0) {
+      try {
+      paymentId = await this.recordPayment({
+        workspaceId: input.workspaceId,
+        direction: 'out',
+        amount: total,
+        currency,
+        method: input.paymentMethod ?? 'bank_transfer',
+        paidAt: input.paidAt ?? new Date().toISOString(),
+        counterpartyCompanyId: input.supplierCompanyId ?? null,
+        counterpartyContactId: input.supplierContactId ?? null,
+        counterpartyName: (input.supplierCompanyId || input.supplierContactId) ? null : (input.supplierName ?? null),
+        reference: input.reference || null,
+        notes: input.description ?? null,
+        categoryId: input.categoryId,
+        orderId: input.orderId ?? null,
+        bankAccountId: input.paidFromBankAccountId ?? null,
+        counterpartyBankAccountId: input.paymentMethod === 'bank_transfer' ? (input.counterpartyBankAccountId ?? null) : null,
+        allocations: [{ target_id: bill.id, target_type: 'supplier_bill', amount: total }],
+      });
+      } catch (payErr) {
+        paymentError = getErrorMessage(payErr);
+        console.error('[finance] expense bill created but the payment was not recorded', payErr);
+      }
+    }
+    return { billId: bill.id, paymentId, paymentError };
+  },
+
+  /**
+   * Settle an EXISTING open supplier bill — books a money-out payment allocated to the bill so it
+   * drops out of Payables. This is the money-out mirror of settling an invoice with the "For" picker
+   * in RecordPaymentDialog. DISTINCT from `createExpense` (which creates a NEW bill and pays it): use
+   * this to pay a bill that already exists (an unpaid expense, the
+   * recurring-expense cron, or the agent), so paying it never duplicates the payable.
+   */
+  /**
+   * Match an expense to the order it belongs to (or clear it). `supplier_bills.order_id` is what
+   * 3-way match already reads, so this is the ONLY place the link is written — a document that
+   * became an order gets linked through its bill, not through a second column. An order holds
+   * MANY expenses (no uniqueness on the FK): the supplier's own bill plus every extra cost —
+   * transport, customs, an installer — that belongs to the same purchase.
+   */
+  async setSupplierBillOrder(supplierBillId: string, orderId: string | null): Promise<void> {
+    if (orderId) {
+      const [bill, order] = await Promise.all([
+        supabase.from('supplier_bills').select('workspace_id').eq('id', supplierBillId).maybeSingle(),
+        supabase.from('orders').select('workspace_id').eq('id', orderId).maybeSingle(),
+      ]);
+      const billWs = (bill.data as { workspace_id: string } | null)?.workspace_id;
+      const orderWs = (order.data as { workspace_id: string } | null)?.workspace_id;
+      if (!billWs || !orderWs || billWs !== orderWs) throw new Error('Expense and order are not in the same workspace.');
+    }
+    const { error } = await supabase.from('supplier_bills').update(orderId ? { order_id: orderId } : { order_id: null, covers_order_id: null }).eq('id', supplierBillId);
+    if (error) throw error;
+  },
+
+  async paySupplierBill(input: {
+    workspaceId: string;
+    supplierBillId: string;
+    amount: number;
+    method?: PaymentMethod;
+    paidAt?: string;
+    bankAccountId?: string | null;
+    counterpartyBankAccountId?: string | null;
+    reference?: string | null;
+    notes?: string | null;
+    categoryId?: string | null;
+  }): Promise<string> {
+    const { data: bill, error } = await supabase
+      .from('supplier_bills')
+      .select('supplier_company_id, supplier_contact_id, currency, category_id')
+      .eq('id', input.supplierBillId)
+      .single();
+    if (error) throw error;
+    const b = bill as { supplier_company_id: string | null; supplier_contact_id: string | null; currency: string | null; category_id: string | null };
+    return this.recordPayment({
+      workspaceId: input.workspaceId,
+      direction: 'out',
+      amount: input.amount,
+      currency: b.currency ?? 'EUR',
+      method: input.method ?? 'bank_transfer',
+      paidAt: input.paidAt ?? new Date().toISOString(),
+      counterpartyCompanyId: b.supplier_company_id,
+      counterpartyContactId: b.supplier_contact_id,
+      reference: input.reference ?? null,
+      notes: input.notes ?? null,
+      // Inherit the bill's P&L category so the cash-out lands in the same bucket as the cost.
+      categoryId: input.categoryId ?? b.category_id ?? null,
+      bankAccountId: input.bankAccountId ?? null,
+      counterpartyBankAccountId: input.method === 'bank_transfer' ? (input.counterpartyBankAccountId ?? null) : null,
+      allocations: [{ target_id: input.supplierBillId, target_type: 'supplier_bill', amount: input.amount }],
+      sendReceipt: false,
+    });
+  },
+
+  // -------- Payment ↔ expense, both directions --------
+  // An expense IS a supplier bill, and `payment_allocations.supplier_bill_id` is the ONE
+  // settlement ledger for it: a BEFORE trigger guards over-allocation and an AFTER trigger
+  // derives the bill's amount_paid / status / paid_at from the allocation rows. So every
+  // method here either writes an allocation or reads one — none of them re-derives "what is
+  // still owed" independently.
+
+  /** Expenses annotated with their Inbox origin (and a resolved payee name), newest first. */
+  async listPayableExpenses(
+    workspaceId: string,
+    opts: { inboxOnly?: boolean; unlinkedOnly?: boolean; ids?: string[]; includeSettled?: boolean } = {},
+  ): Promise<PayableExpense[]> {
+    if (opts.ids && opts.ids.length === 0) return [];
+    let q = supabase
+      .from('supplier_bills')
+      .select('id, supplier_bill_number, supplier_company_id, supplier_contact_id, supplier_name, currency, total, amount_paid, amount_due, issued_at, due_at, status, category_id, notes, order_id')
+      .eq('workspace_id', workspaceId)
+      .order('issued_at', { ascending: false, nullsFirst: false });
+    if (opts.ids) q = q.in('id', opts.ids);
+    // BOTH order links, not one of them (#351 C2). An expense reaches an order two ways —
+    // `order_id` (the purchase it is part of) and `covers_order_id` (the sales order whose cost it
+    // is) — and this filter only ever looked at the first, while the comment above promised "an
+    // already-attached cost can never be double-counted onto a second order". A bill attached via
+    // `covers_order_id` read as unlinked and could take an `order_id` too, so one cost landed on
+    // two orders' roll-ups.
+    if (opts.unlinkedOnly) q = q.is('order_id', null).is('covers_order_id', null);
+    if (!opts.includeSettled) q = q.not('status', 'in', '("void","paid")').gt('amount_due', 0);
+    const { data, error } = await q;
+    if (error) throw error;
+    const rows = (data ?? []) as any[];
+    if (rows.length === 0) return [];
+
+    const ids = rows.map((r) => r.id);
+    // The Inbox link is held on the document side only — this is the reverse lookup
+    // (indexed by idx_inbound_documents_created_supplier_bill).
+    const companyIds = [...new Set(rows.map((r) => r.supplier_company_id).filter(Boolean))] as string[];
+    const contactIds = [...new Set(rows.map((r) => r.supplier_contact_id).filter(Boolean))] as string[];
+    const [inbound, companies, contacts] = await Promise.all([
+      supabase
+        .from('inbound_documents')
+        .select('id, mark, issuer_name, issuer_vat, series, aa, issue_date, created_supplier_bill_id')
+        .eq('workspace_id', workspaceId)
+        .in('created_supplier_bill_id', ids),
+      companyIds.length ? supabase.from('crm_companies').select('id, name').in('id', companyIds) : Promise.resolve({ data: [] as any[] }),
+      contactIds.length ? supabase.from('crm_contacts').select('id, name, first_name, last_name').in('id', contactIds) : Promise.resolve({ data: [] as any[] }),
+    ]);
+
+    const inboxByBill = new Map<string, PayableExpense['inbox']>();
+    for (const d of ((inbound as any).data ?? []) as any[]) {
+      inboxByBill.set(d.created_supplier_bill_id, {
+        document_id: d.id, mark: d.mark, issuer_name: d.issuer_name ?? null, issuer_vat: d.issuer_vat ?? null,
+        series: d.series ?? null, aa: d.aa ?? null, issue_date: d.issue_date ?? null,
+      });
+    }
+    const companyName = new Map<string, string>(((companies as any).data ?? []).map((c: any) => [c.id, c.name]));
+    const contactName = new Map<string, string>(((contacts as any).data ?? []).map((c: any) => [c.id, c.name || [c.first_name, c.last_name].filter(Boolean).join(' ')]));
+
+    const out: PayableExpense[] = rows.map((r) => ({
+      ...r,
+      party_name: r.supplier_company_id
+        ? (companyName.get(r.supplier_company_id) ?? null)
+        : r.supplier_contact_id
+          ? (contactName.get(r.supplier_contact_id) ?? null)
+          : (r.supplier_name ?? null),
+      inbox: inboxByBill.get(r.id) ?? null,
+    }));
+    return opts.inboxOnly ? out.filter((e) => e.inbox) : out;
+  },
+
+  /**
+   * Resolve a buyer's VAT identity so `salesDocumentKindFor` can classify them. The single fetch
+   * behind that rule — surfaces exist that hold only `customer_company_id` / `customer_contact_id`
+   * (an order row), which is exactly why the order flow used to guess from the company link alone.
+   */
+  async getBuyerIdentity(ref: { companyId?: string | null; contactId?: string | null }): Promise<BuyerIdentity | null> {
+    if (ref.companyId) {
+      const { data } = await supabase.from('crm_companies').select('vat_number').eq('id', ref.companyId).maybeSingle();
+      return { isCompany: true, vatNumber: (data as any)?.vat_number ?? null, contactType: null };
+    }
+    if (ref.contactId) {
+      const { data } = await supabase.from('crm_contacts').select('vat_number, contact_type').eq('id', ref.contactId).maybeSingle();
+      if (!data) return null;
+      return { isCompany: false, vatNumber: (data as any).vat_number ?? null, contactType: (data as any).contact_type ?? null };
+    }
+    return null;
+  },
+
+  /** Can this order still produce a sales document, and which one? (#378 F1) */
+  async resolveOrderIssueOffer(orderId: string): Promise<{ kind: SalesDocumentKind; reason: string } | null> {
+    const { data: order } = await supabase
+      .from('orders')
+      .select('id, order_type, customer_company_id, customer_contact_id')
+      .eq('id', orderId)
+      .maybeSingle();
+    if (!order || (order as any).order_type !== 'sales') return null;
+
+    const { data: existing } = await supabase
+      .from('invoices')
+      .select('id')
+      .eq('order_id', orderId)
+      .neq('status', 'void')
+      .limit(1);
+    if ((existing ?? []).length > 0) return null;
+
+    const buyer = await this.getBuyerIdentity({
+      companyId: (order as any).customer_company_id,
+      contactId: (order as any).customer_contact_id,
+    });
+    return { kind: salesDocumentKindFor(buyer), reason: salesDocumentKindReason(buyer) };
+  },
+
+  /** Read a PDF's rows for review. Nothing is stored. */
+  async readDocumentRows(workspaceId: string, file: File): Promise<ReadDocument> {
+    const { data, error } = await supabase.functions.invoke('scan-receipt', {
+      body: { action: 'read_rows', workspace_id: workspaceId, content_type: file.type, data_base64: await fileToBase64(file) },
+    });
+    if (error) throw new Error(await edgeErrorMessage(error, 'The document could not be read.'));
+    if (!data?.success) throw new Error(data?.error || 'The document could not be read.');
+    return data.document as ReadDocument;
+  },
+
+  /** Issue the sales document this order should produce, and return its id. */
+  async issueSalesDocumentForOrder(orderId: string, kind?: SalesDocumentKind): Promise<string | null> {
+    const { data, error } = await supabase.rpc('generate_invoice_from_order', {
+      p_order: orderId,
+      p_doc_kind: kind ?? null,
+    });
+    if (error) throw error;
+    return (data as string | null) ?? null;
+  },
+
+  /** One expense in the same enriched shape, settled or not. */
+  async getPayableExpense(expenseId: string): Promise<PayableExpense | null> {
+    const { data, error } = await supabase
+      .from('supplier_bills').select('workspace_id').eq('id', expenseId).maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    const rows = await this.listPayableExpenses((data as any).workspace_id, { ids: [expenseId], includeSettled: true });
+    return rows[0] ?? null;
+  },
+
+  /**
+   * Everything that settled an expense — the reverse view of the allocation ledger. Includes
+   * BOTH sources: cash payments and supplier credit notes. They both reduce `amount_due`, so
+   * both belong here; returning only the cash is what makes a part-credited bill look like it
+   * has money missing.
+   */
+  async listExpenseSettlements(supplierBillId: string): Promise<ExpenseSettlement[]> {
+    const { data, error } = await supabase
+      .from('payment_allocations')
+      .select(`id, amount,
+        payment:payments(id, paid_at, method, currency, reference, notes, bank_account_id, bank_account:finance_bank_accounts(name)),
+        supplier_credit_note:supplier_credit_notes(id, supplier_credit_note_number, issued_at, currency, reason)`)
+      .eq('supplier_bill_id', supplierBillId);
+    if (error) throw error;
+    return ((data ?? []) as any[])
+      .map((a): ExpenseSettlement | null => {
+        if (a.payment) {
+          return {
+            allocation_id: a.id, source: 'payment', source_id: a.payment.id,
+            amount: Number(a.amount), occurred_at: a.payment.paid_at,
+            document_number: null, method: a.payment.method ?? null,
+            currency: a.payment.currency, reference: a.payment.reference ?? null,
+            notes: a.payment.notes ?? null, bank_account_id: a.payment.bank_account_id ?? null,
+            bank_account_name: a.payment.bank_account?.name ?? null,
+          };
+        }
+        if (a.supplier_credit_note) {
+          return {
+            allocation_id: a.id, source: 'supplier_credit_note', source_id: a.supplier_credit_note.id,
+            amount: Number(a.amount), occurred_at: a.supplier_credit_note.issued_at,
+            document_number: a.supplier_credit_note.supplier_credit_note_number ?? null,
+            method: null, currency: a.supplier_credit_note.currency,
+            reference: a.supplier_credit_note.reason ?? null, notes: null, bank_account_id: null,
+            bank_account_name: null,
+          };
+        }
+        return null;
+      })
+      .filter((r): r is ExpenseSettlement => r !== null)
+      .sort((a, b) => (a.occurred_at < b.occurred_at ? 1 : -1));
+  },
+
+  /**
+   * Money-out payments already recorded that still have an unallocated remainder — the
+   * candidates for "I paid this earlier, attach it to this expense". Filtered to the
+   * expense's currency because a cross-currency attach would need a rate we'd be guessing.
+   */
+  async listAttachablePayments(workspaceId: string, opts: { currency?: string; companyId?: string | null; contactId?: string | null; limit?: number } = {}): Promise<AttachablePayment[]> {
+    let q = supabase
+      .from('payments')
+      .select('id, amount, currency, paid_at, method, reference, counterparty_company_id, counterparty_contact_id')
+      .eq('workspace_id', workspaceId)
+      .eq('direction', 'out')
+      .order('paid_at', { ascending: false })
+      .limit(opts.limit ?? 200);
+    if (opts.currency) q = q.eq('currency', opts.currency);
+    const { data, error } = await q;
+    if (error) throw error;
+
+    const rows = (data ?? []) as any[];
+    if (rows.length === 0) return [];
+    // The remainder comes from the one SQL derivation, not from re-summing an embedded
+    // allocations array — this site and getDepositsOnAccount disagreed on the fallback.
+    const remainders = await financeService.paymentRemainders(rows.map((p) => p.id));
+    const withRoom = rows
+      .map((p) => {
+        const r = remainders.get(p.id);
+        return { p, allocated: r?.allocated ?? 0, unallocated: r?.unallocated ?? 0 };
+      })
+      .filter((r) => r.unallocated > 0.005);
+    if (withRoom.length === 0) return [];
+
+    const companyIds = [...new Set(withRoom.map((r) => r.p.counterparty_company_id).filter(Boolean))] as string[];
+    const contactIds = [...new Set(withRoom.map((r) => r.p.counterparty_contact_id).filter(Boolean))] as string[];
+    const [companies, contacts] = await Promise.all([
+      companyIds.length ? supabase.from('crm_companies').select('id, name').in('id', companyIds) : Promise.resolve({ data: [] as any[] }),
+      contactIds.length ? supabase.from('crm_contacts').select('id, name, first_name, last_name').in('id', contactIds) : Promise.resolve({ data: [] as any[] }),
+    ]);
+    const companyName = new Map<string, string>(((companies as any).data ?? []).map((c: any) => [c.id, c.name]));
+    const contactName = new Map<string, string>(((contacts as any).data ?? []).map((c: any) => [c.id, c.name || [c.first_name, c.last_name].filter(Boolean).join(' ')]));
+
+    const named = withRoom.map(({ p, allocated, unallocated }) => ({
+      id: p.id,
+      amount: Number(p.amount),
+      allocated,
+      unallocated,
+      currency: p.currency,
+      paid_at: p.paid_at,
+      method: p.method ?? null,
+      reference: p.reference ?? null,
+      counterparty_company_id: p.counterparty_company_id ?? null,
+      counterparty_contact_id: p.counterparty_contact_id ?? null,
+      party_name: p.counterparty_company_id
+        ? (companyName.get(p.counterparty_company_id) ?? null)
+        : p.counterparty_contact_id ? (contactName.get(p.counterparty_contact_id) ?? null) : null,
+    }));
+
+    // HARD-FILTER to the expense's own supplier, not merely sort them first.
+    // Sorting left every unallocated money-out payment in the workspace selectable, so attaching
+    // the wrong row settled this supplier's bill with ANOTHER supplier's cash — the exact
+    // cross-party reattribution that RecordPaymentDialog hard-scopes against on the customer
+    // side. Payments with no counterparty at all are kept: they belong to nobody yet, so
+    // attaching one here is how they get attributed.
+    if (!opts.companyId && !opts.contactId) return named;
+    const isSameParty = (p: AttachablePayment) =>
+      (opts.companyId && p.counterparty_company_id === opts.companyId) ||
+      (opts.contactId && p.counterparty_contact_id === opts.contactId);
+    const isUnattributed = (p: AttachablePayment) =>
+      !p.counterparty_company_id && !p.counterparty_contact_id;
+    return [...named.filter(isSameParty), ...named.filter(isUnattributed)];
+  },
+
+  /**
+   * Attach an ALREADY-RECORDED money-out payment to an expense. Server-side RPC because the
+   * source side needs guarding — the over-allocation trigger only protects the target, so a
+   * raw insert could spread more of a payment than it holds. Omit `amount` to settle as much
+   * as both sides allow. Returns the allocation id.
+   */
+  async attachPaymentToExpense(input: { paymentId: string; supplierBillId: string; amount?: number }): Promise<string> {
+    const { data, error } = await supabase.rpc('allocate_payment_to_supplier_bill', {
+      p_payment_id: input.paymentId,
+      p_supplier_bill_id: input.supplierBillId,
+      p_amount: input.amount ?? null,
+    });
+    if (error) throw error;
+    return data as string;
+  },
+
+  /** Detach a payment from an expense. The bill's settled state re-derives from the ledger. */
+  async detachPaymentFromExpense(allocationId: string): Promise<void> {
+    const { error } = await supabase.rpc('deallocate_payment_from_supplier_bill', { p_allocation_id: allocationId });
+    if (error) throw error;
+  },
+
+  // -------- Recurring expenses (auto-generate a bill each period) --------
+
+  /** Compute the first future run date one cadence-step after an anchor date. */
+  nextRecurrenceDate(anchorISO: string, cadence: RecurringCadence, interval = 1): string {
+    const d = new Date(anchorISO + 'T00:00:00Z');
+    if (cadence === 'weekly') d.setUTCDate(d.getUTCDate() + 7 * interval);
+    else if (cadence === 'monthly') d.setUTCMonth(d.getUTCMonth() + interval);
+    else if (cadence === 'quarterly') d.setUTCMonth(d.getUTCMonth() + 3 * interval);
+    else d.setUTCFullYear(d.getUTCFullYear() + interval);
+    return d.toISOString().slice(0, 10);
+  },
+
+  async createRecurringExpense(input: {
+    workspaceId: string;
+    categoryId: string;
+    supplierCompanyId?: string | null;
+    supplierContactId?: string | null;
+    description?: string | null;
+    referencePrefix?: string | null;
+    currency?: string;
+    subtotalNet: number;
+    vatAmount: number;
+    cadence: RecurringCadence;
+    intervalCount?: number;
+    dueDays?: number;
+    nextRunAt: string;
+    autoPay?: boolean;
+    bankAccountId?: string | null;
+    paymentMethod?: string | null;
+    notes?: string | null;
+    /** Stamped onto every generated bill — see RecurringExpense.project_id. */
+    projectId?: string | null;
+    orderId?: string | null;
+    tripReportId?: string | null;
+    propertyId?: string | null;
+    creates?: RecurringCreates;
+    planCategory?: PlannedPaymentCategory;
+    excludeFromPnl?: boolean;
+  }): Promise<RecurringExpense> {
+    const creates = input.creates ?? 'plan';
+    // A BILL is a document owed to somebody, so it needs a payee. A plan is a note to yourself
+    // about money leaving on a date, and "the electricity bill" needs no CRM record to be useful.
+    if (creates === 'bill' && !input.supplierCompanyId && !input.supplierContactId) {
+      throw new Error('A recurring expense needs a supplier / payee.');
+    }
+    if (creates === 'plan' && input.autoPay) {
+      throw new Error('A recurring plan cannot pay itself — it is a reminder, not a payment.');
+    }
+    const { data, error } = await supabase.from('finance_recurring_expenses').insert({
+      workspace_id: input.workspaceId,
+      category_id: input.categoryId,
+      supplier_company_id: input.supplierCompanyId ?? null,
+      supplier_contact_id: input.supplierContactId ?? null,
+      description: input.description ?? null,
+      reference_prefix: input.referencePrefix ?? null,
+      currency: input.currency ?? 'EUR',
+      subtotal_net: Number((input.subtotalNet || 0).toFixed(2)),
+      vat_amount: Number((input.vatAmount || 0).toFixed(2)),
+      cadence: input.cadence,
+      interval_count: input.intervalCount ?? 1,
+      due_days: input.dueDays ?? 0,
+      next_run_at: input.nextRunAt,
+      creates,
+      plan_category: input.planCategory ?? 'expense',
+      auto_pay: input.autoPay ?? false,
+      bank_account_id: input.bankAccountId ?? null,
+      payment_method: input.paymentMethod ?? null,
+      notes: input.notes ?? null,
+      project_id: input.projectId ?? null,
+      order_id: input.orderId ?? null,
+      trip_report_id: input.tripReportId ?? null,
+      property_id: input.propertyId ?? null,
+      exclude_from_pnl: input.excludeFromPnl === true,
+    } as any).select().single();
+    if (error) throw error;
+    return data as RecurringExpense;
+  },
+
+  async listRecurringExpenses(workspaceId: string): Promise<RecurringExpense[]> {
+    const { data, error } = await supabase.from('finance_recurring_expenses')
+      .select('*').eq('workspace_id', workspaceId).order('next_run_at', { ascending: true });
+    if (error) throw error;
+    return (data ?? []) as RecurringExpense[];
+  },
+
+  async setRecurringExpenseActive(id: string, isActive: boolean): Promise<void> {
+    const { error } = await supabase.from('finance_recurring_expenses')
+      .update({ is_active: isActive } as any).eq('id', id);
+    if (error) throw error;
+  },
+
+  async deleteRecurringExpense(id: string): Promise<void> {
+    const { error } = await supabase.from('finance_recurring_expenses').delete().eq('id', id);
+    if (error) throw error;
+  },
+
+  async listSupplierBills(opts: { workspaceId?: string; supplierCompanyId?: string; status?: SupplierBillStatus[] } = {}): Promise<SupplierBill[]> {
+    let q = supabase.from('supplier_bills').select('*').order('issued_at', { ascending: false, nullsFirst: false });
+    if (opts.workspaceId) q = q.eq('workspace_id', opts.workspaceId);
+    if (opts.supplierCompanyId) q = q.eq('supplier_company_id', opts.supplierCompanyId);
+    if (opts.status?.length) q = q.in('status', opts.status);
+    const { data, error } = await q;
+    if (error) throw error;
+    return (data ?? []) as SupplierBill[];
+  },
+
+  // -------- Credit notes --------
+
+  /**
+   * Issue a standalone correlated credit note (myDATA 5.1). Splits the gross amount into
+   * net+VAT using the invoice's VAT rate, then calls issue_credit_note, which creates the
+   * note + line + a netting allocation that reduces the invoice's amount_due (and flips it
+   * to credit_noted when fully covered). The original invoice stays immutable.
+   * Pass submitFiscal to immediately transmit it to the workspace's legal connector.
+   */
+  async createCreditNote(input: {
+    workspaceId?: string;
+    invoiceId: string;
+    amount: number;          // gross (net + VAT) — used only when `lines` is omitted
+    currency?: string;
+    reason: string;
+    correlated?: boolean;    // 5.1 (correlated, default) vs 5.2
+    submitFiscal?: boolean;
+    /** Explicit per-line credit (preferred — credits specific invoice lines/quantities).
+     *  When omitted, a single synthetic line is derived from `amount` at the invoice VAT rate. */
+    lines?: Array<{
+      source_invoice_item_id?: string | null; product_id?: string | null; description: string;
+      sku?: string | null; unit?: string | null; quantity: number; unit_price: number;
+      net_value: number; vat_amount: number; vat_category?: number | null; vat_percent?: number | null;
+      income_classification_type?: string | null; income_classification_category?: string | null;
+    }>;
+  }): Promise<{ credit_note_id: string; fiscal_submitted: boolean; fiscal_error?: string }> {
+    if (input.lines && input.lines.length > 0) {
+      const { data: cnId, error } = await supabase.rpc('issue_credit_note', {
+        p_invoice_id: input.invoiceId,
+        p_lines: input.lines,
+        p_reason: input.reason,
+        p_correlated: input.correlated ?? true,
+      });
+      if (error) throw error;
+      let fiscalSubmitted = false;
+      let fiscalError: string | undefined;
+      if (input.submitFiscal) {
+        try { await this.submitCreditNoteFiscal(cnId as string); fiscalSubmitted = true; }
+        catch (e: any) { fiscalError = e?.message ?? 'myDATA transmission failed'; }
+      }
+      return { credit_note_id: cnId as string, fiscal_submitted: fiscalSubmitted, fiscal_error: fiscalError };
+    }
+
+    const lines = await this.creditLinesForAmount(input.invoiceId, input.amount, input.reason);
+
+    const { data: cnId, error } = await supabase.rpc('issue_credit_note', {
+      p_invoice_id: input.invoiceId,
+      p_lines: lines,
+      p_reason: input.reason,
+      p_correlated: input.correlated ?? true,
+    });
+    if (error) throw error;
+
+    let fiscalSubmitted = false;
+    let fiscalError: string | undefined;
+    if (input.submitFiscal) {
+      // The note already exists + nets the invoice regardless, but DON'T silently
+      // swallow a myDATA transmission failure — surface it so the caller can warn
+      // the operator instead of reporting a clean success on an untransmitted note.
+      try { await this.submitCreditNoteFiscal(cnId as string); fiscalSubmitted = true; }
+      catch (e: any) { fiscalError = e?.message ?? 'myDATA transmission failed'; }
+    }
+    return { credit_note_id: cnId as string, fiscal_submitted: fiscalSubmitted, fiscal_error: fiscalError };
+  },
+
+  /** The single whole-amount line for an invoice with no stored lines, at the invoice's VAT rate. */
+  async creditLinesForAmount(invoiceId: string, amount: number, reason: string) {
+    const { data: inv, error } = await supabase
+      .from('invoices')
+      .select('vat_rate')
+      .eq('id', invoiceId)
+      .single();
+    if (error) throw error;
+    const rate = Number((inv as any)?.vat_rate ?? 24);
+    const net = round2(extractNet(amount, rate));
+    const vat = round2(amount - net);
+    // myDATA VAT category — EXACT rate→category map via the shared vatMath helper
+    // (matches supabase/functions/_shared/fiscal/invoice-builder.ts). A `>=` ladder
+    // here mislabelled the reduced-island rates 17/9/4.
+    const vatCat = vatCategory(rate);
+    return [{
+      description: reason || 'Credit',
+      quantity: 1,
+      unit_price: net,
+      net_value: net,
+      vat_percent: rate,
+      vat_category: vatCat,
+      vat_amount: vat,
+    }];
+  },
+
+  /** Transmit an existing credit note to the workspace's legal connector (myDATA 5.1). */
+  async submitCreditNoteFiscal(creditNoteId: string): Promise<any> {
+    const { data, error } = await supabase.functions.invoke('finance-issue-invoice', {
+      body: { credit_note_id: creditNoteId, submit_fiscal: true },
+    });
+    if (error) throw await edgeError(error);
+    return data;
+  },
+
+  async listCreditNotes(opts: { workspaceId?: string; invoiceId?: string } = {}): Promise<CreditNote[]> {
+    let q = supabase.from('credit_notes').select('*').order('issued_at', { ascending: false });
+    if (opts.workspaceId) q = q.eq('workspace_id', opts.workspaceId);
+    if (opts.invoiceId) q = q.eq('invoice_id', opts.invoiceId);
+    const { data, error } = await q;
+    if (error) throw error;
+    return (data ?? []) as CreditNote[];
+  },
+
+  /**
+   * Record a SUPPLIER credit note (πιστωτικό προμηθευτή) against a supplier bill.
+   * The supplier issues + transmits these to myDATA; we only record them to relieve our
+   * payable. `issue_supplier_credit_note` writes the note + a netting allocation, so the
+   * bill's amount_due drops via the shared recompute trigger. `externalMark` captures the
+   * supplier's own myDATA MARK for reconciliation.
+   */
+  async issueSupplierCreditNote(input: {
+    workspaceId: string;
+    /** Link to a recorded supplier bill (nets its payable) OR omit for a standalone note. */
+    supplierBillId?: string | null;
+    /** Required when no bill is linked — the supplier the note is from. */
+    supplier?: { type: 'company' | 'contact'; id: string } | null;
+    currency?: string | null;
+    issuedAt?: string | null;
+    categoryId?: string | null;
+    markPaid?: boolean;
+    reason?: string;
+    externalMark?: string;
+    lines: Array<{
+      product_id?: string | null; description: string; quantity: number; unit_price: number;
+      net_value: number; vat_amount: number; vat_category?: number | null; vat_percent?: number | null;
+      unit?: string | null; sku?: string | null;
+    }>;
+  }): Promise<string> {
+    const { data, error } = await supabase.rpc('issue_supplier_credit_note', {
+      p_supplier_bill_id: input.supplierBillId ?? null,
+      p_lines: input.lines,
+      p_reason: input.reason ?? null,
+      p_external_mark: input.externalMark ?? null,
+      p_workspace_id: input.workspaceId,
+      p_supplier_company_id: input.supplier?.type === 'company' ? input.supplier.id : null,
+      p_supplier_contact_id: input.supplier?.type === 'contact' ? input.supplier.id : null,
+      p_currency: input.currency ?? 'EUR',
+      p_issued_at: input.issuedAt ?? null,
+      p_category_id: input.categoryId ?? null,
+      p_mark_paid: input.markPaid ?? false,
+    });
+    if (error) throw error;
+    return data as string;
+  },
+
+  async listSupplierCreditNotes(opts: { workspaceId?: string; supplierBillId?: string } = {}): Promise<SupplierCreditNote[]> {
+    let q = supabase.from('supplier_credit_notes')
+      .select('*, crm_companies!supplier_credit_notes_supplier_company_id_fkey(name), crm_contacts!supplier_credit_notes_supplier_contact_id_fkey(name), supplier_bills!supplier_credit_notes_supplier_bill_id_fkey(supplier_bill_number)')
+      .order('issued_at', { ascending: false });
+    if (opts.workspaceId) q = q.eq('workspace_id', opts.workspaceId);
+    if (opts.supplierBillId) q = q.eq('supplier_bill_id', opts.supplierBillId);
+    const { data, error } = await q;
+    if (error) throw error;
+    return ((data ?? []) as any[]).map(({ crm_companies, crm_contacts, supplier_bills, ...cn }) => ({
+      ...cn,
+      supplier_name: crm_companies?.name ?? crm_contacts?.name ?? null,
+      supplier_bill_number: supplier_bills?.supplier_bill_number ?? null,
+    })) as SupplierCreditNote[];
+  },
+
+  // -------- Quote activities --------
+
+  async listQuoteActivities(quoteId: string): Promise<QuoteActivity[]> {
+    const { data, error } = await supabase
+      .from('quote_activities')
+      .select('*')
+      .eq('quote_id', quoteId)
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    return (data ?? []) as QuoteActivity[];
+  },
+
+  async createQuoteActivity(input: {
+    quoteId: string;
+    kind: QuoteActivityKind;
+    body?: string;
+    scheduledFor?: string | null;
+    metadata?: Record<string, unknown>;
+  }): Promise<QuoteActivity> {
+    const { data: { user } } = await supabase.auth.getUser();
+    const { data, error } = await supabase
+      .from('quote_activities')
+      .insert({
+        quote_id: input.quoteId,
+        user_id: user?.id ?? null,
+        kind: input.kind,
+        body: input.body ?? null,
+        scheduled_for: input.scheduledFor ?? null,
+        metadata: input.metadata ?? {},
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    return data as QuoteActivity;
+  },
+
+  async completeQuoteActivity(activityId: string): Promise<void> {
+    const { error } = await supabase
+      .from('quote_activities')
+      .update({ completed_at: new Date().toISOString() })
+      .eq('id', activityId);
+    if (error) throw error;
+  },
+
+  // -------- Aggregated reports --------
+
+  /** Open customer items + credit held, derived in SQL from the party ledger (Parties reads the same). */
+  async getReceivablesAging(workspaceId: string): Promise<AgingRow[]> {
+    const { data, error } = await supabase.rpc('get_receivables_aging', { p_workspace_id: workspaceId });
+    if (error) throw error;
+    return (data ?? []).map((r): AgingRow => ({
+      id: r.id,
+      workspace_id: workspaceId,
+      entry_kind: r.entry_kind as AgingRow['entry_kind'],
+      party_type: r.party_type as AgingRow['party_type'],
+      party_id: r.party_id,
+      party_name: r.party_name,
+      internal_number: r.doc_number ?? undefined,
+      description: r.doc_number,
+      currency: r.currency,
+      total: Number(r.total),
+      amount_paid: Number(r.amount_paid),
+      amount_due: Number(r.amount_due),
+      due_at: r.due_at,
+      effective_due_at: r.effective_due_at,
+      due_from_terms: r.due_from_terms,
+      issued_at: r.issued_at,
+      status: r.status,
+      age_bucket: r.age_bucket as AgeBucket,
+      days_overdue: r.days_overdue,
+      category_id: r.category_id,
+      category_name: r.category_name,
+    }));
+  },
+
+  /** Money in / out across every payment, one row per currency — never summed across them. */
+  async getCashTotals(workspaceId: string): Promise<Array<{ currency: string; money_in: number; money_out: number; net: number }>> {
+    const { data, error } = await supabase.rpc('get_cash_totals', { p_workspace_id: workspaceId });
+    if (error) throw error;
+    return (data ?? []).map((r) => ({ currency: r.currency, money_in: Number(r.money_in), money_out: Number(r.money_out), net: Number(r.net) }));
+  },
+
+  async getApAging(workspaceId?: string): Promise<AgingRow[]> {
+    let q = supabase.from('vw_ap_aging').select('*').order('days_overdue', { ascending: false });
+    if (workspaceId) q = q.eq('workspace_id', workspaceId);
+    const { data, error } = await q;
+    if (error) throw error;
+    return (data ?? []) as AgingRow[];
+  },
+
+  /**
+   * Per-customer AR aging buckets (0-30 / 31-90 / 90+ days past due, plus not-due).
+   * One row per customer with an open balance; lets staff see how aged each
+   * customer's debt is at a glance. Optionally scope to a single party.
+   */
+  async getCustomerAgingBuckets(opts?: {
+    workspaceId?: string;
+    companyId?: string;
+    contactId?: string;
+  }): Promise<CustomerAgingBuckets[]> {
+    let q = supabase
+      .from('vw_customer_aging_buckets')
+      .select('*')
+      .order('total_outstanding', { ascending: false });
+    if (opts?.workspaceId) q = q.eq('workspace_id', opts.workspaceId);
+    if (opts?.companyId) q = q.eq('customer_company_id', opts.companyId);
+    if (opts?.contactId) q = q.eq('customer_contact_id', opts.contactId);
+    const { data, error } = await q;
+    if (error) throw error;
+    return (data ?? []) as CustomerAgingBuckets[];
+  },
+
+  async getFollowUpQueue(workspaceId?: string): Promise<FollowUpRow[]> {
+    let q = supabase.from('vw_quote_followup_queue').select('*').order('days_since_activity', { ascending: false });
+    if (workspaceId) q = q.eq('workspace_id', workspaceId);
+    const { data, error } = await q;
+    if (error) throw error;
+    return (data ?? []) as FollowUpRow[];
+  },
+
+  /**
+   * `vw_monthly_pnl` reads `invoice_items.line_cost` and `order_items.unit_cost`, neither of which
+   * the browser can select since #358, so the view is no longer granted to `authenticated` — it is
+   * unchanged and still served to `service_role` (finance-digest-aggregate). The RPC is the
+   * browser's path and gates on `is_workspace_sell_side`.
+   */
+  async getMonthlyPnl(workspaceId: string, monthsBack = 12): Promise<PnlRow[]> {
+    const now = new Date();
+    const cutoff = new Date(now.getFullYear(), now.getMonth() - (monthsBack - 1), 1);
+    const { data, error } = await (supabase as any).rpc('get_monthly_pnl', {
+      p_workspace_id: workspaceId,
+      p_from: toLocalISODate(cutoff),
+    });
+    if (error) throw error;
+    return (data ?? []) as PnlRow[];
+  },
+
+  /**
+   * The P&L proper. `get_monthly_pnl` above is a different question — revenue minus COGS, i.e.
+   * gross margin on what was sold — and has no operating expense in it at all.
+   */
+  async getPnlOverview(workspaceId: string, from: string, to: string): Promise<PnlOverview | null> {
+    const { data, error } = await (supabase as any).rpc('get_finance_pnl_overview', {
+      p_workspace_id: workspaceId, p_from: from, p_to: to,
+    });
+    if (error) throw error;
+    return ((data ?? [])[0] ?? null) as PnlOverview | null;
+  },
+
+  async getPnlMonthly(workspaceId: string, from: string, to: string): Promise<PnlMonthRow[]> {
+    const { data, error } = await (supabase as any).rpc('get_finance_pnl_monthly', {
+      p_workspace_id: workspaceId, p_from: from, p_to: to,
+    });
+    if (error) throw error;
+    return (data ?? []) as PnlMonthRow[];
+  },
+
+  async getPnlDaily(workspaceId: string, from: string, to: string, bucketDays: number): Promise<PnlDayRow[]> {
+    const { data, error } = await (supabase as any).rpc('get_finance_pnl_daily', {
+      p_workspace_id: workspaceId, p_from: from, p_to: to, p_bucket_days: bucketDays,
+    });
+    if (error) throw error;
+    return (data ?? []) as PnlDayRow[];
+  },
+
+  async getCashFlowForecast(workspaceId: string, daysAhead = 90): Promise<CashFlowRow[]> {
+    const limit = new Date();
+    limit.setDate(limit.getDate() + daysAhead);
+    const { data, error } = await supabase
+      .from('vw_cash_flow_forecast')
+      .select('*')
+      .eq('workspace_id', workspaceId)
+      .lte('expected_date', toLocalISODate(limit))
+      .order('expected_date', { ascending: true });
+    if (error) throw error;
+    return (data ?? []) as CashFlowRow[];
+  },
+
+  /**
+   * Money received but NOT yet turned into a document — customer deposits / on-account credit.
+   * = inbound payments whose allocated-to-invoices amount is less than the payment, i.e. the
+   * unallocated remainder. This is cash held as a liability (revenue isn't recognised until a
+   * receipt/invoice is issued), so it never shows in P&L/AR — this surfaces it + lets you reconcile.
+   */
+  async getDepositsOnAccount(workspaceId: string): Promise<{
+    /** Largest single-currency bucket — NOT a cross-currency sum. Prefer `totals`. */
+    total: number; currency: string;
+    /** One entry per currency present, largest first. Never sum across these. */
+    totals: Array<{ currency: string; total: number }>;
+    rows: Array<{ payment_id: string; paid_at: string; amount: number; unallocated: number; currency: string; reference: string | null; credit_number: string | null; order_id: string | null; order_number: string | null; party_name: string | null }>;
+  }> {
+    type Pay = { id: string; amount: number; currency: string; paid_at: string; reference: string | null; credit_number: string | null; order_id: string | null; counterparty_company_id: string | null; counterparty_contact_id: string | null };
+    // Every inbound payment, paged: a cap here silently dropped an old unmatched deposit.
+    const PAGE = 1000;
+    const payments: Pay[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data: pays, error } = await supabase.from('payments')
+        .select('id, amount, currency, paid_at, reference, credit_number, order_id, counterparty_company_id, counterparty_contact_id')
+        .eq('workspace_id', workspaceId).eq('direction', 'in')
+        .order('paid_at', { ascending: false }).order('id')
+        .range(from, from + PAGE - 1);
+      if (error) throw error;
+      payments.push(...((pays ?? []) as Pay[]));
+      if ((pays ?? []).length < PAGE) break;
+    }
+    if (payments.length === 0) return { total: 0, currency: 'EUR', totals: [], rows: [] };
+    const ids = payments.map((p) => p.id);
+
+    const remainders = new Map<string, PaymentRemainder>();
+    for (let i = 0; i < ids.length; i += 500) {
+      for (const [k, v] of await financeService.paymentRemainders(ids.slice(i, i + 500))) remainders.set(k, v);
+    }
+
+    // Order numbers + party names in batch.
+    const orderIds = [...new Set(payments.map((p) => p.order_id).filter(Boolean))] as string[];
+    const compIds = [...new Set(payments.map((p) => p.counterparty_company_id).filter(Boolean))] as string[];
+    const contactIds = [...new Set(payments.map((p) => p.counterparty_contact_id).filter(Boolean))] as string[];
+    const [ords, comps, conts] = await Promise.all([
+      orderIds.length ? supabase.from('orders').select('id, order_number').in('id', orderIds) : Promise.resolve({ data: [] as any[] }),
+      compIds.length ? supabase.from('crm_companies').select('id, name').in('id', compIds) : Promise.resolve({ data: [] as any[] }),
+      contactIds.length ? supabase.from('crm_contacts').select('id, name').in('id', contactIds) : Promise.resolve({ data: [] as any[] }),
+    ]);
+    const omap = new Map<string, string | null>((ords.data ?? []).map((o: any) => [o.id, o.order_number]));
+    const cmap = new Map<string, string>((comps.data ?? []).map((c: any) => [c.id, c.name]));
+    const ctmap = new Map<string, string>((conts.data ?? []).map((c: any) => [c.id, c.name]));
+
+    const rows = payments.map((p) => {
+      const unallocated = remainders.get(p.id)?.unallocated ?? 0;
+      return {
+        payment_id: p.id, paid_at: p.paid_at, amount: Number(p.amount), unallocated, currency: p.currency,
+        reference: p.reference, credit_number: p.credit_number, order_id: p.order_id, order_number: p.order_id ? (omap.get(p.order_id) ?? null) : null,
+        party_name: p.counterparty_company_id ? (cmap.get(p.counterparty_company_id) ?? null) : (p.counterparty_contact_id ? (ctmap.get(p.counterparty_contact_id) ?? null) : null),
+      };
+    }).filter((r) => r.unallocated > 0.005);
+
+    // Per-currency totals. `total` used to sum EVERY unallocated remainder regardless of currency
+    // and label the result with `rows[0].currency` — whichever the NEWEST deposit happened to be —
+    // so the "Received, not yet invoiced" card and the AR credit netting presented a mixed sum
+    // under one symbol, and the resulting credit rows netted against euro receivables.
+    // `total`/`currency` are kept for callers that have not been updated, but they now describe
+    // only the LARGEST single-currency bucket rather than a meaningless cross-currency sum.
+    const byCurrency = new Map<string, number>();
+    for (const r of rows) {
+      byCurrency.set(r.currency, Math.round(((byCurrency.get(r.currency) ?? 0) + r.unallocated) * 100) / 100);
+    }
+    const totals = [...byCurrency.entries()]
+      .map(([currency, total]) => ({ currency, total }))
+      .sort((a, b) => b.total - a.total);
+    return {
+      total: totals[0]?.total ?? 0,
+      currency: totals[0]?.currency ?? 'EUR',
+      totals,
+      rows,
+    };
+  },
+
+  async getCustomerAccount(opts: { contactId?: string; companyId?: string }): Promise<{
+    quoteCount: number;
+    quotedTotal: number;
+    acceptedTotal: number;
+    invoicedTotal: number;
+    paidTotal: number;
+    outstandingTotal: number;
+  } | null> {
+    let q = supabase.from('vw_customer_account_summary').select('*');
+    if (opts.contactId) q = q.eq('customer_contact_id', opts.contactId);
+    if (opts.companyId) q = q.eq('customer_company_id', opts.companyId);
+    const { data, error } = await q.limit(1).maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    const row = data as any;
+    return {
+      quoteCount: row.quote_count ?? 0,
+      quotedTotal: row.quoted_total ?? 0,
+      acceptedTotal: row.accepted_total ?? 0,
+      invoicedTotal: row.invoiced_total ?? 0,
+      paidTotal: row.paid_total ?? 0,
+      outstandingTotal: row.outstanding_total ?? 0,
+    };
+  },
+
+  /** Effective order/credit limits for a buyer (per-customer override → workspace default). */
+  async getBuyerFinanceLimits(opts: { workspaceId: string; companyId?: string; contactId?: string }): Promise<{
+    credit_limit: number | null;
+    min_order_value: number | null;
+    payment_terms_days: number | null;
+    warn_over_credit_limit: boolean;
+    block_over_credit_limit: boolean;
+    block_min_order: boolean;
+    block_unpaid_invoice: boolean;
+  }> {
+    const { data, error } = await supabase.rpc('get_buyer_finance_limits', {
+      p_workspace_id: opts.workspaceId,
+      p_company_id: opts.companyId ?? null,
+      p_contact_id: opts.contactId ?? null,
+    });
+    if (error) throw error;
+    return data as any;
+  },
+
+  async getSupplierAccount(opts: { contactId?: string; companyId?: string }): Promise<{
+    poCount: number;
+    orderedTotal: number;
+    billedTotal: number;
+    paidTotal: number;
+    outstandingTotal: number;
+  } | null> {
+    let q = supabase.from('vw_supplier_account_summary').select('*');
+    if (opts.contactId) q = q.eq('supplier_contact_id', opts.contactId);
+    if (opts.companyId) q = q.eq('supplier_company_id', opts.companyId);
+    const { data, error } = await q.limit(1).maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    const row = data as any;
+    return {
+      poCount: row.po_count ?? 0,
+      orderedTotal: row.ordered_total ?? 0,
+      billedTotal: row.billed_total ?? 0,
+      paidTotal: row.paid_total ?? 0,
+      outstandingTotal: row.outstanding_total ?? 0,
+    };
+  },
+};
+
+// Planned payments + reports + parties + settings (v2)
+
+export type PlannedPaymentDirection = 'in' | 'out';
+export type PlannedPaymentStatus = 'planned' | 'paid' | 'cancelled' | 'overdue';
+export type PlannedPaymentCategory =
+  | 'supplier_bill'
+  | 'rent'
+  | 'utility'
+  | 'tax'
+  | 'salary'
+  | 'social_security'
+  | 'expected_receipt'
+  | 'loan'
+  | 'expense'
+  | 'other';
+
+export interface PlannedPayment {
+  id: string;
+  workspace_id: string;
+  direction: PlannedPaymentDirection;
+  amount: number;
+  currency: string;
+  scheduled_for: string;
+  category: PlannedPaymentCategory;
+  title: string;
+  notes: string | null;
+  counterparty_company_id: string | null;
+  counterparty_contact_id: string | null;
+  supplier_bill_id: string | null;
+  invoice_id: string | null;
+  status: PlannedPaymentStatus;
+  paid_payment_id: string | null;
+  reminder_at: string | null;
+  reminder_sent_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  payroll_run_id: string | null;
+  obligation_kind: TaxObligationKind | null;
+  obligation_period_start: string | null;
+  obligation_period_end: string | null;
+  payment_code: string | null;
+  vat_period_id: string | null;
+  instalment_no: 1 | 2 | null;
+}
+
+export interface PartyRow {
+  party_type: 'company' | 'contact';
+  party_id: string;
+  display_name: string;
+  email: string | null;
+  is_customer: boolean;
+  is_supplier: boolean;
+  workspace_id: string;
+  invoiced_total: number;
+  receivable_paid_total: number;
+  receivable_outstanding: number;
+  billed_total: number;
+  payable_paid_total: number;
+  payable_outstanding: number;
+  net_position: number;
+  credit_limit: number | null;
+  over_credit_limit: boolean;
+  contact_group: string | null;
+  /** Unallocated money-in we are holding for this party — cash of theirs settled against nothing. */
+  on_account_credit: number;
+  /**
+   * Derived in `vw_finance_parties`, not here: there is money on account AND they owe nothing.
+   * While an invoice is still open that leftover belongs against THAT invoice, so offering to
+   * book it as income would turn a receivable into profit nobody earned. Every consumer — the
+   * Parties list, the order panel's prompt, the nightly sweep — reads this one boolean.
+   */
+  credit_releasable: boolean;
+}
+
+export interface ExpenseOverview {
+  period: { from: string; to: string; prev_from: string; prev_to: string };
+  total: { net: number; vat: number; docs: number; suppliers: number };
+  previous: { net: number; docs: number };
+  /** Null when there is no earlier period to compare against — never rendered as 0%. */
+  delta_pct: number | null;
+  /** The share of the money under a real category rather than the inlet it arrived through. */
+  filed: { net: number; docs: number; share: number };
+  categories: Array<{
+    name: string; is_inlet: boolean; net: number; docs: number;
+    prev_net: number; share: number; delta_pct: number | null;
+  }>;
+  kinds: Array<{ kind: string; net: number; docs: number; share: number }>;
+  origins: Array<{ origin: string; net: number; docs: number; share: number }>;
+  concentration: {
+    supplier_count: number; top5_net: number; top5_share: number;
+    largest_name: string | null; largest_share: number | null;
+  };
+}
+
+export interface ExpenseCategoryProposal {
+  issuer_key: string;
+  scope_doc_type: string | null;
+  issuer_name: string | null;
+  category_key: string;
+  category_name: string;
+  confidence: number;
+  rationale: string;
+  decided_by: 'ai' | 'fiscal_code' | 'kad';
+  docs: number;
+  net: number;
+  low_confidence: boolean;
+}
+
+export interface ExpenseCategoryDecision {
+  issuer_key: string;
+  scope_doc_type: string | null;
+  issuer_name: string | null;
+  category_name: string;
+  decided_by: 'ai' | 'manual' | 'fiscal_code' | 'kad';
+  confidence: number | null;
+  rationale: string | null;
+  docs: number;
+  net: number;
+}
+
+export interface ExpenseCategorySuggestions {
+  proposals: ExpenseCategoryProposal[];
+  /** Rules already in force, so a wrong one can be corrected instead of being invisible. */
+  decided: ExpenseCategoryDecision[];
+  /** Suppliers with no verdict — reported, never defaulted. */
+  unresolved: Array<{ issuer_key: string; issuer_name: string | null; reason: string }>;
+  pending_issuers: number;
+  pending_docs: number;
+  pending_net: number;
+  /** How many of the pending suppliers carry a registered ΚΑΔ we could read. */
+  pending_with_kad: number;
+  decided_issuers: number;
+  examined: number;
+}
+
+export interface FinanceFinding {
+  check_key: string;
+  title: string;
+  severity: 'info' | 'warning' | 'critical';
+  entity_table: string | null;
+  entity_id: string | null;
+  detail: Record<string, unknown> | null;
+  first_seen_at: string;
+  last_seen_at: string;
+}
+
+export interface FinanceSettings {
+  workspace_id: string;
+  statements_enabled: boolean;
+  statement_email_subject: string | null;
+  statement_email_body: string | null;
+  statement_template_cover_path: string | null;
+  statement_template_footer_path: string | null;
+  default_payment_terms_days: number;
+  default_vat_rate: number;
+  quote_prices_include_vat: boolean;
+  /** Blanket sell uplift on catalog products this workspace resells. */
+  default_markup_pct: number;
+  digest_enabled: boolean;
+  digest_frequency: 'daily' | 'weekly' | 'monthly';
+  digest_day_of_week: number | null;
+  digest_hour_utc: number;
+  digest_recipients: string[];
+  digest_last_sent_at: string | null;
+  /** Automatic per-customer statement (Καρτέλα) schedule. Off by default. */
+  auto_statement_enabled: boolean;
+  auto_statement_frequency: 'every_n_days' | 'weekly' | 'monthly';
+  auto_statement_interval_days: number | null;
+  auto_statement_day_of_week: number | null;
+  auto_statement_day_of_month: number;
+  auto_statement_hour_utc: number;
+  auto_statement_only_outstanding: boolean;
+  auto_statement_min_balance: number;
+  auto_statement_side: 'customer' | 'supplier' | 'both';
+  auto_statement_last_run_at: string | null;
+  /** Buyer risk-gate rules enforced at invoice issuance (ΑΑΔΕ status + credit limit + order rules). */
+  risk_block_inactive_vat: boolean;
+  risk_block_unvalidated_vat: boolean;
+  risk_warn_over_credit_limit: boolean;
+  risk_block_over_credit_limit: boolean;
+  /**
+   * Quote governance. Both are enforced by QuoteDetailAdminPage but had no writer anywhere,
+   * so every workspace sat on the DB defaults ('warn' / true) with no way to change them.
+   *
+   */
+  negative_margin_policy: 'warn' | 'block';
+  sales_can_see_cost: boolean;
+  /** Order rules: workspace defaults (overridable per-customer in CRM). */
+  min_order_value: number | null;
+  default_credit_limit: number | null;
+  risk_block_min_order: boolean;
+  risk_block_unpaid_invoice: boolean;
+  /** Invoice design template selected for this workspace + per-role color overrides. */
+  invoice_template_id: string;
+  invoice_template_colors: Record<string, string>;
+  /** Default footer notes prefilled onto every new invoice (editable per-invoice). */
+  default_invoice_notes: string | null;
+  /** Terms & Conditions stamped onto every new quote (quotes.terms), editable per quote. */
+  default_quote_terms: string | null;
+  /** Days a new quote stays valid; null = platform default. */
+  quote_validity_days: number | null;
+  quote_pay_providers: string[] | null;
+  quote_pay_bank_transfer: boolean;
+  /** Print a "Pay / view online" link + QR (→ /pay/{token}) on payable invoices. */
+  invoice_show_pay_link: boolean;
+  /** Print the customer's carry-forward (previous balance / credit) below the total. */
+  invoice_show_previous_balance: boolean;
+  /** How an approved trip card posts to the ledger: planned_payment (auto-reimburse) | none. */
+  trip_expense_reimbursement_mode: 'planned_payment' | 'none';
+  vat_filing_frequency: VatFilingFrequency;
+  updated_at: string;
+}
+
+/**
+ * Report rows carry the CURRENCY their money is in, and the reports group by it.
+ *
+ * They used to sum across currencies and return one number, which the formatter then labelled with
+ * its default of euro. Nothing was wrong in a single-currency workspace and everything was wrong the
+ * day it was not — silently, because a mislabelled sum is still a valid number. Grouping splits the
+ * rows instead, so a total in no currency at all cannot be produced.
+ */
+export interface SalesPerDayRow { period: string; invoice_count: number; revenue_net: number; gross_margin: number; currency: string }
+/** Daily cash movements (Oxygen "Εισπράξεις/Πληρωμές"): settled cash in vs out per day. */
+export interface CashflowPerDayRow { period: string; receipts: number; payments: number; difference: number; payment_count: number; currency: string }
+/** P&L per finance category (Oxygen "Αναφορά ανά Επ. Κατηγορία"). */
+export interface PnlPerCategoryRow { category_id: string | null; category_name: string; income: number; customer_credits: number; expenses: number; supplier_credits: number; net: number; vat_income: number; vat_expense: number; currency: string }
+/**
+ * `reverse_charge_*` are the two legs of an intra-EU acquisition (myDATA 13.x/14.x): the VAT we
+ * self-assess and the identical amount we reclaim in the same filing. They net to zero, and BOTH
+ * are compulsory on the return — omitting them is not conservative, it is an incomplete filing.
+ * `net` is carried on the output leg only, so it is stated once.
+ */
+export interface VatReportRow {
+  section: 'output' | 'output_credit' | 'input' | 'input_credit'
+    | 'reverse_charge_output' | 'reverse_charge_input' | 'unconverted';
+  vat_rate: number | null; net: number | null; vat: number | null; doc_count: number;
+}
+export interface VatByCodeRow { side: 'income' | 'expense'; vat_category: number | null; vat_rate: number | null; classification_type: string; classification_category: string; net: number; vat: number; line_count: number }
+export interface PartyLedgerRow {
+  entry_date: string | null; doc_kind: string; doc_number: string | null;
+  debit: number; credit: number; currency: string | null;
+  /** The row's own record id — every ledger line IS a document that exists somewhere. */
+  doc_id: string | null;
+  /** What it settles/credits: a credit note's invoice, a supplier credit note's bill. */
+  related_id: string | null;
+  /** False when the entry is dated on or before the party's opening balance, which already includes it. */
+  counted: boolean;
+  /** Debts only: what is still open after explicit allocations, then oldest-first. */
+  open_amount: number | null;
+  note: string | null;
+}
+export type MyDataBucket = 'accepted' | 'offline_pending' | 'rejected' | 'failed' | 'not_transmitted';
+export interface MyDataReconRow { doc_kind: 'invoice' | 'credit_note' | 'delivery_note'; doc_id: string; doc_number: string | null; issued_at: string | null; total: number | null; currency: string | null; fiscal_status: string | null; fiscal_mark: string | null; bucket: MyDataBucket }
+export interface SalesPerCustomerRow { party_type: 'company'|'contact'; party_id: string; display_name: string; invoice_count: number; revenue_net: number; gross_margin: number; currency: string }
+/** One Intrastat declaration line: commodity code x partner country x country of origin. */
+export interface IntrastatRow {
+  cn8: string;
+  description: string | null;
+  partner_country: string;
+  country_of_origin: string | null;
+  net_mass_kg: number | null;
+  invoiced_value: number | null;
+  currency: string | null;
+  lines: number;
+}
+
+export interface MyfRow { direction: 'sales' | 'purchases'; counterparty_name: string; vat_number: string | null; doc_count: number; net: number; vat: number; gross: number; currency: string }
+export interface SalesPerProductRow { product_id: string | null; product_name: string; sku: string | null; total_quantity: number; revenue_net: number; gross_margin: number; currency: string }
+export interface CustomerTopProductRow { product_id: string; description: string; sku: string | null; total_quantity: number; revenue_net: number; order_count: number; last_ordered: string | null; on_hand: number; currency: string }
+export interface SalesPerCategoryRow { category_id: string | null; category_name: string; line_count: number; total_quantity: number; revenue_net: number; gross_margin: number; currency: string }
+export interface PurchasesPerProductRow { product_id: string | null; product_name: string; sku: string | null; total_quantity: number; total_cost: number; currency: string }
+/** Sales opportunities in play, derived by `get_revenue_pipeline`. A quoted deal is counted once, through its quote. */
+export interface RevenuePipeline {
+  status: 'ok'; currency: string; period_from: string; period_to: string;
+  open_count: number; open_value: number;
+  open_quote_count: number; open_quote_value: number; open_quote_profit: number | null;
+  open_deal_count: number; open_deal_value: number;
+  draft_count: number; draft_value: number;
+  won_count: number; won_value: number;
+  lost_count: number; lost_value: number;
+  win_rate_value_pct: number | null; decided_count: number;
+  win_rate_status: 'ok' | 'not_enough_history';
+  expected_value: number | null;
+  other_currency_count: number;
+}
+export interface LostRevenueRow { source: 'quote' | 'deal'; record_id: string; label: string; customer_name: string | null; owner_name: string | null; reason: string | null; lost_on: string; value: number; currency: string }
+export interface LostRevenueByReasonRow { reason: string; lost_count: number; value: number; currency: string }
+export interface OpenTaskRow { quote_id: string; quote_label: string; kind: string; scheduled_for: string; days_until: number; body: string | null; owner_user_id: string | null }
+
+export interface SalesPerFactoryRow { factory_name: string; line_count: number; total_quantity: number; revenue_net: number; gross_margin: number; currency: string }
+export interface SpendPerSupplierRow { party_type: 'company'|'contact'; party_id: string | null; display_name: string; bill_count: number; billed_total: number; paid_total: number; outstanding: number; currency: string }
+export interface CashOutPerCategoryRow {
+  category_id: string | null;
+  /** 'Uncategorised' when the payment named none — a row, never an omission. */
+  category_name: string;
+  /** Set for the built-ins, so the reader can tell the built-ins apart. */
+  system_key: string | null;
+  currency: string;
+  payment_count: number;
+  total_paid: number;
+  is_owner_payment: boolean;
+}
+export interface OwnerPaymentRow {
+  party_type: 'company' | 'contact' | null;
+  party_id: string | null;
+  display_name: string;
+  category_name: string;
+  system_key: string;
+  currency: string;
+  payment_count: number;
+  total_paid: number;
+}
+
+export interface PaymentsPerCounterpartyOutRow { party_type: 'company'|'contact'; party_id: string | null; display_name: string; payment_count: number; total_paid: number; currency: string }
+export interface PaymentsPerCounterpartyInRow { party_type: 'company'|'contact'; party_id: string | null; display_name: string; payment_count: number; total_received: number; currency: string }
+export interface SalesPerDesignerRow { user_id: string; display_name: string; invoice_count: number; revenue_net: number; gross_margin: number; accepted_quote_count: number; currency: string }
+export interface TopOutstandingRow {
+  party_type: 'company'|'contact';
+  party_id: string | null;
+  display_name: string;
+  open_invoice_count?: number;
+  open_bill_count?: number;
+  outstanding: number;
+  oldest_due_at: string | null;
+  max_days_overdue: number;
+  /** The currency this party's open balance is denominated in. */
+  currency: string;
+
+}
+
+// v2 method bundle — merged into financeService below so callers see one symbol.
+const _financeServiceV2 = {
+  // -------- Planned payments --------
+
+  async listPlannedPayments(opts: {
+    workspaceId: string;
+    direction?: PlannedPaymentDirection;
+    status?: PlannedPaymentStatus[];
+    from?: string;
+    to?: string;
+  }): Promise<PlannedPayment[]> {
+    let q = supabase.from('planned_payments').select('*')
+      .eq('workspace_id', opts.workspaceId)
+      .order('scheduled_for', { ascending: true });
+    if (opts.direction) q = q.eq('direction', opts.direction);
+    if (opts.status?.length) q = q.in('status', opts.status);
+    if (opts.from) q = q.gte('scheduled_for', opts.from);
+    if (opts.to) q = q.lte('scheduled_for', opts.to);
+    const { data, error } = await q;
+    if (error) throw error;
+    return (data ?? []) as PlannedPayment[];
+  },
+
+  async createPlannedPayment(input: {
+    workspaceId: string;
+    direction: PlannedPaymentDirection;
+    title: string;
+    amount: number;
+    currency?: string;
+    scheduledFor: string;
+    category: PlannedPaymentCategory;
+    counterpartyCompanyId?: string | null;
+    counterpartyContactId?: string | null;
+    supplierBillId?: string | null;
+    invoiceId?: string | null;
+    notes?: string;
+    reminderAt?: string | null;
+    obligationKind?: TaxObligationKind | null;
+    obligationPeriodStart?: string | null;
+    obligationPeriodEnd?: string | null;
+    paymentCode?: string | null;
+  }): Promise<PlannedPayment> {
+    const { data, error } = await supabase.from('planned_payments').insert({
+      workspace_id: input.workspaceId,
+      direction: input.direction,
+      title: input.title,
+      amount: input.amount,
+      currency: input.currency ?? 'EUR',
+      scheduled_for: input.scheduledFor,
+      category: input.category,
+      counterparty_company_id: input.counterpartyCompanyId ?? null,
+      counterparty_contact_id: input.counterpartyContactId ?? null,
+      supplier_bill_id: input.supplierBillId ?? null,
+      invoice_id: input.invoiceId ?? null,
+      notes: input.notes ?? null,
+      reminder_at: input.reminderAt ?? null,
+      obligation_kind: input.obligationKind ?? null,
+      obligation_period_start: input.obligationPeriodStart ?? null,
+      obligation_period_end: input.obligationPeriodEnd ?? null,
+      payment_code: input.paymentCode?.trim() || null,
+    }).select().single();
+    if (error) throw error;
+    return data as PlannedPayment;
+  },
+
+  async updatePlannedPayment(id: string, patch: Partial<PlannedPayment>): Promise<void> {
+    const allowed: Record<string, unknown> = {};
+    for (const k of ['title','amount','scheduled_for','category','notes','status','reminder_at','counterparty_company_id','counterparty_contact_id','obligation_kind','obligation_period_start','obligation_period_end','payment_code'] as const) {
+      if (patch[k] !== undefined) allowed[k] = patch[k];
+    }
+    // Moving the date asks a NEW question, so the old answer stops counting. Without this a plan
+    // reminded about once is silent for every date it is ever moved to.
+    if (patch.scheduled_for !== undefined || patch.reminder_at !== undefined) {
+      allowed.reminder_sent_at = null;
+    }
+    const { error } = await supabase.from('planned_payments').update(allowed).eq('id', id);
+    if (error) throw error;
+  },
+
   // Customer discount/level change: applied directly for finance/admin, or routed to
   // a pending approval request for the 'sales' persona (enforced server-side in the RPC).
   async proposeOrApplyCustomerPricing(input: {

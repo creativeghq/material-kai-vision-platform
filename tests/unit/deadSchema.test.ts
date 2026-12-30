@@ -29,6 +29,8 @@ const SKIP_DIRS = new Set(['node_modules', '__pycache__', '.git', 'dist', 'build
  * SHRINK-ONLY.
  */
 const DB_ONLY: Record<string, string> = {
+  scene_settings:
+    'read by resolve_scene_settings, which products-3d-api calls for the embed',
   workspace_catalog_grants:
     'written by set_workspace_catalog_access and request_catalog_access, read by _catalog_scope',
   delivery_note_returns:

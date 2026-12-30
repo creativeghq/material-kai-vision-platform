@@ -13,7 +13,7 @@ export type { DeliveryTrail, DocumentEntityType, EmailStatus, PageStatus } from 
  * Fetch trails for a page of documents in ONE round trip, keyed by entity id.
  *
  * Ids absent from the result have no events at all; callers should fall back to
- * `emptyTrail(id)` rather than treating a missing key as an error — "never sent"
+ * an empty trail rather than treating a missing key as an error — "never sent"
  * is a normal, common state, not a failure.
  */
 export async function fetchDeliveryTrails(
