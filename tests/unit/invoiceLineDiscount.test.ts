@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyDiscountToAll, isFirstLineDiscount, lineDiscountAmount, lineVat, round2 } from '@/modules/finance/lib/vatMath';
 import { strippedSource } from '../helpers/sourceIndex';
+import { invoiceFormSource } from '../helpers/invoiceFormSource';
 
 describe('invoice line discount', () => {
   it('45% off 2 × 315 is 346.50 net, 429.66 with VAT', () => {
@@ -25,7 +26,7 @@ describe('invoice line discount', () => {
   });
 
   it('the form stores the currency amount, and a stored discount reopens as one', () => {
-    const src = strippedSource('src/modules/finance/components/NewInvoiceDialog.tsx');
+    const src = invoiceFormSource(strippedSource);
     expect(src).toMatch(/const disc = discountOf\(l\);/);
     expect(src).toMatch(/discount_mode: g\?\.discount \? 'amount' : 'percent'/);
     expect(src.match(/parseDecimalOr\(l\.discount, 0\)/g)).toHaveLength(1);

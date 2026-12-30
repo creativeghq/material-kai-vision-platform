@@ -19,7 +19,7 @@
     "src/modules/finance/components/CompleteLinesDialog.tsx": 3,
     "src/modules/finance/components/ExpensePaymentsDialog.tsx": 3,
     "src/modules/finance/components/InboundDocPreviewDialog.tsx": 4,
-    "src/modules/finance/components/NewInvoiceDialog.tsx": 5,
+    "src/modules/finance/components/NewInvoiceDialog.tsx": 4,
     "src/modules/finance/components/SupplierProformaDialog.tsx": 3,
     "src/modules/finance/components/orders/OrderDetailDialog.tsx": 4,
     "src/modules/projects/components/ProjectCoverDialog.tsx": 5,

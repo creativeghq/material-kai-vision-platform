@@ -18,6 +18,7 @@ import {
   acceptsOnDocumentType,
 } from '@/services/fiscal/fiscalVocabulary';
 import { normalizeTaricInput } from '@/lib/taric';
+import { INVOICE_FORM_FILES } from '../helpers/invoiceFormSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8'));
@@ -79,7 +80,7 @@ describe('move purpose is AADE\'s table, not the seven we made up', () => {
 
   it('no file keeps its own copy of the list', () => {
     for (const f of [
-      'src/modules/finance/components/NewInvoiceDialog.tsx',
+      ...INVOICE_FORM_FILES,
       'src/modules/finance/components/NewDeliveryNoteDialog.tsx',
       'src/pages/Admin/InvoiceDetailPage.tsx',
       'supabase/functions/_shared/fiscal/invoice-builder.ts',

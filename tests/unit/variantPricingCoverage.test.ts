@@ -5,6 +5,7 @@ import { join, relative, sep } from 'node:path';
 
 import { blankComments } from '../helpers/stripComments';
 import { variantKey, formatVariantKey, availabilityKey } from '@/services/lineIdentityRules';
+import { invoiceFormSource } from '../helpers/invoiceFormSource';
 
 const ROOT = process.cwd();
 
@@ -283,7 +284,7 @@ describe('#374 Phase 7 — no first-of-list variant guess', () => {
 
   it('NewInvoiceDialog never seeds from the first of several variants', () => {
     const text = blankComments(
-      readFileSync(join(ROOT, 'src/modules/finance/components/NewInvoiceDialog.tsx'), 'utf8'),
+      invoiceFormSource((p) => readFileSync(join(ROOT, p), 'utf8')),
     );
     expect(
       text.includes('firstVariant'),

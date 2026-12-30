@@ -6,6 +6,7 @@ vi.mock('@/modules/finance/services/financeService', () => ({ financeService: {}
 
 import { salesInvoiceLinesFromDetail } from '@/modules/finance/utils/inboundToOrder';
 import { strippedSource } from '../helpers/sourceIndex';
+import { invoiceFormSource } from '../helpers/invoiceFormSource';
 
 const line = (over: Record<string, unknown>) => ({
   line_number: 1, item_code: 'A-1', item_description: 'Basin mixer', quantity: 2, measurement_unit: 1,
@@ -37,7 +38,7 @@ describe('received document → customer invoice', () => {
   });
 
   it('a blank price is refused before saving, and both forms read the full document first', () => {
-    expect(strippedSource('src/modules/finance/components/NewInvoiceDialog.tsx')).toMatch(/clean\.find\(\(l\) => !l\.unit_price\.trim\(\)\)/);
+    expect(invoiceFormSource(strippedSource)).toMatch(/clean\.find\(\(l\) => !l\.unit_price\.trim\(\)\)/);
     const hook = strippedSource('src/modules/finance/components/useInboundDocActions.tsx');
     expect(hook).toMatch(/inboundService\.getFull\(doc\.id\)/);
     expect(hook).toMatch(/inboundService\.documentDetail\(doc\.id\)/);

@@ -9,11 +9,12 @@ import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
 import { round2 } from '../../src/utils/decimal';
 import { vatOfRaw, vatOf, lineVat, extractNet } from '../../src/modules/finance/lib/vatMath';
+import { invoiceFormSource } from '../helpers/invoiceFormSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n'));
 
-const dialog = read('src/modules/finance/components/NewInvoiceDialog.tsx');
+const dialog = invoiceFormSource(read);
 const renderData = read('src/modules/finance/invoice-templates/renderData.ts');
 const revolutApi = read('supabase/functions/revolut-api/index.ts');
 const bankFeed = read('src/modules/finance/tabs/BankFeedTab.tsx');

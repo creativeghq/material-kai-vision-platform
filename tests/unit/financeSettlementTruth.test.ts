@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
 import { EDITABLE_SETTING_KEYS } from '../../src/modules/finance/tabs/settingsKeys';
 import { ordersSource } from '../helpers/ordersSource';
+import { invoiceFormSource } from '../helpers/invoiceFormSource';
 
 const ROOT = join(__dirname, '..', '..');
 const raw = (p: string) => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
@@ -102,7 +103,7 @@ describe('#351 A4/A5 — one screen, one derivation', () => {
 
 describe('#351 B3 — the issue date the operator chose', () => {
   it('the dialog sends it', () => {
-    const dialog = read('src/modules/finance/components/NewInvoiceDialog.tsx');
+    const dialog = invoiceFormSource(read);
     expect(dialog).toMatch(/markInvoiceIssued\(invoice\.id, issueDate \|\| null\)/);
   });
 

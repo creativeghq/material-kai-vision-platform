@@ -110,6 +110,7 @@ import {
   supplyKindOf, mydataSalesDocumentType, mydataSalesDocumentReason, mydataSaleRegimeExemption,
   documentTakesWithholding,
 } from '@/modules/finance/utils/salesDocumentKind';
+import { invoiceFormSource } from '../helpers/invoiceFormSource';
 
 const BUSINESS = { isCompany: true };
 const CONSUMER = { isCompany: false, vatNumber: null, contactType: 'private' };
@@ -227,13 +228,13 @@ describe('a cross-border sale is 0% VAT, with the cause the regime implies', () 
     expect(mydataSaleRegimeExemption('export', 'services')).toBeNull();
   });
   it('the invoice dialog applies the rule to its lines', () => {
-    const dialog = sharedStripComments(readFileSync(join(ROOT, 'src/modules/finance/components/NewInvoiceDialog.tsx'), 'utf8'));
+    const dialog = sharedStripComments(invoiceFormSource((p) => readFileSync(join(ROOT, p), 'utf8')));
     expect(dialog).toMatch(/saleRegimeIsZeroRated\(saleRegime,/);
     expect(dialog).toMatch(/mydataSaleRegimeExemption\(saleRegime,/);
   });
   it('a hand-typed line on a service document is a service, and a 0% line cannot be saved without its reason', () => {
     // A 2.1 to a Bulgarian business was given cause 14 (goods) because its line had no product.
-    const dialog = sharedStripComments(readFileSync(join(ROOT, 'src/modules/finance/components/NewInvoiceDialog.tsx'), 'utf8'));
+    const dialog = sharedStripComments(invoiceFormSource((p) => readFileSync(join(ROOT, p), 'utf8')));
     expect(dialog).toMatch(/kind === 'unknown' && serviceDoc \? 'services'/);
     expect(dialog).toMatch(/lineIsService\(l\) \? 'services' : 'goods'/);
     expect(dialog).toContain('Pick the reason for 0% VAT');

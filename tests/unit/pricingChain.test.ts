@@ -248,7 +248,7 @@ describe('quantity and unit travel together', () => {
     'src/modules/finance/services/ordersService.ts',
     'src/modules/quotes/services/QuotesService.ts',
     'src/modules/projects/services/projectsService.ts',
-    'src/modules/finance/components/NewInvoiceDialog.tsx',
+    'src/modules/finance/components/invoice-form/useInvoiceLines.ts',
     'supabase/functions/_shared/tools/quote-tools.ts',
     'supabase/functions/_shared/order-intake/price.ts',
     'supabase/functions/finance-customer-documents/index.ts',

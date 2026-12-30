@@ -11,11 +11,12 @@ import { join } from 'node:path';
 
 import { stripComments } from '../helpers/stripComments';
 import { vatVerdictBlocks, type VatDestinationVerdict } from '@/modules/finance/islandVatRules';
+import { invoiceFormSource } from '../helpers/invoiceFormSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8'));
 
-const dialog = read('src/modules/finance/components/NewInvoiceDialog.tsx');
+const dialog = invoiceFormSource(read);
 const notice = read('src/modules/finance/components/DeliveryVatNotice.tsx');
 const service = read('src/modules/finance/services/islandVatService.ts');
 

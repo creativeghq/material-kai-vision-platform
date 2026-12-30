@@ -15,6 +15,7 @@ import {
   verdictStops, verdictIsApprovable, SUBJECT_LABEL,
   type ApprovalSubject,
 } from '@/modules/finance/approvalRules';
+import { invoiceFormSource } from '../helpers/invoiceFormSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8'));
@@ -22,7 +23,7 @@ const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8'));
 const service = read('src/modules/finance/services/approvalService.ts');
 const notice = read('src/modules/finance/components/CreditControlNotice.tsx');
 const card = read('src/modules/finance/components/ApprovalsCard.tsx');
-const dialog = read('src/modules/finance/components/NewInvoiceDialog.tsx');
+const dialog = invoiceFormSource(read);
 const posPage = read('src/modules/finance/pages/PosPage.tsx');
 const posService = read('src/modules/finance/services/posSessionService.ts');
 const settingsTab = read('src/modules/finance/tabs/SettingsTab.tsx');

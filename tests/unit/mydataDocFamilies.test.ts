@@ -5,6 +5,7 @@ import { join, relative } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
 import { MYDATA_TYPE_FAMILY } from '@/modules/finance/mydataDocumentTypes';
 import AADE from '@/lib/mydataInvoiceTypes.generated.json';
+import { invoiceFormSource } from '../helpers/invoiceFormSource';
 
 const ROOT = process.cwd();
 const SCAN_DIRS = ['src/modules/finance', 'src/modules/myaade', 'src/components/business'];
@@ -111,10 +112,7 @@ describe('the family→label map has exactly one copy', () => {
 });
 
 describe('invoiceDetailType is the third-party-sales line marker, not a self-billing flag', () => {
-  const dialog = readFileSync(
-    join(ROOT, 'src/modules/finance/components/NewInvoiceDialog.tsx'),
-    'utf8',
-  );
+  const dialog = invoiceFormSource((p) => readFileSync(join(ROOT, p), 'utf8'));
 
   /**
    * Appendix Par.11 ("Remarks") allows exactly two values — 1 = Third Party Sales Clearance,

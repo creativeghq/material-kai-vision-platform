@@ -9,7 +9,7 @@ const src = (p: string) => strippedSource(join(ROOT, p));
 const LINE_WRITERS = [
   'src/modules/quotes/services/QuotesService.ts',
   'src/modules/finance/services/ordersService.ts',
-  'src/modules/finance/components/NewInvoiceDialog.tsx',
+  'src/modules/finance/components/invoice-form/useInvoiceLines.ts',
   'src/modules/finance/components/orders/orderShared.tsx',
   'supabase/functions/_shared/tools/quote-tools.ts',
 ];
