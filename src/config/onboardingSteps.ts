@@ -237,7 +237,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     title: 'Studio — what you design and show',
     lede:
       'A project holds the rooms, the money and the people; everything else here feeds it. The '
-      + 'design tools are agent-driven, so "empty this room and lay a light oak floor" is the '
+      + 'design tools are agent-driven, so "empty this room and lay a light wood floor" is the '
       + 'interface.',
     icon: Palette,
     highlights: [

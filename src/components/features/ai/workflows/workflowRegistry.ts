@@ -16,15 +16,15 @@ const CATALOG_BUILD: WorkflowDefinition = {
   adminOnly: true,
   agent_id: 'kai',
   examples: [
-    'Build a complete catalog from these source PDFs: <pdf_id_1>, <pdf_id_2>. Pull all white porcelain tiles, generate the PDF, then publish.',
-    'Start a new catalog called "Spring 2026 — Porcelain Range" for Vasilis Imports.',
+    'Build a complete catalog from these source PDFs: <pdf_id_1>, <pdf_id_2>. Pull all white products, generate the PDF, then publish.',
+    'Start a new catalog called "Spring 2026 — New Range" for Vasilis Imports.',
   ],
   steps: [
     { id: 'create',     order: 1, title: 'Create catalog',  icon: 'Plus',          tool_id: 'create_catalog',
       description: 'Initialize a draft catalog row + cover/back data.',
       awaits_user_input: true,
       input_schema: [
-        { name: 'title',       label: 'Catalog Title', required: true, placeholder: 'Spring 2026 — Porcelain Range' },
+        { name: 'title',       label: 'Catalog Title', required: true, placeholder: 'Spring 2026 — New Range' },
         { name: 'subtitle',    label: 'Subtitle (optional)', placeholder: 'Curated for Vasilis Imports' },
         { name: 'client_name', label: 'Client Name (Cover)',   placeholder: 'Vasilis Imports' },
       ],
@@ -68,7 +68,7 @@ const CATALOG_BUILD: WorkflowDefinition = {
       description: 'Mint a public slug. Visitors land on the email-gated /c/<slug> page.',
       awaits_user_input: true,
       input_schema: [
-        { name: 'desired_slug', label: 'Public Slug (optional)', placeholder: 'spring-2026-porcelain',
+        { name: 'desired_slug', label: 'Public Slug (optional)', placeholder: 'spring-2026-new-range',
           hint: 'Leave blank to auto-generate from the title. Becomes app.materialshub.gr/c/<slug>.' },
       ],
     },
@@ -233,14 +233,14 @@ const MENTION_MONITOR: WorkflowDefinition = {
   moduleSlug: 'mention-monitoring',
   examples: [
     'Start tracking mentions for product 12345',
-    'What\'s our LLM visibility for the Flobali brand?',
+    'What\'s our LLM visibility for the Acme brand?',
   ],
   steps: [
     { id: 'enroll',     order: 1, title: 'Enroll subject',     icon: 'Plus', tool_id: 'track_product_mentions',
       description: 'Pick the product / brand / keyword and which sources to monitor.',
       awaits_user_input: true,
       input_schema: [
-        { name: 'subject_label', label: 'Brand or Keyword', required: true, placeholder: 'Flobali' },
+        { name: 'subject_label', label: 'Brand or Keyword', required: true, placeholder: 'Acme' },
         { name: 'subject_type',  label: 'Subject Type', type: 'select',
           options: [
             { value: 'product', label: 'Product (Catalog Row)' },
@@ -315,14 +315,14 @@ const B2B_RESEARCH: WorkflowDefinition = {
   adminOnly: true,
   agent_id: 'kai',
   examples: [
-    'Find me 10 porcelain tile manufacturers in Spain and save the qualified ones to CRM',
-    'Find tile stock and surplus traders in Italy',
+    'Find me 10 building-material manufacturers in Spain and save the qualified ones to CRM',
+    'Find building-material stock and surplus traders in Italy',
   ],
   steps: [
     { id: 'search',    order: 1, title: 'Search companies', icon: 'Search', tool_id: 'b2b_company_search',
       awaits_user_input: true,
       input_schema: [
-        { name: 'industry', label: 'Industry / Product Type', required: true, placeholder: 'porcelain tiles' },
+        { name: 'industry', label: 'Industry / Product Type', required: true, placeholder: 'building materials' },
         { name: 'country',  label: 'Country',                 required: true, placeholder: 'Spain' },
         { name: 'count',    label: 'How many results?', type: 'number', defaultValue: 10 },
       ],

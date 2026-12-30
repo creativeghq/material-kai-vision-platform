@@ -218,7 +218,7 @@ export const WebsiteCompetitorsPanel: React.FC<{ website: UserWebsite }> = ({ we
                       <Input
                         value={adding}
                         onChange={(e) => setAdding(e.target.value)}
-                        placeholder="flobali.gr"
+                        placeholder="example.com"
                         className="h-8 max-w-[260px]"
                         onKeyDown={(e) => { if (e.key === 'Enter' && adding.trim()) void add(); }}
                       />
@@ -270,7 +270,7 @@ export const WebsiteCompetitorsPanel: React.FC<{ website: UserWebsite }> = ({ we
             <Input
               value={adding}
               onChange={(e) => setAdding(e.target.value)}
-              placeholder="flobali.gr"
+              placeholder="example.com"
               onKeyDown={(e) => { if (e.key === 'Enter' && adding.trim()) void add(); }}
             />
             <Button onClick={add} disabled={busy || !adding.trim()}>

@@ -110,7 +110,7 @@ export const TrackSubjectDialog: React.FC<Props> = ({ open, onClose, onCreated, 
               id="subject-label"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              placeholder={subjectType === 'brand' ? 'Flobali' : 'recycled concrete aggregates'}
+              placeholder={subjectType === 'brand' ? 'Acme' : 'recycled concrete aggregates'}
               autoFocus
             />
           </div>
@@ -121,7 +121,7 @@ export const TrackSubjectDialog: React.FC<Props> = ({ open, onClose, onCreated, 
               id="subject-domain"
               value={homepageDomain}
               onChange={(e) => setHomepageDomain(e.target.value)}
-              placeholder="flobali.gr"
+              placeholder="example.com"
             />
             <p className="text-xs text-muted-foreground">
               Optional, but it is the only way we can tell a <strong>ghost citation</strong> — an AI
@@ -136,7 +136,7 @@ export const TrackSubjectDialog: React.FC<Props> = ({ open, onClose, onCreated, 
               id="subject-aliases"
               value={aliases}
               onChange={(e) => setAliases(e.target.value)}
-              placeholder="Comma separated — Flobali SA, Φλόμπαλη"
+              placeholder="Comma separated — Acme SA, Acme Group"
             />
             <p className="text-xs text-muted-foreground">
               Greek and Latin spellings both count as a hit. Add the ones a person would actually

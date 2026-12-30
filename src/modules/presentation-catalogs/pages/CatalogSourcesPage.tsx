@@ -94,7 +94,7 @@ export const CatalogSourcesPage: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="space-y-2">
               <Label htmlFor={`${uid}-manufacturer`}>Manufacturer Name (optional)</Label>
-              <Input id={`${uid}-manufacturer`} value={manufacturer} onChange={(e) => setManufacturer(e.target.value)} placeholder="e.g. Flobali" />
+              <Input id={`${uid}-manufacturer`} value={manufacturer} onChange={(e) => setManufacturer(e.target.value)} placeholder="e.g. Acme" />
             </div>
             <div className="space-y-2">
               <Label htmlFor={`${uid}-manufacturer-url`}>Manufacturer URL</Label>

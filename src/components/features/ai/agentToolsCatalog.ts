@@ -94,7 +94,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
     id: 'material_search', name: 'Material Search', category: 'Search',
     desc: '7-vector fusion search across the catalog: text + visual + understanding + color + texture + style + material.',
     examples: [
-      'Find me 5 cement-based grey tiles for a modern bathroom',
+      'Find me 5 matt grey products for a modern bathroom',
       'Show me sustainable wood materials in green tones',
     ],
   },
@@ -177,7 +177,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
     desc: 'Price the full scope of works for a renovation (full home, bathroom, repaint) off the live platform price lists, section by section. Free, instant, no upstream API.',
     examples: [
       'What would a full renovation of an 85 m² apartment with one bathroom cost?',
-      'Estimate a bathroom renovation with 5 m² of floor and 20 m² of wall tiles',
+      'Estimate a bathroom renovation with 5 m² of floor and 20 m² of walls',
     ],
   },
 
@@ -204,7 +204,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
     desc: 'Check share-of-voice across Haiku, GPT-4o-mini, Gemini Flash, Sonar. Set force_run:true to fire a fresh probe (15 cr).',
     examples: [
       'What\'s our LLM visibility for product 12345?',
-      'Run a fresh LLM probe for the Flobali brand',
+      'Run a fresh LLM probe for the Acme brand',
     ],
   },
   {
@@ -399,7 +399,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
     id: 'google_ads_draft_campaign', name: 'Google Ads Campaign Draft', category: 'Google Ads',
     moduleSlug: 'google-ads',
     desc: 'Writes a Search campaign draft (keywords, ads, budget, targeting) and checks it against Google\'s rules. Nothing reaches Google.',
-    examples: ['Draft a search campaign for my porcelain tiles page'],
+    examples: ['Draft a search campaign for my best-selling product page'],
   },
   {
     id: 'manage_google_ads', name: 'Google Ads Changes', category: 'Google Ads',
@@ -412,7 +412,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
     id: 'manage_creative', name: 'Creative Studio', category: 'Creative Studio',
     moduleSlug: 'creative-studio',
     desc: 'Turns a campaign brief into a plan of captions, images, branded creatives (logo, headline, price on the image) and videos with a credit estimate, then generates it as draft posts once you approve.',
-    examples: ['Make a product video with its price for Instagram', 'Plan an Instagram campaign for our new porcelain series', 'Show my campaign plans', 'What is in my brand?'],
+    examples: ['Make a product video with its price for Instagram', 'Plan an Instagram campaign for our new collection', 'Show my campaign plans', 'What is in my brand?'],
   },
 
   // ── Reviews (module-gated; per-user via RLS; public reply confirm-gated) ──
@@ -558,7 +558,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
     moduleSlug: 'signals-described',
     desc: 'Create a signal from a plain-language description: drafts the rules, tests them on the last 30 days, shows the credit cost, then saves on your say-so.',
     examples: [
-      'Alert me when a tile company opens a new showroom in Greece',
+      'Alert me when a competitor opens a new showroom in Greece',
       'Watch for companies switching ERP',
     ],
   },
@@ -593,7 +593,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
     moduleSlug: 'projects',
     desc: 'Add a task to a project.',
     examples: [
-      'Add a task "order travertine samples" to the Athens loft project',
+      'Add a task "order material samples" to the Athens loft project',
     ],
   },
 
@@ -693,7 +693,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
     desc: 'Record an unpriced request for something the catalogue cannot satisfy, so the lead lands in Quotes → Requests instead of dying in the chat. Carries the spec and the contact, never a price.',
     examples: [
       'They want that armchair in linen — we do not stock it. Log the request for them',
-      'Raise a quote request for a 3m oak table, contact maria@example.com',
+      'Raise a quote request for a 3m dining table, contact maria@example.com',
     ],
   },
   {
@@ -716,9 +716,9 @@ const KAI_TOOLS: AgentToolEntry[] = [
     id: 'seo_research_keyword', name: 'SEO Research', category: 'SEO Research',
     desc: 'Full SERP research for one keyword: AI Overview, featured snippet, top organic, PAA, related searches, video carousel, knowledge graph state.',
     examples: [
-      'Research the keyword "porcelain tile installation" in the UK',
+      'Research the keyword "home renovation cost" in the UK',
       'What does Google show for "recycled concrete aggregates"?',
-      'Audit "Flobali tiles" — include a domain snapshot for flobali.gr',
+      'Audit "Acme" — include a domain snapshot for example.com',
     ],
   },
   {
@@ -732,7 +732,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
     id: 'seo_keyword_suggestions', name: 'Keyword Suggestions', category: 'SEO Research',
     desc: 'Phrase-match keyword expansion. Returns up to 1000 keywords containing the seed phrase, with volume + competition.',
     examples: [
-      'Expand "travertine sealer" — give me 50 suggestions with volume',
+      'Expand "kitchen renovation" — give me 50 suggestions with volume',
     ],
   },
   {
@@ -753,7 +753,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
     id: 'seo_serp_audit', name: 'SERP Audit', category: 'SEO Research',
     desc: 'Fetch the raw, complete Google SERP for a keyword — every block type (organic, PAA, AI Overview, featured snippet, video, news, KG, paid, shopping).',
     examples: [
-      'Pull the full SERP for "buy tile online"',
+      'Pull the full SERP for "buy furniture online"',
     ],
   },
   {
@@ -761,8 +761,8 @@ const KAI_TOOLS: AgentToolEntry[] = [
     credits: 0,
     desc: 'What the pages that rank for a keyword look like: word count, headings, images and tables as ranges, the terms most of them use and the questions they answer. Read from research already run.',
     examples: [
-      'How long are the pages that rank for porcelain tiles?',
-      'Which terms do the ranking pages for bathroom tiles all use?',
+      'How long are the pages that rank for home renovation?',
+      'Which terms do the ranking pages for bathroom renovation all use?',
     ],
   },
   {
@@ -770,8 +770,8 @@ const KAI_TOOLS: AgentToolEntry[] = [
     credits: 1,
     desc: 'Score a page that is already live — the same 23-category content analysis and AI-citation (GEO) score we run on our own drafts. Plan-dependent checks are skipped and listed, because a live page has no article plan.',
     examples: [
-      'Score https://materialshub.gr/materials/porcelain-tiles',
-      'How good is https://example.com/guide for the keyword porcelain tile thickness',
+      'Score https://example.com/products/category',
+      'How good is https://example.com/guide for the keyword home renovation cost',
     ],
   },
   {
@@ -787,16 +787,16 @@ const KAI_TOOLS: AgentToolEntry[] = [
     credits: 10,
     desc: 'Review one page of your own website: what the crawl read, what Google shows it for and its on-page audit, then a proposed title, meta description, H1, content gaps and internal links. Saved on the page; the next crawl marks a proposal applied when it sees it live.',
     examples: [
-      'Review https://materialshub.gr/materials/porcelain-tiles',
-      'What should I change on our bathroom tiles page?',
+      'Review https://example.com/products/category',
+      'What should I change on our main category page?',
     ],
   },
   {
     id: 'seo_audit_url', name: 'URL Audit', category: 'SEO Research',
     desc: 'Audit any public URL — Lighthouse (perf / a11y / best-practices / SEO scores) + on-page issues + content parsing. Works on competitor pages too.',
     examples: [
-      'Audit https://flobali.gr/products/porcelain-12mm',
-      'Lighthouse audit https://carrelagedirect.fr',
+      'Audit https://example.com/products/product-name',
+      'Lighthouse audit https://competitor.com',
     ],
   },
 
@@ -805,28 +805,28 @@ const KAI_TOOLS: AgentToolEntry[] = [
     id: 'seo_domain_snapshot', name: 'Domain Snapshot', category: 'SEO Domain',
     desc: 'Domain-level SEO snapshot: rank, organic ranking-keyword count, est. monthly traffic, referring domains, total backlinks.',
     examples: [
-      'What\'s the SEO snapshot for flobali.gr?',
+      'What\'s the SEO snapshot for example.com?',
     ],
   },
   {
     id: 'seo_ranked_keywords', name: 'Ranked Keywords', category: 'SEO Domain',
     desc: 'Every keyword the domain currently ranks for — with rank position, volume, and estimated traffic share.',
     examples: [
-      'What does flobali.gr rank for in Greece?',
+      'What does example.com rank for in Greece?',
     ],
   },
   {
     id: 'seo_domain_competitors', name: 'Domain Competitors', category: 'SEO Domain',
     desc: 'Top organic competitors for a domain — domains ranking on the same keyword set.',
     examples: [
-      'Who competes with flobali.gr?',
+      'Who competes with example.com?',
     ],
   },
   {
     id: 'seo_keyword_gap', name: 'Keyword Gap', category: 'SEO Domain',
     desc: 'Keywords where COMPETITOR ranks but YOU do not — pure content-gap delta. Highest-leverage tool for finding what to write next.',
     examples: [
-      'Find keyword gaps between flobali.gr and carrelagedirect.fr',
+      'Find keyword gaps between example.com and competitor.com',
     ],
   },
   {
@@ -847,14 +847,14 @@ const KAI_TOOLS: AgentToolEntry[] = [
     id: 'seo_relevant_pages', name: 'Top Pages', category: 'SEO Domain',
     desc: 'Top-ranking pages of a domain by traffic share. Use to identify which page templates perform best.',
     examples: [
-      'What are the top-traffic pages on flobali.gr?',
+      'What are the top-traffic pages on example.com?',
     ],
   },
   {
     id: 'seo_categories_for_domain', name: 'Domain Categories', category: 'SEO Domain',
     desc: 'What Google Ads categories the algorithm associates with a domain.',
     examples: [
-      'What categories does Google associate with flobali.gr?',
+      'What categories does Google associate with example.com?',
     ],
   },
 
@@ -863,21 +863,21 @@ const KAI_TOOLS: AgentToolEntry[] = [
     id: 'seo_backlinks_summary', name: 'Backlinks Summary', category: 'SEO Backlinks',
     desc: 'Backlinks overview: total backlinks, referring domains + TLDs, anchors, spam score, trust flow.',
     examples: [
-      'Backlinks summary for flobali.gr',
+      'Backlinks summary for example.com',
     ],
   },
   {
     id: 'seo_backlinks_anchors', name: 'Anchor Texts', category: 'SEO Backlinks',
     desc: 'Top anchor texts pointing to a domain. Reveals brand-mention vs over-optimised patterns.',
     examples: [
-      'Top anchor texts pointing to flobali.gr',
+      'Top anchor texts pointing to example.com',
     ],
   },
   {
     id: 'seo_referring_domains', name: 'Referring Domains', category: 'SEO Backlinks',
     desc: 'List domains linking to a target. Use for backlink-profile analysis.',
     examples: [
-      'List the domains linking to flobali.gr',
+      'List the domains linking to example.com',
     ],
   },
 
@@ -886,7 +886,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
     id: 'seo_site_crawl_start', name: 'Site Crawl Start', category: 'SEO OnPage',
     desc: 'Kick off a full DataForSEO OnPage crawl of a domain (up to 1000 pages). Returns task_id immediately.',
     examples: [
-      'Crawl flobali.gr (up to 100 pages)',
+      'Crawl example.com (up to 100 pages)',
     ],
   },
   {
@@ -902,28 +902,28 @@ const KAI_TOOLS: AgentToolEntry[] = [
     id: 'seo_content_sentiment', name: 'Content Sentiment', category: 'SEO Content',
     desc: 'Sentiment distribution across all open-web mentions of a keyword.',
     examples: [
-      'What\'s the sentiment around "Flobali tiles" on the open web?',
+      'What\'s the sentiment around "Acme" on the open web?',
     ],
   },
   {
     id: 'seo_domain_technologies', name: 'Tech Stack', category: 'SEO Content',
     desc: 'Tech stack identification — CMS, analytics, CDN, JS frameworks, e-commerce platform, marketing tools.',
     examples: [
-      'What tech stack does flobali.gr use?',
+      'What tech stack does example.com use?',
     ],
   },
   {
     id: 'seo_domain_whois', name: 'Domain WHOIS', category: 'SEO Content',
     desc: 'Domain WHOIS data + age + registrar.',
     examples: [
-      'Show WHOIS for flobali.gr',
+      'Show WHOIS for example.com',
     ],
   },
   {
     id: 'seo_historical_serps', name: 'Historical SERPs', category: 'SEO Content',
     desc: 'Historical SERP snapshots for a keyword. Track how positions changed over time.',
     examples: [
-      'Show historical SERPs for "porcelain tile" between 2025-01 and 2025-12',
+      'Show historical SERPs for "home renovation" between 2025-01 and 2025-12',
     ],
   },
   {
@@ -946,21 +946,21 @@ const KAI_TOOLS: AgentToolEntry[] = [
     id: 'seo_youtube_search', name: 'YouTube Search', category: 'SEO Multi-Engine',
     desc: 'YouTube organic search — top videos for a keyword with view counts, channel, duration.',
     examples: [
-      'YouTube search for "porcelain tile installation"',
+      'YouTube search for "home renovation cost"',
     ],
   },
   {
     id: 'seo_local_pack', name: 'Local Pack', category: 'SEO Multi-Engine',
     desc: 'Google Maps 3-pack for a keyword in a specific country. Use for local SEO research.',
     examples: [
-      'Local pack for "tile shop in Athens"',
+      'Local pack for "furniture shop in Athens"',
     ],
   },
   {
     id: 'seo_google_trends', name: 'Google Trends', category: 'SEO Multi-Engine',
     desc: 'Google Trends interest-over-time + regional breakdown for up to 5 keywords.',
     examples: [
-      'Google Trends for "travertine" over the past 12 months',
+      'Google Trends for "home renovation" over the past 12 months',
     ],
   },
 
@@ -983,7 +983,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
     id: 'seo_trustpilot_search', name: 'Trustpilot Search', category: 'SEO Niche',
     desc: 'Find Trustpilot business listings with ratings + review counts.',
     examples: [
-      'Trustpilot listings for "Flobali"',
+      'Trustpilot listings for "Acme"',
     ],
   },
   {
@@ -997,7 +997,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
     id: 'seo_reddit_search', name: 'Reddit Search', category: 'SEO Niche',
     desc: 'Reddit thread search for a keyword. Surfaces real user discussion + pain points.',
     examples: [
-      'Reddit threads about "best porcelain tile installer"',
+      'Reddit threads about "best home renovation company"',
     ],
   },
 
@@ -1006,14 +1006,14 @@ const KAI_TOOLS: AgentToolEntry[] = [
     id: 'seo_site_review', name: 'Site Review', category: 'SEO Composite',
     desc: 'Multi-section domain audit: rank overview + top ranking keywords + competitors + backlinks summary + top anchors. ONE tool call.',
     examples: [
-      'Run a full site review of flobali.gr',
+      'Run a full site review of example.com',
     ],
   },
   {
     id: 'seo_brand_search_audit', name: 'Brand Search Audit', category: 'SEO Composite',
     desc: 'SERP audit for "{brand}" query. Surfaces Knowledge Panel, AI Overview brand mention, organic listings, paid bids on own brand.',
     examples: [
-      'Run a brand-search audit for "Flobali"',
+      'Run a brand-search audit for "Acme"',
     ],
   },
 
@@ -1066,7 +1066,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
     adminOnly: true,
     desc: 'Find companies of a chosen type — manufacturers, distributors, importers, stock traders, retailers, installers — in target markets, each proven from its own website.',
     examples: [
-      'Find tile stock and surplus traders in Italy',
+      'Find building-material stock and surplus traders in Italy',
       'Find bathroom-furniture distributors in Romania',
     ],
   },
@@ -1075,7 +1075,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
     adminOnly: true,
     desc: 'Company Search pinned to manufacturers. Kept as an alias while callers move to Company Search.',
     examples: [
-      'Find me 10 porcelain tile manufacturers in Spain',
+      'Find me 10 building-material manufacturers in Spain',
       'Search for kitchen-cabinet factories in Italy',
     ],
   },
@@ -1092,7 +1092,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
     adminOnly: true,
     desc: 'Scrape a supplier page and extract the materials on it (name, price, properties).',
     examples: [
-      'Scrape the materials from https://example-supplier.com/collections/porcelain',
+      'Scrape the materials from https://example-supplier.com/collections/new',
     ],
   },
   {
@@ -1145,7 +1145,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
       + '(ceramics, glass, cement, stone, steel, wood panels). Returns the PLANT, not the registered '
       + 'office. Free: no key, no credits.',
     examples: [
-      'Find ceramic tile factories in Poland',
+      'Find metal-processing factories in Poland',
       'Which glass plants are there in Greece?',
     ],
   },
@@ -1233,8 +1233,8 @@ const KAI_TOOLS: AgentToolEntry[] = [
     workflowOf: 'catalog', workflowStep: 1,
     desc: 'Step 1 of 8 — initialize a draft catalog and get a catalog_id. Then run the rest of the Catalogs workflow (Attach → Extract → Add → Find Image → Generate → Publish → Send).',
     examples: [
-      'Build me a complete catalog called "Spring 2026 — Porcelain Range" from these source PDFs: <pdf_id_1>, <pdf_id_2>. Pull all white porcelain tiles, generate the PDF, then publish.',
-      'Start a new catalog "Spring 2026 — Porcelain Range" for Vasilis Imports.',
+      'Build me a complete catalog called "Spring 2026 — New Range" from these source PDFs: <pdf_id_1>, <pdf_id_2>. Pull all white products, generate the PDF, then publish.',
+      'Start a new catalog "Spring 2026 — New Range" for Vasilis Imports.',
     ],
   },
   {
@@ -1252,7 +1252,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
     workflowOf: 'catalog', workflowStep: 3,
     desc: 'Step 3 of 8 — free-form Vision query over attached PDFs. Returns candidates with bbox-cropped images that you approve inline in chat.',
     examples: [
-      'From the attached PDFs, pull all white porcelain tiles with rectified edges',
+      'From the attached PDFs, pull all white products with a matt finish',
       'Find all 12mm-thick wood floor options from the catalogs I attached',
     ],
   },
@@ -1272,7 +1272,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
     workflowOf: 'catalog', workflowStep: 5,
     desc: 'Step 5 of 8 — add one material manually with price from catalog_product / price_monitoring / market_check / manual. Use for materials NOT in the source PDFs.',
     examples: [
-      'Add Crema Marfil 600x600 at €24.50 to the "Porcelain Tiles" section',
+      'Add <product name> at €24.50 to the "New Arrivals" section',
       'Add product <product_id> to the "Wood" section, pulling price from price monitoring',
     ],
   },
@@ -1282,7 +1282,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
     workflowOf: 'catalog', workflowStep: 6,
     desc: 'Step 6 of 8 — search platform DB first, then web, for candidate images for a material. Run after Add Material when needs_image:true.',
     examples: [
-      'Find candidate images for "Travertine Classic 600x1200"',
+      'Find candidate images for "<product name>"',
     ],
   },
   {
@@ -1312,7 +1312,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
     workflowOf: 'catalog', workflowStep: 8,
     desc: 'Step 8 of 8 — mint a public slug and flip status to published. Returns app.materialshub.gr/c/<slug> for email-gated visitor access. Once published, use the "Send to Customers" button on /catalogs/:id to email it via CRM categories.',
     examples: [
-      'Publish catalog <catalog_id> with slug "spring-2026-porcelain"',
+      'Publish catalog <catalog_id> with slug "spring-2026-new-range"',
     ],
   },
 ];
@@ -1342,7 +1342,7 @@ const INTERIOR_DESIGNER_TOOLS: AgentToolEntry[] = [
     id: 'generate_3d', name: '3D Generation', category: 'Generation',
     desc: 'Generate a 3D render via Replicate or Gemini. Async — returns a job ID.',
     examples: [
-      'Render a modern Athens loft kitchen with travertine floors',
+      'Render a modern Athens loft kitchen with a light stone floor',
     ],
   },
   {
@@ -1366,7 +1366,7 @@ const INTERIOR_DESIGNER_TOOLS: AgentToolEntry[] = [
     id: 'generate_gemini', name: 'Design / Edit Image', category: 'Generation',
     desc: 'Generate or edit an interior image — redesign, targeted edit, copy a style, render a floor plan, product shot, or a seamless material texture.',
     examples: [
-      'Change the floor to warm oak and make the walls warmer',
+      'Change the floor to warm wood and make the walls warmer',
       'Redesign this room in a japandi style',
     ],
   },
@@ -1715,7 +1715,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
       },
       {
         label: 'Find materials', description: 'Search the catalog by description', icon: 'Search',
-        prompt: 'Find me 5 cement-based grey tiles for a modern bathroom',
+        prompt: 'Find me 5 matt grey products for a modern bathroom',
         done: 'I\'ve searched the catalog — here\'s what matched.',
         promptTemplate: 'Find me {{count}} {{description}}.',
         run: { tool: 'material_search', argMap: { description: 'query', count: 'limit' }, coerce: { limit: 'number' } },
@@ -1724,7 +1724,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         // material — which the schema has always had and the UI never showed.
         autoFields: true,
         form: [
-          { key: 'description', label: 'What are you looking for?', kind: 'text', required: true, placeholder: 'cement-based grey tiles for a modern bathroom' },
+          { key: 'description', label: 'What are you looking for?', kind: 'text', required: true, placeholder: 'matt grey products for a modern bathroom' },
           { key: 'count', label: 'How many results?', kind: 'number', default: '5' },
         ],
       },
@@ -1780,7 +1780,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
     quick_starts: [
       {
         label: 'Search the web', description: 'Answer a question from the open web, with sources', icon: 'Search',
-        prompt: 'Who distributes Del Conca tiles in Greece?',
+        prompt: 'Which home renovation grants are open in Greece this year?',
         done: 'Here is what I found, with the sources.',
         // The template has to READ as a request: this string lands in the user's own chat bubble,
         // and a bare `{{query}}` renders as whatever fragment they typed with nothing around it.
@@ -1788,7 +1788,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         run: { tool: 'web_search', argMap: { query: 'query' } },
         autoFields: true,
         form: [
-          { key: 'query', label: 'What do you want to know?', kind: 'text', required: true, placeholder: 'Who distributes Del Conca tiles in Greece?' },
+          { key: 'query', label: 'What do you want to know?', kind: 'text', required: true, placeholder: 'Which home renovation grants are open in Greece this year?' },
         ],
       },
       {
@@ -1949,7 +1949,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         workflow_id: 'catalog-build',
         promptTemplate: 'Start a new catalog titled "{{title}}" for {{client}}, then walk me through attaching source PDFs, extracting sections, generating the PDF, and publishing.',
         form: [
-          { key: 'title', label: 'Catalog Title', kind: 'text', required: true, placeholder: 'Spring 2026 — Porcelain Range' },
+          { key: 'title', label: 'Catalog Title', kind: 'text', required: true, placeholder: 'Spring 2026 — New Range' },
           { key: 'client', label: 'Client Name', kind: 'text', required: true, placeholder: 'Vasilis Imports' },
         ],
       },
@@ -1974,7 +1974,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         prompt: 'Generate the PDF for one of my catalogs.',
         promptTemplate: 'Generate the PDF for catalog "{{catalog}}" using the {{layout}} layout{{proforma}}.',
         form: [
-          { key: 'catalog', label: 'Which catalog?', kind: 'text', required: true, placeholder: 'Spring 2026 — Porcelain Range' },
+          { key: 'catalog', label: 'Which catalog?', kind: 'text', required: true, placeholder: 'Spring 2026 — New Range' },
           // Values are generate_catalog_pdf's `layout` z.enum. They used to be the
           // prose 'table list' / 'image grid', which the enum rejects outright — the
           // agent had to translate them back on every run.
@@ -2030,7 +2030,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         prompt: 'Start tracking mentions for a brand.',
         promptTemplate: 'Start tracking mentions for "{{subject}}" across {{sources}}. Configure alerts for spikes and negative sentiment.',
         form: [
-          { key: 'subject', label: 'Brand / Product / Keyword to track', kind: 'text', required: true, placeholder: 'Flobali' },
+          { key: 'subject', label: 'Brand / Product / Keyword to track', kind: 'text', required: true, placeholder: 'Acme' },
           { key: 'sources', label: 'Sources', kind: 'select', default: 'news, blogs, RSS and LLM responses', options: [
             { value: 'news, blogs, RSS and LLM responses', label: 'News + blogs + RSS + LLM (all)' },
             { value: 'news and blogs', label: 'News + Blogs Only' },
@@ -2043,7 +2043,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         prompt: 'Show me the LLM visibility snapshot for a tracked brand.',
         promptTemplate: 'Show me the LLM visibility snapshot for "{{subject}}".',
         form: [
-          { key: 'subject', label: 'Which tracked brand / subject?', kind: 'text', required: true, placeholder: 'Flobali' },
+          { key: 'subject', label: 'Which tracked brand / subject?', kind: 'text', required: true, placeholder: 'Acme' },
         ],
       },
       { label: 'Find negatives', description: 'Surface negative-sentiment mentions for triage', prompt: 'List the most recent negative-sentiment mentions for any of my tracked subjects so I can triage them.', icon: 'AlertCircle' },
@@ -2210,7 +2210,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         prompt: 'Draft a Google Ads search campaign for me.',
         promptTemplate: 'Draft a Google Ads Search campaign for: {{goal}}. Daily budget {{budget}}. Check the connection first, use my site\'s own search queries and landing pages for the keywords and URLs, save it as a draft and show me every problem. Do not launch it.',
         form: [
-          { key: 'goal', label: 'What Should It Sell?', kind: 'text', required: true, placeholder: 'Large-format porcelain tiles, Athens' },
+          { key: 'goal', label: 'What Should It Sell?', kind: 'text', required: true, placeholder: 'Our main product range, Athens' },
           { key: 'budget', label: 'Daily Budget', kind: 'text', required: true, placeholder: '20' },
         ],
       },
@@ -2230,7 +2230,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         prompt: 'Plan a marketing campaign for me.',
         promptTemplate: 'Plan a campaign: {{goal}}. Channels: {{channels}}. Price or offer to show: {{price}}. Video: {{video}}. Check my brand first, put my brand on every image as a branded creative, propose the plan with its credit estimate, and wait for my approval before generating anything.',
         form: [
-          { key: 'goal', label: 'What Should It Promote?', kind: 'text', required: true, placeholder: 'Our new large-format porcelain series' },
+          { key: 'goal', label: 'What Should It Promote?', kind: 'text', required: true, placeholder: 'Our new collection' },
           { key: 'channels', label: 'Channels', kind: 'text', required: true, placeholder: 'Instagram and Facebook' },
           { key: 'price', label: 'Price or Offer', kind: 'text', required: false, placeholder: 'From €24.90/m², until 31 December' },
           { key: 'video', label: 'Include Video?', kind: 'text', required: false, placeholder: 'One short reel' },
@@ -2260,7 +2260,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         prompt: 'Make a short offer or announcement video.',
         promptTemplate: 'Make a short {{channel}} video that announces: {{news}}. Until or on: {{date}}. Read the offer video templates (video_templates, category offer), pick the best fit, use only what I told you, propose the plan with its credit estimate, and wait for my approval.',
         form: [
-          { key: 'news', label: 'Offer or News', kind: 'text', required: true, placeholder: 'Last 14 m² of a floor tile, or a new showroom' },
+          { key: 'news', label: 'Offer or News', kind: 'text', required: true, placeholder: 'Last pieces of a product, or a new showroom' },
           { key: 'date', label: 'Date', kind: 'text', required: false, placeholder: '31 January' },
           { key: 'channel', label: 'Channel', kind: 'text', required: true, placeholder: 'Instagram' },
         ],
@@ -2270,7 +2270,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         prompt: 'Make a short video that answers a customer question.',
         promptTemplate: 'Make a short {{channel}} video that answers: {{question}}. Check the answer in our knowledge base or product data first and tell me the source. Read the tip video templates (video_templates, category teach), pick the best fit, propose the plan with its credit estimate, and wait for my approval.',
         form: [
-          { key: 'question', label: 'Question or Tip', kind: 'text', required: true, placeholder: 'Can this tile go outside?' },
+          { key: 'question', label: 'Question or Tip', kind: 'text', required: true, placeholder: 'Can this product be used outdoors?' },
           { key: 'channel', label: 'Channel', kind: 'text', required: true, placeholder: 'Instagram' },
         ],
       },
@@ -2289,7 +2289,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'Make a {{channel}} video from the clip I filmed: {{clip}}. Use the clip-captions video template with that clip, open with this headline: {{headline}}, propose the plan with its credit estimate, and wait for my approval.',
         form: [
           { key: 'clip', label: 'Your Clip', kind: 'clip', required: true, help: 'MP4 or MOV, 6 to 30 seconds, up to 100 MB.' },
-          { key: 'headline', label: 'Headline', kind: 'text', required: true, placeholder: 'How we lay large tiles' },
+          { key: 'headline', label: 'Headline', kind: 'text', required: true, placeholder: 'How we finish a job' },
           { key: 'channel', label: 'Channel', kind: 'text', required: true, placeholder: 'Instagram' },
         ],
       },
@@ -2817,7 +2817,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         done: 'I\'ve drafted three subject lines, the preview text and a body outline, each checked against the email writing rules.',
         run: { tool: 'manage_email_campaign', fixedArgs: { action: 'write_copy' } },
         form: [
-          { key: 'brief', label: 'What Is the Email About?', kind: 'text', required: true, placeholder: 'Our new 120x120 porcelain range is in the showroom; invite architects to see it' },
+          { key: 'brief', label: 'What Is the Email About?', kind: 'text', required: true, placeholder: 'Our new range is in the showroom; invite architects to see it' },
           { key: 'audience', label: 'Who Receives It', kind: 'text', placeholder: 'Architects and interior designers in Athens' },
         ],
       },
@@ -2982,7 +2982,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         prompt: 'Help me set up a signal described in my own words.',
         promptTemplate: 'Create a signal for: "{{description}}". Draft the rules, test them on the last 30 days and show me the sample and the weekly credit cost before saving.',
         form: [
-          { key: 'description', label: 'What to watch for', kind: 'text', required: true, placeholder: 'Tile companies opening a new showroom in Greece' },
+          { key: 'description', label: 'What to watch for', kind: 'text', required: true, placeholder: 'Construction or design companies opening a new showroom in Greece' },
         ],
       },
       {
@@ -3153,7 +3153,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'How many "{{item}}" do we have in stock?',
         run: { tool: 'manage_stock', fixedArgs: { action: 'check_stock' }, argMap: { item: 'item_query' } },
         form: [
-          { key: 'item', label: 'Item Name or SKU', kind: 'text', required: true, placeholder: 'Oak plank' },
+          { key: 'item', label: 'Item Name or SKU', kind: 'text', required: true, placeholder: 'Product name' },
         ],
       },
       {
@@ -3186,7 +3186,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
           coerce: { quantity: 'number' },
         },
         form: [
-          { key: 'item', label: 'Item Name or SKU', kind: 'text', required: true, placeholder: 'White tile 60x60' },
+          { key: 'item', label: 'Item Name or SKU', kind: 'text', required: true, placeholder: 'Product name or SKU-001' },
           { key: 'quantity', label: 'Quantity', kind: 'number', required: true, placeholder: '50' },
         ],
       },
@@ -3247,7 +3247,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'Where did "{{product}}" come from? Show its provenance.',
         run: { tool: 'product_provenance', argMap: { product: 'sku' } },
         form: [
-          { key: 'product', label: 'Product Name or SKU', kind: 'text', required: true, placeholder: 'White tile 60x60' },
+          { key: 'product', label: 'Product Name or SKU', kind: 'text', required: true, placeholder: 'Product name or SKU-001' },
         ],
       },
       {
@@ -3257,7 +3257,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'Give me a brand overview for "{{brand}}".',
         run: { tool: 'brand_overview', argMap: { brand: 'brand_name' } },
         form: [
-          { key: 'brand', label: 'Brand', kind: 'text', required: true, placeholder: 'Marazzi' },
+          { key: 'brand', label: 'Brand', kind: 'text', required: true, placeholder: 'Acme' },
         ],
       },
       {
@@ -3367,7 +3367,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         prompt: 'Write a social post for my connected accounts.',
         promptTemplate: 'Write a {{format}} post about: {{topic}}. List my connected accounts first, draft it for the right one, and show every variant with its warnings. Do not publish.',
         form: [
-          { key: 'topic', label: 'What Is It About?', kind: 'text', required: true, placeholder: 'The Kifisia bathroom we finished in 120x120 porcelain' },
+          { key: 'topic', label: 'What Is It About?', kind: 'text', required: true, placeholder: 'The Kifisia bathroom we finished last month' },
           { key: 'format', label: 'Format', kind: 'select', default: 'photo', options: [
             { value: 'photo', label: 'Photo' },
             { value: 'carousel', label: 'Carousel' },
@@ -3407,7 +3407,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         // product.
         run: { tool: 'manage_social', fixedArgs: { action: 'publish' }, argMap: { content: 'caption' } },
         form: [
-          { key: 'content', label: 'Post Content', kind: 'text', required: true, placeholder: 'Our new porcelain range just landed…' },
+          { key: 'content', label: 'Post Content', kind: 'text', required: true, placeholder: 'Our new range just landed…' },
           { key: 'platform', label: 'Publish to', kind: 'select', required: true, default: 'instagram', options: [
             { value: 'instagram', label: 'Instagram' },
             { value: 'facebook', label: 'Facebook' },
@@ -3741,7 +3741,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         autoFields: true,
         form: [
           { key: 'project_name', label: 'Project', placeholder: 'Athens loft renovation', kind: 'text', required: true },
-          { key: 'title', label: 'Task', placeholder: 'Order the oak flooring', kind: 'text', required: true },
+          { key: 'title', label: 'Task', placeholder: 'Order the flooring', kind: 'text', required: true },
         ],
       },
       {
@@ -3881,7 +3881,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'Create a quote named "{{name}}" with these items: {{items}}',
         run: { tool: 'create_quote' },
         form: [
-          { key: 'name', label: 'Quote Name', kind: 'text', placeholder: 'Living room — tiles' },
+          { key: 'name', label: 'Quote Name', kind: 'text', placeholder: 'Living room — finishes' },
           { key: 'items', label: 'Items (name, qty, unit, price)', kind: 'textarea', required: true, placeholder: 'Tagina, 75 sqm, €34/sqm\nKeros, 18 sqm, €15/sqm' },
         ],
       },
@@ -3966,7 +3966,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
       { label: 'Price the Kitchen', description: 'Turn the kitchen in a 3D room into a priced plan you can quote', prompt: 'Price the kitchen in my latest 3D room.', icon: 'Calculator' },
       { label: 'Change an Object Material', description: 'A new fabric, colour or finish for one part of a sofa, kitchen, table or bed', prompt: 'In my latest 3D room, make the sofa upholstery dark green and the legs black.', icon: 'Palette' },
       { label: 'Storeys and Stairs', description: 'Add a floor on top, stairs up to it, and see the area of every storey', prompt: 'In my latest 3D room, add a first floor with straight stairs up to it and tell me the area of each storey.', icon: 'Layers' },
-      { label: 'Roof and Outside Walls', description: 'A gable, hip, mono-pitch or flat roof and one finish on every outside wall, with the m² of each', prompt: 'In my latest 3D room, put a 30° clay tile gable roof on the house, render the outside walls off-white and show it from outside.', icon: 'Home' },
+      { label: 'Roof and Outside Walls', description: 'A gable, hip, mono-pitch or flat roof and one finish on every outside wall, with the m² of each', prompt: 'In my latest 3D room, put a 30° gable roof on the house, render the outside walls off-white and show it from outside.', icon: 'Home' },
       { label: 'Garden Around the House', description: 'The plot, a terrace, a lawn, a pool and a fence with a gate, at real size', prompt: 'In my latest 3D room, draw a plot 6 m round the house, add a 3 m terrace at the front and a lawn at the back, and run a fence with a gate round the plot.', icon: 'Trees' },
       { label: 'Plant a Tree', description: 'A real 3D tree, shrub or potted plant from the plant library (olive, cypress, palm, plane, lemon, oleander, lavender…), placed in the garden', prompt: 'In my latest 3D room, plant an olive tree on the lawn and two lavender bushes by the terrace.', icon: 'Trees' },
       { label: 'Bill of Materials and Quote', description: 'Measure every finish and placed product in a 3D room, then put it all on a quote', prompt: 'List the bill of materials of my latest 3D room, then add it to a draft quote.', icon: 'FileText' },
@@ -4121,7 +4121,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         generation: { imageKeys: ['plan'], mode: 'floor-plan-3d' },
         form: [
           { key: 'plan', label: '2D floor plan', kind: 'image', required: true, help: 'Upload a top-down 2D floor-plan image.' },
-          { key: 'notes', label: 'Rooms, style and materials (optional)', kind: 'textarea', placeholder: 'e.g. living room oak floor, kitchen marble worktop, warm minimal' },
+          { key: 'notes', label: 'Rooms, style and materials (optional)', kind: 'textarea', placeholder: 'e.g. living room wood floor, stone worktop, warm minimal' },
         ],
       },
       {
@@ -4134,7 +4134,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         generation: { imageKeys: ['plan'], mode: 'floor-plan-render' },
         form: [
           { key: 'plan', label: '2D floor plan', kind: 'image', required: true, help: 'Upload a top-down 2D floor-plan image.' },
-          { key: 'notes', label: 'Style / Notes (optional)', kind: 'textarea', placeholder: 'e.g. warm minimal, oak floors, large windows' },
+          { key: 'notes', label: 'Style / Notes (optional)', kind: 'textarea', placeholder: 'e.g. warm minimal, wood floors, large windows' },
         ],
       },
       // ── Product studio ────────────────────────────────────────────────────
@@ -4150,9 +4150,9 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'Render a catalog hero shot of "{{product}}" on a seamless white background. {{details}}',
         generation: { imageKeys: ['photo'], mode: 'product-shot' },
         form: [
-          { key: 'product', label: 'Product Name', kind: 'text', required: true, placeholder: 'e.g. Fenwick oak lounge chair' },
+          { key: 'product', label: 'Product Name', kind: 'text', required: true, placeholder: 'e.g. Fenwick lounge chair' },
           { key: 'photo', label: 'Product Photo (optional)', kind: 'image', help: 'Upload one if you have it — the product is preserved. Without it the shot is built from the name and details.' },
-          { key: 'details', label: 'Materials, finish, dimensions (optional)', kind: 'textarea', placeholder: 'e.g. solid oak frame, boucle upholstery, 78cm wide' },
+          { key: 'details', label: 'Materials, finish, dimensions (optional)', kind: 'textarea', placeholder: 'e.g. solid wood frame, boucle upholstery, 78cm wide' },
         ],
       },
       {
@@ -4163,7 +4163,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'Stage "{{product}}" in a {{style}} {{roomType}}, photographed as a lifestyle shot. {{details}}',
         generation: { imageKeys: ['photo'], mode: 'product-lifestyle' },
         form: [
-          { key: 'product', label: 'Product Name', kind: 'text', required: true, placeholder: 'e.g. Fenwick oak lounge chair' },
+          { key: 'product', label: 'Product Name', kind: 'text', required: true, placeholder: 'e.g. Fenwick lounge chair' },
           { key: 'photo', label: 'Product Photo (optional)', kind: 'image', help: 'With a photo the product is preserved and only the room is generated around it.' },
           // Keyed `roomType` and valued with generate_gemini's OWN documented vocabulary,
           // not prose. Keying it `room` matched virtual_staging.room — a different tool
@@ -4301,12 +4301,12 @@ export const TOOLKITS: ToolkitDefinition[] = [
       },
       {
         label: 'Research a keyword', description: 'Full SERP + AI Overview snapshot', icon: 'Search',
-        prompt: 'Research the keyword "porcelain tile installation" in the UK. Walk me through the SERP findings.',
+        prompt: 'Research the keyword "home renovation cost" in the UK. Walk me through the SERP findings.',
         done: 'I\'ve captured the SERP and AI Overview for that keyword.',
         promptTemplate: 'Research the keyword "{{keyword}}" in {{country}}. Walk me through the SERP findings.',
         run: { tool: 'seo_research_keyword', argMap: { country: 'country_code' } },
         form: [
-          { key: 'keyword', label: 'Keyword', kind: 'text', required: true, placeholder: 'porcelain tile installation' },
+          { key: 'keyword', label: 'Keyword', kind: 'text', required: true, placeholder: 'home renovation cost' },
           { key: 'country', label: 'Market', kind: 'country_code', default: 'GB' },
           { key: 'website_id', label: 'Website', kind: 'website' },
         ],
@@ -4318,7 +4318,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'Audit this URL: {{url}}',
         run: { tool: 'seo_audit_url' },
         form: [
-          { key: 'url', label: 'URL to audit', kind: 'text', required: true, placeholder: 'https://flobali.gr/products/porcelain-12mm' },
+          { key: 'url', label: 'URL to audit', kind: 'text', required: true, placeholder: 'https://example.com/products/product-name' },
         ],
       },
       {
@@ -4328,7 +4328,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'Expand the seed phrase "{{seed}}" into {{count}} keyword suggestions with volume + competition.',
         run: { tool: 'seo_keyword_suggestions', argMap: { seed: 'keyword', count: 'limit' }, coerce: { limit: 'number' } },
         form: [
-          { key: 'seed', label: 'Seed Phrase', kind: 'text', required: true, placeholder: 'travertine sealer' },
+          { key: 'seed', label: 'Seed Phrase', kind: 'text', required: true, placeholder: 'kitchen renovation' },
           { key: 'count', label: 'How many suggestions?', kind: 'number', default: '30' },
         ],
       },
@@ -4355,7 +4355,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'Give me an SEO snapshot for {{domain}}.',
         run: { tool: 'seo_domain_snapshot' },
         form: [
-          { key: 'domain', label: 'Domain', kind: 'text', required: true, placeholder: 'flobali.gr' },
+          { key: 'domain', label: 'Domain', kind: 'text', required: true, placeholder: 'example.com' },
         ],
       },
       {
@@ -4365,8 +4365,8 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'Find SEO keyword gaps where {{competitor}} ranks but {{your_domain}} does not.',
         run: { tool: 'seo_keyword_gap', argMap: { competitor: 'competitor_domain' } },
         form: [
-          { key: 'your_domain', label: 'Your Domain', kind: 'text', required: true, placeholder: 'flobali.gr' },
-          { key: 'competitor', label: 'Competitor Domain', kind: 'text', required: true, placeholder: 'carrelagedirect.fr' },
+          { key: 'your_domain', label: 'Your Domain', kind: 'text', required: true, placeholder: 'example.com' },
+          { key: 'competitor', label: 'Competitor Domain', kind: 'text', required: true, placeholder: 'competitor.com' },
         ],
       },
       {
@@ -4376,7 +4376,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'List every keyword {{domain}} currently ranks for in {{country}}, with positions + traffic share.',
         run: { tool: 'seo_ranked_keywords', argMap: { country: 'country_code' } },
         form: [
-          { key: 'domain', label: 'Domain', kind: 'text', required: true, placeholder: 'flobali.gr' },
+          { key: 'domain', label: 'Domain', kind: 'text', required: true, placeholder: 'example.com' },
           { key: 'country', label: 'Market', kind: 'country_code', default: 'GR' },
         ],
       },
@@ -4401,7 +4401,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'Pull a backlinks summary for {{domain}}.',
         run: { tool: 'seo_backlinks_summary', argMap: { domain: 'target' } },
         form: [
-          { key: 'domain', label: 'Domain', kind: 'text', required: true, placeholder: 'flobali.gr' },
+          { key: 'domain', label: 'Domain', kind: 'text', required: true, placeholder: 'example.com' },
         ],
       },
       {
@@ -4411,7 +4411,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'List the top anchor texts pointing to {{domain}}.',
         run: { tool: 'seo_backlinks_anchors', argMap: { domain: 'target' } },
         form: [
-          { key: 'domain', label: 'Domain', kind: 'text', required: true, placeholder: 'flobali.gr' },
+          { key: 'domain', label: 'Domain', kind: 'text', required: true, placeholder: 'example.com' },
         ],
       },
     ],
@@ -4436,7 +4436,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'Kick off a full OnPage crawl for {{domain}} (up to {{max_pages}} pages).',
         run: { tool: 'seo_site_crawl_start', argMap: { domain: 'target' }, coerce: { max_pages: 'number' } },
         form: [
-          { key: 'domain', label: 'Domain', kind: 'text', required: true, placeholder: 'flobali.gr' },
+          { key: 'domain', label: 'Domain', kind: 'text', required: true, placeholder: 'example.com' },
           { key: 'max_pages', label: 'Max Pages', kind: 'number', default: '100' },
         ],
       },
@@ -4447,7 +4447,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'Identify the tech stack of {{domain}}.',
         run: { tool: 'seo_domain_technologies' },
         form: [
-          { key: 'domain', label: 'Domain', kind: 'text', required: true, placeholder: 'flobali.gr' },
+          { key: 'domain', label: 'Domain', kind: 'text', required: true, placeholder: 'example.com' },
         ],
       },
       {
@@ -4478,12 +4478,12 @@ export const TOOLKITS: ToolkitDefinition[] = [
     quick_starts: [
       {
         label: 'YouTube Search', description: 'Top YouTube videos for a keyword', icon: 'Layers',
-        prompt: 'Search YouTube for "porcelain tile installation" — show top videos with view counts.',
+        prompt: 'Search YouTube for "home renovation cost" — show top videos with view counts.',
         done: 'I\'ve pulled the top YouTube videos for that keyword.',
         promptTemplate: 'Search YouTube for "{{keyword}}" — show the top videos with view counts.',
         run: { tool: 'seo_youtube_search' },
         form: [
-          { key: 'keyword', label: 'Keyword', kind: 'text', required: true, placeholder: 'porcelain tile installation' },
+          { key: 'keyword', label: 'Keyword', kind: 'text', required: true, placeholder: 'home renovation cost' },
         ],
       },
       {
@@ -4493,7 +4493,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'Run Google Trends for these keywords: {{keywords}}.',
         run: { tool: 'seo_google_trends', coerce: { keywords: 'lines' } },
         form: [
-          { key: 'keywords', label: 'Keywords (up to 5, one per line)', kind: 'tags', required: true, placeholder: 'travertine\nporcelain tile\nterrazzo' },
+          { key: 'keywords', label: 'Keywords (up to 5, one per line)', kind: 'tags', required: true, placeholder: 'home renovation\nkitchen design\ninterior design' },
         ],
       },
       {
@@ -4516,7 +4516,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'Find Reddit threads discussing "{{topic}}".',
         run: { tool: 'seo_reddit_search', argMap: { topic: 'keyword' } },
         form: [
-          { key: 'topic', label: 'Topic', kind: 'text', required: true, placeholder: 'best porcelain tile installer' },
+          { key: 'topic', label: 'Topic', kind: 'text', required: true, placeholder: 'best home renovation company' },
         ],
       },
     ],
@@ -4537,7 +4537,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'Run a full site review of {{domain}}.',
         run: { tool: 'seo_site_review' },
         form: [
-          { key: 'domain', label: 'Domain', kind: 'text', required: true, placeholder: 'flobali.gr' },
+          { key: 'domain', label: 'Domain', kind: 'text', required: true, placeholder: 'example.com' },
         ],
       },
       {
@@ -4547,7 +4547,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'Run a brand-search audit for "{{brand}}".',
         run: { tool: 'seo_brand_search_audit', argMap: { brand: 'brand_name' } },
         form: [
-          { key: 'brand', label: 'Brand', kind: 'text', required: true, placeholder: 'Flobali' },
+          { key: 'brand', label: 'Brand', kind: 'text', required: true, placeholder: 'Acme' },
         ],
       },
     ],
@@ -4605,7 +4605,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         prompt: 'Show me the LLM visibility snapshot for one of my tracked brands, including how it has moved since the last probe.',
         promptTemplate: 'Show me the LLM visibility snapshot for "{{subject}}", including how it has moved since the last probe.',
         form: [
-          { key: 'subject', label: 'Tracked Brand / Subject', kind: 'text', required: true, placeholder: 'Flobali' },
+          { key: 'subject', label: 'Tracked Brand / Subject', kind: 'text', required: true, placeholder: 'Acme' },
         ],
       },
       {
@@ -4615,7 +4615,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         prompt: 'Run a brand-search audit and tell me whether the brand appears in the Google AI Overview.',
         promptTemplate: 'Run a brand-search audit for "{{brand}}" and tell me whether it appears in the Google AI Overview and its cited references.',
         form: [
-          { key: 'brand', label: 'Brand', kind: 'text', required: true, placeholder: 'Flobali' },
+          { key: 'brand', label: 'Brand', kind: 'text', required: true, placeholder: 'Acme' },
         ],
       },
       {
@@ -4687,7 +4687,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
       {
         label: 'Find factories', description: 'Real plants from the EU industrial register',
         icon: 'Factory',
-        prompt: 'Find ceramic tile factories in Poland',
+        prompt: 'Find metal-processing factories in Poland',
         done: 'Here are the plants on the EU industrial register.',
         promptTemplate: 'Find {{sector}} factories in {{country}}',
         run: { tool: 'industrial_facility_search' },
@@ -4699,7 +4699,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
       {
         label: 'Scrape Materials from a Page', description: 'Pull products off a supplier URL',
         icon: 'Globe',
-        prompt: 'Scrape the materials from https://example-supplier.com/collections/porcelain',
+        prompt: 'Scrape the materials from https://example-supplier.com/collections/new',
         done: 'I\'ve scraped the products off that page.',
         promptTemplate: 'Scrape the materials from {{url}}',
         run: { tool: 'scrape_materials_from_url' },
@@ -4707,7 +4707,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         // the options cannot drift from the schema the way hand-written ones did.
         autoFields: true,
         form: [
-          { key: 'url', label: 'Page URL', kind: 'text', required: true, placeholder: 'https://example-supplier.com/collections/porcelain' },
+          { key: 'url', label: 'Page URL', kind: 'text', required: true, placeholder: 'https://example-supplier.com/collections/new' },
         ],
       },
       {
@@ -4719,7 +4719,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         run: { tool: 'b2b_company_search', argMap: { industry: 'category', count: 'limit' } },
         autoFields: true,
         form: [
-          { key: 'industry', label: 'Product / Industry', kind: 'text', required: true, placeholder: 'porcelain tile' },
+          { key: 'industry', label: 'Product / Industry', kind: 'text', required: true, placeholder: 'building materials' },
           { key: 'country', label: 'Country / Region', kind: 'text', placeholder: 'Spain — leave empty for every market' },
           { key: 'count', label: 'How many?', kind: 'number', default: '8' },
         ],
@@ -4733,7 +4733,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         run: { tool: 'b2b_company_search', argMap: { industry: 'category', count: 'limit' }, fixedArgs: { company_types: ['manufacturer'] } },
         autoFields: true,
         form: [
-          { key: 'industry', label: 'Product / Industry', kind: 'text', required: true, placeholder: 'porcelain tile' },
+          { key: 'industry', label: 'Product / Industry', kind: 'text', required: true, placeholder: 'building materials' },
           { key: 'country', label: 'Country / Region', kind: 'text', placeholder: 'Spain — leave empty for every market' },
           { key: 'count', label: 'How many?', kind: 'number', default: '8' },
         ],
@@ -4747,7 +4747,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         run: { tool: 'b2b_company_search', argMap: { industry: 'category', count: 'limit' }, fixedArgs: { company_types: ['stock_trader'] } },
         autoFields: true,
         form: [
-          { key: 'industry', label: 'Product / Industry', kind: 'text', required: true, placeholder: 'ceramic tiles' },
+          { key: 'industry', label: 'Product / Industry', kind: 'text', required: true, placeholder: 'building materials' },
           { key: 'country', label: 'Country / Region', kind: 'text', placeholder: 'Italy — leave empty for every market' },
           { key: 'count', label: 'How many?', kind: 'number', default: '8' },
         ],
@@ -4848,7 +4848,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'Pull the pricing-KB entry for "{{query}}".',
         run: { tool: 'price_lookup', argMap: { query: 'product_name' } },
         form: [
-          { key: 'query', label: 'Product / SKU', kind: 'text', required: true, placeholder: 'Crema Marfil 600x600' },
+          { key: 'query', label: 'Product / SKU', kind: 'text', required: true, placeholder: 'Product name or SKU' },
         ],
       },
       {
@@ -4887,7 +4887,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'Ingest the attached catalogue PDF as "{{title}}" in category {{category}}. Stop after discovery for review and do not embed yet.',
         form: [
           { key: 'title', label: 'Catalogue Name', kind: 'text', required: true, placeholder: 'Keros Actual 2026' },
-          { key: 'category', label: 'Material Category Key', kind: 'text', required: true, placeholder: 'tiles' },
+          { key: 'category', label: 'Material Category Key', kind: 'text', required: true, placeholder: 'lighting' },
         ],
       },
       {
@@ -4927,7 +4927,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'Import the XML product feed {{source}} into category {{category}}. Detect its fields and show me the mapping and one preview product before importing.',
         form: [
           { key: 'source', label: 'Feed Link (or leave empty and attach the file)', kind: 'text', placeholder: 'https://supplier.example/feed.xml' },
-          { key: 'category', label: 'Material Category Key', kind: 'text', required: true, placeholder: 'tiles' },
+          { key: 'category', label: 'Material Category Key', kind: 'text', required: true, placeholder: 'lighting' },
         ],
       },
       {
