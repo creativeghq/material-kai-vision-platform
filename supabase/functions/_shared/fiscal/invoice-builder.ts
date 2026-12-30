@@ -25,6 +25,15 @@ import {
 } from './fiscalVocabulary.generated.ts';
 import { resolveContactBillingSource } from '../crm/party-inheritance.ts';
 import { normalizeVat } from '../crm/vatNormalize.generated.ts';
+import { reverseChargeNote } from '../finance/vat-exemptions.ts';
+import { buyerPlace } from '../vatCountries.generated.ts';
+
+/** The document's own comment plus the reverse-charge words our printed copy carries. */
+function commentsWithReverseCharge(comment: string | null | undefined, lines: FiscalLine[], buyer: FiscalParty, lang: unknown): string | undefined {
+  const who = { place: buyerPlace(buyer.country), hasVat: !!buyer.vatNumber };
+  const notes = lines.map((l) => reverseChargeNote(l.vatExemptionCategory, who, lang === 'el' ? 'el' : 'en'));
+  return [comment, ...new Set(notes)].filter(Boolean).join('\n') || undefined;
+}
 
 /** Fail loudly before a fiscal document is built from an unconfirmed line-item read. */
 function assertFiscalLines(items: unknown, err: unknown, subject: string): void {
@@ -739,7 +748,7 @@ export async function buildInvoiceInputFromDb(
       expenseClassificationCategory: inv.expense_classification_category ?? undefined,
     } as any,
     documentLabel: overrides.documentLabel,
-    documentComments: inv.notes ?? undefined,
+    documentComments: commentsWithReverseCharge(inv.notes, lines, counterpart, inv.doc_language),
     // The operator already chose this per invoice (invoices.doc_language, defaulted from
     // finance_settings.default_doc_language) and our own PDF honours it. Feed the same choice to
     // the provider instead of a constant, so the two can never disagree about what language the
@@ -963,7 +972,7 @@ export async function buildCreditNoteInputFromDb(
         }
       : {}),
     documentLabel: overrides.documentLabel,
-    documentComments: cn.reason ?? undefined,
+    documentComments: commentsWithReverseCharge(cn.reason, lines, counterpart, inv.doc_language),
     // Follows the invoice it corrects — the two are read side by side.
     documentLanguageCode: String(inv.doc_language ?? 'en').toUpperCase(),
   };

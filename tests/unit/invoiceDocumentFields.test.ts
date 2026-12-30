@@ -88,6 +88,21 @@ describe('invoice line columns — every stored myDATA figure reaches the page',
     expect(data.vatExemptions[0].label).toContain('άρθρο 45');
   });
 
+  it('a service to an EU business says reverse charge by itself; one to a consumer or outside the EU does not', () => {
+    const line = [{ description: 'Service', quantity: 1, unit_price: 100, net_value: 100, vat_category: 7, vat_exemption_category: 4 }];
+    const label = (customer: Record<string, unknown>, lang = 'en') => build({ doc_language: lang }, line, { customer }).vatExemptions[0].label;
+    expect(label({ name: 'X', vat_number: '203084450', country_code: 'BG' })).toMatch(/art\. 18.*Reverse charge: VAT payable by the customer/);
+    expect(label({ name: 'X', vat_number: '203084450', country_code: 'BG' }, 'el')).toContain('Αντίστροφη επιβάρυνση');
+    expect(label({ name: 'X', country_code: 'BG' })).not.toMatch(/Reverse charge/);
+    expect(label({ name: 'X', vat_number: '1', country_code: 'US' })).not.toMatch(/Reverse charge/);
+  });
+
+  it('the PDF and the myDATA envelope carry the same reverse-charge words as the preview', () => {
+    const read = (f: string) => blankComments(readFileSync(join(process.cwd(), f), 'utf8'));
+    expect(read('supabase/functions/finance-invoice-pdf/index.ts')).toMatch(/reverseChargeNote\(code, vatBuyer, lang\)/);
+    expect(read('supabase/functions/_shared/fiscal/invoice-builder.ts').match(/documentComments: commentsWithReverseCharge\(/g)).toHaveLength(2);
+  });
+
   it('a VAT-bearing line does NOT invent an exemption ground', () => {
     const data = build({}, [
       { description: 'Tiles', quantity: 1, unit_price: 100, net_value: 100, vat_percent: 24, vat_exemption_category: 8 },

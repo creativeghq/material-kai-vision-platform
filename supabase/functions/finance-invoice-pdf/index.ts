@@ -25,7 +25,8 @@ import {
   resolvePrintedCounterparty, applyAddressUnit, partyAddressLines,
 } from '../_shared/finance/invoice-party.ts';
 import { normalizeVat } from '../_shared/crm/vatNormalize.generated.ts';
-import { mydataExemptionLabel } from '../_shared/finance/vat-exemptions.ts';
+import { mydataExemptionLabel, reverseChargeNote } from '../_shared/finance/vat-exemptions.ts';
+import { buyerPlace } from '../_shared/vatCountries.generated.ts';
 import { buildInvoiceInputFromDb, buildCreditNoteInputFromDb } from '../_shared/fiscal/invoice-builder.ts';
 import { serialiseEn16931Ubl } from '../_shared/fiscal/en16931-ubl.ts';
 import { printedQrUrl } from '../_shared/fiscal/delivery-lifecycle.ts';
@@ -1231,9 +1232,10 @@ async function buildPdf(d: { inv: any; items: any[]; documentTaxes?: any[]; fs: 
   if (exemptionCodes.length) {
     if (y < M + 190) newPage();
     y -= 6;
+    const vatBuyer = { place: buyerPlace(billTo?.countryCode), hasVat: !!billTo?.vatNumber };
     for (let i = 0; i < exemptionCodes.length; i++) {
       const code = exemptionCodes[i];
-      const label = mydataExemptionLabel(code, lang) ?? String(code);
+      const label = [mydataExemptionLabel(code, lang) ?? String(code), reverseChargeNote(code, vatBuyer, lang)].filter(Boolean).join('. ');
       for (const wl of wrap(`(${i + 1}) ${L.exemptionNote}: ${label}`, font, 7.5, right - M)) {
         text(wl, M, y, 7.5, font, MUTED); y -= 10;
       }

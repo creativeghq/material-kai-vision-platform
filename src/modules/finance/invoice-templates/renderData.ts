@@ -13,7 +13,8 @@ import { partsNotInName } from './lineName';
 import { normalizeVat } from '@/services/crm/vatNormalize';
 import { round2 as r2 } from '@/utils/decimal';
 import { vatOf } from '@/modules/finance/lib/vatMath';
-import { mydataExemptionLabel } from '@/lib/mydataExemptionCategories';
+import { mydataExemptionLabel, reverseChargeNote } from '@/lib/mydataExemptionCategories';
+import { buyerPlace } from '@/lib/vatCountries';
 import { movePurposeLabel, MYDATA_MOVE_PURPOSE_OTHER } from '@/services/fiscal/fiscalVocabulary';
 
 /** What the document is. Movement documents print quantities only; orders take their own title. */
@@ -266,10 +267,11 @@ export function buildInvoiceRenderData(input: BuildRenderInput): InvoiceRenderDa
   });
 
   // Footnote markers: (1), (2)… in first-cited order, so a line points at its own ground.
+  const vatBuyer = { place: buyerPlace(billTo?.countryCode), hasVat: !!billTo?.vatNumber };
   const vatExemptions: VatExemptionNote[] = exemptionCodes.map((code, i) => ({
     marker: `(${i + 1})`,
     code,
-    label: mydataExemptionLabel(code, lang) ?? String(code),
+    label: [mydataExemptionLabel(code, lang) ?? String(code), reverseChargeNote(code, vatBuyer, lang)].filter(Boolean).join('. '),
   }));
   // paid-upfront (cash) discount is order-level; line items + per-rate VAT are PRE-discount
   // (the discount is not distributed to lines), so multiply by the cash factor to get the

@@ -74,6 +74,12 @@ const NEVER: Record<'greece' | 'eu' | 'non_eu', readonly number[]> = {
 /** The everyday ones. Every other possible cause is legal but uncommon there, e.g. 7 for a foreigner renting in Greece. */
 const USUAL_ABROAD: Record<'eu' | 'non_eu', readonly number[]> = { eu: [3, 4, 14, 30, 31], non_eu: [3, 4, 8, 28] };
 
+export function reverseChargeNote(code: string | number | null | undefined, buyer: ExemptionBuyer, lang: 'el' | 'en' = 'en'): string | null {
+  const n = Number(code);
+  if (n !== 16 && !(n === 4 && buyer.place === 'eu' && buyer.hasVat)) return null;
+  return lang === 'el' ? 'Αντίστροφη επιβάρυνση: υπόχρεος για τον ΦΠΑ είναι ο λήπτης' : 'Reverse charge: VAT payable by the customer';
+}
+
 export function exemptionFit(code: number, buyer: ExemptionBuyer): 'usual' | 'rare' | 'never' {
   if (buyer.supply === 'services' && (code === 3 || code === 14)) return 'never';
   if (buyer.supply === 'goods' && code === 4) return 'never';
