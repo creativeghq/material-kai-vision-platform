@@ -6,7 +6,7 @@ import { corsHeaders } from '../_shared/cors.ts';
 import { jsonResponse } from '../_shared/http.ts';
 import { emitFlowEventToWorkspaceRoles } from '../_shared/flow-events.ts';
 import {
-  buildDeliveryRequest, deliveryRequestProblems, matchHistoryEvent, mydataEnvironmentOf,
+  buildDeliveryRequest, deliveryRequestProblems, matchHistoryEvent, mydataEnvironmentOf, silenceProvesUnfiled,
   normalizeVat, parseDeliveryResponse, parseDeliveryStatus, buildGroupQrRequest, parseGroupQrResponse,
   type DeliveryEventForFiling, type DeliveryNoteForFiling,
 } from '../_shared/fiscal/delivery-lifecycle.ts';
@@ -271,6 +271,7 @@ Deno.serve(withApiLogging('finance-mydata-delivery', async (req) => {
     const inUse = new Set<string>((held ?? []).map((r: { mark: string }) => String(r.mark)));
     const resolved: { event_id: string; mark: string }[] = [];
     const released: string[] = [];
+    const unclear: string[] = [];
 
     for (const leg of open) {
       const hit = matchHistoryEvent(
@@ -284,6 +285,8 @@ Deno.serve(withApiLogging('finance-mydata-delivery', async (req) => {
         }).eq('id', leg.id).eq('transmission_claim_token', leg.transmission_claim_token)
           .is('transmitted_at', null).select('id');
         if (stamped?.length) { inUse.add(hit.mark); resolved.push({ event_id: leg.id, mark: hit.mark }); }
+      } else if (!silenceProvesUnfiled(status)) {
+        unclear.push(leg.id);
       } else {
         const { data: freed } = await service.from('delivery_note_events').update({
           transmission_claim_token: null, transmission_claimed_at: null, transmission_indeterminate_at: null,
@@ -293,7 +296,11 @@ Deno.serve(withApiLogging('finance-mydata-delivery', async (req) => {
         if (freed?.length) released.push(leg.id);
       }
     }
-    return jsonResponse({ ok: true, resolved, released, aade_status: status.statusCode });
+    return jsonResponse({
+      ok: true, resolved, released, unclear, aade_status: status.statusCode,
+      ...(unclear.length ? { note: `AADE shows this movement as ${status.statusRaw ?? 'an unreadable status'} but lists no events for it, `
+        + 'so it may already hold this leg. Nothing was sent again; look the movement up in myDATAapp.' } : {}),
+    });
   }
 
   if (!event) throw new HttpError(404, 'not found');

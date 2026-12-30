@@ -230,7 +230,8 @@ export function parseDeliveryStatus(body: string): DeliveryNoteStatus {
   let statusCode: number | null = null;
   if (statusRaw != null) {
     const n = Number(statusRaw);
-    const norm = statusRaw.replace(/[\s()]/g, '').toLowerCase();
+    // The spec says InTransit; production answers IN_TRANSIT.
+    const norm = statusRaw.replace(/[^a-z]/gi, '').toLowerCase();
     const row = Number.isFinite(n) && statusRaw !== ''
       ? MYDATA_DELIVERY_STATUSES.find((s) => s.code === n)
       : MYDATA_DELIVERY_STATUSES.find((s) => s.key.toLowerCase() === norm);
@@ -259,6 +260,12 @@ export function parseDeliveryStatus(body: string): DeliveryNoteStatus {
     dispatchTimestamp: tag(body, 'dispatchTimestamp') ?? null,
     history,
   };
+}
+
+/** AADE can answer COMPLETED with no history, so silence proves "never filed" only while the movement has not moved. */
+export function silenceProvesUnfiled(status: Pick<DeliveryNoteStatus, 'statusCode' | 'history'>): boolean {
+  if (status.statusCode == null) return false;
+  return status.history.length > 0 || status.statusCode === 1 || status.statusCode === 2;
 }
 
 const TRANSFER_EVENTS = new Set(['RegisterTransfer', 'RegisterTransferReturn']);
