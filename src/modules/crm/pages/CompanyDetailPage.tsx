@@ -95,8 +95,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/core/ui/dialog';
-import { VAT_COUNTRY_OPTIONS } from '@/lib/vatCountries';
-import { MYDATA_EXEMPTION_CATEGORIES } from '@/lib/mydataExemptionCategories';
+import { VAT_COUNTRY_OPTIONS, buyerPlace } from '@/lib/vatCountries';
+import { MYDATA_EXEMPTION_CATEGORIES, exemptionFit } from '@/lib/mydataExemptionCategories';
 import { InlineText, InlineSelect } from '@/components/business/crm/inline/InlineFields';
 import { formatDate } from '@/utils/datetime';
 import { formatAddressOneLine } from '@/utils/address';
@@ -1309,7 +1309,7 @@ const CompanyRecord: React.FC = () => {
                                 onSave={(v) => patchInline({ is_government_body: v === 'yes' })}
                                 hint="A public body pays 96% of a goods invoice and remits 4% to the state. Recording it here is what stops the rest reading as debt."
                               />
-                              <InlineSelect alwaysEdit={isNew} label="Default VAT-Exemption Category" value={company.vat_exemption_reason ?? undefined} unsetValue="__none" placeholder="None" options={MYDATA_EXEMPTION_CATEGORIES.map((c) => ({ value: String(c.code), searchText: `${c.code} ${c.label}`, label: <span><span className="font-mono text-[10px] mr-2">{c.code}</span>{c.label}</span> }))} displayValue={company.vat_exemption_reason ? <span><span className="font-mono text-[10px] mr-2">{company.vat_exemption_reason}</span>{MYDATA_EXEMPTION_CATEGORIES.find((c) => String(c.code) === company.vat_exemption_reason)?.label}</span> : undefined} onSave={(v) => patchInline({ vat_exemption_reason: v })} hint="Reason a line carries no separately-shown VAT (myDATA codes 1–31). The rate itself (24/13/6%) is set per product/line, not here." />
+                              <InlineSelect alwaysEdit={isNew} label="Default VAT-Exemption Category" value={company.vat_exemption_reason ?? undefined} unsetValue="__none" placeholder="None" options={MYDATA_EXEMPTION_CATEGORIES.filter((c) => exemptionFit(c.code, { place: buyerPlace(company.billing_country_code || company.country_code), hasVat: !!company.vat_number }) !== 'never').map((c) => ({ value: String(c.code), searchText: `${c.code} ${c.label}`, label: <span><span className="font-mono text-[10px] mr-2">{c.code}</span>{c.label}</span> }))} displayValue={company.vat_exemption_reason ? <span><span className="font-mono text-[10px] mr-2">{company.vat_exemption_reason}</span>{MYDATA_EXEMPTION_CATEGORIES.find((c) => String(c.code) === company.vat_exemption_reason)?.label}</span> : undefined} onSave={(v) => patchInline({ vat_exemption_reason: v })} hint="Reason a line carries no separately-shown VAT (myDATA codes 1–31). The rate itself (24/13/6%) is set per product/line, not here." />
                             </div>
                             <div className="flex items-center justify-between gap-4">
                               <div className="space-y-1">

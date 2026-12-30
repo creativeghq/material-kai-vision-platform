@@ -47,7 +47,8 @@ import {
   mydataSalesDocumentReason, documentTakesWithholding, documentRequiresBusinessBuyer,
   saleRegimeIsZeroRated, mydataSaleRegimeExemption,
 } from '@/modules/finance/utils/salesDocumentKind';
-import { saleRegimeForCountry } from '@/lib/vatCountries';
+import { buyerPlace, saleRegimeForCountry } from '@/lib/vatCountries';
+import { exemptionFit, type ExemptionBuyer } from '@/lib/mydataExemptionCategories';
 import { vatCatRequiresExemption } from '@/modules/finance/vatVocabulary';
 import { suggestVatExemption } from '@/modules/finance/utils/vatExemptionRules';
 import { LineVatExemption } from '@/modules/finance/components/LineVatExemption';
@@ -1308,6 +1309,11 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
     return kind === 'unknown' && serviceDoc ? 'services' : kind;
   }, [lines, serviceDoc]);
   const lineIsService = useCallback((l: { item_type?: string | null }) => (l.item_type ? l.item_type === 'service' : serviceDoc), [serviceDoc]);
+  const exemptionBuyerOf = useCallback((l: { item_type?: string | null }): ExemptionBuyer => ({
+    place: buyerPlace(customerAddr?.billing_country_code || customerAddr?.country_code),
+    hasVat: !!normalizeVat(customerAddr?.vat_number),
+    supply: lineIsService(l) ? 'services' : l.item_type ? 'goods' : 'unknown',
+  }), [customerAddr?.billing_country_code, customerAddr?.country_code, customerAddr?.vat_number, lineIsService]);
   const saleRegime = useMemo(
     () => saleRegimeForCountry(customerAddr?.country_code ?? null, !buyerIsConsumer),
     [customerAddr?.country_code, buyerIsConsumer],
@@ -1450,8 +1456,16 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
       toast({ title: 'Enter a price', description: `"${unpriced.description.trim()}" has no price. Enter 0 if it is free.`, variant: 'destructive' });
       return;
     }
-    const noVatReason = documentType.startsWith('9.') || customerAddr?.vat_exemption_reason ? undefined
-      : clean.find((l) => !l.vat_exemption && vatPctForCat(l.vat_category || undefined, parseDecimalOr(vatRate, 0)) === 0);
+    const zeroLines = documentType.startsWith('9.') ? []
+      : clean.filter((l) => vatPctForCat(l.vat_category || undefined, parseDecimalOr(vatRate, 0)) === 0);
+    const reasonOf = (l: LineItem) => l.vat_exemption || String(customerAddr?.vat_exemption_reason ?? '');
+    const wrongReason = zeroLines.find((l) => reasonOf(l) && exemptionFit(Number(reasonOf(l)), exemptionBuyerOf(l)) === 'never');
+    if (wrongReason) {
+      setTab('items');
+      toast({ title: `Reason ${reasonOf(wrongReason)} cannot be used here`, description: `"${wrongReason.description.trim()}": that 0% VAT reason does not apply to this customer. Pick another on the line.`, variant: 'destructive' });
+      return;
+    }
+    const noVatReason = zeroLines.find((l) => !reasonOf(l));
     if (noVatReason) {
       setTab('items');
       toast({ title: 'Pick the reason for 0% VAT', description: `"${noVatReason.description.trim()}" has no VAT. AADE needs the reason on every 0% line.`, variant: 'destructive' });
@@ -2427,9 +2441,10 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                           id={`${uid}-vat-exemption-${idx}`}
                           value={l.vat_exemption}
                           onChange={(code) => update(idx, { vat_exemption: code })}
+                          buyer={exemptionBuyerOf(l)}
                           suggestion={customerAddr ? suggestVatExemption({
                             buyerCountry: customerAddr.country_code, buyerVatNumber: customerAddr.vat_number,
-                            buyerVatValidated: customerAddr.vat_validated, supply: lineIsService(l) ? 'services' : l.item_type ? 'goods' : 'unknown',
+                            buyerVatValidated: customerAddr.vat_validated, supply: exemptionBuyerOf(l).supply,
                           }) : null}
                           inherited={customerAddr?.vat_exemption_reason ? String(customerAddr.vat_exemption_reason) : null}
                         />

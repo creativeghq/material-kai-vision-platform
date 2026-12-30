@@ -97,7 +97,7 @@ export function suggestVatExemption(input: ExemptionInputs): ExemptionSuggestion
         `Services to a non-business customer in ${buyer} are normally taxed in Greece.`,
         staleVat ?? 'Check whether you report this under OSS instead.');
     }
-    return suggestion(29, 'low',
+    return suggestion(30, 'low',
       `Goods to a non-business customer in ${buyer} — intra-community distance sale.`,
       staleVat ?? 'Below the distance-sales threshold, or without OSS registration, Greek VAT applies instead.');
   }

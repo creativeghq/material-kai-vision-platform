@@ -5,7 +5,9 @@ import { round2 as r2 } from '@/utils/decimal';
 import { vatOf } from '@/modules/finance/lib/vatMath';
 import { FINANCE_BASE, ORDERS_FILTER_KEY } from '@/modules/finance/routes';
 import { AllocateProfitDialog } from '@/modules/finance/components/AllocateProfitDialog';
-import { MYDATA_EXEMPTION_CATEGORIES, mydataExemptionLabel } from '@/lib/mydataExemptionCategories';
+import { exemptionFit, mydataExemptionLabel, type ExemptionBuyer } from '@/lib/mydataExemptionCategories';
+import { buyerPlace } from '@/lib/vatCountries';
+import { ExemptionReasonSelect } from '@/modules/finance/components/ExemptionReasonSelect';
 import { suggestVatExemption, type ExemptionSuggestion, type SupplyKind } from '@/modules/finance/utils/vatExemptionRules';
 import { FileCheck2, Loader2, Plus, ShoppingCart, Coins, CalendarDays, Trash2, Search, Truck, Banknote, FileText, Receipt, PackageCheck, ChevronDown, MoreHorizontal, MoreVertical, CheckCircle2, Pencil, Package, FileClock, Building2, ArrowDownLeft, ArrowUpRight, Send, AlertTriangle, RotateCcw, PackagePlus, Link2, Unlink, Layers, MessageSquare, ShieldCheck, Percent, TrendingUp, Wallet, Eye, EyeOff } from 'lucide-react';
 import { WarrantyCertificateDialog } from '@/components/business/crm/WarrantyCertificateDialog';
@@ -4908,6 +4910,10 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
           label={vatExemptPick.description}
           current={vatExemptPick.vat_exemption_category ?? null}
           inheritedFromParty={partyVatExemption}
+          buyer={{
+            place: buyerPlace(buyerVat.country), hasVat: !!buyerVat.vatNumber,
+            supply: lineItemTypes.get(vatExemptPick.id) ?? (vatExemptPick.update_warehouse === false ? 'services' : 'unknown'),
+          }}
           suggestion={suggestVatExemption({
             sellerCountry,
             buyerCountry: buyerVat.country,
@@ -5290,7 +5296,8 @@ const VatExemptionDialog: React.FC<{
   onApply: (code: number | null) => void;
   /** What the rules infer from the buyer + the line. A DEFAULT, never an auto-apply. */
   suggestion?: ExemptionSuggestion;
-}> = ({ label, current, inheritedFromParty, suggestion, busy, onClose, onApply }) => {
+  buyer: ExemptionBuyer;
+}> = ({ label, current, inheritedFromParty, suggestion, buyer, busy, onClose, onApply }) => {
   // Pre-select the suggestion only when nothing is set yet and it is confident. A low-confidence
   // guess sitting pre-filled in the box is the same as deciding for the operator, which is the one
   // thing neither Novus nor AADE will do for us either — the cause is the issuer's own claim.
@@ -5344,14 +5351,7 @@ const VatExemptionDialog: React.FC<{
             </p>
           )}
           <FormField label="Exemption Cause" htmlFor="vat-exemption-cause">
-            <Select value={code} onValueChange={setCode} disabled={busy}>
-              <SelectTrigger id="vat-exemption-cause" className="w-full"><SelectValue placeholder="Pick the governing article…" /></SelectTrigger>
-              <SelectContent className="max-h-72">
-                {MYDATA_EXEMPTION_CATEGORIES.map((c) => (
-                  <SelectItem key={c.code} value={String(c.code)}>{c.code} · {c.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <ExemptionReasonSelect id="vat-exemption-cause" className="w-full" value={code} onChange={setCode} buyer={buyer} disabled={busy} />
           </FormField>
         </div>
         <DialogFooter>
@@ -5359,7 +5359,7 @@ const VatExemptionDialog: React.FC<{
             <Button variant="ghost" disabled={busy} onClick={() => onApply(null)}>Clear</Button>
           )}
           <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
-          <Button disabled={busy || !code} onClick={() => onApply(parseInt(code, 10))}>
+          <Button disabled={busy || !code || exemptionFit(Number(code), buyer) === 'never'} onClick={() => onApply(parseInt(code, 10))}>
             {busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null} Set reason
           </Button>
         </DialogFooter>

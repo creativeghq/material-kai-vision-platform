@@ -100,3 +100,10 @@ export function saleRegimeForCountry(country: string | null | undefined, isBusin
 
 export const countryName = (code: string | null | undefined): string | null =>
   VAT_COUNTRY_OPTIONS.find((o) => o.code === toVatPrefix(code))?.name ?? null;
+
+export function buyerPlace(country: string | null | undefined): 'greece' | 'eu' | 'non_eu' | null {
+  const c = toVatPrefix(country);
+  if (!c) return null;
+  if (c === 'EL') return 'greece';
+  return saleRegimeForCountry(c, true) === 'intra_community' ? 'eu' : 'non_eu';
+}

@@ -1,7 +1,10 @@
 /** The 0%-VAT exemption suggester. */
 import { describe, expect, it } from 'vitest';
 
+import { readFileSync } from 'node:fs';
 import { suggestVatExemption } from '@/modules/finance/utils/vatExemptionRules';
+import { exemptionFit } from '@/lib/mydataExemptionCategories';
+import { buyerPlace } from '@/lib/vatCountries';
 
 const GREEK_SELLER = { sellerCountry: 'GR' as const };
 const euBusiness = (supply: 'goods' | 'services' | 'unknown' = 'goods') => ({
@@ -72,7 +75,7 @@ describe('suggestVatExemption', () => {
     it('routes an EU consumer buying goods to distance sales, at low confidence', () => {
       const s = suggestVatExemption({ ...GREEK_SELLER, buyerCountry: 'FR', supply: 'goods' });
 
-      expect(s.code).toBe(29);
+      expect(s.code).toBe(30);
       expect(s.confidence).toBe('low');
     });
 
@@ -136,5 +139,36 @@ describe('suggestVatExemption', () => {
         expect(s.label, `cause ${s.code} is not in the catalog`).toBeTruthy();
       }
     }
+  });
+});
+
+describe('which reasons a buyer can be offered', () => {
+  const eu = { place: 'eu', hasVat: true } as const;
+  const gr = { place: 'greece', hasVat: true } as const;
+  it('a Greek buyer never gets a cross-border reason, and the rare legal ones need asking for', () => {
+    for (const c of [14, 28, 29, 30, 31]) expect(exemptionFit(c, gr), String(c)).toBe('never');
+    for (const c of [3, 4, 8]) expect(exemptionFit(c, gr), String(c)).toBe('rare');
+    for (const c of [7, 16, 26]) expect(exemptionFit(c, gr), String(c)).toBe('usual');
+  });
+  it('an EU business never gets a Greek-only reason', () => {
+    for (const c of [16, 25, 26, 28, 30, 31]) expect(exemptionFit(c, eu), String(c)).toBe('never');
+    expect(exemptionFit(7, eu)).toBe('rare');
+    expect(exemptionFit(14, { place: 'non_eu', hasVat: true })).toBe('never');
+  });
+  it('a service cannot be an intra-community delivery of goods', () => {
+    expect(exemptionFit(14, { ...eu, supply: 'services' })).toBe('never');
+    expect(exemptionFit(4, { ...eu, supply: 'services' })).toBe('usual');
+    expect(exemptionFit(4, { ...eu, supply: 'goods' })).toBe('never');
+  });
+  it('an unknown country rules nothing out, and every confident suggestion is offerable', () => {
+    expect(exemptionFit(14, { place: null, hasVat: false })).toBe('usual');
+    for (const [country, place] of [['BG', 'eu'], ['US', 'non_eu'], ['GR', 'greece'], ['', null]] as const) expect(buyerPlace(country)).toBe(place);
+    for (const buyerCountry of ['BG', 'US']) for (const supply of ['goods', 'services'] as const) {
+      const s = suggestVatExemption({ buyerCountry, buyerVatNumber: '1', buyerVatValidated: true, supply });
+      expect(exemptionFit(s.code!, { place: buyerPlace(buyerCountry), hasVat: true, supply })).toBe('usual');
+    }
+  });
+  it('issuing refuses an impossible reason on the server too', () => {
+    expect(readFileSync('supabase/functions/finance-issue-invoice/index.ts', 'utf8')).toMatch(/exemptionFit\(code, \{ place, hasVat, supply \}\) === 'never'/);
   });
 });

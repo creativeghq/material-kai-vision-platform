@@ -1,7 +1,8 @@
 // deno-lint-ignore-file no-explicit-any
 import { countOf } from '../_shared/countOf.generated.ts';
 import { invoiceDisplayNumber } from '../_shared/finance/documentNumber.generated.ts';
-import { saleRegimeForCountry } from '../_shared/vatCountries.generated.ts';
+import { buyerPlace, saleRegimeForCountry } from '../_shared/vatCountries.generated.ts';
+import { exemptionFit } from '../_shared/finance/vat-exemptions.ts';
 import type { DbClient } from '../_shared/supabase-client.ts';
 import { jsonResponse as json } from '../_shared/http.ts';
 import { createClient } from '@supabase/supabase-js';
@@ -219,6 +220,17 @@ async function buyerRiskBlocks(supabase: any, invoiceId: string): Promise<string
     if (crossBorder === 'intra_community' && !(isCompany && buyer.vat_validated === true)) {
       blocks.push("an intra-community document needs the buyer's EU VAT number validated in VIES first");
     }
+  }
+
+  if (!docType.startsWith('9.')) {
+    const { data: causes, error: causeErr } = await supabase.from('invoice_items')
+      .select('vat_exemption_category').eq('invoice_id', invoiceId).not('vat_exemption_category', 'is', null);
+    if (causeErr) throw causeErr;
+    const place = buyerPlace(buyer.billing_country_code || buyer.country_code);
+    const supply = docType.startsWith('2.') ? 'services' : 'unknown';
+    const wrong = [...new Set<number>((causes ?? []).map((c: { vat_exemption_category: number }) => Number(c.vat_exemption_category)))]
+      .filter((code) => exemptionFit(code, { place, hasVat, supply }) === 'never');
+    if (wrong.length) blocks.push(`0% VAT reason ${wrong.join(', ')} does not apply to this customer. Pick another on the line`);
   }
 
   if (isCompany && hasVat) {

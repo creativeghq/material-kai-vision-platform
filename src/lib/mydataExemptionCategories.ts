@@ -7,7 +7,6 @@
  * Import-free by contract: mirrored to Deno by `npm run finance:mirror`.
  */
 export interface MydataExemptionCategory {
-  /** myDATA exemption code 1-31, stored as text on the line. */
   code: number;
   label: string;
   /** ΑΑΔΕ's own Greek wording. A Greek fiscal document must cite its exemption ground in
@@ -49,7 +48,6 @@ export const MYDATA_EXEMPTION_CATEGORIES: MydataExemptionCategory[] = [
   { code: 31, label: 'No VAT — art. 58 of the VAT Code (IOSS)', labelEl: 'Χωρίς ΦΠΑ – άρθρο 58 του Κώδικα ΦΠΑ (IOSS)' },
 ];
 
-/** Resolve the human label for a stored code (string or number), in the document's language. */
 export function mydataExemptionLabel(
   code: string | number | null | undefined,
   lang: 'el' | 'en' = 'en',
@@ -59,4 +57,33 @@ export function mydataExemptionLabel(
   const hit = MYDATA_EXEMPTION_CATEGORIES.find((c) => c.code === n);
   if (!hit) return null;
   return lang === 'el' ? hit.labelEl : hit.label;
+}
+
+export interface ExemptionBuyer {
+  place: 'greece' | 'eu' | 'non_eu' | null;
+  hasVat: boolean;
+  supply?: 'goods' | 'services' | 'unknown';
+}
+
+/** Causes that cannot be true for a buyer in that place, whatever is sold. 29 is for non-EU sellers only. */
+const NEVER: Record<'greece' | 'eu' | 'non_eu', readonly number[]> = {
+  greece: [14, 28, 29, 30, 31],
+  eu: [16, 25, 26, 28, 29],
+  non_eu: [14, 16, 25, 26, 29, 30, 31],
+};
+/** Legal but uncommon there: a Greek exporter's transport takes 8, a foreigner renting in Greece takes 7. */
+const RARE: Record<'greece' | 'eu' | 'non_eu', readonly number[]> = {
+  greece: [3, 4, 8],
+  eu: [2, 6, 7, 8, 15, 17, 18, 20, 21, 22, 23, 24],
+  non_eu: [2, 5, 6, 7, 15, 17, 18, 20, 21, 22, 23, 24],
+};
+
+export function exemptionFit(code: number, buyer: ExemptionBuyer): 'usual' | 'rare' | 'never' {
+  if (buyer.supply === 'services' && (code === 3 || code === 14)) return 'never';
+  if (buyer.supply === 'goods' && code === 4) return 'never';
+  if (!buyer.place) return 'usual';
+  if (NEVER[buyer.place].includes(code)) return 'never';
+  if (code === 14 && !buyer.hasVat) return 'never';
+  if ((code === 28 || code === 30 || code === 31) && buyer.hasVat) return 'never';
+  return RARE[buyer.place].includes(code) ? 'rare' : 'usual';
 }
