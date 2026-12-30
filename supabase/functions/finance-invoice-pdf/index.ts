@@ -354,7 +354,7 @@ Deno.serve(withApiLogging('finance-invoice-pdf', async (req) => {
     //    not a VAT invoice. Settles inbound money against one or more invoices. ──
     if (kind === 'payment_receipt') {
       const receiptNumber = (row as any).receipt_number || `PR-${String(docId).slice(0, 8).toUpperCase()}`;
-      const [{ data: fsP }, { data: allocs }, { data: orderP }] = await Promise.all([
+      const [{ data: fsP }, { data: allocs }, { data: orderP }, { data: hrP }] = await Promise.all([
         supabase.from('finance_settings').select('*').eq('workspace_id', row.workspace_id).maybeSingle(),
         supabase.from('payment_allocations')
           .select('amount, invoice:invoices(internal_number, display_number, fiscal_mark), supplier_bill:supplier_bills(supplier_bill_number), order:orders(order_number)')
@@ -362,6 +362,7 @@ Deno.serve(withApiLogging('finance-invoice-pdf', async (req) => {
         row.order_id
           ? supabase.from('orders').select('order_number, notes').eq('id', row.order_id).maybeSingle()
           : Promise.resolve({ data: null } as any),
+        supabase.from('hr_settings').select('timezone').eq('workspace_id', row.workspace_id).maybeSingle(),
       ]);
       let custP: any = null;
       if (row.counterparty_company_id) {
@@ -406,7 +407,7 @@ Deno.serve(withApiLogging('finance-invoice-pdf', async (req) => {
       const bytes = await buildPaymentReceiptPdf({
         payment: row, allocations: allocs ?? [], fs: fsP, customer: custP, lang: langP, logo: logoP,
         receiptNumber, bankAccountName, newBalance, colors: colorsP,
-        orderNumber: orderP?.order_number ?? null, orderNotes: orderP?.notes ?? null,
+        orderNumber: orderP?.order_number ?? null, orderNotes: orderP?.notes ?? null, tz: hrP?.timezone ?? null,
       });
       const pPath = `${OUT}/${docId}/${PREFIX}-${docId}.pdf`;
       const { error: upPErr } = await supabase.storage.from('pdf-documents').upload(pPath, bytes, { upsert: true, contentType: 'application/pdf' });
@@ -882,7 +883,7 @@ async function buildPdf(d: { inv: any; items: any[]; documentTaxes?: any[]; fs: 
     // Issue TIME orders two documents numbered on the same day. Stored all along, never printed.
     issuedAt ? [L.time, fmtIssueTime(issuedAt)] : ['', ''],
     inv.order_number ? [L.order, String(inv.order_number)] : ['', ''],
-    inv.due_at ? [L.due, String(inv.due_at)] : ['', ''],
+    inv.due_at ? [L.due, new Date(inv.due_at).toLocaleDateString(locale, { timeZone: 'UTC' })] : ['', ''],
     paymentMethodLabel ? [L.paymentMethod, paymentMethodLabel] : ['', ''],
     inv.related_document ? [L.correlated, String(inv.related_document)] : ['', ''],
   ].filter((r) => r[0]) as [string, string][];
@@ -1784,15 +1785,15 @@ function amountInWords(amount: number, currency: string, lang: Lang): string {
 async function buildPaymentReceiptPdf(d: {
   payment: any; allocations: any[]; fs: any; customer: any; lang: Lang; logo?: Uint8Array | null;
   receiptNumber: string; bankAccountName?: string | null; newBalance?: number | null;
-  colors: InvoicePdfColors; orderNumber?: string | null; orderNotes?: string | null;
+  colors: InvoicePdfColors; orderNumber?: string | null; orderNotes?: string | null; tz?: string | null;
 }): Promise<Uint8Array> {
-  const { payment, allocations, fs, customer, lang, logo, receiptNumber, bankAccountName, newBalance, colors, orderNumber, orderNotes } = d;
+  const { payment, allocations, fs, customer, lang, logo, receiptNumber, bankAccountName, newBalance, colors, orderNumber, orderNotes, tz } = d;
   const L = LABELS[lang];
   const currency = payment.currency ?? 'EUR';
   const money = (n: any) => fmtMoney(n, currency, lang);
   // Bare (symbol-less) amounts inside the table + totals stack, exactly like the reference.
   const num = (n: any) => new Intl.NumberFormat(lang === 'el' ? 'el-GR' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n ?? 0));
-  const fmtDate = (v: any) => (v ? new Date(v).toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB') : '');
+  const fmtDate = (v: any) => (v ? new Date(v).toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { timeZone: tz || 'Europe/Athens' }) : '');
   const INK = colors.text, MUTED = colors.muted, LINE = colors.line, ACC = colors.accent, HEADBG = colors.tableHeaderBg;
 
   const pdf = await PDFDocument.create();

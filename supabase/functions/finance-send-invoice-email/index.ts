@@ -155,6 +155,9 @@ Deno.serve(withApiLogging('finance-send-invoice-email', async (req) => {
 
   const accountUrl = customerAccountUrl(email, inv.workspace_id);
 
+  const dueLabel = inv.due_at
+    ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${inv.due_at}T00:00:00Z`))
+    : '';
   if (reminder) {
     await bootstrapForFunction();
     const policy = await invoicePaymentPolicy(supabase, invoice_id);
@@ -165,9 +168,6 @@ Deno.serve(withApiLogging('finance-send-invoice-email', async (req) => {
     const amountDue = money(outstanding, inv.currency);
     const todayAthens = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Athens' }).format(new Date());
     const daysOverdue = inv.due_at ? Math.round((Date.parse(todayAthens) - Date.parse(inv.due_at)) / 86_400_000) : 0;
-    const dueLabel = inv.due_at
-      ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${inv.due_at}T00:00:00Z`))
-      : '';
     const dueSentence = !inv.due_at ? `${amountDue} is still outstanding.`
       : daysOverdue > 0 ? `It was due on ${dueLabel} (${daysOverdue} day${daysOverdue === 1 ? '' : 's'} ago) and ${amountDue} is still outstanding.`
       : daysOverdue === 0 ? `It is due today, ${dueLabel}, and ${amountDue} is outstanding.`
@@ -243,7 +243,7 @@ Deno.serve(withApiLogging('finance-send-invoice-email', async (req) => {
       <p>Please find your invoice from <strong>${esc(sender)}</strong>.</p>
       <table style="margin:16px 0;border-collapse:collapse">
         <tr><td style="padding:4px 16px 4px 0;color:#666">Total</td><td style="padding:4px 0;font-weight:600">${total}</td></tr>
-        ${inv.due_at ? `<tr><td style="padding:4px 16px 4px 0;color:#666">Due</td><td style="padding:4px 0">${inv.due_at}</td></tr>` : ''}
+        ${inv.due_at ? `<tr><td style="padding:4px 16px 4px 0;color:#666">Due</td><td style="padding:4px 0">${dueLabel}</td></tr>` : ''}
       </table>
       ${payLinkHtml}
       ${rfHtml}
@@ -268,7 +268,7 @@ Deno.serve(withApiLogging('finance-send-invoice-email', async (req) => {
         sender_name: sender,
         total,
         currency: inv.currency,
-        due_date: inv.due_at,
+        due_date: dueLabel,
         pay_url: payUrl,
         rf_code: rfCode,
         fiscal_mark: inv.fiscal_mark,

@@ -208,15 +208,14 @@ export function buildInvoiceRenderData(input: BuildRenderInput): InvoiceRenderDa
     // machine set to UTC than the customer's copy carries.
     const fiscalTz = timezone || 'Europe/Athens';
     meta.push({ label: L.date, value: d.toLocaleDateString(locale, { timeZone: fiscalTz }) });
-    // Issue TIME is part of the record for a document numbered sequentially by date — two
-    // invoices on the same day are ordered by it. It was already stored and never printed.
-    meta.push({
+    // Issue TIME orders two invoices numbered on the same day. A form preview has only a date, so no time.
+    if (String(inv.issued_at).length > 10) meta.push({
       label: L.time,
       value: d.toLocaleTimeString(locale, { timeZone: fiscalTz, hour: '2-digit', minute: '2-digit', second: '2-digit' }),
     });
   }
   if (order?.order_number) meta.push({ label: L.order, value: String(order.order_number) });
-  if (inv.due_at) meta.push({ label: L.due, value: String(inv.due_at) });
+  if (inv.due_at) meta.push({ label: L.due, value: new Date(inv.due_at).toLocaleDateString(locale, { timeZone: 'UTC' }) });
   if (paymentMethodLabel) meta.push({ label: L.paymentMethod, value: paymentMethodLabel });
   if (inv.related_document) meta.push({ label: L.correlated, value: String(inv.related_document) });
 

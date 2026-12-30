@@ -221,6 +221,13 @@ describe('document header and fiscal footer', () => {
     expect(meta.Date).toBeTruthy();
   });
 
+  it('writes the due date like the issue date, and prints no time when only a day is known', () => {
+    const meta = META(build({ issued_at: '2026-12-30', due_at: '2027-01-29' }, []));
+    expect(meta.Date).toBe('30/12/2026');
+    expect(meta['Due']).toBe('29/01/2027');
+    expect(meta.Time).toBeUndefined();
+  });
+
   it('prints the AADE authentication code beside the MARK', () => {
     const data = build({ fiscal_mark: '400014932167395' }, [], { authCode: '6A4E53BB890855C1FA919DC8702CBE64871992C' });
     expect(data.fiscal?.mark).toBe('400014932167395');
