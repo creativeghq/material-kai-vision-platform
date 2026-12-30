@@ -6,6 +6,7 @@ import { stripComments } from '../helpers/stripComments';
 import {
   stripModelAuthoredApproval, MODEL_FORBIDDEN_ARG_KEYS,
 } from '../../supabase/functions/_shared/tools/approval-gate';
+import { hubSource } from '../helpers/hubSource';
 
 /** Security invariant 9 — the human-in-the-loop gate is enforced, not requested (#352 A1/A3). */
 
@@ -207,7 +208,7 @@ describe('Auto-approve runs routine actions only', () => {
   });
 
   it('the composer auto-runs a card only when every item passes it, and stamps the request', () => {
-    const hub = stripComments(read('src/components/features/ai/AgentHub.tsx'));
+    const hub = stripComments(hubSource(read));
     const branch = hub.slice(hub.indexOf('autoApproveRoundsRef.current < MAX_AUTO_APPROVE_ROUNDS'));
     expect(branch.slice(0, 200)).toContain('.every(autoApprovable)');
     expect(hub).toMatch(/auto \? \{ auto_approved: true \}/);

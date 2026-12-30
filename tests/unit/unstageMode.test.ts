@@ -5,6 +5,7 @@ import { stripComments } from '../helpers/stripComments';
 import { resolveGenerationRouting } from '../../supabase/functions/_shared/generation-routing.ts';
 import { TOOL_MANIFEST } from '../../src/components/features/ai/toolManifest.generated.ts';
 import { TOOLKITS } from '../../src/components/features/ai/agentToolsCatalog';
+import { hubSource } from '../helpers/hubSource';
 
 /** `unstage` — remove every movable object from a room photo and reconstruct what was behind it. */
 
@@ -90,7 +91,6 @@ describe('unstage — the image-edit gate applies', () => {
 });
 
 describe('unstage — reachable from the image modal, on BOTH grids', () => {
-  const HUB = 'src/components/features/ai/AgentHub.tsx';
   const GRID = 'src/components/features/ai/ProgressiveImageGrid.tsx';
 
   it('the modal emits the |UNSTAGE| sentinel next to Virtual Staging', () => {
@@ -101,23 +101,19 @@ describe('unstage — reachable from the image modal, on BOTH grids', () => {
   });
 
   it('|UNSTAGE| is a registered direct-edit action mapped to the unstage mode', () => {
-    const src = read(HUB);
+    const src = hubSource(read);
     const table = src.match(/const DIRECT_EDIT_ACTIONS\s*=\s*\[([\s\S]*?)\]\s*as const/);
     expect(table, 'DIRECT_EDIT_ACTIONS not found').toBeTruthy();
     expect(table![1]).toMatch(/sentinel:\s*'\|UNSTAGE\|',\s*mode:\s*'unstage'/);
   });
 
-  it('BOTH onEditImage handlers decode through the shared helper, not an inline copy', () => {
-    // There are two identical handlers — the in-message grid and the single-image modal.
-    // The sentinel branch was already copy-pasted into both once; a surviving inline
-    // `indexOf('|LIGHTING|')` means one surface silently ignores every action added since,
-    // falling through to "open the edit modal" with no error.
-    const src = read(HUB);
-    const handlers = src.match(/onEditImage=\{\(imageUrl\)\s*=>\s*\{/g) ?? [];
-    expect(handlers.length, 'expected exactly two onEditImage handlers').toBe(2);
+  it('both picture windows take their actions from the one shared set', () => {
+    const src = hubSource(read);
+    expect(src).not.toMatch(/onEditImage=\{/);
+    expect(src.match(/\{\.\.\.imageActions\(h/g) ?? []).toHaveLength(2);
     expect(src, 'an inline sentinel decode survives').not.toMatch(/indexOf\('\|LIGHTING\|'\)/);
     const decodeCalls = src.match(/decodeDirectEditAction\(imageUrl\)/g) ?? [];
-    expect(decodeCalls.length, 'not every handler calls the shared decoder').toBe(handlers.length);
+    expect(decodeCalls).toHaveLength(1);
   });
 });
 

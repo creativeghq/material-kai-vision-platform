@@ -13,12 +13,12 @@ import {
   attachmentsWithinBytes,
 } from '../../src/config/agentAttachmentLimits';
 import { humanEdgeRefusal, looksInsufficientCredits } from '../../src/utils/edgeError';
+import { hubSource } from '../helpers/hubSource';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 const AGENT_CHAT = 'supabase/functions/agent-chat/index.ts';
-const AGENT_HUB = 'src/components/features/ai/AgentHub.tsx';
 const MIRROR = 'supabase/functions/_shared/agentAttachmentLimits.generated.ts';
 
 /**
@@ -165,7 +165,7 @@ describe('the enforcer reads the shared predicate, not a private copy', () => {
 });
 
 describe('the composer clamps before the read, not after the send', () => {
-  const src = stripComments(read(AGENT_HUB));
+  const src = stripComments(hubSource(read));
 
   it('imports the limits rather than restating them', () => {
     expect(src).toMatch(/from\s*['"]@\/config\/agentAttachmentLimits['"]/);
@@ -250,7 +250,7 @@ describe('a refusal reads like a sentence', () => {
   });
 
   it('is what AgentHub actually renders on a non-credit failure', () => {
-    const src = stripComments(read(AGENT_HUB));
+    const src = stripComments(hubSource(read));
     expect(src).toContain('humanEdgeRefusal(errText)');
     expect(src).toMatch(/humanRefusal\s*\?\?\s*`Error: \$\{errText\}`/);
   });

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { wipeAt } from '../../src/lib/scene/beforeAfterVideo';
 import { roomPoses, walkthroughStage, type Pose, type WalkRoom } from '../../src/lib/scene/walkthroughTimeline';
 import { blankedSource } from '../helpers/sourceIndex';
+import { hubSource } from '../helpers/hubSource';
 
 const read = (p: string) => blankedSource(p);
 const pose: Pose = { position: [1, 1.5, 1], target: [0, 1, 0], fov: 55 };
@@ -74,7 +75,7 @@ describe('before and after', () => {
     const run = tool.slice(tool.indexOf('invented_camera }) =>'));
     expect(run.indexOf("from('scene_renders')")).toBeGreaterThan(0);
     expect(run.indexOf("from('scene_renders')")).toBeLessThan(run.indexOf('generate-interior-video-v2'));
-    const hub = read('src/components/features/ai/AgentHub.tsx');
+    const hub = hubSource(read);
     const ui = hub.slice(hub.indexOf('const handleGenerateVideo'));
     expect(ui.indexOf('sceneOfRender(')).toBeLessThan(ui.indexOf('generate-interior-video-v2'));
   });

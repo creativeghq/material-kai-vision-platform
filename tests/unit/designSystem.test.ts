@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 import { blankComments, stripComments } from '../helpers/stripComments';
+import { hubSource } from '../helpers/hubSource';
 
 const ROOT = process.cwd();
 const SRC = join(ROOT, 'src');
@@ -225,7 +226,7 @@ describe('agent result card follows the table language', () => {
   });
 
   it('does not repeat the card in prose', () => {
-    const hub = readFileSync(join(process.cwd(), 'src/components/features/ai/AgentHub.tsx'), 'utf8');
+    const hub = hubSource((p) => readFileSync(join(process.cwd(), p), 'utf8'));
     expect(/renderedResultCardRef/.test(hub),
       'when a card answered, the quick-start placeholder copy must not arrive as a second message').toBe(true);
     expect(/renderedResultCardRef\.current = false/.test(hub),

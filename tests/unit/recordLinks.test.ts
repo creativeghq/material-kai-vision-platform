@@ -22,6 +22,7 @@ import {
   relatedRecordRefs,
 } from '@/config/recordLinks';
 import { GLOBAL_SEARCH_KINDS } from '@/services/globalSearchService';
+import { hubSource } from '../helpers/hubSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
@@ -254,7 +255,7 @@ describe('the card renders the record layer', () => {
     // `access` is optional so the card stays renderable outside every provider (its own render
     // test drives it with renderToStaticMarkup). Optional means forgettable, and a card without
     // it silently loses every link — the "offered but not bound" shape, with nothing to see.
-    const hub = read('src/components/features/ai/AgentHub.tsx');
+    const hub = hubSource(read);
     const sites = hub.match(/<AgentResultCard[\s\S]{0,400}?\/>/g) ?? [];
     expect(sites.length, 'AgentHub must still render the card').toBeGreaterThan(0);
     for (const site of sites) {
@@ -276,7 +277,7 @@ describe('the myDATA expenses feed is reachable and findable', () => {
   const tools = read('supabase/functions/_shared/tools/expense-tools.ts');
   const chat = read('supabase/functions/agent-chat/index.ts');
   const catalog = read('src/components/features/ai/agentToolsCatalog.ts');
-  const hub = read('src/components/features/ai/AgentHub.tsx');
+  const hub = hubSource(read);
 
   it('reads the inbox, not just the bills we booked from it', () => {
     expect(tools).toContain("name: 'list_mydata_expenses'");

@@ -5,10 +5,11 @@ import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
 import { dropRepeats, INTERNAL_RESULT_TYPES, isResultCardRow, layoutTurns, type TurnMessage } from '../../src/components/features/ai/agentTurnShape';
 import { MODEL_RESULT_LIMITS, shapeForModel } from '../../supabase/functions/_shared/tool-result-shape.ts';
+import { hubSource } from '../helpers/hubSource';
 
 const ROOT = join(__dirname, '..', '..');
 const code = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n'));
-const HUB = code('src/components/features/ai/AgentHub.tsx');
+const HUB = hubSource(code);
 const CHAT = code('supabase/functions/agent-chat/index.ts');
 const CORE = code('supabase/functions/_shared/langgraph-core.ts');
 
@@ -122,7 +123,7 @@ describe('a finished answer always reaches the user', () => {
     const loopAt = body.indexOf('for (let i = 0; i < items.length; i++)');
     expect(loopAt).toBeGreaterThan(-1);
     expect(body.indexOf('pendingHiddenSendRef.current = true')).toBeGreaterThan(loopAt);
-    expect(body.match(/handleSendMessageRef\.current/g)).toHaveLength(1);
+    expect(body.match(/queueSend\(\)/g)).toHaveLength(1);
     // An approval run is no model turn and writes no chat rows of its own.
     expect(HUB).toMatch(/mode: 'direct_tool',[\s\S]{0,160}recover_reply: false/);
   });

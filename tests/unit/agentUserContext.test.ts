@@ -7,9 +7,10 @@ import {
   resolveTurnClock,
 } from '../../supabase/functions/_shared/agent-user-context.ts';
 import { stripComments } from '../helpers/stripComments';
+import { hubSource } from '../helpers/hubSource';
 
 const agentChat = stripComments(readFileSync(join(process.cwd(), 'supabase/functions/agent-chat/index.ts'), 'utf8'));
-const agentHub = stripComments(readFileSync(join(process.cwd(), 'src/components/features/ai/AgentHub.tsx'), 'utf8'));
+const agentHub = stripComments(hubSource((p) => readFileSync(join(process.cwd(), p), 'utf8')));
 
 describe('the turn clock is the caller\'s calendar day', () => {
   it('late evening UTC is already tomorrow in Athens', () => {

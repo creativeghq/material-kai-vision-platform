@@ -277,14 +277,14 @@ Receives `{sheet_id, sheet_type, moodboard_id, initial_data, title}` from the `s
 
 Iframe-embedded PDF preview at 4:3, plus Download / Open in new tab / Edit buttons. Used both inline in chat (after `sheet_pdf_ready`) and after the canvas finishes rendering.
 
-### Frontend chat surface — [`src/components/features/ai/AgentHub.tsx`](../src/components/features/ai/AgentHub.tsx)
+### Frontend chat surface — [`src/components/features/ai/hub/`](../src/components/features/ai/hub/)
 
 Three new chunk handlers in the streaming pipeline:
 - `sheet_created` — logger only (debit ack).
 - `sheet_canvas_open` — creates an assistant message with `sheetCanvasData`. Persisted to chat history.
 - `sheet_pdf_ready` — creates an assistant message with `sheetPdfData`. Persisted to chat history. Marks `finalResult`.
 
-The render branches in the message switch (around line 2526) check `message.sheetCanvasData` and `message.sheetPdfData` and mount `SheetCanvasCard` / `SheetPreviewCard` accordingly. The `max-width` flag in the bubble container is OR'd with these data fields so the card gets full width.
+`HubDataCard.tsx` checks `message.sheetCanvasData` and `message.sheetPdfData` and mounts `SheetCanvasCard` / `SheetPreviewCard` accordingly. The `max-width` flag in the bubble container is OR'd with these data fields so the card gets full width.
 
 ### Moodboard tab — [`src/components/business/moodboard/MoodboardSheetsTab.tsx`](../src/components/business/moodboard/MoodboardSheetsTab.tsx)
 

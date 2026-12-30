@@ -2,11 +2,12 @@
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { hubSource } from '../helpers/hubSource';
 
 const ROOT = join(__dirname, '..', '..');
 const TOOLS = join(ROOT, 'supabase', 'functions', '_shared', 'tools');
 
-const hub = readFileSync(join(ROOT, 'src/components/features/ai/AgentHub.tsx'), 'utf8').replace(/\r\n/g, '\n');
+const hub = hubSource((p) => readFileSync(join(ROOT, p), 'utf8')).replace(/\r\n/g, '\n');
 
 const runFold = readFileSync(join(ROOT, 'src/components/features/ai/runs/runDerivation.ts'), 'utf8');
 

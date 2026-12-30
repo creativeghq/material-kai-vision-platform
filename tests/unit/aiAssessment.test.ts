@@ -19,6 +19,7 @@ import {
   SIGNAL_STATUSES,
   type AssessmentSubject,
 } from '../../src/services/assessment/assessmentVocabulary';
+import { hubSource } from '../helpers/hubSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
@@ -30,7 +31,6 @@ const HREFS = 'src/services/assessment/assessmentDestinations.ts';
 const RUNNER = 'supabase/functions/_shared/assessment.ts';
 const DOOR = 'supabase/functions/_shared/assessment-http.ts';
 const TOOLS = 'supabase/functions/_shared/tools/assessment-tools.ts';
-const HUB = 'src/components/features/ai/AgentHub.tsx';
 
 const vocabSrc = read(VOCAB);
 const panelSrc = read(PANEL);
@@ -303,7 +303,7 @@ describe('paid work is gated before it is done, not after', () => {
 
 describe('every chunk the toolkit emits reaches the screen', () => {
   it('is registered in AGENT_RESULT_TITLES', () => {
-    const hubSrc = read(HUB);
+    const hubSrc = hubSource(read);
     const emitted = new Set(
       [...toolsSrc.matchAll(/type:\s*'(assessment_[a-z_]+)'/g)].map((m) => m[1]));
     expect(emitted.size, `${TOOLS} emits no assessment chunks — this guard is pointed at nothing`)

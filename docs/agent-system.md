@@ -54,7 +54,7 @@ The Material Kai Vision Platform uses an AI Agent system powered by LangChain.js
 ## Agent Types
 
 `AGENT_CONFIGS` in `agent-chat/index.ts` is the one source for what an agent can do; the Agent Hub
-picker (`AGENTS` in `AgentHub.tsx`) lists them. Every chat agent runs on `claude-opus-5-5` except Demo
+picker (`AGENTS` in `hub/hubAgents.ts`) lists them. Every chat agent runs on `claude-opus-5-5` except Demo
 (`claude-haiku-5-5`).
 
 | Picker id | Server config | Name | Focus |

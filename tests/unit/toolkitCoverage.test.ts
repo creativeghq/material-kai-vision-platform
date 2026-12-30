@@ -12,6 +12,7 @@ import { TOOL_MANIFEST } from '@/components/features/ai/toolManifest.generated';
 // @ts-expect-error — plain ESM script, no types; tests/ is outside tsconfig anyway.
 import { generate, generateToolkitClusters } from '../../scripts/gen-tool-manifest.mjs';
 import { stripComments as sharedStripComments, blankComments as sharedBlankComments } from '../helpers/stripComments';
+import { hubSource } from '../helpers/hubSource';
 
 const ROOT = process.cwd();
 const AGENT_CHAT = join(ROOT, 'supabase/functions/agent-chat/index.ts');
@@ -507,10 +508,7 @@ describe('quick-start agent resolution', () => {
   // target moved every click off the specialist the user had selected. That is not
   // cosmetic: the specialist's system prompt carries the tool doctrine, `forceToolCall`
   // is keyed to its id, and the Haiku cost-router exempts it.
-  const AgentHubSrc = readFileSync(
-    join(process.cwd(), 'src/components/features/ai/AgentHub.tsx'),
-    'utf8',
-  );
+  const AgentHubSrc = hubSource((p) => readFileSync(join(process.cwd(), p), 'utf8'));
 
   it('keeps the agent the user picked when it already owns the toolkit', () => {
     const offenders: string[] = [];
@@ -820,7 +818,7 @@ describe('quick-start → chat sentence', () => {
   });
 
   it('the bubble is built from the prompt, never from the label', () => {
-    const hub = read(join(ROOT, 'src/components/features/ai/AgentHub.tsx'));
+    const hub = hubSource((p) => read(join(ROOT, p)));
     expect(
       hub.includes('`▶ ${directRun.say}`'),
       'AgentHub no longer builds the direct-run bubble from `directRun.say`.',
@@ -968,7 +966,7 @@ describe('the agent can ask a structured question', () => {
   });
 
   it('every emitted chunk type has a frontend handler', () => {
-    const hub = read(join(ROOT, 'src/components/features/ai/AgentHub.tsx'));
+    const hub = hubSource((p) => read(join(ROOT, p)));
     for (const chunkType of ['input_request', 'workflow_step_input_request']) {
       expect(
         new RegExp(`chunk\.type === '${chunkType}'`).test(hub),
@@ -1003,7 +1001,7 @@ describe('the agent can ask a structured question', () => {
   });
 
   it('a pending question is a canvas artifact', () => {
-    const hub = read(join(ROOT, 'src/components/features/ai/AgentHub.tsx'));
+    const hub = hubSource((p) => read(join(ROOT, p)));
     const canvas = read(join(ROOT, 'src/components/features/ai/CanvasPanel.tsx'));
     expect(/'clarify'/.test(canvas), 'CanvasArtifactKind must include clarify').toBe(true);
     expect(
@@ -1016,7 +1014,7 @@ describe('the agent can ask a structured question', () => {
 
 /** Routing has to be VISIBLE (issue #370). */
 describe('a routed turn shows which specialist answered', () => {
-  const hub = read(join(ROOT, 'src/components/features/ai/AgentHub.tsx'));
+  const hub = hubSource((p) => read(join(ROOT, p)));
 
   it('assistant avatars resolve from the MESSAGE, not the picker', () => {
     expect(
@@ -1098,7 +1096,7 @@ const SILENT_DIRECT_RUNS = new Set([
 ]);
 
 describe('a direct-run quick-start renders its tool output', () => {
-  const hub = read(join(ROOT, 'src/components/features/ai/AgentHub.tsx'));
+  const hub = hubSource((p) => read(join(ROOT, p)));
 
   // Keys of AGENT_RESULT_TITLES — the generic AgentResultCard route.
   const titlesBody = hub.slice(

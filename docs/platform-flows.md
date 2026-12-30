@@ -182,7 +182,7 @@ The `/designer` route no longer exists. A floor plan, room photo or render becom
 6. User continues conversation
 
 **Edge Function:** `agent-chat`
-**Frontend Component:** `AgentHub.tsx`
+**Frontend Component:** `AgentHub.tsx` and `hub/`
 **AI Model:** Claude Opus 5.5
 **Documentation:** [agent-system.md](agent-system.md)
 

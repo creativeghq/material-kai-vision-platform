@@ -4,13 +4,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripComments } from '../helpers/stripComments';
+import { hubSource } from '../helpers/hubSource';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-const HUB_PATH = 'src/components/features/ai/AgentHub.tsx';
 const CANVAS_PATH = 'src/components/features/ai/CanvasPanel.tsx';
-const hub = stripComments(read(HUB_PATH));
+const hub = stripComments(hubSource(read));
 const canvas = stripComments(read(CANVAS_PATH));
 
 /** The source between two markers, so a section can be asserted about on its own. */
@@ -52,9 +52,9 @@ describe('an artifact is named once', () => {
   });
 
   it('the card is rendered ONCE, inside the message it belongs to, on its own ground', () => {
-    const calls = hub.split('renderArtifactCard(message)').length - 1;
+    const calls = hub.split('renderArtifactCard(h, message)').length - 1;
     expect(calls, 'the artifact card must have exactly one placement').toBe(1);
-    expect(between(hub, 'const renderTurnCards', 'const renderCanvasArtifact')).toContain('renderArtifactCard(message)');
+    expect(between(hub, 'const renderTurnCards', 'const renderCanvasArtifact')).toContain('renderArtifactCard(h, message)');
     // The light bubble IS `--card`, so a `bg-card` card inside it is the bubble's own colour.
     const card = canvas.slice(canvas.indexOf('export const ArtifactCard'));
     expect(card).not.toContain('bg-card');
@@ -81,7 +81,7 @@ describe('an artifact is named once', () => {
     }
     expect(bubbleClose, 'could not match the bubble’s closing tag — re-point this guard')
       .toBeGreaterThan(bubbleOpen);
-    const placed = hub.indexOf('{renderTurnCards(message)}');
+    const placed = hub.indexOf('{renderTurnCards(h, message)}');
     expect(placed, 'the cards left the message they belong to').toBeGreaterThan(bubbleOpen);
     expect(placed, 'the cards left the message they belong to').toBeLessThan(bubbleClose);
   });
@@ -92,7 +92,7 @@ describe('an artifact is named once', () => {
     // same sentence twice. Derived by comparing the two — naming the payloads would be the
     // per-payload branching the stream just lost twenty-one copies of.
     expect(hub).toContain('const bubbleRepeatsTheCard');
-    expect(hub).toMatch(/\{!bubbleRepeatsTheCard\(message\) && \(/);
+    expect(hub).toMatch(/\{!bubbleRepeatsTheCard\(h, message\) && \(/);
     const predicate = between(hub, 'const bubbleRepeatsTheCard', 'const renderArtifactCard');
     expect(predicate, 'the predicate must compare the prose against the title, not list payloads')
       .toMatch(/prose === artifact\.title\.trim\(\)/);
@@ -208,7 +208,7 @@ describe('anything that gets a chip can be drawn', () => {
   it('the renderer keeps its shared-body fallback', () => {
     const renderer = between(hub, 'const renderCanvasArtifact', 'const renderCanvasInspector');
     expect(renderer, 'without the fallback, eleven data-card kinds lose their renderer at once')
-      .toContain('return renderDataCardBody(message);');
+      .toContain('return renderDataCardBody(h, message);');
   });
 });
 

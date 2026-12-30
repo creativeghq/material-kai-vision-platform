@@ -2,9 +2,10 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { hubSource } from '../helpers/hubSource';
 
 const ROOT = join(__dirname, '../..');
-const HUB = readFileSync(join(ROOT, 'src/components/features/ai/AgentHub.tsx'), 'utf8').replace(/\r\n/g, '\n');
+const HUB = hubSource((p) => readFileSync(join(ROOT, p), 'utf8')).replace(/\r\n/g, '\n');
 
 /** The body of a `const <name> = useCallback(` / `useEffect(` block, by brace balance. */
 const blockAfter = (marker: string): string => {

@@ -325,7 +325,7 @@ A tool registered on an agent but absent from every toolkit cluster is silently 
 Clusters are declared **once**, in the client `TOOLKITS` catalog (`agentToolsCatalog.ts`); agent-chat's binder
 map is a generated projection of it (`_shared/toolkitClusters.generated.ts`). **Never hand-write a
 `SERVER_TOOLKITS` map** — that hand-kept mirror is what this replaced, and a second copy is a red build. Every
-new tool's `onChunk` type MUST be registered in `AGENT_RESULT_TITLES` in `AgentHub.tsx`, or the output is
+new tool's `onChunk` type MUST be registered in `AGENT_RESULT_TITLES` in `hub/resultTitles.ts`, or the output is
 silently dropped. **This bites hardest on a `run:` quick-start**, which calls the tool deterministically with no
 model turn — so there is no prose to fall back on, and the user gets the quick-start's cheerful `done` copy over
 an empty screen. "My flows", "Which job boards?", "Browse the radar" and "Track an entry" all shipped that way,

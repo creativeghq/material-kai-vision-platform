@@ -11,6 +11,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
+import { hubSource } from '../helpers/hubSource';
 
 const ROOT = join(__dirname, '..', '..');
 const SRC = readFileSync(join(ROOT, 'supabase/functions/_shared/tools/crm-tools.ts'), 'utf8');
@@ -101,7 +102,7 @@ describe('tenancy', () => {
 describe('the result reaches the screen', () => {
   it('emits a chunk that AgentHub renders', () => {
     expect(TOOL).toMatch(/type: 'crm_customer_health'/);
-    const hub = readFileSync(join(ROOT, 'src/components/features/ai/AgentHub.tsx'), 'utf8');
+    const hub = hubSource((p) => readFileSync(join(ROOT, p), 'utf8'));
     expect(hub, 'crm_customer_health is emitted but absent from AGENT_RESULT_TITLES, so it is dropped')
       .toMatch(/crm_customer_health:\s*'/);
   });

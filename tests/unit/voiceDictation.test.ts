@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { blankComments } from '../helpers/stripComments';
+import { hubSource } from '../helpers/hubSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => blankComments(readFileSync(join(ROOT, p), 'utf8'));
@@ -38,6 +39,6 @@ describe('a recording is transcribed on the server, paid for first, inside the c
 
   it('the site walk and the agent composer both fall back to recording where live captions do not exist', () => {
     expect(read('src/modules/projects/components/DictateSiteWalkDialog.tsx')).toMatch(/recorder\.isSupported && \(preferRecording \|\| !voice\.isSupported\)/);
-    expect(read('src/components/features/ai/AgentHub.tsx')).toMatch(/const voiceAvailable = isVoiceSupported \|\| recorder\.isSupported/);
+    expect(hubSource(read)).toMatch(/const voiceAvailable = isVoiceSupported \|\| recorder\.isSupported/);
   });
 });

@@ -795,6 +795,13 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
     }
   };
 
+  const closeImage = () => {
+    if (selectedImage?.model_id === 'direct') onDirectImageClose?.();
+    setSelectedImage(null);
+  };
+  /** The answer appears in the chat, which this window covers. */
+  const handOff = (run: () => void) => { closeImage(); run(); };
+
   return (
     <>
       {/* When used as a direct-image modal (no grid), render nothing except the modal below */}
@@ -980,7 +987,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
       )}
 
       {/* Image Modal */}
-      <Dialog open={!!selectedImage} onOpenChange={() => { if (selectedImage?.model_id === 'direct') onDirectImageClose?.(); setSelectedImage(null); }}>
+      <Dialog open={!!selectedImage} onOpenChange={closeImage}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col gap-0 p-0">
           {/* Header */}
           <DialogHeader className="px-6 pt-6 pb-4 border-b border-border flex-shrink-0">
@@ -1016,7 +1023,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                     {/* Image Editor — visible only while Edit Mode is active */}
                     {editMode !== 'none' && onEditImage && (
                       <button
-                        onClick={() => onEditImage(selectedImage.url)}
+                        onClick={() => handOff(() => onEditImage(selectedImage.url))}
                         className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-accent text-primary hover:bg-accent border border-primary transition-colors"
                         title="Change colors, lighting, flooring, style and more with AI"
                       >
@@ -1320,7 +1327,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                       <button
                         onClick={() => {
                           const prompt = 'Remove every movable item from this room photo — furniture, rugs, art, lamps, plants, and personal clutter — and leave the architecture, camera angle and lighting exactly as they are.';
-                          onEditImage(selectedImage.url + '|UNSTAGE|' + prompt);
+                          handOff(() => onEditImage(selectedImage.url + '|UNSTAGE|' + prompt));
                         }}
                         className="flex items-center gap-1.5 px-3 py-1.5 border border-hairline bg-card hover:bg-accent text-xs font-medium text-foreground transition-colors shadow-sm"
                         title="Remove all furniture and decor, keeping the room's architecture — do this before staging a furnished photo (6 credits)"
@@ -1351,7 +1358,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                           ].map(l => (
                             <DropdownMenuItem key={l.label} onClick={() => {
                               const prompt = `Change the lighting to: ${l.value}. Keep all furniture positions, fixtures, walls, windows, doors, and architecture exactly where they are. Only modify the lighting and shadows. Photorealistic result. 24mm architectural lens, corrected verticals, no fisheye.`;
-                              onEditImage(selectedImage.url + '|LIGHTING|' + prompt);
+                              handOff(() => onEditImage(selectedImage.url + '|LIGHTING|' + prompt));
                             }}>
                               <Sun className="w-3.5 h-3.5 mr-2 flex-shrink-0 text-primary" />
                               <div className="flex-1 min-w-0">
@@ -1677,7 +1684,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                                   )}
                                   {onAskJARVIS && (
                                     <button
-                                      onClick={() => onAskJARVIS(seg)}
+                                      onClick={() => handOff(() => onAskJARVIS(seg))}
                                       className="flex items-center gap-1 px-2 py-1 bg-primary/10 hover:bg-primary/20 text-primary text-[11px] font-medium transition-colors w-full justify-center"
                                     >
                                       <ExternalLink className="w-3 h-3" />
@@ -1686,7 +1693,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                                   )}
                                   {onFindMaterial && (
                                     <button
-                                      onClick={() => onFindMaterial(seg)}
+                                      onClick={() => handOff(() => onFindMaterial(seg))}
                                       className="flex items-center gap-1 px-2 py-1 border border-hairline bg-card text-foreground hover:bg-accent text-[11px] font-medium transition-colors w-full justify-center"
                                     >
                                       <Search className="w-3 h-3" />
@@ -1723,7 +1730,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                                 <div className="flex flex-wrap gap-1.5">
                                   {onAskJARVIS && (
                                     <button
-                                      onClick={() => onAskJARVIS(seg)}
+                                      onClick={() => handOff(() => onAskJARVIS(seg))}
                                       className="flex items-center gap-1 px-2 py-1 bg-primary/10 hover:bg-primary/20 text-primary text-[11px] font-medium transition-colors"
                                     >
                                       <ExternalLink className="w-3 h-3" />
@@ -1732,7 +1739,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                                   )}
                                   {onFindMaterial && (
                                     <button
-                                      onClick={() => onFindMaterial(seg)}
+                                      onClick={() => handOff(() => onFindMaterial(seg))}
                                       className="flex items-center gap-1 px-2 py-1 border border-hairline bg-card text-foreground hover:bg-accent text-[11px] font-medium transition-colors"
                                     >
                                       <Search className="w-3 h-3" />

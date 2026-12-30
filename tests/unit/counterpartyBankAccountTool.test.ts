@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { stripComments } from '../helpers/stripComments';
+import { hubSource } from '../helpers/hubSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
@@ -11,7 +12,6 @@ const code = (p: string) => stripComments(read(p));
 const TOOL = 'supabase/functions/_shared/tools/crm-tools.ts';
 const CATALOG = 'src/components/features/ai/agentToolsCatalog.ts';
 const AGENT_CHAT = 'supabase/functions/agent-chat/index.ts';
-const AGENT_HUB = 'src/components/features/ai/AgentHub.tsx';
 const MANIFEST = 'src/components/features/ai/toolManifest.generated.ts';
 
 const src = code(TOOL);
@@ -67,7 +67,7 @@ describe('the tool is reachable at all', () => {
   it('both chunk types it emits are registered for render', () => {
     // An unregistered onChunk type is dropped silently, and this toolkit has a DIRECT-run
     // quick-start — no model turn, so there is no prose to fall back on.
-    const hub = code(AGENT_HUB);
+    const hub = hubSource(code);
     const titles = hub.slice(hub.indexOf('const AGENT_RESULT_TITLES'), hub.indexOf('const AGENT_RESULT_TITLES') + 6000);
     for (const chunk of ['crm_bank_accounts_listed', 'crm_bank_account_saved']) {
       expect(body, `${chunk} is asserted but nothing emits it`).toContain(`type: '${chunk}'`);

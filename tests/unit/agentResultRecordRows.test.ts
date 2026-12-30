@@ -3,12 +3,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { stripComments } from '../helpers/stripComments';
+import { hubSource } from '../helpers/hubSource';
 
 const ROOT = join(__dirname, '..', '..');
 const code = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n'));
 
 const CARD = 'src/components/features/ai/AgentResultCard.tsx';
-const HUB = 'src/components/features/ai/AgentHub.tsx';
 const src = code(CARD);
 
 describe('record rows render as records, at any count', () => {
@@ -66,7 +66,7 @@ describe('record rows render as records, at any count', () => {
 });
 
 describe('a notification click reaches its target', () => {
-  const hub = code(HUB);
+  const hub = hubSource(code);
 
   it('the auto-send latch records WHICH prompt, not merely that one was sent', () => {
     // /agent-hub is not remounted on a query-param change, so a boolean latch never reset meant

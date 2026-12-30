@@ -14,11 +14,11 @@ import type { WorkflowRuntimeState } from '@/components/features/ai/workflows/ty
 import { AGENTS, TOOLKITS } from '@/components/features/ai/agentToolsCatalog';
 import { WORKFLOWS, WORKFLOW_TOOLKIT } from '@/components/features/ai/workflows/workflowRegistry';
 import { stripComments } from '../helpers/stripComments';
+import { hubSource } from '../helpers/hubSource';
 
 const ROOT = join(__dirname, '../..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
 
-const HUB = 'src/components/features/ai/AgentHub.tsx';
 const CANVAS = 'src/components/features/ai/CanvasPanel.tsx';
 const RUN_CANVAS = 'src/components/features/ai/runs/RunCanvas.tsx';
 const RUN_DERIVATION = 'src/components/features/ai/runs/runDerivation.ts';
@@ -249,7 +249,7 @@ describe('every toolkit is covered, because nothing lists toolkits', () => {
 });
 
 describe('the run is wired to the stream and to the canvas', () => {
-  const hub = stripComments(read(HUB));
+  const hub = stripComments(hubSource(read));
 
   it('every chunk reaches the run, from the one place that parses them', () => {
     // Not "some branch calls it": the run must see chunks no branch below happens to handle,
@@ -363,16 +363,13 @@ describe('the run is wired to the stream and to the canvas', () => {
     expect(consumed).toBeLessThan(firstGuard);
   });
 
-  it('the wizard advance sends through the ref, not a closure copy', () => {
-    // The other `handleSendMessage()` call sites are in the render body, where it is the
-    // current render's value. This one is inside a useCallback keyed on `workflows`, so it
-    // held whichever copy that render made — with the previous step's `input`.
-    const body = hub.slice(
-      hub.indexOf('const handleWizardAdvance = useCallback'),
-      hub.indexOf('const handleWizardSkip = useCallback'),
-    );
-    expect(body).toContain('handleSendMessageRef.current');
-    expect(body).not.toMatch(/setTimeout\(\(\) => handleSendMessage\(\), 0\)/);
+  it('a button that fills the box and sends goes through queueSend, never a timer or a closure copy', () => {
+    // A copy captured before the box was filled sees it empty and returns: five buttons did nothing.
+    expect(hub).not.toMatch(/setTimeout\([^\n]*handleSendMessage/);
+    const sync = hub.indexOf('handleSendMessageRef.current = handleSendMessage;');
+    const send = hub.indexOf('if (queuedSends) void handleSendMessageRef.current();');
+    expect(sync).toBeGreaterThan(-1);
+    expect(send, 'the send must run after the ref holds the new copy').toBeGreaterThan(sync);
   });
 
   it('both workflow continue paths bind their send to the workflow', () => {
@@ -402,8 +399,8 @@ describe('the run is wired to the stream and to the canvas', () => {
 
   it('the step-action handler is one function, not one per surface', () => {
     const occurrences = hub.split('handleWorkflowStepAction').length - 1;
-    // Declaration + the tracker + the canvas. A fourth copy means somebody inlined it again.
-    expect(occurrences).toBe(3);
+    // Declared once, returned once, and read then called by the tracker and the canvas. More means a copy.
+    expect(occurrences).toBe(6);
   });
 });
 

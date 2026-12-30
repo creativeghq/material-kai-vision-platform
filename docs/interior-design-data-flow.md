@@ -86,7 +86,7 @@ analyze_inspiration_url(url, focus)
   └─ Step 4: MIVAA /api/rag/search (multi_vector) with extracted search_query → products
 ```
 
-### Frontend Chunk Handling (AgentHub.tsx)
+### Frontend Chunk Handling (hub/useSendMessage.ts)
 
 - `inspiration_analysis` chunk → creates a new message with `inspirationData` → renders `InspirationCard`
 - Agent's text response + matched products flow through normal `materialResults` → `ProductStrip`

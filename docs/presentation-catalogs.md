@@ -126,7 +126,7 @@ The JARVIS prompt got an addendum (idempotent migration `20260508_kai_prompt_cat
 - **`CatalogExtractionCandidatesCard`** ([src](../src/components/features/ai/CatalogExtractionCandidatesCard.tsx)) — checkbox grid with rasterized thumbnails, per-row preview lightbox, editable section title input, single "Add to catalog" button calling `catalogsService.approveExtractionCandidates`. Renders for `catalog_extraction_candidates` chunks.
 - **`CatalogImageCandidatesCard`** ([src](../src/components/features/ai/CatalogImageCandidatesCard.tsx)) — DB vs Web source badges, click-to-select with optimistic check overlay, calls `catalogsService.setMaterialImage` directly. Renders for `catalog_image_candidates` chunks.
 
-Both cards are wired into [AgentHub.tsx](../src/components/features/ai/AgentHub.tsx) via the standard `message.catalog*Data` branches.
+Both cards are wired into [HubDataCard.tsx](../src/components/features/ai/hub/HubDataCard.tsx) via the standard `message.catalog*Data` branches.
 
 ---
 
@@ -440,7 +440,7 @@ After pulling the branch:
 - [src/components/business/catalogs/CreateCatalogModal.tsx](../src/components/business/catalogs/CreateCatalogModal.tsx)
 - [src/components/features/ai/CatalogExtractionCandidatesCard.tsx](../src/components/features/ai/CatalogExtractionCandidatesCard.tsx)
 - [src/components/features/ai/CatalogImageCandidatesCard.tsx](../src/components/features/ai/CatalogImageCandidatesCard.tsx)
-- [src/components/features/ai/AgentHub.tsx](../src/components/features/ai/AgentHub.tsx) — `catalog_*` chunk dispatcher + card rendering.
+- [src/components/features/ai/hub/](../src/components/features/ai/hub/) — `catalog_*` chunk dispatcher + card rendering.
 - [src/components/features/ai/agentToolsCatalog.ts](../src/components/features/ai/agentToolsCatalog.ts) — 8 tool browse entries.
 - [src/App.tsx](../src/App.tsx) — public `/c/:slug` route.
 

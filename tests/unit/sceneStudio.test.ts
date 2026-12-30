@@ -11,6 +11,7 @@ import { kitchenCompositionFromRoom } from '@/lib/scene/kitchenComposition';
 import { SCENE_OBJECT_KINDS, slotsForKind } from '@/lib/scene/sceneReadSchema';
 import type { SceneSurface } from '@/services/sceneStudioService';
 import { blankComments } from '../helpers/stripComments';
+import { hubSource } from '../helpers/hubSource';
 
 const wall = { id: 'w', x1_mm: 0, y1_mm: 0, x2_mm: 4000, y2_mm: 0, thickness_mm: 100, height_mm: null };
 
@@ -128,7 +129,7 @@ describe('scene studio wiring', () => {
 
   it('lives in the interior designer canvas, not on a page of its own', () => {
     const app = blankComments(readFileSync('src/App.tsx', 'utf8'));
-    const hub = blankComments(readFileSync('src/components/features/ai/AgentHub.tsx', 'utf8'));
+    const hub = blankComments(hubSource((p) => readFileSync(p, 'utf8')));
     expect(app).not.toContain('/scene-studio');
     expect(hub).toContain('<SceneEditor');
     for (const chunk of ['scene_studio_scene', 'scene_studio_scenes']) expect(hub).toContain(`chunk.type === '${chunk}'`);

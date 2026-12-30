@@ -18,6 +18,7 @@ import {
   nearestAspectRatio,
   aspectRatioOfImage,
 } from '../../supabase/functions/_shared/image-dimensions.ts';
+import { hubSource } from '../helpers/hubSource';
 
 const root = process.cwd();
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
@@ -26,7 +27,6 @@ const GENERATION_TOOLS = 'supabase/functions/_shared/tools/generation-tools.ts';
 const GEMINI_FN = 'supabase/functions/generate-interior-gemini/index.ts';
 const AI_CLIENT = 'supabase/functions/_shared/ai-client.ts';
 const AGENT_CHAT = 'supabase/functions/agent-chat/index.ts';
-const AGENT_HUB = 'src/components/features/ai/AgentHub.tsx';
 
 // The supported output shapes, read from the one place they are declared.
 const ASPECT_RATIOS = ['1:1', '16:9', '3:2', '4:3', '9:16', '3:4', '4:5', '5:4', '21:9', '2:3'] as const;
@@ -75,7 +75,7 @@ describe('which attachment is the room — one convention', () => {
 
   it('the composer, the tool and the model prompt all state the same order', () => {
     // The UI the user is looking at when they drop the two files.
-    const hub = read(AGENT_HUB);
+    const hub = hubSource(read);
     expect(hub).toMatch(/slotIdx === 0 \? 'Inspiration' : 'Your Room'/);
 
     // What Gemini is told each image is.
@@ -294,7 +294,7 @@ describe('the images stay reachable on the next turn', () => {
     expect(fn).toContain('Fail CLOSED on a read error');
 
     // The client has to stamp what it saves, or the net fires on every turn.
-    const hub = read(AGENT_HUB);
+    const hub = hubSource(read);
     expect(hub).toContain('turn_id: data.turn_id ?? streamTurnId ?? undefined');
     expect(hub).toContain('if (typeof chunk.turn_id === \'string\') streamTurnId = chunk.turn_id;');
   });

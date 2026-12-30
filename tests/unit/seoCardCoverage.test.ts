@@ -3,11 +3,11 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { hubSource } from '../helpers/hubSource';
 
 const REPO = join(__dirname, '..', '..');
 const TOOLS_DIR = join(REPO, 'supabase', 'functions', '_shared', 'tools');
 const CARD_FILE = join(REPO, 'src', 'components', 'features', 'ai', 'SEOGenericCard.tsx');
-const AGENT_HUB = join(REPO, 'src', 'components', 'features', 'ai', 'AgentHub.tsx');
 
 /**
  * Types with a component of their own. An "it renders elsewhere" note, never a
@@ -59,7 +59,7 @@ describe('SEO toolkit card coverage', () => {
   });
 
   it('keeps the generic seo_*_card route in AgentHub, which is what makes the branch the only thing that matters', () => {
-    const hub = readFileSync(AGENT_HUB, 'utf8');
+    const hub = hubSource((p) => readFileSync(join(REPO, p), 'utf8'));
     // If this route is ever removed or narrowed, the reasoning above stops holding
     // and this test's premise needs revisiting rather than silently passing.
     expect(hub).toMatch(/type\.startsWith\('seo_'\)\s*&&\s*type\.endsWith\('_card'\)/);
@@ -67,7 +67,7 @@ describe('SEO toolkit card coverage', () => {
   });
 
   it('lets no seo_*_card be claimed by AGENT_RESULT_TITLES, which is read FIRST', () => {
-    const hub = readFileSync(AGENT_HUB, 'utf8');
+    const hub = hubSource((p) => readFileSync(join(REPO, p), 'utf8'));
     const map = hub.slice(
       hub.indexOf('const AGENT_RESULT_TITLES'),
       hub.indexOf('};', hub.indexOf('const AGENT_RESULT_TITLES')),
