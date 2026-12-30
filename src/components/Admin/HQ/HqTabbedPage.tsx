@@ -46,7 +46,7 @@ export const HqTabbedPage: React.FC<Props> = ({ icon, title, subtitle, tabs, act
           items={tabs.map((t) => ({ id: t.id, label: t.label, icon: t.icon, count: t.count }))}
         />
       </PageHeader>
-      <div role="tabpanel" aria-label={active?.label} className="space-y-4 p-3 sm:p-6">
+      <div role="tabpanel" aria-label={active?.label} className="space-y-4 p-4 sm:p-6">
         {active?.render()}
       </div>
     </div>

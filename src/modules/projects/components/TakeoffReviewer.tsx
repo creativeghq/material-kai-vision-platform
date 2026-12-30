@@ -397,7 +397,7 @@ export const TakeoffReviewer: React.FC<Props> = ({ revisionId, projectId, label,
       </Card>
 
       <Card className="min-w-0 self-start">
-        <CardHeader className="space-y-1 border-b border-hairline px-4 py-3">
+        <CardHeader className="space-y-1 border-b border-hairline py-3">
           <div className="flex items-center gap-2">
             <CardTitle className="mr-auto">Quantities</CardTitle>
             <label className="flex items-center gap-1.5 text-xs text-muted-foreground">

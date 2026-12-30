@@ -1257,7 +1257,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
     return (
       <div className="min-h-screen">
         <PageHeader icon={ListChecks} title="Job Queue" subtitle="Processing jobs, their stages and progress, and document health." />
-        <div className="p-3 sm:p-6">
+        <div className="p-4 sm:p-6">
           <HubEmptyState
             icon={ListChecks}
             title="Queue data could not be loaded"
@@ -1276,7 +1276,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
     <div className="min-h-screen">
       <PageHeader icon={ListChecks} title="Job Queue" subtitle="Processing jobs, their stages and progress, and document health." />
 
-      <div className="p-3 sm:p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-6">
         {/* Info Banner when coming from data-import */}
         {fromDataImport && (
           <Alert className="border-[hsl(var(--info)/0.25)] bg-[hsl(var(--info-bg))]">

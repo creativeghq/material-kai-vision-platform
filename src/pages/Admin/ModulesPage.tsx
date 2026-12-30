@@ -365,7 +365,7 @@ const ModulesPage: React.FC = () => {
         <HubTabNav items={PLATFORM_TABS} activeId={active} onSelect={select} aria-label="Modules & Plans sections" />
       </PageHeader>
 
-      <Tabs value={active} onValueChange={select} className="p-3 sm:p-6">
+      <Tabs value={active} onValueChange={select} className="p-4 sm:p-6">
         <TabsContent value="modules" className="mt-0"><ModulesCatalogPanel /></TabsContent>
         <TabsContent value="subscribers" className="mt-0"><ModuleSubscribersPanel /></TabsContent>
         <TabsContent value="plans" className="mt-0"><PlansPanel /></TabsContent>

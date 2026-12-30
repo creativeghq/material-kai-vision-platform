@@ -129,7 +129,7 @@ export const DealDocumentsCard: React.FC<{
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3 flex-row items-center justify-between space-y-0 gap-3">
+      <CardHeader className="border-b border-border/60 py-3 flex-row items-center justify-between space-y-0 gap-3">
         <div>
           <CardTitle>Documents</CardTitle>
           {rows.length > 0 && (

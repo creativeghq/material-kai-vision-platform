@@ -109,7 +109,7 @@ export const GoogleAdsPage: React.FC = () => {
         <HubTabNav page items={GOOGLE_ADS_TABS} activeId={activeTab} onSelect={goToTab} aria-label="Google Ads sections" />
       </PageHeader>
 
-      <div className="p-3 sm:p-6">
+      <div className="p-4 sm:p-6">
         {loading ? (
           <LoadingBlock text="Loading Google Ads" />
         ) : error || !ctx || !status ? (

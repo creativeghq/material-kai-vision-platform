@@ -179,7 +179,7 @@ const AgentHarnessDashboard: React.FC = () => {
         />
       </PageHeader>
 
-      <div className="space-y-8 p-3 sm:p-6">
+      <div className="space-y-8 p-4 sm:p-6">
         {error && (
           <div className="rounded-sm border border-[hsl(var(--error)/0.3)] bg-[hsl(var(--error-bg))] px-4 py-3 text-sm text-[hsl(var(--error))]">
             Could not load the harness overview: {error}

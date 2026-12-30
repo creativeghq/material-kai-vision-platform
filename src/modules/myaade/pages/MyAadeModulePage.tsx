@@ -65,7 +65,7 @@ const MyAadeModulePage: React.FC = () => {
         }
       />
 
-      <div className="px-3 sm:px-6 py-4 sm:py-8 space-y-6">
+      <div className="px-4 sm:px-6 py-4 sm:py-8 space-y-6">
         <Card>
           <Collapsible>
             <CardContent className="space-y-3 p-4 text-sm text-muted-foreground">

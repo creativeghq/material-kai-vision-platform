@@ -143,7 +143,7 @@ export const MaterialsDataPage: React.FC = () => {
         <HubTabNav items={MATERIALS_TABS} activeId={activeTab} onSelect={handleTabChange} aria-label="Materials Data sections" />
       </PageHeader>
 
-      <div className="p-3 sm:p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-6">
         <HubFiguresInHeader
           figures={[
             { label: 'Products', value: formatNumber(stats.products), help: 'Products in the active workspace, in any status.' },

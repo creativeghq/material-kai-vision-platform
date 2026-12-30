@@ -331,7 +331,7 @@ export const CatalogBuilderPage: React.FC = () => {
   if (!loading && !catalog) return <HubLoadFailed what="This catalogue" onRetry={() => void load()} />;
   if (loading || !catalog) {
     return (
-      <div className="px-3 sm:px-6 py-8">
+      <div className="px-4 sm:px-6 py-8">
         <div className="flex items-center gap-2 py-12 justify-center text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading catalog…
         </div>
@@ -376,7 +376,7 @@ export const CatalogBuilderPage: React.FC = () => {
         }
       />
 
-      <div className="px-3 sm:px-6 py-4 sm:py-8 space-y-6">
+      <div className="px-4 sm:px-6 py-4 sm:py-8 space-y-6">
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="page-tabs">
           <TabsTrigger value="builder" className="flex items-center gap-2">Builder</TabsTrigger>

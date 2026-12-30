@@ -487,7 +487,7 @@ const InvoiceDetailPage: React.FC = () => {
         canEdit={!(invoice as { fiscal_mark?: string | null }).fiscal_mark} />
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 border-b border-hairline px-5 py-3">
+        <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 border-b border-hairline py-3">
           <CardTitle>Payments</CardTitle>
           {isActionable && Number(invoice.amount_due) > 0.005 && (
             <Button size="sm" variant="outline" onClick={() => setPaymentDialogOpen(true)}><Plus className="mr-1.5 h-3.5 w-3.5" /> Record payment</Button>
@@ -541,7 +541,7 @@ const InvoiceDetailPage: React.FC = () => {
 
       {(invoice.credit_notes ?? []).length > 0 && (
         <Card>
-          <CardHeader className="border-b border-hairline px-5 py-3">
+          <CardHeader className="border-b border-hairline py-3">
             <CardTitle>Credit Notes</CardTitle>
           </CardHeader>
           <CardContent className="p-0">

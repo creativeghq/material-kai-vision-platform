@@ -58,7 +58,7 @@ export const PropertyProjectsCard: React.FC<{ propertyId: string }> = ({ propert
 
   return (
     <Card>
-      <CardHeader className="border-b border-hairline px-5 py-3">
+      <CardHeader className="border-b border-hairline py-3">
         <CardTitle className="flex items-center gap-2.5">
           <HardHat className="h-5 w-5 text-[hsl(var(--accent-text))]" />Work at this property
         </CardTitle>

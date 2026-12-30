@@ -193,7 +193,7 @@ export class ErrorBoundary extends Component<Props, State> {
     const isCritical = level === 'critical';
 
     return (
-      <Card className={`w-full ${isCritical ? 'border-destructive' : ''}`}>
+      <Card className={`${isPageLevel ? 'mx-[var(--page-gutter)] my-6 w-auto' : 'w-full'} ${isCritical ? 'border-destructive' : ''}`}>
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
             <AlertTriangle

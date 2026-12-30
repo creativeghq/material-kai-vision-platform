@@ -15,7 +15,7 @@ import {
 const SEARCH_TAB_IDS = SEARCH_ANALYTICS_TABS.map((t) => t.id);
 
 const Body: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="space-y-4 p-3 sm:p-6">{children}</div>
+  <div className="space-y-4 p-4 sm:p-6">{children}</div>
 );
 
 /** Tabs and the time window live in the header, like every other HQ page; the panes share one load. */

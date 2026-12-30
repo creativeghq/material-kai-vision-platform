@@ -243,7 +243,7 @@ const AdminOverview: React.FC = () => {
         }
       />
 
-      <div className="space-y-6 p-3 sm:p-6">
+      <div className="space-y-6 p-4 sm:p-6">
         <section aria-labelledby="hq-attention-title">
           <Card>
             <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:space-y-0">

@@ -755,7 +755,7 @@ const CompanyRecord: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen p-3 sm:p-6">
+      <div className="min-h-screen p-4 sm:p-6">
         <div className="text-center py-12">Loading company details...</div>
       </div>
     );
@@ -1430,7 +1430,7 @@ const CompanyRecord: React.FC = () => {
               views={[
                 { id: 'people', label: 'People', icon: Users, content: (
             <Card>
-              <CardHeader className="border-b border-border/60 px-5 py-3 flex-row items-center justify-between gap-3 flex-wrap space-y-0">
+              <CardHeader className="border-b border-border/60 py-3 flex-row items-center justify-between gap-3 flex-wrap space-y-0">
                 <div>
                   <CardTitle className="flex items-center gap-2"><Users className="h-4 w-4"/> Attached Contacts</CardTitle>
                   <p className="text-xs text-muted-foreground pt-1">

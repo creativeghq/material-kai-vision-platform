@@ -49,7 +49,7 @@ export const CreativeStudioPage: React.FC = () => {
         <HubTabNav page items={TABS} activeId={activeTab} onSelect={goToTab} aria-label="Creative Studio sections" />
       </PageHeader>
 
-      <div className="p-3 sm:p-6">
+      <div className="p-4 sm:p-6">
         {!activeWorkspaceId ? (
           <Card><HubEmptyState icon={Sparkles} title="No workspace selected" description="Choose a workspace to see its campaign plans." /></Card>
         ) : (

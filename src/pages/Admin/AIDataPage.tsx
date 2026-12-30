@@ -60,7 +60,7 @@ const AIDataPage: React.FC<AIDataPageProps> = ({ embedded = false, tabParam }) =
         <PageHeader icon={Database} title="AI Data" subtitle="Pipeline output review — metadata, entity relationships and duplicates." />
       )}
 
-      <div className={embedded ? 'space-y-6' : 'p-3 sm:p-6 space-y-6'}>
+      <div className={embedded ? 'space-y-6' : 'p-4 sm:p-6 space-y-6'}>
         <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-4">
           <HubSegmented options={VIEWS} value={activeTab} onChange={handleTabChange} aria-label="AI Review view" />
 

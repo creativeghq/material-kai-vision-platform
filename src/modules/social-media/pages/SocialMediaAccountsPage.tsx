@@ -19,7 +19,7 @@ export const SocialMediaAccountsPage: React.FC = () => (
       subtitle="Overview of all social accounts connected by team members"
     />
 
-    <div className="px-3 sm:px-6 py-4 sm:py-8 space-y-4 sm:space-y-6">
+    <div className="px-4 sm:px-6 py-4 sm:py-8 space-y-4 sm:space-y-6">
       <div className="dashboard-card flex items-start gap-3 text-sm">
         <ExternalLink className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
         <div>

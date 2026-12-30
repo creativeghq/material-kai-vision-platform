@@ -147,7 +147,7 @@ export const RequestsInboxPanel: React.FC = () => {
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader className="border-b border-border/60 px-5 py-3"><CardTitle className="flex items-center gap-2"><Inbox className="h-4 w-4" /> Incoming ({incoming.filter((r) => r.status === 'new' || r.status === 'in_review').length})</CardTitle></CardHeader>
+        <CardHeader className="border-b border-border/60 py-3"><CardTitle className="flex items-center gap-2"><Inbox className="h-4 w-4" /> Incoming ({incoming.filter((r) => r.status === 'new' || r.status === 'in_review').length})</CardTitle></CardHeader>
         <CardContent className="p-0">
           {incoming.length === 0 ? (
             <HubEmptyState icon={Inbox} title="No requests from your network yet" description="A quote a child workspace sends up for pricing lands here." />
@@ -242,7 +242,7 @@ export const RequestsInboxPanel: React.FC = () => {
       </Card>
 
       <Card>
-        <CardHeader className="border-b border-border/60 px-5 py-3"><CardTitle className="flex items-center gap-2"><Send className="h-4 w-4" /> Sent upward</CardTitle></CardHeader>
+        <CardHeader className="border-b border-border/60 py-3"><CardTitle className="flex items-center gap-2"><Send className="h-4 w-4" /> Sent upward</CardTitle></CardHeader>
         <CardContent className="p-0">
           {mine.length === 0 ? (
             <HubEmptyState icon={Send} title="You haven’t submitted any procurement requests" description="Open a quote and send it to your parent workspace for pricing." action={<Button size="sm" variant="outline" onClick={() => navigate('/quotes')}><ArrowRight className="h-4 w-4" />My quotes</Button>} />

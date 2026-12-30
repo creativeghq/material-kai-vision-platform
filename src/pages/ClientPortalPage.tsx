@@ -48,7 +48,7 @@ const ClientPortalPage: React.FC = () => {
         title="Client Portal"
         subtitle="Your quotes, orders, invoices, receipts and account balance"
       />
-      <div className="px-3 sm:px-6 py-4 sm:py-8 space-y-4">
+      <div className="px-4 sm:px-6 py-4 sm:py-8 space-y-4">
         {activeWorkspace?.kind === 'guest' && (
           <Card>
             <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">

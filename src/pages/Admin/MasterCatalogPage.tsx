@@ -187,7 +187,7 @@ function MasterCatalogPage() {
           </>
         }
       />
-      <div className="p-3 sm:p-6 space-y-4">
+      <div className="p-4 sm:p-6 space-y-4">
 
       {loading ? (
         <div className="flex items-center gap-2 justify-center py-16 text-muted-foreground">

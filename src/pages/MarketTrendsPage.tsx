@@ -35,7 +35,7 @@ export default function MarketTrendsPage() {
         title="Market Trends"
         subtitle="What buyers are searching for, saving and quoting across the platform"
       />
-      <div className="px-3 sm:px-6 py-4 sm:py-8 space-y-6">
+      <div className="px-4 sm:px-6 py-4 sm:py-8 space-y-6">
         <WorkspaceSearchInsights />
         <MarketTrendsTab />
       </div>

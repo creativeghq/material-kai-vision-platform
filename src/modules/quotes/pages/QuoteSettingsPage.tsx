@@ -124,7 +124,7 @@ export const QuoteSettingsPage: React.FC<QuoteSettingsProps> = ({ embedded = fal
   };
 
   const content = (
-    <div className={embedded ? 'space-y-6' : 'p-3 sm:p-6 space-y-6'}>
+    <div className={embedded ? 'space-y-6' : 'p-4 sm:p-6 space-y-6'}>
       <HubSubViews
         aria-label="Quote settings sections"
         className="space-y-6"

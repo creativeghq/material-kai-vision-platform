@@ -729,7 +729,7 @@ const PosPage: React.FC = () => {
       <GlobalAdminHeader icon={Store} title="Point of Sale" description="Online register — retail / service receipt → myDATA." />
 
       {/* cashier shift bar (open/close, cash drawer, X/Z report) */}
-      <div className="px-3 sm:px-6 pt-3">
+      <div className="px-4 sm:px-6 pt-3">
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 bg-card px-4 py-2 text-sm">
           {session ? (
             <>
@@ -773,7 +773,7 @@ const PosPage: React.FC = () => {
       </div>
 
       {/* ── Two-panel register ── */}
-      <div className="grid grid-cols-1 gap-3 p-3 sm:p-6 lg:grid-cols-[minmax(0,460px)_1fr]">
+      <div className="grid grid-cols-1 gap-3 p-4 sm:p-6 lg:grid-cols-[minmax(0,460px)_1fr]">
         {/* LEFT — transaction + keypad  */}
         <div className={`overflow-hidden rounded-xl border border-hairline bg-card text-foreground ${mobilePane === 'register' ? '' : 'hidden'} lg:block`}>
           {/* top bar */}

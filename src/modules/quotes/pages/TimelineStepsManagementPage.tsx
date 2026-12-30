@@ -441,7 +441,7 @@ export const TimelineStepsManagement: React.FC<TimelineStepsManagementProps> = (
         description="Manage project timeline steps for quote tracking"
       />
 
-      <div className="p-3 sm:p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-6">
         <SectionHeader
           title="Timeline Steps"
           subtitle="Define the stages of your project timeline"

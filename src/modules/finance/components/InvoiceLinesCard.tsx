@@ -66,7 +66,7 @@ export const InvoiceLinesCard: React.FC<Props> = ({ invoice, canEditCost, onCost
   };
   return (
     <Card>
-      <CardHeader className="border-b border-hairline px-5 py-3">
+      <CardHeader className="border-b border-hairline py-3">
         <CardTitle>Items / Services</CardTitle>
         <CardDescription>Your Cost and Margin are only for you. They are never printed or sent to myDATA.</CardDescription>
       </CardHeader>
@@ -76,38 +76,36 @@ export const InvoiceLinesCard: React.FC<Props> = ({ invoice, canEditCost, onCost
             <thead className="bg-surface-sunken text-xs font-semibold text-muted-foreground">
               <tr className="border-b border-hairline">
                 <th className="px-4 py-2 text-left">Description</th>
-                <th className="px-3 py-2 text-right">Qty</th>
-                <th className="px-3 py-2 text-left">Unit</th>
-                <th className="px-3 py-2 text-right">Price / Unit</th>
-                <th className="px-3 py-2 text-right">Line Discount</th>
-                <th className="px-3 py-2 text-right">VAT</th>
-                <th className="px-3 py-2 text-right">Net</th>
-                <th className="px-3 py-2 text-right">Total incl. VAT</th>
-                <th className="px-3 py-2 text-right">Your Cost / Unit</th>
+                <th className="px-2 py-2 text-right">Qty</th>
+                <th className="px-2 py-2 text-right">Price / Unit</th>
+                <th className="px-2 py-2 text-right">Line Discount</th>
+                <th className="px-2 py-2 text-right">VAT</th>
+                <th className="px-2 py-2 text-right">Net</th>
+                <th className="px-2 py-2 text-right">Total incl. VAT</th>
+                <th className="px-2 py-2 text-right">Your Cost / Unit</th>
                 <th className="px-4 py-2 text-right">Margin</th>
               </tr>
             </thead>
             <tbody>
               {invoice.items.length === 0 && (
-                <tr><td colSpan={10} className="px-4 py-6 text-center text-muted-foreground">No line items.</td></tr>
+                <tr><td colSpan={9} className="px-4 py-6 text-center text-muted-foreground">No line items.</td></tr>
               )}
               {invoice.items.map((it) => {
                 const net = Number(it.net_value ?? it.line_total);
                 const margin = it.line_margin;
                 return (
                   <tr key={it.id} className="border-b border-hairline align-top">
-                    <td className="min-w-56 px-4 py-3">
+                    <td className="min-w-48 px-4 py-3">
                       {it.description ?? '(no description)'}
                       {detailsOf(it).map((d) => <span key={d} className="block text-xs text-muted-foreground">{d}</span>)}
                     </td>
-                    <td className="px-3 py-3 text-right tabular-nums">{formatNumber(it.quantity)}</td>
-                    <td className="px-3 py-3">{it.unit || '—'}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{formatMoney(it.unit_price, cur)}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{Number(it.discounted_price) ? `− ${formatMoney(Number(it.discounted_price), cur)}` : '—'}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{vatPctForCat(it.vat_category, Number(invoice.vat_rate ?? 0))}%</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{formatMoney(net, cur)}</td>
-                    <td className="px-3 py-3 text-right font-medium tabular-nums">{formatMoney(net + Number(it.vat_amount ?? 0), cur)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums"><CostCell item={it} currency={cur} canEdit={canEditCost} onSaved={onCostSaved} /></td>
+                    <td className="px-2 py-3 text-right tabular-nums">{formatNumber(it.quantity)}{it.unit ? ` ${it.unit}` : ''}</td>
+                    <td className="px-2 py-3 text-right tabular-nums">{formatMoney(it.unit_price, cur)}</td>
+                    <td className="px-2 py-3 text-right tabular-nums">{Number(it.discounted_price) ? `− ${formatMoney(Number(it.discounted_price), cur)}` : '—'}</td>
+                    <td className="px-2 py-3 text-right tabular-nums">{vatPctForCat(it.vat_category, Number(invoice.vat_rate ?? 0))}%</td>
+                    <td className="px-2 py-3 text-right tabular-nums">{formatMoney(net, cur)}</td>
+                    <td className="px-2 py-3 text-right font-medium tabular-nums">{formatMoney(net + Number(it.vat_amount ?? 0), cur)}</td>
+                    <td className="px-2 py-2 text-right tabular-nums"><CostCell item={it} currency={cur} canEdit={canEditCost} onSaved={onCostSaved} /></td>
                     <td className={`px-4 py-3 text-right font-medium tabular-nums ${margin != null && margin < 0 ? 'text-destructive' : ''}`}>
                       {margin == null ? '—' : formatMoney(margin, cur)}
                       {margin != null && net > 0 && <span className="block text-xs font-normal text-muted-foreground">{((margin / net) * 100).toFixed(1)}%</span>}

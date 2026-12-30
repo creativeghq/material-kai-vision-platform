@@ -225,7 +225,7 @@ export default function DataHealthPage() {
           aria-label="Data Health sections"
         />
       </PageHeader>
-      <div className="p-3 sm:p-6 space-y-4">
+      <div className="p-4 sm:p-6 space-y-4">
         {/* Summary + run controls */}
         <Card>
           <CardHeader className="flex flex-row items-start justify-between gap-4">

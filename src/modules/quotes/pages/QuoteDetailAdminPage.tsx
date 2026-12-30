@@ -739,7 +739,7 @@ export const QuoteDetailPage: React.FC = () => {
     return (
       <div className="min-h-screen">
         <GlobalAdminHeader icon={FileText} title="Quote Not Found" />
-        <div className="p-3 sm:p-6">
+        <div className="p-4 sm:p-6">
           <Button onClick={() => navigate(QUOTES_BASE)}>
             <ArrowLeft className="h-4 w-4" />
             Back to quotes

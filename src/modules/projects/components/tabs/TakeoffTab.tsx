@@ -99,7 +99,7 @@ export const TakeoffTab: React.FC<{ projectId: string }> = ({ projectId }) => {
       <input ref={fileInput} type="file" accept="application/pdf,.pdf" multiple className="hidden"
         onChange={(e) => void upload(e.target.files)} />
       <Card>
-        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0 border-b border-hairline px-5 py-3">
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0 border-b border-hairline py-3">
           <div className="min-w-0">
             <CardTitle className="flex items-center gap-2"><ScanLine className="h-4 w-4 text-primary" /> Drawings</CardTitle>
             <p className="mt-1 text-sm text-muted-foreground">

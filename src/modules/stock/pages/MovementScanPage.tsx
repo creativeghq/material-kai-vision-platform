@@ -319,7 +319,7 @@ export default function MovementScanPage() {
   return (
     <div className="min-h-screen">
       {header}
-      <div className="mx-auto max-w-xl space-y-4 p-3 sm:p-6">
+      <div className="mx-auto max-w-xl space-y-4 p-4 sm:p-6">
         <Card>
           <CardContent className="space-y-3 pt-6">
             <QrScanButton onScan={onScan} label="Scan the document QR" prompt="Point the camera at the QR on the delivery note" className="w-full h-14 text-base" />

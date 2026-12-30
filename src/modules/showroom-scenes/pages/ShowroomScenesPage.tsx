@@ -69,7 +69,7 @@ export const ShowroomScenesPage: React.FC = () => {
         ] : undefined}
         actions={newButton}
       />
-      <div className="p-3 sm:p-6">
+      <div className="p-4 sm:p-6">
         {!activeWorkspaceId ? (
           <HubEmptyState icon={Images} title="No workspace selected" description="Choose a workspace to see its scenes." />
         ) : loading ? (

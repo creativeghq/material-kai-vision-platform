@@ -422,7 +422,7 @@ export const UpsellsManagement: React.FC<UpsellsManagementProps> = ({ embedded =
         description="Manage upsell items that can be added to quotes"
       />
 
-      <div className="p-3 sm:p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-6">
         <SectionHeader
           title="Upsell Items"
           subtitle="Create and manage upsell items to offer customers additional products or services"

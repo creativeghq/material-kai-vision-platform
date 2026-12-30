@@ -226,7 +226,7 @@ export const QuoteDetailCustomerPage: React.FC = () => {
 
   if (!quote) {
     return (
-      <div className="min-h-screen p-3 sm:p-6">
+      <div className="min-h-screen p-4 sm:p-6">
         <HubEmptyState
           icon={ShoppingCart}
           title="Quote Not Found"

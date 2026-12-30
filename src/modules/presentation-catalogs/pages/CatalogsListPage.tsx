@@ -92,7 +92,7 @@ export const CatalogsListPage: React.FC = () => {
         }
       />
 
-      <div className="px-3 sm:px-6 py-4 sm:py-8 space-y-6">
+      <div className="px-4 sm:px-6 py-4 sm:py-8 space-y-6">
       {/* The first segment of every public catalog URL this workspace owns. It lives here rather
           than in a settings screen nobody visits: this is the only page where it has consequences,
           and a catalog cannot be published without one. */}

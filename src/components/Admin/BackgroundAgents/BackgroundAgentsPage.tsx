@@ -287,7 +287,7 @@ export function BackgroundAgentsPage() {
       <Card>
         <CardHeader>
           <CardTitle>Agents</CardTitle>
-          <CardDescription>Each row is code in background-agent-runner; edit when and how it runs, not what it is.</CardDescription>
+          <CardDescription>Choose when each agent runs, which model it uses, and see its last runs.</CardDescription>
         </CardHeader>
         <CardContent>
           {agents.length === 0 ? (

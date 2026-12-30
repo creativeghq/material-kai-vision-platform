@@ -78,7 +78,7 @@ export const PropertyBuyerPanel: React.FC<{ contactId: string; workspaceId: stri
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-border/60 px-5 py-3">
+        <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-border/60 py-3">
           <div className="min-w-0">
             <CardTitle className="flex items-center gap-2"><Home className="h-5 w-5 text-[hsl(var(--accent-text))]" />Properties</CardTitle>
             <p className="mt-0.5 text-xs text-muted-foreground">Every property this person owns or is selling. Add as many as they have.</p>

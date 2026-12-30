@@ -100,7 +100,7 @@ export const SupportAccessPanel: React.FC<Props> = ({ workspaceId, members, onCh
 
   return (
     <Card>
-      <CardHeader className="border-b border-border/60 px-5 py-3">
+      <CardHeader className="border-b border-border/60 py-3">
         <CardTitle className="flex items-center gap-2"><KeyRound className="h-4 w-4" /> Support Access ({rows.length})</CardTitle>
         <p className="text-xs text-muted-foreground pt-1">
           Support members lose access when their time ends. To let one back in, create a PIN and give it to them yourself.

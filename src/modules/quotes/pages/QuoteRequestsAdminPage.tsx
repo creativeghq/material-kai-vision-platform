@@ -314,7 +314,7 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
         />
       )}
 
-      <div className={embedded ? 'space-y-6' : 'p-3 sm:p-6 space-y-6'}>
+      <div className={embedded ? 'space-y-6' : 'p-4 sm:p-6 space-y-6'}>
         <HubLead
           lead={{ label: 'Pending', value: String(quoteRequests.filter((q) => q.status === 'submitted').length), help: 'Requests whose status is submitted and not priced yet.' }}
           figures={[...([['Quoted', 'quoted'], ['Accepted', 'accepted'], ['Rejected', 'rejected'], ['Draft', 'draft']] as const).map(([label, status]) => ({

@@ -12,7 +12,7 @@ const PushNotificationsPage: React.FC = () => (
       title="Push Notifications"
       subtitle="Broadcast a push notification to platform users and review what was sent."
     />
-    <div className="space-y-4 p-3 sm:p-6">
+    <div className="space-y-4 p-4 sm:p-6">
       <PushBroadcastPanel />
     </div>
   </div>

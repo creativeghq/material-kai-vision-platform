@@ -113,7 +113,7 @@ export const QuoteRequestsPage: React.FC = () => {
         subtitle="Manage your material quote requests"
         actions={<Button onClick={() => setShowCreateModal(true)}><Plus className="h-4 w-4" />New quote request</Button>}
       />
-      <div className="p-3 sm:p-6">
+      <div className="p-4 sm:p-6">
         {quoteRequests.length === 0 ? (
           <HubEmptyState
             icon={FileText}

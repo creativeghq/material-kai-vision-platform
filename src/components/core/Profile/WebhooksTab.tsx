@@ -145,7 +145,7 @@ export const WebhooksTab: React.FC = () => {
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader className="border-b border-border/60 px-5 py-3">
+        <CardHeader className="border-b border-border/60 py-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <CardTitle className="flex items-center gap-2"><Webhook className="h-4 w-4" /> Outbound webhooks</CardTitle>

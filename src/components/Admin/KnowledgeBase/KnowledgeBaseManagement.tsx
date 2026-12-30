@@ -143,7 +143,7 @@ export const KnowledgeBaseManagement: React.FC = () => {
         <HubTabNav items={KB_TABS} activeId={activeTab} onSelect={setActiveTab} aria-label="Knowledge Base sections" />
       </PageHeader>
 
-      <div className="p-3 sm:p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-6">
         <HubFiguresInHeader
           figures={[
             { label: 'Total Documents', value: isLoading ? '—' : formatNumber(stats.totalDocs), help: 'Knowledge base documents visible to you, in any status.' },

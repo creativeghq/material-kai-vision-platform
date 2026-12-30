@@ -187,7 +187,7 @@ export const TeamPanel: React.FC<{ workspaceId: string; workspaceName?: string; 
           { id: 'members', label: 'Members', icon: Users, count: members.length, content: (
           <>
       <Card>
-        <CardHeader className="border-b border-border/60 px-5 py-3">
+        <CardHeader className="border-b border-border/60 py-3">
           <CardTitle className="flex items-center gap-2"><Users className="h-4 w-4" /> Members ({members.length})</CardTitle>
           <p className="text-xs text-muted-foreground pt-1">
             Changing a role changes the portal that person sees on their next page load.
@@ -346,7 +346,7 @@ export const TeamPanel: React.FC<{ workspaceId: string; workspaceName?: string; 
       </Card>
       {invites.length > 0 && (
         <Card>
-          <CardHeader className="border-b border-border/60 px-5 py-3">
+          <CardHeader className="border-b border-border/60 py-3">
             <CardTitle className="flex items-center gap-2"><Clock className="h-4 w-4" /> Awaiting Acceptance ({invites.length})</CardTitle>
             <p className="text-xs text-muted-foreground pt-1">Not yet claimed. Revoking stops the link working.</p>
           </CardHeader>

@@ -86,7 +86,7 @@ export const PlansPanel: React.FC = () => {
 
             {/* Plans × modules grid */}
             <Card>
-              <CardHeader className="border-b border-border/60 px-5 py-3">
+              <CardHeader className="border-b border-border/60 py-3">
                 <CardTitle>Module → Plan</CardTitle>
                 <CardDescription className="text-xs">The lowest plan that includes each module. A plan also includes everything below it.</CardDescription>
               </CardHeader>
@@ -138,7 +138,7 @@ export const PlansPanel: React.FC = () => {
 
             {/* Per-plan quotas */}
             <Card>
-              <CardHeader className="border-b border-border/60 px-5 py-3">
+              <CardHeader className="border-b border-border/60 py-3">
                 <CardTitle>Per-Plan Limits</CardTitle>
                 <CardDescription className="text-xs">Usage caps per plan. Leave blank or enter <code>-1</code> for unlimited (∞).</CardDescription>
               </CardHeader>

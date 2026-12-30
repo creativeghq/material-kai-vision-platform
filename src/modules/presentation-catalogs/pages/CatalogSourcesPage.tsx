@@ -88,7 +88,7 @@ export const CatalogSourcesPage: React.FC = () => {
         }
       />
 
-      <div className="px-3 sm:px-6 py-4 sm:py-8 space-y-6">
+      <div className="px-4 sm:px-6 py-4 sm:py-8 space-y-6">
       <Card className="dashboard-card">
         <CardContent className="p-4 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">

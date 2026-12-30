@@ -93,7 +93,7 @@ export default function EmailMarketingPage() {
     return (
       <div className="min-h-screen">
         <PageHeader icon={Megaphone} title="Email Marketing" subtitle={`Connect your ${PN} account to start sending`} />
-        <div className="p-3 sm:p-6 max-w-2xl space-y-6">
+        <div className="p-4 sm:p-6 max-w-2xl space-y-6">
           <div>
             <h2 className="mb-1 text-lg font-medium">One Step to Activate</h2>
             <p className="text-sm text-muted-foreground">
@@ -112,7 +112,7 @@ export default function EmailMarketingPage() {
     <div className="min-h-screen">
       <PageHeader icon={Megaphone} title="Email Marketing" subtitle={`Design templates and send bulk campaigns from your own ${PN} domain`} />
 
-      <div className="p-3 sm:p-6">
+      <div className="p-4 sm:p-6">
         <Tabs value={tab} onValueChange={setTab} className="space-y-6">
           <TabsList className="page-tabs">
             <TabsTrigger value="campaigns"><Send className="h-4 w-4 mr-2" /> Campaigns</TabsTrigger>

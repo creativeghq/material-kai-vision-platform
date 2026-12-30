@@ -116,7 +116,7 @@ export default function NotificationsPage() {
   return (
     <div>
       <PageHeader icon={Bell} title="Notifications" subtitle="Everything the platform has told you" />
-      <div className="px-3 sm:px-6 py-4 sm:py-6">
+      <div className="px-4 sm:px-6 py-4 sm:py-6">
         <div className="dashboard-card !p-0 overflow-hidden">
           <HubToolbar
             filters={(

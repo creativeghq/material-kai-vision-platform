@@ -1053,7 +1053,7 @@ export const ProfileTab: React.FC<{ heroSlot: HTMLElement | null }> = ({ heroSlo
       <ProfileStrength strength={strength} onFix={fixStrength} stats={heroStats} />
 
       {/* Records on the left; the short settings panels stack beside them from `xl:`. */}
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
       <div className="min-w-0 space-y-6">
       <Card id="profile-about" className="scroll-mt-20">
         <CardHeader>
@@ -1214,7 +1214,7 @@ export const ProfileTab: React.FC<{ heroSlot: HTMLElement | null }> = ({ heroSlo
       </Card>
       </div>
 
-      <div className="grid min-w-0 content-start gap-6 lg:grid-cols-2 xl:grid-cols-1">
+      <div className="grid min-w-0 content-start gap-4 lg:grid-cols-2 xl:grid-cols-1">
         {isPublic && realEstateEnabled && (
           <Card>
             <CardContent className="flex items-center justify-between gap-3 pt-6">

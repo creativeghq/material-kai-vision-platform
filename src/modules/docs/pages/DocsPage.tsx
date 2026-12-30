@@ -235,7 +235,7 @@ const DocsPage: React.FC = () => {
         subtitle="Internal team documentation — searchable by the KAI agent"
         actions={<Button size="sm" onClick={() => openNew(scopedFilterValue(filterValues, 'category'))} className="gap-1"><Plus className="h-4 w-4" /> New doc</Button>}
       />
-      <div className="px-3 sm:px-6 py-4 sm:py-6">
+      <div className="px-4 sm:px-6 py-4 sm:py-6">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
           {/* List */}
           <div className="space-y-3">

@@ -68,7 +68,7 @@ export const ProjectExpensesCard: React.FC<{
 
   return (
     <Card>
-      <CardHeader className="border-b border-hairline px-5 py-3 flex-row items-center justify-between space-y-0 gap-3 flex-wrap">
+      <CardHeader className="border-b border-hairline py-3 flex-row items-center justify-between space-y-0 gap-3 flex-wrap">
         <div>
           <CardTitle className="flex items-center gap-2">
             <Receipt className="h-4 w-4 text-primary" /> Expenses

@@ -182,7 +182,7 @@ export default function FlowsPage() {
             </Button>
           }
         />
-        <div className="p-3 sm:p-6">
+        <div className="p-4 sm:p-6">
           <FlowBuilderTab flowId={builderFlowId} tenantMode />
         </div>
       </div>
@@ -213,7 +213,7 @@ export default function FlowsPage() {
         ) : undefined}
       />
 
-      <div className="p-3 sm:p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-6">
         {/* The workspace's OWN automations. The platform defaults below are a separate thing and
             are labelled as such: one is built here and billed here, the other ships switched on. */}
         <div className="space-y-4">

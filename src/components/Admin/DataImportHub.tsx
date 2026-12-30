@@ -87,7 +87,7 @@ const DataImportHub: React.FC = () => {
         <HubTabNav items={IMPORT_TABS} activeId={activeTab} onSelect={selectTab} aria-label="Data Import sections" />
       </PageHeader>
 
-      <div className="p-3 sm:p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-6">
             <Tabs value={activeTab} onValueChange={selectTab} className="w-full">
               <TabsContent value="pdf" className="mt-0">
                 <div className="space-y-6">

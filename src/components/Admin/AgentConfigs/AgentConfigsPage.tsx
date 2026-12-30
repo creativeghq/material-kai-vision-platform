@@ -251,7 +251,7 @@ export const AgentConfigsPage: React.FC = () => {
           <HubTabNav items={CONFIG_TABS} activeId={activeTab} onSelect={handleTabChange} aria-label="AI Configurations sections" />
         </PageHeader>
 
-        <div className="p-3 sm:p-6">
+        <div className="p-4 sm:p-6">
         <Tabs value={activeTab} onValueChange={handleTabChange}>
 
           <TabsContent value="prompts">

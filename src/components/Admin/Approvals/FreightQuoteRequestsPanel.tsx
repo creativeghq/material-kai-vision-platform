@@ -51,7 +51,7 @@ export function FreightQuoteRequestsPanel() {
   return (
     <div>
         <Card>
-          <CardHeader className="border-b border-border/60 px-5 py-3">
+          <CardHeader className="border-b border-border/60 py-3">
             <CardTitle>Pending Freight Quote Requests</CardTitle>
             <CardDescription className="text-xs">Tenant requests without their own SeaRates key — fulfil and send back.</CardDescription>
           </CardHeader>

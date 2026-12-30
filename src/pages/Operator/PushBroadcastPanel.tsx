@@ -156,7 +156,7 @@ export const PushBroadcastPanel: React.FC = () => {
       </Card>
 
       <Card>
-        <CardHeader className="border-b border-border/60 px-5 py-3 space-y-0">
+        <CardHeader className="border-b border-border/60 py-3 space-y-0">
           <CardTitle>Recent Notifications</CardTitle>
         </CardHeader>
         <CardContent className="p-0">

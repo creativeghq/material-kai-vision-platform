@@ -170,7 +170,7 @@ export function ErganiSection({ workspaceId, canManage }: { workspaceId: string 
       )}
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between px-5 py-3 border-b border-hairline">
+        <CardHeader className="flex flex-row items-center justify-between py-3 border-b border-hairline">
           <CardTitle>Submission History</CardTitle>
           <Button aria-label="Refresh" size="sm" variant="ghost" onClick={load}><RefreshCw className="h-4 w-4" /></Button>
         </CardHeader>

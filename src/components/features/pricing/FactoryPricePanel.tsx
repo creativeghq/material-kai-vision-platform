@@ -95,7 +95,7 @@ const useSaver = (onSaved: Saved) => {
 
 const ListsCard: React.FC<{ workspaceId: string; data: FactoryPricing; onSaved: Saved }> = ({ workspaceId, data, onSaved }) => (
   <Card>
-    <CardHeader className="border-b border-hairline px-5 py-3">
+    <CardHeader className="border-b border-hairline py-3">
       <CardTitle>Price Lists and Our Discount</CardTitle>
       <p className="text-xs text-muted-foreground">
         What the factory takes off its list price for us. For steps, type them in order, like 50+10. Only owners and admins see this.
@@ -387,7 +387,7 @@ const PricesCard: React.FC<{ workspaceId: string; data: FactoryPricing }> = ({ w
 
   return (
     <Card>
-      <CardHeader className="flex flex-col gap-3 border-b border-hairline px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <CardHeader className="flex flex-col gap-3 border-b border-hairline py-3 sm:flex-row sm:items-center sm:justify-between">
         <CardTitle>Factory Prices</CardTitle>
         <div className="flex flex-wrap gap-2">
           <Input className="h-8 w-56" value={search} placeholder="Search item, code or size" aria-label="Search the price lists"

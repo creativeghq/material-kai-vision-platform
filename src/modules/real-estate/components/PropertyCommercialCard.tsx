@@ -59,7 +59,7 @@ export const PropertyCommercialCard: React.FC<{ propertyId: string }> = ({ prope
 
   return (
     <Card>
-      <CardHeader className="border-b border-hairline px-5 py-3">
+      <CardHeader className="border-b border-hairline py-3">
         <CardTitle className="flex items-center gap-2.5">
           <Building2 className="h-5 w-5 text-[hsl(var(--accent-text))]" />Bought &amp; sold for this property
         </CardTitle>

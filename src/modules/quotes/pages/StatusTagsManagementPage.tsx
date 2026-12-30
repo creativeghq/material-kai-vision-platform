@@ -133,7 +133,7 @@ export const StatusTagsManagement: React.FC = () => {
         description="Manage custom status tags for quote requests"
       />
 
-      <div className="p-3 sm:p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-6">
         <SectionHeader
           title="Status Tags"
           subtitle="Create and manage custom status tags for organizing quotes"

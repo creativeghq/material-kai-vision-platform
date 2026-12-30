@@ -291,7 +291,7 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
         <PageHeader icon={KeyRound} title="API Gateway" subtitle="API keys and API usage." />
       )}
 
-      <div className={embedded ? 'space-y-6' : 'p-3 sm:p-6 space-y-6'}>
+      <div className={embedded ? 'space-y-6' : 'p-4 sm:p-6 space-y-6'}>
         <Tabs defaultValue="api-keys" className="space-y-4">
           <TabsList className="w-full h-auto flex-wrap justify-start gap-2 bg-transparent p-0">
             <TabsTrigger value="api-keys" className="flex items-center gap-2">
