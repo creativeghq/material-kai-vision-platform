@@ -8,5 +8,3 @@ export const VISIT_PURPOSES = [
   { key: 'call', label: 'Call', hint: 'A phone or video call' },
 ] as const;
 
-export type VisitPurposeKey = (typeof VISIT_PURPOSES)[number]['key'];
-

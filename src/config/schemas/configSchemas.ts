@@ -139,13 +139,6 @@ export const AppConfigSchema = BaseConfigSchema.extend({
   hotReload: HotReloadConfigSchema,
 });
 
-// Configuration validation result schema
-export const ConfigValidationResultSchema = z.object({
-  isValid: z.boolean(),
-  errors: z.array(z.string()),
-  warnings: z.array(z.string()),
-});
-
 // Environment variable schema for validation
 export const EnvVarsSchema = z.object({
   NODE_ENV: z.string().default('development'),
@@ -174,32 +167,3 @@ export const EnvVarsSchema = z.object({
   MAX_CONCURRENCY: z.string().default('5'),
 });
 
-// Type exports for TypeScript inference
-export type EnvironmentType = z.infer<typeof EnvironmentSchema>;
-export type BaseConfigType = z.infer<typeof BaseConfigSchema>;
-export type DocumentChunkingConfigType = z.infer<
-  typeof DocumentChunkingConfigSchema
->;
-export type EmbeddingGenerationConfigType = z.infer<
-  typeof EmbeddingGenerationConfigSchema
->;
-export type MivaaToRagTransformerConfigType = z.infer<
-  typeof MivaaToRagTransformerConfigSchema
->;
-export type ValidationIntegrationConfigType = z.infer<
-  typeof ValidationIntegrationConfigSchema
->;
-export type BatchProcessingConfigType = z.infer<
-  typeof BatchProcessingConfigSchema
->;
-export type PerformanceConfigType = z.infer<typeof PerformanceConfigSchema>;
-export type ExternalDependenciesConfigType = z.infer<
-  typeof ExternalDependenciesConfigSchema
->;
-export type ServicesConfigType = z.infer<typeof ServicesConfigSchema>;
-export type HotReloadConfigType = z.infer<typeof HotReloadConfigSchema>;
-export type AppConfigType = z.infer<typeof AppConfigSchema>;
-export type ConfigValidationResultType = z.infer<
-  typeof ConfigValidationResultSchema
->;
-export type EnvVarsType = z.infer<typeof EnvVarsSchema>;

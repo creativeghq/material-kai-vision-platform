@@ -64,15 +64,6 @@ export interface CatalogRow {
   show_source_prices?: boolean | null;
 }
 
-export interface CatalogTemplateRow {
-  id: string;
-  name: string;
-  cover_image_path: string;
-  content_background_path: string | null;
-  back_cover_image_path: string;
-  accent_color_hex: string | null;
-}
-
 export interface OwnerBranding {
   logo_url?: string | null;
   company_name?: string | null;

@@ -7,13 +7,6 @@ const API_BASE = process.env.SUPABASE_URL + '/functions/v1';
  * Handles Stripe integration: checkout sessions, customer portal, subscriptions
  */
 
-export interface CheckoutSessionParams {
-  priceId: string;
-  successUrl: string;
-  cancelUrl: string;
-  metadata?: Record<string, string>;
-}
-
 export interface CreditQuote {
   credits: number;
   ratePerCredit: number;

@@ -94,7 +94,3 @@ export async function ensureKbDocPdf(svc: DbClient, docId: string): Promise<KbDo
   return result;
 }
 
-/** PDF bytes for attaching to an email. */
-export async function kbDocPdfBytes(svc: DbClient, pdf: KbDocPdf): Promise<Uint8Array | null> {
-  return download(svc, BUCKET, pdf.path);
-}

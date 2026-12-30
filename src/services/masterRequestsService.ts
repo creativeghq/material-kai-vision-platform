@@ -123,19 +123,4 @@ export const masterRequestsService = {
     return (data as number) ?? 0;
   },
 
-  /** Requester — the open RFQ (if any) for a given quote, with its lines. */
-  async getOpenForQuote(quoteId: string): Promise<{ request: MasterRequest; lines: MasterRequestLine[] } | null> {
-    const { data, error } = await supabase
-      .from('master_requests')
-      .select('*, quote:quotes(name, quote_number)')
-      .eq('quote_id', quoteId)
-      .in('status', ['new', 'in_review', 'priced'])
-      .order('created_at', { ascending: false })
-      .limit(1);
-    if (error) throw error;
-    const request = (data ?? [])[0] as any;
-    if (!request) return null;
-    const lines = await this.listLines(request.id);
-    return { request, lines };
-  },
 };

@@ -15,14 +15,6 @@ import { invoiceDisplayNumber } from '../finance/documentNumber.generated.ts';
 import type { DbClient } from '../supabase-client.ts';
 import { listCustomerSalesOrders } from '../customer-orders.ts';
 
-/** Names of the tools this module builds. The clamp allowlist and the guard test both read it. */
-export const CUSTOMER_ACCOUNT_TOOL_NAMES = [
-  'get_account_statement',
-  'list_open_invoices',
-  'list_quotes_and_projects',
-  'list_orders',
-] as const;
-
 export interface CustomerAccountScope {
   workspaceId: string;
   /** The CRM contact resolved from the THREAD's customer participant. Never from a message. */

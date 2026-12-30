@@ -15,17 +15,6 @@ export interface TaricCode {
   score: number;
 }
 
-export type TaricStatus = 'pending' | 'suggested' | 'confirmed' | 'failed';
-
-export interface TaricSuggestion {
-  taric_code: string | null;
-  taric_code_suggested: string | null;
-  taric_confidence: number | null;
-  taric_status: TaricStatus;
-  taric_source: string | null;
-  taric_reasoning: string | null;
-}
-
 
 export { normalizeTaricInput, formatTaricCode };
 

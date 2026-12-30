@@ -1589,61 +1589,6 @@ export const ordersService = {
     if (error) throw error;
   },
 
-  /**
-   * Edit an existing order payment. Updates the cash row and keeps a single linked allocation in
-   * sync (clamped to the target's remaining), so settling stays consistent. Refuses to silently
-   * change the amount of a multi-allocation payment (rare for order cash) — caller should delete
-   * and re-add in that case.
-   */
-  async updateOrderPayment(input: {
-    paymentId: string; orderId: string;
-    direction: 'in' | 'out'; amount: number; reference: string; method: string | null;
-    bankAccountId: string; counterpartyCompanyId: string | null; counterpartyContactId: string | null;
-    counterpartyBankAccountId?: string | null;
-    /** Ad-hoc (non-CRM) payee name — set only when there's no counterpartyCompanyId. */
-    counterpartyName?: string | null;
-    /** Payment date (ISO) — omit to leave unchanged. */
-    paidAt?: string;
-  }): Promise<void> {
-    const { data: allocs, error: aErr } = await supabase
-      .from('payment_allocations').select('id, invoice_id, supplier_bill_id, amount').eq('payment_id', input.paymentId);
-    if (aErr) throw aErr;
-    if ((allocs?.length ?? 0) > 1) {
-      throw new Error('This payment settles more than one document — delete it and re-record instead of editing the amount.');
-    }
-    // The allocation moves first: the payment may not drop below what it has allocated.
-    const a = allocs?.[0];
-    if (a) {
-      const targetTable = a.invoice_id ? 'invoices' : 'supplier_bills';
-      const targetId = (a.invoice_id ?? a.supplier_bill_id) as string;
-      const { data: tgt } = await supabase.from(targetTable).select('total').eq('id', targetId).maybeSingle();
-      const col = a.invoice_id ? 'invoice_id' : 'supplier_bill_id';
-      const { data: others } = await supabase.from('payment_allocations')
-        .select('amount').eq(col, targetId).neq('id', a.id);
-      const otherSum = (others ?? []).reduce((s, r: any) => s + Number(r.amount), 0);
-      const remaining = Math.max(0, (Number((tgt as any)?.total) || 0) - otherSum);
-      const newAlloc = Math.round(Math.min(input.amount, remaining) * 100) / 100;
-      const { error: uErr } = await supabase.from('payment_allocations')
-        .update({ amount: newAlloc, amount_doc_currency: newAlloc }).eq('id', a.id);
-      if (uErr) throw uErr;
-    }
-    const { error } = await supabase.from('payments').update({
-      direction: input.direction, amount: input.amount, reference: input.reference, method: input.method || null,
-      bank_account_id: input.bankAccountId, counterparty_company_id: input.counterpartyCompanyId, counterparty_contact_id: input.counterpartyContactId,
-      counterparty_bank_account_id: input.counterpartyBankAccountId ?? null,
-      counterparty_name: input.counterpartyCompanyId ? null : (input.counterpartyName ?? null),
-      ...(input.paidAt ? { paid_at: input.paidAt } : {}),
-    }).eq('id', input.paymentId).eq('order_id', input.orderId);
-    if (error) throw error;
-  },
-
-  /** Delete an order payment. payment_allocations cascade, so the settled invoice/bill and the
-   *  order's payment_status both recompute via their triggers. */
-  async deleteOrderPayment(paymentId: string, orderId: string): Promise<void> {
-    const { error } = await supabase.from('payments').delete().eq('id', paymentId).eq('order_id', orderId);
-    if (error) throw error;
-  },
-
   /** Audit trail of edits/deletes to this order's payments (newest first). Reads are RLS-gated to
    *  finance managers, so non-finance users transparently get an empty list. Capped at 500 (was
    *  50) — this is a single order's history, so the ceiling is only a runaway guard. */

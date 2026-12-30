@@ -49,11 +49,6 @@ export async function loadVocabulary(
   return terms;
 }
 
-/** Just the values — the shape a `z.enum` wants. */
-export async function loadVocabularyValues(supabase: any, vocabularyKey: string): Promise<string[]> {
-  return (await loadVocabulary(supabase, vocabularyKey)).map((t) => t.value);
-}
-
 /** Distinct group keys, in first-appearance order. */
 export function groupKeys(terms: VocabularyTerm[]): string[] {
   const seen: string[] = [];

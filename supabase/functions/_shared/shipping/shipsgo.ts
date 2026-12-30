@@ -30,11 +30,6 @@ export interface NormalizedShipment {
   raw: any;
 }
 
-export const NORMALIZED_STATUSES = [
-  'pending', 'booked', 'gate_in', 'loaded', 'departed', 'in_transit',
-  'arrived', 'discharged', 'gate_out', 'delivered', 'unknown',
-] as const;
-
 // Base URL: the workspace's own override wins (BYOK provider-variant), else env, else the default.
 const BASE = (override?: string | null) => override || Deno.env.get('SHIPSGO_BASE_URL') || 'https://api.shipsgo.com/v2';
 // Endpoint paths — override via env if your ShipsGo plan differs.

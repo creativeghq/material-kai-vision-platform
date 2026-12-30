@@ -156,4 +156,3 @@ export default function HRPage() {
   );
 }
 
-export interface HrSectionProps { workspaceId: string | null; canManage: boolean; }

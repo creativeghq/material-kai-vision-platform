@@ -161,62 +161,6 @@ export const supabaseConfig: SupabaseApiConfig = {
 // Utility functions for Supabase API
 export class SupabaseConfigUtils {
   /**
-   * Get function configuration by name
-   */
-  public static getFunctionConfig(functionName: string) {
-    return supabaseConfig.functions[functionName] || null;
-  }
-
-  /**
-   * Validate input parameters for a specific function
-   */
-  public static validateFunctionInput(
-    functionName: string,
-    input: unknown,
-  ): { success: boolean; error?: string; data?: unknown } {
-    const functionConfig = this.getFunctionConfig(functionName);
-    if (!functionConfig) {
-      return { success: false, error: `Function ${functionName} not found` };
-    }
-
-    try {
-      const validatedData = functionConfig.inputSchema.parse(input);
-      return { success: true, data: validatedData };
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return {
-          success: false,
-          error: `Validation error: ${error.issues.map((e) => `${e.path.join('.')}: ${e.message}`).join(', ')}`,
-        };
-      }
-      return { success: false, error: 'Unknown validation error' };
-    }
-  }
-
-  /**
-   * Get function timeout
-   */
-  public static getFunctionTimeout(functionName: string): number {
-    const functionConfig = this.getFunctionConfig(functionName);
-    return functionConfig?.timeout || supabaseConfig.timeout;
-  }
-
-  /**
-   * Get all available functions
-   */
-  public static getAvailableFunctions(): string[] {
-    return Object.keys(supabaseConfig.functions);
-  }
-
-  /**
-   * Build function URL
-   */
-  public static buildFunctionUrl(functionName: string): string {
-    const baseUrl = supabaseConfig.projectUrl.replace(/\/$/, '');
-    return `${baseUrl}/functions/v1/${functionName}`;
-  }
-
-  /**
    * Get authorization headers
    */
   public static getAuthHeaders(

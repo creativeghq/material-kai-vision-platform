@@ -338,15 +338,6 @@ export const PageErrorBoundary: React.FC<{
   </ErrorBoundary>
 );
 
-export const ComponentErrorBoundary: React.FC<{
-  children: ReactNode;
-  name?: string;
-}> = ({ children, name }) => (
-  <ErrorBoundary level="component" name={name}>
-    {children}
-  </ErrorBoundary>
-);
-
 export const CriticalErrorBoundary: React.FC<{
   children: ReactNode;
   name?: string;

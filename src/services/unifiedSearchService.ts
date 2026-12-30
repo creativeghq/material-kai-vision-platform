@@ -153,25 +153,6 @@ export interface UnifiedSearchResponse {
   error?: string;
 }
 
-/**
- * Material search specific result
- */
-export interface MaterialSearchResult {
-  id: string;
-  name: string;
-  category: string;
-  description?: string;
-  properties?: Record<string, any>;
-  images: Array<{
-    id: string;
-    url: string;
-    type: string;
-    is_featured: boolean;
-  }>;
-  search_score?: number;
-  match_type?: 'exact' | 'semantic' | 'visual' | 'vector' | 'hybrid';
-}
-
 // ==================== UNIFIED SEARCH SERVICE ====================
 
 export class UnifiedSearchService {

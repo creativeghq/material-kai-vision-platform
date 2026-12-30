@@ -66,21 +66,6 @@ export const supplierClaimsService = {
     return (data ?? { state: 'none' }) as unknown as MySupplierClaimStatus;
   },
 
-  /** Operator-only: withdraw a claim. Published data survives; further publishing stops (D5). */
-  async revokeClaim(platformSupplierId: string, reason?: string): Promise<void> {
-    const { error } = await supabase.rpc('revoke_supplier_claim', {
-      p_platform_supplier_id: platformSupplierId, p_reason: reason ?? null,
-    });
-    if (error) throw error;
-  },
-
-  /** Workspace names for the request rows (best-effort display). */
-  async workspaceNames(ids: string[]): Promise<Record<string, string>> {
-    if (ids.length === 0) return {};
-    const { data } = await supabase.from('workspaces').select('id, name').in('id', [...new Set(ids)]);
-    return Object.fromEntries((data ?? []).map((w: any) => [w.id, w.name]));
-  },
-
   // ── Supplier portal (F phase-3) ──────────────────────────────────────────
   /** Cross-workspace inbound PO feed for the caller's claimed supplier identity. */
   async getInboundOrders(workspaceId: string): Promise<SupplierInboundOrder[]> {

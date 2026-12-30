@@ -245,7 +245,6 @@ function constantString(src, name, before) {
 
 const OR_TERM = /(?:^|[,(])\s*([a-z_][a-z0-9_]*)(?:->>?[a-z0-9_]+)*\.(?:not\.)?(?:eq|neq|gte?|lte?|i?like|is|in|cs|cd|ov|\w*fts)\./gi;
 
-/** Follows `.a(…).b(…)` from `at` and returns each call with its first string argument. */
 function chainCalls(src, masked, at) {
   const calls = [];
   let i = at;
@@ -263,7 +262,6 @@ function chainCalls(src, masked, at) {
   }
 }
 
-/** The columns a query filters or orders by, including the ones added later through `q = q.eq(…)`. */
 export function extractFilters(src, file) {
   const masked = blankNonCode(src);
   const out = [];
@@ -356,7 +354,6 @@ export function lint(registry, usages) {
     if (u.kind === 'skip') continue;
     const cols = registry.columns.get(u.table);
     if (!cols) continue; // not a public table (a view alias, an RPC name, another system's table)
-    // PostgREST's own: an aggregate, or a filter on whether an embedded relation is there.
     if (u.column === 'count' || (u.kind === 'filter' && registry.columns.has(u.column))) continue;
     if (!cols.has(u.column)) {
       problems.push({ ...u, problem: `column "${u.column}" does not exist on "${u.table}"` });

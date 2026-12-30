@@ -123,11 +123,6 @@ export interface ProductSourcesPayload {
   tracked_query_id: string;
 }
 
-export interface ProductHistoryPayload {
-  history: RetailerRow[];
-  count: number;
-}
-
 export interface RefreshOutcome {
   status: 'refreshed' | 'throttled' | 'inactive' | 'not_found' | 'error';
   refresh_run_id?: string;
@@ -215,17 +210,6 @@ export async function getProductSources(productId: string): Promise<ProductSourc
     { method: 'GET' },
   );
   return res.data ?? { results: [], family_results: [], tracked_query_id: '' };
-}
-
-/** Historical price rows (newest first), per-product. */
-export async function getProductHistory(
-  productId: string,
-  limit = 200,
-): Promise<ProductHistoryPayload> {
-  return api<ProductHistoryPayload>(
-    `/api/v1/price-monitoring/products/${productId}/history?limit=${encodeURIComponent(String(limit))}`,
-    { method: 'GET' },
-  );
 }
 
 /**
@@ -373,20 +357,6 @@ export async function promoteFamilyRow(args: {
     body: JSON.stringify({
       tracked_query_history_id: args.trackedQueryHistoryId,
       override_kind: args.overrideKind,
-      reason: args.reason,
-    }),
-  });
-}
-
-/** Demote a previously-promoted row back to family. Admin-only. */
-export async function demoteToFamily(args: {
-  trackedQueryHistoryId: string;
-  reason?: string;
-}): Promise<void> {
-  await api('/api/v1/price-monitoring/demote-to-family', {
-    method: 'POST',
-    body: JSON.stringify({
-      tracked_query_history_id: args.trackedQueryHistoryId,
       reason: args.reason,
     }),
   });

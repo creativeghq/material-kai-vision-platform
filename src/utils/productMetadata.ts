@@ -28,20 +28,6 @@ export function getManufacturer(metadata?: Record<string, any> | null): string |
 }
 
 /**
- * Returns the parent group name when meaningfully different from `factory_name`.
- * Canonical key is `factory_group_name`. Returns null when not present.
- */
-export function getFactoryGroup(metadata?: Record<string, any> | null): string | null {
-  if (!metadata) return null;
-  return (
-    metadata.factory_group_name ||
-    // Legacy fallback
-    metadata.factory_group ||
-    null
-  );
-}
-
-/**
  * Returns the collection / series / product line name.
  */
 export function getCollection(metadata?: Record<string, any> | null): string | null {

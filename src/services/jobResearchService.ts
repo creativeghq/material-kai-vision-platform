@@ -282,21 +282,9 @@ export const jobResearchService = {
   // Exclusions
   // ─────────────────────────────────────────────────────────────────────
 
-  async addExclusion(id: string, body: { url?: string; domain?: string; company?: string; reason?: string }): Promise<JobExclusion> {
-    const r = await api<{ exclusion: JobExclusion }>(`/api/v1/job-research/track/${id}/exclude`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    });
-    return r.exclusion;
-  },
-
   async listExclusions(id: string): Promise<JobExclusion[]> {
     const r = await api<{ exclusions: JobExclusion[] }>(`/api/v1/job-research/track/${id}/exclusions`);
     return r.exclusions ?? [];
-  },
-
-  async removeExclusion(exclusionId: string): Promise<void> {
-    await api<{ ok: true }>(`/api/v1/job-research/exclusions/${exclusionId}`, { method: 'DELETE' });
   },
 
   // ─────────────────────────────────────────────────────────────────────

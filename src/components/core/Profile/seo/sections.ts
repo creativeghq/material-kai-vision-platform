@@ -116,7 +116,6 @@ export const SEO_SECTIONS: readonly SeoSection[] = [
 ];
 
 export const DEFAULT_SEO_SECTION: SeoSectionId = 'overview';
-export const SEO_SECTION_IDS: readonly SeoSectionId[] = SEO_SECTIONS.map((s) => s.value);
 
 /** Every `?section=` id that existed before the 10-section rail (#475), and where it lives now. Old links must keep landing. */
 export const LEGACY_SECTION_ALIASES: Readonly<Record<string, SeoTarget>> = {

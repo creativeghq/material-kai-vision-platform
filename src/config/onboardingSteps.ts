@@ -462,8 +462,6 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
   },
 ] as const;
 
-export const ONBOARDING_STEP_IDS: readonly string[] = ONBOARDING_STEPS.map((s) => s.id);
-
 export interface OnboardingAudience {
   isWorkspaceManager: boolean;
   can: (capability: Capability) => boolean;

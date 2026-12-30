@@ -225,17 +225,6 @@ export interface SeoResearchRunRow {
   created_at: string;
 }
 
-export interface SeoTrackedDomainRow {
-  id: string;
-  domain: string;
-  display_label: string | null;
-  country_code: string | null;
-  is_active: boolean;
-  current_domain_rank: number | null;
-  current_organic_traffic: number | null;
-  last_audited_at: string | null;
-}
-
 // ── Google Search Console ──────────────────────────────────────────────────
 export interface GscStatus {
   connected: boolean;
@@ -1605,16 +1594,6 @@ export const userWebsitesService = {
       { p_website_id: websiteId, p_keyword: keyword, p_undo: undo } as any,
     );
     if (error) throw error;
-  },
-
-  /** Deactivate automatic keywords whose Search Console evidence has gone. */
-  async retireAutoKeywords(websiteId: string, days = 60): Promise<{ retired: number; keywords: string[] }> {
-    const { data, error } = await supabase.rpc(
-      'seo_retire_auto_keywords' as any,
-      { p_website_id: websiteId, p_days: days } as any,
-    );
-    if (error) throw error;
-    return data as { retired: number; keywords: string[] };
   },
 
   /**

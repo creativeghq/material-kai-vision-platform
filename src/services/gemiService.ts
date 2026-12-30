@@ -75,12 +75,4 @@ export const gemiService = {
     return data as GemiLookupResult;
   },
 
-  /** Whether the platform ΓΕΜΗ key is configured (admin-only). */
-  async credsStatus(): Promise<{ configured: boolean; source: string } | null> {
-    const { data, error } = await supabase.functions.invoke('mygemi-opendata', {
-      body: { action: 'creds-status' },
-    });
-    if (error || !data || data.error) return null;
-    return data;
-  },
 };

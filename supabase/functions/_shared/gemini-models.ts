@@ -1,5 +1,4 @@
 export const GEMINI_TEXT = 'gemini-4-hydrogen';
-export const GEMINI_FRONTIER = 'gemini-4-carbon';
 
 export type GeminiThinkingLevel = 'low' | 'medium' | 'high';
 

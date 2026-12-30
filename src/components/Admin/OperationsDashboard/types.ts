@@ -1,21 +1,3 @@
-export interface SearchAnalytic {
-  id: string;
-  query_text: string;
-  results_shown: number;
-  clicks_count: number;
-  satisfaction_rating: number;
-  created_at: string;
-  response_time_ms: number;
-}
-
-// Mirrors the real public.api_usage_logs columns (request-shaped).
-export interface SubscriptionStats {
-  totalUsers: number;
-  freeUsers: number;
-  proUsers: number;
-  totalRevenue: number;
-  totalCreditsUsed: number;
-}
 
 export interface UserProfile {
   id: string;

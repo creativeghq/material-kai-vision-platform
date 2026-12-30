@@ -58,14 +58,6 @@ class PlatformSecretsService {
     return secrets ?? [];
   }
 
-  async clearValue(key: string): Promise<PlatformSecretView[]> {
-    const { secrets } = await this.invoke<{ secrets: PlatformSecretView[] }>({
-      action: 'delete_value',
-      key,
-    });
-    return secrets ?? [];
-  }
-
   private async invoke<T = Record<string, unknown>>(body: Record<string, unknown>): Promise<T> {
     const { data, error } = await supabase.functions.invoke('platform-secrets-admin', { body });
     if (error) {

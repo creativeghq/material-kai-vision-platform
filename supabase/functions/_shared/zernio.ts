@@ -37,13 +37,6 @@ export async function ensureZernioSecrets(supabase: SupabaseLike): Promise<void>
   resolvedAt = Date.now();
 }
 
-/** Reset the worker cache — for tests, and after an admin saves a new key. */
-export function resetZernioSecrets(): void {
-  resolvedApiKey = null;
-  resolvedWebhookSecret = null;
-  resolvedAt = 0;
-}
-
 /** The Zernio API key. Empty until ensureZernioSecrets() has run (env-only fallback below). */
 export function zernioKey(): string {
   if (resolvedApiKey !== null) return resolvedApiKey;
@@ -274,33 +267,6 @@ export async function signZernioBody(rawBody: string): Promise<string> {
   );
   const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(rawBody));
   return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-/**
- * Verify an `X-Zernio-Signature` HMAC-SHA256 over the raw webhook body.
- * Supports both "sha256=<hex>" and bare-hex header formats. Fails closed when
- * no secret is configured.
- */
-export async function verifyZernioSignature(rawBody: ArrayBuffer, signature: string): Promise<boolean> {
-  const secret = zernioWebhookSecret();
-  if (!secret || !signature) return false;
-  try {
-    const key = await crypto.subtle.importKey(
-      'raw',
-      new TextEncoder().encode(secret),
-      { name: 'HMAC', hash: 'SHA-256' },
-      false,
-      ['sign'],
-    );
-    const expected = await crypto.subtle.sign('HMAC', key, rawBody);
-    const expectedHex = Array.from(new Uint8Array(expected))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
-    const receivedHex = signature.startsWith('sha256=') ? signature.slice(7) : signature;
-    return expectedHex === receivedHex;
-  } catch {
-    return false;
-  }
 }
 
 export interface ZernioPlan {

@@ -71,14 +71,6 @@ export function bootstrapSecretsFromDb(supabase: { from: (t: string) => any }): 
 }
 
 /**
- * Reset the memoisation barrier. Useful in tests or after a secret save when the same worker
- * needs to pick up new values without restarting.
- */
-export function resetSecretsBootstrap(): void {
-  bootstrapped = null;
-}
-
-/**
  * One-liner for edge functions that DON'T call _shared/auth.ts → authenticate() (crons,
  * webhooks, public AI endpoints). Constructs an admin client internally so callers don't have
  * to plumb one through. Call as the first await in the request handler.

@@ -94,25 +94,6 @@ export async function resolveSecrets(
 }
 
 /**
- * Convenience: get a string value or throw.
- */
-export async function requireSecret(supabase: SupabaseLike, key: string): Promise<string> {
-  const r = await resolveSecret(supabase, key);
-  if (!r.value) throw new Error(`Secret "${key}" is not configured. Set it via env var or /admin/modules?tab=platform-keys.`);
-  return r.value;
-}
-
-/**
- * Convenience: get a numeric value (parsed) or null.
- */
-export async function resolveSecretAsNumber(supabase: SupabaseLike, key: string): Promise<number | null> {
-  const r = await resolveSecret(supabase, key);
-  if (!r.value) return null;
-  const n = parseInt(r.value, 10);
-  return Number.isFinite(n) ? n : null;
-}
-
-/**
  * Mask a value for admin GET responses. Never returns the full value.
  */
 export function maskSecretValue(value: string | null | undefined, sensitive = true): string | null {

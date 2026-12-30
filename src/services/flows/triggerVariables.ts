@@ -87,14 +87,6 @@ export function riskyVariablesIn(text: string): Array<{ key: string; sensitivity
   return [...found.entries()].map(([key, sensitivity]) => ({ key, sensitivity }));
 }
 
-export interface TriggerVariableGroup {
-  /** The trigger_type this set of variables belongs to. */
-  trigger: string;
-  /** Display title for the group. */
-  title: string;
-  variables: TriggerVariable[];
-}
-
 // Every converted notification/email event emits this standard envelope. The
 // recipient + display strings are built in the source at emit time.
 const STANDARD: TriggerVariable[] = [
@@ -488,9 +480,6 @@ export const TRIGGER_VARIABLES: Record<string, TriggerVariable[]> = {
     { key: 'meta_applied', label: 'Meta Applied', note: 'True when a new title or meta description was applied automatically.' },
   ]),
 };
-
-/** The standard envelope every notification/email event carries. */
-export const STANDARD_VARIABLES = STANDARD;
 
 /** Loop-scoped variables, available inside a Loop's downstream action. */
 export const LOOP_VARIABLES: TriggerVariable[] = [

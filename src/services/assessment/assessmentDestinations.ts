@@ -35,12 +35,3 @@ export function assessmentDestinationHref(
   }
 }
 
-/** Where the subject's own assessment surface lives — used by agent cards to offer "open it". */
-export function assessmentHomeHref(subject: AssessmentSubject, subjectId: string): string {
-  switch (subject) {
-    case 'project': return `/projects/${subjectId}?tab=assessment`;
-    case 'finance': return `${FINANCE_BASE}?tab=assessment`;
-    case 'real_estate': return `/properties/${subjectId}?tab=assessment`;
-    default: return '/';
-  }
-}

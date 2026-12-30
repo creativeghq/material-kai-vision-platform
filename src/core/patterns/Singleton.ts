@@ -34,35 +34,6 @@ export abstract class Singleton {
   }
 
   /**
-   * Reset the singleton instance (primarily for testing)
-   * @param className Optional class name to reset specific instance
-   */
-  public static resetInstance(className?: string): void {
-    if (className) {
-      Singleton.instances.delete(className);
-    } else {
-      Singleton.instances.clear();
-    }
-  }
-
-  /**
-   * Check if an instance exists for the given class
-   * @param className The class name to check
-   * @returns True if instance exists
-   */
-  public static hasInstance(className: string): boolean {
-    return Singleton.instances.has(className);
-  }
-
-  /**
-   * Get all active singleton instances (for debugging/monitoring)
-   * @returns Array of active singleton class names
-   */
-  public static getActiveInstances(): string[] {
-    return Array.from(Singleton.instances.keys());
-  }
-
-  /**
    * Abstract method that subclasses can override for initialization logic
    */
   protected abstract initialize(): void;

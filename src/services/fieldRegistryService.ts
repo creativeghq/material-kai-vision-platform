@@ -130,10 +130,6 @@ export function loadFieldRegistry(): Promise<FieldRegistrySnapshot> {
   return cached;
 }
 
-export function resetFieldRegistryCache(): void {
-  cached = null;
-}
-
 export function fieldAppliesTo(field: RegistryField, categoryKey: string): boolean {
   // `is_global` is THE universal flag and an empty scope means the field applies to NOTHING.
   // Inferring universality from an empty array is what leaked sanitary's bowl_shape onto tiles

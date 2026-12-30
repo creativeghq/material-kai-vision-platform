@@ -5034,11 +5034,6 @@ export function resolveToolkitsToTools(toolkitIds: string[]): string[] {
   return [...out];
 }
 
-/** Reverse lookup: given a tool ID, what toolkit(s) does it belong to? */
-export function findToolkitsForTool(toolId: string): ToolkitDefinition[] {
-  return TOOLKITS.filter((t) => t.tool_ids.includes(toolId));
-}
-
 /**
  * Render a quick-start `promptTemplate` by substituting `{{key}}` placeholders
  * with collected form values. Unfilled optional placeholders collapse to empty,

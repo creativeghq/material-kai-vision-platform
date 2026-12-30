@@ -70,73 +70,6 @@ export interface PDFUploadResponse {
 }
 
 /**
- * Job Status Response - returned by /api/rag/documents/job/{job_id}
- */
-export interface JobStatusResponse {
-  job_id: string;
-  status: 'pending' | 'processing' | 'completed' | 'failed';
-  document_id?: string;
-  progress: number; // 0-100
-  error?: string;
-  metadata?: {
-    filename?: string;
-    file_size?: number;
-    current_stage?: string;
-    total_pages?: number;
-    pages_completed?: number;
-    chunks_created?: number;
-    images_extracted?: number;
-    embeddings_generated?: number;
-    products_created?: number;
-    embedding_model?: string;
-    embedding_dimensions?: string;
-    [key: string]: unknown;
-  };
-  created_at: string;
-  updated_at: string;
-  last_checkpoint?: {
-    stage: string;
-    created_at: string;
-    checkpoint_data?: Record<string, unknown>;
-    metadata?: Record<string, unknown>;
-  };
-}
-
-/**
- * PDF Extraction Result - returned from pdf_process_document action
- */
-export interface PDFExtractionResult {
-  document_id: string;
-  content?: {
-    chunks?: Array<{
-      id: string;
-      content: string;
-      text?: string;
-      page_number: number;
-      metadata?: Record<string, unknown>;
-    }>;
-    images?: Array<{
-      id: string;
-      url: string;
-      page_number: number;
-      caption?: string;
-      classification?: 'material' | 'non-material' | 'unknown';
-    }>;
-    markdown_content?: string;
-  };
-  metrics?: {
-    word_count: number;
-    page_count: number;
-    processing_time_seconds: number;
-  };
-  metadata?: {
-    author?: string;
-    title?: string;
-    [key: string]: unknown;
-  };
-}
-
-/**
  * Search Result Item
  */
 export interface SearchResultItem {
@@ -343,38 +276,6 @@ export class MivaaApiClient {
 
   // ==================== AI ANALYSIS ====================
 
-  /**
-   * Analyze image using Claude Opus 5.5 vision (with Anthropic tool_use
-   * schema-locked output via the `emit_vision_analysis` tool defined in
-   * mivaa-pdf-extractor/app/models/vision_analysis.py).
-   *
-   * The vision pipeline is Anthropic-only.
-   */
-  async analyzeVision(payload: {
-    image_url?: string;
-    image_data?: string;
-    prompt?: string;
-  }): Promise<MivaaApiResponse> {
-    return this.request('/api/vision/analyze', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  }
-
-  /**
-   * Material properties analysis
-   * Replaces: material-properties-analysis Edge Function
-   */
-  async analyzeProperties(payload: {
-    material_id?: string;
-    material_data?: any;
-  }): Promise<MivaaApiResponse> {
-    return this.request('/api/properties/analyze', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  }
-
   // ==================== SEARCH ====================
   // All search methods now use the consolidated /api/rag/search endpoint with strategy parameter
 
@@ -408,80 +309,9 @@ export class MivaaApiClient {
 
   // ==================== RAG & KNOWLEDGE ====================
 
-  /**
-   * Analyze knowledge content
-   * Replaces: analyze-knowledge-content Edge Function
-   */
-  async analyzeKnowledge(payload: {
-    content: string;
-    content_type?: string;
-  }): Promise<MivaaApiResponse> {
-    return this.request('/api/rag/analyze', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  }
-
-  /**
-   * Extract material knowledge
-   * Replaces: extract-material-knowledge Edge Function
-   */
-  async extractKnowledge(payload: {
-    document_id?: string;
-    content?: string;
-  }): Promise<MivaaApiResponse> {
-    return this.request('/api/rag/extract', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  }
-
   // ==================== EMBEDDINGS ====================
 
-  /**
-   * Generate text embedding
-   * Replaces: generate-embedding Edge Function
-   */
-  async generateEmbedding(payload: {
-    text: string;
-    model?: string;
-  }): Promise<MivaaApiResponse> {
-    return this.request('/api/embeddings/generate', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  }
-
-  /**
-   * Generate Visual Embedding (SigLIP)
-   * Replaces: enhanced-clip-integration Edge Function
-   */
-  async generateClipEmbedding(payload: {
-    image_url?: string;
-    image_data?: string;
-  }): Promise<MivaaApiResponse> {
-    return this.request('/api/embeddings/clip', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  }
-
   // ==================== OCR & EXTRACTION ====================
-
-  /**
-   * OCR text extraction
-   * Replaces: ocr-processing Edge Function
-   */
-  async extractOcr(payload: {
-    image_url?: string;
-    image_data?: string;
-    language?: string;
-  }): Promise<MivaaApiResponse> {
-    return this.request('/api/ocr/extract', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  }
 
   // No SVBRDF client here on purpose: MIVAA registers no /api/svbrdf router, so
   // `metadata.pbr_maps` has no writer. Add a client only once the route exists,
@@ -489,66 +319,9 @@ export class MivaaApiClient {
 
   // ==================== VOICE ====================
 
-  /**
-   * Voice to material search
-   * Replaces: voice-to-material Edge Function
-   */
-  async voiceToMaterial(payload: {
-    audio_data?: string;
-    audio_url?: string;
-  }): Promise<MivaaApiResponse> {
-    return this.request('/api/voice/transcribe', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  }
-
   // ==================== AGENT ORCHESTRATION ====================
 
-  /**
-   * Material agent orchestration
-   * Replaces: material-agent-orchestrator Edge Function
-   */
-  async orchestrateAgent(payload: {
-    query: string;
-    context?: any;
-    tools?: string[];
-  }): Promise<MivaaApiResponse> {
-    return this.request('/api/agent/orchestrate', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  }
-
   // ==================== CHAT ====================
-
-  /**
-   * Chat completion
-   * Replaces: chat-completion Edge Function
-   */
-  async chatCompletion(payload: {
-    messages: Array<{ role: string; content: string }>;
-    model?: string;
-  }): Promise<MivaaApiResponse> {
-    return this.request('/api/chat/completions', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  }
-
-  /**
-   * Contextual response
-   * Replaces: contextual-response Edge Function
-   */
-  async contextualResponse(payload: {
-    query: string;
-    context?: any;
-  }): Promise<MivaaApiResponse> {
-    return this.request('/api/chat/contextual', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  }
 
   // ==================== PDF PROCESSING ====================
 
@@ -563,18 +336,6 @@ export class MivaaApiClient {
     return this.requestFormData('/api/rag/documents/upload', formData);
   }
 
-  /**
-   * Get job status - ALIGNED WITH BACKEND ENDPOINT
-   *
-   * Backend endpoint: GET /api/rag/documents/job/{job_id}
-   * @returns JobStatusResponse with progress, metadata, and last_checkpoint
-   */
-  async getJobStatus(jobId: string): Promise<MivaaApiResponse<JobStatusResponse>> {
-    return this.request(`/api/rag/documents/job/${jobId}`, {
-      method: 'GET',
-    });
-  }
-
   async resumeJob(jobId: string): Promise<MivaaApiResponse> {
     return this.request(`/api/rag/documents/job/${encodeURIComponent(jobId)}/resume`, {
       method: 'POST',
@@ -584,16 +345,6 @@ export class MivaaApiClient {
   async deleteJob(jobId: string): Promise<MivaaApiResponse> {
     return this.request(`/api/rag/documents/jobs/${encodeURIComponent(jobId)}`, {
       method: 'DELETE',
-    });
-  }
-
-  /**
-   * Get job result
-   * @returns PDFExtractionResult with document content and metrics
-   */
-  async getJobResult(jobId: string): Promise<MivaaApiResponse<PDFExtractionResult>> {
-    return this.request(`/api/rag/documents/job/${jobId}/result`, {
-      method: 'GET',
     });
   }
 
@@ -615,41 +366,6 @@ export class MivaaApiClient {
   }
 
   // ==================== INTERNAL/ADMIN ENDPOINTS ====================
-
-  /**
-   * Create chunks for a document
-   * Used by admin UI to manually trigger chunk generation
-   */
-  async createChunks(
-    jobId: string,
-    payload: {
-      job_id: string;
-      document_id: string;
-      workspace_id: string;
-      extracted_text?: string;
-      chunk_size?: number;
-      chunk_overlap?: number;
-    },
-  ): Promise<MivaaApiResponse> {
-    return this.request(`/api/internal/create-chunks/${jobId}`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  }
-
-  /**
-   * Generate embeddings for products
-   * Used by admin UI to manually trigger embedding generation
-   */
-  async generateProductEmbeddings(payload: {
-    workspace_id: string;
-    document_id: string;
-  }): Promise<MivaaApiResponse> {
-    return this.request('/api/internal/generate-product-embeddings', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  }
 
   /** Get the document extraction health / observability snapshot. */
   async getDocumentExtractionStatus(
@@ -870,9 +586,6 @@ export class MivaaApiClient {
 
 // Export singleton instance
 export const mivaaApi = new MivaaApiClient();
-
-// Factory function for explicit instantiation
-export const getMivaaApiClient = () => mivaaApi;
 
 // Export default
 export default mivaaApi;

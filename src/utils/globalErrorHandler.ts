@@ -93,18 +93,3 @@ export function logError(
   });
 }
 
-/**
- * Log a warning
- */
-export function logWarning(
-  message: string,
-  context?: Record<string, any>,
-  serviceName = 'frontend',
-): void {
-  // Log using existing logger (will send to both Sentry and database)
-  logger.warn(message, {
-    ...context,
-    service: serviceName,
-  });
-}
-

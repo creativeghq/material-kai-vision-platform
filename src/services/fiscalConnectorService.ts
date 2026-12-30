@@ -88,16 +88,6 @@ export const fiscalConnectorService = {
     return data;
   },
 
-  async listConnectors(): Promise<FiscalConnector[]> {
-    const { data, error } = await supabase
-      .from('fiscal_connectors')
-      .select('*')
-      .eq('is_enabled', true)
-      .order('slug');
-    if (error) throw error;
-    return (data ?? []) as FiscalConnector[];
-  },
-
   async getBinding(workspaceId: string, capability: FiscalCapability): Promise<FiscalBinding | null> {
     const { data } = await supabase
       .from('workspace_fiscal_bindings')
@@ -146,23 +136,6 @@ export const fiscalConnectorService = {
     const { error } = await supabase
       .from('workspace_fiscal_bindings')
       .upsert(rows, { onConflict: 'workspace_id,capability' });
-    if (error) throw error;
-  },
-
-  async setBinding(workspaceId: string, capability: FiscalCapability, connectorSlug: string | null): Promise<void> {
-    if (!connectorSlug) {
-      const { error } = await supabase
-        .from('workspace_fiscal_bindings')
-        .delete()
-        .eq('workspace_id', workspaceId)
-        .eq('capability', capability);
-      if (error) throw error;
-      return;
-    }
-    const { error } = await supabase.from('workspace_fiscal_bindings').upsert(
-      { workspace_id: workspaceId, capability, connector_slug: connectorSlug, is_active: true, updated_at: new Date().toISOString() },
-      { onConflict: 'workspace_id,capability' },
-    );
     if (error) throw error;
   },
 

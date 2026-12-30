@@ -28,22 +28,6 @@ function publicUrl(bucket: string, path: string | null): string | null {
   return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }
 
-/**
- * Storage path out of a public URL.
- *
- * The generator returns a URL; the table stores a PATH, because a path is what
- * `build_storage_reference_set()` registers and therefore what stops the orphan cron reaping the
- * file. Returns null rather than guessing when the URL is not one of ours — a wrong path would
- * register protection for a file that does not exist while the real one gets collected.
- */
-export function storagePathFromPublicUrl(url: string, bucket: string): string | null {
-  const marker = `/storage/v1/object/public/${bucket}/`;
-  const at = url.indexOf(marker);
-  if (at < 0) return null;
-  const path = url.slice(at + marker.length).split('?')[0];
-  return path || null;
-}
-
 export const productMaterialMapsService = {
 
   /** What the renderer should use right now, or all-null when nothing is generated. */

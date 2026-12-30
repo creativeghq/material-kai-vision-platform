@@ -184,45 +184,5 @@ export class ApiRegistry extends Singleton {
   }
 }
 
-// Utility functions for working with API configurations
-export class ApiConfigUtils {
-  public static createReplicateModelSchema(
-    requiredParams: string[],
-    optionalParams: string[] = [],
-  ): z.ZodSchema {
-    const schemaObject: Record<string, z.ZodTypeAny> = {};
-
-    requiredParams.forEach((param) => {
-      schemaObject[param] = z.any(); // Will be refined per model
-    });
-
-    optionalParams.forEach((param) => {
-      schemaObject[param] = z.any().optional();
-    });
-
-    return z.object(schemaObject);
-  }
-
-  public static createSupabaseFunctionSchema(
-    params: Record<string, z.ZodTypeAny>,
-  ): z.ZodSchema {
-    return z.object(params);
-  }
-
-  public static mergeConfigs<T extends ApiConfig>(
-    base: Partial<T>,
-    override: Partial<T>,
-  ): Partial<T> {
-    return {
-      ...base,
-      ...override,
-      rateLimit: {
-        ...base.rateLimit,
-        ...override.rateLimit,
-      },
-    };
-  }
-}
-
 // Export singleton instance
 export const apiRegistry = ApiRegistry.getInstance();

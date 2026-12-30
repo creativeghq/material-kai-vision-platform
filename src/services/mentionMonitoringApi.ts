@@ -38,8 +38,6 @@ export type MentionRelevance = 'exact' | 'tangential' | 'mismatch' | 'unverifiab
 export type MentionSentiment = 'positive' | 'neutral' | 'negative' | null;
 export type MentionOutletType =
   | 'news' | 'blog' | 'youtube' | 'forum' | 'llm' | 'rss' | 'aggregator' | 'other';
-export type MentionAlertType =
-  | 'mention_spike' | 'negative_sentiment' | 'new_outlet' | 'llm_visibility_change';
 export type MentionSubjectType = 'product' | 'brand' | 'keyword';
 
 /**
@@ -152,16 +150,6 @@ export interface RefreshOutcome {
   results?: MentionRow[];
   sentiment_avg?: number | null;
   top_outlets?: Array<[string, number]>;
-}
-
-export interface MentionSummary {
-  tracked_mention_id: string;
-  days: number;
-  total_count: number;
-  by_sentiment: { positive: number; neutral: number; negative: number };
-  sentiment_avg: number | null;
-  top_outlets: Array<{ domain: string; count: number }>;
-  latest_at: string | null;
 }
 
 /** Sentiment over the probes where the subject was ACTUALLY MENTIONED. */

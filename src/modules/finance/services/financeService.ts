@@ -924,12 +924,6 @@ const _financeServiceCore = {
     return { file_name: data.file_name, xml: data.xml, warnings: data.warnings ?? [] };
   },
 
-  /** Re-sign an already-generated invoice PDF without re-rendering. */
-  async refreshInvoicePdfUrl(storagePath: string): Promise<string | null> {
-    const { data } = await supabase.storage.from('pdf-documents').createSignedUrl(storagePath, 60 * 60 * 24 * 7);
-    return data?.signedUrl ?? null;
-  },
-
   /** Render (or fetch cached) the credit-note PDF (5.1/5.2). */
   async generateCreditNotePdf(creditNoteId: string, regenerate = false): Promise<{ pdf_url: string | null }> {
     const { data, error } = await supabase.functions.invoke('finance-invoice-pdf', { body: { credit_note_id: creditNoteId, regenerate } });
@@ -1240,28 +1234,6 @@ const _financeServiceCore = {
       .single();
     if (error) throw error;
     return data as Invoice;
-  },
-
-  async voidInvoice(invoiceId: string, reason: string): Promise<void> {
-    // A locally-voided invoice that was already transmitted to myDATA would leave
-    // the fiscal record live while the local row reads "void" — a compliance gap.
-    // A transmitted invoice must be reversed with a credit note instead.
-    const { data: inv, error: readErr } = await supabase
-      .from('invoices')
-      .select('fiscal_status, fiscal_mark, status')
-      .eq('id', invoiceId)
-      .single();
-    if (readErr) throw readErr;
-    const transmitted = (inv as any)?.fiscal_mark
-      || ['accepted', 'offline'].includes((inv as any)?.fiscal_status);
-    if (transmitted) {
-      throw new Error('This invoice was transmitted to myDATA and cannot be voided. Issue a credit note to reverse it.');
-    }
-    const { error } = await supabase
-      .from('invoices')
-      .update({ status: 'void', notes: reason })
-      .eq('id', invoiceId);
-    if (error) throw error;
   },
 
   // -------- Payments --------
@@ -1612,45 +1584,6 @@ const _financeServiceCore = {
   async getActiveCashDiscountPct(workspaceId: string): Promise<number> {
     const { data, error } = await supabase.rpc('get_workspace_cash_discount_pct', {
       p_workspace_id: workspaceId,
-    });
-    if (error) throw error;
-    return Number(data) || 0;
-  },
-
-  /** The other three DOCUMENT-level discounts (#347 phase 8). */
-  async getPaymentTermsDiscountPct(workspaceId: string, terms: string): Promise<number> {
-    const { data, error } = await supabase.rpc('get_payment_terms_discount_pct', {
-      p_workspace_id: workspaceId, p_terms: terms,
-    });
-    if (error) throw error;
-    return Number(data) || 0;
-  },
-
-  /**
-   * Whether this customer has ever bought before is derived IN SQL from their order history —
-   * never passed in. A caller-supplied "this is their first order" flag is a caller-supplied
-   * discount.
-   */
-  async getFirstOrderDiscountPct(
-    workspaceId: string, companyId?: string | null, contactId?: string | null,
-  ): Promise<number> {
-    const { data, error } = await supabase.rpc('get_first_order_discount_pct', {
-      p_workspace_id: workspaceId,
-      p_company_id: companyId ?? null,
-      p_contact_id: contactId ?? null,
-    });
-    if (error) throw error;
-    return Number(data) || 0;
-  },
-
-  /**
-   * Bundle discounts need the WHOLE basket, which is why they cannot live in the per-line
-   * resolver: it sees one product at a time. Pass every category present on the order.
-   */
-  async getBundleDiscountPct(workspaceId: string, categoryKeys: string[]): Promise<number> {
-    const { data, error } = await supabase.rpc('get_bundle_discount_pct', {
-      p_workspace_id: workspaceId,
-      p_category_keys: categoryKeys,
     });
     if (error) throw error;
     return Number(data) || 0;
@@ -3845,11 +3778,6 @@ const _financeServiceV2 = {
     if (error) throw error;
   },
 
-  async deletePlannedPayment(id: string): Promise<void> {
-    const { error } = await supabase.from('planned_payments').delete().eq('id', id);
-    if (error) throw error;
-  },
-
   /** Mark a planned_payment as paid by creating a real payment + flipping the flag. */
   /**
    * Record the money AND close the plan, in one server transaction. This was two client calls:
@@ -4277,20 +4205,6 @@ const _financeServiceV2 = {
     if (error) throw error;
     return (data ?? []) as PaymentsPerCounterpartyOutRow[];
   },
-  /**
-   * Where the money went, by category — the money-OUT counterpart of "P&L by category".
-   *
-   * The P&L groups DOCUMENTS, which is right for profit and wrong for "what left the bank": most
-   * money-out carries no document at all, and an appropriation like a profit drawing is outside the
-   * P&L on purpose. So a categorised payment could be made and appear in no report that named its
-   * category. Rows are per category AND currency — two currencies in one category do not add up.
-   */
-  /** Which currencies this workspace's money is actually in. */
-  async workspaceMoneyCurrencies(workspaceId: string): Promise<string[]> {
-    const { data, error } = await (supabase as any).rpc('workspace_money_currencies', { p_workspace_id: workspaceId });
-    if (error) throw error;
-    return ((data ?? []) as string[]).filter(Boolean);
-  },
 
   async reportOwnerPayments(workspaceId: string, from: string, to: string): Promise<OwnerPaymentRow[]> {
     const { data, error } = await (supabase as any).rpc('report_owner_payments', { p_workspace_id: workspaceId, p_from: from, p_to: to });
@@ -4464,20 +4378,6 @@ const _financeServiceV2 = {
     });
     if (error) throw await edgeError(error);
     return data as any;
-  },
-
-  /** Returns the seeded 'Finance digest' flow row (if it exists) so the Settings
-   *  panel can deep-link to the FlowsManagement editor for schedule changes. */
-  async getDigestFlowId(): Promise<string | null> {
-    const { data, error } = await supabase
-      .from('flows')
-      .select('id')
-      .eq('name', 'Finance digest')
-      .eq('trigger_type', 'scheduled')
-      .limit(1)
-      .maybeSingle();
-    if (error) return null;
-    return (data as any)?.id ?? null;
   },
 
   async resolvePayToken(

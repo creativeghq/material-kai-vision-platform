@@ -85,31 +85,6 @@ class LoggerService {
   }
 
   /**
-   * Get recent logs from buffer
-   */
-  getRecentLogs(count?: number): LogEntry[] {
-    const limit = count || this.logBuffer.length;
-    return this.logBuffer.slice(-limit).reverse();
-  }
-
-  /**
-   * Clear logs older than a specific timestamp
-   */
-  clearOldLogs(timestampMs: number): void {
-    this.logBuffer = this.logBuffer.filter(log => {
-      const logTime = new Date(log.timestamp).getTime();
-      return logTime >= timestampMs;
-    });
-  }
-
-  /**
-   * Get buffer size
-   */
-  getBufferSize(): number {
-    return this.logBuffer.length;
-  }
-
-  /**
    * Trim buffer to max size
    */
   private trimBuffer(): void {
@@ -381,5 +356,3 @@ export const logger = new LoggerService();
 // Helper function to create scoped loggers
 export const createLogger = (scope: string) => logger.createLogger(scope);
 
-// Export type for scoped loggers
-export type ScopedLogger = ReturnType<typeof logger.createLogger>;

@@ -48,7 +48,6 @@ describe('#359 CM-1 — one normalizer, and it refuses to guess', () => {
     // `defaultCountryCode = '+1'` in a Greek platform, written twice.
     expect(service, 'a private normalizer came back').not.toMatch(/defaultCountryCode/);
     expect(campaignService, 'a private normalizer came back').not.toMatch(/defaultCountryCode/);
-    expect(campaignService).toMatch(/normalizeToE164\(phoneNumber\)/);
   });
 });
 

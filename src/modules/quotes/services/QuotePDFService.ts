@@ -9,13 +9,6 @@ export interface PDFGenerationResult {
   error?: string;
 }
 
-export interface PDFStatus {
-  pdf_generation_status: string | null;
-  pdf_storage_path: string | null;
-  pdf_generated_at: string | null;
-  quote_number: string | null;
-}
-
 class QuotePDFService {
   /**
    * Trigger PDF generation for a quote via the edge function
@@ -30,12 +23,6 @@ class QuotePDFService {
     }
 
     return data as PDFGenerationResult;
-  }
-
-  /** Signed URL of the quote's current server PDF; the renderer re-renders only when the quote changed. */
-  async refreshPDFUrl(quoteId: string): Promise<string | null> {
-    const result = await this.generatePDF(quoteId);
-    return result.success ? result.pdf_url ?? null : null;
   }
 
   /** Save the quote's server PDF to the user's device. */
@@ -56,31 +43,6 @@ class QuotePDFService {
     link.remove();
     setTimeout(() => URL.revokeObjectURL(blobUrl), 10_000);
     return { ...result, filename };
-  }
-
-  /**
-   * Check PDF generation status
-   */
-  async getGenerationStatus(quoteId: string): Promise<PDFStatus | null> {
-    const { data } = await supabase
-      .from('quotes')
-      .select('pdf_generation_status, pdf_storage_path, pdf_generated_at, quote_number')
-      .eq('id', quoteId)
-      .single();
-
-    return data as PDFStatus | null;
-  }
-
-  /**
-   * Download PDF by opening a signed URL in a new tab
-   */
-  async downloadPDF(quoteId: string): Promise<boolean> {
-    const url = await this.refreshPDFUrl(quoteId);
-    if (url) {
-      window.open(url, '_blank');
-      return true;
-    }
-    return false;
   }
 
   /**

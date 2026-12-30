@@ -4,9 +4,7 @@
  */
 
 import { supabase } from '@/integrations/supabase/client';
-import { normalizeToE164 } from '../phoneNumber';
-import { edgeError } from '@/utils/edgeError';
-import type { MessagingCampaignRecipient, MessagingCampaignStats, MessagingChannelType } from './types';
+import type { MessagingCampaignStats, MessagingChannelType } from './types';
 
 export interface MessagingCampaign {
   id: string;
@@ -116,32 +114,6 @@ class MessagingCampaignService {
   }
 
   /**
-   * Add recipients to a campaign
-   */
-  async addRecipients(
-    campaignId: string,
-    recipients: Array<{ phoneNumber: string; contactId?: string; contactName?: string; variables?: Record<string, any> }>,
-  ): Promise<void> {
-    const recipientRecords = recipients.map(r => ({
-      campaign_id: campaignId,
-      phone_number: r.phoneNumber,
-      contact_id: r.contactId,
-      contact_name: r.contactName,
-      variables: r.variables || {},
-      status: 'pending',
-    }));
-
-    const { error } = await supabase
-      .from('messaging_campaign_recipients')
-      .insert(recipientRecords);
-
-    if (error) throw error;
-
-    // Update recipient count on campaign
-    await this.updateRecipientCount(campaignId);
-  }
-
-  /**
    * Remove a recipient from a campaign
    */
   async removeRecipient(recipientId: string): Promise<void> {
@@ -183,93 +155,6 @@ class MessagingCampaignService {
       .update({ recipient_count: count || 0 })
       .eq('id', campaignId);
     if (error) throw error;
-  }
-
-  /**
-   * Get campaign recipients
-   */
-  async getRecipients(campaignId: string, status?: string): Promise<MessagingCampaignRecipient[]> {
-    let query = supabase
-      .from('messaging_campaign_recipients')
-      .select('*')
-      .eq('campaign_id', campaignId)
-      .order('created_at', { ascending: false });
-
-    if (status) {
-      query = query.eq('status', status);
-    }
-
-    const { data, error } = await query;
-
-    if (error) throw error;
-    return data || [];
-  }
-
-  /**
-   * Send a test message for a campaign
-   */
-  async sendTestMessage(campaignId: string, testNumber: string): Promise<void> {
-    const { data, error } = await supabase.functions.invoke('messaging-api', {
-      body: {
-        action: 'send-test',
-        campaignId,
-        testNumber,
-      },
-    });
-
-    if (error) throw await edgeError(error);
-    return data;
-  }
-
-  /**
-   * Import recipients from CSV data
-   */
-  async importRecipients(
-    campaignId: string,
-    csvData: Array<Record<string, string>>,
-    phoneColumnName: string = 'phone',
-    nameColumnName?: string,
-  ): Promise<{ imported: number; skipped: number; errors: string[] }> {
-    const recipients: Array<{ phoneNumber: string; contactName?: string; variables: Record<string, any> }> = [];
-    const errors: string[] = [];
-    let skipped = 0;
-
-    for (let i = 0; i < csvData.length; i++) {
-      const row = csvData[i];
-      const phoneNumber = row[phoneColumnName];
-
-      if (!phoneNumber) {
-        errors.push(`Row ${i + 1}: Missing phone number`);
-        skipped++;
-        continue;
-      }
-
-      // One normalizer, and it does not invent a country (#359 CM-1). This file's private copy
-      // defaulted to **+1**, so a Greek mobile typed as `6912345678` was imported as a US number —
-      // a paid WhatsApp message to a stranger, and it looked like a clean import.
-      const normalized = normalizeToE164(phoneNumber);
-      if (!normalized) {
-        errors.push(`Row ${i + 1}: not in international form — write it as +30 691 234 5678: ${phoneNumber}`);
-        skipped++;
-        continue;
-      }
-
-      recipients.push({
-        phoneNumber: normalized,
-        contactName: nameColumnName ? row[nameColumnName] : undefined,
-        variables: row, // Include all columns as variables
-      });
-    }
-
-    if (recipients.length > 0) {
-      await this.addRecipients(campaignId, recipients);
-    }
-
-    return {
-      imported: recipients.length,
-      skipped,
-      errors,
-    };
   }
 
 

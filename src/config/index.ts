@@ -65,40 +65,10 @@ export const getConfig = (): AppConfig => {
 };
 
 /**
- * Get configuration factory for advanced usage
- */
-export const getConfigFactory = () => configFactory;
-
-/**
- * Validate current configuration
- */
-export const validateConfiguration = () => {
-  if (!globalConfig) {
-    throw new Error('Configuration not initialized');
-  }
-  return configFactory.validate(globalConfig);
-};
-
-/**
  * Get configuration summary for debugging
  */
 export const getConfigSummary = () => {
   return configFactory.getConfigSummary();
-};
-
-/**
- * Reload configuration (useful for hot reload scenarios)
- */
-export const reloadConfiguration = async (): Promise<AppConfig> => {
-  await configFactory.reload();
-  globalConfig = configFactory.getCurrentConfig();
-
-  if (!globalConfig) {
-    throw new Error('Failed to reload configuration');
-  }
-
-  console.log('🔄 Configuration reloaded successfully');
-  return globalConfig;
 };
 
 // Initialize and register all API configurations
@@ -175,20 +145,6 @@ export class ApiConfigManager {
       throw new Error(`API configuration not found: ${apiName}`);
     }
     return config;
-  }
-
-  /**
-   * Get all registered API configurations
-   */
-  static getAllApiConfigs(): ApiConfig[] {
-    return apiRegistry.getAllConfigs();
-  }
-
-  /**
-   * Check if an API is configured
-   */
-  static hasApiConfig(apiName: string): boolean {
-    return apiRegistry.getApiConfig(apiName) !== null;
   }
 
   /**

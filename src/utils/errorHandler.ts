@@ -42,18 +42,6 @@ export class ValidationError extends AppError {
   }
 }
 
-export class NotFoundError extends AppError {
-  constructor(message: string = 'Resource not found', context?: ErrorContext) {
-    super(message, 404, true, context);
-  }
-}
-
-export class UnauthorizedError extends AppError {
-  constructor(message: string = 'Unauthorized', context?: ErrorContext) {
-    super(message, 401, true, context);
-  }
-}
-
 export class ServiceUnavailableError extends AppError {
   constructor(
     message: string = 'Service temporarily unavailable',
@@ -157,16 +145,6 @@ export class ErrorHandler {
   }
 
   /**
-   * Check if error is operational (expected) vs programming error
-   */
-  static isOperationalError(error: Error): boolean {
-    if (error instanceof AppError) {
-      return error.isOperational;
-    }
-    return false;
-  }
-
-  /**
    * Create a safe error response for API responses
    */
   static createErrorResponse(error: AppError): {
@@ -188,20 +166,4 @@ export class ErrorHandler {
     };
   }
 
-  /**
-   * Wrap async functions with error handling
-   */
-  static wrapAsync<T extends unknown[], R>(
-    fn: (...args: T) => Promise<R>,
-  ): (...args: T) => Promise<R> {
-    return async (...args: T): Promise<R> => {
-      try {
-        return await fn(...args);
-      } catch (error) {
-        const appError = ErrorHandler.handleError(error);
-        ErrorHandler.logError(appError);
-        throw appError;
-      }
-    };
-  }
 }

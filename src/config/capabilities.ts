@@ -284,25 +284,6 @@ export function capabilityHubLabel(id: string): string | undefined {
 }
 
 /**
- * Build the Agent Hub handoff URL for a capability ("send this to the agent"). Prefers a toolkit
- * quick-start (agent + toolkit primed in one hop), else selects the owning agent; carries an
- * optional prompt and record id. Used by page surfaces + the reverse of `?capability=` resolution.
- */
-export function buildAgentHandoffUrl(id: string, opts: { prompt?: string; recordId?: string } = {}): string {
-  const cap = getCapability(id);
-  const params = new URLSearchParams();
-  if (cap?.toolkitId && cap.quickStartLabel) {
-    params.set('quickstart', `${cap.toolkitId}:${cap.quickStartLabel}`);
-  } else if (cap?.agentId) {
-    params.set('agent', cap.agentId);
-  }
-  params.set('capability', id);
-  if (opts.recordId) params.set('record', opts.recordId);
-  if (opts.prompt) params.set('q', opts.prompt);
-  return `/agent-hub?${params.toString()}`;
-}
-
-/**
  * Build the "open this in its page/Hub" URL for a capability (reverse handoff from a canvas
  * artifact back to the module page). Appends the record id when the capability's page supports a
  * detail route (`/quotes/:id`, `/finance/invoices/:id`, `/projects/:id`); otherwise returns the

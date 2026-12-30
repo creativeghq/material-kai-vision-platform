@@ -207,25 +207,5 @@ export const billingService = {
     return await response.json();
   },
 
-  /**
-   * Get credit transaction history
-   */
-  async getCreditTransactions(limit = 50): Promise<CreditTransaction[]> {
-    const session = await supabase.auth.getSession();
-    if (!session.data.session) throw new Error('Not authenticated');
-
-    const { data: user } = await supabase.auth.getUser();
-    if (!user.user) throw new Error('Not authenticated');
-
-    const { data, error } = await supabase
-      .from('credit_transactions')
-      .select('*')
-      .eq('user_id', user.user.id)
-      .order('created_at', { ascending: false })
-      .limit(limit);
-
-    if (error) throw error;
-    return data || [];
-  },
 };
 

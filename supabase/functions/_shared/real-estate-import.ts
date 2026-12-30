@@ -44,14 +44,6 @@ const TRANSACTION_TYPES = new Set(['sale', 'rent', 'short_let']);
 const truthy = new Set(['1', 'true', 'yes', 'y', 'ναι', 'on']);
 const falsy = new Set(['0', 'false', 'no', 'n', 'όχι', 'off', '']);
 
-export interface ImportRowResult {
-  row: number;
-  reference_code: string | null;
-  action: 'created' | 'updated' | 'skipped';
-  errors: string[];
-  property_id?: string;
-}
-
 /** Coerce one incoming cell to the column's type. Returns `undefined` to mean "leave unset" so an
  *  empty spreadsheet cell never overwrites a good value on re-import. */
 function coerce(field: string, raw: unknown): unknown | undefined {

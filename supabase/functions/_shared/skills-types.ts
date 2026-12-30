@@ -14,6 +14,3 @@ export interface Skill extends SkillMetadata {
   content: string; // Full markdown content (without frontmatter)
 }
 
-export interface SkillRegistry {
-  [slug: string]: SkillMetadata;
-}

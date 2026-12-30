@@ -17,7 +17,6 @@ export const PAGE_H = 841.89;
 
 export const MARGIN = 40;
 export const TITLE_BLOCK_H = 70;
-export const CONTENT_H = PAGE_H - MARGIN * 2 - TITLE_BLOCK_H;
 export const CONTENT_W = PAGE_W - MARGIN * 2;
 export const CONTENT_TOP_Y = PAGE_H - MARGIN;
 
@@ -236,34 +235,6 @@ export function drawTitleBlock(
       });
     }
   }
-}
-
-/**
- * Draws the studio logo in the top-right corner of the page (above the title
- * block) when the sheet's owner has a `branding_logo_url` set. Skipped silently
- * if the image fetch / embed fails — branding is best-effort.
- */
-export async function drawBrandingLogo(
-  pdfDoc: PDFDocument,
-  page: PDFPage,
-  td: TitleBlockData,
-): Promise<void> {
-  if (!td.branding_logo_url) return;
-  try {
-    const bytes = await fetchImageBytes(td.branding_logo_url);
-    if (!bytes) return;
-    const img = await embedImageBytes(pdfDoc, bytes);
-    if (!img) return;
-    // 80×24pt slot in top-right corner, image scaled to fit
-    const maxW = 100, maxH = 30;
-    const dims = img.scaleToFit(maxW, maxH);
-    page.drawImage(img, {
-      x: PAGE_W - MARGIN - dims.width,
-      y: PAGE_H - MARGIN - dims.height,
-      width: dims.width,
-      height: dims.height,
-    });
-  } catch {/* branding is best-effort */}
 }
 
 export function drawSheetHeader(

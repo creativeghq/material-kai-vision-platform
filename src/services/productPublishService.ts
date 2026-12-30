@@ -1,8 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { getErrorMessage } from '@/utils/errorText';
 
-export type ProductLifecycleStatus = 'draft' | 'active';
-
 export const PRODUCT_STATUS_BADGE: Record<string, { label: string; variant: 'warning' | 'success' | 'neutral' }> = {
   draft: { label: 'Draft', variant: 'warning' },
   active: { label: 'Active', variant: 'success' },

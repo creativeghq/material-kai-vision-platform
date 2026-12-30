@@ -64,8 +64,6 @@ export const PAGE_WATCH_SCHEDULES = [
   'the 1st of every month at 09:00',
 ] as const;
 
-export type PageWatchSchedule = typeof PAGE_WATCH_SCHEDULES[number];
-
 export const PAGE_WATCH_CATEGORY_LABELS: Record<PageWatchCategory, string> = {
   supplier_terms: 'Supplier Terms',
   regulatory: 'Regulatory',

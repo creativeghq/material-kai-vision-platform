@@ -1,7 +1,7 @@
 /** AI Call Logger for Supabase Edge Functions */
 
 import type { DbClient } from './supabase-client.ts';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { createClient } from '@supabase/supabase-js';
 
 // ── DB-driven token pricing overlay ───────────────────────────
 // `ai_model_pricing` is the ONLY token-price source in this runtime — there is deliberately no
@@ -342,11 +342,6 @@ export class AICallLogger {
     this.attribution = attribution;
   }
 
-  /** Late-bind the acting identity — for a long-lived logger created before the request is read. */
-  setAttribution(attribution: AICallAttribution): void {
-    this.attribution = { ...this.attribution, ...attribution };
-  }
-
   /**
    * Calculate cost for AI API call
    */
@@ -436,111 +431,5 @@ export class AICallLogger {
     }
   }
 
-  /** Log a call that FAILED or timed out (#365 `AD-16`). */
-  async logFailedCall(
-    task: string,
-    model: string,
-    error: unknown,
-    latencyMs: number,
-    opts: {
-      jobId?: string;
-      attribution?: AICallAttribution;
-      inputTokens?: number;
-      outputTokens?: number;
-      requestData?: unknown;
-      unbilledReason?: string;
-    } = {},
-  ): Promise<void> {
-    const message = error instanceof Error ? error.message : String(error ?? 'unknown error');
-    await this.logAICall({
-      job_id: opts.jobId,
-      task,
-      model,
-      user_id: opts.attribution?.userId,
-      workspace_id: opts.attribution?.workspaceId,
-      // Tokens are usually unknown on a failure. 0 is the honest value here — the call produced
-      // nothing — and `unbilled_reason` is what distinguishes it from a free success.
-      input_tokens: opts.inputTokens ?? 0,
-      output_tokens: opts.outputTokens ?? 0,
-      cost: 0,
-      latency_ms: latencyMs,
-      action: 'fallback_to_rules',
-      fallback_reason: message.slice(0, 500),
-      request_data: opts.requestData ?? null,
-      error_message: message.slice(0, 2000),
-      unbilled_reason: opts.unbilledReason ?? 'call_failed',
-    });
-  }
-
-  /**
-   * Log Claude API call
-   */
-  async logClaudeCall(
-    task: string,
-    model: string,
-    response: any,
-    latencyMs: number,
-    confidenceScore?: number,
-    confidenceBreakdown?: ConfidenceBreakdown,
-    action?: 'use_ai_result' | 'fallback_to_rules',
-    jobId?: string,
-    fallbackReason?: string,
-    attribution?: AICallAttribution,
-  ): Promise<void> {
-    const inputTokens = response.usage?.input_tokens || 0;
-    const outputTokens = response.usage?.output_tokens || 0;
-
-    await this.logAICall({
-      job_id: jobId,
-      task,
-      model,
-      user_id: attribution?.userId,
-      workspace_id: attribution?.workspaceId,
-      input_tokens: inputTokens,
-      output_tokens: outputTokens,
-      latency_ms: latencyMs,
-      confidence_score: confidenceScore,
-      confidence_breakdown: confidenceBreakdown,
-      action,
-      fallback_reason: fallbackReason,
-      response_data: { content: response.content },
-    });
-  }
-
-  /**
-   * Log embedding generation call
-   */
-  async logEmbeddingCall(
-    task: string,
-    model: string,
-    inputTokens: number,
-    latencyMs: number,
-    jobId?: string,
-    attribution?: AICallAttribution,
-  ): Promise<void> {
-    await this.logAICall({
-      job_id: jobId,
-      task,
-      model,
-      user_id: attribution?.userId,
-      workspace_id: attribution?.workspaceId,
-      input_tokens: inputTokens,
-      output_tokens: 0,
-      latency_ms: latencyMs,
-      confidence_score: 1.0,
-      action: 'use_ai_result',
-    });
-  }
-}
-
-/**
- * Create AI logger instance
- */
-export function createAILogger(
-  supabaseUrl: string,
-  supabaseKey: string,
-  attribution: AICallAttribution = {},
-): AICallLogger {
-  return new AICallLogger(supabaseUrl, supabaseKey, attribution);
 }
 

@@ -207,17 +207,3 @@ export const INBOUND_LINE_COST_NOTE: Record<InboundLineCostStatus, string | null
   none: null,
 };
 
-/**
- * Where the money for these goods actually sits.
- *
- * A ΔΑ is worth zero and stays worth zero — its own totals are never overwritten, because the
- * money column is summed and the amount already sits on the invoice row. `billed_*` is the
- * separate answer to "what were these goods billed at, and on which document".
- */
-export interface InboundBilledElsewhere {
-  billed_net: number | null;
-  billed_vat: number | null;
-  billed_gross: number | null;
-  /** The document number the money is on, e.g. `ΤΙΜ 2734`. */
-  billed_on: string | null;
-}

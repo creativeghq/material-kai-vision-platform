@@ -128,12 +128,6 @@ class ApiGatewayService {
     if (error) throw error;
   }
 
-  async deleteApiKey(id: string): Promise<void> {
-    const { error } = await supabase.from('api_keys').delete().eq('id', id);
-
-    if (error) throw error;
-  }
-
   // ============= Usage Analytics =============
   async getApiUsageLogs(options?: {
     startDate?: string;

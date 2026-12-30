@@ -20,7 +20,8 @@ import { formatDate } from '@/utils/datetime';
 import { supabase } from '@/integrations/supabase/client';
 import { normalizeVat } from '@/services/crm/vatNormalize';
 import {
-  MYDATA_TRANSPORT_TYPES, MYDATA_DELIVERY_STATUSES, transportTypeLabel,
+  MYDATA_TRANSPORT_TYPES,
+  transportTypeLabel,
 } from '@/services/fiscal/fiscalVocabulary';
 import {
   deliveryLifecycleService, movementStatusLabel, deliveryFilingState,
@@ -414,5 +415,3 @@ export const MovementLifecycleDialog: React.FC<{
   );
 };
 
-/** Exported for the guard test: every AADE status has a word, and there is no code 6. */
-export const KNOWN_STATUS_CODES = MYDATA_DELIVERY_STATUSES.map((s) => s.code);

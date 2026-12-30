@@ -133,29 +133,6 @@ export const usersAPI = {
 // ============ Subscriptions & Credits ============
 
 export const stripeAPI = {
-  async createCheckoutSession(planId: string) {
-    const token = await getAuthToken();
-
-    const response = await crmFetch(
-      `${getApiBase()}/crm-api/stripe/subscriptions/create-checkout`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ plan_id: planId }),
-      },
-    );
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Failed to create checkout session');
-    }
-
-    return response.json();
-  },
-
   async purchaseCredits(packageId: string) {
     const token = await getAuthToken();
 
@@ -196,22 +173,6 @@ export const stripeAPI = {
     return response.json();
   },
 
-  async getCredits() {
-    const token = await getAuthToken();
-
-    const response = await crmFetch(`${getApiBase()}/crm-api/stripe/credits`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Failed to fetch credits');
-    }
-
-    return response.json();
-  },
 };
 
 // ============ CRM Contacts ============
@@ -402,26 +363,6 @@ export const contactsAPI = {
     if (!response.ok) {
       const error = await response.json();
       throw new Error(error.error || 'Failed to unlink user from contact');
-    }
-
-    return response.json();
-  },
-
-  async bulkLinkContacts(links: Array<{ contactId: string; userId: string }>) {
-    const token = await getAuthToken();
-
-    const response = await crmFetch(`${getApiBase()}/crm-api/contacts/bulk-link`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ links }),
-    });
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Failed to bulk link contacts');
     }
 
     return response.json();

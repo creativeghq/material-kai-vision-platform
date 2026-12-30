@@ -165,25 +165,6 @@ export class EmailService {
   }
 
   /**
-   * Get default email domain
-   */
-  async getDefaultDomain(): Promise<EmailDomain | null> {
-    const { data, error } = await supabase
-      .from('email_domains')
-      .select('*')
-      .eq('is_default', true)
-      .eq('verification_status', 'verified')
-      .single();
-
-    if (error && error.code !== 'PGRST116') {
-      console.error('Error fetching default domain:', error);
-      return null;
-    }
-
-    return data;
-  }
-
-  /**
    * Add a domain to the database (verification is done in the Resend dashboard)
    */
   async addDomain(domain: string): Promise<{ message: string }> {
@@ -217,19 +198,6 @@ export class EmailService {
 
     if (error) throw await edgeError(error);
     if (!data?.success) throw new Error(data?.error || 'Failed to check the domain with Resend');
-    return data;
-  }
-
-  /**
-   * Sync domains from Resend into the local database
-   */
-  async syncDomains(): Promise<{ added: number; updated: number; total: number }> {
-    const { data, error } = await supabase.functions.invoke('email-api', {
-      body: { action: 'sync-domains' },
-    });
-
-    if (error) throw await edgeError(error);
-    if (!data?.success) throw new Error(data?.error || 'Failed to sync domains');
     return data;
   }
 

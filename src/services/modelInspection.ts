@@ -1,6 +1,5 @@
 /** Reading a glTF/GLB's own facts out of the file (#321 M0, deferred item). */
 import { Box3, Vector3, type Mesh, type Object3D } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 export interface ModelInspection {
   /** Real-world size in metres, from the model's bounding box. glTF's unit is the metre. */
@@ -23,15 +22,6 @@ export interface ModelInspection {
 /** Round to millimetres. A model measured to 14 decimal places is not more accurate, just noisier. */
 function toMm(value: number): number {
   return Math.round(value * 1000) / 1000;
-}
-
-/** Parse a glTF/GLB and report what is in it. Rejects only on a genuinely unparseable file. */
-export async function inspectModelFile(file: File | ArrayBuffer): Promise<ModelInspection> {
-  const buffer = file instanceof ArrayBuffer ? file : await file.arrayBuffer();
-  const gltf = await new Promise<{ scene: Object3D }>((resolve, reject) => {
-    new GLTFLoader().parse(buffer, '', resolve as never, reject);
-  });
-  return inspectScene(gltf.scene);
 }
 
 /** The measuring half, separated so it can be tested against a parsed fixture directly. */

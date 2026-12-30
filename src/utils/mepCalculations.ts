@@ -2,8 +2,6 @@
 
 /** Copper resistivity, Ω·mm²/m, at ~70 °C conductor operating temperature. */
 export const RHO_COPPER_70C = 0.0225;
-/** Aluminium equivalent, for completeness. */
-export const RHO_ALUMINIUM_70C = 0.036;
 
 export type Phases = 1 | 3;
 

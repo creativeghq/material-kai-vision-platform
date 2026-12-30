@@ -64,16 +64,6 @@ export async function parseEdgeError(error: unknown, fallback = 'Request failed'
 }
 
 /**
- * True when the refusal is a per-workspace ENTITLEMENT block (the canonical `not_entitled` shape
- * from `_shared/entitlement.ts → notEntitledResponse`), NOT a credit/quota 402. Route these to the
- * module upsell (the `module` field names which module to sell). Keyed on `code`, not bare 402,
- * because seo/inbox/credit paths also 402 with `insufficient_credits`.
- */
-export function isNotEntitledError(parsed: ParsedEdgeError): boolean {
-  return parsed.code === 'not_entitled';
-}
-
-/**
  * True when the refusal is "you are out of credits" — the twin of `isNotEntitledError`, and the
  * cue to open the top-up flow instead of printing a failure.
  */

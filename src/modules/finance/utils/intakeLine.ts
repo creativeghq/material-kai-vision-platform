@@ -2,19 +2,6 @@
 import { normalizeUnit, unitFromMydataCode, unitDef } from '@/lib/units';
 import { round2 } from '@/utils/decimal';
 
-/** The fields a myDATA inbound line carries, as stored in `inbound_documents.lines`. */
-export interface MydataLineFacts {
-  quantity?: number | null;
-  /** AADE `measurementUnit` code. Present on 2,022 of 3,643 lines here. */
-  measurement_unit?: number | null;
-  /** The supplier's own article code, as printed on their document. */
-  item_code?: string | null;
-  /** AADE VAT category. Present on every line. */
-  vat_category?: number | null;
-  /** The line total ex-VAT, exactly as stated. */
-  net_value?: number | null;
-}
-
 /**
  * AADE VAT category → percent.
  *

@@ -46,7 +46,6 @@ export interface ProofComparison {
   bank_account_id: string | null;
 }
 
-const PROOF_VERDICTS: readonly ProofVerdict[] = ['matches', 'review', 'not_a_receipt', 'unreadable'];
 const STATUSES = ['completed', 'pending', 'scheduled', 'failed', 'unknown'] as const;
 const LEGIBILITY = ['clear', 'partial', 'unreadable'] as const;
 
@@ -81,10 +80,6 @@ export function parseProofExtraction(raw: unknown): ProofExtraction | null {
       ? r.tamper_signals.filter((t): t is string => typeof t === 'string' && !!t.trim()).map((t) => t.trim().slice(0, 200)).slice(0, 8)
       : [],
   };
-}
-
-export function isProofVerdict(v: unknown): v is ProofVerdict {
-  return PROOF_VERDICTS.includes(v as ProofVerdict);
 }
 
 export function compareProofToOrder(

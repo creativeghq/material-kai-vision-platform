@@ -238,38 +238,11 @@ export class KnowledgeBaseService {
   }
 
   /**
-   * Create category
-   */
-  async createCategory(category: Partial<KBCategory>): Promise<KBCategory> {
-    return this.callGateway('kb_create_category', category);
-  }
-
-  /**
    * List categories
    */
   async listCategories(workspaceId: string): Promise<{ success: boolean; categories: KBCategory[] }> {
     return this.callGateway('kb_list_categories', { workspace_id: workspaceId });
   }
 
-  /**
-   * Create attachment (link document to product)
-   */
-  async createAttachment(attachment: Partial<KBAttachment>): Promise<KBAttachment> {
-    return this.callGateway('kb_create_attachment', attachment);
-  }
-
-  /**
-   * Get document attachments
-   */
-  async getDocumentAttachments(docId: string, workspaceId: string): Promise<{ success: boolean; attachments: KBAttachment[] }> {
-    return this.callGateway('kb_get_doc_attachments', { doc_id: docId, workspace_id: workspaceId });
-  }
-
-  /**
-   * Get product documents
-   */
-  async getProductDocuments(productId: string, workspaceId: string): Promise<{ success: boolean; documents: KBDocument[] }> {
-    return this.callGateway('kb_get_product_docs', { product_id: productId, workspace_id: workspaceId });
-  }
 }
 

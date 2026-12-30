@@ -57,7 +57,6 @@ export const PROFILE_SECTIONS: readonly ProfileSection[] = [
 ];
 
 export const DEFAULT_PROFILE_TAB: ProfileTabId = 'profile';
-export const PROFILE_TAB_IDS: readonly ProfileTabId[] = PROFILE_SECTIONS.map((s) => s.value);
 
 export type ProfileGates = Record<ProfileGateId, boolean>;
 

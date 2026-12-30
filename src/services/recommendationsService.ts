@@ -68,24 +68,4 @@ export class RecommendationsService {
     await this.trackInteraction(materialId, 'click', 2.0, metadata);
   }
 
-  /**
-   * Track when user rates a material
-   */
-  static async trackRating(materialId: string, rating: number, metadata?: Record<string, any>): Promise<void> {
-    await this.trackInteraction(materialId, 'rate', rating, metadata);
-  }
-
-  /**
-   * Track when user adds material to quote
-   */
-  static async trackAddToQuote(materialId: string, metadata?: Record<string, any>): Promise<void> {
-    await this.trackInteraction(materialId, 'add_to_quote', 4.0, metadata);
-  }
-
-  /**
-   * Track when user shares a material
-   */
-  static async trackShare(materialId: string, metadata?: Record<string, any>): Promise<void> {
-    await this.trackInteraction(materialId, 'share', 3.0, metadata);
-  }
 }

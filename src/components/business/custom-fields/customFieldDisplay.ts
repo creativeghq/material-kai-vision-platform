@@ -43,10 +43,6 @@ export function optionLabel(o: CustomFieldOption | undefined, value: string, lan
   return o.archived ? `${base} (archived)` : base;
 }
 
-export function definitionLabel(def: { label: string; label_i18n?: Record<string, string> }, lang?: string): string {
-  return (lang && def.label_i18n?.[lang]) || def.label;
-}
-
 /** Text form of a stored value, for list cells, documents and the read view. References need a lookup map. */
 export function formatCustomValue(
   def: CustomFieldDefinition,

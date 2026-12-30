@@ -19,7 +19,6 @@ import type {
   MessagingOptout,
   MessagingChannelType,
   SendMessageOptions,
-  SendBulkOptions,
   ConnectWhatsAppOptions,
   WhatsAppOAuthStart,
   WhatsAppOnboardingMode,
@@ -80,30 +79,6 @@ export class MessagingService {
     }
   }
 
-  /**
-   * Send bulk messages to multiple recipients
-   */
-  async sendBulk(options: SendBulkOptions): Promise<{ bulkId: string; messages: any[] }> {
-    try {
-      const { data, error } = await supabase.functions.invoke('messaging-api', {
-        body: {
-          action: 'send-bulk',
-          ...options,
-        },
-      });
-
-      if (error) {
-        console.error('Edge function error:', error);
-        throw new Error(await edgeErrorMessage(error, 'Failed to send bulk messages'));
-      }
-
-      return data;
-    } catch (error: any) {
-      console.error('Error sending bulk messages:', error);
-      throw error;
-    }
-  }
-
   // Channel Management
 
   /**
@@ -128,44 +103,6 @@ export class MessagingService {
     }
 
     return data || [];
-  }
-
-  /**
-   * Get default channel for a specific type
-   */
-  async getDefaultChannel(channelType: MessagingChannelType): Promise<MessagingChannel | null> {
-    const { data, error } = await supabase
-      .from('messaging_channels')
-      .select('*')
-      .eq('channel_type', channelType)
-      .eq('is_default', true)
-      .eq('is_active', true)
-      .single();
-
-    if (error && error.code !== 'PGRST116') {
-      console.error('Error fetching default channel:', error);
-      return null;
-    }
-
-    return data;
-  }
-
-  /**
-   * Create a new messaging channel
-   */
-  async createChannel(channel: Omit<MessagingChannel, 'id' | 'created_at' | 'updated_at'>): Promise<MessagingChannel> {
-    const { data, error } = await supabase
-      .from('messaging_channels')
-      .insert(channel)
-      .select()
-      .single();
-
-    if (error) {
-      console.error('Error creating channel:', error);
-      throw new Error('Failed to create messaging channel');
-    }
-
-    return data;
   }
 
   /**
@@ -410,23 +347,6 @@ export class MessagingService {
     } catch (error) {
       console.error('Error getting analytics:', error);
       throw error;
-    }
-  }
-
-  /**
-   * Get WhatsApp account health (quality rating + messaging tier) from Zernio.
-   * Replaces the former Twilio account-balance call.
-   */
-  async getAccountInfo(from?: string): Promise<Record<string, any>> {
-    try {
-      const { data, error } = await supabase.functions.invoke('messaging-api', {
-        body: { action: 'account-info', from },
-      });
-      if (error) throw error;
-      return data || {};
-    } catch (error) {
-      console.error('Error getting account info:', error);
-      return {};
     }
   }
 
@@ -791,23 +711,6 @@ export class MessagingService {
     }
   }
 
-  /**
-   * Get Meta-approved WhatsApp templates for the default (or given) channel's WABA.
-   */
-  async getWhatsAppTemplates(from?: string): Promise<any[]> {
-    try {
-      const { data, error } = await supabase.functions.invoke('messaging-api', {
-        body: { action: 'whatsapp-templates', from },
-      });
-
-      if (error) throw error;
-      return data.templates || [];
-    } catch (error) {
-      console.error('Error fetching WhatsApp templates from Zernio:', error);
-      throw error;
-    }
-  }
-
   // Inbound WhatsApp replies are captured into the unified inbox by the
   // zernio-webhook-handler (inbox_threads / inbox_participants / inbox_messages) and read
   // through inboxApi + the /inbox UI. The former messaging_conversations holding pen was
@@ -909,13 +812,6 @@ export class MessagingService {
       rendered = rendered.replace(new RegExp(`{{${key}}}`, 'g'), value);
     }
     return rendered;
-  }
-
-  /**
-   * Validate phone number format (E.164)
-   */
-  validatePhoneNumber(phoneNumber: string): boolean {
-    return normalizeToE164(phoneNumber) !== null;
   }
 
   /**

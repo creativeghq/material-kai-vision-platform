@@ -590,15 +590,6 @@ export interface SEOResearchResponse {
   error?: string;
 }
 
-export interface SEOPlanRequest {
-  topic: string;
-  target_keyword: string;
-  keyword_research: KeywordResearchResult;
-  content_brief?: ContentBrief;
-  additional_instructions?: string;
-  user_id?: string;
-}
-
 export interface SEOPlanResponse {
   success: boolean;
   data?: {
@@ -708,10 +699,3 @@ export type ArticleStatus =
   | 'completed'
   | 'failed';
 
-export interface PipelineStageData {
-  stage: PipelineStage;
-  started_at: string;
-  completed_at: string | null;
-  result: unknown; // stage-specific intermediate result
-  error: string | null;
-}

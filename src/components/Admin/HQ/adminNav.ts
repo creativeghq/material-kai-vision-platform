@@ -81,4 +81,3 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   },
 ];
 
-export const ADMIN_DESTINATIONS: AdminDestination[] = ADMIN_NAV.flatMap((g) => g.items);

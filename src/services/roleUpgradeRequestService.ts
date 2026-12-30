@@ -90,16 +90,6 @@ export async function listRoleUpgradeRequestsForUser(targetUserId: string): Prom
   return listMyRoleUpgradeRequests(targetUserId);
 }
 
-/** Admin: list pending requests across the platform. */
-export async function listPendingRoleUpgradeRequests(): Promise<RoleUpgradeRequest[]> {
-  const { data } = await supabase
-    .from('role_upgrade_requests')
-    .select('id, user_id, requested_role_id, justification, status, admin_note, reviewed_by, reviewed_at, created_at, updated_at, vat_validated, vat_validated_at, vat_validated_name, vat_validation_source, roles:requested_role_id(name)')
-    .eq('status', 'pending')
-    .order('created_at', { ascending: false });
-  return ((data ?? []) as unknown as RawRow[]).map(rowToRequest);
-}
-
 export async function approveRoleUpgradeRequest(args: { requestId: string; adminNote?: string }) {
   return supabase.functions.invoke('role-upgrade-requests', {
     body: { action: 'approve', request_id: args.requestId, admin_note: args.adminNote ?? '' },

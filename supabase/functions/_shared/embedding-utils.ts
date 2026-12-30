@@ -1,39 +1,6 @@
 
 /** Shared MIVAA Embedding Utilities for Supabase Functions */
 
-export interface EmbeddingResponse {
-  embedding: number[];
-  model: string;
-  dimensions: number;
-  usage?: {
-    prompt_tokens: number;
-    total_tokens: number;
-  };
-}
-
-export interface EmbeddingError {
-  error: string;
-  code?: string;
-  details?: any;
-}
-
-export interface SemanticAnalysisRequest {
-  image_data: string;
-  analysis_type?: string;
-  prompt?: string;
-  options?: {
-    temperature?: number;
-    max_tokens?: number;
-  };
-}
-
-export interface SemanticAnalysisResponse {
-  analysis: string;
-  confidence: number;
-  model_used: string;
-  processing_time_ms: number;
-}
-
 /**
  * Get environment variable with fallback
  */
@@ -221,103 +188,6 @@ export async function generateStandardEmbedding(
   throw new Error(`Failed to generate embedding via MIVAA after ${EMBEDDING_CONFIG.maxRetries} attempts. Last error: ${lastError?.message}`);
 }
 
-/**
- * Generate embeddings for multiple texts in batch
- *
- * @param texts - Array of texts to generate embeddings for
- * @param batchSize - Number of texts to process in each batch (default: 10)
- * @returns Promise<number[][]> - Array of embedding vectors
- */
-export async function generateBatchEmbeddings(texts: string[], batchSize: number = 10): Promise<number[][]> {
-  const results: number[][] = [];
-
-  for (let i = 0; i < texts.length; i += batchSize) {
-    const batch = texts.slice(i, i + batchSize);
-    console.log(`🔄 Processing batch ${Math.floor(i / batchSize) + 1}/${Math.ceil(texts.length / batchSize)}`);
-
-    const batchPromises = batch.map(text => generateStandardEmbedding(text));
-    const batchResults = await Promise.all(batchPromises);
-    results.push(...batchResults);
-
-    // Small delay between batches to avoid rate limiting
-    if (i + batchSize < texts.length) {
-      await new Promise(resolve => setTimeout(resolve, 100));
-    }
-  }
-
-  return results;
-}
-
-/**
- * Calculate cosine similarity between two embeddings
- *
- * @param embedding1 - First embedding vector
- * @param embedding2 - Second embedding vector
- * @returns number - Cosine similarity score (0-1)
- */
-export function calculateCosineSimilarity(embedding1: number[], embedding2: number[]): number {
-  if (embedding1.length !== embedding2.length) {
-    throw new Error('Embeddings must have the same dimensions');
-  }
-
-  let dotProduct = 0;
-  let norm1 = 0;
-  let norm2 = 0;
-
-  for (let i = 0; i < embedding1.length; i++) {
-    dotProduct += embedding1[i] * embedding2[i];
-    norm1 += embedding1[i] * embedding1[i];
-    norm2 += embedding2[i] * embedding2[i];
-  }
-
-  return dotProduct / (Math.sqrt(norm1) * Math.sqrt(norm2));
-}
-
-/**
- * Format embedding for database storage (as comma-separated string)
- *
- * @param embedding - The embedding vector
- * @returns string - Formatted embedding string
- */
-export function formatEmbeddingForDB(embedding: number[]): string {
-  return `[${embedding.join(',')}]`;
-}
-
-/**
- * Parse embedding from database storage format
- *
- * @param embeddingString - The stored embedding string
- * @returns number[] - Parsed embedding vector
- */
-export function parseEmbeddingFromDB(embeddingString: string): number[] {
-  try {
-    // Remove brackets and split by comma
-    const cleanString = embeddingString.replace(/^\[|\]$/g, '');
-    return cleanString.split(',').map(num => parseFloat(num.trim()));
-  } catch (error) {
-    throw new Error(`Failed to parse embedding from database: ${error}`);
-  }
-}
-
-/**
- * Validate that an embedding meets the current configuration requirements
- *
- * @param embedding - The embedding to validate
- * @returns boolean - True if valid
- */
-export function validateEmbedding(embedding: number[]): boolean {
-  if (!Array.isArray(embedding)) {
-    return false;
-  }
-
-  if (embedding.length !== EMBEDDING_CONFIG.dimensions) {
-    return false;
-  }
-
-  // Check that all values are finite numbers
-  return embedding.every(val => typeof val === 'number' && isFinite(val));
-}
-
 /** `generateSemanticAnalysis` was here and has been deleted. */
 
 /**
@@ -333,27 +203,6 @@ export function getEmbeddingInfo() {
     isMivaaEnabled: Boolean(MIVAA_CONFIG.apiKey),
     mivaaGatewayUrl: MIVAA_CONFIG.gatewayUrl,
   };
-}
-
-/**
- * Create a standardized error response for embedding operations
- *
- * @param message - Error message
- * @param code - Optional error code
- * @param details - Optional error details
- * @returns Response - Standardized error response
- */
-export function createEmbeddingErrorResponse(message: string, code?: string, details?: any): Response {
-  const errorResponse: EmbeddingError = {
-    error: message,
-    ...(code && { code }),
-    ...(details && { details }),
-  };
-
-  return new Response(JSON.stringify(errorResponse), {
-    status: 500,
-    headers: { 'Content-Type': 'application/json' },
-  });
 }
 
 // Validate configuration on module load

@@ -11,15 +11,6 @@ export const SKROUTZ_DOCUMENT_REQUEST: Record<string, CanonicalOrder['document_r
   invoice_vies: 'invoice_vies',
 };
 
-export const SKROUTZ_STATES = [
-  'open', 'accepted', 'rejected', 'cancelled', 'expired',
-  'dispatched', 'delivered', 'partially_delivered',
-  'for_return', 'returned', 'partially_returned',
-] as const;
-export type SkroutzState = (typeof SKROUTZ_STATES)[number];
-
-export const SKROUTZ_NEEDS_US: readonly string[] = ['open'];
-
 function num(v: unknown): number {
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;

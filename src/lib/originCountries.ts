@@ -39,7 +39,3 @@ export const ORIGIN_COUNTRY_OPTIONS: OriginCountryOption[] = ISO_3166_ALPHA2
   .map((code) => ({ code, name: displayName(code) }))
   .sort((a, b) => a.name.localeCompare(b.name));
 
-export function originCountryName(code: string | null | undefined): string | null {
-  if (!code) return null;
-  return ORIGIN_COUNTRY_OPTIONS.find((o) => o.code === code)?.name ?? code;
-}

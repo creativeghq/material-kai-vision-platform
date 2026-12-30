@@ -21,13 +21,6 @@ export {
   cbamNeedsAttention, cbamIsWatched, formatTonnes, extractToRows, ROLE_OBLIGATIONS,
 } from '@/modules/finance/complianceRules';
 
-export interface CbamScopeVerdict {
-  status: CbamScopeStatus;
-  cn_prefix: string | null;
-  description: string | null;
-  reason: string | null;
-}
-
 export interface CbamOrderLine {
   order_item_id: string;
   description: string | null;

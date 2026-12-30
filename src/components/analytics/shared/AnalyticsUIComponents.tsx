@@ -16,12 +16,6 @@ export function formatProfType(type: string): string {
   return map[type] ?? type;
 }
 
-export function getMomentum(lastRequested: string | null): string {
-  if (!lastRequested) return 'cool';
-  const days = (Date.now() - new Date(lastRequested).getTime()) / 86400000;
-  return days < 7 ? 'hot' : days < 21 ? 'warm' : 'cool';
-}
-
 export function prettifyKey(k: string): string {
   return formatLabel(k);
 }
@@ -40,57 +34,6 @@ export function getLifecycle(firstRequested: string | null, lastRequested: strin
   if (lastDays < 7 && mentionCount > 40) return 'growing';
   if (lastDays > 35) return 'declining';
   return 'established';
-}
-
-// ── Analytics Table ───────────────────────────────────────────
-/**
- * Column definition for AnalyticsTable.
- * `thClass` defaults to `'text-left pr-4'`.
- * `tdClass` defaults to `'pr-4'`.
- * The component always adds `py-2` to th and td.
- */
-export interface AnalyticsCol<T> {
-  header: string;
-  thClass?: string;
-  tdClass?: string;
-  render: (row: T, index: number) => React.ReactNode;
-}
-
-export function AnalyticsTable<T>({
-  columns,
-  rows,
-  maxH = 320,
-}: {
-  columns: AnalyticsCol<T>[];
-  rows: T[];
-  maxH?: number;
-}) {
-  return (
-    <div className="overflow-auto" style={{ maxHeight: maxH }}>
-      <table className="w-full text-sm">
-        <thead className="sticky top-0 z-10 bg-surface-sunken [&_th]:border-b [&_th]:border-hairline">
-          <tr className="text-[11px] font-semibold text-muted-foreground">
-            {columns.map((col, i) => (
-              <th key={i} className={`py-2 whitespace-nowrap ${col.thClass ?? 'text-left pr-4'}`}>
-                {col.header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, i) => (
-            <tr key={i} className="border-b border-hairline last:border-0 hover:bg-surface-hover transition-colors">
-              {columns.map((col, j) => (
-                <td key={j} className={`py-2 ${col.tdClass ?? 'pr-4'}`}>
-                  {col.render(row, i)}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
 }
 
 // ── Section Header ────────────────────────────────────────────

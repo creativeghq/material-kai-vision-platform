@@ -278,12 +278,6 @@ export const tripExpenseService = {
     return data as TripExpenseReport;
   },
 
-  async updateReport(id: string, patch: Partial<Pick<TripExpenseReport,
-    'title' | 'destination' | 'purpose' | 'trip_start' | 'trip_end' | 'currency' | 'notes'>>): Promise<void> {
-    const { error } = await supabase.from('trip_expense_reports').update(patch).eq('id', id);
-    if (error) throw error;
-  },
-
   async deleteReport(id: string): Promise<void> {
     const { error } = await supabase.from('trip_expense_reports').delete().eq('id', id);
     if (error) throw error;
@@ -566,4 +560,3 @@ export const tripExpenseService = {
   },
 };
 
-export type TripExpenseService = typeof tripExpenseService;

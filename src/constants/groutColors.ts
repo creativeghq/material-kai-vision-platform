@@ -140,22 +140,6 @@ export const BRAND_COLOR_CODES = {
 };
 
 /**
- * Get grout color by name
- */
-export function getGroutColorByName(name: string): GroutColor | undefined {
-  return STANDARD_GROUT_COLORS.find(
-    (color) => color.name.toLowerCase() === name.toLowerCase(),
-  );
-}
-
-/**
- * Get grout colors by category
- */
-export function getGroutColorsByCategory(category: GroutColor['category']): GroutColor[] {
-  return STANDARD_GROUT_COLORS.filter((color) => color.category === category);
-}
-
-/**
  * Find closest grout color to RGB value
  */
 export function findClosestGroutColor(rgb: [number, number, number]): GroutColor {

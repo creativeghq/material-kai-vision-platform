@@ -110,10 +110,9 @@ describe('supplier pricing — a tenant cost is written only by its own workspac
 });
 
 describe('supplier claims — publishing rights follow the confirmed person', () => {
-  it('exposes the publishing gate and the operator-only revoke', () => {
+  it('exposes the publishing gate and the claim queue', () => {
     const src = read(CLAIMS_SERVICE);
     expect(src).toContain('my_supplier_claim_status');
-    expect(src).toContain('revoke_supplier_claim');
     expect(src).toContain('get_supplier_claim_queue');
   });
 

@@ -2,7 +2,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { EmailSendError } from '@/modules/email/services/emailService';
 import { unwrapEmailSendError } from '@/modules/email/lib/emailSenderGate';
 import { getActiveWorkspaceId } from '@/utils/activeWorkspace';
-import { catalogPublicPath, catalogPublicUrl, normalizeWorkspaceHandle } from '@/config/catalogPublicUrl';
+import { catalogPublicPath, normalizeWorkspaceHandle } from '@/config/catalogPublicUrl';
 import { SOURCE_PDF_PRICE_SOURCE } from '@/modules/presentation-catalogs/sourcePrices';
 
 export type CatalogStatus = 'draft' | 'generating' | 'ready' | 'published' | 'archived' | 'failed';
@@ -156,21 +156,6 @@ export interface CatalogSendBatchSummary {
   last_sent_at: string | null;
   subject: string | null;
   source_category_slugs: string[];
-}
-
-export interface PreviewSendResponse {
-  success: boolean;
-  recipients_count: number;
-  recipients: Array<{
-    email: string;
-    member_kind: string | null;
-    user_id: string | null;
-    crm_contact_id: string | null;
-    crm_company_id: string | null;
-    display_name: string | null;
-    category_ids: string[];
-    category_slugs: string[];
-  }>;
 }
 
 export interface DispatchSendResponse {
@@ -680,11 +665,6 @@ class CatalogsService {
     return catalogPublicPath(handle, slug);
   }
 
-  publicUrlFor(handle: string | null, slug: string | null): string | null {
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    return catalogPublicUrl(origin, handle, slug);
-  }
-
   // ── Operations / analytics ─────────────────────────────────────────
 
   async listViewEvents(opts: {
@@ -721,15 +701,6 @@ class CatalogsService {
   }
 
   // ── Send to customers ───────────────────────────────────────────────
-
-  async previewSend(catalogId: string, categoryIds: string[]): Promise<PreviewSendResponse> {
-    const { data, error } = await supabase.functions.invoke('catalog-send-to-customers', {
-      body: { action: 'preview', catalog_id: catalogId, category_ids: categoryIds },
-    });
-    if (error) throw error;
-    if (!data?.success) throw new Error(data?.error || 'Preview failed');
-    return data as PreviewSendResponse;
-  }
 
   async dispatchSend(input: {
     catalogId: string;

@@ -103,24 +103,3 @@ export function readinessSummary(r: ProductEmbedReadiness): { met: number; total
   };
 }
 
-/** The two-line snippet a merchant pastes, or null when no key can serve this product yet. */
-export async function embedSnippetFor(r: ProductEmbedReadiness, appOrigin: string): Promise<string | null> {
-  if (r.covering_key_ids.length === 0) return null;
-  // Read the key BY ID rather than re-deciding which keys qualify — the qualifying set came from
-  // the same SQL rule the endpoint gates on, and re-filtering here would reintroduce the second
-  // opinion this whole derivation exists to avoid. RLS scopes the read to the workspace.
-  const { data, error } = await supabase
-    .from('material_kai_keys')
-    .select('api_key')
-    .in('id', r.covering_key_ids)
-    .limit(1)
-    .maybeSingle();
-  if (error || !data?.api_key) return null;
-  return [
-    `<script src="${appOrigin}/embed/materialkai-product.js" defer></script>`,
-  // ONE tag (#341 entry point 2). Naming a product is deep-link MODE of the builder, not a
-  // different component, so a merchant who starts here and later wants the full wizard removes
-  // an attribute rather than learning a second tag. It mounts the same product widget inside.
-    `<materialkai-builder api-key="${data.api_key}" product-id="${r.product_id}"></materialkai-builder>`,
-  ].join('\n');
-}

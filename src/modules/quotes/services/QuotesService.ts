@@ -907,18 +907,6 @@ export class QuotesService {
   }
 
   /**
-   * Delete a quote (users can delete their own quotes, admins can delete any quote)
-   */
-  async deleteQuote(quoteId: string): Promise<void> {
-    const { error } = await supabase
-      .from('quotes')
-      .delete()
-      .eq('id', quoteId);
-
-    if (error) throw error;
-  }
-
-  /**
    * Add item to quote (catalog product)
    */
   async addItem(data: {
@@ -1277,35 +1265,6 @@ export class QuotesService {
   }
 
   /**
-   * Get quote expiration info
-   */
-  async getExpirationInfo(quoteId: string): Promise<{
-    expires_at: string;
-    days_until_expiration: number;
-    is_expired: boolean;
-  }> {
-    const { data: quote, error } = await supabase
-      .from('quotes')
-      .select('expires_at, status')
-      .eq('id', quoteId)
-      .single();
-
-    if (error) throw error;
-
-    const expiresAt = new Date(quote.expires_at);
-    const now = new Date();
-    const daysUntilExpiration = Math.ceil(
-      (expiresAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24),
-    );
-
-    return {
-      expires_at: quote.expires_at,
-      days_until_expiration: daysUntilExpiration,
-      is_expired: quote.status === 'expired' || daysUntilExpiration < 0,
-    };
-  }
-
-  /**
    * Get all quotes for the admin view (not just those with a quote_requests entry).
    */
   async getQuoteRequests(): Promise<QuoteWithItems[]> {
@@ -1494,21 +1453,6 @@ export class QuotesService {
 
     if (error) throw error;
     return tag;
-  }
-
-  /**
-   * Update quote status tag
-   */
-  async updateQuoteStatusTag(quoteId: string, statusTagId: string | null): Promise<Quote> {
-    const { data: quote, error } = await supabase
-      .from('quotes')
-      .update({ status_tag_id: statusTagId })
-      .eq('id', quoteId)
-      .select()
-      .single();
-
-    if (error) throw error;
-    return quote;
   }
 
   // PUBLIC SHARE LINK
@@ -1755,13 +1699,6 @@ export class QuotesService {
   }
 
   /**
-   * Get all timeline steps including inactive ones
-   */
-  async getAllTimelineSteps(): Promise<TimelineStep[]> {
-    return this.getTimelineSteps(false);
-  }
-
-  /**
    * Create a new timeline step
    */
   async createTimelineStep(data: {
@@ -1838,19 +1775,6 @@ export class QuotesService {
 
       if (error) throw error;
     }
-  }
-
-  /**
-   * Get timeline step usage count (how many quotes use this step)
-   */
-  async getTimelineStepUsageCount(stepId: string): Promise<number> {
-    const { count, error } = await supabase
-      .from('quote_timeline')
-      .select('*', { count: 'exact', head: true })
-      .eq('timeline_step_id', stepId);
-
-    if (error) throw error;
-    return count || 0;
   }
 
   /**
@@ -2301,26 +2225,6 @@ export class QuotesService {
     return (data ?? []) as QuoteFamilyMember[];
   }
 
-  /**
-   * List the full revision chain for a quote (root + all its revisions, sorted by revision_number).
-   */
-  async listRevisionChain(quoteId: string): Promise<Quote[]> {
-    const { data: q } = await supabase
-      .from('quotes')
-      .select('id, parent_quote_id')
-      .eq('id', quoteId)
-      .maybeSingle();
-    if (!q) return [];
-    const rootId = (q as any).parent_quote_id || (q as any).id;
-
-    const { data: chain, error } = await (supabase as any)
-      .from('quotes')
-      .select('*')
-      .or(`id.eq.${rootId},parent_quote_id.eq.${rootId}`)
-      .order('revision_number', { ascending: true });
-    if (error) throw error;
-    return (chain || []) as Quote[];
-  }
 }
 
 export const quotesService = new QuotesService();

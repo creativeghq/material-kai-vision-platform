@@ -18,18 +18,6 @@ export interface Campaign {
   recipient_count: number;
 }
 
-export interface CampaignRecipient {
-  id: string;
-  campaign_id: string;
-  email: string;
-  user_id?: string;
-  status: 'pending' | 'sending' | 'sent' | 'failed' | 'bounced' | 'complained';
-  sent_at?: string;
-  delivered_at?: string;
-  opened_at?: string;
-  clicked_at?: string;
-}
-
 class CampaignService {
   /**
    * Start sending a campaign immediately

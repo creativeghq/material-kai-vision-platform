@@ -295,48 +295,6 @@ export class AgentChatHistoryService {
   }
 
   /**
-   * Update conversation title
-   */
-  async updateConversationTitle(conversationId: string, title: string): Promise<boolean> {
-    try {
-      const { error } = await supabase
-        .from('agent_chat_conversations')
-        .update({ title, updated_at: new Date().toISOString() })
-        .eq('id', conversationId);
-
-      if (error) {
-        throw error;
-      }
-
-      return true;
-    } catch (error) {
-      console.error('Error updating conversation title:', error);
-      return false;
-    }
-  }
-
-  /**
-   * Archive a conversation
-   */
-  async archiveConversation(conversationId: string): Promise<boolean> {
-    try {
-      const { error } = await supabase
-        .from('agent_chat_conversations')
-        .update({ is_archived: true, updated_at: new Date().toISOString() })
-        .eq('id', conversationId);
-
-      if (error) {
-        throw error;
-      }
-
-      return true;
-    } catch (error) {
-      console.error('Error archiving conversation:', error);
-      return false;
-    }
-  }
-
-  /**
    * Rename a conversation
    */
   async renameConversation(conversationId: string, title: string): Promise<boolean> {

@@ -48,26 +48,5 @@ export function loadVocabulary(vocabularyKey: string): Promise<VocabularyTerm[]>
   return p;
 }
 
-/** Drop the cache — for admin screens that have just edited a vocabulary. */
-export function invalidateVocabulary(vocabularyKey?: string): void {
-  if (vocabularyKey) inflight.delete(vocabularyKey);
-  else inflight.clear();
-}
-
-/** Terms grouped for a `<Select>` with option groups, in `sort_order`. */
-export function groupTerms(terms: VocabularyTerm[]): Array<{ key: string; label: string; terms: VocabularyTerm[] }> {
-  const out: Array<{ key: string; label: string; terms: VocabularyTerm[] }> = [];
-  for (const t of terms) {
-    const key = t.group_key ?? '';
-    let bucket = out.find((g) => g.key === key);
-    if (!bucket) {
-      bucket = { key, label: t.group_label ?? '', terms: [] };
-      out.push(bucket);
-    }
-    bucket.terms.push(t);
-  }
-  return out;
-}
-
 /** The vocabulary key for the B2B sourcing markets — the 30 the search actually sweeps. */
 export const SOURCING_MARKETS = 'sourcing_markets';

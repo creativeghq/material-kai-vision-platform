@@ -84,8 +84,6 @@ export function createWorkflowEmitter(args: {
   };
 }
 
-export type WorkflowEmitter = ReturnType<typeof createWorkflowEmitter>;
-
 /**
  * Step ID inventories per workflow — must match workflowRegistry.ts exactly.
  * Exported so each tool file can reference them with a constant rather than

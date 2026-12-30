@@ -711,5 +711,3 @@ export const realEstatePublic = {
   },
 };
 
-/** Shared listing-card link target for the public page. */
-export const listingHref = (l: PublicListingCard) => `/p/${l.public_listing_token ?? ''}`;

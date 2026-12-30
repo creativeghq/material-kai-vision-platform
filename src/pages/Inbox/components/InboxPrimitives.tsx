@@ -41,21 +41,6 @@ export const LabelChips: React.FC<{ labels?: InboxLabel[]; className?: string }>
 };
 
 /**
- * The source, rendered for a DENSE LIST ROW: a solid dot plus a plain coloured word.
- *
- * It used to be a tinted pill here. Two problems, and the redesign fixes both at once — the
- * tint that keeps a pill quiet is exactly the thing that makes its text hard to read, and at
- * twenty rows a tag per row gives every row the visual weight of a button (the same reason
- * `statusTone` exists and `docs/design-system.md` bans pill backgrounds inside table rows).
- */
-export const SourceWord: React.FC<{ source: InboxSource; className?: string }> = ({ source, className }) => (
-  <span className={`inline-flex items-center gap-1.5 text-[11px] leading-none ${source.tone.text} ${className || ''}`}>
-    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${source.tone.dot}`} />
-    {source.label}
-  </span>
-);
-
-/**
  * One row of the mailbox sidebar — a view, a source or a label. All three are the same object:
  * somewhere you GO, with an optional count of what is waiting there.
  *

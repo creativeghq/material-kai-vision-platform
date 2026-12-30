@@ -24,13 +24,6 @@ export const TOUR_SHORTCUTS: Shortcut[] = [
   { keys: ['Esc'], label: 'Back, then close' },
 ];
 
-export const GUIDED_WALK_SHORTCUTS: Shortcut[] = [
-  { keys: ['Space'], label: 'Play or Pause' },
-  { keys: ['←', '→'], label: 'Step Back or Forward' },
-  { keys: ['Page Up', 'Page Down'], label: 'Previous or Next Room' },
-  { keys: ['Home', 'End'], label: 'Start or end' },
-];
-
 export function typingInto(target: EventTarget | null): boolean {
   const el = target as { tagName?: string; isContentEditable?: boolean } | null;
   return !!el && (!!el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName ?? ''));

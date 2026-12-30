@@ -89,7 +89,6 @@ export const dataIntegrityService = {
     invoke<{ ok: boolean; run_id: string }>({ action: 'run', autoheal: opts.autoheal ?? false, domains: opts.domains ?? null }),
   healCheck: (key: string) => invoke<{ ok: boolean; healed: number }>({ action: 'heal_check', key }),
   ignoreFinding: (findingId: string) => invoke({ action: 'ignore_finding', findingId }),
-  reopenFinding: (findingId: string) => invoke({ action: 'reopen_finding', findingId }),
   setAutoheal: (key: string, enabled: boolean) => invoke({ action: 'set_autoheal', key, enabled }),
   toggleCheck: (key: string, enabled: boolean) => invoke({ action: 'toggle_check', key, enabled }),
   runKbEval: () => invoke<{ ok: boolean; batch_id: string; cases: number; embed_failures: string[]; summary: Record<string, unknown>[] }>({ action: 'run_kb_eval' }),

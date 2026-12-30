@@ -215,11 +215,3 @@ export function scoreCitability(
   };
 }
 
-/** The ordered fixes for a report — what the operator should actually do. */
-export function citabilityFixes(report: CitabilityReport): { key: string; label: string; fix: string }[] {
-  const byKey = new Map(CITABILITY_DIMENSIONS.map((d) => [d.key, d]));
-  return report.gaps.map((k) => {
-    const d = byKey.get(k)!;
-    return { key: k, label: d.label, fix: d.fix };
-  });
-}

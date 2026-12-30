@@ -6,10 +6,6 @@ export function refreshTrackedKeywords(websiteId: string): Promise<void> {
   return trackedKeywordStore.refresh(websiteId);
 }
 
-export function refreshWebsiteMarket(websiteId: string): Promise<void> {
-  return websiteMarketStore.refresh(websiteId);
-}
-
 /** One tracked-keyword set per website, shared by every row on the dashboard so "Tracked" agrees everywhere. */
 export function useTrackedKeywords(websiteId: string): { tracked: Set<string>; ready: boolean } {
   const subscribe = useCallback((l: () => void) => trackedKeywordStore.subscribe(websiteId, l), [websiteId]);

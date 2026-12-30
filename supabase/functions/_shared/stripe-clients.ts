@@ -107,16 +107,6 @@ export async function getPlatformBillingStripe(): Promise<Stripe | null> {
   return _billingStripe.client;
 }
 
-/**
- * Drop the memoised clients. Useful in tests or after a secret rotation when
- * the same worker needs to pick up new values without restarting.
- */
-export function resetStripeClients(): void {
-  _stripe = null;
-  _billingStripe = null;
-  _supabase = null;
-}
-
 // ──────────────────────────────────────────────────────────────────────────
 // Canonical "no payment provider configured" response
 // ──────────────────────────────────────────────────────────────────────────

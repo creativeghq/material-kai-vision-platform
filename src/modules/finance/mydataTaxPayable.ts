@@ -9,8 +9,6 @@ export const MYDATA_TAX_TYPE = {
   deductions: 5,
 } as const;
 
-export type MydataTaxType = (typeof MYDATA_TAX_TYPE)[keyof typeof MYDATA_TAX_TYPE];
-
 /** The buckets AADE treats as deductive — the ones whose amount can only ever make the payable smaller. */
 const DEDUCTIVE: ReadonlySet<number> = new Set<number>([MYDATA_TAX_TYPE.withheld, MYDATA_TAX_TYPE.deductions]);
 

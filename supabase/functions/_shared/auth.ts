@@ -1,7 +1,7 @@
 import type { DbClient } from './supabase-client.ts';
 import { API_KEY_ENDPOINTS } from './apiKeyEndpoints.generated.ts';
 import { keyWorkspaceFence, requestContext } from './request-context.ts';
-import { createClient, SupabaseClient, User } from '@supabase/supabase-js';
+import { createClient, User } from '@supabase/supabase-js';
 import { bootstrapSecretsFromDb } from './secrets-bootstrap.ts';
 import { roleHasCapability, type Capability } from './roleCapabilities.generated.ts';
 import { secretMatches } from './timing-safe.ts';
@@ -520,13 +520,6 @@ export function isCronAuthorized(req: Request): boolean {
  */
 export function isPartnerApiKeyAccess(auth: AuthResult): boolean {
   return auth.success && auth.level === 'api_key' && !!auth.apiKey;
-}
-
-/**
- * Quick helper to check if request has user access
- */
-export function isUserAccess(auth: AuthResult): boolean {
-  return auth.success && auth.level === 'user' && auth.user !== null;
 }
 
 /**

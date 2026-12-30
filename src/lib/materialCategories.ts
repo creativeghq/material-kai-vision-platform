@@ -4,7 +4,7 @@
  * Used across DiscoverPage, LatestWidgets, ProfileModal, PublicProfilePage, ProfileTab, etc.
  */
 import { formatLabel } from '@/lib/labelUtils';
-import { UPLOAD_CATEGORIES, resolveUploadCategory, type UploadCategory } from '@/lib/categoryFieldRegistry';
+import { resolveUploadCategory } from '@/lib/categoryFieldRegistry';
 
 /** Legacy display categories — kept for theme colors across existing components. */
 export const MATERIAL_CATS = [
@@ -12,13 +12,6 @@ export const MATERIAL_CATS = [
 ] as const;
 
 export type MaterialCategory = typeof MATERIAL_CATS[number] | 'other' | string;
-
-/**
- * Every DB category, from the projection of `material_categories`. Hand-listing them here
- * was a copy that had already gone stale — it named ten and the DB has had eleven since
- * `building_materials` was added (#368 PD-5).
- */
-export const DB_CATEGORIES: readonly UploadCategory[] = UPLOAD_CATEGORIES;
 
 export const CAT_COLORS: Record<string, string> = {
   // Legacy display categories

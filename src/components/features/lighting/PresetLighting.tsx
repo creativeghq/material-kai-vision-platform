@@ -89,9 +89,3 @@ export const PresetLighting: React.FC<Props> = ({
   );
 };
 
-/** The presets offered in a picker, in catalogue order. */
-export const PRESET_OPTIONS = (Object.keys(LIGHTING_PRESETS) as PresetKey[]).map((key) => ({
-  key,
-  name: LIGHTING_PRESETS[key].name,
-  description: LIGHTING_PRESETS[key].description,
-}));

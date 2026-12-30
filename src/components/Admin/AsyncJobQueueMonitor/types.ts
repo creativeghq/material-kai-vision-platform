@@ -111,15 +111,6 @@ export interface BackgroundJob {
   } | null;
 }
 
-export interface JobCheckpoint {
-  id: string;
-  job_id: string;
-  stage: string;
-  checkpoint_data: any;
-  metadata: any;
-  created_at: string;
-}
-
 export interface JobTypeMetrics {
   pending: number;
   processing: number;

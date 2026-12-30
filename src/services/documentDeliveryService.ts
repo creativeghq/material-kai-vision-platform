@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { emptyTrail, type DeliveryTrail, type DocumentEntityType, type EmailStatus, type PageStatus } from './documentDeliveryTypes';
+import { type DeliveryTrail, type DocumentEntityType, type EmailStatus, type PageStatus } from './documentDeliveryTypes';
 
 /**
  * Delivery trail — "was this document emailed, did it arrive, did they open it,
@@ -63,11 +63,3 @@ export async function fetchDeliveryTrails(
   return out;
 }
 
-/** Single-document convenience for detail pages. */
-export async function fetchDeliveryTrail(
-  entityType: DocumentEntityType,
-  entityId: string,
-): Promise<DeliveryTrail> {
-  const map = await fetchDeliveryTrails(entityType, [entityId]);
-  return map[entityId] ?? emptyTrail(entityId);
-}

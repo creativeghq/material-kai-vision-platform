@@ -144,18 +144,6 @@ class FlowService {
     return data as unknown as Flow;
   }
 
-  /** List a workspace's own (non-global) flows — RLS-scoped to the caller's workspace. */
-  async listWorkspaceFlows(workspaceId: string): Promise<Flow[]> {
-    const { data, error } = await supabase
-      .from('flows')
-      .select('*')
-      .eq('workspace_id', workspaceId)
-      .eq('is_global', false)
-      .order('created_at', { ascending: false });
-    if (error) throw new Error(`Failed to list automations: ${error.message}`);
-    return (data ?? []) as unknown as Flow[];
-  }
-
   async updateFlow(id: string, updates: Partial<Pick<Flow, 'name' | 'description' | 'status' | 'trigger_type' | 'trigger_config' | 'tags' | 'is_global' | 'tenant_configurable'>>): Promise<Flow> {
     const { data: { user } } = await supabase.auth.getUser();
 

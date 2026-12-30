@@ -766,9 +766,6 @@ export const inboxApi = {
   addParticipant(input: { thread_id: string } & NewParticipantInput) {
     return call<{ participant: InboxParticipant }>('add_participant', input as unknown as Record<string, unknown>);
   },
-  removeParticipant(thread_id: string, participant_id: string) {
-    return call<{ ok: boolean }>('remove_participant', { thread_id, participant_id });
-  },
   markRead(thread_id: string) {
     return call<{ ok: boolean }>('mark_read', { thread_id });
   },

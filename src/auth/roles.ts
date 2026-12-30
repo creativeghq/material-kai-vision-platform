@@ -21,18 +21,7 @@ export type Role = typeof ROLES[keyof typeof ROLES];
  */
 export const ADMIN_ROLES: readonly string[] = [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.OWNER];
 
-/** Workspace-level roles that count as "factory or above" (factory analytics, etc.). */
-export const FACTORY_OR_ADMIN_ROLES: readonly string[] = [
-  ROLES.FACTORY,
-  ROLES.ADMIN,
-  ROLES.SUPER_ADMIN,
-  ROLES.OWNER,
-];
-
 export function isAdmin(role: string | null | undefined): boolean {
   return !!role && ADMIN_ROLES.includes(role);
 }
 
-export function isFactoryOrAdmin(role: string | null | undefined): boolean {
-  return !!role && FACTORY_OR_ADMIN_ROLES.includes(role);
-}

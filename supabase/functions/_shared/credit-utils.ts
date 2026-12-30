@@ -1,7 +1,6 @@
 /** External Service Credit Utilities for Supabase Edge Functions */
 
 import type { DbClient } from './supabase-client.ts';
-import { SupabaseClient } from '@supabase/supabase-js';
 import { MARKUP_MULTIPLIER, CREDIT_SALE_PRICE_USD, CREDITS_PER_USD } from './pricing-constants.ts';
 import { captureException } from './sentry.ts';
 
@@ -352,14 +351,6 @@ export async function checkCreditBalance(
   };
 }
 
-/**
- * List all configured external service names.
- */
-export async function getExternalServiceNames(supabase: DbClient): Promise<string[]> {
-  const pricingMap = await getPricingMap(supabase);
-  return Object.keys(pricingMap);
-}
-
 // ── Agent-chat per-turn billing (partner kai_* keys only) ─────────────────
 // Internal users (session JWT) are NOT billed per-turn — they already pay via
 // platform credits when individual tool calls debit. Partner kai_* keys pay
@@ -505,14 +496,6 @@ export async function refundAgentChatTurn(
     }
     console.warn(`[credit-utils] Refund failed for ${userId} agent=${agentId}: ${error.message}`);
   }
-}
-
-/**
- * Force-invalidate the in-memory pricing cache. Call this after admin price edits
- * if you need callers to see the new value before the 5-minute TTL expires.
- */
-export function invalidatePricingCache(): void {
-  _pricingCache = null;
 }
 
 /** Stamp the OUTCOME of an external-service call onto the `ai_usage_logs` row its debit wrote. */

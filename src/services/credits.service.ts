@@ -90,13 +90,6 @@ export interface CreditStatement {
   months: string[];
 }
 
-export interface GrantResult {
-  success: boolean;
-  new_balance: number;
-  transaction_id?: string;
-  error_message?: string;
-}
-
 export {
   CREDIT_SPEND_CATEGORIES,
   creditOperationCategory,

@@ -12,19 +12,6 @@ export {
 } from '@/utils/costCodeTree';
 export type { CostCode, CostCodeNode } from '@/utils/costCodeTree';
 
-/** One row of `get_project_cost_by_code`. A null `cost_code_id` is the uncoded bucket. */
-export interface ProjectCostByCode {
-  cost_code_id: string | null;
-  code: string | null;
-  name: string | null;
-  parent_id: string | null;
-  supplier_cost: number;
-  labor_cost: number;
-  expense_cost: number;
-  total_cost: number;
-  entry_count: number;
-}
-
 const COLUMNS = 'id, workspace_id, code, name, description, parent_id, sort, is_active';
 
 /**
