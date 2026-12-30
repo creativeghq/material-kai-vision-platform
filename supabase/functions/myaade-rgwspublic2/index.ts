@@ -2,6 +2,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { corsHeaders } from '../_shared/cors.ts';
 import { mergeKad } from '../_shared/kad.ts';
+import { fillBlanks } from '../_shared/crm/euAddress.ts';
 import {
   resolveAadeCredentials,
   buildSoapEnvelope,
@@ -521,7 +522,7 @@ Deno.serve(withApiLogging('myaade-rgwspublic2', async (req: Request) => {
     if (body.company_id) {
       const { data: company } = await admin
         .from('crm_companies')
-        .select('id, created_by, kad_all, workspace_id')
+        .select('id, created_by, kad_all, workspace_id, street, street_number, postal_code, city, country')
         .eq('id', body.company_id)
         .maybeSingle();
 
@@ -553,6 +554,13 @@ Deno.serve(withApiLogging('myaade-rgwspublic2', async (req: Request) => {
             kad_codes,
             business_start_date: businessStartDate,
             tax_office: basicRec.doy_descr ?? null,
+            ...fillBlanks(company, {
+              street: basicRec.postal_address,
+              street_number: basicRec.postal_address_no,
+              postal_code: basicRec.postal_zip_code,
+              city: basicRec.postal_area_description,
+              country: basicRec.postal_area_description ? 'Greece' : null,
+            }),
             aade_data: { basic_rec: basicRec, activities },
             aade_data_at: result.checked_at,
             // ΑΑΔΕ active-flag is authoritative for Greek businesses — also fill the VIES-style columns

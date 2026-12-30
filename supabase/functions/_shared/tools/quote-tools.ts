@@ -244,6 +244,9 @@ export const createCreateQuoteTool = (
       notes?: string;
       vat_rate?: number;
       paid_upfront?: boolean;
+      part_payment_pct?: number;
+      pay_bank_transfer?: boolean;
+      pay_online?: boolean;
       prices_include_vat?: boolean;
       generate_pdf?: boolean;
     }) => {
@@ -327,6 +330,9 @@ export const createCreateQuoteTool = (
             vat_rate: vatRate,
             show_prices_incl_vat: pricesInclVat,
             paid_upfront: Boolean(input.paid_upfront),
+            deposit_pct: input.part_payment_pct ?? null,
+            pay_bank_transfer: input.pay_bank_transfer ?? null,
+            pay_providers: input.pay_online === false ? [] : null,
             currency: 'EUR',
           })
           .select('id')
@@ -577,6 +583,9 @@ export const createCreateQuoteTool = (
         notes: z.string().optional().describe('Free-text notes shown on the quote.'),
         vat_rate: z.number().optional().describe('VAT percentage. Defaults to 24.'),
         paid_upfront: z.boolean().optional().describe('When true, applies the workspace cash-payment discount before VAT.'),
+        part_payment_pct: z.number().gt(0).lt(100).optional().describe('Allow part payment: the smallest first payment as a percentage of the total. Omit for full payment only.'),
+        pay_bank_transfer: z.boolean().optional().describe('Show (true) or hide (false) the bank account on the customer page. Omit for the workspace default.'),
+        pay_online: z.boolean().optional().describe('false hides card and online payment on the customer page. Omit for the workspace default.'),
         prices_include_vat: z.boolean().optional().describe('true = every unit_price is the FINAL price with VAT inside (VAT is carved out, total = sum of lines); false = prices are net and VAT is added on top. Omit only when the user has not said — the workspace default then applies, so ask first.'),
         generate_pdf: z.boolean().optional().describe('Generate the PDF immediately (default true).'),
       }),

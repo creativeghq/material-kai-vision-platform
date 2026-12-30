@@ -7,7 +7,7 @@ import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 
 import { Check, Plus, Trash2, Loader2, ChevronDown, ChevronRight, ChevronLeft, Search, Package, MapPin, Eye, Wrench, FileUp, Percent, Banknote, ExternalLink } from 'lucide-react';
 import { InfoHint } from '@/components/core/ui/info-hint';
 import { Checkbox } from '@/components/core/ui/checkbox';
-import { docTypeEnabled, docTypeFitsBuyer, domesticTypeWithForeignCause, issuableDocTypeCodes } from '../issuableDocTypes';
+import { docTypeEnabled, docTypeFitsBuyer, domesticTypeWithForeignCause, isServiceDocType, issuableDocTypeCodes } from '../issuableDocTypes';
 import { Link } from 'react-router-dom';
 import { FINANCE_BASE } from '@/modules/finance/routes';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/core/ui/dialog';
@@ -32,6 +32,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { productDetailService } from '@/services/productDetailService';
 import { CRM_SEARCH_COLUMN, foldedLike } from '@/services/crmSearch';
 import { invoicingSetupService, type FinanceBranch, type RefRow } from '@/services/invoicingSetupService';
+import { buyerEditUrl, editBuyerToastAction } from './editBuyerToastAction';
 import { AddressUnitSelect } from '@/modules/crm/components/AddressUnitSelect';
 import { DeliveryVatNotice } from '@/modules/finance/components/DeliveryVatNotice';
 import { ShipAddressFields, EMPTY_SHIP_ADDRESS, isCompleteShipAddress, formatShipAddress, type ShipAddress } from '@/modules/finance/components/ShipAddressFields';
@@ -346,31 +347,18 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
   }>({ drafts: [], orders: [] });
   // order-level paid-upfront (cash) discount
   const [paidUpfront, setPaidUpfront] = useState(false);
-  const [cashPct, setCashPct] = useState(0);
-  const [cashPctDraft, setCashPctDraft] = useState('');
-  const [savingCashPct, setSavingCashPct] = useState(false);
+  const [cashPctText, setCashPctText] = useState('');
+  const cashPct = Math.min(99.99, Math.max(0, parseDecimalOr(cashPctText, 0)));
   const termsBeforeUpfront = useRef<string | null>(null);
   const togglePaidUpfront = (on: boolean) => {
     setPaidUpfront(on);
     if (on) { termsBeforeUpfront.current = paymentTermsDays; setPaymentTermsDays('0'); }
-    else if (termsBeforeUpfront.current != null) { setPaymentTermsDays(termsBeforeUpfront.current); termsBeforeUpfront.current = null; }
-  };
-  const turnOnPaidUpfront = async () => {
-    const pct = parseDecimalOr(cashPctDraft, 0);
-    if (pct <= 0 || pct >= 100) { toast({ title: 'Enter a discount between 0 and 100%', variant: 'destructive' }); return; }
-    setSavingCashPct(true);
-    try {
-      await financeService.setCashDiscountPct(workspaceId, pct);
-      setCashPct(pct);
-      togglePaidUpfront(true);
-    } catch (e: unknown) {
-      toast({ title: 'Could not save the discount', description: e instanceof Error ? e.message : undefined, variant: 'destructive' });
-    } finally { setSavingCashPct(false); }
+    else { setPaymentTermsDays(termsBeforeUpfront.current ?? '30'); termsBeforeUpfront.current = null; }
   };
   useEffect(() => {
-    if (!workspaceId) return;
-    financeService.getActiveCashDiscountPct(workspaceId).then(setCashPct).catch(() => {});
-  }, [workspaceId]);
+    if (!workspaceId || !open || editInvoiceId) return;
+    financeService.getActiveCashDiscountPct(workspaceId).then((p) => setCashPctText(p ? String(p) : '')).catch(() => {});
+  }, [workspaceId, open, editInvoiceId]);
 
   // Validate the counterpart's VAT via VIES before invoicing (caches onto crm_companies).
   const validateCounterpartVat = async () => {
@@ -800,10 +788,10 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
       setVatSuspension(!!v.vat_payment_suspension);
       setSelfPricing(!!v.self_billed_supplier_company_id); setSelfBillSupplierId(v.self_billed_supplier_company_id ?? '');
       setExchangeRate(str(v.exchange_rate)); setPricesIncludeVat(!!v.prices_include_vat);
-      setPaidUpfront(!!v.paid_upfront); setDigitalFee(Number(v.digital_transaction_fee) ? str(v.digital_transaction_fee) : '');
+      setPaidUpfront(!!v.paid_upfront); setCashPctText(Number(v.cash_discount_pct) ? str(v.cash_discount_pct) : ''); setDigitalFee(Number(v.digital_transaction_fee) ? str(v.digital_transaction_fee) : '');
       setRelatedDocument(v.related_document ?? ''); setPrintTerms(v.print_terms !== false); setIncludeInMyf(v.include_in_myf !== false); setExcludeFromPnl(v.exclude_from_pnl === true);
       setPrintOnlineCode(v.print_online_code !== false); setInfoBox(v.info_box ?? ''); setLogoMode(v.logo_mode === 'none' ? 'none' : 'auto');
-      setMoveStock(v.move_stock !== false); setSendEmail(false);
+      setMoveStock(isServiceDocType(str(v.document_type)) || v.move_stock !== false); setSendEmail(false);
       setExpenseType(v.expense_classification_type ?? ''); setExpenseCategory(v.expense_classification_category ?? '');
       setHasShipping(!!v.has_shipping);
       setFromAddr({ street: v.ship_from_street ?? v.ship_from ?? '', number: v.ship_from_number ?? '', postal: v.ship_from_postal ?? '', city: v.ship_from_city ?? '' });
@@ -1253,6 +1241,24 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
   // Buyer risk evaluation against the workspace rules. `vat_validated===false` means ΑΑΔΕ flagged
   // the ΑΦΜ inactive (or VIES rejected it); `null` means it was never checked. Credit limit lives
   // on the CRM company row; we compare current open balance + this invoice against it.
+  const addressGap = useMemo(() => {
+    const a = customerAddr;
+    if (!a || addrUnitId || !normalizeVat(a.vat_number) || (issuer?.auto_send_to_aade === false && !submitNow)) return [];
+    const billing = !!(a.billing_vat || a.billing_name || a.billing_street || a.billing_city);
+    const has = (k: string) => !!((billing && String(a[`billing_${k}`] ?? '').trim()) || String(a[k] ?? '').trim());
+    return [!has('city') && 'city', !has('postal_code') && 'postal code'].filter(Boolean) as string[];
+  }, [customerAddr, addrUnitId, issuer?.auto_send_to_aade, submitNow]);
+  // The customer is fixed in another tab: read it again when the operator comes back.
+  useEffect(() => {
+    if (!customer || !addressGap.length) return;
+    const reread = async () => {
+      const { data } = await supabase.from(customer.type === 'company' ? 'crm_companies' : 'crm_contacts').select('*').eq('id', customer.id).maybeSingle();
+      if (data) setCustomerAddr(data);
+    };
+    window.addEventListener('focus', reread);
+    return () => window.removeEventListener('focus', reread);
+  }, [customer, addressGap.length]);
+
   const buyerRisk = useMemo(() => {
     const a = customerAddr;
     const hasVat = !!a?.vat_number;
@@ -1307,7 +1313,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
     return k && !k.primary ? { code: k.code, description: k.description, description_en: k.description_en } : null;
   }, [kadOptions, activityCode]);
   // A hand-typed line says nothing about goods or services, so a chosen service document answers for it.
-  const serviceDoc = documentType.startsWith('2.') || documentType === '11.2';
+  const serviceDoc = isServiceDocType(documentType);
   const supplyKind = useMemo(() => {
     const kind = supplyKindOf(lines);
     return kind === 'unknown' && serviceDoc ? 'services' : kind;
@@ -1562,7 +1568,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
         cash_discount_pct: paidUpfront ? cashPct : 0,
         digital_transaction_fee: parseDecimalOr(digitalFee, 0),
         related_document: relatedDocument || null,
-        print_terms: printTerms, include_in_myf: includeInMyf, exclude_from_pnl: excludeFromPnl, print_online_code: printOnlineCode, move_stock: moveStock,
+        print_terms: printTerms, include_in_myf: includeInMyf, exclude_from_pnl: excludeFromPnl, print_online_code: printOnlineCode, move_stock: moveStock && !serviceDoc,
         info_box: infoBox || null, logo_mode: logoMode,
         payment_terms_days: parseInt(paymentTermsDays, 10) || 30, notes: notes || null,
         document_type: documentType, category_id: categoryId || null, branch_code: parseInt(branchCode, 10) || 0,
@@ -1813,7 +1819,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
       toast({ title: draftOnly ? 'Draft saved' : 'Invoice created', description: (draftNumber as string) ?? undefined });
       onCreated(invoice.id);
     } catch (err: any) {
-      toast({ title: 'Failed', description: err.message ?? 'Error', variant: 'destructive' });
+      toast({ title: 'Failed', description: err.message ?? 'Error', variant: 'destructive', action: editBuyerToastAction(err) });
     } finally { setBusy(false); }
   };
 
@@ -1990,6 +1996,12 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
 
                   {/* Buyer risk gate (ΑΑΔΕ status + credit limit). Hard blocks are red and disable
                       issuance; soft warnings are amber and informational. Rules: Finance → Settings. */}
+                  {addressGap.length > 0 && (
+                    <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm">
+                      <span>This customer has no {addressGap.join(' and ')}. AADE refuses the invoice without it. Add it, then come back here.</span>
+                      <Link to={buyerEditUrl(customer.type, customer.id)} target="_blank" className="font-medium text-primary underline underline-offset-2">Edit customer</Link>
+                    </div>
+                  )}
                   {buyerRisk.hardBlocked && (
                     <div className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs text-destructive">
                       <strong>Issuance blocked:</strong> {buyerRisk.blocks.join('; ')}. Fix the buyer in CRM or change the rule under Finance → Settings.
@@ -2214,19 +2226,32 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
             </FormSection>
 
             <FormSection title="Terms" className="border-t border-hairline pt-4">
-            <FormGrid cols={4}>
-              <FormField label="Payment Terms (Days)" htmlFor="ni-terms">
-                <Input id="ni-terms" type="number" min="0" className="h-9" value={paymentTermsDays} onChange={(e) => setPaymentTermsDays(e.target.value)} />
+            <FormGrid cols={3}>
+              <FormField label="Payment" htmlFor="ni-pay-mode">
+                <Select value={paidUpfront ? 'upfront' : 'terms'} onValueChange={(v) => togglePaidUpfront(v === 'upfront')}>
+                  <SelectTrigger id="ni-pay-mode" className="h-9"><SelectValue /></SelectTrigger>
+                  <SelectContent><SelectItem value="terms">Payment Terms</SelectItem><SelectItem value="upfront">Pay Upfront</SelectItem></SelectContent>
+                </Select>
               </FormField>
-              <FormField label="Due Date" htmlFor="ni-due-date" hint="Sets the payment terms to match.">
-                <Input
-                  id="ni-due-date" type="date" className="h-9" min={issueDate} value={dueDatePreview}
-                  onChange={(e) => {
-                    const days = calendarDaysBetween(issueDate, e.target.value);
-                    if (days !== null && days >= 0) setPaymentTermsDays(String(days));
-                  }}
-                />
-              </FormField>
+              {paidUpfront ? (
+                <FormField label="Pay Upfront Discount (%)" htmlFor="ni-cash-pct" optional className="sm:col-span-2"
+                  hint={<>Taken off every line. The usual rate is set in <Link to="/finance?tab=settings&section=pricing&rule=cash_payment" target="_blank" className="text-primary underline underline-offset-2">Settings → Pricing</Link>.</>}>
+                  <Input id="ni-cash-pct" className="h-9" inputMode="decimal" value={cashPctText} onChange={(e) => setCashPctText(e.target.value)} placeholder="0" />
+                </FormField>
+              ) : (<>
+                <FormField label="Payment Terms (Days)" htmlFor="ni-terms">
+                  <Input id="ni-terms" type="number" min="0" className="h-9" value={paymentTermsDays} onChange={(e) => setPaymentTermsDays(e.target.value)} />
+                </FormField>
+                <FormField label="Due Date" htmlFor="ni-due-date">
+                  <Input
+                    id="ni-due-date" type="date" className="h-9" min={issueDate} value={dueDatePreview}
+                    onChange={(e) => {
+                      const days = calendarDaysBetween(issueDate, e.target.value);
+                      if (days !== null && days >= 0) setPaymentTermsDays(String(days));
+                    }}
+                  />
+                </FormField>
+              </>)}
               <FormField label="Currency" htmlFor="ni-currency">
                 <Select value={currency} onValueChange={setCurrency}>
                   <SelectTrigger id="ni-currency" className="h-9"><SelectValue /></SelectTrigger>
@@ -2243,32 +2268,10 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                 </Select>
               </FormField>
             </FormGrid>
-            {cashPct > 0 || paidUpfront ? (
-              <label htmlFor="ni-paid-upfront" className="mt-3 flex cursor-pointer items-start gap-2 text-sm">
-                <Checkbox id="ni-paid-upfront" className="mt-0.5 h-4 w-4" checked={paidUpfront} onCheckedChange={(v) => togglePaidUpfront(v === true)} />
-                <span>Paid upfront{cashPct > 0 ? ` (−${cashPct}% cash discount)` : ''}
-                  <span className="block text-xs text-muted-foreground">Takes the discount off every line and sets the payment terms to 0 days.</span>
-                </span>
-              </label>
-            ) : (
-              <div className="mt-3 space-y-2 rounded-sm border border-hairline bg-surface-sunken p-3 text-sm">
-                <Label htmlFor="ni-cash-pct">Paid Upfront Discount (%)</Label>
-                <div className="flex items-center gap-2">
-                  <Input id="ni-cash-pct" className="h-8 w-20 text-right" inputMode="decimal" value={cashPctDraft} onChange={(e) => setCashPctDraft(e.target.value)} placeholder="0" />
-                  <Button type="button" size="sm" variant="outline" onClick={() => void turnOnPaidUpfront()} disabled={savingCashPct || !cashPctDraft.trim()}>
-                    {savingCashPct ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Percent className="mr-1.5 h-4 w-4" />}Turn on
-                  </Button>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  For customers who pay before delivery. Saved for your next invoices too; change it in{' '}
-                  <Link to="/finance?tab=settings&section=pricing&rule=cash_payment" target="_blank" className="text-primary underline underline-offset-2">Settings → Pricing</Link>.
-                </p>
-              </div>
-            )}
             </FormSection>
 
             {/* Shipping — combined invoice + delivery note (document-level, kept high near the doc type) */}
-            <FormSection title="Shipping" className="border-t border-hairline pt-4">
+            {(!serviceDoc || hasShipping) && <FormSection title="Shipping" className="border-t border-hairline pt-4">
               <div className="flex items-center justify-between">
                 <div>
                   <div className="text-sm font-medium">Invoice with shipping</div>
@@ -2306,7 +2309,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                   </FormField>
                 </FormGrid>
               )}
-            </FormSection>
+            </FormSection>}
               </TabsContent>
 
               <TabsContent value="items" tabIndex={-1} className="mt-5 space-y-5">
@@ -2895,7 +2898,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                 <OptionCheck id="newinvoice-submit-mydata" label="Send to AADE on Issue" checked={submitNow} onChange={setSubmitNow} />
                 <OptionCheck id="newinvoice-send-email" label="Send by Email on Create" checked={sendEmail} onChange={setSendEmail} />
                 <OptionCheck id="newinvoice-include-myf" label="Include in MYF Report" checked={includeInMyf} onChange={setIncludeInMyf} />
-                <OptionCheck id="newinvoice-move-stock" label="Move Stock on Issue" checked={moveStock} onChange={setMoveStock} />
+                {!serviceDoc && <OptionCheck id="newinvoice-move-stock" label="Move Stock on Issue" checked={moveStock} onChange={setMoveStock} />}
                 <OptionCheck id="newinvoice-exclude-pnl" label="Exclude from P&L" checked={excludeFromPnl} onChange={setExcludeFromPnl} />
               </div>
             </FormSection>
@@ -2953,10 +2956,12 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
               catch it, and it reaches AADE that way. */}
           <Button
             onClick={() => handleSave(false)}
-            disabled={busy || buyerRisk.hardBlocked || vatDestinationBlocked || creditBlocked || docTypes.length === 0 || (!!editInvoiceId && !editing)}
+            disabled={busy || addressGap.length > 0 || buyerRisk.hardBlocked || vatDestinationBlocked || creditBlocked || docTypes.length === 0 || (!!editInvoiceId && !editing)}
             title={
               docTypes.length === 0
                 ? 'No active document type — configure one in Settings → Documents'
+                : addressGap.length > 0
+                  ? `The customer has no ${addressGap.join(' and ')}`
                 : vatDestinationBlocked
                   ? 'The delivery destination could not be classified for VAT — give it a postcode'
                   : (buyerRisk.hardBlocked ? buyerRisk.blocks.join('; ') : undefined)

@@ -1,6 +1,7 @@
 /** vies-validate */
 import { createClient } from '@supabase/supabase-js';
 import { corsHeaders } from '../_shared/cors.ts';
+import { fillBlanks, parseEuAddress } from '../_shared/crm/euAddress.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { transliterateToLatin } from '../_shared/transliterate.ts';
 // Invariant 1 — tenancy from membership, never from the request body.
@@ -65,89 +66,6 @@ function parseViesName(raw: string | null | undefined): { full: string | null; l
   if (!cleaned.includes('||')) return { full: cleaned, legal: cleaned, trade: null };
   const [legal, trade] = cleaned.split('||').map((s) => s.trim());
   return { full: cleaned, legal: legal || null, trade: trade || null };
-}
-
-interface ParsedAddress {
-  street: string | null;
-  street_number: string | null;
-  postal_code: string | null;
-  city: string | null;
-  /** State / province where the local address convention carries one (e.g. IT province code). NULL otherwise. */
-  state: string | null;
-}
-
-/**
- * Best-effort EU address parsing. VIES returns the address as one country-specific string.
- * We handle the top ~9 likely countries explicitly + a generic fallback.
- *
- * Strategy: locate the country-appropriate postal code → split into "street block" + "city" →
- * detect leading or trailing house number in the street block depending on local convention.
- */
-function parseEuAddress(country: string, raw: string | null | undefined): ParsedAddress | null {
-  if (!raw || raw === '---') return null;
-  // Collapse whitespace (VIES often pads with many spaces or newlines) but preserve "12B" style numbers
-  const text = raw.replace(/\s+/g, ' ').trim();
-  if (!text) return null;
-
-  // Per-country postal-code regexes
-  const postalRegex: Record<string, RegExp> = {
-    EL: /\b(\d{3}\s?\d{2})\b/,    // 12345 or 123 45
-    DE: /\b(\d{5})\b/,
-    FR: /\b(\d{5})\b/,
-    IT: /\b(\d{5})\b/,
-    ES: /\b(\d{5})\b/,
-    NL: /\b(\d{4}\s?[A-Z]{2})\b/,  // 1234 AB
-    AT: /\b(\d{4})\b/,
-    BE: /\b(\d{4})\b/,
-    PT: /\b(\d{4}-\d{3})\b/,
-  };
-  // Countries where the house number typically appears BEFORE the street name
-  const numberFirstCountries = new Set(['FR', 'BE']);
-
-  const regex = postalRegex[country] ?? /\b(\d{4,5})\b/;
-  const match = text.match(regex);
-
-  if (!match) {
-    // Fall back: dump the raw string into street, leave the rest blank
-    return { street: text, street_number: null, postal_code: null, city: null, state: null };
-  }
-
-  const postalCode = match[1].replace(/\s+/g, ' ').trim();
-  const beforePostal = text.slice(0, match.index!).trim().replace(/[,\s-]+$/, '');
-  const afterPostal = text.slice(match.index! + match[0].length).trim().replace(/^[,\s-]+/, '');
-
-  // City is everything after the postal code. Some countries append a province/state
-  // code to the city line (Italy: "20121 MILANO MI") — peel it off into `state`.
-  let city = afterPostal || null;
-  let state: string | null = null;
-  // Countries that suffix a 2-letter province code after the city.
-  const provinceSuffixCountries = new Set(['IT']);
-  if (city && provinceSuffixCountries.has(country)) {
-    const pm = city.match(/^(.+?)[,\s]+\(?([A-Z]{2})\)?$/);
-    if (pm) { city = pm[1].trim() || null; state = pm[2]; }
-  }
-
-  // Try to peel a house number off the street block
-  let street = beforePostal || null;
-  let streetNumber: string | null = null;
-
-  if (street) {
-    if (numberFirstCountries.has(country)) {
-      const m = street.match(/^(\d+[A-Za-z]?(?:[\-/]\d+[A-Za-z]?)?)\s+(.+)$/);
-      if (m) { streetNumber = m[1]; street = m[2]; }
-    } else {
-      const m = street.match(/^(.+?)\s+(\d+[A-Za-z]?(?:[\-/]\d+[A-Za-z]?)?)\s*[,]?$/);
-      if (m) { street = m[1]; streetNumber = m[2]; }
-    }
-  }
-
-  return {
-    street: street ?? null,
-    street_number: streetNumber,
-    postal_code: postalCode,
-    city,
-    state,
-  };
 }
 
 Deno.serve(withApiLogging('vies-validate', async (req: Request) => {
@@ -271,7 +189,10 @@ Deno.serve(withApiLogging('vies-validate', async (req: Request) => {
 
     // Cache the result on crm_companies when the caller named one IN THIS WORKSPACE.
     if (body.company_id && workspaceId) {
+      const { data: held } = await admin.from('crm_companies').select('street, street_number, postal_code, city, state')
+        .eq('id', body.company_id).eq('workspace_id', workspaceId).maybeSingle();
       const { error: cacheErr } = await admin.from('crm_companies').update({
+        ...(held && result.valid && addressParsed ? fillBlanks(held, { ...addressParsed }) : {}),
         vat_validated: result.valid,
         vat_validated_at: result.checked_at,
         vat_validated_name: result.legal_name,

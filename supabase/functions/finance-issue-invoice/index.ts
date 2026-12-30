@@ -1222,6 +1222,15 @@ Deno.serve(withApiLogging('finance-issue-invoice', async (req) => {
     // 1b. Buyer risk-gate — authoritative server-side enforcement. Only gates the act of
     //     issuing or transmitting (drafts are always allowed). Mirrors the client banner.
     if (body.issue_now || body.submit_fiscal) {
+      if (body.submit_fiscal) {
+        const { data: gap, error: gapErr } = await supabase.rpc('invoice_buyer_gaps', { p_invoice_id: invoiceId });
+        if (gapErr) return json({ error: `Could not check the customer's address, so nothing was sent (${gapErr.message}).`, code: 'buyer_check_failed' }, 503);
+        if (gap) {
+          const error = `${gap.name} has no ${gap.missing.join(' and ')}. AADE refuses the invoice without it. Add it to the customer, then send again.`;
+          await supabase.from('invoices').update({ fiscal_error: error }).eq('id', invoiceId).neq('status', 'draft');
+          return json({ error, code: 'buyer_address_missing', buyer: gap }, 422);
+        }
+      }
       const blocks = await buyerRiskBlocks(supabase, invoiceId);
       if (blocks.length > 0) {
         return json({
@@ -1268,6 +1277,9 @@ Deno.serve(withApiLogging('finance-issue-invoice', async (req) => {
           p_invoice_id: invoiceId,
         });
         if (issueErr?.hint === 'custom_fields_required') return json({ error: issueErr.message, code: 'custom_fields_required' }, 422);
+        if (issueErr?.hint === 'buyer_address_missing') {
+          return json({ error: issueErr.message, code: 'buyer_address_missing', buyer: JSON.parse(issueErr.details) }, 422);
+        }
         if (issueErr) return json({ error: `mark_invoice_issued failed: ${issueErr.message}` }, 500);
         justIssued = true;
         // An invoice that has just been created (issued) goes to AADE too, unless the workspace

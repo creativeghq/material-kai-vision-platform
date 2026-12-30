@@ -1205,6 +1205,9 @@ const _financeServiceCore = {
       p_invoice_id: invoiceId,
       p_issued_at: issuedAt,
     });
+    if (error?.hint === 'buyer_address_missing') {
+      throw Object.assign(new Error(error.message), { body: { buyer: JSON.parse(error.details) } });
+    }
     if (error) throw error;
     // Notify the workspace + email the customer via the seeded flow (fire-and-forget).
     void emitDocumentIssuedEvent(invoiceId);
@@ -1611,12 +1614,6 @@ const _financeServiceCore = {
     });
     if (error) throw error;
     return Number(data) || 0;
-  },
-
-  /** Reuses the workspace's rule: the resolver reads one row, so a second would be ignored. */
-  async setCashDiscountPct(workspaceId: string, pct: number): Promise<void> {
-    const existing = (await this.listCustomRules(workspaceId)).find((r) => r.rule_type === 'cash_payment');
-    await this.upsertCustomRule({ id: existing?.id, workspaceId, ruleType: 'cash_payment', categoryKey: null, discountPct: pct, isActive: true });
   },
 
   /** The other three DOCUMENT-level discounts (#347 phase 8). */

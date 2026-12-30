@@ -1,15 +1,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Loader2, Save, Wallet } from 'lucide-react';
+import { Check, Loader2, Percent, Save, Wallet } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { FormField, FormGrid } from '@/components/core/ui/form-layout';
 import { Label } from '@/components/core/ui/label';
+import { MoneyInput } from '@/components/core/ui/money-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { financeService } from '@/modules/finance/services/financeService';
 import { useActivePaymentProviders } from '@/modules/payments/services/invoiceProviderService';
+import { pctOfAmount } from '@/modules/finance/utils/payChoices';
 import { quotesService } from '../services/QuotesService';
+
+const PART_PRESETS = [20, 30, 50];
 
 interface ProviderChoice { slug: string; name: string }
 
@@ -155,15 +159,22 @@ export const QuotePaymentOptionsEditor: React.FC<{
   workspaceId: string;
   providers: string[] | null | undefined;
   bankTransfer: boolean | null | undefined;
+  depositPct: number | null | undefined;
+  total: number;
+  currency: string;
+  /** Accepted: the part payment is copied to the order and can no longer change. */
+  decided: boolean;
   onSaved: () => void | Promise<void>;
-}> = ({ quoteId, workspaceId, providers, bankTransfer, onSaved }) => {
+}> = ({ quoteId, workspaceId, providers, bankTransfer, depositPct, total, currency, decided, onSaved }) => {
   const { toast } = useToast();
   const choices = useProviderChoices();
   const [defaults, setDefaults] = useState<{ bank: boolean; providers: string[] | null } | null>(null);
   const [bank, setBank] = useState<boolean | null>(bankTransfer ?? null);
   const [chosen, setChosen] = useState<string[] | null>(providers ?? null);
+  const [part, setPart] = useState<number | null>(depositPct ?? null);
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => { setPart(depositPct ?? null); }, [depositPct]);
   useEffect(() => { setBank(bankTransfer ?? null); }, [bankTransfer]);
   useEffect(() => { setChosen(providers ?? null); }, [providers]);
   useEffect(() => {
@@ -173,12 +184,14 @@ export const QuotePaymentOptionsEditor: React.FC<{
   }, [workspaceId]);
 
   const dirty = bank !== (bankTransfer ?? null)
+    || part !== (depositPct ?? null)
     || JSON.stringify(chosen) !== JSON.stringify(providers ?? null);
+  const partOk = part === null || (part > 0 && part < 100);
 
   const save = async () => {
     try {
       setSaving(true);
-      await quotesService.updateQuote(quoteId, { pay_bank_transfer: bank, pay_providers: chosen });
+      await quotesService.updateQuote(quoteId, { pay_bank_transfer: bank, pay_providers: chosen, ...(decided ? {} : { deposit_pct: part }) });
       toast({ title: 'Payment options saved', description: 'The customer\u2019s payment step and pay link now follow them.' });
       await onSaved();
     } catch (e: unknown) {
@@ -200,12 +213,12 @@ export const QuotePaymentOptionsEditor: React.FC<{
           <Wallet className="h-4 w-4 text-primary" />
           <span className="text-sm font-medium">Payment After Acceptance</span>
         </div>
-        <Button size="sm" variant="outline" onClick={save} disabled={!dirty || saving}>
+        <Button size="sm" variant="outline" onClick={save} disabled={!dirty || !partOk || saving}>
           {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
           Save payment options
         </Button>
       </div>
-      <FormGrid cols={2}>
+      <FormGrid cols={3}>
         <FormField label="Bank Transfer Details">
           <Select
             value={bank === null ? 'default' : bank ? 'show' : 'hide'}
@@ -232,9 +245,47 @@ export const QuotePaymentOptionsEditor: React.FC<{
             </SelectContent>
           </Select>
         </FormField>
+        <FormField label="Part Payment">
+          <Select value={part === null ? 'full' : 'part'} disabled={decided} onValueChange={(v) => setPart(v === 'part' ? 30 : null)}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="full">Full Amount Only</SelectItem>
+              <SelectItem value="part">Allow Part Payment</SelectItem>
+            </SelectContent>
+          </Select>
+        </FormField>
       </FormGrid>
       {chosen !== null && chosen.length > 0 && (
         <ProviderChecklist choices={choices} value={chosen} onChange={setChosen} />
+      )}
+      {part !== null && (
+        <div className="space-y-2 border-t border-hairline pt-3">
+          <span className="text-sm font-medium">Smallest First Payment</span>
+          <div className="flex flex-wrap items-center gap-2">
+            {PART_PRESETS.map((p) => (
+              <Button key={p} type="button" size="sm" variant={part === p ? 'secondary' : 'outline'} aria-pressed={part === p} disabled={decided} onClick={() => setPart(p)}>
+                {part === p ? <Check className="mr-1.5 h-4 w-4" /> : <Percent className="mr-1.5 h-4 w-4" />}{p}%
+              </Button>
+            ))}
+            <div className="flex items-center gap-1.5">
+              <MoneyInput displayDecimals={null} aria-label="Smallest first payment in percent" className="h-9 w-20 text-right" value={Math.round(part * 100) / 100} disabled={decided}
+                onValueChange={(v) => setPart(v ?? 0)} />
+              <span className="text-sm text-muted-foreground">%</span>
+            </div>
+            {total > 0 && (
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm text-muted-foreground">or</span>
+                <MoneyInput aria-label={`Smallest first payment in ${currency}`} className="h-9 w-32 text-right" value={Math.round(total * part) / 100} disabled={decided}
+                  onValueChange={(v) => setPart(pctOfAmount(v ?? 0, total) ?? 0)} />
+                <span className="text-sm text-muted-foreground">{currency}</span>
+              </div>
+            )}
+          </div>
+          {!partOk && <p role="alert" className="text-sm text-destructive">Enter more than zero and less than the full amount.</p>}
+          <p className="text-xs text-muted-foreground">
+            {decided ? 'The quote is accepted, so this can no longer change.' : 'The customer can pay this much, half, the full amount, or type their own amount above it.'}
+          </p>
+        </div>
       )}
       <p className="text-xs text-muted-foreground">
         Applies to the payment step after the customer accepts, the pay link and invoice reminders. A provider appears

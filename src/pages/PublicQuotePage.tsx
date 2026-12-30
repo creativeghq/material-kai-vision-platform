@@ -14,6 +14,7 @@ import { computeTotalsBreakdown, totalsRows } from '@/modules/quotes/utils/quote
 import { partsNotInName } from '@/modules/finance/invoice-templates/lineName';
 import { financeService, type PublicPaymentProof } from '@/modules/finance/services/financeService';
 import { PublicPaymentPanel, payInfoFromResponse, type PayInfo } from '@/modules/finance/components/PublicPaymentPanel';
+import { pctLabel } from '@/modules/finance/utils/payChoices';
 import { formatMoney as money } from '@/utils/decimal';
 import { formatDate } from '@/utils/datetime';
 import { safeHref } from '@/utils/safeUrl';
@@ -534,7 +535,7 @@ export default function PublicQuotePage() {
             )}
 
             {!billingNow && payable && (
-              <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+              <div className="grid gap-x-10 gap-y-5 lg:grid-cols-[minmax(0,1fr)_360px]">
                 <div className="min-w-0">
                   {pay ? (
                     <PublicPaymentPanel key={payable.pay_token} token={payable.pay_token} info={pay.info} initialProofs={pay.proofs} />
@@ -563,7 +564,7 @@ export default function PublicQuotePage() {
                   <CardContent className="space-y-3 text-sm text-muted-foreground">
                     <p>
                       Choose how you would like to pay
-                      {payable.deposit_amount != null && <> — a deposit of {money(payable.deposit_amount, payable.currency)} ({payable.deposit_pct}%) is enough to get started</>}.
+                      {payable.deposit_amount != null && <> — a deposit of {money(payable.deposit_amount, payable.currency)} ({pctLabel(payable.deposit_pct ?? 0)}) is enough to get started</>}.
                     </p>
                     <p>Once your payment is confirmed we issue your invoice or receipt, and it appears on this page.</p>
                     <p>You can come back to this link at any time to pay or to download your documents.</p>
@@ -598,7 +599,7 @@ export default function PublicQuotePage() {
                 <>
                   <ul className="sm:hidden divide-y divide-hairline">
                     {quote.items.map((it) => (
-                      <li key={it.id} className="p-4 space-y-3">
+                      <li key={it.id} className="px-[var(--panel-pad)] py-4 space-y-3">
                         <div className="flex items-start gap-3">
                           {itemImage(it, setOpenItem)}
                           {itemText(it, setOpenItem)}
@@ -624,16 +625,16 @@ export default function PublicQuotePage() {
                     <table className="w-full text-sm">
                       <thead className="border-b border-hairline bg-table-head">
                         <tr>
-                          <th className="text-left px-4 py-3 text-sm font-semibold">Item</th>
+                          <th className="text-left pl-[var(--panel-pad)] pr-4 py-3 text-sm font-semibold">Item</th>
                           <th className="text-right px-4 py-3 text-sm font-semibold w-28">Qty</th>
                           <th className="text-right px-4 py-3 text-sm font-semibold w-28">Unit Price</th>
-                          <th className="text-right px-4 py-3 text-sm font-semibold w-32">Total</th>
+                          <th className="text-right pl-4 pr-[var(--panel-pad)] py-3 text-sm font-semibold w-32">Total</th>
                         </tr>
                       </thead>
                       <tbody>
                         {quote.items.map((it) => (
                           <tr key={it.id} className="border-b border-hairline last:border-0 align-top">
-                            <td className="px-4 py-3">
+                            <td className="pl-[var(--panel-pad)] pr-4 py-3">
                               <div className="flex items-start gap-3">
                                 {itemImage(it, setOpenItem)}
                                 {itemText(it, setOpenItem)}
@@ -641,7 +642,7 @@ export default function PublicQuotePage() {
                             </td>
                             <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">{it.quantity}{it.unit ? ` ${it.unit}` : ''}</td>
                             <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">{money(it.discounted_price ?? it.unit_price, currency)}</td>
-                            <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap font-medium">{money(it.line_total, currency)}</td>
+                            <td className="pl-4 pr-[var(--panel-pad)] py-3 text-right tabular-nums whitespace-nowrap font-medium">{money(it.line_total, currency)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -683,9 +684,9 @@ export default function PublicQuotePage() {
                   <CardTitle>Documents</CardTitle>
                   <CardDescription>{accepted ? 'Part of this quote — available here any time.' : 'Part of this quote — please read them before you sign.'}</CardDescription>
                 </CardHeader>
-                <ul className="divide-y divide-hairline text-sm">
+                <ul className="divide-y divide-hairline border-t border-hairline text-sm">
                   {documents.map((d) => (
-                    <li key={`${d.title}-${d.file_name}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
+                    <li key={`${d.title}-${d.file_name}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-[var(--panel-pad)] py-3">
                       <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
                       <span className="flex-1 min-w-[10rem] break-words">{d.title}</span>
                       <div className="flex gap-2 ml-auto">

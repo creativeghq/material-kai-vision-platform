@@ -1889,6 +1889,10 @@ export const QuoteDetailPage: React.FC = () => {
                 workspaceId={quote.workspace_id}
                 providers={quote.pay_providers}
                 bankTransfer={quote.pay_bank_transfer}
+                depositPct={quote.deposit_pct}
+                total={Number((quote as { grand_total?: number | null }).grand_total ?? 0)}
+                currency={(quote as { currency?: string | null }).currency ?? 'EUR'}
+                decided={quote.status === 'accepted'}
                 onSaved={loadQuoteDetails}
               />
             )}

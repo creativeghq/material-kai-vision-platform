@@ -139,5 +139,7 @@ export async function edgeErrorMessage(error: unknown, fallback = 'Request faile
  *   if (error) throw await edgeError(error);
  */
 export async function edgeError(error: unknown, fallback = 'Request failed'): Promise<Error> {
-  return new Error(await edgeErrorMessage(error, fallback));
+  if (!error) return new Error(fallback);
+  const { message, body } = await parseEdgeError(error, fallback);
+  return Object.assign(new Error(message), { body });
 }

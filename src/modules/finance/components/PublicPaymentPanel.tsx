@@ -4,6 +4,8 @@ import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { Textarea } from '@/components/core/ui/textarea';
 import { MoneyInput } from '@/components/core/ui/money-input';
+import { Tabs, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
+import { amountChoices, partPaymentAllowed, pctLabel } from '@/modules/finance/utils/payChoices';
 import {
   financeService, formatMoney, type PublicBankTransfer, type PublicPayLine, type PublicPaymentProof,
   type PublicPayOtherTotals,
@@ -378,12 +380,14 @@ export const PublicPaymentPanel: React.FC<{
   const [proofs, setProofs] = useState<PublicPaymentProof[]>(initialProofs);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [choice, setChoice] = useState<'deposit' | 'full' | 'custom'>(info.deposit_amount != null ? 'deposit' : 'full');
+  const choices = amountChoices(info);
+  const canPart = partPaymentAllowed(info);
+  const [choice, setChoice] = useState(choices[0].key);
   const [custom, setCustom] = useState<number | null>(info.deposit_amount ?? info.amount_due);
   const payOptions = buildPayOptions(info.providers, info.bank_transfer);
   const [option, setOption] = useState<string | null>(() => {
     const manual = payOptions.find((o) => o.method === 'transfer' || o.method === 'revtag');
-    return (initialProofs.length && manual) ? manual.key : (payOptions[0]?.key ?? null);
+    return (initialProofs.length && manual) ? manual.key : (manual ?? payOptions[0])?.key ?? null;
   });
   const [codeCopied, setCodeCopied] = useState(false);
   const [bankRef, setBankRef] = useState<{ rf_code: string; amount: number; currency: string } | null>(null);
@@ -400,26 +404,26 @@ export const PublicPaymentPanel: React.FC<{
     return () => clearInterval(timer);
   }, [token, checking]);
 
-  const chosenAmount = (): number | undefined => {
-    if (choice === 'full') return info.amount_due;
-    if (choice === 'deposit') return info.deposit_amount ?? info.amount_due;
-    return custom ?? undefined;
-  };
+  const chosenAmount = (): number | undefined =>
+    choice === 'custom' ? custom ?? undefined : choices.find((c) => c.key === choice)?.amount;
+  const amountProblem = (() => {
+    if (choice !== 'custom') return null;
+    if (custom == null || !Number.isFinite(custom)) return 'Enter an amount to pay.';
+    if (custom < info.min_amount - 0.005) return `The smallest payment for this order is ${formatMoney(info.min_amount, info.currency)}.`;
+    if (custom > info.amount_due + 0.005) return `That is more than the ${formatMoney(info.amount_due, info.currency)} still to pay.`;
+    return null;
+  })();
 
   const selected = payOptions.find((o) => o.key === option) ?? payOptions[0];
   const isManual = selected?.method === 'transfer' || selected?.method === 'revtag';
+  const tabOf = (o: PayOption) => (o.method === 'card' ? 'card' : 'bank');
+  const tabs = (['bank', 'card'] as const).filter((t) => payOptions.some((o) => tabOf(o) === t));
+  const tab = selected ? tabOf(selected) : null;
+  const inTab = payOptions.filter((o) => tabOf(o) === tab);
 
   const pay = async () => {
     const amount = chosenAmount();
-    if (amount == null || !Number.isFinite(amount)) { setError('Enter an amount to pay.'); return; }
-    if (amount < info.min_amount - 0.005) {
-      setError(`The minimum payable right now is ${formatMoney(info.min_amount, info.currency)}.`);
-      return;
-    }
-    if (amount > info.amount_due + 0.005) {
-      setError(`That's more than the ${formatMoney(info.amount_due, info.currency)} outstanding.`);
-      return;
-    }
+    if (amount == null || amountProblem) return;
     if (!selected || selected.method === 'transfer' || selected.method === 'revtag') return;
     try {
       setBusy(true);
@@ -480,7 +484,6 @@ export const PublicPaymentPanel: React.FC<{
     );
   }
 
-  const canDeposit = info.deposit_amount != null;
   const radioClass = (on: boolean) =>
     `rounded-md border px-3 py-2 text-sm text-left transition-colors ${on ? 'border-primary bg-primary/[0.08] font-medium' : 'border-hairline hover:bg-surface-sunken'}`;
   const methodIcon = (m: PayOption['method']) => m === 'card'
@@ -491,66 +494,66 @@ export const PublicPaymentPanel: React.FC<{
     <div className="space-y-9">
       <PayPanel title="Payment">
         <div className="space-y-4">
-          <div className="space-y-2">
-            <span id="pay-amount-label" className="text-sm font-medium">How much would you like to pay?</span>
-            <div className="grid gap-2" role="radiogroup" aria-labelledby="pay-amount-label">
-              {canDeposit && (
-                <button type="button" role="radio" aria-checked={choice === 'deposit'} onClick={() => setChoice('deposit')}
-                  className={`flex items-center justify-between ${radioClass(choice === 'deposit')}`}>
-                  <span>Deposit {info.deposit_pct != null && <span className="text-muted-foreground">({info.deposit_pct}%)</span>}</span>
-                  <span className="tabular-nums font-medium">{formatMoney(info.deposit_amount!, info.currency)}</span>
-                </button>
-              )}
-              <button type="button" role="radio" aria-checked={choice === 'full'} onClick={() => setChoice('full')}
-                className={`flex items-center justify-between ${radioClass(choice === 'full')}`}>
-                <span>Pay in full</span>
-                <span className="tabular-nums font-medium">{formatMoney(info.amount_due, info.currency)}</span>
-              </button>
-              <div
-                role="radio"
-                aria-checked={choice === 'custom'}
-                tabIndex={0}
-                onClick={() => setChoice('custom')}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setChoice('custom'); } }}
-                className={`flex cursor-pointer items-center justify-between ${radioClass(choice === 'custom')}`}
-              >
-                <span>Another amount</span>
-                {choice === 'custom' && (
-                  <span role="presentation" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} className="w-32">
-                    <MoneyInput aria-label="Custom amount" className="h-8 text-right text-sm" value={custom} onValueChange={setCustom} onFocus={() => setChoice('custom')} />
-                  </span>
-                )}
-              </div>
-            </div>
-            {info.min_amount > 0 && info.min_amount < info.amount_due - 0.005 && (
-              <p className="text-sm text-muted-foreground">
-                Minimum payable now: {formatMoney(info.min_amount, info.currency)}.
-              </p>
-            )}
-          </div>
-
-          {payOptions.length > 1 && (
+          {canPart ? (
             <div className="space-y-2">
-              <span id="pay-method-label" className="text-sm font-medium">How would you like to pay?</span>
-              <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-labelledby="pay-method-label">
-                {payOptions.map((o) => (
-                  <button key={o.key} type="button" role="radio" aria-checked={selected?.key === o.key}
-                    onClick={() => { setOption(o.key); setError(null); }} className={radioClass(selected?.key === o.key)}>
-                    <span className="flex items-center gap-2">
-                      {methodIcon(o.method)}
-                      {o.label}
+              <span id="pay-amount-label" className="text-sm font-medium">How much would you like to pay?</span>
+              <div className="grid gap-2" role="radiogroup" aria-labelledby="pay-amount-label">
+                {choices.map((c) => (
+                  <button key={c.key} type="button" role="radio" aria-checked={choice === c.key} onClick={() => setChoice(c.key)}
+                    className={`flex items-center justify-between ${radioClass(choice === c.key)}`}>
+                    <span>
+                      {c.key === 'full' ? 'Pay in full' : 'Part payment'}
+                      {c.pct != null && <span className="text-muted-foreground"> ({pctLabel(c.pct)})</span>}
                     </span>
-                    <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{o.hint}</span>
+                    <span className="tabular-nums font-medium">{formatMoney(c.amount, info.currency)}</span>
                   </button>
                 ))}
+                <div className={`flex items-center justify-between gap-3 ${radioClass(choice === 'custom')}`}>
+                  <button type="button" role="radio" aria-checked={choice === 'custom'} onClick={() => setChoice('custom')} className="flex-1 text-left">
+                    Another amount
+                  </button>
+                  {choice === 'custom' && (
+                    <MoneyInput aria-label="Amount to pay" className="h-8 w-32 text-right text-sm" value={custom} onValueChange={setCustom} />
+                  )}
+                </div>
               </div>
+              {amountProblem
+                ? <p role="alert" className="text-sm text-destructive">{amountProblem}</p>
+                : <p className="text-sm text-muted-foreground">Smallest payment now: {formatMoney(info.min_amount, info.currency)}.</p>}
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-3 border-y border-hairline py-3">
+              <span className="text-sm text-muted-foreground">Amount to pay</span>
+              <span className="text-base font-semibold tabular-nums">{formatMoney(info.amount_due, info.currency)}</span>
             </div>
           )}
 
-          {payOptions.length === 1 && isManual && (
-            <p className="flex items-center gap-2 text-sm font-medium">
-              {methodIcon(selected.method)} Payment Method: {selected.label}
-            </p>
+          {tabs.length > 0 && (
+            <Tabs value={tab ?? undefined} onValueChange={(t) => { setOption(payOptions.find((o) => tabOf(o) === t)?.key ?? null); setError(null); }}>
+              <TabsList aria-label="Ways to pay">
+                {tabs.map((t) => (
+                  <TabsTrigger key={t} value={t}>
+                    {t === 'card' ? <CreditCard className="h-4 w-4" /> : <Landmark className="h-4 w-4" />}
+                    {t === 'card' ? 'Pay With Card' : 'Bank Account'}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          )}
+
+          {inTab.length > 1 && (
+            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={tab === 'card' ? 'Card payment' : 'Bank payment'}>
+              {inTab.map((o) => (
+                <button key={o.key} type="button" role="radio" aria-checked={selected?.key === o.key}
+                  onClick={() => { setOption(o.key); setError(null); }} className={radioClass(selected?.key === o.key)}>
+                  <span className="flex items-center gap-2">
+                    {methodIcon(o.method)}
+                    {o.label}
+                  </span>
+                  <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{o.hint}</span>
+                </button>
+              ))}
+            </div>
           )}
 
           {error && <p className="text-xs text-destructive">{error}</p>}
@@ -564,7 +567,7 @@ export const PublicPaymentPanel: React.FC<{
             </div>
           ) : !isManual && (
             <>
-              <Button className="w-full" onClick={() => void pay()} disabled={busy}>
+              <Button className="w-full" onClick={() => void pay()} disabled={busy || !!amountProblem}>
                 {busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                   : selected?.method === 'bank_reference'
                     ? <Landmark className="h-4 w-4 mr-2" />

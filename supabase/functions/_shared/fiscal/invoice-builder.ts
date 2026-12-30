@@ -330,6 +330,16 @@ async function resolveSelfBilledIssuer(supabase: any, supplierCompanyId: string)
   return party;
 }
 
+/** AADE refuses an address with no city or postal code; say so before anything is sent. */
+export function requireFilingAddress(party: FiscalParty): FiscalParty {
+  if (!party.vatNumber) return party;
+  const missing = [!party.address?.city?.trim() && 'city', !party.address?.postalCode?.trim() && 'postal code'].filter(Boolean);
+  if (missing.length) {
+    throw new Error(`${party.name || 'The customer'} has no ${missing.join(' and ')}. AADE refuses the document without it. Add it to the customer, then send again.`);
+  }
+  return party;
+}
+
 /** Resolve the counterparty for a fiscal document (#328). */
 async function resolveCounterparty(
   supabase: any,
@@ -339,7 +349,13 @@ async function resolveCounterparty(
   // walks an attached contact up to its primary company exactly as resolveContactBillingSource
   // does — so it goes straight into partyFromCrm with no second resolution step.
   const snapshot = doc.counterparty_snapshot?.row;
-  if (snapshot) return partyFromCrm(snapshot);
+  if (snapshot) {
+    const party = partyFromCrm(snapshot);
+    if (party.address?.city?.trim() || !doc.customer_company_id) return party;
+    const { data: c } = await supabase.from('crm_companies').select('*').eq('id', doc.customer_company_id).maybeSingle();
+    const live = c ? partyFromCrm(c) : null;
+    return live?.vatNumber === party.vatNumber && live?.address?.city ? { ...party, address: live.address } : party;
+  }
 
   if (doc.customer_company_id) {
     const { data: c } = await supabase.from('crm_companies').select('*').eq('id', doc.customer_company_id).single();
@@ -812,11 +828,11 @@ export async function buildCreditNoteInputFromDb(
     // From the CORRECTED INVOICE, snapshot included: a credit note must name the same party the
     // document it corrects named. Reading the credit note's own customer refs (or today's CRM)
     // could address the correction to someone the original invoice never mentioned.
-    counterpart = await applyCounterpartAddressUnit(
+    counterpart = requireFilingAddress(await applyCounterpartAddressUnit(
       supabase,
       await resolveCounterparty(supabase, inv),
       inv.customer_address_unit_id,
-    );
+    ));
   }
 
   const creditDocType = String(
@@ -1005,7 +1021,7 @@ export async function buildDeliveryNoteInputFromDb(
 
   // A delivery note carries its OWN customer refs (it can precede any invoice), so it gets its
   // own snapshot rather than inheriting one.
-  const counterpart: FiscalParty = await resolveCounterparty(supabase, dn);
+  const counterpart: FiscalParty = requireFilingAddress(await resolveCounterparty(supabase, dn));
 
   const lines: FiscalLine[] = (items ?? []).map((it: any, i: number) => ({
     lineNumber: i + 1,

@@ -24,6 +24,7 @@ import { Label } from '@/components/core/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { editBuyerToastAction } from './editBuyerToastAction';
 import { fiscalConnectorService } from '@/services/fiscalConnectorService';
 import { financeService, formatMoney, type InvoiceWithItems } from '@/modules/finance/services/financeService';
 import { financeCategoriesService, type FinanceCategory } from '@/modules/finance/services/financeCategoriesService';
@@ -304,7 +305,7 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
       else { toast({ title: 'Submitted', description: String(f.status ?? 'done') }); }
       onChanged?.();
     } catch (err: any) {
-      toast({ title: 'Submit failed', description: err?.message, variant: 'destructive' });
+      toast({ title: 'Submit failed', description: err?.message, variant: 'destructive', action: editBuyerToastAction(err) });
     } finally { setSubmitting(false); }
   };
 

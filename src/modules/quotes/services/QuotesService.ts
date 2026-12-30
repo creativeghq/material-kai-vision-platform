@@ -33,6 +33,7 @@ export interface Quote {
   terms?: string | null;
   pay_providers?: string[] | null;
   pay_bank_transfer?: boolean | null;
+  deposit_pct?: number | null;
   show_prices_incl_vat?: boolean;
   custom_request_text?: string; // Custom text request instead of products
   expires_at: string;
@@ -804,6 +805,7 @@ export class QuotesService {
       terms?: string | null;
       pay_providers?: string[] | null;
       pay_bank_transfer?: boolean | null;
+      deposit_pct?: number | null;
       show_prices_incl_vat?: boolean;
       status?: Quote['status'];
       custom_request_text?: string;

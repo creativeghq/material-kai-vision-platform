@@ -36,3 +36,6 @@ export function docTypeFitsBuyer(code: string, place: 'greece' | 'eu' | 'non_eu'
 export function domesticTypeWithForeignCause(code: string, place: 'greece' | 'eu' | 'non_eu' | null, causes: readonly string[]): boolean {
   return (code === '1.1' || code === '2.1') && !!place && place !== 'greece' && causes.some((c) => ['4', '8', '14'].includes(c));
 }
+
+/** An invoice or receipt for services: nothing leaves the warehouse and nothing is shipped. */
+export const isServiceDocType = (code: string): boolean => code.startsWith('2.') || code === '11.2';

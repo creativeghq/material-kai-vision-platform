@@ -22,6 +22,7 @@ import { financeService, formatMoney, type InvoiceWithItems } from '@/modules/fi
 import { InvoiceLinesCard } from '@/modules/finance/components/InvoiceLinesCard';
 import { invoiceMargin } from '@/modules/finance/utils/invoiceMargin';
 import { ReceiveReturnDialog } from '@/modules/finance/components/ReceiveReturnDialog';
+import { editBuyerToastAction } from '@/modules/finance/components/editBuyerToastAction';
 import { fiscalConnectorService } from '@/services/fiscalConnectorService';
 import { mydataPaymentLabel } from '@/modules/finance/paymentVocabulary';
 import { movePurposeLabel } from '@/services/fiscal/fiscalVocabulary';
@@ -162,7 +163,7 @@ const InvoiceDetailPage: React.FC = () => {
       if ((fsRow as any)?.auto_send_to_aade !== false) { await handleSubmitFiscal(); return; }
       await load();
     } catch (err: any) {
-      toast({ title: 'Issue Failed', description: err.message, variant: 'destructive' });
+      toast({ title: 'Issue Failed', description: err.message, variant: 'destructive', action: editBuyerToastAction(err) });
     }
   };
 
@@ -189,7 +190,7 @@ const InvoiceDetailPage: React.FC = () => {
       }
       await load();
     } catch (err: any) {
-      toast({ title: 'Submit Failed', description: err?.message, variant: 'destructive' });
+      toast({ title: 'Submit Failed', description: err?.message, variant: 'destructive', action: editBuyerToastAction(err) });
     } finally {
       setFiscalBusy(false);
     }
