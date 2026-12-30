@@ -995,7 +995,8 @@ const FinancePage: React.FC = () => {
                 </CardHeader>
                 <CardContent className="p-0">
                   {recentInvoices.length === 0 ? (
-                    <div className="p-6 text-center text-sm text-muted-foreground">No invoices yet. Click <strong>New</strong> to create one, or accept a quote and use <em>Issue invoice</em>.</div>
+                    <HubEmptyState variant="empty" icon={Receipt} title="No invoices yet" description="Create one here, or from an order."
+                      action={isAccountant ? undefined : <Button size="sm" variant="outline" onClick={() => setNewInvoiceOpen(true)}><Plus className="h-4 w-4" /> New invoice</Button>} />
                   ) : (
                     <ul className="divide-y divide-hairline">
                       {recentInvoices.slice(0, 6).map((i) => {

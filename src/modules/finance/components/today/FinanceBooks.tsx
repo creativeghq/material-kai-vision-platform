@@ -15,8 +15,10 @@ import type { TaxObligations } from '@/modules/finance/services/taxObligationsSe
 import { formatDate, localISODateOffset, todayLocalISO } from '@/utils/datetime';
 import { docOf, hrefOf, lateText, openRows, whole, whoOf, type OpenRow, type Side } from './openRows';
 import { dayLabel } from './weeks';
+import { useReadFailed } from '@/integrations/supabase/readFailures';
 
 const Waiting: React.FC<{ rows: OpenRow[]; quotes: number; canWrite: boolean; onPay: (id: string) => void; onQuotes: () => void }> = ({ rows, quotes, canWrite, onPay, onQuotes }) => {
+  const readFailed = useReadFailed();
   const soon = localISODateOffset(7);
   const list = React.useMemo(
     () => rows
@@ -34,7 +36,7 @@ const Waiting: React.FC<{ rows: OpenRow[]; quotes: number; canWrite: boolean; on
   const payable = !!current && canWrite && current.side === 'out' && current.r.entry_kind !== 'order';
 
   return (
-    <HubSection icon={Clock} title={current || quotes > 0 ? 'Waiting for you' : 'Nothing is waiting for you'}>
+    <HubSection icon={Clock} title={current || quotes > 0 ? 'Waiting for you' : readFailed ? 'This did not load' : 'Nothing is waiting for you'}>
       <div className="space-y-2">
         {current && (
           <div className="rounded-[1.5rem] border border-hairline bg-card p-[1.625rem]">

@@ -14,6 +14,7 @@ import { askingTotals, count, isRental, whole } from '../askingTotals';
 import { StateBadge } from '../StateBadge';
 import { ListingsTable } from './ListingsTable';
 import { useListingCovers } from './useListingCovers';
+import { useReadFailed } from '@/integrations/supabase/readFailures';
 
 type Kind = 'all' | 'sale' | 'rent';
 
@@ -37,6 +38,7 @@ export const ListingsOverview: React.FC<{
   const [d, setD] = useState<RealEstateDashboard | null>(null);
   const [rows, setRows] = useState<PropertyListItem[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const readFailed = useReadFailed();
   const [attempt, setAttempt] = useState(0);
   const [kind, setKind] = useState<Kind>('all');
   const covers = useListingCovers(ws);
@@ -122,7 +124,7 @@ export const ListingsOverview: React.FC<{
           <div className="space-y-10">
             <div className="columns-ruled lg:grid-cols-2 xl:grid-cols-3">
               <div className="space-y-9">
-                <HubSection icon={Clock} title={waiting.length > 0 ? 'Waiting for you' : 'Nothing is waiting for you'}>
+                <HubSection icon={Clock} title={waiting.length > 0 ? 'Waiting for you' : readFailed ? 'This did not load' : 'Nothing is waiting for you'}>
                   {waiting.map((w) => (
                     <HubListRow key={w.title} icon={w.icon} attention={w.attention} title={w.title} detail={w.detail} end={<Go onClick={() => onTab(w.tab)} text={w.go} />} />
                   ))}

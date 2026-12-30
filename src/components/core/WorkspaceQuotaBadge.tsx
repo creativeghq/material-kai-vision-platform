@@ -57,8 +57,8 @@ export const WorkspaceQuotaBadge: React.FC<Props> = ({ table, quotaKey, label, n
 
   const atLimit = used >= limit;
   return (
-    <Badge variant={atLimit ? 'destructive' : 'secondary'} className="text-[11px]" title={`${used} of ${limit} ${label} used on your plan`}>
-      {used} / {limit} {label}
+    <Badge variant={atLimit ? 'warning' : 'neutral'} title={atLimit ? `Your plan includes ${limit} ${label}. Upgrade to add more.` : `${used} of ${limit} ${label} used on your plan`}>
+      {used} of {limit} {label}
     </Badge>
   );
 };

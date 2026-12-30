@@ -311,7 +311,7 @@ export const MessagingChannelsTab: React.FC = () => {
         title="WhatsApp Channels"
         subtitle="Connect WhatsApp Business numbers via Zernio (Meta Cloud API)"
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" onClick={handleSyncChannels} disabled={syncing}>
               <Download className={`h-4 w-4 mr-2 ${syncing ? 'animate-pulse' : ''}`} />
               {syncing ? 'Syncing...' : 'Sync from Zernio'}
@@ -414,10 +414,10 @@ export const MessagingChannelsTab: React.FC = () => {
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {channels.map((channel) => (
             <div key={channel.id} className="dashboard-card">
-              <div className="flex items-start justify-between mb-4">
-                <div className="flex items-center gap-3">
-                  <MessageCircle className="h-5 w-5 text-foreground" />
-                  <div>
+              <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-3">
+                  <MessageCircle className="h-5 w-5 shrink-0 text-foreground" />
+                  <div className="min-w-0 break-words">
                     <h4 className="font-semibold">{channel.display_name || channel.sender_id}</h4>
                     <p className="text-sm text-muted-foreground">{channel.sender_id}</p>
                   </div>

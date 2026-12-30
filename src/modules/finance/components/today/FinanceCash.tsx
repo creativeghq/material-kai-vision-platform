@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import { formatDate } from '@/utils/datetime';
 import { openRows, whole } from './openRows';
 import { buildWeeks, isIn, sumOf, tileStep, weekEnds, type TileKind, type Week } from './weeks';
+import { useReadFailed } from '@/integrations/supabase/readFailures';
 
 const TILE: Record<TileKind, string> = {
   in: 'bg-[hsl(var(--accent-text))]',
@@ -83,6 +84,7 @@ export const FinanceCash: React.FC<{
   loading: boolean;
   onTab: (tab: string) => void;
 }> = ({ ar, ap, apIncomplete, balances, balancesFailed, tax, taxFailed, loading, onTab }) => {
+  const readFailed = useReadFailed();
   const [picked, setPicked] = React.useState<string | null>(null);
   const rows = React.useMemo(() => openRows(ar, ap), [ar, ap]);
 
@@ -193,7 +195,7 @@ export const FinanceCash: React.FC<{
           <h2 className="flex items-center gap-2.5 text-xl font-medium">
             <CalendarDays aria-hidden="true" className="h-5 w-5 text-[hsl(var(--on-photo-accent))]" />Week of {week.label}
           </h2>
-          {shown.length === 0 && <p className="text-sm text-white/80">Nothing is due this week.</p>}
+          {shown.length === 0 && <p className="text-sm text-white/80">{readFailed ? 'This did not load. Refresh the page to try again.' : 'Nothing is due this week.'}</p>}
           <ul>
             {shown.map((i) => {
               const Icon = i.kind === 'tax' ? Scale : i.kind === 'out' ? ArrowUpCircle : ArrowDownCircle;
