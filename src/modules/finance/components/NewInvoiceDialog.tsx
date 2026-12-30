@@ -49,6 +49,8 @@ import {
 } from '@/modules/finance/utils/salesDocumentKind';
 import { saleRegimeForCountry } from '@/lib/vatCountries';
 import { vatCatRequiresExemption } from '@/modules/finance/vatVocabulary';
+import { suggestVatExemption } from '@/modules/finance/utils/vatExemptionRules';
+import { LineVatExemption } from '@/modules/finance/components/LineVatExemption';
 import { CRM_VAT_COLUMN, normalizeVat } from '@/services/crm/vatNormalize';
 import { invoiceLinesFromDocument, rowsTotal } from '@/modules/finance/utils/documentRowsToInvoice';
 import { DEFAULT_TEMPLATE_ID, resolveColors, getTemplateSpec, buildInvoiceRenderData } from '@/modules/finance/invoice-templates';
@@ -1299,7 +1301,13 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
     const k = kadOptions.find((x) => x.code === activityCode);
     return k && !k.primary ? { code: k.code, description: k.description, description_en: k.description_en } : null;
   }, [kadOptions, activityCode]);
-  const supplyKind = useMemo(() => supplyKindOf(lines), [lines]);
+  // A hand-typed line says nothing about goods or services, so a chosen service document answers for it.
+  const serviceDoc = documentType.startsWith('2.') || documentType === '11.2';
+  const supplyKind = useMemo(() => {
+    const kind = supplyKindOf(lines);
+    return kind === 'unknown' && serviceDoc ? 'services' : kind;
+  }, [lines, serviceDoc]);
+  const lineIsService = useCallback((l: { item_type?: string | null }) => (l.item_type ? l.item_type === 'service' : serviceDoc), [serviceDoc]);
   const saleRegime = useMemo(
     () => saleRegimeForCountry(customerAddr?.country_code ?? null, !buyerIsConsumer),
     [customerAddr?.country_code, buyerIsConsumer],
@@ -1322,7 +1330,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
       const next = prev.map((l) => {
         if (l.vat_pinned) return l;
         if (zeroRated) {
-          const cause = String(mydataSaleRegimeExemption(saleRegime, l.item_type === 'service' ? 'services' : 'goods') ?? '');
+          const cause = String(mydataSaleRegimeExemption(saleRegime, lineIsService(l) ? 'services' : 'goods') ?? '');
           if (vatCatRequiresExemption(l.vat_category)) {
             if (!l.vat_auto || l.vat_auto.cause === cause || l.vat_exemption !== l.vat_auto.cause) return l;
             changed = true;
@@ -1341,7 +1349,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
       });
       return changed ? next : prev;
     });
-  }, [zeroRated, saleRegime, lines]);
+  }, [zeroRated, saleRegime, lines, lineIsService]);
 
   const AUTO_DOC_CODES = ['1.1', '2.1', '11.1', '11.2', '1.2', '1.3', '2.2', '2.3'];
 
@@ -1440,6 +1448,13 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
     if (unpriced) {
       setTab('items');
       toast({ title: 'Enter a price', description: `"${unpriced.description.trim()}" has no price. Enter 0 if it is free.`, variant: 'destructive' });
+      return;
+    }
+    const noVatReason = documentType.startsWith('9.') || customerAddr?.vat_exemption_reason ? undefined
+      : clean.find((l) => !l.vat_exemption && vatPctForCat(l.vat_category || undefined, parseDecimalOr(vatRate, 0)) === 0);
+    if (noVatReason) {
+      setTab('items');
+      toast({ title: 'Pick the reason for 0% VAT', description: `"${noVatReason.description.trim()}" has no VAT. AADE needs the reason on every 0% line.`, variant: 'destructive' });
       return;
     }
     const overDiscounted = clean.find(discountExceedsLine);
@@ -2104,10 +2119,10 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                 {saleRegime !== 'domestic' && (
                   <p className="text-xs text-primary">
                     {saleRegime === 'intra_community'
-                      ? `The buyer is in ${customerAddr?.country_code}: an intra-community sale is ${supplyKind === 'services' ? '2.2' : '1.2'} at 0% VAT, with its exemption cause (art. 33 for goods), and needs the buyer's VAT validated in VIES. Goods collected in Greece are a domestic sale — pick 1.1.`
+                      ? `The buyer is in ${customerAddr?.country_code}: an intra-community sale is ${supplyKind === 'services' ? '2.2' : '1.2'} at 0% VAT, with its exemption cause (art. 33 for goods), and needs the buyer's VAT validated in VIES. Goods collected in Greece are a domestic sale — pick 1.1 under More types.`
                       : `The buyer is outside the EU (${customerAddr?.country_code}): an export is ${supplyKind === 'services' ? '2.3' : '1.3'} at 0% VAT, with its exemption cause (art. 29 for goods).`}
                     {zeroRated
-                      ? ` Lines are set to 0%${supplyKind === 'goods' || supplyKind === 'unknown' ? ' with that cause' : ' — pick the exemption cause on each service line'}; a rate you change by hand is kept.`
+                      ? ` Lines are set to 0%${supplyKind === 'goods' || supplyKind === 'unknown' ? ' with that cause' : ' — pick the reason on each service line'}; a rate you change by hand is kept.`
                       : saleRegime === 'intra_community' ? ' The buyer has no VAT number on file, so the lines stay at the domestic rate.' : ''}
                   </p>
                 )}
@@ -2407,6 +2422,18 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                         <div className="w-20 pt-2 text-right text-sm font-medium tabular-nums" title="Line total including VAT">{(lineNet * (1 + linePct / 100)).toFixed(2)}</div>
                         {lines.length > 1 && <button aria-label="Delete" type="button" tabIndex={-1} className="mt-2 text-muted-foreground hover:text-destructive" onClick={() => removeLine(idx)}><Trash2 className="h-3.5 w-3.5" /></button>}
                       </div>
+                      {linePct === 0 && !documentType.startsWith('9.') && (
+                        <LineVatExemption
+                          id={`${uid}-vat-exemption-${idx}`}
+                          value={l.vat_exemption}
+                          onChange={(code) => update(idx, { vat_exemption: code })}
+                          suggestion={customerAddr ? suggestVatExemption({
+                            buyerCountry: customerAddr.country_code, buyerVatNumber: customerAddr.vat_number,
+                            buyerVatValidated: customerAddr.vat_validated, supply: lineIsService(l) ? 'services' : l.item_type ? 'goods' : 'unknown',
+                          }) : null}
+                          inherited={customerAddr?.vat_exemption_reason ? String(customerAddr.vat_exemption_reason) : null}
+                        />
+                      )}
                       {l.expanded && (
                         <div className="grid grid-cols-2 gap-2 border-t border-hairline bg-muted/20 p-3 sm:grid-cols-3">
                           <div className="space-y-1"><Label htmlFor={`${uid}-sku-${idx}`} className="text-xs text-muted-foreground">SKU</Label><Input id={`${uid}-sku-${idx}`} className="h-7 text-xs" value={l.sku} onChange={(e) => update(idx, { sku: e.target.value })} /></div>
@@ -2444,13 +2471,6 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                               );
                             })()}
                           </div>
-                          {vatPctForCat(l.vat_category || undefined, parseDecimalOr(vatRate, 0)) === 0 && (
-                            <div className="space-y-1">
-                              <Label htmlFor={`${uid}-vat-exemption-${idx}`} className="text-xs text-muted-foreground">VAT exemption category (1–31)</Label>
-                              <Input id={`${uid}-vat-exemption-${idx}`} className="h-7 text-xs" type="number" min="1" max="31" value={l.vat_exemption} onChange={(e) => update(idx, { vat_exemption: e.target.value })} placeholder="e.g. 14" />
-                              <p className="text-xs text-muted-foreground">Required on a 0% line.</p>
-                            </div>
-                          )}
                           {/* A 1.5 document carries clearance lines and commission-fee lines together;
                               myDATA needs each line to say which it is. Offered on 1.5 only — it is the
                               only type that accepts invoiceDetailType. */}
@@ -2709,6 +2729,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                 </FormField>
                 <FormField label="Payment Note" htmlFor="ni-payment-note" optional>
                   <Input id="ni-payment-note" className="h-9" value={paymentMethodInfo} onChange={(e) => setPaymentMethodInfo(e.target.value)} placeholder="e.g. IBAN, card ref, “on credit”" />
+                  <p className="text-xs text-muted-foreground">Printed beside the payment method and sent to myDATA with it. General text goes in Notes.</p>
                 </FormField>
                 {currency !== 'EUR' && (
                   <FormField label="Exchange Rate → EUR" htmlFor="ni-exchange-rate">
@@ -2717,7 +2738,10 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                 )}
                 <label className="flex items-center gap-2 self-end text-xs">
                   <Checkbox className="h-4 w-4 rounded" checked={vatSuspension} onCheckedChange={(v) => setVatSuspension(v === true)} />
-                  VAT payment suspension
+                  <span>
+                    VAT payment suspension
+                    <span className="block text-muted-foreground">Only if your accountant says this sale is under a VAT suspension rule. Prints on the invoice and goes to myDATA.</span>
+                  </span>
                 </label>
                 <label className="flex items-center gap-2 self-end text-xs">
                   <Checkbox

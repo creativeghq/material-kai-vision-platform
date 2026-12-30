@@ -231,4 +231,12 @@ describe('a cross-border sale is 0% VAT, with the cause the regime implies', () 
     expect(dialog).toMatch(/saleRegimeIsZeroRated\(saleRegime,/);
     expect(dialog).toMatch(/mydataSaleRegimeExemption\(saleRegime,/);
   });
+  it('a hand-typed line on a service document is a service, and a 0% line cannot be saved without its reason', () => {
+    // A 2.1 to a Bulgarian business was given cause 14 (goods) because its line had no product.
+    const dialog = sharedStripComments(readFileSync(join(ROOT, 'src/modules/finance/components/NewInvoiceDialog.tsx'), 'utf8'));
+    expect(dialog).toMatch(/kind === 'unknown' && serviceDoc \? 'services'/);
+    expect(dialog).toMatch(/lineIsService\(l\) \? 'services' : 'goods'/);
+    expect(dialog).toContain('Pick the reason for 0% VAT');
+    expect(dialog).toContain('<LineVatExemption');
+  });
 });
