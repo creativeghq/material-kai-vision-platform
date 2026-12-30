@@ -21,7 +21,7 @@ describe('a failed read is said in words', () => {
   it('a server function that broke does not show its own error, and a refusal keeps its sentence', async () => {
     const said = async (status: number, body: object) => (await parseEdgeError({ context: Response.json(body, { status }) })).message;
     expect(await said(500, { error: 'column x.y does not exist' })).toMatch(/on our side/);
-    expect(await said(500, { error: 'db_failure' })).toMatch(/on our side/);
+    expect(await said(500, { error: 'db_failure', code: 'XX000' })).toMatch(/on our side/);
     expect(await said(500, { error: 'The PDF could not be made.' })).toBe('The PDF could not be made.');
     expect(await said(422, { error: 'The customer has no city.' })).toBe('The customer has no city.');
   });

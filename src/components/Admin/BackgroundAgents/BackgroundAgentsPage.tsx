@@ -512,7 +512,7 @@ export function BackgroundAgentsPage() {
                     {getTaskTitle(run)}
                   </span>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <span className={`text-xs capitalize ${statusTone(run.status)}`}>
                       {run.status}
                     </span>

@@ -59,7 +59,7 @@ export async function parseEdgeError(error: unknown, fallback = 'Request failed'
     // body wasn't JSON (HTML 502, empty body, already-consumed) — fall through
   }
   const said = message ? String(message) : (anyErr?.message ? String(anyErr.message) : fallback);
-  const unreadable = (status ?? 0) >= 500 && (said === code || TECHNICAL.test(said));
+  const unreadable = (status ?? 0) >= 500 && (/^[a-z][a-z0-9_]*$/.test(said) || TECHNICAL.test(said));
   return { message: unreadable ? SERVER_FAILED : said, code, module, status, body: parsedBody };
 }
 
