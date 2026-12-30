@@ -2956,7 +2956,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
               catch it, and it reaches AADE that way. */}
           <Button
             onClick={() => handleSave(false)}
-            disabled={busy || addressGap.length > 0 || buyerRisk.hardBlocked || vatDestinationBlocked || creditBlocked || docTypes.length === 0 || (!!editInvoiceId && !editing)}
+            disabled={busy || buyerRisk.hardBlocked || vatDestinationBlocked || addressGap.length > 0 || creditBlocked || docTypes.length === 0 || (!!editInvoiceId && !editing)}
             title={
               docTypes.length === 0
                 ? 'No active document type — configure one in Settings → Documents'
