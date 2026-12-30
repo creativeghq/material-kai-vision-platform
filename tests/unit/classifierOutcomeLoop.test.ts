@@ -4,9 +4,10 @@ import { join } from 'node:path';
 
 import { blankComments } from '../helpers/stripComments';
 import { INBOX_CONVERSATION_INTENTS } from '../../src/modules/messaging/inboxConversationIntents';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const read = (p: string) => blankComments(readFileSync(join(process.cwd(), p), 'utf8').replace(/\r\n/g, '\n'));
-const inboxApi = read('supabase/functions/inbox-api/index.ts');
+const inboxApi = inboxApiSource(read);
 const outcomes = read('supabase/functions/_shared/classifier-outcomes.ts');
 const between = (src: string, from: string, to: string) => src.slice(src.indexOf(from), src.indexOf(to, src.indexOf(from)));
 

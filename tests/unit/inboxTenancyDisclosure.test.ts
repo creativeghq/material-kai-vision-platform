@@ -7,9 +7,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { stripComments } from '../helpers/stripComments';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const ROOT = join(__dirname, '..', '..');
-const api = stripComments(readFileSync(join(ROOT, 'supabase/functions/inbox-api/index.ts'), 'utf8').replace(/\r\n/g, '\n'));
+const api = stripComments(inboxApiSource().replace(/\r\n/g, '\n'));
 
 /** One `case` block, anchored forward to the next one. Never keyed on comment text. */
 function sliceCase(header: string): string {

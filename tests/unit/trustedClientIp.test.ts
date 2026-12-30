@@ -69,7 +69,7 @@ describe('no edge function keys anything on the leftmost x-forwarded-for hop', (
       'hr-kiosk/index.ts',
       '_shared/api-logger.ts',
       'catalog-access/index.ts',
-      'inbox-api/index.ts',
+      'inbox-api/profileContact.ts',
     ]) {
       const src = readFileSync(join(FUNCS, rel), 'utf8');
       expect(src, `${rel} no longer imports the shared trusted-hop helper`)

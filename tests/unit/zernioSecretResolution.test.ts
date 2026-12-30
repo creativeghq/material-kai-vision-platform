@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { stripComments as sharedStripComments, blankComments as sharedBlankComments } from '../helpers/stripComments';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const FUNCTIONS_DIR = join(__dirname, '..', '..', 'supabase', 'functions');
 
@@ -92,8 +93,12 @@ describe('Zernio secrets resolve through _shared/zernio.ts, not Deno.env', () =>
     const consumers = SOURCES.filter((f) => !f.isCanonical && callsClient.test(f.code));
     expect(consumers.length, 'expected the Zernio consumers to still exist').toBeGreaterThan(0);
 
+    const functionCode = (rel: string) => {
+      const dir = rel.split('/')[0];
+      return SOURCES.filter((f) => f.rel === rel || (dir !== '_shared' && f.rel === `${dir}/index.ts`)).map((f) => f.code).join('\n');
+    };
     const missing = consumers
-      .filter((f) => !/await ensureZernioSecrets\(/.test(f.code))
+      .filter((f) => !/await ensureZernioSecrets\(/.test(functionCode(f.rel)))
       .map((f) => f.rel);
 
     expect(
@@ -365,7 +370,7 @@ describe('service stability', () => {
 
 describe('social lands in the inbox, and public stays public', () => {
   const handler = SOURCES.find((f) => f.rel === 'zernio-webhook-handler/index.ts')!;
-  const inboxApi = SOURCES.find((f) => f.rel === 'inbox-api/index.ts')!;
+  const inboxApi = { code: inboxApiSource((p) => code(readFileSync(p, 'utf-8'))) };
   const client = SOURCES.find((f) => f.rel === '_shared/zernio.ts')!;
 
   it('no longer discards every non-WhatsApp DM', () => {
@@ -478,7 +483,7 @@ describe('history can be recovered, without a second door', () => {
 
 describe('Zernio events land in OUR flow engine, not a second one', () => {
   const handler = SOURCES.find((f) => f.rel === 'zernio-webhook-handler/index.ts')!;
-  const inboxApi = SOURCES.find((f) => f.rel === 'inbox-api/index.ts')!;
+  const inboxApi = { code: inboxApiSource((p) => code(readFileSync(p, 'utf-8'))) };
   const client = SOURCES.find((f) => f.rel === '_shared/zernio.ts')!;
 
   it('emits a flow event for every operational Zernio state change', () => {

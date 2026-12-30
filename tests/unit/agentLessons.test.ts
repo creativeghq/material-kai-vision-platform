@@ -12,6 +12,7 @@ import {
   type ReviewTurn,
 } from '../../supabase/functions/_shared/agent-lessons.ts';
 import { stripComments } from '../helpers/stripComments';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const ROOT = process.cwd();
 const lessonsCode = stripComments(readFileSync(join(ROOT, 'supabase/functions/_shared/agent-lessons.ts'), 'utf8'));
@@ -206,7 +207,7 @@ describe('the agent tool acts as the caller and never self-approves', () => {
 });
 
 describe('follow-ups: other agents, the owner and the Inbox', () => {
-  const inboxCode = stripComments(readFileSync(join(ROOT, 'supabase/functions/inbox-api/index.ts'), 'utf8'));
+  const inboxCode = stripComments(inboxApiSource());
 
   it('reviews every agent the SQL gate says is due, not only the one that just ran', () => {
     expect(lessonsCode).toContain("rpc('agents_due_for_lesson_reflection'");

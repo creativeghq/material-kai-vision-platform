@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { EMAIL_PROVIDERS, EMAIL_PROVIDER_IDS, OFFERED_EMAIL_PROVIDER_IDS, OFFERED_EMAIL_PROVIDER_NAMES, DEFAULT_EMAIL_PROVIDER, emailProviderOf } from '@/modules/email/emailProviders';
 import { stripComments } from '../helpers/stripComments';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const root = join(__dirname, '..', '..');
 const read = (rel: string) => stripComments(readFileSync(join(root, rel), 'utf8'));
@@ -68,7 +69,7 @@ describe('email provider choice (Resend | send.io)', () => {
   });
 
   it('an Inbox reply sends FROM a personal handle only for the operator workspace', () => {
-    const src = read('supabase/functions/inbox-api/index.ts');
+    const src = inboxApiSource(read);
     const fn = read('supabase/functions/_shared/operator-inbox-from.ts');
     expect(fn).toMatch(/is_root !== true/);
     expect(fn).toMatch(/'inbox_from_domain'/);

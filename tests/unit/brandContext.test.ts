@@ -6,6 +6,7 @@ import {
   avoidListHits, brandContextLines, brandDraftCheck, type BrandContext,
 } from '../../supabase/functions/_shared/brand-context.ts';
 import { brandOpAllowed, BRAND_PROPOSABLE_FIELDS } from '../../src/config/brandProfileFields';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const LOADER = /['"](?:\.\.\/)+(?:_shared\/)?brand-context\.ts['"]/;
 
@@ -16,7 +17,9 @@ const PRODUCERS: Record<string, { reads: boolean; checks: boolean; why: string }
   'supabase/functions/_shared/tools/social-tools.ts': { reads: true, checks: true, why: 'the caption an agent publishes' },
   'supabase/functions/_shared/tools/email-marketing-tools.ts': { reads: true, checks: true, why: 'a draft campaign\'s name and subject line' },
   'supabase/functions/_shared/tools/creative-tools.ts': { reads: true, checks: true, why: 'the words on a planned video or picture, by website' },
-  'supabase/functions/inbox-api/index.ts': { reads: true, checks: true, why: 'auto-reply, suggest_reply, the cron draft, assist rewrites' },
+  'supabase/functions/inbox-api/lib/agentReplies.ts': { reads: true, checks: true, why: 'the inbox auto-reply' },
+  'supabase/functions/inbox-api/actions/email.ts': { reads: true, checks: true, why: 'suggest_reply and assist rewrites' },
+  'supabase/functions/inbox-api/index.ts': { reads: true, checks: true, why: 'the cron draft' },
   'supabase/functions/gmail-api/index.ts': { reads: true, checks: true, why: 'Gmail reply drafts and rewrites' },
   'supabase/functions/seo-api/handlers/content-brief.ts': { reads: true, checks: false, why: 'the SEO writer\'s brief' },
   'supabase/functions/seo-api/handlers/pipeline.ts': { reads: true, checks: true, why: 'the finished article' },
@@ -24,11 +27,12 @@ const PRODUCERS: Record<string, { reads: boolean; checks: boolean; why: string }
 
 const NOT_PRODUCERS: Record<string, string> = {
   'supabase/functions/zernio-api/handlers/analytics.ts': 'imports posts already published on the network; nothing is generated',
+  'supabase/functions/inbox-api/lib/delivery.ts': 'records on a sent message which draft it came from; the draft was checked where it was written',
 };
 
 const WRITES_GENERATED = [
   /from\(\s*'social_posts'\s*\)\s*\.(?:insert|update|upsert)\([\s\S]{0,500}?\bcaption\s*:/,
-  /\bagent_draft\s*:\s*(?!null\b)/,
+  /\bagent_draft\s*:(?!\s*null\b)/,
   /from\(\s*'campaigns'\s*\)\s*\.(?:insert|update)\([\s\S]{0,500}?\bsubject_line\s*:/,
 ];
 
@@ -135,7 +139,7 @@ describe('every content producer reads it', () => {
 
 describe('where nothing reviews the draft, a hit is REFUSED', () => {
   it('the inbox auto-reply checks before it posts, and holds on a hit or an unchecked list', () => {
-    const src = strippedSource('supabase/functions/inbox-api/index.ts');
+    const src = inboxApiSource(strippedSource);
     const fn = src.slice(src.indexOf('async function maybeRunAgentReply'), src.indexOf('async function buildTranscript'));
     const check = fn.indexOf('brandDraftCheck(');
     const post = fn.indexOf('insertMessageAndNotify(');
@@ -145,7 +149,7 @@ describe('where nothing reviews the draft, a hit is REFUSED', () => {
   });
 
   it('the cron draft stores its hits on the thread for the member who reviews it', () => {
-    const src = strippedSource('supabase/functions/inbox-api/index.ts');
+    const src = inboxApiSource(strippedSource);
     expect(src).toContain('agent_draft_avoid_hits: failure ? [] : avoidHits');
   });
 });

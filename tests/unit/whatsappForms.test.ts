@@ -7,6 +7,7 @@ import {
   WHATSAPP_FORM_SCREEN, buildWhatsAppFlowJson, fieldKeyFrom, formIdFromToken, renderWhatsAppFormSubmission,
   validateWhatsAppForm, whatsAppFormToken, type WhatsAppFormField,
 } from '@/modules/messaging/whatsappForms';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => blankComments(readFileSync(join(ROOT, p), 'utf8'));
@@ -82,7 +83,7 @@ describe('#369 WhatsApp forms — a submission', () => {
 
 describe('#369 WhatsApp forms — sending and managing', () => {
   it('a form is sent only inside the window, from its own number, after the opt-out check', () => {
-    const api = read('supabase/functions/inbox-api/index.ts');
+    const api = inboxApiSource(read);
     const send = api.slice(api.indexOf("case 'send_whatsapp_form'"), api.indexOf("case 'send_whatsapp_template'"));
     const gate = send.indexOf('whyNotSendable(db, { workspaceId, to, isTemplate: false })');
     expect(gate).toBeGreaterThan(-1);

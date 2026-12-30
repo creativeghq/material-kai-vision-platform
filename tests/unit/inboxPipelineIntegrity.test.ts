@@ -5,13 +5,14 @@ import { join } from 'node:path';
 
 import { stripComments } from '../helpers/stripComments';
 import { emailReplyRecipients } from '@/pages/Inbox/emailRecipients';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const ROOT = join(__dirname, '..', '..');
 const src = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n'));
 
 const webhooks = src('supabase/functions/email-webhooks/index.ts');
 const inbound = src('supabase/functions/_shared/inbound-email.ts');
-const inboxApi = src('supabase/functions/inbox-api/index.ts');
+const inboxApi = inboxApiSource(src);
 const processor = src('supabase/functions/messaging-processor/index.ts');
 
 describe('a DMARC-failed email is filed, not silently discarded', () => {

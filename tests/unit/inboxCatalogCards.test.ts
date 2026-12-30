@@ -18,12 +18,12 @@ import {
 } from '../../src/modules/messaging/inboxCardKinds';
 import { slashCommandMatches, slashTokenAtCaret } from '../../src/pages/Inbox/inboxSlashCommands';
 import { inboxUiSource } from '../helpers/inboxSource';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
 const code = (p: string) => stripComments(read(p));
 
-const INBOX_API = 'supabase/functions/inbox-api/index.ts';
 const INBOX_TOOLS = 'supabase/functions/_shared/tools/inbox-tools.ts';
 const ACCOUNT_TOOLS = 'supabase/functions/_shared/tools/customer-account-tools.ts';
 const AGENT_CHAT = 'supabase/functions/agent-chat/index.ts';
@@ -187,7 +187,7 @@ describe('a social DM fits the platform cap without cutting the words or hiding 
 });
 
 describe('inbox-api resolves the card server-side for the one customer party', () => {
-  const api = () => code(INBOX_API);
+  const api = () => inboxApiSource(code);
   const resolver = () => slice(api(), 'async function resolveInboxCards', 'interface WhatsAppRelayLeg');
 
   it('validates the pick against the vocabulary and resolves everything else for the thread', () => {
@@ -238,7 +238,7 @@ describe('inbox-api resolves the card server-side for the one customer party', (
 });
 
 describe('several WhatsApp sends for one message are recorded, named on failure, and resumed on retry', () => {
-  const api = () => code(INBOX_API);
+  const api = () => inboxApiSource(code);
 
   it('records every leg as it goes, keeps every provider id, and says partial when it is', () => {
     const fn = slice(api(), 'async function relayWhatsAppLegs', 'function whatsAppLegFailure');
@@ -287,9 +287,9 @@ describe('the operator steer cannot be forged by the customer', () => {
   });
 
   it('inbox-api forwards the steer as its own field; agent-chat appends it after fencing', () => {
-    expect(code(INBOX_API)).toMatch(/operatorInstruction: billedTo\.operatorInstruction/);
+    expect(inboxApiSource(code)).toMatch(/operatorInstruction: billedTo\.operatorInstruction/);
     expect(code('supabase/functions/_shared/agent-chat-once.ts')).toMatch(/operator_instruction: turn\.operatorInstruction/);
-    expect(code(INBOX_API)).toMatch(/slice\(0, OPERATOR_INSTRUCTION_MAX\)/);
+    expect(inboxApiSource(code)).toMatch(/slice\(0, OPERATOR_INSTRUCTION_MAX\)/);
     const chat = code(AGENT_CHAT);
     const fenceAt = chat.indexOf('userInput = fenceCustomerMessage(String(userInput));');
     const steerAt = chat.indexOf('operatorInstructionBlock(bodyOperatorInstruction)');
@@ -300,8 +300,8 @@ describe('the operator steer cannot be forged by the customer', () => {
 
 describe('who the customer is, is derived once', () => {
   it('the rail, the card resolver, the account scope and the orders read share it', () => {
-    expect(code(INBOX_API)).toMatch(/const party = await threadCustomerParty\(db, threadId\);/);
-    expect(code(INBOX_API)).toMatch(/listCustomerSalesOrders\(db, \{ workspaceId: String\(thread\.workspace_id\), party \}\)/);
+    expect(inboxApiSource(code)).toMatch(/const party = await threadCustomerParty\(db, threadId\);/);
+    expect(inboxApiSource(code)).toMatch(/listCustomerSalesOrders\(db, \{ workspaceId: String\(thread\.workspace_id\), party \}\)/);
     expect(code(AGENT_CHAT)).toMatch(/threadCustomerParty\(supabase, customerThreadId\)/);
     expect(code(AGENT_CHAT)).toMatch(/companyId: party\.companyId/);
     const tools = code(ACCOUNT_TOOLS);
@@ -329,7 +329,7 @@ describe('JARVIS reads a conversation without leaving a trace, and reads it as d
   });
 
   it('get_thread peek stamps no read, sends no receipt, returns the newest messages and the one transcript', () => {
-    const c = slice(code(INBOX_API), "case 'get_thread'", "case 'create_marketplace_inquiry'");
+    const c = slice(inboxApiSource(code), "case 'get_thread'", "case 'create_marketplace_inquiry'");
     expect(c).toMatch(/const peek = payload\.peek === true && isMember;/);
     expect(c).toMatch(/if \(access\.participant && !peek\) \{/);
     expect(c).toMatch(/\.order\('created_at', \{ ascending: false \}\)/);
@@ -338,10 +338,10 @@ describe('JARVIS reads a conversation without leaving a trace, and reads it as d
   });
 
   it('the transcript names what a cards-only message offered, at the price quoted', () => {
-    const fn = slice(code(INBOX_API), 'async function buildTranscript', 'async function buildAgentDraft');
+    const fn = slice(inboxApiSource(code), 'async function buildTranscript', 'async function buildAgentDraft');
     expect(fn).toMatch(/\[offered: /);
     expect(fn).toMatch(/price_line/);
-    expect(code(INBOX_API)).toMatch(/select\('body, message_type, attachments, sender_participant_id, metadata'\)/);
+    expect(inboxApiSource(code)).toMatch(/select\('body, message_type, attachments, sender_participant_id, metadata'\)/);
   });
 });
 
@@ -350,7 +350,7 @@ describe('the catalog picker', () => {
     expect(postgrestSafeIlikeTerm('OAK-28.145')).toBe('OAK-28%145');
     expect(postgrestSafeIlikeTerm("D'Angelo, (x)")).toBe('D%Angelo% %x%');
     expect(postgrestSafeIlikeTerm('  plain  words ')).toBe('plain words');
-    const c = slice(code(INBOX_API), "case 'search_catalog'", "case 'approve_intake'");
+    const c = slice(inboxApiSource(code), "case 'search_catalog'", "case 'approve_intake'");
     expect(c).toMatch(/postgrestSafeIlikeTerm\(String\(payload\.query \|\| ''\)\)/);
     expect(c).toMatch(/\.is\('variant_key', null\)/);
     expect(c).toMatch(/if \(!access\.isMember\) throw new HttpError\(403/);

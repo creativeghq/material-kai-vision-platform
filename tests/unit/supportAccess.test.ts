@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { strippedSource } from '../helpers/sourceIndex';
 import { WORKSPACE_ROLE_CAPABILITIES } from '@/auth/roleCapabilities';
 import { formatTimeLeft, SUPPORT_ACCESS_DURATIONS, SUPPORT_PIN_VALIDITIES } from '@/services/supportAccessService';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 
@@ -48,7 +49,7 @@ describe('support access', () => {
   });
 
   it('inbox-api treats support as staff, matching its capabilities', () => {
-    expect(strippedSource('supabase/functions/inbox-api/index.ts'))
+    expect(inboxApiSource(strippedSource))
       .toMatch(/BUSINESS_ROLES = new Set\(\[[^\]]*'support'/);
   });
 

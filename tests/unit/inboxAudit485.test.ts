@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { strippedSource } from '../helpers/sourceIndex';
 import { wrapUntrusted } from '../../supabase/functions/_shared/untrusted';
 import { normalizeMessageId } from '../../supabase/functions/_shared/inbound-email-addressing.ts';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
-const INBOX = 'supabase/functions/inbox-api/index.ts';
 const INBOUND = 'supabase/functions/_shared/inbound-email.ts';
 const MEDIA = 'supabase/functions/_shared/inbox-media.ts';
 
@@ -40,7 +40,7 @@ describe('I-13 wrapUntrusted cannot be closed from inside', () => {
 });
 
 describe('I-2 customer projections hide team-only rows', () => {
-  const src = strippedSource(INBOX);
+  const src = inboxApiSource(strippedSource);
 
   it('get_thread and token_get_thread both exclude note AND system rows', () => {
     expect(src).toMatch(/CUSTOMER_HIDDEN_MESSAGE_TYPES = '\(note,system\)'/);
@@ -57,7 +57,7 @@ describe('I-2 customer projections hide team-only rows', () => {
 });
 
 describe('I-1 a retried email/social send re-relays instead of reporting success', () => {
-  const src = strippedSource(INBOX);
+  const src = inboxApiSource(strippedSource);
 
   it('resume routes email and social rows to a claimed resend', () => {
     const resume = fnBody(src, 'resumeStoredMessage');
@@ -71,7 +71,7 @@ describe('I-1 a retried email/social send re-relays instead of reporting success
 });
 
 describe('I-5 / I-6 one inbound message, at most one assistant reply', () => {
-  const src = strippedSource(INBOX);
+  const src = inboxApiSource(strippedSource);
   const reply = fnBody(src, 'maybeRunAgentReply');
 
   it('the guard ignores system rows, so an auto-label event cannot cancel the reply', () => {
@@ -93,7 +93,7 @@ describe('I-5 / I-6 one inbound message, at most one assistant reply', () => {
 
 describe('I-7 the sentiment reading never sees notes or deleted messages', () => {
   it('filters both', () => {
-    const body = fnBody(strippedSource(INBOX), 'readConversationSentiment');
+    const body = fnBody(inboxApiSource(strippedSource), 'readConversationSentiment');
     expect(body).toContain("not('message_type', 'in', '(note,system)')");
     expect(body).toContain(".is('deleted_at', null)");
     expect(body).not.toContain('api.anthropic.com');

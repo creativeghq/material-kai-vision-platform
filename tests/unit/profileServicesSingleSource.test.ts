@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf8');
@@ -56,7 +57,7 @@ describe('profile services are finance services', () => {
   });
 
   it('a hire only ever orders what the PROFILE OWNER lists, with a price', () => {
-    const edge = read('supabase/functions/inbox-api/index.ts');
+    const edge = inboxApiSource(read);
     // The products read that resolves a visitor's ids is bound to the owner's listing.
     const resolve = edge.slice(edge.indexOf('async function resolveProfileHire'), edge.indexOf('async function resolveHireParty'));
     expect(resolve).toMatch(/\.eq\('item_type', 'service'\)/);

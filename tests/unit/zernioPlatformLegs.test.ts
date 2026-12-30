@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { stripComments } from '../helpers/stripComments';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const ROOT = join(__dirname, '..', '..');
 const src = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8'));
@@ -107,7 +108,7 @@ describe('#384 B — leads, calls and referrals are subscribed and land somewher
   });
 
   it('a lead thread cannot be replied into, on the server as well as in the composer', () => {
-    const api = src('supabase/functions/inbox-api/index.ts');
+    const api = inboxApiSource(src);
     expect(api).toMatch(/meta\.social_kind === 'lead' && messageType !== 'note'/);
     expect((api.match(/assertReplyable\(thread, /g) ?? []).length).toBe(2);
     expect(src('src/pages/Inbox/components/InboxComposer.tsx')).toMatch(/!leadBlocked && hasContent/);

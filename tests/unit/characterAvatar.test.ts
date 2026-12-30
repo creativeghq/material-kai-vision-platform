@@ -13,11 +13,11 @@ import {
   castAvatarUrl, normalizeCastSlot, nameGender,
   castSeedForThreadCounterparty, castSeedForSender,
 } from '../../src/utils/characterAvatar';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const API = readFileSync(
   join(process.cwd(), 'supabase', 'functions', 'messaging-api', 'index.ts'), 'utf8');
-const INBOX_API = readFileSync(
-  join(process.cwd(), 'supabase', 'functions', 'inbox-api', 'index.ts'), 'utf8');
+const INBOX_API = inboxApiSource();
 const INBOX_PAGE = inboxUiSource();
 
 describe('character avatar cast', () => {
@@ -131,8 +131,7 @@ describe('one person is one face', () => {
   it('is derived server-side, not re-answered per screen', () => {
     // The mailbox list has no participants loaded, so if the field is not on the thread the list
     // silently falls back to the thread id and the face changes the moment you click the row.
-    const EDGE = readFileSync(
-      join(process.cwd(), 'supabase', 'functions', 'inbox-api', 'index.ts'), 'utf8');
+    const EDGE = inboxApiSource();
     expect(EDGE).toMatch(/function counterpartyParticipantId/);
     // Both readers of a thread must attach it — list_threads for the row, get_thread for the header.
     expect(EDGE.match(/counterparty_participant_id/g)?.length ?? 0).toBeGreaterThanOrEqual(2);

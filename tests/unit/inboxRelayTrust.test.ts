@@ -4,10 +4,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { stripComments } from '../helpers/stripComments';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const ROOT = join(__dirname, '..', '..');
 const raw = (p: string) => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
-const api = stripComments(raw('supabase/functions/inbox-api/index.ts'));
+const api = stripComments(inboxApiSource(raw));
 
 describe('#359 CM-6 — routing identity is server-derived, never a request field', () => {
   it('create_thread allowlists metadata instead of spreading the body', () => {

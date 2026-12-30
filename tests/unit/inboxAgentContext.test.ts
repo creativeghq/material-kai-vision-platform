@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const read = (p: string) => readFileSync(resolve(process.cwd(), p), 'utf8');
 
@@ -24,7 +25,6 @@ const between = (src: string, from: string, to: string): string => {
 };
 
 const IDENTITY = 'supabase/functions/_shared/business-identity.ts';
-const INBOX = 'supabase/functions/inbox-api/index.ts';
 const AGENT_CHAT = 'supabase/functions/agent-chat/index.ts';
 
 describe('business identity reaches the model that speaks for the business', () => {
@@ -106,13 +106,9 @@ describe('business identity reaches the model that speaks for the business', () 
     expect(fmt).toMatch(/OUR OWN details/);
   });
 
-  it('is wired into both surfaces that speak as the business', () => {
-    for (const path of [INBOX, AGENT_CHAT]) {
-      const src = read(path);
-      expect(src, `${path} must resolve the business identity`).toContain('resolveBusinessIdentity');
-      expect(src, `${path} must inject it into the system prompt`)
-        .toContain('formatBusinessIdentityForPrompt');
-    }
+  it('is called where every reply is written; the Inbox runs that same agent', () => {
+    expect(code(AGENT_CHAT)).toMatch(/systemPrompt \+= formatBusinessIdentityForPrompt\(\s*await resolveBusinessIdentity\(/);
+    expect(inboxApiSource(code)).toContain('runAgentTurn(');
   });
 
   it('withholds the identity block on a PUBLIC thread', () => {
@@ -127,7 +123,7 @@ describe('business identity reaches the model that speaks for the business', () 
 
 describe('the transcript names its speakers and its attachments', () => {
   it('separates the customer from our own team', () => {
-    const src = code(INBOX);
+    const src = inboxApiSource(code);
 
     // A member's reply is `message_type='text'`, identical to the customer's — so message_type
     // alone cannot label a speaker, and the single label `Customer/Team` merged them.
@@ -139,7 +135,7 @@ describe('the transcript names its speakers and its attachments', () => {
   });
 
   it('names an attachment even when the message also carried text', () => {
-    const src = code(INBOX);
+    const src = inboxApiSource(code);
     const fn = between(src, 'async function buildTranscript', 'async function buildAgentDraft');
 
     // The bug was `m.body || '[attachment]'` — an OR, so the attachment vanished the moment there
@@ -161,7 +157,7 @@ describe('the transcript names its speakers and its attachments', () => {
   });
 
   it('rewrites a provider placeholder so the model does not quote it as the customer', () => {
-    const src = read(INBOX);
+    const src = inboxApiSource(read);
 
     // Zernio delivers a WhatsApp document we never downloaded as the literal body
     // `[Unsupported message]`. Left alone the model treats that phrase as the customer's words:

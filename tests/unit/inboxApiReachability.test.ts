@@ -4,9 +4,9 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
 import { inboxUiSource } from '../helpers/inboxSource';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const ROOT = join(__dirname, '..', '..');
-const EDGE = 'supabase/functions/inbox-api/index.ts';
 const SERVICE = 'src/services/inboxApi.ts';
 
 const read = (rel: string) => stripComments(readFileSync(join(ROOT, rel), 'utf8'));
@@ -62,7 +62,7 @@ function wrappersByAction(): Map<string, string> {
 }
 
 describe('inbox-api — every action is reachable from a screen', () => {
-  const edge = read(EDGE);
+  const edge = inboxApiSource(read);
   const actions = [...new Set([...edge.matchAll(/^\s*case '([a-z0-9_]+)':/gm)].map((m) => m[1]))];
   const wrappers = wrappersByAction();
   const blob = srcFiles().map((p) => stripComments(readFileSync(p, 'utf8'))).join('\n');

@@ -15,7 +15,7 @@ const ALLOWED_INLINE: Record<string, string> = {
     'The <lines> fence wrapping untrusted supplier text stays in code for the same reason.',
   'stock-api/index.ts':
     'The <items> fence around the warehouse JSON is a data delimiter, not tunable copy.',
-  'inbox-api/index.ts':
+  'inbox-api/lib/agentReplies.ts':
     'Composes the DB persona with runtime-conditional capability text (whether account tools are bound).',
   'seo-api/handlers/sources.ts':
     'The <host_data> fence around search-result snippets is a data delimiter; the instructions are the seo_source_classifier row.',

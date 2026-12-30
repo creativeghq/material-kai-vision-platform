@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
-const src = readFileSync('supabase/functions/inbox-api/index.ts', 'utf8');
+const src = inboxApiSource();
 const literal = /const EMAIL_ADDRESS = \/(.+)\/;/.exec(src)?.[1];
 
 describe('an Inbox conversation email', () => {

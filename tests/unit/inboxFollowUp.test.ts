@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { blankComments } from '../helpers/stripComments';
 import { inboxUiSource } from '../helpers/inboxSource';
 import { INBOX_VIEWS } from '@/pages/Inbox/inboxViews';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 /**
  * Read with LF endings.
@@ -28,7 +29,7 @@ const read = (...p: string[]) =>
 const code = (src: string) => blankComments(src);
 
 const PAGE = inboxUiSource().split('\r\n').join('\n');
-const API = read('supabase', 'functions', 'inbox-api', 'index.ts');
+const API = inboxApiSource((p) => read(...p.split('/')));
 const CRON = read('supabase', 'functions', 'inbox-follow-up-cron', 'index.ts');
 const ZERNIO = read('supabase', 'functions', 'zernio-webhook-handler', 'index.ts');
 const EMAIL = read('supabase', 'functions', '_shared', 'inbound-email.ts');

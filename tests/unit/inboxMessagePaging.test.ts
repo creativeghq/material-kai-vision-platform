@@ -4,8 +4,9 @@ import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
 import { inboxUiSource } from '../helpers/inboxSource';
 import { parseInboxMode, visibleModes } from '@/pages/Inbox/inboxModes';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
-const API = stripComments(readFileSync(join(process.cwd(), 'supabase/functions/inbox-api/index.ts'), 'utf8'));
+const API = stripComments(inboxApiSource());
 const getThread = API.slice(API.indexOf("case 'get_thread': {"), API.indexOf("case 'create_marketplace_inquiry'"));
 
 describe('a conversation opens on its NEWEST messages and pages backwards', () => {

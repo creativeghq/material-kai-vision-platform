@@ -6,6 +6,7 @@ import { join } from 'node:path';
 // that fires on the sentence DESCRIBING the bug is a guard people delete. So these assertions
 // read code, not comments — through the one shared stripper, never a local copy of one.
 import { stripComments } from '../helpers/stripComments';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const FN_ROOT = join(__dirname, '..', '..', 'supabase', 'functions');
 const read = (...p: string[]) => readFileSync(join(FN_ROOT, ...p), 'utf8');
@@ -13,7 +14,7 @@ const read = (...p: string[]) => readFileSync(join(FN_ROOT, ...p), 'utf8');
 const autopilot = read('_shared', 'inbox-autopilot.ts');
 const zernioHook = read('zernio-webhook-handler', 'index.ts');
 const messagingApi = read('messaging-api', 'index.ts');
-const inboxApi = read('inbox-api', 'index.ts');
+const inboxApi = inboxApiSource();
 const inboundEmail = read('_shared', 'inbound-email.ts');
 
 /** Every .ts under supabase/functions, minus vendored deps. */

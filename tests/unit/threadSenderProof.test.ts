@@ -11,6 +11,7 @@ import {
   verifySenderProof,
   SENDER_PROOF_TTL_HOURS,
 } from '../../supabase/functions/_shared/thread-sender-proof';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n'));
@@ -95,7 +96,7 @@ describe('#357 AE-12 — the code and the address', () => {
 });
 
 describe('#357 AE-12 — the write gate is wired', () => {
-  const api = read('supabase/functions/inbox-api/index.ts');
+  const api = inboxApiSource(read);
   const sendCase = api.slice(api.indexOf("case 'token_send_message'"), api.indexOf("case 'token_claim'"));
 
   it('token_send_message refuses without a proof, before it touches the thread', () => {

@@ -6,7 +6,7 @@ const INDEX = sourceIndex({ roots: ['src', 'supabase/functions'], exclude: ['__t
 const NOT_A_GUESS: Record<string, string> = {
   'supabase/functions/_shared/auth.ts#holdsAnyRole':
     'Existence check: "does this user hold one of these roles anywhere" — the row itself is never used as a workspace.',
-  'supabase/functions/inbox-api/index.ts#isOperator':
+  'supabase/functions/inbox-api/lib/access.ts#isOperator':
     'Filters to the ROOT workspace, of which there is exactly one — a yes/no on operator membership, not a pick.',
 };
 

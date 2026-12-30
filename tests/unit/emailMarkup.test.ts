@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { escapeHtml } from '@/utils/escapeHtml';
 import { hasEmailMarkup, renderEmailMarkup } from '@/utils/emailMarkup';
 import { stripComments } from '../helpers/stripComments';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const r = (t: string) => renderEmailMarkup(t, escapeHtml);
 
@@ -36,7 +37,7 @@ describe('renderEmailMarkup', () => {
 });
 
 describe('an email reply sends that HTML only through the escaping builders', () => {
-  const api = stripComments(readFileSync(join(process.cwd(), 'supabase/functions/inbox-api/index.ts'), 'utf8'));
+  const api = stripComments(inboxApiSource());
   it('renders the member body with the canonical escaper', () => {
     expect(api).toContain('renderEmailMarkup(String(body), escapeHtml)');
     expect(api).toContain("from '../_shared/emailMarkup.generated.ts'");

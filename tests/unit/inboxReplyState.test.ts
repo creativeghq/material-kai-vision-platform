@@ -12,11 +12,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
 import { inboxUiSource } from '../helpers/inboxSource';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8'));
 
-const API = read('supabase/functions/inbox-api/index.ts');
+const API = inboxApiSource(read);
 const FILTERS = read('src/pages/Inbox/inboxFilters.ts');
 const PAGE = stripComments(inboxUiSource());
 const TYPES = read('src/services/inboxApi.ts');

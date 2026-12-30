@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const read = (p: string) => readFileSync(resolve(process.cwd(), p), 'utf8');
 const code = (p: string) => stripComments(read(p));
@@ -10,7 +11,6 @@ const code = (p: string) => stripComments(read(p));
 const AUDIENCE = 'supabase/functions/_shared/customer-audience.ts';
 const ACCOUNT_TOOLS = 'supabase/functions/_shared/tools/customer-account-tools.ts';
 const AGENT_CHAT = 'supabase/functions/agent-chat/index.ts';
-const INBOX = 'supabase/functions/inbox-api/index.ts';
 
 /** Pull the string literals out of `CUSTOMER_SAFE_TOOL_IDS`. */
 function safeToolIds(): string[] {
@@ -192,7 +192,7 @@ describe('agent-chat applies the audience clamp', () => {
 });
 
 describe('inbox-api runs JARVIS instead of a second assistant', () => {
-  const inbox = () => code(INBOX);
+  const inbox = () => inboxApiSource(code);
 
   it('calls agent-chat with the customer audience and the thread id', () => {
     const src = inbox();

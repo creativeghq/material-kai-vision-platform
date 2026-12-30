@@ -9,8 +9,9 @@ import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
 import { moodStyle, urgencyIsLoud, MOODS } from '../../src/utils/conversationMood';
 import { inboxUiSource } from '../helpers/inboxSource';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
-const API = readFileSync(join(process.cwd(), 'supabase', 'functions', 'inbox-api', 'index.ts'), 'utf8');
+const API = inboxApiSource();
 const PAGE = inboxUiSource();
 const PANEL = readFileSync(join(process.cwd(), 'src', 'components', 'Admin', 'OperationsDashboard', 'InboxAIPanel.tsx'), 'utf8');
 

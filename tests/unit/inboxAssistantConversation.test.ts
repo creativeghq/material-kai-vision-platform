@@ -9,9 +9,9 @@ import {
   stripQuotedEmail,
 } from '../../supabase/functions/_shared/inbox-conversation.ts';
 import { readFinalResult } from '../../supabase/functions/_shared/agent-chat-once.ts';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const code = (p: string) => stripComments(readFileSync(resolve(process.cwd(), p), 'utf8'));
-const INBOX = 'supabase/functions/inbox-api/index.ts';
 const AGENT_CHAT = 'supabase/functions/agent-chat/index.ts';
 const EMAIL_WEBHOOKS = 'supabase/functions/email-webhooks/index.ts';
 
@@ -119,11 +119,11 @@ describe('the handoff is real, and only on an unattended reply', () => {
   });
 
   it('inbox-api asks for it only on the auto-reply, never on a member draft', () => {
-    expect(code(INBOX)).toContain("autoReply: billedTo.task === 'inbox_agent_reply'");
+    expect(inboxApiSource(code)).toContain("autoReply: billedTo.task === 'inbox_agent_reply'");
   });
 
   it('re-reads the thread after the turn and sends from a non-active thread only on a send_reply handoff', () => {
-    const src = code(INBOX);
+    const src = inboxApiSource(code);
     const fn = src.slice(src.indexOf('async function maybeRunAgentReply'), src.indexOf('interface TranscriptAttachment'));
     const turn = fn.indexOf("task: 'inbox_agent_reply'");
     const recheck = fn.indexOf("if (fresh.agent_state !== 'active')");
@@ -135,7 +135,7 @@ describe('the handoff is real, and only on an unattended reply', () => {
   });
 
   it('checks the WhatsApp 24-hour window before the model turn, not after it', () => {
-    const src = code(INBOX);
+    const src = inboxApiSource(code);
     const fn = src.slice(src.indexOf('async function maybeRunAgentReply'), src.indexOf('interface TranscriptAttachment'));
     const window = fn.indexOf("thread.channel === 'whatsapp' && !(await whatsappWindow(db, threadId, thread)).open");
     expect(window).toBeGreaterThan(-1);
@@ -143,7 +143,7 @@ describe('the handoff is real, and only on an unattended reply', () => {
   });
 
   it('leaves a team-visible note when the turn fails, including on exhausted credits', () => {
-    const src = code(INBOX);
+    const src = inboxApiSource(code);
     expect(src).toContain('The assistant could not answer this message');
     expect(src).toMatch(/billedTo\.task === 'inbox_agent_reply'\) throw new Error\(`\$\{AGENT_NO_CREDITS\}/);
   });

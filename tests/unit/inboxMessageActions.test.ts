@@ -10,6 +10,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inboxUiSource } from '../helpers/inboxSource';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const SRC = inboxUiSource();
 
@@ -87,8 +88,7 @@ describe('message hover actions', () => {
  */
 describe('the rest of the message menu', () => {
   const PAGE = SRC;
-  const API = readFileSync(
-    join(process.cwd(), 'supabase', 'functions', 'inbox-api', 'index.ts'), 'utf8');
+  const API = inboxApiSource();
 
   it('offers forward, pin, star, note and remove', () => {
     for (const label of ['Forward', 'Pin to top', 'Star', 'Add text to note', 'Remove from this inbox']) {

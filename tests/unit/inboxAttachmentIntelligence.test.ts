@@ -10,6 +10,7 @@ import {
   INBOX_DOCUMENT_KIND_LABELS,
   INBOX_DOCUMENT_KINDS_BOOKABLE_AS_EXPENSE,
 } from '../../src/modules/messaging/inboxDocumentKinds';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (rel: string) => stripComments(readFileSync(join(ROOT, rel), 'utf8'));
@@ -17,7 +18,7 @@ const read = (rel: string) => stripComments(readFileSync(join(ROOT, rel), 'utf8'
 const MODULE = read('supabase/functions/_shared/inbox-attachment-intelligence.ts');
 const ZERNIO = read('supabase/functions/zernio-webhook-handler/index.ts');
 const EMAIL = read('supabase/functions/_shared/inbound-email.ts');
-const INBOX_API = read('supabase/functions/inbox-api/index.ts');
+const INBOX_API = inboxApiSource(read);
 const AI_CLIENT = read('supabase/functions/_shared/ai-client.ts');
 
 describe('inbox attachment intelligence — both inbound paths read what arrived', () => {
@@ -135,7 +136,7 @@ describe('inbox attachment intelligence — the verdict is forced, sourced and p
 
 describe('inbox attachment intelligence — the assistant is told what the row holds', () => {
   it('inbox-api builds the attachment line from the same module that wrote the verdict', () => {
-    expect(INBOX_API).toContain("import { describeAttachmentForAssistant, enrichInboundAttachments } from '../_shared/inbox-attachment-intelligence.ts'");
+    expect(INBOX_API).toContain("import { describeAttachmentForAssistant } from '../_shared/inbox-attachment-intelligence.ts'");
     expect(INBOX_API).toContain('describeAttachmentForAssistant(a as Record<string, unknown>)');
     // The old hard-coded line is gone from inbox-api; the honest wording lives in the module.
     expect(INBOX_API).not.toContain("return ` [attached, and you CANNOT open it: ${names.join(', ')}]`");

@@ -216,7 +216,7 @@ describe('#342 sending identity stays separated from the reply path', () => {
     const DECLARES_AGENT_REPLY = /\b(email_?[Tt]ype)\s*:\s*['"]agent_reply['"]/;
     const allowed = new Set([
       'supabase/functions/email-webhooks/index.ts',
-      'supabase/functions/inbox-api/index.ts',
+      'supabase/functions/inbox-api/lib/delivery.ts',
       'supabase/functions/email-api/index.ts',
       'supabase/functions/_shared/inbound-email.ts',
       'supabase/functions/_shared/mail-actions.ts',

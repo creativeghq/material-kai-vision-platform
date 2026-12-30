@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
 import { emailRecipientsOf } from '@/pages/Inbox/emailRecipients';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const read = (p: string) => stripComments(readFileSync(join(process.cwd(), p), 'utf8'));
 
@@ -26,7 +27,7 @@ describe('an email conversation reads like mail, a chat like a chat', () => {
   });
 
   it('the list flags a conversation that holds files', () => {
-    expect(read('supabase/functions/inbox-api/index.ts')).toContain('has_attachments: withFiles.has(id)');
+    expect(inboxApiSource(read)).toContain('has_attachments: withFiles.has(id)');
     expect(read('src/pages/Inbox/components/ThreadListPane.tsx')).toContain('t.has_attachments &&');
   });
 });

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const src = stripComments(readFileSync(join(process.cwd(), 'supabase/functions/gmail-api/index.ts'), 'utf8'));
 const client = stripComments(readFileSync(join(process.cwd(), 'supabase/functions/_shared/gmail-client.ts'), 'utf8'));
@@ -141,7 +142,7 @@ describe('JARVIS on a Gmail thread treats the mail as data', () => {
 });
 
 describe('the Inbox copilot and rewrite modes read the conversation as data', () => {
-  const api = stripComments(readFileSync(join(process.cwd(), 'supabase/functions/inbox-api/index.ts'), 'utf8'));
+  const api = stripComments(inboxApiSource());
   const assist = api.slice(api.indexOf("case 'assist': {"), api.indexOf("case 'suggest_reply'"));
   it('is members-only, prompt-driven and runs one fenced turn billed to the caller', () => {
     expect(assist).toContain('if (!access.isMember) throw new HttpError(404');
@@ -168,7 +169,7 @@ describe('Open tracking', () => {
   const read = (p: string) => stripComments(readFileSync(join(process.cwd(), p), 'utf8'));
   const client = read('supabase/functions/_shared/gmail-client.ts');
   const gmailFn = read('supabase/functions/gmail-api/index.ts');
-  const inbox = read('supabase/functions/inbox-api/index.ts');
+  const inbox = inboxApiSource(read);
   const pixelFn = read('supabase/functions/mail-track/index.ts');
 
   it('records the tracked send BEFORE handing it to Gmail, so an open can never arrive for a row that does not exist', () => {

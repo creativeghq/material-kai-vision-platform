@@ -3,8 +3,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
 import { emailReplyRecipients, splitAddresses } from '@/pages/Inbox/emailRecipients';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
-const API = stripComments(readFileSync(join(process.cwd(), 'supabase/functions/inbox-api/index.ts'), 'utf8'));
+const API = stripComments(inboxApiSource());
 const emailBranch = (() => {
   const start = API.indexOf('async function relayEmailMessage(');
   expect(start, 'the email relay branch moved — re-anchor this slice').toBeGreaterThan(-1);

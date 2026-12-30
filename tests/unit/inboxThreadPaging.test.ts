@@ -3,8 +3,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
 import { inboxUiSource } from '../helpers/inboxSource';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
-const API = stripComments(readFileSync(join(process.cwd(), 'supabase/functions/inbox-api/index.ts'), 'utf8'));
+const API = stripComments(inboxApiSource());
 const list = API.slice(API.indexOf("case 'list_threads'"), API.indexOf("case 'get_thread'"));
 
 describe('the thread list pages instead of stopping at 200', () => {

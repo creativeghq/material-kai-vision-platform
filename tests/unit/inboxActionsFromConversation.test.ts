@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
+import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const read = (p: string) => stripComments(readFileSync(join(process.cwd(), p), 'utf8'));
 
@@ -39,7 +40,7 @@ describe('a document in a conversation can become an order, a bill, a payment', 
 });
 
 describe('the conversation drawer works the record, not just shows it', () => {
-  const api = read('supabase/functions/inbox-api/index.ts');
+  const api = inboxApiSource(read);
   it('an email sender can be added to the CRM, reusing a contact with that address', () => {
     const create = api.slice(api.indexOf("case 'create_contact_from_thread'"), api.indexOf("case 'link_company_to_thread'"));
     expect(create).toContain("thread.channel === 'email'");
