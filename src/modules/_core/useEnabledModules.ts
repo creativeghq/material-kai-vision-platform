@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { readModuleRows } from '@/services/moduleRows';
 import type { ModuleRow } from './ModuleDefinition';
 import { syncSubscribersToEnabledSet } from './subscribers';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface RegistryState {
   rows: ModuleRow[];
@@ -26,7 +27,7 @@ async function fetchRows(force: boolean): Promise<ModuleRow[]> {
   try {
     return await readModuleRows<ModuleRow>(force);
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = getErrorMessage(err);
     console.error('[useEnabledModules] fetch threw:', message);
     return [];
   }

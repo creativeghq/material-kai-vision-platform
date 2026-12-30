@@ -18,6 +18,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { FINANCE_BASE } from '@/modules/finance/routes';
 import { formatDate } from '@/utils/datetime';
 import { formatMoney } from '@/utils/decimal';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface WorklistRow {
   order_id: string;
@@ -91,7 +92,7 @@ export const OrderWorklistPanel: React.FC<{ workspaceId: string }> = ({ workspac
       });
       await load();
     } catch (e) {
-      toast({ title: 'Could not hide it', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not hide it', description: getErrorMessage(e), variant: 'destructive' });
     } finally { setBusy(null); }
   };
 
@@ -102,7 +103,7 @@ export const OrderWorklistPanel: React.FC<{ workspaceId: string }> = ({ workspac
       if (err) throw err;
       await load();
     } catch (e) {
-      toast({ title: 'Could not restore it', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not restore it', description: getErrorMessage(e), variant: 'destructive' });
     } finally { setBusy(null); }
   };
 

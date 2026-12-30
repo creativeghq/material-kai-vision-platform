@@ -89,6 +89,7 @@ import { statusTone } from '@/utils/statusTone';
 import { onEnterOrSpace } from '@/utils/a11y';
 import { formatNumber } from '@/utils/decimal';
 import { HubFigures } from '@/components/core/hub';
+import { getErrorMessage } from '@/utils/errorText';
 
 /** Rows pulled per job source. Both sources are merged and filtered client-side, so this is a
  *  hard bound on what every metric on the screen is computed over — disclosed, never silent. */
@@ -797,7 +798,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
       toast.success('Job resumed from its last checkpoint.');
     } catch (error) {
       console.error('Error continuing job:', error);
-      toast.error(`Failed to continue job: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      toast.error(`Failed to continue job: ${getErrorMessage(error)}`);
     }
   };
 
@@ -840,7 +841,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
       toast.success('Job marked as failed. You can now delete it.');
     } catch (error) {
       console.error('Error failing job:', error);
-      toast.error(`Failed to mark job as failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      toast.error(`Failed to mark job as failed: ${getErrorMessage(error)}`);
     }
   };
 
@@ -896,7 +897,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
     } catch (error) {
       console.error('Error cancelling job:', error);
       logger.error('Error cancelling job', error, { jobId });
-      toast.error(`Failed to cancel job: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      toast.error(`Failed to cancel job: ${getErrorMessage(error)}`);
     } finally {
       setCancellingJob(null);
       cancelInFlight.current.delete(jobId);
@@ -991,7 +992,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
       }
     } catch (error) {
       console.error('Error clearing queue:', error);
-      toast.error(`Failed to clear queue: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      toast.error(`Failed to clear queue: ${getErrorMessage(error)}`);
     } finally {
       setClearingQueue(false);
     }
@@ -1029,7 +1030,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
     } catch (error) {
       console.error('Error deleting job:', error);
       logger.error('Error deleting job', error, { deleteJobId: jobId });
-      toast.error(`Failed to delete job: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      toast.error(`Failed to delete job: ${getErrorMessage(error)}`);
     } finally {
       setDeletingJob(null);
       deleteInFlight.current.delete(jobId);
@@ -1058,7 +1059,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
       toast.success(`Job deleted successfully! Cleaned up: ${stats.products_deleted} products, ${stats.chunks_deleted} chunks, ${stats.images_deleted} images`);
     } catch (error) {
       console.error('Error deleting job:', error);
-      toast.error(`Failed to delete job: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      toast.error(`Failed to delete job: ${getErrorMessage(error)}`);
     } finally {
       setDeletingJob(null);
     }

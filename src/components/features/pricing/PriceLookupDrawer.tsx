@@ -25,6 +25,7 @@ import { OptionalTag } from '@/components/core/ui/form-layout';
 import { useToast } from '@/hooks/use-toast';
 import { edgeError } from '@/utils/edgeError';
 import { supabase } from '@/integrations/supabase/client';
+import { getErrorMessage } from '@/utils/errorText';
 
 type LookupMode = 'ai' | 'quick';
 
@@ -240,7 +241,7 @@ export const PriceLookupDrawer: React.FC<PriceLookupDrawerProps> = ({
       console.error('Quick price lookup failed:', err);
       toast({
         title: 'Quick lookup failed',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {
@@ -404,7 +405,7 @@ export const PriceLookupDrawer: React.FC<PriceLookupDrawerProps> = ({
       console.error('Price lookup failed:', err);
       toast({
         title: 'Price lookup failed',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
       setStatus('');
@@ -451,7 +452,7 @@ export const PriceLookupDrawer: React.FC<PriceLookupDrawerProps> = ({
       console.error('Market check failed:', err);
       toast({
         title: 'Market check failed',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {
@@ -532,7 +533,7 @@ export const PriceLookupDrawer: React.FC<PriceLookupDrawerProps> = ({
       console.error('Price confirm failed:', err);
       toast({
         title: 'Failed to confirm price',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {

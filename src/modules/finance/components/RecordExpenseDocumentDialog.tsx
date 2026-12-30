@@ -9,6 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import { todayLocalISO } from '@/utils/datetime';
 import { invoicingSetupService, type RefRow } from '@/services/invoicingSetupService';
 import { inboundService } from '@/modules/finance/services/inboundService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const VAT_CATEGORIES: Array<{ code: number; label: string }> = [
   { code: 1, label: '24%' }, { code: 2, label: '13%' }, { code: 3, label: '6%' },
@@ -86,7 +87,7 @@ export const RecordExpenseDocumentDialog: React.FC<Props> = ({ workspaceId, open
     } catch (e) {
       toast({
         title: 'Could not reach ΑΑΔΕ',
-        description: e instanceof Error ? e.message : String(e),
+        description: getErrorMessage(e),
         variant: 'destructive',
       });
     } finally { setBusy(false); }
@@ -129,7 +130,7 @@ export const RecordExpenseDocumentDialog: React.FC<Props> = ({ workspaceId, open
     } catch (e) {
       toast({
         title: 'Could not record it',
-        description: e instanceof Error ? e.message : String(e),
+        description: getErrorMessage(e),
         variant: 'destructive',
       });
     } finally { setBusy(false); }

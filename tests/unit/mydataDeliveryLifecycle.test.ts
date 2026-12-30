@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   buildDeliveryRequest, deliveryRequestProblems, matchHistoryEvent, parseDeliveryResponse,
-  parseDeliveryStatus, mydataEnvironmentOf, printedQrUrl, type DeliveryEventForFiling,
+  parseDeliveryStatus, silenceProvesUnfiled, mydataEnvironmentOf, printedQrUrl, type DeliveryEventForFiling,
 } from '../../supabase/functions/_shared/fiscal/delivery-lifecycle';
 import { MYDATA_DELIVERY_EVENT_METHODS } from '../../supabase/functions/_shared/fiscal/fiscalVocabulary.generated';
 import { deliveryFilingState } from '../../src/modules/finance/deliveryLifecycleRules';
@@ -172,6 +172,23 @@ describe('GetDeliveryNoteStatus and reconciliation', () => {
     expect(s.history).toEqual([{ eventType: 'RegisterTransferReturn', eventTimestamp: '2026-10-12T08:31:00Z', actorVat: OUR_VAT, mark: '400000000000999', vehicleNumber: 'X', transportType: '2', carrierVat: OUR_VAT }]);
     expect(parseDeliveryStatus('<status>InTransit (Return)</status>').statusCode).toBe(9);
     expect(parseDeliveryStatus('<status>6</status>').statusCode).toBeNull();
+  });
+
+  it('reads the capitals production answers with', () => {
+    const code = (s: string) => parseDeliveryStatus(`<status>${s}</status>`).statusCode;
+    expect(['REGISTERED', 'IN_TRANSIT', 'DELIVERED_BY_CARRIER', 'COMPLETED', 'IN_TRANSIT_RETURN'].map(code)).toEqual([1, 3, 5, 8, 9]);
+  });
+
+  it('never frees a leg to be filed twice because AADE left its history out', () => {
+    const proves = (xml: string) => silenceProvesUnfiled(parseDeliveryStatus(xml));
+    expect(proves('<status>REGISTERED</status>')).toBe(true);
+    expect(proves(status)).toBe(true);
+    expect(proves('<status>COMPLETED</status>')).toBe(false);
+    expect(proves('')).toBe(false);
+    const fn = readFileSync(join(ROOT, 'supabase/functions/finance-mydata-delivery/index.ts'), 'utf8');
+    const guard = fn.indexOf('!silenceProvesUnfiled(status)');
+    expect(guard).toBeGreaterThan(-1);
+    expect(guard).toBeLessThan(fn.indexOf('It can be sent again.'));
   });
 
   it('a lost transfer matches either transfer name, once, and only for our VAT', () => {

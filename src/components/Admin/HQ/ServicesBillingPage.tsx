@@ -19,6 +19,7 @@ import { ACTIVE_EMAIL_PROVIDER } from '@/modules/email/emailProviders';
 import type { ExternalServiceUsageData, ResendEmailStats } from '../OperationsDashboard/types';
 import { HqTabbedPage } from './HqTabbedPage';
 import { HubFigures, HubEmptyState } from '@/components/core/hub';
+import { getErrorMessage } from '@/utils/errorText';
 
 const PERIODS = [
   { value: '1h', label: '1h' },
@@ -82,7 +83,7 @@ const ServicesBillingPage: React.FC = () => {
     } catch (err) {
       console.error('Failed to fetch external service usage:', err);
       setExtServiceData(null);
-      setExtServiceError(err instanceof Error ? err.message : 'Unknown error');
+      setExtServiceError(getErrorMessage(err));
     } finally {
       setExtServiceLoading(false);
     }

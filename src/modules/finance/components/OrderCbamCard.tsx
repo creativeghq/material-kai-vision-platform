@@ -21,6 +21,7 @@ import {
   cbamService, cbamNeedsAttention, cbamIsWatched, formatTonnes,
   type CbamOrderPreview, type CbamYearPosition, type CbamScopeStatus,
 } from '@/modules/finance/services/cbamService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const SCOPE_TONE: Record<CbamScopeStatus, 'warning' | 'neutral' | 'error' | 'info'> = {
   in_scope: 'warning',
@@ -83,7 +84,7 @@ export const OrderCbamCard: React.FC<{
     } catch (err: unknown) {
       toast({
         title: 'Could not record these entries',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setSaving(false); }

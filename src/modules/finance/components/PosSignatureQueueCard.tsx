@@ -85,8 +85,8 @@ export const PosSignatureQueueCard: React.FC<{ workspaceId: string }> = ({ works
         </CardTitle>
         <CardDescription>
           The matching window is {MATCHING_WINDOW_HOURS.standard} hours, and{' '}
-          {MATCHING_WINDOW_HOURS.food_service} for εστίαση. After it, AADE rejects the signature —
-          nothing here expires one, because a payment that did happen is not repaired by writing it off.
+          {MATCHING_WINDOW_HOURS.food_service} for restaurants and cafés. After that AADE
+          rejects the signature, so match each one before its time runs out.
         </CardDescription>
       </CardHeader>
 

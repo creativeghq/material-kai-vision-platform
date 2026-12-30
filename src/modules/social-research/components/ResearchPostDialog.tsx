@@ -8,6 +8,7 @@ import { FormSection } from '@/components/core/ui/form-layout';
 import { useToast } from '@/hooks/use-toast';
 import { socialResearchService, type ResearchPost } from '../socialResearchService';
 import { COMMENT_TAGS, COMMENT_TAG_LABELS, RESEARCH_PLATFORM_LABELS } from '../socialResearchVocabulary';
+import { getErrorMessage } from '@/utils/errorText';
 
 const TRANSCRIPT_NOTE: Record<string, string> = {
   captions: 'Read from the video\'s own captions.',
@@ -26,7 +27,7 @@ export const ResearchPostDialog: React.FC<{ post: ResearchPost | null; onClose: 
       if (kind === 'decode') await socialResearchService.decode(post.id);
       else await socialResearchService.comments(post.id);
     } catch (e) {
-      toast({ title: kind === 'decode' ? 'Not decoded' : 'Comments not analysed', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: kind === 'decode' ? 'Not decoded' : 'Comments not analysed', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       await onChanged();
       setBusy(null);

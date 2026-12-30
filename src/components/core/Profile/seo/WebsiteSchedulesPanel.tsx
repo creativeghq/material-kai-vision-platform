@@ -15,6 +15,7 @@ import {
 import { formatNumber } from '@/utils/decimal';
 import { COLLECTOR_CADENCES, RUNS_PER_MONTH } from '@/services/seo/collectorSchedules';
 import { timeAgo } from '@/utils/datetime';
+import { getErrorMessage } from '@/utils/errorText';
 
 type PaidCollectorKind = Exclude<CollectorKind, GoogleCollectorKind>;
 
@@ -53,11 +54,11 @@ export const WebsiteSchedulesPanel: React.FC<{ website: UserWebsite }> = ({ webs
     ]);
     if (currentId.current !== website.id) return;
     if (g.status === 'fulfilled') setGoogle(g.value);
-    else setError(`Could not read the Google collectors: ${g.reason instanceof Error ? g.reason.message : String(g.reason)}`);
+    else setError(`Could not read the Google collectors: ${getErrorMessage(g.reason)}`);
     if (s.status === 'fulfilled') setSchedules(s.value);
-    else { setSchedules((v) => v ?? []); setError(`Could not read the schedules: ${s.reason instanceof Error ? s.reason.message : String(s.reason)}`); }
+    else { setSchedules((v) => v ?? []); setError(`Could not read the schedules: ${getErrorMessage(s.reason)}`); }
     if (e.status === 'fulfilled') setEstimates(e.value);
-    else setError(`Prices are unavailable right now: ${e.reason instanceof Error ? e.reason.message : String(e.reason)}`);
+    else setError(`Prices are unavailable right now: ${getErrorMessage(e.reason)}`);
   }, [website.id]);
   useEffect(() => {
     currentId.current = website.id;
@@ -77,7 +78,7 @@ export const WebsiteSchedulesPanel: React.FC<{ website: UserWebsite }> = ({ webs
       setPending(null);
       await load();
     } catch (e) {
-      toast({ title: 'Not saved', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Not saved', description: getErrorMessage(e), variant: 'destructive' });
     } finally { setBusy(false); }
   };
 

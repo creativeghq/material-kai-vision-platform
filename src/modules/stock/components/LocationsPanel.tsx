@@ -27,6 +27,7 @@ import {
   locationService, LOCATION_KIND_LABEL, putawayDirects, putawayIsScannable,
   type WarehouseLocation, type PutawayRule, type LocationKind, type PutawaySuggestion,
 } from '@/modules/stock/services/locationService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const KINDS: LocationKind[] = ['bin', 'bulk', 'pick_face', 'staging', 'quarantine', 'van'];
 
@@ -99,7 +100,7 @@ export const LocationsPanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
     } catch (err: unknown) {
       toast({
         title: 'Could not create the location',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }
@@ -143,7 +144,7 @@ export const LocationsPanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
     } catch (err: unknown) {
       toast({
         title: 'Could not save the rule',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }

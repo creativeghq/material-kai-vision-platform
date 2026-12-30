@@ -120,6 +120,7 @@ import { SaveAsTemplateDialog } from '@/components/features/templates/SaveAsTemp
 import { humanizeLabel } from '@/utils/humanize';
 import { formatDate, localISODateOffset, toLocalISODate, todayLocalISO } from '@/utils/datetime';
 import { TravelWorkspace } from '@/modules/travel/components/TravelWorkspace';
+import { getErrorMessage } from '@/utils/errorText';
 /**
  * The rail below and the App Launcher's Finance chips are ONE list — `FINANCE_SECTIONS`, in
  * src/modules/finance/sections.ts. The document panes are the subset carrying a `docType`.
@@ -515,7 +516,7 @@ const FinancePage: React.FC = () => {
       setBankBalancesError(null);
     } catch (err) {
       setBankBalances([]);
-      setBankBalancesError(err instanceof Error ? err.message : String(err));
+      setBankBalancesError(getErrorMessage(err));
     } finally {
       setBalancesLoading(false);
     }
@@ -1789,8 +1790,9 @@ function bucketize(rows: AgingRow[]): Record<AgeBucket, { count: number; total: 
     // Credit held for a customer is not a receivable that ages — it has no due date and it is
     // not money owed to us. Summing it here is how the "No due date" card once showed −€920.
     if (r.entry_kind === 'credit') continue;
-    out[r.age_bucket].count += 1;
-    out[r.age_bucket].total += r.amount_due || 0;
+    const bucket = out[r.age_bucket] ?? out.no_due_date;
+    bucket.count += 1;
+    bucket.total += r.amount_due || 0;
   }
   return out;
 }

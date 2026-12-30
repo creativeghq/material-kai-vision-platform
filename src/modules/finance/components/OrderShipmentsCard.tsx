@@ -15,6 +15,7 @@ import {
   shipmentsService, SHIPMENT_STATUSES, SHIPMENT_STATUS_LABEL,
   type Shipment, type ShipmentStatus,
 } from '@/services/commerce/shipmentsService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const TONE: Record<ShipmentStatus, 'success' | 'warning' | 'error' | 'info' | 'neutral'> = {
   ready: 'neutral', handed_over: 'info', in_transit: 'info',
@@ -37,7 +38,7 @@ export const OrderShipmentsCard: React.FC<{
 
   const load = useCallback(async () => {
     try { setRows(await shipmentsService.forOrder(orderId)); }
-    catch (err) { toast({ title: 'Could not load shipments', description: err instanceof Error ? err.message : String(err), variant: 'destructive' }); }
+    catch (err) { toast({ title: 'Could not load shipments', description: getErrorMessage(err), variant: 'destructive' }); }
   }, [orderId, toast]);
 
   useEffect(() => { void load(); }, [load]);
@@ -54,18 +55,18 @@ export const OrderShipmentsCard: React.FC<{
       setAdding(false); setTracking(''); setCustomUrl(''); setParcels('1');
       await load();
     } catch (err) {
-      toast({ title: 'Could not add the shipment', description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
+      toast({ title: 'Could not add the shipment', description: getErrorMessage(err), variant: 'destructive' });
     }
   };
 
   const setStatus = async (s: Shipment, status: ShipmentStatus) => {
     try { await shipmentsService.setStatus(s.id, status); await load(); }
-    catch (err) { toast({ title: 'Could not update', description: err instanceof Error ? err.message : String(err), variant: 'destructive' }); }
+    catch (err) { toast({ title: 'Could not update', description: getErrorMessage(err), variant: 'destructive' }); }
   };
 
   const remove = async (s: Shipment) => {
     try { await shipmentsService.remove(s.id); await load(); }
-    catch (err) { toast({ title: 'Could not remove', description: err instanceof Error ? err.message : String(err), variant: 'destructive' }); }
+    catch (err) { toast({ title: 'Could not remove', description: getErrorMessage(err), variant: 'destructive' }); }
   };
 
   return (

@@ -43,6 +43,7 @@ import { MYDATA_PAYMENT_CODE } from '@/modules/finance/paymentVocabulary';
 import { edgeError } from '@/utils/edgeError';
 import { useConnectEmailGate } from '@/modules/email/hooks/useConnectEmailGate';
 import { formatDate, formatTime } from '@/utils/datetime';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface SellItem {
   id: string;
@@ -585,7 +586,7 @@ const PosPage: React.FC = () => {
       // expected cash against a `payments` row that does not exist, so the variance was
       // wrong every time and nothing said so.
       paymentRecorded = false;
-      paymentError = e instanceof Error ? e.message : String(e);
+      paymentError = getErrorMessage(e);
       console.error('[pos] recordPayment failed', e);
     }
     // The fiscal MARK/UID/QR are persisted on the invoice by finance-issue-invoice; re-read
@@ -669,7 +670,7 @@ const PosPage: React.FC = () => {
         }).catch((e: unknown) => {
           toast({
             title: 'Receipt settled, payment identity NOT stored',
-            description: e instanceof Error ? e.message : String(e),
+            description: getErrorMessage(e),
             variant: 'destructive',
           });
         });
@@ -758,7 +759,7 @@ const PosPage: React.FC = () => {
       </div>
 
       {/* Mobile pane switch — register and catalog each take the full width on phones. */}
-      <div className="px-3 pt-3 lg:hidden">
+      <div className="px-4 pt-3 sm:px-6 lg:hidden">
         <div className="grid grid-cols-2 gap-1 rounded-lg border border-border/60 bg-card p-1">
           <button type="button" onClick={() => setMobilePane('register')}
             className={`flex items-center justify-center gap-2 rounded-md py-2 text-sm font-medium transition-colors ${mobilePane === 'register' ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground'}`}>
@@ -1268,7 +1269,7 @@ const PosPage: React.FC = () => {
       {connectEmailGate}
       {/* #448 -- a signature that never matched auto-rejects after its window, and a simultaneous
           one still unmatched has to be transmitted flagged «Υπό Έκδοση». Both are silent. */}
-      {activeWorkspaceId && <PosSignatureQueueCard workspaceId={activeWorkspaceId} />}
+      {activeWorkspaceId && <div className="px-4 pb-6 sm:px-6"><PosSignatureQueueCard workspaceId={activeWorkspaceId} /></div>}
       {activeWorkspaceId && (
         <LostSaleDialog
           open={lostOpen}

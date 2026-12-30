@@ -25,6 +25,7 @@ import {
   interconnectionNeedsAttention, interconnectionIsBreach, BRANCH_IS_IDENTITY,
   type InterconnectionPosition, type InterconnectionRoute,
 } from '@/modules/finance/services/posInterconnectionService';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const PosInterconnectionCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { toast } = useToast();
@@ -54,7 +55,7 @@ export const PosInterconnectionCard: React.FC<{ workspaceId: string }> = ({ work
     } catch (err: unknown) {
       toast({
         title: 'Could not update the terminal',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }

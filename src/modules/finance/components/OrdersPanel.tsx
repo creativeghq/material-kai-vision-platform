@@ -112,6 +112,7 @@ import { invoiceGenerationErrorMessage } from '@/modules/finance/utils/invoiceGa
 import { HubEmptyState, HubLoadFailed } from '@/components/core/hub';
 import { configuredOptionsLabel } from '@/modules/finance/invoice-templates/configuredOptions';
 import { CustomFieldsGateNotice } from '@/components/business/custom-fields/CustomFieldsGateNotice';
+import { getErrorMessage } from '@/utils/errorText';
 
 /**
  * Orders filter every dimension in SQL (`search_orders` RPC), so NO field carries an accessor —
@@ -3001,7 +3002,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
     } catch (err) {
       toast({
         title: 'The store did not accept it',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {

@@ -21,6 +21,7 @@ import type { FlowRunStats } from '@/services/flows/flowService';
 import { usePermissions } from '@/hooks/usePermissions';
 import { PlatformDefaultsSection } from '../components/PlatformDefaultsSection';
 import { AutomationSuggestions } from '../components/AutomationSuggestions';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface WorkspaceFlow {
   id: string;
@@ -143,7 +144,7 @@ export default function FlowsPage() {
       const flow = await flowService.createFlowForWorkspace(name, activeWorkspaceId);
       setBuilderFlowId(flow.id);
     } catch (e) {
-      toast({ title: 'Could not create', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not create', description: getErrorMessage(e), variant: 'destructive' });
     }
   };
 

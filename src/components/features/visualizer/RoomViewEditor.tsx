@@ -28,6 +28,7 @@ import { unitSuffix } from '@/lib/units';
 import { drawRaster, rasterToBlob } from './raster';
 import { RoomViewAssets, renderRoomView, type LayerSpec } from './roomViewRender';
 import { CoveragePanel } from './CoveragePanel';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface LayerChoice {
   productId: string | null;
@@ -222,7 +223,7 @@ export const RoomViewEditor: React.FC<Props> = ({
       });
       onSaved(res.sheetId);
     } catch (e) {
-      toast({ title: 'Could not save the room view', description: e instanceof Error ? e.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Could not save the room view', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setSaving(false);
     }

@@ -1665,6 +1665,19 @@ html.light *::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foregr
 /* ===== Shared component treatment ===== */
 /* With no rule between them, a panel's header and body share one padding. */
 .panel > .panel-header { padding-bottom: 0; }
+/* Card and .dashboard-card each pad; a Card that has its own header or body must not get both. */
+.panel.dashboard-card:has(> .panel-header, > .panel-body) { padding: 0; }
+/* While a wide table can still scroll right, its last column stays in view so the row's buttons are reachable. */
+@media (min-width: 1024px) {
+  :is(.data-table, .table-scroll) { container-type: scroll-state; }
+  @container scroll-state(scrollable: right) {
+    table:has(> tbody > tr > td:last-child:not([colspan]) :is(button, a)) > :is(thead, tbody) > tr > :last-child:not([colspan]) {
+      position: sticky; right: 0; background-color: hsl(var(--card)); box-shadow: -1px 0 0 hsl(var(--hairline));
+    }
+    table > thead > tr > :last-child:not([colspan]) { background-color: hsl(var(--table-head)); }
+    table > tbody > tr:hover > :last-child:not([colspan]) { background-color: hsl(var(--surface-hover)); }
+  }
+}
 @media (max-width: 639px) { .panel > .panel-header.flex-row, .panel > .panel-header > .flex.justify-between { flex-wrap: wrap; row-gap: 0.75rem; } }
 .panel > .panel-header:last-child { padding-bottom: var(--panel-header-pad); }
 .panel > .panel-header:has(+ :is(.p-0, .table-scroll, ul, ol, table)) { padding-bottom: var(--panel-header-pad); }

@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { HubEmptyState } from '@/components/core/hub';
 
 import { createScene, listScenes, publicUrl, type SceneSummary } from '../services/showroomScenesService';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const ShowroomScenesPage: React.FC = () => {
   const { activeWorkspaceId } = useWorkspace();
@@ -32,7 +33,7 @@ export const ShowroomScenesPage: React.FC = () => {
     try {
       setScenes(await listScenes(activeWorkspaceId));
     } catch (err) {
-      toast({ title: 'Could not load scenes', description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
+      toast({ title: 'Could not load scenes', description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -49,7 +50,7 @@ export const ShowroomScenesPage: React.FC = () => {
       setName(''); setCategory(''); setFile(null);
       navigate(`/showroom-scenes/${scene.id}`);
     } catch (err) {
-      toast({ title: 'Could not create the scene', description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
+      toast({ title: 'Could not create the scene', description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setSaving(false);
     }

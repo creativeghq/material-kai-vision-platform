@@ -12,6 +12,7 @@ import { StripeService, calculateCreditsForAmount } from '@/services/stripe.serv
 import { CreditUsageHistory } from './CreditUsageHistory';
 import { CronPausedBanner } from './CronPausedBanner';
 import { formatNumber } from '@/utils/decimal';
+import { getErrorMessage } from '@/utils/errorText';
 
 const creditsService = new CreditsService();
 const stripeService = new StripeService();
@@ -45,7 +46,7 @@ export const CreditsTab: React.FC = () => {
     } catch (error) {
       console.error('Error loading balance:', error);
       setBalance(null);
-      setBalanceError(error instanceof Error ? error.message : 'Unknown error');
+      setBalanceError(getErrorMessage(error));
     }
   };
 

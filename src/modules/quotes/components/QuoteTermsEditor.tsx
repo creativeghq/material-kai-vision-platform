@@ -5,6 +5,7 @@ import { Button } from '@/components/core/ui/button';
 import { Textarea } from '@/components/core/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { quotesService } from '../services/QuotesService';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Props {
   quoteId: string;
@@ -30,7 +31,7 @@ export const QuoteTermsEditor: React.FC<Props> = ({ quoteId, terms, readOnly, on
       toast({ title: 'Terms saved', description: 'Regenerate the PDF to print the new terms.' });
       await onSaved();
     } catch (e: unknown) {
-      toast({ title: 'Could not save terms', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not save terms', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setSaving(false);
     }

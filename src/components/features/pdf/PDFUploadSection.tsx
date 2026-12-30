@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { mivaaApi } from '@/services/mivaaApiClient';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface PDFUploadSectionProps {
   onUploadComplete: (jobId: string, fileName?: string) => void;
@@ -243,7 +244,7 @@ export const PDFUploadSection: React.FC<PDFUploadSectionProps> = ({ onUploadComp
       console.error('Upload error:', error);
       toast({
         title: 'Upload Failed',
-        description: error instanceof Error ? error.message : 'Unknown error',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

@@ -15,6 +15,7 @@ import {
   visualizerService, SURFACE_KINDS, SURFACE_KIND_LABELS,
   type VisualizerScene, type VisualizerSurface, type SurfaceKind, type NormalizedQuad,
 } from '@/services/visualizerService';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Props {
   scene: VisualizerScene;
@@ -89,7 +90,7 @@ export const LibrarySceneEditor: React.FC<Props> = ({ scene, workspaceId, existi
       setPoints([]);
       toast({ title: 'Surface saved', description: `${SURFACE_KIND_LABELS[kind]} · ${widthM} × ${depthM} m` });
     } catch (e) {
-      toast({ title: 'Could not save the surface', description: e instanceof Error ? e.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Could not save the surface', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setSaving(false);
     }

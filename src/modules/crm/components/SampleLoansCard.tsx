@@ -26,6 +26,7 @@ import {
   sampleLoanService, LOAN_STATUS_LABEL, describeLoan, loanIsOverdue, loanIsUnchaseable,
   type SampleLoanRow, type LoanPosition, type SampleLoanItem, type LoanStatus,
 } from '@/modules/crm/services/sampleLoanService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const statusLabel = (v: string) => LOAN_STATUS_LABEL[v as LoanStatus] ?? v;
 
@@ -113,7 +114,7 @@ export const SampleLoansCard: React.FC<{
     } catch (err: unknown) {
       toast({
         title: 'Could not book the samples out',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }
@@ -125,7 +126,7 @@ export const SampleLoansCard: React.FC<{
     catch (err: unknown) {
       toast({
         title: 'Could not close the loan',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }

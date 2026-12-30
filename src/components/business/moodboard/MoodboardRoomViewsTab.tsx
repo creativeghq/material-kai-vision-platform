@@ -11,6 +11,7 @@ import { moodboardSheetsService } from '@/services/moodboardSheetsService';
 import { RoomViewEditor } from '@/components/features/visualizer/RoomViewEditor';
 import { RoomViewHotspots } from '@/components/features/visualizer/RoomViewHotspots';
 import { formatDate } from '@/utils/datetime';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Props {
   workspaceId: string;
@@ -55,7 +56,7 @@ export const MoodboardRoomViewsTab: React.FC<Props> = ({
         if (target) setMode((cur) => (cur.kind === 'list' ? { kind: 'edit', view: target } : cur));
       }
     } catch (e) {
-      setFailure(e instanceof Error ? e.message : 'Unknown error');
+      setFailure(getErrorMessage(e));
     } finally {
       setLoading(false);
     }
@@ -70,7 +71,7 @@ export const MoodboardRoomViewsTab: React.FC<Props> = ({
       await moodboardSheetsService.remove(v.id);
       setViews((cur) => cur.filter((x) => x.id !== v.id));
     } catch (e) {
-      toast({ title: 'Could not delete', description: e instanceof Error ? e.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Could not delete', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusyId(null);
     }
@@ -83,7 +84,7 @@ export const MoodboardRoomViewsTab: React.FC<Props> = ({
       if (url) window.open(url, '_blank', 'noopener');
       else toast({ title: 'The PDF is not ready yet', description: 'Save the view again to render it.' });
     } catch (e) {
-      toast({ title: 'Could not open the PDF', description: e instanceof Error ? e.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Could not open the PDF', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusyId(null);
     }

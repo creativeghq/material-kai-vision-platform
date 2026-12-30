@@ -195,7 +195,7 @@ export const ApografiPanel: React.FC<{ workspaceId: string }> = ({ workspaceId }
         actions={records.length > 0 && newButton}
         empty={{
           icon: ScrollText, title: 'No stocktake on record',
-          description: 'It opens filled with what the platform has in stock. Closing stock reaches AADE as category2_14 / E3_104.',
+          description: 'It opens filled with what the platform has in stock. The closing stock is then sent to AADE.',
           action: newButton,
         }}
       />

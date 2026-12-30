@@ -21,6 +21,7 @@ import {
   type WritingSurface, type WritingTellKind, type WritingTellStrength,
 } from '@/config/writingVocabulary';
 import type { Database } from '@/integrations/supabase/types';
+import { getErrorMessage } from '@/utils/errorText';
 
 type ChannelRule = Database['public']['Tables']['channel_writing_rules']['Row'];
 type Tell = Database['public']['Tables']['writing_tells']['Row'];
@@ -140,7 +141,7 @@ export const WritingRulesTab: React.FC = () => {
     const pattern = newTell.pattern.trim();
     if (pattern) {
       try { new RegExp(pattern.replace(/\\b/g, ''), 'u'); } catch (e) {
-        toast({ title: 'That pattern is not a valid regular expression', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+        toast({ title: 'That pattern is not a valid regular expression', description: getErrorMessage(e), variant: 'destructive' });
         return;
       }
     }

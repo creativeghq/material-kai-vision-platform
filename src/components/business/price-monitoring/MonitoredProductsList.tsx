@@ -28,6 +28,7 @@ import type { TrackedQuery } from '@/services/priceMonitoringApi';
 import { statusTone } from '@/utils/statusTone';
 import { buildMonitoredProductFilters } from './monitoredProductFilters';
 import { formatDate } from '@/utils/datetime';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface MonitoredProductsListProps {
   products: TrackedQuery[];
@@ -96,7 +97,7 @@ export const MonitoredProductsList: React.FC<MonitoredProductsListProps> = ({
       console.error('Toggle failed:', error);
       toast({
         title: 'Failed to toggle',
-        description: error instanceof Error ? error.message : 'Unknown error',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -111,7 +112,7 @@ export const MonitoredProductsList: React.FC<MonitoredProductsListProps> = ({
       toast({ title: on ? 'Daily check on' : 'Daily check off', description: on ? 'Prices refresh daily, charged per run.' : 'Prices refresh only when you press Check now.' });
       onRefresh();
     } catch (error) {
-      toast({ title: 'Not saved', description: error instanceof Error ? error.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Not saved', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setBusy((prev) => ({ ...prev, [tq.id]: false }));
     }
@@ -134,7 +135,7 @@ export const MonitoredProductsList: React.FC<MonitoredProductsListProps> = ({
       console.error('Check now failed:', error);
       toast({
         title: 'Failed to refresh',
-        description: error instanceof Error ? error.message : 'Unknown error',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

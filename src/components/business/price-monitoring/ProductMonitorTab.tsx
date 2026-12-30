@@ -57,6 +57,7 @@ import {
   getDemoCompetitorPrices,
   getDemoMonitoringConfig,
 } from '@/data/demo/price-monitoring-demo';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface ProductMonitorTabProps {
   productId: string;
@@ -535,7 +536,7 @@ export const ProductMonitorTab: React.FC<ProductMonitorTabProps> = ({
                               console.error('Verify unverified failed', e);
                               toast({
                                 title: 'Verify failed',
-                                description: e instanceof Error ? e.message : 'Unknown error',
+                                description: getErrorMessage(e),
                                 variant: 'destructive',
                               });
                             }
@@ -564,7 +565,7 @@ export const ProductMonitorTab: React.FC<ProductMonitorTabProps> = ({
                               console.error('Verify all failed', e);
                               toast({
                                 title: 'Verify failed',
-                                description: e instanceof Error ? e.message : 'Unknown error',
+                                description: getErrorMessage(e),
                                 variant: 'destructive',
                               });
                             }

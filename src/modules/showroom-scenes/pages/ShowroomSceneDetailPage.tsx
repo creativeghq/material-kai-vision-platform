@@ -16,13 +16,14 @@ import {
   REGION_EDIT_CREDITS, addVariants, addZone, deleteScene, deleteZone, getScene, needsRender, publicUrl, removeVariant, renderVariant,
   searchProducts, setSceneStatus, type ProductChip, type SceneDetail, type VariantRow, type ZoneRow,
 } from '../services/showroomScenesService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const STATUS_TONE: Record<string, 'success' | 'warning' | 'error' | 'neutral' | 'info'> = {
   ok: 'success', claimed: 'info', failed: 'error', pending: 'neutral',
 };
 const STATUS_LABEL: Record<string, string> = { ok: 'Rendered', claimed: 'Rendering', failed: 'Failed', pending: 'Not rendered' };
 
-const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const errText = (e: unknown) => (getErrorMessage(e));
 
 const ProductPicker: React.FC<{ open: boolean; workspaceId: string; onClose: () => void; onAdd: (ids: string[]) => Promise<void> }> = ({ open, workspaceId, onClose, onAdd }) => {
   const [q, setQ] = useState('');

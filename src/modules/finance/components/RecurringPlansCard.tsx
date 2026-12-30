@@ -27,6 +27,7 @@ import {
   type PlannedPaymentCategory, type RecurringCadence, type RecurringExpense,
 } from '@/modules/finance/services/financeService';
 import { financeCategoriesService } from '@/modules/finance/services/financeCategoriesService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const CADENCES: RecurringCadence[] = ['weekly', 'monthly', 'quarterly', 'yearly'];
 const PLAN_CATEGORIES: PlannedPaymentCategory[] = [
@@ -100,7 +101,7 @@ export const RecurringPlansCard: React.FC<{ workspaceId: string }> = ({ workspac
       setRows(await financeService.listRecurringExpenses(workspaceId));
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(getErrorMessage(e));
       // Deliberately NOT cleared: an empty list under an error strip reads as "you have none",
       // and the way out of that is a create button that makes a duplicate of what is already there.
       setRows((prev) => prev ?? []);
@@ -151,7 +152,7 @@ export const RecurringPlansCard: React.FC<{ workspaceId: string }> = ({ workspac
       setTitle(''); setAmount('');
       await load();
     } catch (e) {
-      toast({ title: 'Could not add it', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not add it', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -163,7 +164,7 @@ export const RecurringPlansCard: React.FC<{ workspaceId: string }> = ({ workspac
       await financeService.setRecurringExpenseActive(r.id, !r.is_active);
       await load();
     } catch (e) {
-      toast({ title: 'Failed', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Failed', description: getErrorMessage(e), variant: 'destructive' });
     } finally { setBusy(null); }
   };
 
@@ -178,7 +179,7 @@ export const RecurringPlansCard: React.FC<{ workspaceId: string }> = ({ workspac
       toast({ title: 'Removed', description: 'Plans it already created are untouched.' });
       await load();
     } catch (e) {
-      toast({ title: 'Failed', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Failed', description: getErrorMessage(e), variant: 'destructive' });
     } finally { setBusy(null); }
   };
 

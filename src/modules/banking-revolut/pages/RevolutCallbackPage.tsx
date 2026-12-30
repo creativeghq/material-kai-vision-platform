@@ -13,6 +13,7 @@ import { Button } from '@/components/core/ui/button';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { callRevolutApi } from '../services/revolutConfigService';
 import { useToast } from '@/hooks/use-toast';
+import { getErrorMessage } from '@/utils/errorText';
 
 // Land back on Profile → Keys — the per-workspace BYOK home where the card lives.
 // (The /admin/modules page renders the same card but is operator-flavoured surface.)
@@ -64,7 +65,7 @@ export const RevolutCallbackPage: React.FC = () => {
         toast({ title: 'Revolut connected', description: 'Accounts are being set up — map or rename them under Finance → Settings → Accounts.' });
         navigate(SETTINGS_PATH, { replace: true });
       } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
+        setError(getErrorMessage(err));
       }
     })();
   }, [activeWorkspaceId, params, navigate, toast]);

@@ -81,6 +81,7 @@ import { edgeErrorMessage } from '@/utils/edgeError';
 import { saveTextFile } from '@/utils/saveTextFile';
 import { DeliveryTrailCell } from '@/components/features/finance/DeliveryTrailCell';
 import { fetchDeliveryTrails, type DeliveryTrail } from '@/services/documentDeliveryService';
+import { getErrorMessage } from '@/utils/errorText';
 
 type DocType = 'invoices' | 'receipts' | 'credit_notes' | 'payments' | 'dispatch' | 'delivery_notes' | 'cheques' | 'expenses';
 
@@ -292,7 +293,7 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
     } catch (e) {
       toast({
         title: 'Could not fetch the credit notes',
-        description: e instanceof Error ? e.message : String(e),
+        description: getErrorMessage(e),
         variant: 'destructive',
       });
     } finally {

@@ -273,7 +273,7 @@ export const MyFlowsTab: React.FC<MyFlowsTabProps> = ({ flows, loading, stats, o
       ) : sorted.length === 0 ? (
         <HubEmptyState variant="filtered" title="No flows match these filters" action={activeCount > 0 ? <Button size="sm" variant="outline" onClick={reset}>Clear filters</Button> : undefined} />
       ) : (
-        <div className="grid gap-3">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
           {sorted.map((flow) => {
             const TriggerIcon = triggerIcons[flow.trigger_type] || Zap;
             const st = statOf(flow);
@@ -311,7 +311,7 @@ export const MyFlowsTab: React.FC<MyFlowsTabProps> = ({ flows, loading, stats, o
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
                       <Button size="sm" variant="outline" onClick={() => void handleRunNow(flow)} disabled={runningId === flow.id || !runnable}
                         title={runnable ? undefined : `A ${flow.status} flow cannot run. Activate it first.`} className="gap-1">
                         {runningId === flow.id

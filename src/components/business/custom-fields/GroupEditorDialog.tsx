@@ -18,6 +18,7 @@ import {
 import { customFieldsService, type CustomFieldDefinition, type CustomFieldGroup, type GroupInput } from '@/services/customFieldsService';
 import { ConditionsEditor } from './ConditionsEditor';
 import { hasIncompleteCondition } from './customFieldDisplay';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const PLACEMENT_LABELS: Record<CustomFieldPlacement, string> = {
   custom_tab: 'In The Custom Fields Tab',
@@ -70,7 +71,7 @@ export const GroupEditorDialog: React.FC<Props> = ({ open, onOpenChange, workspa
       onSaved();
       onOpenChange(false);
     } catch (e) {
-      toast({ title: 'Could not save the group', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not save the group', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setSaving(false);
     }

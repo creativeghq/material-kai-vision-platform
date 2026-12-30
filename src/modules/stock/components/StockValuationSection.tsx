@@ -23,6 +23,7 @@ import {
   stockValuationService, valuationIsPartial, METHOD_LABEL,
   type InventoryValue, type CogsResult, type ValuationMethod,
 } from '@/modules/stock/services/stockValuationService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const METHODS: ValuationMethod[] = ['weighted_average', 'fifo', 'standard'];
 
@@ -75,7 +76,7 @@ export const StockValuationSection: React.FC<{ workspaceId: string }> = ({ works
     } catch (err: unknown) {
       toast({
         title: 'Could not record the method',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setSaving(false); }

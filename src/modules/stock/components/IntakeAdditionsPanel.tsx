@@ -12,6 +12,7 @@ import { warehouseService } from '@/services/warehouseService';
 import {
   ADDITION_MODE_LABEL, additionCanBeUndone, UNDO_KEEPS_THE_PRODUCT, type IntakeAddition,
 } from '@/modules/stock/intakeApprovalRules';
+import { getErrorMessage } from '@/utils/errorText';
 
 /** Approving a line never crawls. This is the drain, and it says what it could not do too. */
 export const RunEnrichmentButton: React.FC<{ workspaceId: string; onDone: () => void }> = ({ workspaceId, onDone }) => {
@@ -57,7 +58,7 @@ export const IntakeLinesDialog: React.FC<{
       toast({ title: res.stock_reversed ? `Reversed ${res.quantity_reversed}` : 'Line queued again', description: res.note });
       onUndone();
     } catch (err: unknown) {
-      toast({ title: 'Could not undo', description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
+      toast({ title: 'Could not undo', description: getErrorMessage(err), variant: 'destructive' });
     } finally { setBusy(null); }
   };
 

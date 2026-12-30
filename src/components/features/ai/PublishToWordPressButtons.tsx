@@ -5,6 +5,7 @@ import { Button } from '@/components/core/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { callSeoPublish } from '@/components/core/Profile/WordPressConnectionCard';
 import { MIN_ARTICLE_SCORE, belowPublishScore } from '@/services/seo/articleQuality';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const PublishToWordPressButtons: React.FC<{
   articleId: string; disabled?: boolean; score?: number | null; live?: boolean; onPublished?: (url: string | null) => void;
@@ -26,7 +27,7 @@ export const PublishToWordPressButtons: React.FC<{
       });
       onPublished?.(status === 'publish' ? r.url : null);
     } catch (e) {
-      const message = e instanceof Error ? e.message : String(e);
+      const message = getErrorMessage(e);
       toast({
         title: 'Not published',
         description: /Connect your WordPress site/.test(message)

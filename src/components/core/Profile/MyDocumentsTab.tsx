@@ -26,6 +26,7 @@ import { formatMoney as money } from '@/utils/decimal';
 import { formatDate as fmtDate } from '@/utils/datetime';
 import { HubLead } from '@/components/core/hub/HubFigures';
 import { quoteProgressStage, deliveryLabel, PAYMENT_STATUS_LABEL } from '@/modules/quotes/utils/quoteProgress';
+import { getErrorMessage } from '@/utils/errorText';
 
 const ORDER_STATUS_LABEL: Record<CustomerOrder['status'], string> = {
   draft: 'Pre-order', confirmed: 'Confirmed', partially_fulfilled: 'Partially Delivered',
@@ -102,7 +103,7 @@ export const MyDocumentsTab: React.FC<{ initialWorkspaceId?: string | null }> = 
           deliveryNotes: data.paging?.delivery_notes?.total ?? data.deliveryNotes.length,
         });
       } catch (err) {
-        if (!cancelled) setLoadError(err instanceof Error ? err.message : 'Unknown error');
+        if (!cancelled) setLoadError(getErrorMessage(err));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -397,7 +398,7 @@ const OrderRow: React.FC<{ order: CustomerOrder }> = ({ order }) => {
       });
       setPreview(null);
     } catch (err) {
-      toast({ title: 'Could not reorder', description: err instanceof Error ? err.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Could not reorder', description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setReordering(false);
     }
@@ -411,7 +412,7 @@ const OrderRow: React.FC<{ order: CustomerOrder }> = ({ order }) => {
       if (pv.changed > 0) { setPreview(pv); setReordering(false); }
       else { await submitReorder(); }
     } catch (err) {
-      toast({ title: 'Could not reorder', description: err instanceof Error ? err.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Could not reorder', description: getErrorMessage(err), variant: 'destructive' });
       setReordering(false);
     }
   };
@@ -425,7 +426,7 @@ const OrderRow: React.FC<{ order: CustomerOrder }> = ({ order }) => {
         const detail = await customerDocumentsService.getOrderDetail(order.id);
         setItems(detail.items);
       } catch (err) {
-        toast({ title: 'Could not load order', description: err instanceof Error ? err.message : 'Unknown error', variant: 'destructive' });
+        toast({ title: 'Could not load order', description: getErrorMessage(err), variant: 'destructive' });
         setOpen(false);
       } finally {
         setLoading(false);

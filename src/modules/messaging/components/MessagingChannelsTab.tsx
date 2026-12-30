@@ -21,6 +21,7 @@ import { messagingService, MessagingChannel } from '../services';
 import type { WhatsAppOnboardingMode, ZernioWebhookStatus, ChannelHealthAccount, ZernioPlanStatus } from '../services/types';
 import { formatNumber } from '@/utils/decimal';
 import { formatDate } from '@/utils/datetime';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const MessagingChannelsTab: React.FC = () => {
   const [channels, setChannels] = useState<MessagingChannel[]>([]);
@@ -218,7 +219,7 @@ export const MessagingChannelsTab: React.FC = () => {
       )));
       toast({
         title: 'Could not change read receipts',
-        description: error instanceof Error ? error.message : String(error),
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

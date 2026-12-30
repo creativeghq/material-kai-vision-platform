@@ -20,6 +20,7 @@ import {
   FLIGHT_CABINS, FLIGHT_CABIN_LABELS, TRIP_BOOKING_KINDS, TRIP_BOOKING_KIND_LABELS,
   type FlightCabin, type TripBookingKind,
 } from '../travelVocabulary';
+import { getErrorMessage } from '@/utils/errorText';
 
 export interface BookingTarget {
   itemId: string;
@@ -119,7 +120,7 @@ export const BookingDialog: React.FC<{
       let ticketNote = '';
       if (ticket && !target.hasReceipt) {
         try { await tripExpenseService.uploadReceipt(target.itemId, ticket); }
-        catch (e) { ticketNote = ` The ticket could not be attached (${e instanceof Error ? e.message : String(e)}); attach it on the card.`; }
+        catch (e) { ticketNote = ` The ticket could not be attached (${getErrorMessage(e)}); attach it on the card.`; }
       }
       toast({
         title: planned ? 'Booking recorded' : 'Booking details saved',

@@ -8,6 +8,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { platformSecretsService, type PlatformSecretView } from '@/services/platformSecretsService';
 import { formatDate } from '@/utils/datetime';
+import { getErrorMessage } from '@/utils/errorText';
 
 export type SecretScope = { mode: 'platform' } | { mode: 'module'; moduleSlug: string } | { mode: 'all' };
 
@@ -201,5 +202,5 @@ const SourceBadge: React.FC<{ source: 'env' | 'db' | 'default' | 'missing'; pres
 };
 
 function errMsg(err: unknown): string {
-  return err instanceof Error ? err.message : 'Unknown error';
+  return getErrorMessage(err);
 }

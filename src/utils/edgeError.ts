@@ -1,3 +1,4 @@
+import { getErrorMessage } from '@/utils/errorText';
 // Unwrap Supabase edge-function invocation errors into the REAL reason.
 // `supabase.functions.invoke()` converts any non-2xx response into a thrown
 // `FunctionsHttpError` whose `.message` is the useless generic string
@@ -87,7 +88,7 @@ export function isInsufficientCreditsError(parsed: ParsedEdgeError): boolean {
  */
 export function looksInsufficientCredits(text: unknown): boolean {
   if (!text) return false;
-  const s = text instanceof Error ? text.message : String(text);
+  const s = getErrorMessage(text);
   return /insufficient[_\s]credits|not enough credits/i.test(s);
 }
 
@@ -97,7 +98,7 @@ export function looksInsufficientCredits(text: unknown): boolean {
  */
 export function humanEdgeRefusal(text: unknown): string | null {
   if (!text) return null;
-  const s = text instanceof Error ? text.message : String(text);
+  const s = getErrorMessage(text);
   // The status immediately in front of the body, as AgentHub formats it. No status means we cannot
   // tell a refusal from a crash, so leave the text alone.
   const status = s.match(/\b(\d{3})\s*-\s*(?=\{)/);
@@ -120,7 +121,7 @@ export function humanEdgeRefusal(text: unknown): string | null {
 /** The balance the refusal reported, when it carried one — for "you have X, this needs Y". */
 export function balanceFromCreditsError(text: unknown): number | null {
   if (!text) return null;
-  const s = text instanceof Error ? text.message : String(text);
+  const s = getErrorMessage(text);
   const m = s.match(/"current_balance"\s*:\s*(-?[\d.]+)/);
   const n = m ? Number(m[1]) : NaN;
   return Number.isFinite(n) ? n : null;

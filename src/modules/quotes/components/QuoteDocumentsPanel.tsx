@@ -16,6 +16,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { formatDate } from '@/utils/datetime';
 
 import { QuoteDocumentsService, type LinkableKbDoc, type QuoteDocument } from '../services/QuoteDocumentsService';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Props {
   quoteId: string;
@@ -48,7 +49,7 @@ export const QuoteDocumentsPanel: React.FC<Props> = ({ quoteId, workspaceId, rea
   const defaultInput = useRef<HTMLInputElement>(null);
 
   const fail = useCallback((title: string, e: unknown) => {
-    toast({ title, description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+    toast({ title, description: getErrorMessage(e), variant: 'destructive' });
   }, [toast]);
 
   const load = useCallback(async () => {
@@ -251,7 +252,7 @@ const KbDocPicker: React.FC<{
 
   useEffect(() => {
     if (!open || all) return;
-    QuoteDocumentsService.linkableKbDocs(workspaceId).then(setAll).catch((e) => setError(e instanceof Error ? e.message : String(e)));
+    QuoteDocumentsService.linkableKbDocs(workspaceId).then(setAll).catch((e) => setError(getErrorMessage(e)));
   }, [open, all, workspaceId]);
 
   const shown = useMemo(() => {

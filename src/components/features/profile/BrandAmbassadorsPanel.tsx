@@ -19,6 +19,7 @@ import {
   type SupplierBrandAmbassador,
 } from '@/services/ambassadorService';
 import { formatDate } from '@/utils/datetime';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Props {
   workspaceId: string | null;
@@ -47,7 +48,7 @@ export const BrandAmbassadorsPanel: React.FC<Props> = ({ workspaceId, mode, comp
       // broken read looks like if you let it fall through. (It already happened once: the RPC
       // declared `text` for a varchar column and raised on every call.)
       setRows([]);
-      setError(e instanceof Error ? e.message : String(e));
+      setError(getErrorMessage(e));
     } finally {
       setLoading(false);
     }

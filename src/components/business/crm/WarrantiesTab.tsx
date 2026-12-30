@@ -39,6 +39,7 @@ import { formatDate, todayLocalISO } from '@/utils/datetime';
 import { formatMoney, parseDecimal } from '@/utils/decimal';
 import { HubEmptyState, HubQueueButton } from '@/components/core/hub';
 import { WorkPanelError, WorkPanelHeader, WorkPanelLoading } from '@/modules/crm/components/WorkPanelHeader';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface WarrantiesTabProps {
   /** Exactly one of these identifies whose units these are. */
@@ -115,7 +116,7 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
       setFailed(true);
       toast({
         title: 'Could not load warranties',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {
@@ -152,7 +153,7 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
     } catch (err) {
       toast({
         title: 'Could not open the unit',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     }
@@ -171,7 +172,7 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
     } catch (err) {
       toast({
         title: 'Could not update the service',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {
@@ -186,7 +187,7 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
       toast({ title: 'Draft invoice created', description: 'Check it, then issue it when you are ready.' });
       navigate(`/finance/invoices/${id}`);
     } catch (err) {
-      toast({ title: 'Could not invoice', description: err instanceof Error ? err.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Could not invoice', description: getErrorMessage(err), variant: 'destructive' });
       await load();
       setBusy(false);
     }
@@ -589,7 +590,7 @@ const AddUnitDialog: React.FC<{
     } catch (err) {
       toast({
         title: 'Could not register the unit',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {
@@ -713,7 +714,7 @@ const AssetDetailDialog: React.FC<{
     } catch (err) {
       toast({
         title: 'That did not save',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {
@@ -983,7 +984,7 @@ const WarrantyDocumentCell: React.FC<{
 
   const fail = (err: unknown) => toast({
     title: 'That did not work',
-    description: err instanceof Error ? err.message : 'Unknown error',
+    description: getErrorMessage(err),
     variant: 'destructive',
   });
 

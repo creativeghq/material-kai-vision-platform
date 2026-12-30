@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { sceneQuoteNote } from '@/lib/scene/sceneQuoteResult';
 import { sceneStudioService, type AcceptedChoice, type SceneQuantity } from '@/services/sceneStudioService';
 import { formatMoney, formatNumber } from '@/utils/decimal';
+import { getErrorMessage } from '@/utils/errorText';
 
 const PROJECT = 'project';
 
@@ -44,7 +45,7 @@ export const SceneQuote: React.FC<{
       setChoices(accepted.filter((c) => c.price_total !== 0 && !c.from_price_list));
     } catch (e) {
       setRows(null);
-      setFailure(e instanceof Error ? e.message : String(e));
+      setFailure(getErrorMessage(e));
     }
   }, [sceneId]);
 
@@ -59,7 +60,7 @@ export const SceneQuote: React.FC<{
       await sceneStudioService.setProductWaste(sceneId, productId, Math.min(100, Math.max(0, pct)));
       await load();
     } catch (e) {
-      toast({ title: 'The waste could not be changed', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'The waste could not be changed', description: getErrorMessage(e), variant: 'destructive' });
     }
   };
 
@@ -74,7 +75,7 @@ export const SceneQuote: React.FC<{
         description: sceneQuoteNote(r),
       });
     } catch (e) {
-      toast({ title: 'The room could not be added to the quote', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'The room could not be added to the quote', description: getErrorMessage(e), variant: 'destructive' });
     } finally { setBusy(false); }
   };
 

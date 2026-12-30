@@ -45,6 +45,7 @@ interface RoomsTabProps {
 
 import { formatMoney } from '@/utils/decimal';
 import { RoomGeometryModal, roomGeometrySummary } from '../RoomGeometryModal';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const RoomsTab: React.FC<RoomsTabProps> = ({ projectId, budgetCurrency, isOwner = true, showBudget = isOwner }) => {
   const { toast } = useToast();
@@ -121,7 +122,7 @@ export const RoomsTab: React.FC<RoomsTabProps> = ({ projectId, budgetCurrency, i
       const boardId = await roomViewService.moodboardForRoom(projectId, room.id, room.name);
       navigate(`/moodboard/${boardId}?tab=room-views&new=1`);
     } catch (e) {
-      toast({ title: 'Could not open a room view', description: e instanceof Error ? e.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Could not open a room view', description: getErrorMessage(e), variant: 'destructive' });
       setOpeningViewFor(null);
     }
   };

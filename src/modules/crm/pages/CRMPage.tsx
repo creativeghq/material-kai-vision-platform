@@ -472,7 +472,7 @@ export const CRMManagement: React.FC = () => {
       const failures: string[] = [];
       let ok = 0;
       for (const id of ids) {
-        try { await op(id); ok += 1; } catch (e) { failures.push(e instanceof Error ? e.message : String(e)); }
+        try { await op(id); ok += 1; } catch (e) { failures.push(getErrorMessage(e)); }
       }
       const fail = failures.length;
       const reasons = [...new Set(failures)].slice(0, 2).join(' · ');

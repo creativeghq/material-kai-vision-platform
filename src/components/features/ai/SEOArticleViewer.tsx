@@ -146,7 +146,7 @@ function ArticleExportPanel({ article }: { article: SEOArticle }) {
     setRenderError(null);
     import('@/services/seo/articleHtml')
       .then(({ renderArticleHtml }) => { if (live) setHtml({ markdown, html: renderArticleHtml(markdown, JSON.parse(sizesKey)) }); })
-      .catch((e: unknown) => { if (live) setRenderError(e instanceof Error ? e.message : String(e)); });
+      .catch((e: unknown) => { if (live) setRenderError(getErrorMessage(e)); });
     return () => { live = false; };
   }, [markdown, sizesKey]);
   const ready = !markdown || html?.markdown === markdown;
@@ -2027,6 +2027,7 @@ function parseArticle(markdown: string): ArticleBlock[] {
 import type { Components } from 'react-markdown';
 import { formatNumber } from '@/utils/decimal';
 import { safeHref } from '@/utils/safeUrl';
+import { getErrorMessage } from '@/utils/errorText';
 
 /** Slugify heading text so each heading gets a stable anchor id. */
 function slugify(text: string): string {

@@ -4,6 +4,7 @@ import { loadImage } from '@/lib/scene/sceneCompositing';
 import { keepOnlyMarkedArea, REGION_EDIT_CREDITS } from '@/components/features/ai/regionEdit';
 import { edgeError } from '@/utils/edgeError';
 import { PRODUCT_IMAGE_SELECT, getProductImageUrl } from '@/utils/productMetadata';
+import { getErrorMessage } from '@/utils/errorText';
 
 export type SceneRow = Database['public']['Tables']['showroom_scenes']['Row'];
 export type ZoneRow = Database['public']['Tables']['showroom_scene_zones']['Row'];
@@ -206,7 +207,7 @@ export async function renderVariant(scene: SceneRow, zone: ZoneRow, variant: Var
     if (finishErr) throw finishErr;
     return 'ok';
   } catch (err) {
-    await supabase.rpc('fail_showroom_variant', { p_variant_id: variant.id, p_claimed_at: claimedAt, p_error: err instanceof Error ? err.message : String(err) });
+    await supabase.rpc('fail_showroom_variant', { p_variant_id: variant.id, p_claimed_at: claimedAt, p_error: getErrorMessage(err) });
     throw err;
   }
 }

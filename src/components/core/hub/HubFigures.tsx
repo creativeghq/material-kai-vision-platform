@@ -34,7 +34,7 @@ const Figure: React.FC<{ figure: HubFigure; compact?: boolean }> = ({ figure: f,
     </span>
   );
   return (
-    <div className={cn('min-w-0', compact ? 'border-l border-hairline pl-4 first:border-l-0 first:pl-0 sm:first:border-l sm:first:pl-4' : 'border-t border-hairline pt-3')}>
+    <div className={cn('min-w-0', compact ? 'sm:border-l sm:border-hairline sm:pl-4' : 'border-t border-hairline pt-3')}>
       <dt className="flex items-center gap-1.5 text-sm text-muted-foreground">
         {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />}
         <span className="min-w-0">{f.label}</span>
@@ -98,7 +98,7 @@ export const HubLead: React.FC<{
 
 /** The same numbers on the title's own row. Use for the two to four totals a page opens with. */
 export const HubHeaderFigures: React.FC<{ figures: HubFigure[] }> = ({ figures }) => figures.length === 0 ? null : (
-  <dl className="flex flex-wrap items-start gap-x-6 gap-y-3">
+  <dl className="grid grid-cols-2 items-start gap-x-6 gap-y-4 sm:flex sm:flex-wrap sm:gap-y-3">
     {figures.map((f) => <Figure key={f.label} figure={f} compact />)}
   </dl>
 );

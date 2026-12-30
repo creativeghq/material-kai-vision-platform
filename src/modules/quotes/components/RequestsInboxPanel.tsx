@@ -158,11 +158,11 @@ export const RequestsInboxPanel: React.FC = () => {
                 const lines = linesById[r.id];
                 return (
                   <div key={r.id}>
-                    <div className="flex items-center gap-3 px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
                       <Button size="sm" variant="ghost" className="h-8 w-8 p-0" onClick={() => toggleExpand(r.id)} title={isOpen ? 'Collapse' : 'Expand lines'}>
                         {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                       </Button>
-                      <div className="flex-1 min-w-0">
+                      <div className="min-w-0 flex-[1_1_12rem]">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-medium truncate">{r.requester?.name ?? 'Child workspace'}</span>
                           <span className="text-xs text-muted-foreground">{r.quote?.quote_number || r.quote?.name || `Quote ${r.quote_id.slice(0, 8)}`}</span>
@@ -191,8 +191,8 @@ export const RequestsInboxPanel: React.FC = () => {
                               const n = Number(draft);
                               const invalid = draft.trim() === '' || Number.isNaN(n) || n < 0;
                               return (
-                                <div key={line.id} className="flex items-center gap-3 px-3 py-2">
-                                  <div className="flex-1 min-w-0">
+                                <div key={line.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
+                                  <div className="min-w-0 flex-[1_1_12rem]">
                                     <div className="flex items-center gap-2 flex-wrap">
                                       <span className="text-xs font-medium truncate">{line.product?.name || 'Product'}</span>
                                       {line.product?.sku && <span className="text-xs text-muted-foreground">{line.product.sku}</span>}
@@ -242,7 +242,7 @@ export const RequestsInboxPanel: React.FC = () => {
       </Card>
 
       <Card>
-        <CardHeader className="border-b border-border/60 py-3"><CardTitle className="flex items-center gap-2"><Send className="h-4 w-4" /> Sent upward</CardTitle></CardHeader>
+        <CardHeader className="border-b border-border/60 py-3"><CardTitle className="flex items-center gap-2"><Send className="h-4 w-4" /> Sent to Your Supplier Network</CardTitle></CardHeader>
         <CardContent className="p-0">
           {mine.length === 0 ? (
             <HubEmptyState icon={Send} title="You haven’t submitted any procurement requests" description="Open a quote and send it to your parent workspace for pricing." action={<Button size="sm" variant="outline" onClick={() => navigate('/quotes')}><ArrowRight className="h-4 w-4" />My quotes</Button>} />
@@ -253,11 +253,11 @@ export const RequestsInboxPanel: React.FC = () => {
                 const lines = linesById[r.id];
                 return (
                   <div key={r.id}>
-                    <div className="flex items-center gap-3 px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
                       <Button size="sm" variant="ghost" className="h-8 w-8 p-0" onClick={() => toggleExpand(r.id)} title={isOpen ? 'Collapse' : 'Expand lines'}>
                         {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                       </Button>
-                      <div className="flex-1 min-w-0">
+                      <div className="min-w-0 flex-[1_1_12rem]">
                         <span className="font-medium">{r.quote?.quote_number || r.quote?.name || `Quote ${r.quote_id.slice(0, 8)}`}</span>
                         <div className="text-xs text-muted-foreground">{money(r.amount, r.currency)} · {formatDate(r.created_at)}</div>
                       </div>
@@ -285,8 +285,8 @@ export const RequestsInboxPanel: React.FC = () => {
                         ) : lines ? (
                           <div className="divide-y divide-border/40 rounded-md border border-border/40">
                             {lines.map((line) => (
-                              <div key={line.id} className="flex items-center gap-3 px-3 py-2">
-                                <div className="flex-1 min-w-0">
+                              <div key={line.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
+                                <div className="min-w-0 flex-[1_1_12rem]">
                                   <div className="flex items-center gap-2 flex-wrap">
                                     <span className="text-xs font-medium truncate">{line.product?.name || 'Product'}</span>
                                     {line.product?.sku && <span className="text-xs text-muted-foreground">{line.product.sku}</span>}

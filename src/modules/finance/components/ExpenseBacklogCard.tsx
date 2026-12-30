@@ -24,6 +24,7 @@ import {
   type InboundBacklogRow,
   type InboundBookableIssuerRow,
 } from '@/modules/finance/services/inboundService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const BATCH = 100;
 
@@ -105,7 +106,7 @@ export const ExpenseBacklogCard: React.FC<Props> = ({ workspaceId, categories, c
       setError(null);
     } catch (e) {
       if (!quiet) { setBacklog([]); setIssuers([]); }
-      setError(e instanceof Error ? e.message : String(e));
+      setError(getErrorMessage(e));
     } finally {
       if (!quiet) setLoading(false);
     }
@@ -164,7 +165,7 @@ export const ExpenseBacklogCard: React.FC<Props> = ({ workspaceId, categories, c
     } catch (e) {
       toast({
         title: 'Could not book these documents',
-        description: e instanceof Error ? e.message : String(e),
+        description: getErrorMessage(e),
         variant: 'destructive',
       });
     } finally {

@@ -26,6 +26,7 @@ import {
   residualVerdict, vatPeriodPresets, worseAadeStatus, type VatReturnSnapshot,
   VAT_PERIOD_STATUS_LABEL, PREFILL_STATUS_LABEL, type VatFilingFrequency,
 } from '@/modules/finance/vatReturn';
+import { getErrorMessage } from '@/utils/errorText';
 
 const HOW_IT_WORKS: Array<{ title: string; body: string }> = [
   {
@@ -102,7 +103,7 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
     } catch (e) {
       // Cleared: keeping them shows the previous period's numbers under the new period's dates.
       setSnap(null);
-      setError(e instanceof Error ? e.message : String(e));
+      setError(getErrorMessage(e));
     } finally { setLoading(false); }
   }, [workspaceId, range.from, range.to, loadPeriodRecord]);
 
@@ -111,7 +112,7 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
   const act = async (label: string, fn: () => Promise<void>) => {
     setBusy(true);
     try { await fn(); }
-    catch (e) { toast({ title: `${label} failed`, description: e instanceof Error ? e.message : String(e), variant: 'destructive' }); }
+    catch (e) { toast({ title: `${label} failed`, description: getErrorMessage(e), variant: 'destructive' }); }
     finally { setBusy(false); }
   };
 

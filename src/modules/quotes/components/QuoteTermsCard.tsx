@@ -7,6 +7,7 @@ import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { financeService } from '@/modules/finance/services/financeService';
+import { getErrorMessage } from '@/utils/errorText';
 
 /** Workspace defaults every new quote starts from: its Terms & Conditions and validity. */
 export const QuoteTermsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
@@ -46,7 +47,7 @@ export const QuoteTermsCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
       });
       toast({ title: 'Quote terms saved', description: 'New quotes start with these terms and validity.' });
     } catch (e: unknown) {
-      toast({ title: 'Could not save quote terms', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not save quote terms', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setSaving(false);
     }

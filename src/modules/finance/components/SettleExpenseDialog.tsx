@@ -17,6 +17,7 @@ import { formatMoney, parseDecimalOr } from '@/utils/decimal';
 import { financeService, type BankAccountBalance } from '@/modules/finance/services/financeService';
 import { inboundService, type InboundDocument } from '@/modules/finance/services/inboundService';
 import { invoicedTotal } from '@/modules/finance/utils/inboundProvenance';
+import { getErrorMessage } from '@/utils/errorText';
 
 /** Radix cannot select an empty string, so "no account" needs a value of its own. */
 const NO_ACCOUNT = '__none__';
@@ -64,7 +65,7 @@ export const SettleExpenseDialog: React.FC<Props> = ({ workspaceId, doc, open, o
       .then((rows) => setAccounts(rows.filter((r) => r.is_active)))
       .catch((e) => {
         setAccounts([]);
-        setAccountsError(e instanceof Error ? e.message : String(e));
+        setAccountsError(getErrorMessage(e));
       });
   }, [open, workspaceId]);
 
@@ -116,7 +117,7 @@ export const SettleExpenseDialog: React.FC<Props> = ({ workspaceId, doc, open, o
     } catch (e) {
       toast({
         title: 'Could not settle it',
-        description: e instanceof Error ? e.message : String(e),
+        description: getErrorMessage(e),
         variant: 'destructive',
       });
     } finally {

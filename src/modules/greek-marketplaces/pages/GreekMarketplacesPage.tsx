@@ -16,6 +16,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useModule } from '@/modules/_core';
 import { MIVAA_API_URL as MIVAA_BASE_URL } from '@/config/mivaa';
 import { humanizeLabel } from '@/utils/humanize';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface SourceStatus {
   key: string;
@@ -90,7 +91,7 @@ const GreekMarketplacesPage: React.FC = () => {
       const payload = await callModuleApi<ModuleStatusPayload>('/api/v1/modules/greek-marketplaces/status');
       setStatus(payload);
     } catch (err) {
-      setStatusError(err instanceof Error ? err.message : 'Unknown error');
+      setStatusError(getErrorMessage(err));
     } finally {
       setStatusLoading(false);
     }
@@ -120,7 +121,7 @@ const GreekMarketplacesPage: React.FC = () => {
     } catch (err) {
       toast({
         title: 'Search failed',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {

@@ -26,6 +26,7 @@ import {
   type BlanketOrderRow, type BlanketPosition, type HoldPosition, type Scorecard,
   type ProcessingJob, type BlanketLine, type HoldRow, type ScorecardRow,
 } from '@/modules/stock/services/verticalGapService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const LINE_FIELDS: HubTableField<BlanketLine>[] = [
   { id: 'item', sortValue: (l) => l.description, searchText: (l) => l.description },
@@ -146,7 +147,7 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
     setBusy(true);
     try { await fn(); await load(); } catch (err: unknown) {
       toast({
-        title, description: err instanceof Error ? err.message : String(err), variant: 'destructive',
+        title, description: getErrorMessage(err), variant: 'destructive',
       });
     } finally { setBusy(false); }
   };

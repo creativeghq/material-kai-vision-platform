@@ -4,6 +4,7 @@ import { FileDown, Loader2 } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { kbDocPdfUrl } from '@/services/kbDocPdf';
+import { getErrorMessage } from '@/utils/errorText';
 
 /** Downloads the doc as a PDF in the workspace template. Icon-only unless `label` is given. */
 export const KbDocPdfButton: React.FC<{ docId: string; label?: string; variant?: 'ghost' | 'outline' }> = ({ docId, label, variant = 'ghost' }) => {
@@ -14,7 +15,7 @@ export const KbDocPdfButton: React.FC<{ docId: string; label?: string; variant?:
     try {
       window.open(await kbDocPdfUrl(docId, true), '_blank', 'noopener');
     } catch (e) {
-      toast({ title: 'Could not create the PDF', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not create the PDF', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(false);
     }

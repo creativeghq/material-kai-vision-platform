@@ -64,6 +64,7 @@ import {
   type MetadataValueKind,
 } from './metadataFieldEditor';
 import { HubFigures, HubEmptyState } from '@/components/core/hub';
+import { getErrorMessage } from '@/utils/errorText';
 
 // ── Batch Categorization types ──────────────────────────────────────────────
 interface CategorizeResult {
@@ -453,7 +454,7 @@ export const MetadataManagement: React.FC = () => {
       setUncategorizedCount(count ?? 0);
       toast({ title: 'Batch Complete', description: `${data.categorized} products categorized out of ${data.total_found} found` });
     } catch (err) {
-      toast({ title: 'Batch Failed', description: err instanceof Error ? err.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Batch Failed', description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setBatchRunning(false);
     }

@@ -10,6 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { edgeErrorMessage } from '@/utils/edgeError';
 import { timeAgo } from '@/utils/datetime';
 import { Panel } from './HarnessPanels';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface BenchCase { id: string; name: string; source_article_id: string | null; language_code: string | null; baseline_run_id: string | null; baseline_score: number | null; created_at: string }
 interface BenchRun {
@@ -46,7 +47,7 @@ export const WriterBenchPanel: React.FC = () => {
       setList(await bench<BenchList>({ op: 'list' }));
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(getErrorMessage(e));
     }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -64,7 +65,7 @@ export const WriterBenchPanel: React.FC = () => {
       toast({ title: done });
       await load();
     } catch (e) {
-      toast({ title: 'Could not do that', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not do that', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(null);
     }

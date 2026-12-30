@@ -7,6 +7,7 @@ import type { CustomFieldControl, CustomFieldStorageKind } from '@/config/custom
 import type { CustomFieldDefinition } from '@/services/customFieldsService';
 import { CustomFieldInput } from './CustomFieldInput';
 import { isEmptyCustomValue } from './customFieldDisplay';
+import { getErrorMessage } from '@/utils/errorText';
 
 /** One customer-fillable field as the server sends it (custom_fields_customer_form). */
 export interface CustomerFormField {
@@ -58,7 +59,7 @@ export const CustomerFieldsForm: React.FC<Props> = ({ fields, onSave, disabled, 
       setValues((v) => ({ ...v, [f.key]: stored.find((x) => x.key === f.key)?.value }));
     } catch (err) {
       setValues((v) => ({ ...v, [f.key]: before }));
-      onError(err instanceof Error ? err.message : String(err));
+      onError(getErrorMessage(err));
     }
   };
 

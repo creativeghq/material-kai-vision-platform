@@ -5,6 +5,7 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { edgeErrorMessage } from '@/utils/edgeError';
 import { fillImageSlot, imageSlots, removeImageSlot, type ImageSlot } from '@/services/seo/imageSlots';
+import { getErrorMessage } from '@/utils/errorText';
 
 /** The picture slots the writer left, each generated (credit-priced) or removed, then saved. */
 export const ArticleImageSlots: React.FC<{
@@ -29,7 +30,7 @@ export const ArticleImageSlots: React.FC<{
       if (!saved.ok) throw new Error(saved.error || 'The image was made but the article was not saved');
       toast({ title: 'Image added', description: `${data.credits_used ?? '?'} credits.` });
     } catch (e) {
-      toast({ title: 'No image', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'No image', description: getErrorMessage(e), variant: 'destructive' });
     } finally { setBusy(null); }
   };
 

@@ -14,6 +14,7 @@ import {
   customerDocumentsService, type CustomerCoverStatus, type CustomerProblemReport, type CustomerUnit,
 } from '@/services/customerDocumentsService';
 import { formatDate } from '@/utils/datetime';
+import { getErrorMessage } from '@/utils/errorText';
 
 const MAX_PHOTOS = 6;
 const MIN_TEXT = 10;
@@ -38,7 +39,7 @@ const REPORT_STATUS: Record<CustomerProblemReport['status'], { label: string; va
   rejected: { label: 'Closed Without Repair', variant: 'neutral' },
 };
 
-const messageOf = (err: unknown) => (err instanceof Error ? err.message : 'Unknown error');
+const messageOf = (err: unknown) => (getErrorMessage(err));
 
 interface Props {
   workspaceId: string | null;

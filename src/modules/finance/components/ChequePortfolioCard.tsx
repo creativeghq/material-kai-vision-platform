@@ -23,6 +23,7 @@ import {
   chequeIsSpendable, allowedActions, chequeIsUndated, bounceUnwinds,
   type ChequeRow, type ChequePortfolio, type ChequeEndorsement, type ChequeAction,
 } from '@/modules/finance/services/chequeLedgerService';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const ChequePortfolioCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { toast } = useToast();
@@ -68,7 +69,7 @@ export const ChequePortfolioCard: React.FC<{ workspaceId: string }> = ({ workspa
     } catch (err: unknown) {
       toast({
         title: 'Could not move the cheque',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }

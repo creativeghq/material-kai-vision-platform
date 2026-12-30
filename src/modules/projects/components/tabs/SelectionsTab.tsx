@@ -34,6 +34,7 @@ import {
   totalIsAFloor, FROZEN_IS_THE_POINT, UNDERAGE_IS_NOT_A_CHANGE_ORDER,
   type SelectionPosition, type ProjectSelectionLine, type SelectionStatus, type SelectionOrderCandidate,
 } from '../../services/selectionsService';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Props {
   projectId: string;
@@ -45,7 +46,7 @@ interface Props {
 type Room = { id: string; name: string };
 type Picked = { id: string; name: string; sku: string | null };
 
-const errText = (err: unknown) => (err instanceof Error ? err.message : String(err));
+const errText = (err: unknown) => (getErrorMessage(err));
 
 /** A price is a non-negative number or nothing; "" is nothing. */
 const parsePrice = (raw: string): number | null | 'invalid' => {

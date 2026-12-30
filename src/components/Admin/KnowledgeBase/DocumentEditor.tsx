@@ -53,6 +53,7 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { slugifyKbTitle } from '@/utils/kbSlug';
+import { getErrorMessage } from '@/utils/errorText';
 
 // Agents that consume the Knowledge Base via agent KB search. Used by the
 // per-doc "Agent access" allow-list. Empty selection = all agents (default).
@@ -961,7 +962,7 @@ const ApplySupplierCostListButton: React.FC<ApplySupplierCostListButtonProps> = 
     } catch (err) {
       toast({
         title: 'Failed',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {

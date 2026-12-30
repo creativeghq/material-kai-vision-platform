@@ -17,6 +17,7 @@ import {
   storePayoutsService, type StorePayout, type PayoutOrderLine,
 } from '@/services/commerce/storePayoutsService';
 import type { StoreConnection } from '@/services/commerce/storeConnectionsService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const TONE: Record<string, 'success' | 'warning' | 'error' | 'info' | 'neutral'> = {
   draft: 'neutral', reconciled: 'success', discrepancy: 'warning',
@@ -38,7 +39,7 @@ export const PayoutsCard: React.FC<{ workspaceId: string; connections: StoreConn
 
   const load = useCallback(async () => {
     try { setRows(await storePayoutsService.list(workspaceId)); }
-    catch (err) { toast({ title: 'Could not load payouts', description: err instanceof Error ? err.message : String(err), variant: 'destructive' }); }
+    catch (err) { toast({ title: 'Could not load payouts', description: getErrorMessage(err), variant: 'destructive' }); }
   }, [workspaceId, toast]);
 
   useEffect(() => { void load(); }, [load]);
@@ -48,7 +49,7 @@ export const PayoutsCard: React.FC<{ workspaceId: string; connections: StoreConn
       const got = await storePayoutsService.orders(id);
       setLines((m) => ({ ...m, [id]: got }));
     }
-    catch (err) { toast({ title: 'Could not load the covered orders', description: err instanceof Error ? err.message : String(err), variant: 'destructive' }); }
+    catch (err) { toast({ title: 'Could not load the covered orders', description: getErrorMessage(err), variant: 'destructive' }); }
   };
 
   const toggle = async (id: string) => {
@@ -80,7 +81,7 @@ export const PayoutsCard: React.FC<{ workspaceId: string; connections: StoreConn
         description: s.note ?? undefined,
       });
     } catch (err) {
-      toast({ title: 'Could not save', description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
+      toast({ title: 'Could not save', description: getErrorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -90,13 +91,13 @@ export const PayoutsCard: React.FC<{ workspaceId: string; connections: StoreConn
       await loadLines(p.id);
       toast({ title: `Attached ${s.added} more`, description: s.note ?? undefined });
     } catch (err) {
-      toast({ title: 'Could not match orders', description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
+      toast({ title: 'Could not match orders', description: getErrorMessage(err), variant: 'destructive' });
     }
   };
 
   const detach = async (p: StorePayout, orderId: string) => {
     try { await storePayoutsService.detach(p.id, orderId); await loadLines(p.id); }
-    catch (err) { toast({ title: 'Could not remove', description: err instanceof Error ? err.message : String(err), variant: 'destructive' }); }
+    catch (err) { toast({ title: 'Could not remove', description: getErrorMessage(err), variant: 'destructive' }); }
   };
 
   const reconcile = async (p: StorePayout) => {
@@ -110,13 +111,13 @@ export const PayoutsCard: React.FC<{ workspaceId: string; connections: StoreConn
         variant: r.outcome === 'reconciled' ? undefined : 'destructive',
       });
     } catch (err) {
-      toast({ title: 'Could not settle', description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
+      toast({ title: 'Could not settle', description: getErrorMessage(err), variant: 'destructive' });
     }
   };
 
   const remove = async (p: StorePayout) => {
     try { await storePayoutsService.remove(p.id); await load(); }
-    catch (err) { toast({ title: 'Could not remove', description: err instanceof Error ? err.message : String(err), variant: 'destructive' }); }
+    catch (err) { toast({ title: 'Could not remove', description: getErrorMessage(err), variant: 'destructive' }); }
   };
 
   return (

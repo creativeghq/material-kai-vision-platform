@@ -9,6 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import {
   fetchModuleCatalog, activateModule, requestModule, formatAddonPrice, type ModuleCatalogRow,
 } from '@/services/moduleActivationService';
+import { getErrorMessage } from '@/utils/errorText';
 
 export interface ModuleUpsell {
   /** True once entitlements have loaded and the workspace does NOT have the module. */
@@ -78,7 +79,7 @@ export function useModuleUpsell(moduleSlug: string, moduleName?: string): Module
       }
       toast({ title: 'Could not activate', description: 'Please try again.', variant: 'destructive' });
     } catch (e) {
-      toast({ title: 'Could not activate', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not activate', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(null);
     }
@@ -91,7 +92,7 @@ export function useModuleUpsell(moduleSlug: string, moduleName?: string): Module
       await requestModule(activeWorkspaceId, moduleSlug);
       toast({ title: 'Request sent', description: `Your workspace owner has been asked to enable ${label}.` });
     } catch (e) {
-      toast({ title: 'Could not send request', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not send request', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(null);
     }

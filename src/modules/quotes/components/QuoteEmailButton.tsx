@@ -17,6 +17,7 @@ import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useConnectEmailGate } from '@/modules/email/hooks/useConnectEmailGate';
 import { unwrapEmailSendError } from '@/modules/email/lib/emailSenderGate';
 import { quotesService } from '../services/QuotesService';
+import { getErrorMessage } from '@/utils/errorText';
 
 /**
  * QuoteEmailButton — emails the quote to a recipient via the `send-quote-email`
@@ -63,7 +64,7 @@ export const QuoteEmailButton: React.FC<Props> = ({ quoteId, defaultEmail, onSen
       console.error('Failed to email quote:', err);
       toast({
         title: 'Could not send',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {

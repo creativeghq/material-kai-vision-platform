@@ -1,3 +1,4 @@
+import { getErrorMessage } from '@/utils/errorText';
 /** "We could not read this" is not "there is nothing" (#360 CB-21). */
 
 export type ReadResult<T> =
@@ -13,7 +14,7 @@ export async function readOrReason<T>(
   try {
     return { ok: true, value: await run() };
   } catch (e) {
-    const message = e instanceof Error ? e.message : String(e);
+    const message = getErrorMessage(e);
     // Logged as well as returned: the reason shown to a user is deliberately short, and whoever
     // is debugging wants the whole thing.
     console.error(`[monitoring] ${label} read failed:`, e);

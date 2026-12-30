@@ -14,8 +14,9 @@ import { useToast } from '@/hooks/use-toast';
 import {
   warrantyProgramsService, type ProgramInput, type WarrantyProgram, type WarrantyProgramField,
 } from '@/services/warrantyProgramsService';
+import { getErrorMessage } from '@/utils/errorText';
 
-const message = (e: unknown) => (e instanceof Error ? e.message : 'Unknown error');
+const message = (e: unknown) => (getErrorMessage(e));
 
 /** Where a detail the text asks for belongs on the form; the last group takes whatever is left. */
 const GROUPS: Array<{ title: string; match: (key: string) => boolean; description: string }> = [

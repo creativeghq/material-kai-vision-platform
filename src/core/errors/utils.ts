@@ -310,21 +310,7 @@ export function handleExternalServiceError(
   throw serviceError;
 }
 
-/**
- * Safely extract error message from unknown error types
- */
-export function getErrorMessage(error: unknown): string {
-  if (error instanceof Error) {
-    return error.message;
-  }
-  if (typeof error === 'string') {
-    return error;
-  }
-  if (error && typeof error === 'object' && 'message' in error) {
-    return String(error.message);
-  }
-  return 'Unknown error occurred';
-}
+export { getErrorMessage } from '@/utils/errorText';
 
 /**
  * Check if an error is retryable based on its type and context

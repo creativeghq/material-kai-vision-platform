@@ -23,6 +23,7 @@ import {
   type RevolutConfigStatus,
   type RevolutEnvironment,
 } from '../services/revolutConfigService';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Props {
   workspaceId: string;
@@ -47,7 +48,7 @@ export const RevolutConfigCard: React.FC<Props> = ({ workspaceId }) => {
     } catch (err) {
       toast({
         title: 'Could not load Revolut settings',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {
@@ -66,7 +67,7 @@ export const RevolutConfigCard: React.FC<Props> = ({ workspaceId }) => {
     } catch (err) {
       toast({
         title: `${label} failed`,
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {

@@ -41,6 +41,7 @@ import {
   listPendingSuggestions, createSuggestion, reviewSuggestion,
   type WorkspaceDoc, type DocSuggestion,
 } from '../services/docsService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const NEW = '__new__';
 
@@ -79,7 +80,7 @@ const DocsPage: React.FC = () => {
       setLoadFailed(false);
     } catch (e) {
       setLoadFailed(true);
-      toast({ title: 'Could not load docs', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not load docs', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -151,7 +152,7 @@ const DocsPage: React.FC = () => {
         openDoc(updated);
       }
     } catch (e) {
-      toast({ title: 'Save failed', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Save failed', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(false);
     }
@@ -166,7 +167,7 @@ const DocsPage: React.FC = () => {
       setSelectedId(null);
       await load();
     } catch (e) {
-      toast({ title: 'Delete failed', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Delete failed', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(false);
     }
@@ -191,7 +192,7 @@ const DocsPage: React.FC = () => {
       toast({ title: 'Suggestion sent', description: 'The document owner will review it.' });
       setSuggesting(false);
     } catch (e) {
-      toast({ title: 'Could not send suggestion', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not send suggestion', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(false);
     }
@@ -208,7 +209,7 @@ const DocsPage: React.FC = () => {
       if (updated) openDoc(updated);
       if (selected) setSuggestions(await listPendingSuggestions(selected.id));
     } catch (e) {
-      toast({ title: 'Review failed', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Review failed', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(false);
     }

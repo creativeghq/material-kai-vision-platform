@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/c
 import { formatMoney } from '@/utils/decimal';
 import { financeService, type ExpenseOverview } from '@/modules/finance/services/financeService';
 import { expenseKindCopy, originLabel } from '@/modules/finance/expenseSegments';
+import { getErrorMessage } from '@/utils/errorText';
 
 const Bar: React.FC<{ share: number; muted?: boolean }> = ({ share, muted }) => (
   <div className="mt-1 h-1.5 w-full rounded-sm bg-surface-sunken">
@@ -50,7 +51,7 @@ export const ExpenseAnalysisTab: React.FC<{
     let live = true;
     financeService.expenseOverview(workspaceId, from, to)
       .then((d) => { if (live) { setData(d); setError(null); } })
-      .catch((e) => { if (live) { setData(null); setError(e instanceof Error ? e.message : String(e)); } });
+      .catch((e) => { if (live) { setData(null); setError(getErrorMessage(e)); } });
     return () => { live = false; };
   }, [workspaceId, from, to]);
 

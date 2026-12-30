@@ -9,6 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { timeAgo } from '@/utils/datetime';
 import { edgeErrorMessage } from '@/utils/edgeError';
 import { PresencePlatforms, type PresenceVerdict } from './PresencePlatforms';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Plan { id: string; brand: string; keywords: string[]; platforms: PresenceVerdict[]; created_at: string }
 interface Estimate { keywords: string[]; brand: string; calls: number; max_credits: number | null }
@@ -41,7 +42,7 @@ export const PresencePlanCard: React.FC<{ websiteId: string }> = ({ websiteId })
       setPlan(await fetchPlan());
       setLoadError(null);
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : String(e));
+      setLoadError(getErrorMessage(e));
     }
   }, [fetchPlan]);
   useEffect(() => {
@@ -51,7 +52,7 @@ export const PresencePlanCard: React.FC<{ websiteId: string }> = ({ websiteId })
     setLoadError(null);
     fetchPlan().then(
       (p) => { if (!cancelled) setPlan(p); },
-      (e: unknown) => { if (!cancelled) setLoadError(e instanceof Error ? e.message : String(e)); },
+      (e: unknown) => { if (!cancelled) setLoadError(getErrorMessage(e)); },
     );
     callPlan<Estimate>({ website_id: websiteId, estimate: true }).then(
       (est) => { if (!cancelled) setEstimate(est); },
@@ -65,7 +66,7 @@ export const PresencePlanCard: React.FC<{ websiteId: string }> = ({ websiteId })
     try {
       await callPlan({ website_id: websiteId });
     } catch (e) {
-      toast({ title: 'Plan not built', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Plan not built', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       await loadPlan();
       setBusy(false);

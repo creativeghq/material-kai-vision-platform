@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, FileText, Package, DollarSign, Loader2, Plus, X, GitBranch, CheckCircle, Circle, PlayCircle, SkipForward, Gift, ListChecks, MessageSquare, Boxes, Milestone, Activity, Save, Send, Truck, FilePlus2, Eye, BookmarkPlus, FileSignature, Receipt, MoreHorizontal, Download, Link2, Copy, ScrollText, Sparkles, ListPlus, Files, Lock, Ship, CalendarClock } from 'lucide-react';
+import { FileText, Package, DollarSign, Loader2, Plus, X, GitBranch, CheckCircle, Circle, PlayCircle, SkipForward, Gift, ListChecks, MessageSquare, Boxes, Milestone, Activity, Save, Send, Truck, FilePlus2, Eye, BookmarkPlus, FileSignature, Receipt, MoreHorizontal, Download, Link2, Copy, ScrollText, Sparkles, ListPlus, Files, Lock, Ship, CalendarClock } from 'lucide-react';
 import { CustomFieldTabContents, CustomFieldTabTriggers } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { marketplacePricingService } from '@/services/marketplacePricingService';
 
@@ -69,6 +69,7 @@ import { formatDate } from '@/utils/datetime';
 import { PnlExclusionToggle } from '@/modules/finance/components/PnlExclusionToggle';
 import { CustomFieldsGateNotice } from '@/components/business/custom-fields/CustomFieldsGateNotice';
 import { RelatedPartyFields } from '@/components/business/custom-fields/RelatedPartyFields';
+import { HubRecordMissing } from '@/components/core/hub/HubRecordMissing';
 
 const sendQuoteNotification = (userId: string, title: string, quoteId: string) => {
   supabase.from('user_notifications').insert({
@@ -735,19 +736,7 @@ export const QuoteDetailPage: React.FC = () => {
     );
   }
 
-  if (!quote) {
-    return (
-      <div className="min-h-screen">
-        <GlobalAdminHeader icon={FileText} title="Quote Not Found" />
-        <div className="p-4 sm:p-6">
-          <Button onClick={() => navigate(QUOTES_BASE)}>
-            <ArrowLeft className="h-4 w-4" />
-            Back to quotes
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  if (!quote) return <HubRecordMissing noun="quote" backTo={QUOTES_BASE} backLabel="All quotes" />;
 
   const itemCount = quote.items?.length || quote.total_items || 0;
   const extrasTotal = pricingExtrasTotal;

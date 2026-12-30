@@ -29,6 +29,7 @@ import {
 import { ClaimBatch, ClaimPhotos } from './ClaimEvidence';
 import { assetsService, type EmployeeOption } from '@/services/assetsService';
 import { ordersService } from '@/modules/finance/services/ordersService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const CAUSES: ClaimCause[] = ['workmanship', 'product_failure', 'customer_change', 'undetermined'];
 const URGENCIES: Urgency[] = ['low', 'normal', 'high', 'emergency'];
@@ -112,7 +113,7 @@ export const WarrantyClaimsCard: React.FC<{ workspaceId: string; companyId?: str
     setBusy(true);
     try { await fn(); await load(true); } catch (err: unknown) {
       toast({
-        title, description: err instanceof Error ? err.message : String(err), variant: 'destructive',
+        title, description: getErrorMessage(err), variant: 'destructive',
       });
     } finally { setBusy(false); }
   };

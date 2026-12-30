@@ -19,6 +19,7 @@ import {
   rebateService, CLAIM_LABEL, crossingIsWorth, rebateNeedsAttention, rebateIsBanked,
   type RebateAgreement, type RebatePosition, type RebateClaim, type RebateBand,
 } from '@/modules/stock/services/rebateService';
+import { getErrorMessage } from '@/utils/errorText';
 
 /** One agreement for one period. A claim from an earlier period is its own row. */
 interface RebateRow {
@@ -95,7 +96,7 @@ export const RebatesPanel: React.FC<{ workspaceId: string }> = ({ workspaceId })
     } catch (err: unknown) {
       toast({
         title: 'Could not raise the claim',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }

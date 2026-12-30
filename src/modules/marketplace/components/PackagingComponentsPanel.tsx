@@ -19,6 +19,7 @@ import {
   packagingEprService, TIER_LABEL, GRADE_LABEL, componentIsIncomplete, recycledContentIsKnown,
   type PackagingComponent, type MaterialCategory, type PackagingTier, type RecyclabilityGrade,
 } from '@/modules/finance/services/packagingEprService';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Props {
   workspaceId: string;
@@ -76,7 +77,7 @@ export const PackagingComponentsPanel: React.FC<Props> = ({ workspaceId, product
     } catch (err: unknown) {
       toast({
         title: 'Could not save the component',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }
@@ -90,7 +91,7 @@ export const PackagingComponentsPanel: React.FC<Props> = ({ workspaceId, product
     } catch (err: unknown) {
       toast({
         title: 'Could not remove the component',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }

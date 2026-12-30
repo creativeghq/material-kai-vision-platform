@@ -15,6 +15,7 @@ import { socialResearchService, type SocialExperiment } from '../socialResearchS
 import {
   EXPERIMENT_WINNER_METRICS, EXPERIMENT_WINNER_METRIC_LABELS, type ExperimentWinnerMetric,
 } from '../socialResearchVocabulary';
+import { getErrorMessage } from '@/utils/errorText';
 
 type OwnPost = Awaited<ReturnType<typeof socialResearchService.ownPosts>>[number];
 
@@ -50,7 +51,7 @@ export const SocialExperimentsPanel: React.FC = () => {
     try {
       setTests(await socialResearchService.experiments(activeWorkspaceId));
     } catch (e) {
-      toast({ title: 'Could not load the tests', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not load the tests', description: getErrorMessage(e), variant: 'destructive' });
       setTests([]);
     }
   }, [activeWorkspaceId, toast]);
@@ -68,7 +69,7 @@ export const SocialExperimentsPanel: React.FC = () => {
     try {
       await work();
     } catch (e) {
-      toast({ title: failTitle, description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: failTitle, description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       await load();
       setBusy(null);

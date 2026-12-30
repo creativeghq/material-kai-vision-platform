@@ -35,6 +35,7 @@ import {
   reorderAmbassadorship, searchPlatformBrands, updateAmbassadorship,
   type PlatformBrand,
 } from '@/services/ambassadorService';
+import { getErrorMessage } from '@/utils/errorText';
 
 /**
  * The platform's factory/supplier list, searched as you type. A name that is not on it can still
@@ -212,7 +213,7 @@ export const AmbassadorTab: React.FC = () => {
     } catch (e) {
       toast({
         title: 'Could not load your brands',
-        description: e instanceof Error ? e.message : String(e),
+        description: getErrorMessage(e),
         variant: 'destructive',
       });
     } finally {
@@ -298,7 +299,7 @@ export const AmbassadorTab: React.FC = () => {
       }
       toast({ title: isNew ? `${saved.brand_name} added` : 'Saved' });
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
+      const msg = getErrorMessage(e);
       setProblems([msg.includes('duplicate key') ? 'That brand is already on your profile.' : msg]);
     } finally {
       setSaving(false);
@@ -315,7 +316,7 @@ export const AmbassadorTab: React.FC = () => {
     } catch (e) {
       toast({
         title: 'Could not remove',
-        description: e instanceof Error ? e.message : String(e),
+        description: getErrorMessage(e),
         variant: 'destructive',
       });
     } finally {
@@ -333,7 +334,7 @@ export const AmbassadorTab: React.FC = () => {
       setRows((prev) => prev.map((r) => (r.id === row.id ? row : r)));
       toast({
         title: 'Could not update',
-        description: e instanceof Error ? e.message : String(e),
+        description: getErrorMessage(e),
         variant: 'destructive',
       });
     } finally {
@@ -356,7 +357,7 @@ export const AmbassadorTab: React.FC = () => {
     } catch (e) {
       toast({
         title: 'Could not reorder',
-        description: e instanceof Error ? e.message : String(e),
+        description: getErrorMessage(e),
         variant: 'destructive',
       });
       void loadAll();
@@ -377,7 +378,7 @@ export const AmbassadorTab: React.FC = () => {
     } catch (e) {
       toast({
         title: 'Could not publish',
-        description: e instanceof Error ? e.message : String(e),
+        description: getErrorMessage(e),
         variant: 'destructive',
       });
     } finally {

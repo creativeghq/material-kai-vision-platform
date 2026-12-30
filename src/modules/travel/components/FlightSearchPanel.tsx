@@ -18,6 +18,7 @@ import {
   FLIGHT_CABINS, FLIGHT_CABIN_LABELS, flightLineDescription, flightPriceBasis, flightTime as clock, type FlightCabin,
 } from '../travelVocabulary';
 import { flightDuration as duration, flightPrice } from '../flightFormat';
+import { getErrorMessage } from '@/utils/errorText';
 
 const NEW_CARD = '__new__';
 
@@ -82,7 +83,7 @@ export const FlightSearchPanel: React.FC<{
       if (r.search.status === 'failed') setError(r.search.error ?? 'The search failed. It did not count against your allowance.');
     } catch (e) {
       setResult(null);
-      setError(e instanceof Error ? e.message : String(e));
+      setError(getErrorMessage(e));
       if (e instanceof FlightSearchRefused && e.quota) setQuota(e.quota);
     } finally {
       setBusy(false);

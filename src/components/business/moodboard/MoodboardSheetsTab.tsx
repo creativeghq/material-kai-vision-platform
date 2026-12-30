@@ -27,6 +27,7 @@ import { SheetCanvasCard } from '@/components/features/sheets/SheetCanvasCard';
 import { SectionHeader } from '@/components/shared/SectionHeader';
 import { formatDate } from '@/utils/datetime';
 import { HubEmptyState } from '@/components/core/hub';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface MoodboardSheetsTabProps {
   moodboardId: string;
@@ -85,7 +86,7 @@ export function MoodboardSheetsTab({ moodboardId, moodboardTitle, onOpenRoomView
       if (sheet) setCanvasSheet(sheet);
       else toast({ title: 'Sheet not found', variant: 'destructive' });
     } catch (err) {
-      toast({ title: 'Could not open the canvas', description: err instanceof Error ? err.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Could not open the canvas', description: getErrorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -94,7 +95,7 @@ export function MoodboardSheetsTab({ moodboardId, moodboardTitle, onOpenRoomView
       const list = await moodboardSheetsService.list(moodboardId);
       setSheets(list);
     } catch (err) {
-      toast({ title: 'Could not load tools', description: err instanceof Error ? err.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Could not load tools', description: getErrorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -108,7 +109,7 @@ export function MoodboardSheetsTab({ moodboardId, moodboardTitle, onOpenRoomView
       } catch (err) {
         toast({
           title: 'Could not load tools',
-          description: err instanceof Error ? err.message : 'Unknown error',
+          description: getErrorMessage(err),
           variant: 'destructive',
         });
       } finally {
@@ -158,7 +159,7 @@ export function MoodboardSheetsTab({ moodboardId, moodboardTitle, onOpenRoomView
     } catch (err) {
       toast({
         title: 'Delete failed',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {
@@ -198,7 +199,7 @@ export function MoodboardSheetsTab({ moodboardId, moodboardTitle, onOpenRoomView
     } catch (err) {
       toast({
         title: 'Retry failed',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {
@@ -215,7 +216,7 @@ export function MoodboardSheetsTab({ moodboardId, moodboardTitle, onOpenRoomView
     } catch (err) {
       toast({
         title: 'Duplicate failed',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {
@@ -236,7 +237,7 @@ export function MoodboardSheetsTab({ moodboardId, moodboardTitle, onOpenRoomView
     } catch (err) {
       toast({
         title: 'Could not create share link',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     }

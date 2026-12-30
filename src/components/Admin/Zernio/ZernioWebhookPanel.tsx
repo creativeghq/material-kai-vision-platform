@@ -8,6 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/utils/datetime';
 import { messagingService } from '@/modules/messaging/services/messagingService';
 import type { ZernioPlanStatus, ZernioWebhookStatus } from '@/modules/messaging/services/types';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const ZernioWebhookPanel: React.FC = () => {
   const { toast } = useToast();
@@ -28,7 +29,7 @@ export const ZernioWebhookPanel: React.FC = () => {
       messagingService.getPlanStatus(),
     ]);
     if (w.status === 'fulfilled') setWebhook(w.value);
-    else setLoadError(w.reason instanceof Error ? w.reason.message : String(w.reason));
+    else setLoadError(getErrorMessage(w.reason));
     setPlan(p.status === 'fulfilled' ? p.value : null);
     setLoading(false);
   }, []);
@@ -47,7 +48,7 @@ export const ZernioWebhookPanel: React.FC = () => {
     } catch (err) {
       toast({
         title: 'Could not register the webhook',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {

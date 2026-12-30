@@ -2347,7 +2347,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
       const convId = conversationIdRef.current;
       if (convId) void saveAndLinkMessage(msg.id, { conversationId: convId, role: 'assistant', content: msg.content, metadata: { agentId: 'interior-designer', videoData } });
     } catch (e) {
-      toast({ title: 'The before and after could not be made', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'The before and after could not be made', description: getErrorMessage(e), variant: 'destructive' });
     }
   }, [workspaceId, saveAndLinkMessage, toast]);
 
@@ -2640,7 +2640,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
       openSceneInCanvas({ scene_id: scene.id, name: scene.name, source_kind: scene.source_kind });
       toast({ title: 'Reading the image into 3D', description: 'Rooms, walls and furniture appear on the canvas in about a minute.' });
     } catch (e) {
-      toast({ title: 'The image could not be opened in 3D', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'The image could not be opened in 3D', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setOpeningIn3D(false);
     }
@@ -4422,7 +4422,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
       }
     } catch (error) {
       console.error('Error executing agent:', error);
-      const errText = error instanceof Error ? error.message : 'Unknown error';
+      const errText = getErrorMessage(error);
       // `looksInsufficientCredits`, not a local regex. This tested `/insufficient credits/i` — with
       // a SPACE — against a body that says `insufficient_credits` with an UNDERSCORE, so it never
       // matched once and the top-up card below has never rendered in its life. What the user got

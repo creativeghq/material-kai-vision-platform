@@ -21,6 +21,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { loadVocabulary, type VocabularyTerm } from '@/services/vocabularies';
 import { messagingService } from '../services/messagingService';
 import type { AvailablePhoneNumber, OwnedPhoneNumber } from '../services/types';
+import { getErrorMessage } from '@/utils/errorText';
 
 const NUMBER_TYPES = [
   { value: 'local', label: 'Local' },
@@ -128,7 +129,7 @@ export const PhoneNumbersTab: React.FC = () => {
     } catch (err) {
       toast({
         title: 'Could not read your numbers',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {
@@ -153,7 +154,7 @@ export const PhoneNumbersTab: React.FC = () => {
     try {
       window.open(await messagingService.phoneNumberKycLink(activeWorkspaceId, country, areaCode || undefined), '_blank', 'noopener');
     } catch (err) {
-      toast({ title: 'Could not create the verification link', description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
+      toast({ title: 'Could not create the verification link', description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setKycBusy(false);
     }
@@ -171,7 +172,7 @@ export const PhoneNumbersTab: React.FC = () => {
       })
       .catch((err) => toast({
         title: 'Could not load the country list',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -189,7 +190,7 @@ export const PhoneNumbersTab: React.FC = () => {
     } catch (err) {
       toast({
         title: 'Search failed',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {
@@ -222,7 +223,7 @@ export const PhoneNumbersTab: React.FC = () => {
     } catch (err) {
       toast({
         title: 'Purchase failed',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {
@@ -252,7 +253,7 @@ export const PhoneNumbersTab: React.FC = () => {
     } catch (err) {
       toast({
         title: 'Retry failed',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {
@@ -277,7 +278,7 @@ export const PhoneNumbersTab: React.FC = () => {
     } catch (err) {
       toast({
         title: 'Release failed',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {

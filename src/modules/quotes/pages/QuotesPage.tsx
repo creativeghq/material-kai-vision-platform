@@ -233,6 +233,7 @@ export const QuotesPage: React.FC = () => {
       <PageHeader
         icon={ShoppingCart}
         title="My Quotes"
+        subtitle="Offers you send, what they are worth and who accepted"
         actions={
           activeTab === 'quotes' ? (
             <Button onClick={() => setShowCreateModal(true)}>

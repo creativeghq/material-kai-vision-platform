@@ -12,6 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { mivaaApi } from '@/services/mivaaApiClient';
 import { IngestionAuditList } from './IngestionAuditList';
 import { canAcknowledge, needsAttention, type IngestionAuditRow } from './ingestionAudit';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface QueryResult {
   data: unknown;
@@ -111,7 +112,7 @@ export const IngestionQualityPanel: React.FC = () => {
       });
       if (!res.success) throw new Error(res.error || 'The re-check could not be started');
     } catch (e) {
-      setRecheckError(e instanceof Error ? e.message : String(e));
+      setRecheckError(getErrorMessage(e));
       return;
     }
     pollUntil.current = Date.now() + POLL_FOR_MS;

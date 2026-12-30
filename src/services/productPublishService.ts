@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { getErrorMessage } from '@/utils/errorText';
 
 export type ProductLifecycleStatus = 'draft' | 'active';
 
@@ -48,7 +49,7 @@ export async function publishCatalogue(workspaceId: string, sourceDocumentId: st
     try {
       published += await publishProducts(ids.slice(i, i + PAGE));
     } catch (e) {
-      const why = e instanceof Error ? e.message : String(e);
+      const why = getErrorMessage(e);
       throw new Error(`${published} of ${ids.length} draft(s) were published before this failed: ${why}`);
     }
   }

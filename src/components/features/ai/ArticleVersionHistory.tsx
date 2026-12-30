@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { formatDate, formatTime } from '@/utils/datetime';
 import { formatNumber } from '@/utils/decimal';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface VersionRow {
   id: string;
@@ -47,7 +48,7 @@ export const ArticleVersionHistory: React.FC<{ articleId: string; onRestored: ()
       setPreview(null);
       await onRestored();
     } catch (e) {
-      toast({ title: 'Not restored', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Not restored', description: getErrorMessage(e), variant: 'destructive' });
     } finally { setBusy(null); }
   };
 

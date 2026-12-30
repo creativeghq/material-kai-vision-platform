@@ -13,6 +13,7 @@ import { projectPlansService, type ProjectPlan, type ProjectPlanItem } from '@/s
 import { sceneStudioService, type SceneObject, type SceneRow } from '@/services/sceneStudioService';
 import { KITCHEN_KINDS, kitchenSignature } from '@/lib/scene/kitchenComposition';
 import type { Composition, PlanComposition, RateChoice } from '@/utils/blueprintComposition';
+import { getErrorMessage } from '@/utils/errorText';
 
 const WHOLE = { decimals: 0, maxDecimals: 0 };
 const UNIT_ZONES = ['base', 'wall', 'tall', 'island', 'highboard'];
@@ -60,7 +61,7 @@ export const KitchenPrice: React.FC<{
       .catch(() => setBlueprints([]));
   }, [scene.project_plan_id, scene.workspace_id, blueprints]);
 
-  const fail = (title: string, e: unknown) => toast({ title, description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+  const fail = (title: string, e: unknown) => toast({ title, description: getErrorMessage(e), variant: 'destructive' });
 
   const price = async () => {
     setBusy('price');

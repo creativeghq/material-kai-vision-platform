@@ -16,6 +16,7 @@ import {
   expenseKindCopy, vatTreatmentCopy, originLabel, sortExpenseSegments, totalExpenseSegments,
   byOrigin, byVatTreatment, type ExpenseSegmentRow,
 } from '@/modules/finance/expenseSegments';
+import { getErrorMessage } from '@/utils/errorText';
 
 const YEARS = 4;
 
@@ -33,7 +34,7 @@ export const ExpenseKindsTab: React.FC<{ workspaceId: string }> = ({ workspaceId
     } catch (e) {
       // Kept null: an empty table under an error strip reads as "nothing arrived this year".
       setRows(null);
-      setError(e instanceof Error ? e.message : String(e));
+      setError(getErrorMessage(e));
     }
   }, [workspaceId, year]);
 

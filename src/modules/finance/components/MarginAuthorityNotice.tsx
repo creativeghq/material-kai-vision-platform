@@ -76,7 +76,7 @@ export const MarginAuthorityNotice: React.FC<{
   if (failed) {
     return (
       <p className="text-xs text-muted-foreground">
-        Margin authority could not be checked just now. The write is still gated server-side.
+        Margin authority could not be checked just now. It is checked again when you save.
       </p>
     );
   }

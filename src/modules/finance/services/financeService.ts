@@ -741,6 +741,7 @@ export interface PnlRow {
 export type { PnlAadeStatus, PnlBooksStatus } from '@/modules/finance/pnlStatus';
 import type { PnlAadeStatus, PnlBooksStatus } from '@/modules/finance/pnlStatus';
 import type { VatFilingFrequency } from '@/modules/finance/vatReturn';
+import { getErrorMessage } from '@/utils/errorText';
 
 /**
  * The period P&L. Three facts that are never merged: what OUR documents say, what AADE holds
@@ -2489,7 +2490,7 @@ const _financeServiceCore = {
         allocations: [{ target_id: bill.id, target_type: 'supplier_bill', amount: total }],
       });
       } catch (payErr) {
-        paymentError = payErr instanceof Error ? payErr.message : String(payErr);
+        paymentError = getErrorMessage(payErr);
         console.error('[finance] expense bill created but the payment was not recorded', payErr);
       }
     }

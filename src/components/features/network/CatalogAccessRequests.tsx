@@ -8,6 +8,7 @@ import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { useToast } from '@/hooks/use-toast';
 import { catalogAccessService, ruleLabel, type CatalogAccess } from '@/services/catalogAccessService';
 import { formatDate } from '@/utils/datetime';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const CatalogAccessRequests: React.FC<{ accounts: CatalogAccess[]; onDecided: () => void }> = ({ accounts, onDecided }) => {
   const { toast } = useToast();
@@ -80,7 +81,7 @@ export const CatalogAccessRequestsTab: React.FC = () => {
       setAccounts(await catalogAccessService.listManaged());
       setError(null);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'unknown error');
+      setError(getErrorMessage(e));
     }
   }, []);
   useEffect(() => { void load(); }, [load]);

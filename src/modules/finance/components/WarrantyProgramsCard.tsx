@@ -9,8 +9,9 @@ import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/usePermissions';
 import { WarrantyProgramDialog } from '@/modules/finance/components/WarrantyProgramDialog';
 import { warrantyProgramsService, type WarrantyProgram } from '@/services/warrantyProgramsService';
+import { getErrorMessage } from '@/utils/errorText';
 
-const message = (e: unknown) => (e instanceof Error ? e.message : 'Unknown error');
+const message = (e: unknown) => (getErrorMessage(e));
 
 function coverLabel(months: number): string {
   if (months % 12 !== 0) return `${months} months`;

@@ -78,7 +78,7 @@ export const inboundMovementService = {
     return data as unknown as string;
   },
 
-  async reconcile(docId: string): Promise<{ resolved: { event_id: string; mark: string }[]; released: string[] }> {
+  async reconcile(docId: string): Promise<{ resolved: { event_id: string; mark: string }[]; released: string[]; note?: string }> {
     const { data, error } = await supabase.functions.invoke('finance-mydata-delivery', {
       body: { action: 'reconcile', inbound_document_id: docId },
     });

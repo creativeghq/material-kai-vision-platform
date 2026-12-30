@@ -11,6 +11,7 @@ import { Button } from '@/components/core/ui/button';
 import { RefreshCw, CheckCircle2, AlertTriangle, Package, Award, FileText, Eye } from 'lucide-react';
 import { mivaaApi } from '@/services/mivaaApiClient';
 import { toast } from 'sonner';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface ProductCoverage {
   id: string;
@@ -74,7 +75,7 @@ export const DocumentHealthPanel: React.FC<Props> = ({ documentId }) => {
         setError(resp.error || resp.message || 'Failed to load health data');
       }
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Unexpected error');
+      setError(getErrorMessage(e));
     } finally {
       setLoading(false);
     }

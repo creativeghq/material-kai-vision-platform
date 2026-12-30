@@ -47,6 +47,7 @@ export { HubMosaicNumber } from './HubMosaicNumber';
 export { HubMaterialImage, HubMaterialWall } from './HubMaterial';
 export type { HubWallTile } from './HubMaterial';
 export { HubLowerBand } from './HubPageBands';
+export { HubRecordMissing } from './HubRecordMissing';
 export { HubNotice } from './HubNotice';
 export { HubSectionTabs, type HubSectionGroup, type HubSectionItem } from './HubSectionTabs';
 export * from './HubFigures';

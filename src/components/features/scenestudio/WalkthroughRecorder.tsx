@@ -6,6 +6,7 @@ import { canEncodeVideo, encodeVideo } from '@/lib/scene/encodeVideo';
 import { walkthroughStage } from '@/lib/scene/walkthroughTimeline';
 import { useWalkthrough, type WalkthroughPayload } from '@/components/features/scenestudio/ScrollWalkthrough';
 import type { SceneCanvasHandle, ScriptFrame } from '@/components/features/scenestudio/SceneCanvas';
+import { getErrorMessage } from '@/utils/errorText';
 
 const SceneCanvas = lazy(() => import('@/components/features/scenestudio/SceneCanvas').then((m) => ({ default: m.SceneCanvas })));
 
@@ -122,7 +123,7 @@ export const WalkthroughRecorder: React.FC<{
       onRecorded(video);
     } catch (e) {
       setProgress(null);
-      setError(`The video could not be made: ${e instanceof Error ? e.message : String(e)}`);
+      setError(`The video could not be made: ${getErrorMessage(e)}`);
     } finally {
       recording.current = false;
     }

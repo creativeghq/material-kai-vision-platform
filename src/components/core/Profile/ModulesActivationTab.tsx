@@ -37,6 +37,7 @@ import {
   type ModuleCatalogRow,
   type ModuleSubscriptionRow,
 } from '@/services/moduleActivationService';
+import { getErrorMessage } from '@/utils/errorText';
 
 /** "21 Aug 2026" — the renewal/cancellation date a cost line has to state to be honest. */
 /** Callers here branch on `null`, so this keeps the null return rather than the canonical dash. */
@@ -112,7 +113,7 @@ export const ModulesActivationTab: React.FC<{ collapsible?: boolean }> = ({ coll
       setActivated(act);
       setSubs(sub);
     } catch (e) {
-      toast({ title: 'Could not load modules', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not load modules', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -230,7 +231,7 @@ export const ModulesActivationTab: React.FC<{ collapsible?: boolean }> = ({ coll
       await refreshModuleRegistry();
       await load();
     } catch (e) {
-      toast({ title: 'Activation failed', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Activation failed', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(null);
     }
@@ -251,7 +252,7 @@ export const ModulesActivationTab: React.FC<{ collapsible?: boolean }> = ({ coll
             : 'Request recorded, but no workspace owner is available to notify.',
       });
     } catch (e) {
-      toast({ title: 'Could not send request', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not send request', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(null);
     }
@@ -271,7 +272,7 @@ export const ModulesActivationTab: React.FC<{ collapsible?: boolean }> = ({ coll
       await refreshModuleRegistry();
       await load();
     } catch (e) {
-      toast({ title: 'Deactivation failed', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Deactivation failed', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(null);
     }

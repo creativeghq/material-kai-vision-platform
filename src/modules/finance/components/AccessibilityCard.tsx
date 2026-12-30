@@ -19,6 +19,7 @@ import {
   accessibilityService, accessibilityNeedsAttention, burdenClaimIsVoid,
   type AccessibilityPosition, type AccessibilityAssessment,
 } from '@/modules/finance/services/accessibilityService';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const AccessibilityCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { toast } = useToast();
@@ -71,7 +72,7 @@ export const AccessibilityCard: React.FC<{ workspaceId: string }> = ({ workspace
     } catch (err: unknown) {
       toast({
         title: 'Could not record the assessment',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setSaving(false); }
@@ -86,7 +87,7 @@ export const AccessibilityCard: React.FC<{ workspaceId: string }> = ({ workspace
     } catch (err: unknown) {
       toast({
         title: 'Could not save the statement',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setSaving(false); }

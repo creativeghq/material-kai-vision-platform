@@ -18,6 +18,7 @@ import {
   humanizeFeatureKey,
   type SerpFeatureGroup,
 } from './seo/serpFeatures';
+import { getErrorMessage } from '@/utils/errorText';
 
 /** The full read of one keyword-research run. */
 
@@ -152,7 +153,7 @@ export const KeywordResearchDetail: React.FC<{
         description: 'Track them under Articles → Topic plan.',
       });
     } catch (e) {
-      toast({ title: 'Not saved', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Not saved', description: getErrorMessage(e), variant: 'destructive' });
     } finally { setPlanning(false); }
   };
   const track = async (keywords: string[], origin: string) => {

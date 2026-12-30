@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { sheetsToPdf } from '@/components/features/scenestudio/KitchenDrawingsDialog';
 import { TileSetOutSheets, type TileSetOutInput } from '@/components/features/scenestudio/TileDrawings';
 import { useToast } from '@/hooks/use-toast';
+import { getErrorMessage } from '@/utils/errorText';
 
 const TileDrawingsDialog: React.FC<{ open: boolean; onOpenChange(open: boolean): void; input: TileSetOutInput; project: string }> = ({ open, onOpenChange, input, project }) => {
   const { toast } = useToast();
@@ -23,7 +24,7 @@ const TileDrawingsDialog: React.FC<{ open: boolean; onOpenChange(open: boolean):
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     } catch (e) {
-      toast({ title: 'The PDF could not be made', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'The PDF could not be made', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(false);
     }

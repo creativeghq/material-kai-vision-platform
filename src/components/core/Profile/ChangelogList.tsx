@@ -13,6 +13,7 @@ import {
   type ChangelogCategory,
   type ChangelogEntry,
 } from '@/services/changelogService';
+import { getErrorMessage } from '@/utils/errorText';
 
 /** Icon per category — the only display concern this surface adds on top of the shared service. */
 const CATEGORY_ICON: Record<ChangelogCategory, React.ComponentType<{ className?: string }>> = {
@@ -42,7 +43,7 @@ export const ChangelogList: React.FC<ChangelogListProps> = ({ highlightSlug }) =
         const rows = await fetchChangelog(50);
         if (!cancelled) setEntries(rows);
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'Unknown error');
+        if (!cancelled) setError(getErrorMessage(e));
       } finally {
         if (!cancelled) setLoading(false);
       }

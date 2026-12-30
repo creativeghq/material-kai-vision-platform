@@ -8,6 +8,7 @@ import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { travelService, type FlightQuota } from '../travelService';
+import { getErrorMessage } from '@/utils/errorText';
 
 /** Profile → Keys → Data & Research. Optional: without a key the workspace gets the free monthly allowance on ours. */
 export const BrightDataKeyCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
@@ -32,7 +33,7 @@ export const BrightDataKeyCard: React.FC<{ workspaceId: string }> = ({ workspace
       toast({ title: disconnect ? 'Bright Data key removed' : 'Bright Data key saved' });
       await load();
     } catch (e) {
-      toast({ title: 'Not saved', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Not saved', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(false);
     }

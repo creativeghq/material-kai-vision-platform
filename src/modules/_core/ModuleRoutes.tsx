@@ -25,7 +25,7 @@ const ModuleGate: React.FC<{ slug: string; children: React.ReactNode }> = ({ slu
   if (!enabled) {
     return (
       <div className="container mx-auto py-12 text-center text-sm text-muted-foreground">
-        This module is disabled. Enable it from <a href="/admin/modules" className="text-primary">/admin/modules</a>.
+        This part of the platform is switched off. <a href="/profile?tab=modules" className="text-primary underline">See your modules</a>
       </div>
     );
   }

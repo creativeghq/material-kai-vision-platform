@@ -23,6 +23,7 @@ import {
   PASSWORDLESS_IS_THE_POINT, DRAFT_UNTIL_WE_CONFIRM, bandsAreEnough,
   type PortalAccount, type PortalUserRow, type PortalRole, type StockVisibility,
 } from '@/modules/crm/services/tradePortalService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const ROLES: PortalRole[] = ['admin', 'buyer', 'viewer'];
 const VISIBILITIES: StockVisibility[] = ['hidden', 'bands', 'exact'];
@@ -58,7 +59,7 @@ export const TradePortalCard: React.FC<{ workspaceId: string; companyId: string 
     setBusy(true);
     try { await fn(); await load(); } catch (err: unknown) {
       toast({
-        title, description: err instanceof Error ? err.message : String(err), variant: 'destructive',
+        title, description: getErrorMessage(err), variant: 'destructive',
       });
     } finally { setBusy(false); }
   };
@@ -76,7 +77,7 @@ export const TradePortalCard: React.FC<{ workspaceId: string; companyId: string 
     } catch (err: unknown) {
       toast({
         title: 'Could not mint the link',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }

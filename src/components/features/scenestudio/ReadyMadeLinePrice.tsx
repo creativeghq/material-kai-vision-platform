@@ -9,6 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import { KITCHEN_KINDS, MODULE_LABELS } from '@/lib/scene/kitchenComposition';
 import { sceneStudioService, type LinePricing, type ReadyMadeLine, type SceneObject } from '@/services/sceneStudioService';
 import { formatMoney } from '@/utils/decimal';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const ReadyMadeLinePrice: React.FC<{ objects: SceneObject[] }> = ({ objects }) => {
   const uid = useId();
@@ -34,7 +35,7 @@ export const ReadyMadeLinePrice: React.FC<{ objects: SceneObject[] }> = ({ objec
     try {
       setResult(await sceneStudioService.priceFromLine(line, series, objects));
     } catch (e) {
-      toast({ title: 'The line could not price this kitchen', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'The line could not price this kitchen', description: getErrorMessage(e), variant: 'destructive' });
     } finally { setBusy(false); }
   };
 

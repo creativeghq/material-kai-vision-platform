@@ -6,6 +6,7 @@ import { Button } from '@/components/core/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { legendOf, levelPlan, type PlanDrawing, type PlanObjectInput, type Pt, type WallStyle } from '@/lib/scene/planDrawing';
 import type { PlanOpening, PlanRoom, PlanWall } from '@/lib/scene/sceneGeometry';
+import { getErrorMessage } from '@/utils/errorText';
 
 const INK = '#262b36';
 const WALL_FILL: Record<WallStyle, string> = { wall: INK, low_wall: '#8d8a84', fence: '#8d6e4a', hedge: '#5f8f4a', railing: '#5b6577' };
@@ -194,7 +195,7 @@ export const PlanView2D: React.FC<PlanView2DProps> = ({ rooms, walls, openings, 
       root.unmount(); host.remove();
       doc.save(`${title.replace(/[^\w-]+/g, '-').toLowerCase() || 'plan'}-${storeyName(levels, level).toLowerCase().replace(/\W+/g, '-')}.pdf`);
     } catch (e) {
-      toast({ title: 'The plan could not be exported', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'The plan could not be exported', description: getErrorMessage(e), variant: 'destructive' });
     }
   };
 

@@ -10,6 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { userWebsitesService } from '@/services/userWebsitesService';
 import { loadVocabulary, SOURCING_MARKETS, type VocabularyTerm } from '@/services/vocabularies';
 import { useWebsiteMarket } from './useWebsiteKeywords';
+import { getErrorMessage } from '@/utils/errorText';
 
 const SOURCE_LABEL: Record<string, string> = {
   website: 'set on this website',
@@ -48,7 +49,7 @@ export const WebsiteMarketControl: React.FC<{ websiteId: string }> = ({ websiteI
       reload();
       toast({ title: clear ? 'Market follows the site data again' : `Market set to ${country} · ${language}` });
     } catch (e) {
-      toast({ title: 'Not saved', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Not saved', description: getErrorMessage(e), variant: 'destructive' });
     } finally { setBusy(false); }
   };
 

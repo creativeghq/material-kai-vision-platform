@@ -14,6 +14,7 @@ import { supabaseConfig } from '@/config/apis/supabaseConfig';
 import { formatDate } from '@/utils/datetime';
 import { PlatformIcon, platformLabel } from '@/components/core/icons/PlatformIcon';
 import { safeHref } from '@/utils/safeUrl';
+import { getErrorMessage } from '@/utils/errorText';
 
 const SUPABASE_FUNCTIONS_URL = `${supabaseConfig.projectUrl}/functions/v1`;
 
@@ -183,7 +184,7 @@ export const SocialPostEditorDialog: React.FC<{
     } catch (e: unknown) {
       toast({
         title: action === 'publish_now' ? 'Could not publish' : 'Could not schedule',
-        description: e instanceof Error ? e.message : String(e),
+        description: getErrorMessage(e),
         variant: 'destructive',
       });
     } finally {

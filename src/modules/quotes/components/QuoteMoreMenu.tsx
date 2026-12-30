@@ -7,6 +7,7 @@ import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
 import { quotePDFService } from '../services/QuotePDFService';
 import { trackQuoteDownload } from '@/services/quoteAnalyticsService';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface QuoteMoreMenuProps {
   quoteId: string;
@@ -51,7 +52,7 @@ export const QuoteMoreMenu: React.FC<QuoteMoreMenuProps> = ({
     } catch (err) {
       toast({
         title: 'PDF download failed',
-        description: err instanceof Error ? err.message : 'Unexpected error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {

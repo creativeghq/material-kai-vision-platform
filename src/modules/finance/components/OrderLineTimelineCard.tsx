@@ -21,6 +21,7 @@ import {
   needsSupplierClaim, isTerminalStatus,
   type LineStatus, type FulfilmentType, type LineDateKey,
 } from '@/modules/finance/services/orderLineService';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface LineRow {
   id: string;
@@ -69,7 +70,7 @@ export const OrderLineTimelineCard: React.FC<{ orderId: string }> = ({ orderId }
     catch (err: unknown) {
       toast({
         title: failure,
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }

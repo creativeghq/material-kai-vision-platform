@@ -84,7 +84,7 @@ describe('the verdict is derived in SQL, not in the dialog', () => {
   });
 
   it('a failed read does not silently unblock — the write is still gated', () => {
-    expect(notice).toMatch(/still gated server-side/);
+    expect(notice).toMatch(/checked again when you save/);
   });
 });
 

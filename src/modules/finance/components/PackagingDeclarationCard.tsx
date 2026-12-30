@@ -29,6 +29,7 @@ import {
   type PackagingDeclaration, type ReusableAsset, type MaterialCategory,
   type SupplierEprPosition, type EsprPosition,
 } from '@/modules/finance/services/packagingEprService';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const PackagingDeclarationCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { toast } = useToast();
@@ -84,7 +85,7 @@ export const PackagingDeclarationCard: React.FC<{ workspaceId: string }> = ({ wo
     } catch (err: unknown) {
       toast({
         title: 'Could not record the asset',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }

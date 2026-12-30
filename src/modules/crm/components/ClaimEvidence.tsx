@@ -8,6 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { customerAssetsService, type ClaimPhoto, type ClaimPhotoKind } from '@/services/customerAssetsService';
 import { describePool, stockPoolService, type StockPool } from '@/modules/stock/services/stockPoolService';
 import type { WarrantyClaim } from '@/modules/crm/services/warrantyClaimService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const KIND_LABEL: Record<ClaimPhotoKind, string> = {
   failure: 'The Failure', receipt: 'Goods Receipt', installation: 'Installation', resolution: 'Resolution',
@@ -74,7 +75,7 @@ export const ClaimPhotos: React.FC<{ claimId: string; label: string; onChanged: 
   const run = async (fn: () => Promise<unknown>, title: string) => {
     setBusy(true);
     try { await fn(); } catch (err) {
-      toast({ title, description: err instanceof Error ? err.message : 'Unknown error', variant: 'destructive' });
+      toast({ title, description: getErrorMessage(err), variant: 'destructive' });
     } finally { await load(); setBusy(false); onChanged(); }
   };
 

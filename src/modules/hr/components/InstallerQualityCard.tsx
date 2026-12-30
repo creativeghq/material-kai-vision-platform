@@ -23,6 +23,7 @@ import {
   warrantyClaimService, reworkRateIsTrustworthy, certificationState, CERTIFICATION_STATE_LABEL,
   type ReworkRate, type WorkerCertification,
 } from '@/modules/crm/services/warrantyClaimService';
+import { getErrorMessage } from '@/utils/errorText';
 
 type ReworkRow = ReworkRate['rows'][number];
 const REWORK_FIELDS: HubTableField<ReworkRow>[] = [
@@ -83,7 +84,7 @@ export const InstallerQualityCard: React.FC<{ workspaceId: string; canManage?: b
     } catch (err: unknown) {
       toast({
         title: 'Could not record the certificate',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }

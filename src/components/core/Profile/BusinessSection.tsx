@@ -18,6 +18,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { validateVatViaVies, type ViesValidationResult } from '@/services/viesService';
 import { aadeService, type AadeLookupResult } from '@/modules/myaade';
 import { formatDate } from '@/utils/datetime';
+import { getErrorMessage } from '@/utils/errorText';
 
 export type EntityType = 'solo' | 'business';
 
@@ -318,7 +319,7 @@ export const BusinessSection: React.FC<BusinessSectionProps> = ({ onEntityChange
       toast({ title: 'Business profile updated', description: 'It now matches what your invoices say.' });
       await load();
     } catch (err) {
-      const detail = err instanceof Error ? err.message : 'Unknown error';
+      const detail = getErrorMessage(err);
       toast({ title: 'Could not update the business', description: detail, variant: 'destructive' });
     } finally {
       setAdopting(false);
@@ -431,7 +432,7 @@ export const BusinessSection: React.FC<BusinessSectionProps> = ({ onEntityChange
         business_id: pendingEntityType === 'business' ? nextBusinessId : null,
       });
     } catch (err) {
-      const detail = err instanceof Error ? err.message : 'Unknown error';
+      const detail = getErrorMessage(err);
       toast({ title: 'Could not save', description: detail, variant: 'destructive' });
     } finally {
       setSaving(false);

@@ -48,6 +48,24 @@ describe('#463 — every verdict is stored when the model makes it, so calibrati
     expect(record).toBeGreaterThan(built);
   });
 
+  it('the Gmail reader records its verdicts too, without the file name or reason', () => {
+    const gmail = read('supabase/functions/_shared/gmail-reads.ts');
+    const classified = gmail.indexOf('await classifyOne(');
+    const record = gmail.indexOf('await recordClassifierVerdict(db, verdict);');
+    expect(classified).toBeGreaterThan(-1);
+    expect(record).toBeGreaterThan(classified);
+    expect(gmail.indexOf('judgeVerdict(db, verdict,')).toBeGreaterThan(record);
+    const builder = between(outcomes, 'export function gmailAttachmentKindVerdict(', 'export function conversationIntentVerdict(');
+    expect(builder).toMatch(/inputs: \{ source: 'gmail'/);
+    expect(builder).not.toMatch(/\bname\b|filename|reason/);
+  });
+
+  it('an image is sent under the type its bytes say, not its label', () => {
+    const intel = read('supabase/functions/_shared/inbox-attachment-intelligence.ts');
+    expect(intel).toMatch(/family === 'image' \? sniffImageType\(bytes\) : null\) \?\? upstreamMediaType/);
+    expect(intel.match(/const mediaType = sentMediaType\(att, family, bytes\);/g)).toHaveLength(2);
+  });
+
   it('the conversation reader records the intent it just cached', () => {
     const reader = between(inboxApi, 'async function readConversationSentiment(', 'async function handler(');
     expect(reader).toMatch(/conversationIntentVerdict\(workspaceId, threadId, threadType, SENTIMENT_MODEL, sentiment\)/);
@@ -104,7 +122,7 @@ describe('#463 — a stronger model judges each verdict, in the background, at t
   const router = between(chat, 'async function routeToSpecialist(', 'interface AgentConfig');
 
   it('asks the database for the rate and model, and never blocks the caller', () => {
-    expect(judge).toMatch(/rpc\('classifier_judge_sample_rate'/);
+    expect(judge).toMatch(/rpc\('classifier_judge_sample_rate', \{ p_classifier: v\.classifier, p_confidence: v\.model_confidence \}/);
     expect(judge).toMatch(/runInBackground\(judge\(db, v, ask\)/);
     expect(judge, 'the model comes from system_settings, never code').not.toMatch(/claude-opus|CLAUDE_OPUS/);
   });

@@ -4,7 +4,7 @@ import { useRecordFormKey } from '@/modules/crm/hooks/useRecordFormKey';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { ModuleTabGate } from '@/components/core/ModuleTabGate';
 import { CompanySignalsPanel } from '@/components/signals/CompanySignalsPanel';
-import { Mail, ArrowLeft, Building2, MapPin, Globe, Save, Users, Trash2, Plus, Receipt, Percent, Package, Tag, Tags, Send, ShieldCheck, Loader2, Wallet, MessageSquare, Phone, ChevronDown, Clock, TrendingUp, RefreshCw, FolderKanban, Layers , Wrench, Kanban, PackageOpen, Radar, ListPlus, Merge, Gift, Landmark, FilterX, Pencil, X } from 'lucide-react';
+import { Mail, Building2, MapPin, Globe, Save, Users, Trash2, Plus, Receipt, Percent, Package, Tag, Tags, Send, ShieldCheck, Loader2, Wallet, MessageSquare, Phone, ChevronDown, Clock, TrendingUp, RefreshCw, FolderKanban, Layers , Wrench, Kanban, PackageOpen, Radar, ListPlus, Merge, Gift, Landmark, FilterX, Pencil, X } from 'lucide-react';
 import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
 import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { MergeRecordsDialog } from '@/components/business/crm/MergeRecordsDialog';
@@ -38,7 +38,6 @@ import { useToast } from '@/hooks/use-toast';
 import { crmCategoriesService } from '@/services/crmCategoriesService';
 import { getErrorMessage } from '@/core/errors/utils';
 import { FINANCE_TAB, financeTabUrl } from '@/modules/finance/routes';
-import { GlobalAdminHeader } from '@/components/Admin/GlobalAdminHeader';
 import { companiesAPI, type CreateCompanyError } from '@/services/crm.service';
 // The duplicate toast offers the existing row (#353 CRM-3).
 import { ToastAction } from '@/components/core/ui/toast';
@@ -103,6 +102,7 @@ import { formatAddressOneLine } from '@/utils/address';
 import {
   HubCellEmpty, HubCellLink, HubEmptyState, HubSectionTabs, HubSortButton, HubSubViews, HubToolbar, useHubTable, type HubSectionGroup, type HubTableField,
 } from '@/components/core/hub';
+import { HubRecordMissing } from '@/components/core/hub/HubRecordMissing';
 
 interface AttachedContactRow {
   relationship_id: string;
@@ -761,22 +761,7 @@ const CompanyRecord: React.FC = () => {
     );
   }
 
-  if (!company) {
-    return (
-      <div className="min-h-screen">
-        <GlobalAdminHeader icon={Building2}
-          title="Company Not Found"
-          description="The requested company could not be found"
-/>
-        <div className="p-6">
-          <Button variant="ghost" onClick={() => navigate('/crm')}>
-            <ArrowLeft className="h-4 w-4 mr-2"/>
-            Back to CRM
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  if (!company) return <HubRecordMissing noun="company" backTo="/crm?tab=companies" backLabel="All companies" />;
 
   // Role gating: a pure supplier (is_supplier && !is_customer) hides the whole
   // commercial schema (pricing, discounts, invoicing, customer finance tabs) — we

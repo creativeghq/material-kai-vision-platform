@@ -20,6 +20,7 @@ import {
   COPYABLE_IS_HISTORIC, SUPPRESSION_BASIS,
   type PsdaRoutePosition, type CnCoverage,
 } from '@/modules/finance/services/psdaPhaseBService';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const PsdaReadinessCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { toast } = useToast();
@@ -54,7 +55,7 @@ export const PsdaReadinessCard: React.FC<{ workspaceId: string }> = ({ workspace
     } catch (err: unknown) {
       toast({
         title: 'Could not record the route',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }

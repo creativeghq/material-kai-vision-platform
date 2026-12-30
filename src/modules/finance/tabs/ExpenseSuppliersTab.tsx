@@ -25,6 +25,7 @@ import { inboundService, type ExpenseIssuerRow } from '@/modules/finance/service
 import { SupplierInboundDocs } from '@/modules/finance/components/SupplierInboundDocs';
 import { ExpenseBacklogCard } from '@/modules/finance/components/ExpenseBacklogCard';
 import { AddIssuerToCrmDialog } from '@/modules/finance/components/AddIssuerToCrmDialog';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface CategoryOption { id: string; name: string; kind?: string | null; is_system?: boolean | null }
 
@@ -161,7 +162,7 @@ export const ExpenseSuppliersTab: React.FC<{
       // A source that FAILED must not render as a source that is empty. A quiet refresh keeps
       // what it had rather than blanking a list the operator is still reading.
       if (!quiet) setRows([]);
-      setError(e instanceof Error ? e.message : String(e));
+      setError(getErrorMessage(e));
     } finally {
       if (!quiet) setLoading(false);
     }
@@ -203,7 +204,7 @@ export const ExpenseSuppliersTab: React.FC<{
     } catch (e) {
       toast({
         title: 'Could not file these documents',
-        description: e instanceof Error ? e.message : String(e),
+        description: getErrorMessage(e),
         variant: 'destructive',
       });
     } finally {

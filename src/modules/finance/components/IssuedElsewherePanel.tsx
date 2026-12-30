@@ -16,6 +16,7 @@ import { companyIdentityPayload, emptyCompanyIdentity } from '@/components/busin
 import {
   mydataBookService, type IssuedElsewhereDoc, type IssuedElsewhereState,
 } from '@/modules/finance/services/mydataBookService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const STATE: Record<IssuedElsewhereState, { label: string; variant: 'success' | 'warning' | 'neutral' }> = {
   ready: { label: 'Ready', variant: 'success' },
@@ -74,7 +75,7 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: 
       for (let g = queue.shift(); g; g = queue.shift()) {
         const vat = g.vat;
         const res = await aadeService.lookup({ afm: vat, workspaceId, reason: 'invoice_counterparty' })
-          .catch((e: unknown) => ({ error: e instanceof Error ? e.message : String(e) }));
+          .catch((e: unknown) => ({ error: getErrorMessage(e) }));
         const v = 'ok' in res && res.ok && res.basic_rec.onomasia
           ? { name: res.basic_rec.onomasia }
           : { failed: ('message' in res && res.message) || ('error' in res && res.error) || 'No name returned' };
@@ -110,7 +111,7 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: 
       load();
       onImported?.();
     } catch (e) {
-      toast({ title: 'Import failed', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Import failed', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(null);
     }
@@ -167,7 +168,7 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: 
       if (err) toast({ title: 'AADE could not be read', description: err, variant: 'destructive' });
       load();
     } catch (e) {
-      toast({ title: 'AADE could not be read', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'AADE could not be read', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(null);
     }

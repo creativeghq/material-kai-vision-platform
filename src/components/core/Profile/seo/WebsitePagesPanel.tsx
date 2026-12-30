@@ -23,6 +23,7 @@ import { humanEdgeRefusal } from '@/utils/edgeError';
 import { CheckInventoryList } from './CheckInventoryList';
 import { SeoMetricLead } from './SeoMetricLead';
 import type { SeoMetricDescriptor } from './seoMetrics';
+import { getErrorMessage } from '@/utils/errorText';
 
 const PAGE_SIZE = 50;
 /** The reserve ceiling in seo-api page_review (16k in / 3k out on Sonnet 5.5); the settle charges the real cost. */
@@ -41,7 +42,7 @@ const STATUS_TONE: Record<PageRecommendationStatus, 'info' | 'success' | 'neutra
   open: 'info', applied: 'success', dismissed: 'neutral', stale: 'neutral',
 };
 
-const errorText = (e: unknown) => humanEdgeRefusal(e) ?? (e instanceof Error ? e.message : String(e));
+const errorText = (e: unknown) => humanEdgeRefusal(e) ?? (getErrorMessage(e));
 const path = (url: string) => { try { return new URL(url).pathname || '/'; } catch { return url; } };
 
 /** Website → Site health → Pages: every crawled page, its facts, and the review that proposes what to change. */

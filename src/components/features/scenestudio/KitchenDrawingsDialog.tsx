@@ -14,6 +14,7 @@ import { sheetOf } from '@/lib/scene/boardDecor';
 import { kitchenServices, KITCHEN_KINDS, assemblyPiecesOf, drawingChecks, servicesOnPlanChecks, type PlanScheduleLine } from '@/lib/scene/kitchenComposition';
 import { projectPlansService } from '@/services/projectPlansService';
 import { publicUrl, sceneStudioService, type SceneData, type SceneObject } from '@/services/sceneStudioService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const PRINT_CLASS = 'print-kitchen-drawings';
 
@@ -158,7 +159,7 @@ export const KitchenDrawingsDialog: React.FC<{
       });
       toast({ title: assemblyView ? 'Assembly sheets saved' : elevationView ? 'Rendered elevations saved' : 'Drawings saved', description: assemblyView ? `${pages} ${pages === 1 ? 'sheet' : 'sheets'} saved as a PDF in the conversation.` : saved.project_id ? `${pages} ${pages === 1 ? 'sheet' : 'sheets'} on the project, ready for the client view and the deck.` : `${pages} ${pages === 1 ? 'sheet' : 'sheets'} saved as a PDF in the conversation.` });
     } catch (e) {
-      toast({ title: 'The drawings could not be saved', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'The drawings could not be saved', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setSaving(false);
     }

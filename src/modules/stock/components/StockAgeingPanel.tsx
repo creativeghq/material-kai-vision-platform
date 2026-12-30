@@ -23,6 +23,7 @@ import {
   ageingService, describeAge, provisionIsIncomplete, poolsNeedingAttention,
   type AgeingPosition, type AgeingRow, type ProvisionBand,
 } from '@/modules/stock/services/ageingService';
+import { getErrorMessage } from '@/utils/errorText';
 
 /** A starting policy an operator can edit, not a rule the platform decides. */
 const SUGGESTED = [
@@ -94,7 +95,7 @@ export const StockAgeingPanel: React.FC<{ workspaceId: string }> = ({ workspaceI
     } catch (err: unknown) {
       toast({
         title: 'Could not set the policy',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }

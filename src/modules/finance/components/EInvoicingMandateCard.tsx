@@ -24,6 +24,7 @@ import {
   ONE_DERIVATION_TWO_SERIALISATIONS, MANDATE_SCOPE,
   type MandatePosition, type InboundPosition, type OpenOutage,
 } from '@/modules/finance/services/einvoiceMandateService';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const EInvoicingMandateCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { toast } = useToast();
@@ -66,7 +67,7 @@ export const EInvoicingMandateCard: React.FC<{ workspaceId: string }> = ({ works
     } catch (err: unknown) {
       toast({
         title: 'Could not record the filing',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }

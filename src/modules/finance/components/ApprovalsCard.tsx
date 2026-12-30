@@ -29,6 +29,7 @@ import {
   approvalService, SUBJECT_LABEL,
   type ApprovalSubjectRef, type ApprovalPolicy, type ApprovalRequest, type ApprovalSubject, type ApprovalAction,
 } from '@/modules/finance/services/approvalService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const SUBJECTS: ApprovalSubject[] = [
   'credit_hold', 'margin_floor', 'pos_variance', 'project_variation', 'project_application', 'project_purchase_order',
@@ -95,7 +96,7 @@ export const ApprovalsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }
     } catch (err: unknown) {
       toast({
         title: 'Could not save the policy',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }
@@ -106,7 +107,7 @@ export const ApprovalsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }
     catch (err: unknown) {
       toast({
         title: 'Could not remove the policy',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     }
@@ -127,7 +128,7 @@ export const ApprovalsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }
     } catch (err: unknown) {
       toast({
         title: 'Could not record the decision',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }
@@ -163,7 +164,7 @@ export const ApprovalsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }
           <p className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             The approval policies could not be read just now. That is not a statement that none are
-            configured — the write is gated server-side either way.
+            configured — the write is checked again when it is saved.
           </p>
         )}
 

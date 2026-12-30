@@ -10,6 +10,7 @@ import { HubEmptyState } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { warrantyProgramsService, type CertificateDraft, type WarrantyProgram } from '@/services/warrantyProgramsService';
 import { formatDate, todayLocalISO } from '@/utils/datetime';
+import { getErrorMessage } from '@/utils/errorText';
 
 /** Check the facts of one sold unit, then make its signed-by-hand warranty certificate. */
 export const WarrantyCertificateDialog: React.FC<{
@@ -41,7 +42,7 @@ export const WarrantyCertificateDialog: React.FC<{
           customer_address: d.customer_address ?? '',
         }));
       })
-      .catch((e) => { if (live) setError(e instanceof Error ? e.message : 'Unknown error'); });
+      .catch((e) => { if (live) setError(getErrorMessage(e)); });
     return () => { live = false; };
   }, [workspaceId, assetId]);
 
@@ -63,7 +64,7 @@ export const WarrantyCertificateDialog: React.FC<{
       await onIssued();
       onClose();
     } catch (e) {
-      toast({ title: 'Could not issue the certificate', description: e instanceof Error ? e.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Could not issue the certificate', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setSaving(false);
     }

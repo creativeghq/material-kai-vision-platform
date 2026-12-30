@@ -24,6 +24,7 @@ import {
   packagingEprService, EMPA_PUBLIC_SEARCH_URL,
   type CompanyRegisterStatus, type GreekRegisterResult,
 } from '@/modules/finance/services/packagingEprService';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Props {
   workspaceId: string;
@@ -257,7 +258,7 @@ export const SupplierEprCard: React.FC<Props> = ({ workspaceId, companyId }) => 
     } catch (err: unknown) {
       toast({
         title: 'Could not record the registration',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }

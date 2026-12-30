@@ -17,6 +17,7 @@ import {
   receptionService, hasClaims, claimsOldestFirst, claimedQuantity,
   type ReceptionReport,
 } from '@/modules/stock/services/receptionService';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const ReceptionReportCard: React.FC<{ purchaseOrderId: string }> = ({ purchaseOrderId }) => {
   const { toast } = useToast();
@@ -49,7 +50,7 @@ export const ReceptionReportCard: React.FC<{ purchaseOrderId: string }> = ({ pur
     } catch (err: unknown) {
       toast({
         title: 'Could not change the allocation',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }

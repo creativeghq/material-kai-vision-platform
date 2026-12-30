@@ -18,6 +18,7 @@ import { supabaseConfig } from '@/config/apis/supabaseConfig';
 import { HubEmptyState, HubFigures } from '@/components/core/hub';
 import { EmbedWidgetDialog } from '@/components/core/Profile/embed/EmbedWidgetDialog';
 import { EMBED_WIDGETS, widgetsForKey } from '@/components/core/Profile/embed/embedWidgets';
+import { getErrorMessage } from '@/utils/errorText';
 
 /** Event types the widgets emit; the endpoint's allowlist must accept each one too. */
 const EMBED_EVENT_LABELS: Array<[string, string]> = [
@@ -80,7 +81,7 @@ export const EmbedKeysCard: React.FC = () => {
     } catch (err) {
       toast({
         title: 'Could not load embed keys',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {
@@ -97,7 +98,7 @@ export const EmbedKeysCard: React.FC = () => {
     } catch (err) {
       toast({
         title: 'Could not update the key',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     }
@@ -110,7 +111,7 @@ export const EmbedKeysCard: React.FC = () => {
     } catch (err) {
       toast({
         title: 'Could not update the key',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     }
@@ -126,7 +127,7 @@ export const EmbedKeysCard: React.FC = () => {
     } catch (err) {
       toast({
         title: 'Could not delete the key',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     }

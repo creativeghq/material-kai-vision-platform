@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { userWebsitesService } from '@/services/userWebsitesService';
 import { useTrackedKeywords } from './useWebsiteKeywords';
+import { getErrorMessage } from '@/utils/errorText';
 
 type Busy = 'track' | 'research' | 'article' | null;
 
@@ -45,7 +46,7 @@ export const KeywordActions: React.FC<{
     if (busy) return;
     setBusy(kind);
     try { await fn(); onDone?.(kind); } catch (e) {
-      toast({ title: 'That did not work', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'That did not work', description: getErrorMessage(e), variant: 'destructive' });
     } finally { setBusy(null); }
   };
 

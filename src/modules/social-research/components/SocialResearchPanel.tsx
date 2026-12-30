@@ -15,6 +15,7 @@ import {
 } from '../socialResearchService';
 import { RESEARCH_PLATFORMS, RESEARCH_PLATFORM_LABELS, type ResearchPlatform } from '../socialResearchVocabulary';
 import { ResearchPostDialog } from './ResearchPostDialog';
+import { getErrorMessage } from '@/utils/errorText';
 
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 export const figure = (n: number | null) => (n === null ? '—' : compact.format(n));
@@ -48,7 +49,7 @@ export const SocialResearchPanel: React.FC = () => {
       setPosts(r.posts);
       setThresholds(r.thresholds);
     } catch (e) {
-      toast({ title: 'Could not load the posts', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not load the posts', description: getErrorMessage(e), variant: 'destructive' });
       setPosts([]);
     }
   }, [activeWorkspaceId, savedOnly, toast]);
@@ -78,7 +79,7 @@ export const SocialResearchPanel: React.FC = () => {
       }
     } catch (e) {
       if (e instanceof SocialResearchError && e.code === 'key_not_configured') setConnected(false);
-      toast({ title: 'The search failed', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'The search failed', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(false);
     }
@@ -89,7 +90,7 @@ export const SocialResearchPanel: React.FC = () => {
       await socialResearchService.save(p.id, !p.saved);
       await load();
     } catch (e) {
-      toast({ title: 'Not saved', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Not saved', description: getErrorMessage(e), variant: 'destructive' });
     }
   };
 

@@ -13,6 +13,7 @@ import { formatDate } from '@/utils/datetime';
 import { socialResearchService, type TrackedCreator } from '../socialResearchService';
 import { RESEARCH_PLATFORMS, RESEARCH_PLATFORM_LABELS, type ResearchPlatform } from '../socialResearchVocabulary';
 import { figure, KeyNeededState } from './SocialResearchPanel';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const TrackedCreatorsPanel: React.FC = () => {
   const { activeWorkspaceId } = useWorkspace();
@@ -28,7 +29,7 @@ export const TrackedCreatorsPanel: React.FC = () => {
     try {
       setCreators(await socialResearchService.creators(activeWorkspaceId));
     } catch (e) {
-      toast({ title: 'Could not load the creators', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not load the creators', description: getErrorMessage(e), variant: 'destructive' });
       setCreators([]);
     }
   }, [activeWorkspaceId, toast]);
@@ -44,7 +45,7 @@ export const TrackedCreatorsPanel: React.FC = () => {
     try {
       await work();
     } catch (e) {
-      toast({ title: failTitle, description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: failTitle, description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       await load();
       setBusy(null);

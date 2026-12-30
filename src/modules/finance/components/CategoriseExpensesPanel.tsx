@@ -18,6 +18,7 @@ import { TablePagination, paginate, clampPage } from '@/components/core/ui/table
 import { useToast } from '@/hooks/use-toast';
 import { financeService, type ExpenseCategorySuggestions } from '@/modules/finance/services/financeService';
 import { EXPENSE_CATEGORY_CHART, expenseCategoryByName } from '@/modules/finance/expenseCategoryVocabulary';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Row {
   key: string;
@@ -137,7 +138,7 @@ export const CategoriseExpensesPanel: React.FC<{
       setState(next);
     } catch (e) {
       setData(null);
-      setError(e instanceof Error ? e.message : String(e));
+      setError(getErrorMessage(e));
     } finally {
       setLoading(false);
     }
@@ -195,7 +196,7 @@ export const CategoriseExpensesPanel: React.FC<{
     } catch (e) {
       toast({
         title: 'Could not apply the categories',
-        description: e instanceof Error ? e.message : String(e),
+        description: getErrorMessage(e),
         variant: 'destructive',
       });
     } finally {

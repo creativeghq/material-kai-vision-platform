@@ -21,6 +21,7 @@ import {
 } from './SocialInsightsCharts';
 import { PlatformIcon, platformLabel } from '@/components/core/icons/PlatformIcon';
 import { SocialPostEditorDialog } from './SocialPostEditorDialog';
+import { getErrorMessage } from '@/utils/errorText';
 
 const SUPABASE_FUNCTIONS_URL = `${supabaseConfig.projectUrl}/functions/v1`;
 
@@ -547,7 +548,7 @@ export const SocialAnalyticsPanel: React.FC = () => {
     } catch (err) {
       toast({
         title: 'Sync failed',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {

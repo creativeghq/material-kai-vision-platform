@@ -13,6 +13,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { supabase } from '@/integrations/supabase/client';
 import { edgeErrorMessage } from '@/utils/edgeError';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Props {
   open: boolean;
@@ -62,7 +63,7 @@ export const SelfHostingRequestDialog: React.FC<Props> = ({ open, onClose }) => 
     } catch (err) {
       toast({
         title: 'Could not send the request',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {

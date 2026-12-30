@@ -29,6 +29,7 @@ import { CrmBulkBar, type BulkSelectAction } from '@/modules/crm/components/CrmB
 import { PROFESSIONAL_TYPE_OPTIONS, STATUS_OPTIONS, professionalTypeLabel, roleLabel, type Option } from '@/modules/crm/crmConstants';
 import { buildUserFilters } from '@/modules/crm/pages/crmFilters';
 import { CRM_USER_FILTER_KEY } from '@/modules/crm/routes';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface UserWithAuth {
   id: string;
@@ -149,7 +150,7 @@ export const PlatformAccountsPanel: React.FC = () => {
       const failures: string[] = [];
       let ok = 0;
       for (const id of ids) {
-        try { await op(id); ok += 1; } catch (e) { failures.push(e instanceof Error ? e.message : String(e)); }
+        try { await op(id); ok += 1; } catch (e) { failures.push(getErrorMessage(e)); }
       }
       const fail = failures.length;
       toast({

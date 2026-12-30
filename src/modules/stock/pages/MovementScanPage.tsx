@@ -250,7 +250,7 @@ export default function MovementScanPage() {
         const r = await inboundMovementService.reconcile(entry.id);
         toast({
           title: r.resolved.length ? 'AADE holds it' : r.released.length ? 'AADE has no record of it' : 'Nothing to resolve yet',
-          description: r.resolved.length ? `MARK ${r.resolved[0].mark}` : r.released.length ? 'It can be filed again.' : 'Try again in a couple of minutes.',
+          description: r.resolved.length ? `MARK ${r.resolved[0].mark}` : r.released.length ? 'It can be filed again.' : r.note ?? 'Try again in a couple of minutes.',
         });
       }
     } catch (e) {

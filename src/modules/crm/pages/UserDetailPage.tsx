@@ -42,6 +42,7 @@ import { roleLabel } from '@/modules/crm/crmConstants';
 import { crmCategoriesService } from '@/services/crmCategoriesService';
 import { formatDate } from '@/utils/datetime';
 import { formatNumber } from '@/utils/decimal';
+import { HubRecordMissing } from '@/components/core/hub/HubRecordMissing';
 
 interface UserProfile {
   id: string;
@@ -466,29 +467,7 @@ export const UserDetailPage: React.FC = () => {
     );
   }
 
-  if (error || !user) {
-    return (
-      <div className="min-h-screen">
-        <GlobalAdminHeader icon={User}
-          title="User Not Found"
-          description={error || 'The requested user could not be found'}
-        />
-        <div className="p-6">
-          <Button variant="ghost" onClick={() => navigate('/crm?tab=users')}>
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to CRM
-          </Button>
-          {error && (
-            <div className="mt-4 rounded-md border border-destructive/40 bg-destructive/10 p-4 text-destructive">
-              <p className="font-medium">Error Details:</p>
-              <p className="text-sm">{error}</p>
-              <p className="text-xs mt-2 text-muted-foreground">User ID: {id}</p>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
+  if (error || !user) return <HubRecordMissing noun="user" backTo="/crm?tab=users" backLabel="All users" />;
 
   return (
     <CrmRecordPage

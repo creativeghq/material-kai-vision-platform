@@ -61,7 +61,7 @@ export const CreditControlNotice: React.FC<{
     return (
       <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
         <Info className="mt-0.5 h-3 w-3 shrink-0" />
-        Credit control could not be checked just now. The write is still gated server-side.
+        Credit control could not be checked just now. It is checked again when you save.
       </p>
     );
   }

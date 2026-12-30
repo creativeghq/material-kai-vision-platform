@@ -8,6 +8,7 @@ import { openPicks, type OpenPick, type PickOther, type PickUse } from '@/lib/sc
 import { SCENE_SLOT_LABELS } from '@/lib/scene/sceneReadSchema';
 import { sceneLibraryService } from '@/services/sceneLibraryService';
 import type { SceneObject, SceneObjectFinish, SceneSurface } from '@/services/sceneStudioService';
+import { getErrorMessage } from '@/utils/errorText';
 
 /** What the assistant put in the room on its own, each with the next best three to swap to. */
 export const AgentPicks: React.FC<{
@@ -39,7 +40,7 @@ export const AgentPicks: React.FC<{
       }
       toast({ title: `${o.label} is in the room` });
     } catch (e) {
-      toast({ title: 'It could not be swapped', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'It could not be swapped', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       await onApplied();
       setBusy(null);
@@ -52,7 +53,7 @@ export const AgentPicks: React.FC<{
       await sceneLibraryService.keepPicks(ids);
       setUses((u) => u.filter((x) => !ids.includes(x.id)));
     } catch (e) {
-      toast({ title: 'Not saved', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Not saved', description: getErrorMessage(e), variant: 'destructive' });
     } finally { setBusy(null); }
   };
 

@@ -16,6 +16,7 @@ import { parseRenderState, serializeRenderState, type RenderState } from '@/lib/
 import {
   visualizerService, SURFACE_KIND_LABELS, type VisualizerScene, type VisualizerSurface, type SurfaceProduct,
 } from '@/services/visualizerService';
+import { getErrorMessage } from '@/utils/errorText';
 
 export default function SurfaceVisualizerPage() {
   const { activeWorkspaceId, workspaceRole } = useWorkspace();
@@ -53,7 +54,7 @@ export default function SurfaceVisualizerPage() {
     } catch (e) {
       toast({
         title: 'Could not change that',
-        description: e instanceof Error ? e.message : 'Unknown error',
+        description: getErrorMessage(e),
         variant: 'destructive',
       });
     }
@@ -106,7 +107,7 @@ export default function SurfaceVisualizerPage() {
       setNewName('');
       toast({ title: 'Photo added', description: 'Now mark the surface: click its four corners.' });
     } catch (e) {
-      toast({ title: 'Upload failed', description: e instanceof Error ? e.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Upload failed', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setUploading(false);
     }
@@ -119,7 +120,7 @@ export default function SurfaceVisualizerPage() {
       setScenes((prev) => prev.filter((x) => x.id !== s.id));
       if (sceneId === s.id) setSceneId(null);
     } catch (e) {
-      toast({ title: 'Could not delete', description: e instanceof Error ? e.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Could not delete', description: getErrorMessage(e), variant: 'destructive' });
     }
   }, [sceneId, toast]);
 
@@ -128,7 +129,7 @@ export default function SurfaceVisualizerPage() {
       await visualizerService.deleteSurface(s.id);
       setSurfaces((prev) => prev.filter((x) => x.id !== s.id));
     } catch (e) {
-      toast({ title: 'Could not remove the surface', description: e instanceof Error ? e.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Could not remove the surface', description: getErrorMessage(e), variant: 'destructive' });
     }
   }, [toast]);
 

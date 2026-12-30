@@ -11,6 +11,7 @@ import { formatDate, timeAgo } from '@/utils/datetime';
 import { compact, statusPresentation } from './seoMetrics';
 import { Sparkline } from './Sparkline';
 import { ingestUrl, PURPOSE_LABEL, workerScript, type AiCrawls } from './aiCrawlers';
+import { getErrorMessage } from '@/utils/errorText';
 
 const TH = 'px-3 py-2';
 
@@ -88,7 +89,7 @@ export const AiCrawlersPanel: React.FC<{ websiteId: string }> = ({ websiteId }) 
       setSecret(await userWebsitesService.connectCrawlerSource(websiteId));
       load();
     } catch (e) {
-      toast({ title: 'Could not connect the log source', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not connect the log source', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(false);
     }
@@ -100,7 +101,7 @@ export const AiCrawlersPanel: React.FC<{ websiteId: string }> = ({ websiteId }) 
       setSecret(null);
       load();
     } catch (e) {
-      toast({ title: 'Could not disconnect the log source', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not disconnect the log source', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(false);
     }

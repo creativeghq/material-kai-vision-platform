@@ -28,6 +28,7 @@ import { tileFormatLabel } from '@/components/features/visualizer/surfaceFormat'
 import { visualizerService, SURFACE_KIND_LABELS, type VisualizerScene, type VisualizerSurface, type SurfaceProduct } from '@/services/visualizerService';
 import { loadRaster, loadMaskFor, drawRaster, rasterToBlob } from './raster';
 import { CoveragePanel } from './CoveragePanel';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Props {
   scene: VisualizerScene;
@@ -254,7 +255,7 @@ export const SurfaceVisualizer: React.FC<Props> = ({
       .then(() => toast({ title: 'Sample render attached', description: 'It prints on its own page of the quote PDF.' }))
       .catch((e: unknown) => {
         attached.current = null;
-        toast({ title: 'The sample render was not attached', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+        toast({ title: 'The sample render was not attached', description: getErrorMessage(e), variant: 'destructive' });
       });
   }, [attachToQuoteItemId, rendered, rendering, maskPending, maskFailed, makeSample, toast]);
 
@@ -313,7 +314,7 @@ export const SurfaceVisualizer: React.FC<Props> = ({
       }
       setPhotoreal({ url: body.image_url, credits: Number(body.credits_used ?? 0), fidelity });
     } catch (e) {
-      toast({ title: 'Photoreal render failed', description: e instanceof Error ? e.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Photoreal render failed', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setPhotorealBusy(false);
     }

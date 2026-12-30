@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { setAgentEnabled } from '@/services/backgroundAgents';
 import { formatDate, timeAgo } from '@/utils/datetime';
+import { getErrorMessage } from '@/utils/errorText';
 
 type JobState = 'succeeded' | 'failed' | 'no_answer' | 'interrupted' | 'running' | 'waiting' | 'off';
 
@@ -86,7 +87,7 @@ export const PlatformJobsPanel: React.FC = () => {
       await setAgentEnabled(j.key.slice('agent:'.length), on);
       await load();
     } catch (e) {
-      toast({ title: 'The switch was not saved', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'The switch was not saved', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(null);
     }

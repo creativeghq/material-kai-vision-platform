@@ -19,6 +19,7 @@ import {
 } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { orderLineService, type LostSale } from '@/modules/finance/services/orderLineService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const OUTCOMES: { value: LostSale['outcome']; label: string }[] = [
   { value: 'not_stocked', label: 'We do not stock it' },
@@ -60,7 +61,7 @@ export const LostSaleDialog: React.FC<{
     } catch (err: unknown) {
       toast({
         title: 'Could not record it',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }

@@ -13,6 +13,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { useToast } from '@/hooks/use-toast';
 import { serviceVisitBillingService, type UnbilledVisit } from '@/services/serviceVisitBillingService';
 import { formatMoney } from '@/utils/decimal';
+import { getErrorMessage } from '@/utils/errorText';
 
 const partyOf = (v: UnbilledVisit) => v.customer_company_id ?? v.customer_contact_id;
 
@@ -35,7 +36,7 @@ export const UnbilledVisitsCard: React.FC<{ workspaceId: string }> = ({ workspac
       setVisits(res.visits); setTotal(res.total); setError(null);
       if (res.visits.length === 0 && page > 1) setPage(page - 1);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error');
+      setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -59,7 +60,7 @@ export const UnbilledVisitsCard: React.FC<{ workspaceId: string }> = ({ workspac
       toast({ title: 'Draft invoice created', description: 'Check it, then issue it when you are ready.' });
       navigate(`/finance/invoices/${id}`);
     } catch (err) {
-      toast({ title: 'Could not invoice', description: err instanceof Error ? err.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Could not invoice', description: getErrorMessage(err), variant: 'destructive' });
       setSelected(new Map());
       await load();
       setBilling(false);

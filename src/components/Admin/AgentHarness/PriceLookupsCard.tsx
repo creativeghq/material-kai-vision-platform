@@ -15,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/c
 import { Badge } from '@/components/core/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { formatDate } from '@/utils/datetime';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface PriceLookupRow {
   id: string;
@@ -81,7 +82,7 @@ export const PriceLookupsCard: React.FC = () => {
       } catch (err) {
         console.error('Failed to load price lookups analytics', err);
         setCounts(null);
-        setLoadError(err instanceof Error ? err.message : 'Unknown error');
+        setLoadError(getErrorMessage(err));
       } finally {
         setLoading(false);
       }

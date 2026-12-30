@@ -15,6 +15,7 @@ import {
   customerAssetsService, describeInterval, type ProductServiceDefault,
 } from '@/services/customerAssetsService';
 import { formatMoney, parseDecimal } from '@/utils/decimal';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Props {
   productId: string;
@@ -56,7 +57,7 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
       setFailed(true);
       toast({
         title: 'Could not load service defaults',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {
@@ -77,7 +78,7 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
     } catch (err) {
       toast({
         title: 'Could not save',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
       await load();
@@ -117,7 +118,7 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
     } catch (err) {
       toast({
         title: 'Could not add the default',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {
@@ -133,7 +134,7 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
     } catch (err) {
       toast({
         title: 'Could not remove the default',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {

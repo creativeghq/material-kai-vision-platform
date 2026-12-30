@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { RetryHelper } from '@/utils/retryHelper';
 import { MIVAA_API_URL } from '@/config/mivaa';
 import { getActiveWorkspaceId } from '@/utils/activeWorkspace';
+import { getErrorMessage } from '@/utils/errorText';
 
 /**
  * MIVAA API Response Types
@@ -258,7 +259,7 @@ export class MivaaApiClient {
       },
     ).catch((error) => ({
       success: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
+      error: getErrorMessage(error),
       status: (error as { status?: number })?.status,
       detail: (error as { detail?: unknown })?.detail,
     }));
@@ -334,7 +335,7 @@ export class MivaaApiClient {
       },
     ).catch((error) => ({
       success: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
+      error: getErrorMessage(error),
       status: (error as { status?: number })?.status,
       detail: (error as { detail?: unknown })?.detail,
     }));
@@ -792,7 +793,7 @@ export class MivaaApiClient {
       console.error('MIVAA API Error [/api/images/segment/stream]:', error);
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Unknown error',
+        error: getErrorMessage(error),
         data: { zones, count: zones.length, processing_time_ms: processingTimeMs },
       };
     }

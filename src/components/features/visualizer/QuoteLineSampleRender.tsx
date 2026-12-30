@@ -4,6 +4,7 @@ import { Image as ImageIcon, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { quotesService, type QuoteSampleRender } from '@/modules/quotes/services/QuotesService';
+import { getErrorMessage } from '@/utils/errorText';
 
 /** The line's sample render, printed on its own page of the quote PDF; the operator can open or drop it. */
 export const QuoteLineSampleRender: React.FC<{ itemId: string; render: QuoteSampleRender }> = ({ itemId, render }) => {
@@ -19,7 +20,7 @@ export const QuoteLineSampleRender: React.FC<{ itemId: string; render: QuoteSamp
       setGone(true);
       toast({ title: 'Sample render removed', description: 'The quote PDF no longer prints it once regenerated.' });
     } catch (e) {
-      toast({ title: 'The sample render could not be removed', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'The sample render could not be removed', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(false);
     }

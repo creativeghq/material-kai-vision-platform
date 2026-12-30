@@ -20,6 +20,7 @@ import {
   type IntrastatFlow, type IntrastatFlowVerdict, type IntrastatObligation,
   type IntrastatThreshold,
 } from '@/modules/finance/services/intrastatObligationService';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Props {
   workspaceId: string | null;
@@ -79,7 +80,7 @@ export const IntrastatObligationCard: React.FC<Props> = ({
     } catch (err: unknown) {
       toast({
         title: 'Could not record the threshold',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }

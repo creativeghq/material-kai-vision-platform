@@ -97,6 +97,7 @@ import { projectCoverSrc } from '../components/ProjectCard';
 import { resolveProjectCover } from '../utils/projectCover';
 import { projectCoverInput, projectSummary } from '../utils/projectPresentation';
 import { ProjectDescription } from '../components/ProjectDescription';
+import { HubRecordMissing } from '@/components/core/hub/HubRecordMissing';
 
 /** The tabs are the STAGES of a job; the chosen stage opens its own sections in the switch beneath. */
 type ProjectStage = 'overview' | 'design' | 'specification' | 'commercial' | 'delivery' | 'client';
@@ -295,7 +296,7 @@ export const ProjectDetailPage: React.FC = () => {
     );
   }
 
-  if (!project) return null;
+  if (!project) return <HubRecordMissing noun="project" backTo="/projects" backLabel="All projects" />;
 
   if (!isTeam) return <ClientProjectHome project={project} collabRole={collabRole} />;
 

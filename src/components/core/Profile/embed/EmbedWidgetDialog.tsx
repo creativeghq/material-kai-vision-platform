@@ -35,6 +35,7 @@ import {
 } from './embedWidgets';
 import { EmbedWidgetPreview } from './EmbedWidgetPreview';
 import { StoreProductOverlaysPanel } from './StoreProductOverlaysPanel';
+import { getErrorMessage } from '@/utils/errorText';
 
 type Step = 'widget' | 'content' | 'site' | 'code';
 
@@ -105,7 +106,7 @@ export const EmbedWidgetDialog: React.FC<Props> = ({ open, onOpenChange, workspa
   }, [open, existingKey, workspaceId]);
 
   const fail = useCallback((title: string, err: unknown) => {
-    toast({ title, description: err instanceof Error ? err.message : 'Unknown error', variant: 'destructive' });
+    toast({ title, description: getErrorMessage(err), variant: 'destructive' });
   }, [toast]);
 
   useEffect(() => {

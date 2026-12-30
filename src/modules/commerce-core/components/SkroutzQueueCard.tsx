@@ -12,6 +12,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/utils/datetime';
 import type { StoreConnection } from '@/services/commerce/storeConnectionsService';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface QueueRow {
   id: string;
@@ -109,7 +110,7 @@ export const SkroutzQueueCard: React.FC<{ connection: StoreConnection }> = ({ co
         description: data?.state ? `Now ${data.state}.` : undefined,
       });
     } catch (err) {
-      toast({ title: 'Skroutz refused that', description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
+      toast({ title: 'Skroutz refused that', description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setBusy(null);
     }

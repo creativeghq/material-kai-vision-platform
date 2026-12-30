@@ -25,6 +25,7 @@ import {
   type WhatsAppFormField, type WhatsAppFormFieldKind, type WhatsAppFormPurpose, type WhatsAppFormStatus,
 } from '../whatsappForms';
 import { useRecordCustomFields } from '@/hooks/useCustomFieldDefinitions';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface FormRow {
   id: string; name: string; purpose: WhatsAppFormPurpose; intro: string; cta: string; submit_label: string;
@@ -98,7 +99,7 @@ export const WhatsAppFormsTab: React.FC = () => {
   const run = async (key: string, fn: () => Promise<void>) => {
     setBusy(key);
     try { await fn(); } catch (e) {
-      toast({ title: 'That did not work', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'That did not work', description: getErrorMessage(e), variant: 'destructive' });
     } finally { setBusy(null); }
   };
 

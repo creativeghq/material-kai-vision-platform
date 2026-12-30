@@ -10,6 +10,7 @@ import { userWebsitesService, type DomainKeyword, type UserWebsite } from '@/ser
 import { formatNumber } from '@/utils/decimal';
 import { useTableSegments } from './useTableSegments';
 import { KeywordActions } from './KeywordActions';
+import { getErrorMessage } from '@/utils/errorText';
 
 type KwSortKey = 'keyword' | 'position' | 'volume' | 'etv' | 'page';
 const POSITION_BANDS: { key: string; label: string; max: number }[] = [
@@ -36,7 +37,7 @@ export const DomainRankingKeywordsCard: React.FC<{ website: UserWebsite }> = ({ 
     setLoadError(null);
     userWebsitesService.domainTopKeywords(website.id)
       .then((rows) => { if (live) setKws(rows); })
-      .catch((e: unknown) => { if (live) { setKws([]); setLoadError(e instanceof Error ? e.message : 'unknown error'); } });
+      .catch((e: unknown) => { if (live) { setKws([]); setLoadError(getErrorMessage(e)); } });
     return () => { live = false; };
   }, [website.id]);
 

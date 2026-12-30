@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/core/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { LIBRARY_PROPS, sceneLibraryService, type LibraryCandidate, type LibraryProp, type LibraryTarget, type OwnStock } from '@/services/sceneLibraryService';
+import { getErrorMessage } from '@/utils/errorText';
 
 export interface LibraryOption { label: string; target: LibraryTarget; model?: boolean; /** Already dressed with a free model, while the workspace now sells this many of its kind. */ ownReady?: number }
 
@@ -67,7 +68,7 @@ export const LibraryFind: React.FC<Props> = ({ floorPlanId, options, props, onAp
       else if (auto && (await apply(option.target, auto, option.model ? 'model' : 'material'))) setList((l) => (l ? { ...l, used: auto.key } : l));
       else if (!auto && option.model && onNoModel && !found.own?.retired) toast({ title: 'No library model clearly fits', description: 'Pick one below, or make it 3D from the render.' });
     } catch (e) {
-      toast({ title: 'The library could not be searched', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'The library could not be searched', description: getErrorMessage(e), variant: 'destructive' });
     } finally { setBusy(null); }
   };
 
@@ -75,7 +76,7 @@ export const LibraryFind: React.FC<Props> = ({ floorPlanId, options, props, onAp
     if (!option) return;
     setBusy(c.key);
     try { if (await apply(option.target, c, option.model ? 'model' : 'material')) setList((l) => (l ? { ...l, used: c.key } : l)); }
-    catch (e) { toast({ title: 'The library item could not be used', description: e instanceof Error ? e.message : String(e), variant: 'destructive' }); }
+    catch (e) { toast({ title: 'The library item could not be used', description: getErrorMessage(e), variant: 'destructive' }); }
     finally { setBusy(null); }
   };
 
@@ -83,7 +84,7 @@ export const LibraryFind: React.FC<Props> = ({ floorPlanId, options, props, onAp
     if (!props) return;
     setBusy(prop);
     try { await apply({ kind: 'prop', room_id: props.roomId, prop, on_object_id: props.onObjectId ?? null }, null, LIBRARY_PROPS[prop].toLowerCase()); }
-    catch (e) { toast({ title: 'The prop could not be added', description: e instanceof Error ? e.message : String(e), variant: 'destructive' }); }
+    catch (e) { toast({ title: 'The prop could not be added', description: getErrorMessage(e), variant: 'destructive' }); }
     finally { setBusy(null); }
   };
 
@@ -94,7 +95,7 @@ export const LibraryFind: React.FC<Props> = ({ floorPlanId, options, props, onAp
       const started = await onMakeOwn(stock.make_next, stock.kind);
       setList((l) => (l?.own ? { ...l, own: { ...l.own, can_make: 0 } } : l));
       toast({ title: started ? `${started} of your products are being made in 3D` : 'No 3D model could be started', description: started ? 'Each takes about a minute. Search again to see them.' : undefined, variant: started ? undefined : 'destructive' });
-    } catch (e) { toast({ title: 'The 3D models could not be started', description: e instanceof Error ? e.message : String(e), variant: 'destructive' }); }
+    } catch (e) { toast({ title: 'The 3D models could not be started', description: getErrorMessage(e), variant: 'destructive' }); }
     finally { setBusy(null); }
   };
 

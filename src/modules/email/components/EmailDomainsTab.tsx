@@ -150,7 +150,7 @@ export const EmailDomainsTab: React.FC<EmailDomainsTabProps> = ({ onDomainVerifi
   const checkedHint = (domain: EmailDomain) =>
     domain.provider_checked_at
       ? `Checked ${formatDate(domain.provider_checked_at, { withTime: true })}`
-      : 'Resend has never been asked about this domain.';
+      : `${P.label} has not been asked about this domain yet.`;
 
   return (
     <div className="space-y-4">
@@ -251,13 +251,13 @@ export const EmailDomainsTab: React.FC<EmailDomainsTabProps> = ({ onDomainVerifi
           domains.map((domain) => (
             <div key={domain.id} className="dashboard-card">
               <div className="mb-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
                     {getStatusIcon(domain)}
                     <h4 className="text-lg font-semibold">{domain.domain}</h4>
                     {domain.is_default && <Badge variant="outline">Default</Badge>}
                   </div>
-                  <div className="flex flex-col items-end gap-1">
+                  <div className="flex flex-col gap-1 sm:items-end">
                     {getStatusBadge(domain)}
                     <span className="text-xs text-muted-foreground">{checkedHint(domain)}</span>
                   </div>
@@ -286,7 +286,7 @@ export const EmailDomainsTab: React.FC<EmailDomainsTabProps> = ({ onDomainVerifi
                 </div>
 
                 {domain.verification_status !== 'verified' && (
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button
                       size="sm"
                       variant="outline"

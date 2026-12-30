@@ -1,6 +1,8 @@
 import React from 'react';
-import { AlertTriangle, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, RefreshCw, type LucideIcon } from 'lucide-react';
 
+import { Button } from '@/components/core/ui/button';
+import { useReadFailed } from '@/integrations/supabase/readFailures';
 import { cn } from '@/lib/utils';
 
 interface HubEmptyStateProps {
@@ -19,8 +21,22 @@ interface HubEmptyStateProps {
   className?: string;
 }
 
-/** EMPTY STATE. */
-export const HubEmptyState: React.FC<HubEmptyStateProps> = ({
+/** EMPTY STATE. When something on this page did not load, `empty` says so instead of "none yet". */
+export const HubEmptyState: React.FC<HubEmptyStateProps> = (props) => {
+  const readFailed = useReadFailed();
+  if (!readFailed || props.variant === 'filtered' || props.variant === 'error') return <EmptyStateView {...props} />;
+  return (
+    <EmptyStateView
+      variant="error"
+      className={props.className}
+      title="This did not load"
+      description="Part of this page could not be read, so we cannot say if there is anything here. Nothing was lost."
+      action={<Button variant="outline" onClick={() => window.location.reload()}><RefreshCw className="h-4 w-4" /> Try again</Button>}
+    />
+  );
+};
+
+const EmptyStateView: React.FC<HubEmptyStateProps> = ({
   icon,
   title,
   description,

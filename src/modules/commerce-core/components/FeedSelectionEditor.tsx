@@ -8,6 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import {
   productFeedsService, type ProductFeed, type FeedSelectionMode,
 } from '@/services/commerce/productFeedsService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const MODES: { value: FeedSelectionMode; label: string; hint: string }[] = [
   { value: 'all_published', label: 'Everything Published', hint: 'Every product with a published price.' },
@@ -32,7 +33,7 @@ export const FeedSelectionEditor: React.FC<{ feed: ProductFeed; onSaved: () => v
 
   const save = async (selection: { mode: FeedSelectionMode; ids?: string[] }) => {
     try { await productFeedsService.setSelection(feed.id, selection); onSaved(); }
-    catch (err) { toast({ title: 'Could not save the selection', description: err instanceof Error ? err.message : String(err), variant: 'destructive' }); }
+    catch (err) { toast({ title: 'Could not save the selection', description: getErrorMessage(err), variant: 'destructive' }); }
   };
 
   const toggleCategory = (id: string) => {
@@ -42,7 +43,7 @@ export const FeedSelectionEditor: React.FC<{ feed: ProductFeed; onSaved: () => v
 
   const setGate = async (gates: { only_storefront_published?: boolean; include_out_of_stock?: boolean }) => {
     try { await productFeedsService.setGates(feed.id, gates); onSaved(); }
-    catch (err) { toast({ title: 'Could not save', description: err instanceof Error ? err.message : String(err), variant: 'destructive' }); }
+    catch (err) { toast({ title: 'Could not save', description: getErrorMessage(err), variant: 'destructive' }); }
   };
 
   return (

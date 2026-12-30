@@ -23,6 +23,7 @@ import {
   type DeliveryProof, type ReceiptInspection, type DeliveryOutcome, type Disposition,
   type SupplierClaim, type EvidencePhoto,
 } from '@/modules/stock/services/evidenceService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const OUTCOMES = Object.keys(DELIVERY_OUTCOME_LABEL) as DeliveryOutcome[];
 const DISPOSITIONS = Object.keys(DISPOSITION_LABEL) as Disposition[];
@@ -85,7 +86,7 @@ export const DeliveryEvidenceCard: React.FC<{
     } catch (err: unknown) {
       toast({
         title: 'Could not record the delivery',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }
@@ -119,7 +120,7 @@ export const DeliveryEvidenceCard: React.FC<{
     } catch (err: unknown) {
       toast({
         title: 'Could not record the inspection',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }

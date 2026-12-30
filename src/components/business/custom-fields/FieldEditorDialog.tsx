@@ -39,6 +39,7 @@ import { OptionsEditor } from './OptionsEditor';
 import { ConditionsEditor } from './ConditionsEditor';
 import { REFERENCE_TARGET_LABELS } from './referenceLookup';
 import { dealsService } from '@/services/dealsService';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Props {
   open: boolean;
@@ -193,7 +194,7 @@ export const FieldEditorDialog: React.FC<Props> = ({ open, onOpenChange, workspa
       onSaved();
       onOpenChange(false);
     } catch (e) {
-      toast({ title: restricting ? 'The field was saved, but it is not restricted yet' : 'Could not save the field', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: restricting ? 'The field was saved, but it is not restricted yet' : 'Could not save the field', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setSaving(false);
     }

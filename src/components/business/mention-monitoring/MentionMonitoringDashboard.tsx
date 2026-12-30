@@ -17,6 +17,7 @@ import { statusTone } from '@/utils/statusTone';
 import { buildTrackedMentionFilters } from './mentionFilters';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
+import { getErrorMessage } from '@/utils/errorText';
 
 const MentionMonitoringDashboard: React.FC = () => {
   const { toast } = useToast();
@@ -54,7 +55,7 @@ const MentionMonitoringDashboard: React.FC = () => {
         setCountsError(null);
       } catch (e) {
         setCounts(null);
-        setCountsError(e instanceof Error ? e.message : String(e));
+        setCountsError(getErrorMessage(e));
       }
       const productIds = Array.from(new Set(all.map((r) => r.product_id).filter(Boolean))) as string[];
       if (productIds.length) {

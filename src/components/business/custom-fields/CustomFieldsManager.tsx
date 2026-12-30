@@ -24,6 +24,7 @@ import {
 } from '@/services/customFieldsService';
 import { FieldEditorDialog } from './FieldEditorDialog';
 import { GroupEditorDialog, PLACEMENT_LABELS } from './GroupEditorDialog';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Props {
   module: CustomFieldModule;
@@ -80,7 +81,7 @@ const ManagerBody: React.FC<Props> = ({ module }) => {
 
   const run = async (fn: () => Promise<unknown>, failTitle: string) => {
     try { await fn(); await refresh(); }
-    catch (e) { toast({ title: failTitle, description: e instanceof Error ? e.message : String(e), variant: 'destructive' }); }
+    catch (e) { toast({ title: failTitle, description: getErrorMessage(e), variant: 'destructive' }); }
   };
 
   const drop = (targetGroupId: string, beforeId: string | null) => {

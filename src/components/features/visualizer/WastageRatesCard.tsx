@@ -12,6 +12,7 @@ import { Input } from '@/components/core/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { PATTERNS, PATTERN_LABELS, type Pattern } from '@/lib/surfaceRenderer';
 import { visualizerService } from '@/services/visualizerService';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Props {
   workspaceId: string;
@@ -60,7 +61,7 @@ export const WastageRatesCard: React.FC<Props> = ({ workspaceId, canEdit, onChan
     } catch (e) {
       toast({
         title: 'Could not save',
-        description: e instanceof Error ? e.message : 'Unknown error',
+        description: getErrorMessage(e),
         variant: 'destructive',
       });
     } finally {

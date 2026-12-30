@@ -20,6 +20,7 @@ import {
   DECLARATION_DUTY_IS_OPEN,
   type DeclarationPosition,
 } from '@/modules/finance/services/posInterconnectionService';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const ErpDeclarationCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { toast } = useToast();
@@ -59,7 +60,7 @@ export const ErpDeclarationCard: React.FC<{ workspaceId: string }> = ({ workspac
     } catch (err: unknown) {
       toast({
         title: 'Could not record the version',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }
@@ -75,7 +76,7 @@ export const ErpDeclarationCard: React.FC<{ workspaceId: string }> = ({ workspac
     } catch (err: unknown) {
       toast({
         title: 'Could not add the model',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }

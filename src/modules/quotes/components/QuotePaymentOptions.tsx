@@ -12,6 +12,7 @@ import { financeService } from '@/modules/finance/services/financeService';
 import { useActivePaymentProviders } from '@/modules/payments/services/invoiceProviderService';
 import { pctOfAmount } from '@/modules/finance/utils/payChoices';
 import { quotesService } from '../services/QuotesService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const PART_PRESETS = [20, 30, 50];
 
@@ -90,7 +91,7 @@ export const QuotePaymentDefaultsCard: React.FC<{ workspaceId: string }> = ({ wo
       await financeService.updateSettings(workspaceId, { quote_pay_bank_transfer: bank, quote_pay_providers: providers });
       toast({ title: 'Payment defaults saved', description: 'Quotes without their own choice now offer these options.' });
     } catch (e: unknown) {
-      toast({ title: 'Could not save payment defaults', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not save payment defaults', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -195,7 +196,7 @@ export const QuotePaymentOptionsEditor: React.FC<{
       toast({ title: 'Payment options saved', description: 'The customer\u2019s payment step and pay link now follow them.' });
       await onSaved();
     } catch (e: unknown) {
-      toast({ title: 'Could not save payment options', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not save payment options', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setSaving(false);
     }

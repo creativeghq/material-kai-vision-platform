@@ -10,6 +10,7 @@ import { Label } from '@/components/core/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { storeConnectionsService, type StoreConnection } from '@/services/commerce/storeConnectionsService';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Named { id: string; name: string }
 interface ObservedKey { key: string; seen: number }
@@ -43,7 +44,7 @@ export const ConnectionSettingsCard: React.FC<{
 
   const patch = async (p: Parameters<typeof storeConnectionsService.updatePolicy>[1]) => {
     try { await storeConnectionsService.updatePolicy(connection.id, p); onSaved(); }
-    catch (err) { toast({ title: 'Could not save', description: err instanceof Error ? err.message : String(err), variant: 'destructive' }); }
+    catch (err) { toast({ title: 'Could not save', description: getErrorMessage(err), variant: 'destructive' }); }
   };
 
   const run = async (action: 'discover' | 'backfill') => {
@@ -69,7 +70,7 @@ export const ConnectionSettingsCard: React.FC<{
         });
       }
     } catch (err) {
-      toast({ title: 'That did not work', description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
+      toast({ title: 'That did not work', description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setBusy(null);
     }

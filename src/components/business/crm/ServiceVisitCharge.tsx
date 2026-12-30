@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { serviceVisitBillingService, type VisitBilling, type VisitChargeLine } from '@/services/serviceVisitBillingService';
 import { formatDate } from '@/utils/datetime';
 import { formatMoney, parseDecimal, round2 } from '@/utils/decimal';
+import { getErrorMessage } from '@/utils/errorText';
 
 const insuranceHint = (v: VisitBilling) => `Insured${v.insured_by ? ` by ${v.insured_by}` : ''} until ${formatDate(v.insured_until)}`;
 
@@ -80,7 +81,7 @@ export const VisitChargeDialog: React.FC<{ visit: VisitBilling; onClose: () => v
       toast({ title: charged ? 'Charge saved' : 'Saved as no charge' });
       onSaved();
     } catch (err) {
-      toast({ title: 'Could not save the charge', description: err instanceof Error ? err.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Could not save the charge', description: getErrorMessage(err), variant: 'destructive' });
       setBusy(false);
     }
   };

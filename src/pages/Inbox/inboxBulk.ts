@@ -1,3 +1,4 @@
+import { getErrorMessage } from '@/utils/errorText';
 export interface BulkResult { done: string[]; failed: Array<{ id: string; error: string }> }
 
 export async function runBulk(ids: string[], fn: (id: string) => Promise<unknown>, concurrency = 4): Promise<BulkResult> {
@@ -9,7 +10,7 @@ export async function runBulk(ids: string[], fn: (id: string) => Promise<unknown
         await fn(id);
         result.done.push(id);
       } catch (e) {
-        result.failed.push({ id, error: e instanceof Error ? e.message : String(e) });
+        result.failed.push({ id, error: getErrorMessage(e) });
       }
     }
   };

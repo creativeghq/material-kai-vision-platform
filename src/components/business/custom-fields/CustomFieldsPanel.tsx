@@ -18,6 +18,7 @@ import { CustomFieldInput } from './CustomFieldInput';
 import { CustomFieldHistory } from './CustomFieldHistory';
 import { isEmptyCustomValue } from './customFieldDisplay';
 import { customFieldGateLabel, announceCustomFieldsSaved, useCustomFieldsSavedTick } from './CustomFieldsGateNotice';
+import { getErrorMessage } from '@/utils/errorText';
 
 type Placement = 'custom_tab' | 'details' | 'all' | { groupId: string };
 
@@ -207,7 +208,7 @@ export const CustomFieldsPanel: React.FC<CustomFieldsPanelProps> = ({
         announceCustomFieldsSaved(recordType, recordId);
       } catch (err) {
         setPrivateValues((p) => ({ ...p, [def.id]: prev }));
-        toast({ title: `Could not save ${def.label}`, description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
+        toast({ title: `Could not save ${def.label}`, description: getErrorMessage(err), variant: 'destructive' });
       }
       return;
     }
@@ -223,7 +224,7 @@ export const CustomFieldsPanel: React.FC<CustomFieldsPanelProps> = ({
       announceCustomFieldsSaved(recordType, recordId);
     } catch (err) {
       setValues((cur) => ({ ...cur, [key]: prev }));
-      toast({ title: `Could not save ${def.label}`, description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
+      toast({ title: `Could not save ${def.label}`, description: getErrorMessage(err), variant: 'destructive' });
     }
   };
 

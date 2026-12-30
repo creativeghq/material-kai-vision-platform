@@ -34,6 +34,7 @@ import {
   type ChangelogCategory,
   type ChangelogEntry,
 } from '@/services/changelogService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const CATEGORY_ICON: Record<ChangelogCategory, React.ComponentType<{ className?: string }>> = {
   api: Code2,
@@ -71,7 +72,7 @@ export default function ChangelogPage() {
         const rows = await fetchChangelog(200);
         if (!cancelled) setEntries(rows);
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'Unknown error');
+        if (!cancelled) setError(getErrorMessage(e));
       } finally {
         if (!cancelled) setLoading(false);
       }

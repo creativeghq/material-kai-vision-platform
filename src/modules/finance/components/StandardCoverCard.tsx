@@ -8,8 +8,9 @@ import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/usePermissions';
 import { monthsFromYears, yearsFromMonths } from '@/modules/finance/warrantyCover';
 import { warrantyProgramsService } from '@/services/warrantyProgramsService';
+import { getErrorMessage } from '@/utils/errorText';
 
-const message = (e: unknown) => (e instanceof Error ? e.message : 'Unknown error');
+const message = (e: unknown) => (getErrorMessage(e));
 
 /** The cover every brand gets until its company profile says something else. */
 export const StandardCoverCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {

@@ -52,6 +52,7 @@ import { UpsellsManagement } from './UpsellsManagementPage';
 import { QuoteSettingsPage } from './QuoteSettingsPage';
 import { formatDate } from '@/utils/datetime';
 import { statusTone } from '@/utils/statusTone';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface UserProfile {
   id: string;
@@ -132,7 +133,7 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
       setQuoteRequests(data);
     } catch (error) {
       console.error('Error loading quote requests:', error);
-      setLoadError(error instanceof Error ? error.message : 'Unknown error');
+      setLoadError(getErrorMessage(error));
       toast({
         title: 'Error',
         description: 'Failed to load quote requests',

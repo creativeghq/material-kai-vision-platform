@@ -18,6 +18,7 @@ import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { useToast } from '@/hooks/use-toast';
 import { edgeError } from '@/utils/edgeError';
 import { formatDate } from '@/utils/datetime';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface AudienceUser { user_id: string; name: string | null; email: string | null; devices: number }
 interface Broadcast {
@@ -82,7 +83,7 @@ export const PushBroadcastPanel: React.FC = () => {
       setTitle(''); setMessage(''); setLink(''); setPicked(new Set());
       void load();
     } catch (e) {
-      toast({ title: 'Failed to Send', description: e instanceof Error ? e.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Failed to Send', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setSending(false);
       setConfirmOpen(false);

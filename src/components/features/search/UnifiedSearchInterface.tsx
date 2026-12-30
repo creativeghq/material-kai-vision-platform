@@ -35,6 +35,7 @@ import {
   SelectValue,
 } from '@/components/core/ui/select';
 import { onEnterOrSpace } from '@/utils/a11y';
+import { getErrorMessage } from '@/utils/errorText';
 
 /**
  * What this component renders. `id` is a PRODUCT id — the `multi_vector` strategy returns
@@ -389,7 +390,7 @@ export const UnifiedSearchInterface: React.FC<UnifiedSearchInterfaceProps> = ({
       toast({
         title: 'Search Failed',
         description:
-          error instanceof Error ? error.message : 'Unknown error occurred',
+          getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

@@ -29,6 +29,7 @@ import {
   RECALL_HEADLINE, RECALL_REQUIRED_FIELDS,
   type ProductRecall, type BannedPhrase, type RecallAffectedCustomer,
 } from '@/modules/finance/services/productComplianceService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const RECALL_FIELDS: HubTableField<ProductRecall>[] = [
   { id: 'notice', sortValue: (r) => r.product_description, searchText: (r) => r.product_description },
@@ -117,7 +118,7 @@ export const RecallsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
     } catch (err: unknown) {
       toast({
         title: 'Could not save the notice',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setSaving(false); }
@@ -128,7 +129,7 @@ export const RecallsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
     catch (err: unknown) {
       toast({
         title: 'Could not derive the affected customers',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     }

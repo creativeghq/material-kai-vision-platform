@@ -29,6 +29,7 @@ import { humanizeLabel } from '@/utils/humanize';
 // Invariant 11 — the canonical escaper, plus the URL scheme guard beside it (#357 AE-6).
 import { escapeHtml } from '@/utils/escapeHtml';
 import { safeHref, safeImageSrc } from '@/utils/safeUrl';
+import { HubRecordMissing } from '@/components/core/hub/HubRecordMissing';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 type DeviceView = 'desktop' | 'tablet' | 'mobile';
@@ -803,7 +804,7 @@ export const EmailTemplateBuilder: React.FC<EmailTemplateBuilderProps> = ({ back
       )}
       {!loading && !template && (
         <div className="absolute inset-0 flex items-center justify-center bg-background z-50">
-          <p className="text-muted-foreground">Template not found.</p>
+          <HubRecordMissing noun="template" backTo={backPath || '/emails?tab=templates'} backLabel="All templates" />
         </div>
       )}
 
@@ -811,8 +812,8 @@ export const EmailTemplateBuilder: React.FC<EmailTemplateBuilderProps> = ({ back
       <div ref={topBarRef} className="border-b bg-background shrink-0" style={{ display: (!loading && template) ? undefined : 'none' }}>
 
         {/* Row 1: nav + actions */}
-        <div className="flex items-center justify-between px-4 py-2.5 gap-4">
-          <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5">
+          <div className="flex min-w-0 items-center gap-3">
             <Button variant="ghost" size="sm" onClick={() => navigate(backPath || '/emails?tab=templates')}>
               <ArrowLeft className="h-4 w-4 mr-1" />Back
             </Button>
@@ -822,7 +823,7 @@ export const EmailTemplateBuilder: React.FC<EmailTemplateBuilderProps> = ({ back
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               title="Template variable guide"
               onClick={() => setShowTagInfo(true)}
@@ -859,7 +860,7 @@ export const EmailTemplateBuilder: React.FC<EmailTemplateBuilderProps> = ({ back
         </div>
 
         {/* Row 2: subject + preview text */}
-        <div className="flex items-center gap-4 px-4 py-2 border-t bg-muted/30">
+        <div className="flex flex-col gap-2 border-t bg-muted/30 px-4 py-2 sm:flex-row sm:items-center sm:gap-4">
           <div className="flex items-center gap-2 flex-1">
             <Label htmlFor="subject" className="text-xs whitespace-nowrap text-muted-foreground w-20 shrink-0">Subject</Label>
             <Input

@@ -21,6 +21,7 @@ import {
   EUDR_OBLIGATIONS, EUDR_APPLIES_FROM,
   type EudrOrderPosition, type EudrOrderLine, type EudrRole, type EudrStatement,
 } from '@/modules/finance/services/eudrService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const ROLE_LABEL: Record<EudrRole, string> = {
   operator: 'Operator',
@@ -88,7 +89,7 @@ export const OrderEudrCard: React.FC<{
     } catch (err: unknown) {
       toast({
         title: 'Could not record the statement',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setSaving(false); }

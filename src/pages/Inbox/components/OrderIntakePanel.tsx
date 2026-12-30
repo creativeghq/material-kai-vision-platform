@@ -9,6 +9,7 @@ import { Input } from '@/components/core/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/core/ui/popover';
 import { inboxApi, type InboxThread, type InboxThreadContext, type OrderIntake, type IntakeItem, type IntakeTotals, type IntakeConfirmation, type IntakeMatchMethod } from '@/services/inboxApi';
 import { SectionTitle } from './InboxPrimitives';
+import { getErrorMessage } from '@/utils/errorText';
 
 export interface KitchenEstimate {
   reference?: string;
@@ -50,7 +51,7 @@ export const KitchenEstimatePanel: React.FC<{ thread: InboxThread }> = ({ thread
         description: 'Open the plan to adjust rates, then create the quote.',
       });
     } catch (e) {
-      toast({ title: 'Could not create the plan', description: e instanceof Error ? e.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Could not create the plan', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(false);
     }
@@ -63,7 +64,7 @@ export const KitchenEstimatePanel: React.FC<{ thread: InboxThread }> = ({ thread
       const quoteId = await projectPlansService.createQuote(planId);
       window.location.href = `/quotes/${quoteId}`;
     } catch (e) {
-      toast({ title: 'Could not create the quote', description: e instanceof Error ? e.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Could not create the quote', description: getErrorMessage(e), variant: 'destructive' });
       setBusy(false);
     }
   };
@@ -271,7 +272,7 @@ export const IntakeLineEditor: React.FC<{
       onSaved(res.intake, res.totals);
       toast({ title: 'Lines saved', description: 'Prices were re-checked for anything you repointed.' });
     } catch (e) {
-      toast({ title: 'Could not save the lines', description: e instanceof Error ? e.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Could not save the lines', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -425,7 +426,7 @@ export const OrderIntakePanel: React.FC<{
       // shown after this are that customer's, not the ones read before anyone was assigned.
       toast({ title: 'Customer assigned', description: 'Line prices were re-checked for this customer.' });
     } catch (e) {
-      toast({ title: 'Could not assign', description: e instanceof Error ? e.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Could not assign', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(false);
     }
@@ -453,7 +454,7 @@ export const OrderIntakePanel: React.FC<{
         });
       }
     } catch (e) {
-      toast({ title: 'Could not approve', description: e instanceof Error ? e.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Could not approve', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(false);
     }
@@ -466,7 +467,7 @@ export const OrderIntakePanel: React.FC<{
       await load();
       onChanged();
     } catch (e) {
-      toast({ title: 'Could not dismiss', description: e instanceof Error ? e.message : 'Unknown error', variant: 'destructive' });
+      toast({ title: 'Could not dismiss', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(false);
     }

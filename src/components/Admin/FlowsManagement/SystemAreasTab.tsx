@@ -167,7 +167,7 @@ export const SystemAreasTab: React.FC<SystemAreasTabProps> = ({ flows, onOpenBui
                         onValueChange={(v) => handleBind(area, v)}
                         disabled={savingKey === area.area_key}
                       >
-                        <SelectTrigger className="h-8 text-sm w-[260px]">
+                        <SelectTrigger className="h-8 w-[260px] text-sm" aria-label={`Flow for ${area.title}`}>
                           <SelectValue placeholder="Select a flow…" />
                         </SelectTrigger>
                         <SelectContent>

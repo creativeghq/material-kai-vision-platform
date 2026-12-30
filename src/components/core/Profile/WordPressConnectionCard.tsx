@@ -10,6 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { edgeErrorMessage } from '@/utils/edgeError';
 import { formatDate } from '@/utils/datetime';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Connection { site_url: string; username: string; site_name: string | null; verified_at: string | null; enabled: boolean }
 
@@ -57,7 +58,7 @@ export const WordPressConnectionCard: React.FC<{ workspaceId: string }> = ({ wor
       setForm({ site_url: '', username: '', application_password: '' });
       await load();
     } catch (e) {
-      toast({ title: disconnect ? 'Not disconnected' : 'Not connected', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: disconnect ? 'Not disconnected' : 'Not connected', description: getErrorMessage(e), variant: 'destructive' });
     } finally { setBusy(false); }
   };
 

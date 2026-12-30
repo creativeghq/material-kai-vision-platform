@@ -14,6 +14,7 @@ import { formatDate, timeAgo } from '@/utils/datetime';
 import { formatNumber } from '@/utils/decimal';
 import { humanizeLabel } from '@/utils/humanize';
 import { HubFigures, HubSection } from '@/components/core/hub';
+import { getErrorMessage } from '@/utils/errorText';
 
 // Not in the generated types yet.
 const untypedRpc = supabase.rpc.bind(supabase) as unknown as (fn: string) => Promise<{ data: unknown; error: { message: string } | null }>;
@@ -258,7 +259,7 @@ export function PlatformOverviewTab() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    loadOverview().then(setData).catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
+    loadOverview().then(setData).catch((err: unknown) => setError(getErrorMessage(err)));
   }, []);
 
   if (error) {

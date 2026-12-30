@@ -31,6 +31,7 @@ import {
   landedCostService, BASIS_LABEL, allocationIsForecast, allocationRefused, onCostVariance,
   type ImportFolder, type FolderCost, type FolderAllocation, type AllocationBasis,
 } from '@/modules/stock/services/landedCostService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const BASES: AllocationBasis[] = ['weight', 'volume', 'value', 'quantity', 'equal'];
 const KINDS = ['freight', 'duty', 'customs', 'clearance', 'demurrage', 'insurance', 'handling', 'inland', 'other'];
@@ -107,7 +108,7 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
     } catch (err: unknown) {
       toast({
         title: 'Could not create the folder',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }
@@ -126,7 +127,7 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
     } catch (err: unknown) {
       toast({
         title: 'Could not add the cost',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }
@@ -142,7 +143,7 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
     } catch (err: unknown) {
       toast({
         title: 'Could not attach that order',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }

@@ -138,7 +138,7 @@ export const MovementLifecycleDialog: React.FC<{
       const r = await deliveryLifecycleService.reconcile(deliveryNoteId);
       toast({
         title: 'Checked with AADE',
-        description: `${r.resolved.length} found filed, ${r.released.length} not on record (can be sent again).`,
+        description: r.note ?? `${r.resolved.length} found filed, ${r.released.length} not on record (can be sent again).`,
       });
     } catch (e) {
       toast({ title: 'Could not check with AADE', description: (e as Error).message, variant: 'destructive' });

@@ -24,6 +24,7 @@ import {
   type VivaMethod,
   type VivaTestResult,
 } from '../services/vivaConfigService';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Props {
   workspaceId: string;
@@ -76,7 +77,7 @@ export const VivaConfigCard: React.FC<Props> = ({ workspaceId }) => {
     } catch (err) {
       toast({
         title: 'Could not link the wallet',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {
@@ -96,7 +97,7 @@ export const VivaConfigCard: React.FC<Props> = ({ workspaceId }) => {
     } catch (err) {
       toast({
         title: 'Could not load Viva settings',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {
@@ -128,7 +129,7 @@ export const VivaConfigCard: React.FC<Props> = ({ workspaceId }) => {
     } catch (err) {
       toast({
         title: 'Save failed',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {
@@ -144,7 +145,7 @@ export const VivaConfigCard: React.FC<Props> = ({ workspaceId }) => {
     } catch (err) {
       toast({
         title: 'Test failed to run',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {

@@ -13,6 +13,7 @@ import type { AgentTypeCatalogEntry, BackgroundAgent } from '@/services/backgrou
 import { useToast } from '@/hooks/use-toast';
 
 import { cronError, describeCron } from './cronSchedule';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface RunnerFacts {
   usesModel: boolean;
@@ -95,7 +96,7 @@ export const EditBackgroundAgentDialog: React.FC<{
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) problems.push('Config must be a JSON object.');
       else config = parsed as Record<string, unknown>;
     } catch (e) {
-      problems.push(`Config is not valid JSON: ${e instanceof Error ? e.message : String(e)}`);
+      problems.push(`Config is not valid JSON: ${getErrorMessage(e)}`);
     }
     const trimmed = schedule.trim();
     if (isCron && enabled && !trimmed) problems.push('An enabled cron agent needs a schedule.');
@@ -117,7 +118,7 @@ export const EditBackgroundAgentDialog: React.FC<{
       onSaved();
       onClose();
     } catch (e) {
-      setErrors([e instanceof Error ? e.message : String(e)]);
+      setErrors([getErrorMessage(e)]);
     } finally {
       setSaving(false);
     }

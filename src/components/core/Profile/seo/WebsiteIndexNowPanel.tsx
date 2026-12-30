@@ -11,6 +11,7 @@ import { HubEmptyState } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { userWebsitesService, type IndexNowState, type IndexNowSubmission, type UserWebsite } from '@/services/userWebsitesService';
 import { timeAgo } from '@/utils/datetime';
+import { getErrorMessage } from '@/utils/errorText';
 
 const OUTCOME: Record<IndexNowSubmission['outcome'], { label: string; variant: 'success' | 'warning' | 'error' }> = {
   accepted: { label: 'Accepted', variant: 'success' },
@@ -33,7 +34,7 @@ export const WebsiteIndexNowPanel: React.FC<{ website: UserWebsite }> = ({ websi
       const s = await userWebsitesService.indexNow(website.id);
       if (currentId.current === website.id) setState(s);
     } catch (e) {
-      if (currentId.current === website.id) setError(e instanceof Error ? e.message : String(e));
+      if (currentId.current === website.id) setError(getErrorMessage(e));
     }
   }, [website.id]);
   useEffect(() => {
@@ -51,7 +52,7 @@ export const WebsiteIndexNowPanel: React.FC<{ website: UserWebsite }> = ({ websi
         ? { title: 'Key file verified', description: 'Published articles are now announced to IndexNow.' }
         : { title: 'Not verified', description: s.verify_error ?? 'The key file could not be read.', variant: 'destructive' });
     } catch (e) {
-      toast({ title: 'Could not verify', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not verify', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(null);
     }
@@ -73,7 +74,7 @@ export const WebsiteIndexNowPanel: React.FC<{ website: UserWebsite }> = ({ websi
         toast({ title: 'Not submitted', description: `${r?.error ?? 'No answer from IndexNow.'}${skipped}`, variant: 'destructive' });
       }
     } catch (e) {
-      toast({ title: 'Could not submit', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not submit', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(null);
     }

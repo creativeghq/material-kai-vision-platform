@@ -20,6 +20,7 @@ import {
   type OfferDisclosure, type OfferDisclosureRow, type SafetyWarning,
   type ResponsiblePersonSource,
 } from '@/modules/finance/services/productComplianceService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const EMPTY = (productId: string, workspaceId: string): OfferDisclosureRow => ({
   product_id: productId,
@@ -89,7 +90,7 @@ export const OfferDisclosureCard: React.FC<{
     } catch (err: unknown) {
       toast({
         title: 'Could not save',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setSaving(false); }
@@ -108,7 +109,7 @@ export const OfferDisclosureCard: React.FC<{
     } catch (err: unknown) {
       toast({
         title: 'Could not add the warning',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     }
@@ -119,7 +120,7 @@ export const OfferDisclosureCard: React.FC<{
     catch (err: unknown) {
       toast({
         title: 'Could not remove the warning',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     }

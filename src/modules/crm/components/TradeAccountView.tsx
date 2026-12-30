@@ -15,6 +15,7 @@ import {
   type Statement, type HistoryLine, type ApprovalRow, type TradeIdentity,
 } from '@/modules/crm/services/tradePortalService';
 import { TradeColleaguesCard } from './TradeColleaguesCard';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const TradeAccountView: React.FC<{ identity: TradeIdentity; embedded?: boolean }> = ({ identity, embedded = false }) => {
   const token = 'token' in identity ? identity.token : null;
@@ -101,7 +102,7 @@ export const TradeAccountView: React.FC<{ identity: TradeIdentity; embedded?: bo
     } catch (err: unknown) {
       toast({
         title: 'Could not place the order',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }
@@ -115,7 +116,7 @@ export const TradeAccountView: React.FC<{ identity: TradeIdentity; embedded?: bo
     } catch (err: unknown) {
       toast({
         title: 'Could not record the decision',
-        description: err instanceof Error ? err.message : String(err),
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally { setBusy(false); }

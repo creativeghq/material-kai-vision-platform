@@ -12,6 +12,7 @@ import { parseDecimal } from '@/utils/decimal';
 import {
   tradePortalService, type PortalRole, type PortalUserRow, type TradeIdentity,
 } from '@/modules/crm/services/tradePortalService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const ROLE_OPTIONS: Array<{ value: PortalRole; label: string }> = [
   { value: 'admin', label: 'Administrator' },
@@ -35,7 +36,7 @@ export const TradeColleaguesCard: React.FC<{ identity: TradeIdentity }> = ({ ide
   const accountId = 'accountId' in identity ? identity.accountId : null;
 
   const fail = useCallback((title: string, err: unknown) => {
-    toast({ title, description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
+    toast({ title, description: getErrorMessage(err), variant: 'destructive' });
   }, [toast]);
 
   useEffect(() => {

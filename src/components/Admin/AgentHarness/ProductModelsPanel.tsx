@@ -10,6 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { setAgentEnabled } from '@/services/backgroundAgents';
 import { formatDate } from '@/utils/datetime';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Overview {
   configured: boolean; agent_id: string; enabled: boolean; daily_limit: number; last_run_at: string | null; min_ready: number | null; started_today: number;
@@ -33,7 +34,7 @@ export const ProductModelsPanel: React.FC = () => {
 
   const run = async (key: string, work: () => Promise<void>, failed: string) => {
     setBusy(key);
-    try { await work(); await load(); } catch (e) { toast({ title: failed, description: e instanceof Error ? e.message : String(e), variant: 'destructive' }); } finally { setBusy(null); }
+    try { await work(); await load(); } catch (e) { toast({ title: failed, description: getErrorMessage(e), variant: 'destructive' }); } finally { setBusy(null); }
   };
   const acceptPhoto = (id: string) => run(id, async () => {
     const { data: ok, error: e } = await supabase.rpc('product_3d_use_photo', { p_product_id: id });

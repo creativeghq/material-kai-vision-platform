@@ -35,6 +35,7 @@ import { ConnectionSettingsCard } from '@/modules/commerce-core/components/Conne
 import { FeedSelectionEditor } from '@/modules/commerce-core/components/FeedSelectionEditor';
 import { storefrontService } from '@/modules/finance/services/storefrontService';
 import { financeTabUrl, FINANCE_TAB } from '@/modules/finance/routes';
+import { getErrorMessage } from '@/utils/errorText';
 
 const PLATFORM_LABEL: Record<CommercePlatform, string> = {
   skroutz: 'Skroutz',
@@ -146,7 +147,7 @@ export default function SalesChannelsPage() {
       setStorefrontOpen(store.enabled);
       setCoverage(cover);
     } catch (err) {
-      toast({ title: 'Could not load sales channels', description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
+      toast({ title: 'Could not load sales channels', description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -181,7 +182,7 @@ export default function SalesChannelsPage() {
       await load();
       toast({ title: 'Channel connected', description: 'It stays disabled until you switch it on.' });
     } catch (err) {
-      toast({ title: 'Could not save', description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
+      toast({ title: 'Could not save', description: getErrorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -190,7 +191,7 @@ export default function SalesChannelsPage() {
       await storeConnectionsService.updatePolicy(row.id, p);
       await load();
     } catch (err) {
-      toast({ title: 'Could not save', description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
+      toast({ title: 'Could not save', description: getErrorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -205,19 +206,19 @@ export default function SalesChannelsPage() {
       await load();
       toast({ title: 'Credentials replaced' });
     } catch (err) {
-      toast({ title: 'Could not save', description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
+      toast({ title: 'Could not save', description: getErrorMessage(err), variant: 'destructive' });
     }
   };
 
   const submitFeed = async () => {
     if (!feedName.trim()) { toast({ title: 'Give the feed a name', variant: 'destructive' }); return; }
     try { await productFeedsService.create(ws, { name: feedName, format: feedFormat }); setAddingFeed(false); await load(); }
-    catch (err) { toast({ title: 'Could not create the feed', description: err instanceof Error ? err.message : String(err), variant: 'destructive' }); }
+    catch (err) { toast({ title: 'Could not create the feed', description: getErrorMessage(err), variant: 'destructive' }); }
   };
 
   const patchFeed = async (f: ProductFeed, enabled: boolean) => {
     try { await productFeedsService.setEnabled(f.id, enabled); await load(); }
-    catch (err) { toast({ title: 'Could not save', description: err instanceof Error ? err.message : String(err), variant: 'destructive' }); }
+    catch (err) { toast({ title: 'Could not save', description: getErrorMessage(err), variant: 'destructive' }); }
   };
 
   const rotateFeed = async (f: ProductFeed) => {
@@ -226,13 +227,13 @@ export default function SalesChannelsPage() {
       await load();
       toast({ title: 'Link rotated', description: 'The old link stops working immediately.' });
     } catch (err) {
-      toast({ title: 'Could not rotate', description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
+      toast({ title: 'Could not rotate', description: getErrorMessage(err), variant: 'destructive' });
     }
   };
 
   const removeFeed = async (f: ProductFeed) => {
     try { await productFeedsService.remove(f.id); await load(); }
-    catch (err) { toast({ title: 'Could not remove', description: err instanceof Error ? err.message : String(err), variant: 'destructive' }); }
+    catch (err) { toast({ title: 'Could not remove', description: getErrorMessage(err), variant: 'destructive' }); }
   };
 
   const copyText = async (value: string, title: string) => {
@@ -244,7 +245,7 @@ export default function SalesChannelsPage() {
 
   const remove = async (row: StoreConnection) => {
     try { await storeConnectionsService.remove(row.id); await load(); }
-    catch (err) { toast({ title: 'Could not remove', description: err instanceof Error ? err.message : String(err), variant: 'destructive' }); }
+    catch (err) { toast({ title: 'Could not remove', description: getErrorMessage(err), variant: 'destructive' }); }
   };
 
   if (wsLoading || loading) {

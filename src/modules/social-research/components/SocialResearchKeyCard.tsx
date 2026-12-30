@@ -8,6 +8,7 @@ import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { socialResearchService } from '../socialResearchService';
+import { getErrorMessage } from '@/utils/errorText';
 
 type Credential = Awaited<ReturnType<typeof socialResearchService.credential>>;
 
@@ -31,7 +32,7 @@ export const SocialResearchKeyCard: React.FC<{ workspaceId: string }> = ({ works
       toast({ title: disconnect ? 'ScrapeCreators key disconnected' : 'ScrapeCreators key connected' });
       await load();
     } catch (e) {
-      toast({ title: 'Not saved', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Not saved', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(false);
     }

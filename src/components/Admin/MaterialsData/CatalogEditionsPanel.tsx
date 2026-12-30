@@ -13,6 +13,7 @@ import {
   type EditionSummary,
   type NeedsNewSource,
 } from '@/services/catalogEditionService';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Props {
   workspaceId: string;
@@ -31,7 +32,7 @@ export const CatalogEditionsPanel: React.FC<Props> = ({ workspaceId, onApplied }
       setEditions(e);
       setNeeds(n);
     } catch (error) {
-      toast({ title: 'Could not load catalogue editions', description: error instanceof Error ? error.message : String(error), variant: 'destructive' });
+      toast({ title: 'Could not load catalogue editions', description: getErrorMessage(error), variant: 'destructive' });
     }
   }, [workspaceId, toast]);
 
@@ -51,7 +52,7 @@ export const CatalogEditionsPanel: React.FC<Props> = ({ workspaceId, onApplied }
       await load();
       onApplied();
     } catch (error) {
-      toast({ title: 'Apply failed', description: error instanceof Error ? error.message : String(error), variant: 'destructive' });
+      toast({ title: 'Apply failed', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setApplying(null);
     }

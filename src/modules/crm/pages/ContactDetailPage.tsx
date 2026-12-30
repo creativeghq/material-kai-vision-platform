@@ -18,7 +18,6 @@ import { useToast } from '@/hooks/use-toast';
 import { crmCategoriesService } from '@/services/crmCategoriesService';
 import { getErrorMessage } from '@/core/errors/utils';
 import { FINANCE_TAB, financeTabUrl } from '@/modules/finance/routes';
-import { GlobalAdminHeader } from '@/components/Admin/GlobalAdminHeader';
 import { contactsAPI, usersAPI, companiesAPI, type CreatePartyError } from '@/services/crm.service';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { messagingService } from '@/modules/messaging/services/messagingService';
@@ -77,6 +76,7 @@ import { MergeRecordsDialog } from '@/components/business/crm/MergeRecordsDialog
 import { crmMergeService } from '@/services/crmMergeService';
 import { PartyDealsCard } from '@/components/business/crm/PartyDealsCard';
 import { FollowUpsCard } from '@/components/business/crm/FollowUpsCard';
+import { HubRecordMissing } from '@/components/core/hub/HubRecordMissing';
 
 /** Radix <Select> forbids an empty-string item value, so "not set" needs a sentinel. */
 const UNSET = '__unset__';
@@ -672,22 +672,7 @@ const ContactRecord: React.FC = () => {
     );
   }
 
-  if (!contact) {
-    return (
-      <div className="min-h-screen">
-        <GlobalAdminHeader icon={User}
-          title="Contact Not Found"
-          description="The requested contact could not be found"
-        />
-        <div className="p-6">
-          <Button variant="ghost" onClick={() => navigate('/crm')}>
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to CRM
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  if (!contact) return <HubRecordMissing noun="contact" backTo="/crm?tab=contacts" backLabel="All contacts" />;
 
   // A contact attached to a business has no separate commercial identity — the
   // business owns pricing / VAT / tax, so those sections are hidden when attached.

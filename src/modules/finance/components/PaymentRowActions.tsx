@@ -14,6 +14,7 @@ import {
   type PaymentWithAllocation, type PaymentMethod, type BankAccountBalance,
 } from '@/modules/finance/services/financeService';
 import { PaidFromSelect } from '@/modules/finance/components/PaidFromSelect';
+import { getErrorMessage } from '@/utils/errorText';
 
 type TransmittedAlloc = Awaited<ReturnType<typeof financeService.getPaymentInvoiceAllocations>>[number];
 
@@ -196,7 +197,7 @@ const ReturnPaymentDialog: React.FC<{
           const doneCount = doneRef.current.credited.size;
           toast({
             title: doneCount > 0 ? `Return stopped after ${doneCount} of ${allocs.length} credit notes` : 'Return failed',
-            description: `${a.internal_number ?? 'An invoice'} could not be credited: ${cnErr instanceof Error ? cnErr.message : String(cnErr)}. ${doneCount > 0 ? 'The notes already issued stay issued — pressing Confirm again resumes from this one and will not repeat them.' : 'Nothing was issued.'}`,
+            description: `${a.internal_number ?? 'An invoice'} could not be credited: ${getErrorMessage(cnErr)}. ${doneCount > 0 ? 'The notes already issued stay issued — pressing Confirm again resumes from this one and will not repeat them.' : 'Nothing was issued.'}`,
             variant: 'destructive',
           });
           return;

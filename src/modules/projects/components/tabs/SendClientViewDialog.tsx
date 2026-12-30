@@ -10,6 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { flowEventService } from '@/services/flows/flowEventService';
 import type { ClientView } from '@/services/clientViewsService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 
@@ -74,7 +75,7 @@ export const SendClientViewDialog: React.FC<{
       onSent();
       onClose();
     } catch (e) {
-      toast({ title: 'The presentation could not be sent', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'The presentation could not be sent', description: getErrorMessage(e), variant: 'destructive' });
     } finally { setBusy(false); }
   };
 

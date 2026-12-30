@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { getRequestWorkspaceId } from '@/utils/activeWorkspace';
+import { noteRead, OFFLINE_MESSAGE, plainDbMessage } from './readFailures';
 import { shareReads } from './sharedReads';
 
 const supabaseUrl = process.env.SUPABASE_URL || '';
@@ -25,8 +26,35 @@ const fetchWithWorkspace: typeof fetch = (input, init) => {
   return fetch(input, { ...init, headers });
 };
 
+const readable = (run: typeof fetch): typeof fetch => async (input, init) => {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  if (!url.includes('/rest/v1/')) return run(input, init);
+  const method = (init?.method ?? 'GET').toUpperCase();
+  const rpc = url.includes('/rest/v1/rpc/');
+  const key = method === 'GET' || method === 'HEAD' || rpc ? `${url} ${typeof init?.body === 'string' ? init.body : ''}` : null;
+  let res: Response;
+  try {
+    res = await run(input, init);
+  } catch (error) {
+    if (init?.signal?.aborted || (error as Error)?.name === 'AbortError') throw error;
+    if (key) noteRead(key, false);
+    const body = { code: 'NETWORK', message: OFFLINE_MESSAGE, details: String(error), hint: null };
+    return new Response(JSON.stringify(body), { status: 599, headers: { 'content-type': 'application/json' } });
+  }
+  if (key) noteRead(key, !(res.status >= 500 || (!rpc && res.status === 400)));
+  if (res.ok || method === 'HEAD') return res;
+  const body = await res.clone().json().catch(() => null);
+  if (!body || typeof body.message !== 'string') return res;
+  const plain = plainDbMessage(res.status, body.code, body.message);
+  if (!plain) return res;
+  const details = [body.message, body.details].filter(Boolean).join(' | ');
+  return new Response(JSON.stringify({ ...body, message: plain, details }), {
+    status: res.status, statusText: res.statusText, headers: { 'content-type': 'application/json' },
+  });
+};
+
 export const supabase = (createClient as any)(supabaseUrl, supabaseAnonKey, {
-  global: { fetch: shareReads(fetchWithWorkspace) },
+  global: { fetch: shareReads(readable(fetchWithWorkspace)) },
   auth: {
     autoRefreshToken: true,
     persistSession: true,

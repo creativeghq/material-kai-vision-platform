@@ -59,6 +59,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { HubLead } from '@/components/core/hub';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface DuplicatePair {
   id: string;
@@ -301,7 +302,7 @@ export function DuplicateDetectionPage() {
     } catch (err) {
       toast({
         title: 'Scan failed',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {
@@ -338,7 +339,7 @@ export function DuplicateDetectionPage() {
     } catch (err) {
       toast({
         title: 'Merge failed',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {

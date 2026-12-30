@@ -9,6 +9,7 @@ import { FormField, FormSection } from '@/components/core/ui/form-layout';
 import { useToast } from '@/hooks/use-toast';
 import { userWebsitesService, type UserWebsite } from '@/services/userWebsitesService';
 import { marketingService, type EmailCopyDraft } from '../services/marketingService';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const EmailCopyAssist: React.FC<{
   workspaceId: string;
@@ -33,7 +34,7 @@ export const EmailCopyAssist: React.FC<{
       setAiDraft(draft);
       onPick(draft.subjects[0]?.text ?? subject, draft.preview_text.text);
     } catch (e: unknown) {
-      toast({ title: 'Could not write the copy', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: 'Could not write the copy', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setAiBusy(false);
     }

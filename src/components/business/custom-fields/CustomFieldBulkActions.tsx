@@ -16,6 +16,7 @@ import { todayLocalISO } from '@/utils/datetime';
 import { CustomFieldInput } from './CustomFieldInput';
 import { formatCustomValue, isEmptyCustomValue } from './customFieldDisplay';
 import { resolveReferences } from './referenceLookup';
+import { getErrorMessage } from '@/utils/errorText';
 
 function downloadCsv(filename: string, rows: readonly (readonly unknown[])[]): void {
   const url = URL.createObjectURL(new Blob([toCsv(rows)], { type: 'text/csv;charset=utf-8' }));
@@ -79,7 +80,7 @@ export function CustomFieldBulkActions<T extends { id: string }>({ recordType, r
         setOpen(false);
       }
     } catch (err) {
-      toast({ title: `Could not set ${field.label}`, description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
+      toast({ title: `Could not set ${field.label}`, description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setBusy(false);
     }
@@ -111,7 +112,7 @@ export function CustomFieldBulkActions<T extends { id: string }>({ recordType, r
         ]),
       ]);
     } catch (err) {
-      toast({ title: 'Export failed', description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
+      toast({ title: 'Export failed', description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setBusy(false);
     }

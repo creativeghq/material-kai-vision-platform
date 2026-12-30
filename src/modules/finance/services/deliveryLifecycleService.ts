@@ -176,12 +176,12 @@ export const deliveryLifecycleService = {
     return (data as { status: AadeDeliveryStatus }).status;
   },
 
-  async reconcile(deliveryNoteId: string): Promise<{ resolved: { event_id: string; mark: string }[]; released: string[] }> {
+  async reconcile(deliveryNoteId: string): Promise<{ resolved: { event_id: string; mark: string }[]; released: string[]; note?: string }> {
     const { data, error } = await supabase.functions.invoke('finance-mydata-delivery', {
       body: { action: 'reconcile', delivery_note_id: deliveryNoteId },
     });
     if (error) throw await edgeError(error);
-    return data as { resolved: { event_id: string; mark: string }[]; released: string[] };
+    return data as { resolved: { event_id: string; mark: string }[]; released: string[]; note?: string };
   },
 
   /** The five Phase Β parties on a movement, carriers in transhipment order. */

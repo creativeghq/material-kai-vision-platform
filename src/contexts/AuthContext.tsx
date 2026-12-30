@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { flowEventService } from '@/services/flows/flowEventService';
 import { INVITE_STORAGE_KEY } from '@/services/workspaceManagementService';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface AuthContextType {
   user: User | null;
@@ -133,7 +134,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       return { error };
     } catch (error: unknown) {
       const errorMessage =
-        error instanceof Error ? error.message : 'An unknown error occurred';
+        getErrorMessage(error);
       toast({
         title: 'An error occurred',
         description: errorMessage,
@@ -167,7 +168,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       return { error };
     } catch (error: unknown) {
       const errorMessage =
-        error instanceof Error ? error.message : 'An unknown error occurred';
+        getErrorMessage(error);
       toast({
         title: 'An error occurred',
         description: errorMessage,
@@ -199,7 +200,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       return { error };
     } catch (error: unknown) {
       const errorMessage =
-        error instanceof Error ? error.message : 'An unknown error occurred';
+        getErrorMessage(error);
       toast({
         title: 'An error occurred',
         description: errorMessage,
@@ -226,7 +227,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       }
     } catch (error: unknown) {
       const errorMessage =
-        error instanceof Error ? error.message : 'An unknown error occurred';
+        getErrorMessage(error);
       toast({
         title: 'An error occurred',
         description: errorMessage,
@@ -259,7 +260,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       return { error };
     } catch (error: unknown) {
       const errorMessage =
-        error instanceof Error ? error.message : 'An unknown error occurred';
+        getErrorMessage(error);
       toast({
         title: 'An error occurred',
         description: errorMessage,
@@ -289,7 +290,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       return { error };
     } catch (error: unknown) {
       const errorMessage =
-        error instanceof Error ? error.message : 'An unknown error occurred';
+        getErrorMessage(error);
       toast({
         title: 'An error occurred',
         description: errorMessage,
