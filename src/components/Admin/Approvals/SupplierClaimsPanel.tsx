@@ -1,7 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, ShieldCheck, Check, X, RefreshCw, UserCheck, AlertTriangle } from 'lucide-react';
+import { Loader2, ShieldCheck, Check, X, RefreshCw, Undo2, UserCheck, AlertTriangle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/core/ui/alert-dialog';
 import { SectionHeader } from '@/components/shared/SectionHeader';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { useToast } from '@/hooks/use-toast';
@@ -19,13 +23,20 @@ import { formatDate } from '@/utils/datetime';
 export function SupplierClaimsPanel() {
   const { toast } = useToast();
   const [claims, setClaims] = useState<SupplierClaimQueueRow[]>([]);
+  const [active, setActive] = useState<SupplierClaimQueueRow[]>([]);
+  const [revoking, setRevoking] = useState<SupplierClaimQueueRow | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setClaims(await supplierClaimsService.claimQueue('pending'));
+      const [pending, approved] = await Promise.all([
+        supplierClaimsService.claimQueue('pending'),
+        supplierClaimsService.claimQueue('approved'),
+      ]);
+      setClaims(pending);
+      setActive(approved.filter((r) => r.already_claimed_by && r.already_claimed_by === r.requesting_workspace_name));
     } catch (e: any) {
       toast({ title: 'Failed to load claims', description: e?.message, variant: 'destructive' });
     } finally { setLoading(false); }
@@ -43,10 +54,21 @@ export function SupplierClaimsPanel() {
           ? `${row.requester_name || row.requester_email || 'The requester'} is now a confirmed contact of ${row.supplier_legal_name || row.vat_number} and may publish for them.`
           : undefined,
       });
-      setClaims((prev) => prev.filter((c) => c.id !== row.id));
+      await load();
     } catch (e: any) {
       toast({ title: 'Failed', description: e?.message, variant: 'destructive' });
     } finally { setBusyId(null); }
+  };
+
+  const revoke = async (row: SupplierClaimQueueRow) => {
+    setBusyId(row.id);
+    try {
+      await supplierClaimsService.revokeClaim(row.platform_supplier_id);
+      toast({ title: 'Claim withdrawn', description: `${row.requesting_workspace_name} can no longer publish for ${row.supplier_legal_name || row.vat_number}.` });
+      await load();
+    } catch (e: any) {
+      toast({ title: 'Could not withdraw the claim', description: e?.message, variant: 'destructive' });
+    } finally { setBusyId(null); setRevoking(null); }
   };
 
   return (
@@ -127,6 +149,43 @@ export function SupplierClaimsPanel() {
           ))}
         </CardContent>
       </Card>
+
+      {active.length > 0 && (
+        <Card>
+          <CardHeader className="pb-3"><CardTitle>Approved ({active.length})</CardTitle></CardHeader>
+          <CardContent className="space-y-2">
+            {active.map((c) => (
+              <div key={c.id} className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0 text-sm">
+                  <div className="font-medium">{c.supplier_legal_name || c.vat_number}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {c.requester_name || c.requester_email || 'Unnamed user'}{' · '}{c.requesting_workspace_name}
+                  </div>
+                </div>
+                <Button size="sm" variant="outline" disabled={busyId === c.id} onClick={() => setRevoking(c)}>
+                  <Undo2 className="h-3.5 w-3.5 mr-1" /> Withdraw
+                </Button>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
+      <AlertDialog open={!!revoking} onOpenChange={(open) => { if (!open) setRevoking(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Withdraw This Claim?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {revoking?.requesting_workspace_name} will no longer be able to publish for {revoking?.supplier_legal_name || revoking?.vat_number}.
+              What they already published stays.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep it</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { if (revoking) void revoke(revoking); }}>Withdraw claim</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

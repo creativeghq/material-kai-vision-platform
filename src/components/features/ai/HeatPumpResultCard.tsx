@@ -48,7 +48,7 @@ export function HeatPumpResultCard({ result }: { result: HeatPumpSizingResult })
   );
 }
 
-function Row({
+export function Row({
   icon: Icon,
   label,
   value,

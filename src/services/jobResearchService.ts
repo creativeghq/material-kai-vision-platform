@@ -216,10 +216,6 @@ export const jobResearchService = {
     return r.tracked_job;
   },
 
-  async deactivate(id: string): Promise<void> {
-    await api<{ ok: true }>(`/api/v1/job-research/track/${id}`, { method: 'DELETE' });
-  },
-
   // ─────────────────────────────────────────────────────────────────────
   // Refresh / listings / summary
   // ─────────────────────────────────────────────────────────────────────

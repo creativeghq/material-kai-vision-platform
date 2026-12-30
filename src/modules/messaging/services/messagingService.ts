@@ -9,7 +9,6 @@
  */
 
 import { supabase } from '@/integrations/supabase/client';
-import { normalizeToE164 } from '../phoneNumber';
 import { edgeErrorMessage, parseEdgeError } from '@/utils/edgeError';
 import { sanitizeIlikeTerm } from '@/components/core/filters/serverFilters';
 import type {
@@ -166,27 +165,6 @@ export class MessagingService {
     }
 
     return data || [];
-  }
-
-  /**
-   * Get template by slug
-   */
-  async getTemplateBySlug(workspaceId: string, slug: string): Promise<MessagingTemplate | null> {
-    // A slug is unique per BUSINESS, not per platform — two tenants may both have `order-ready`.
-    const { data, error } = await supabase
-      .from('messaging_templates')
-      .select('*')
-      .eq('workspace_id', workspaceId)
-      .eq('slug', slug)
-      .eq('is_active', true)
-      .maybeSingle();
-
-    if (error && error.code !== 'PGRST116') {
-      console.error('Error fetching template:', error);
-      return null;
-    }
-
-    return data;
   }
 
   /**
@@ -814,12 +792,6 @@ export class MessagingService {
     return rendered;
   }
 
-  /**
-   * Normalize phone number to E.164 format
-   */
-  normalizePhoneNumber(phoneNumber: string): string | null {
-    return normalizeToE164(phoneNumber);
-  }
 }
 
 // Export singleton instance

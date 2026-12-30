@@ -35,6 +35,7 @@ import {
   type InsulationLevel,
 } from '@/lib/calculators/heatPumpSizing';
 import { ToolsShell, ToolHeader } from './toolsShared';
+import { Row } from '@/components/features/ai/HeatPumpResultCard';
 
 export default function HeatPumpToolPage() {
 
@@ -255,29 +256,5 @@ export default function HeatPumpToolPage() {
         </div>
       </div>
     </ToolsShell>
-  );
-}
-
-function Row({
-  icon: Icon,
-  label,
-  value,
-  bold,
-  muted,
-}: {
-  icon?: typeof Flame;
-  label: string;
-  value: string;
-  bold?: boolean;
-  muted?: boolean;
-}) {
-  return (
-    <div className="flex items-center justify-between">
-      <span className={`flex items-center gap-2 ${muted ? 'text-muted-foreground' : ''}`}>
-        {Icon && <Icon className="h-4 w-4 text-muted-foreground" />}
-        {label}
-      </span>
-      <span className={`tabular-nums ${bold ? 'font-semibold' : ''}`}>{value}</span>
-    </div>
   );
 }

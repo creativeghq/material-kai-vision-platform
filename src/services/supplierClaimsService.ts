@@ -39,6 +39,12 @@ export const supplierClaimsService = {
     if (error) throw error;
   },
 
+  /** Operator-only: take an approved claim back. What they published stays; they can publish no more. */
+  async revokeClaim(platformSupplierId: string): Promise<void> {
+    const { error } = await supabase.rpc('revoke_supplier_claim', { p_platform_supplier_id: platformSupplierId });
+    if (error) throw error;
+  },
+
   /** List claim requests (RLS scopes to own / all-for-operator). */
   async listClaims(status?: 'pending' | 'approved' | 'rejected'): Promise<SupplierClaimRequest[]> {
     let q = supabase.from('supplier_claim_requests').select('*').order('created_at', { ascending: false });

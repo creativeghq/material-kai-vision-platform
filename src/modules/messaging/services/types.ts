@@ -307,19 +307,6 @@ export interface MessagingAnalyticsResponse {
 
 // Campaign Stats
 
-export interface MessagingCampaignStats {
-  total: number;
-  pending: number;
-  sent: number;
-  delivered: number;
-  read: number;
-  failed: number;
-  optedOut: number;
-  deliveryRate: number;
-  readRate: number;
-  totalCost: number;
-}
-
 /** One number Zernio has on offer in a country. */
 export interface AvailablePhoneNumber {
   phoneNumber: string;

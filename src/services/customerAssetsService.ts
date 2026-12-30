@@ -407,11 +407,6 @@ export const customerAssetsService = {
     return this.update(assetId, { status });
   },
 
-  /** Re-run the product defaults against an asset registered before those defaults existed. */
-  applyDefaults(assetId: string) {
-    return call<{ created: number }>('apply_defaults', { asset_id: assetId }).then((r) => r.created);
-  },
-
   saveWarranty(input: Partial<AssetWarranty> & {
     asset_id?: string; warranty_id?: string; provisional?: boolean; cover_months?: number;
   }) {

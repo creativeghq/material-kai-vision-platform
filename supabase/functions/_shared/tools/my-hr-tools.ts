@@ -42,35 +42,12 @@ const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
 const { z } = await import('npm:zod@3.25.76');
 const { createClient } = await import('npm:@supabase/supabase-js@2');
 
-const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 
 const MODULE_SLUG = 'hr';
 
 import { serviceClient as svcClient } from '../supabase-client.ts';
-/** Call an hr-api `self-*` action AS the user, so hr-api's self-service scoping applies. */
-async function callHrApi(jwt: string, workspaceId: string, action: string, extra: Record<string, unknown> = {}): Promise<any> {
-  try {
-    const resp = await fetch(`${SUPABASE_URL}/functions/v1/hr-api`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${jwt}`,
-        apikey: SUPABASE_ANON_KEY,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ action, workspace_id: workspaceId, ...extra }),
-    });
-    const bodyText = await resp.text();
-    let parsed: any = {};
-    try { parsed = bodyText ? JSON.parse(bodyText) : {}; } catch { parsed = { error: bodyText }; }
-    if (!resp.ok) return { ok: false, status: resp.status, error: parsed?.error || `hr-api ${action} failed (${resp.status})` };
-    return { ok: true, data: parsed };
-  } catch (e) {
-    return { ok: false, error: `hr-api ${action} call failed: ${(e as Error).message}` };
-  }
-}
-
+import { callHrApi } from './hr-api-call.ts';
 export const createManageMyHrTool = (
   _userId: string,
   workspaceId: string | undefined,

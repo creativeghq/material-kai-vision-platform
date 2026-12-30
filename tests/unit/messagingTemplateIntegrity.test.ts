@@ -77,7 +77,6 @@ describe('#359 CM-4 — a template is not readable across tenants', () => {
   it('the client reads and writes are scoped too', () => {
     expect(service).toMatch(/async getTemplates\(workspaceId: string/);
     expect(service).toMatch(/\.eq\('workspace_id', workspaceId\)/);
-    expect(service).toMatch(/async getTemplateBySlug\(workspaceId: string, slug: string\)/);
   });
 
   it('the owner is a parameter, never a field in the payload', () => {

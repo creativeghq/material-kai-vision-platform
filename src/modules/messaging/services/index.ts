@@ -32,5 +32,4 @@ export type {
   MessageLogFilters,
   // Analytics
   MessagingAnalyticsResponse,
-  MessagingCampaignStats,
 } from './types';

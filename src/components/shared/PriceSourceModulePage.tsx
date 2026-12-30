@@ -1,0 +1,335 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ArrowLeft, BarChart3, ExternalLink, Info, Loader2, Play, RefreshCw, ShoppingCart, Store,
+} from 'lucide-react';
+
+import { Badge } from '@/components/core/ui/badge';
+import { Button } from '@/components/core/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { Input } from '@/components/core/ui/input';
+import { Label } from '@/components/core/ui/label';
+import { HubLead, HubListRow, HubSection } from '@/components/core/hub';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
+import { useModule } from '@/modules/_core';
+import { MIVAA_API_URL as MIVAA_BASE_URL } from '@/config/mivaa';
+import { humanizeLabel } from '@/utils/humanize';
+import { getErrorMessage } from '@/utils/errorText';
+
+interface SourceStatus {
+  key: string;
+  name: string;
+  configured: boolean;
+  details: string;
+}
+
+interface ModuleStats {
+  queries_7d: number;
+  credits_7d: number;
+  per_source_7d: Record<string, number>;
+}
+
+interface ModuleStatusPayload {
+  slug: string;
+  enabled: boolean;
+  sources: SourceStatus[];
+  stats: ModuleStats;
+}
+
+interface PriceHit {
+  retailer_name: string;
+  product_url: string;
+  price: number | null;
+  original_price: number | null;
+  currency: string | null;
+  availability: string | null;
+  source: string;
+  verified: boolean;
+}
+
+interface SearchResponse {
+  hits: PriceHit[];
+  counts: Record<string, number>;
+  elapsed_ms: number;
+}
+
+interface PriceSourceModulePageProps {
+  slug: string;
+  title: string;
+  subtitle: string;
+  howItWorks: React.ReactNode;
+  testDescription: React.ReactNode;
+  queryPlaceholder: string;
+  /** The first is the default; a single one is shown as fixed. */
+  countries: string[];
+  limit: number;
+}
+
+async function callModuleApi<T>(path: string, init?: RequestInit): Promise<T> {
+  const { data: { session } } = await supabase.auth.getSession();
+  const response = await fetch(`${MIVAA_BASE_URL}${path}`, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}),
+      ...(init?.headers || {}),
+    },
+  });
+  if (!response.ok) {
+    const text = await response.text().catch(() => '');
+    throw new Error(text || `Request failed (${response.status})`);
+  }
+  return response.json() as Promise<T>;
+}
+
+/** Admin page of a module that adds discovery sources to price monitoring. */
+export const PriceSourceModulePage: React.FC<PriceSourceModulePageProps> = ({
+  slug, title, subtitle, howItWorks, testDescription, queryPlaceholder, countries, limit,
+}) => {
+  const { enabled, isLoading: moduleLoading } = useModule(slug);
+  const { toast } = useToast();
+
+  const [status, setStatus] = useState<ModuleStatusPayload | null>(null);
+  const [statusLoading, setStatusLoading] = useState(true);
+  const [statusError, setStatusError] = useState<string | null>(null);
+
+  const [query, setQuery] = useState('');
+  const [country, setCountry] = useState(countries[0]);
+  const [searching, setSearching] = useState(false);
+  const [searchResult, setSearchResult] = useState<SearchResponse | null>(null);
+
+  const loadStatus = useCallback(async () => {
+    setStatusLoading(true);
+    setStatusError(null);
+    try {
+      const payload = await callModuleApi<ModuleStatusPayload>(`/api/v1/modules/${slug}/status`);
+      setStatus(payload);
+    } catch (err) {
+      setStatusError(getErrorMessage(err));
+    } finally {
+      setStatusLoading(false);
+    }
+  }, [slug]);
+
+  useEffect(() => {
+    void loadStatus();
+  }, [loadStatus]);
+
+  const runSearch = async () => {
+    if (!query.trim()) return;
+    setSearching(true);
+    setSearchResult(null);
+    try {
+      const result = await callModuleApi<SearchResponse>(
+        `/api/v1/modules/${slug}/search`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ query: query.trim(), country_code: country, limit }),
+        },
+      );
+      setSearchResult(result);
+      toast({
+        title: `${result.hits.length} hits in ${result.elapsed_ms}ms`,
+        description: Object.entries(result.counts).map(([s, n]) => `${s}: ${n}`).join(' · ') || 'No hits returned',
+      });
+    } catch (err) {
+      toast({
+        title: 'Search failed',
+        description: getErrorMessage(err),
+        variant: 'destructive',
+      });
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const moduleEnabled = enabled && !moduleLoading;
+
+  return (
+    <div>
+      <PageHeader
+        icon={ShoppingCart}
+        title={title}
+        subtitle={subtitle}
+        actions={
+          <Button asChild variant="ghost" size="sm" className="gap-2">
+            <Link to="/admin/modules">
+              <ArrowLeft className="h-4 w-4" />
+              Back to Modules
+            </Link>
+          </Button>
+        }
+      />
+
+      <div className="space-y-8 p-4 sm:p-6">
+        <HubSection
+          icon={Info}
+          title="How It Works"
+          actions={
+            <Badge variant={moduleEnabled ? 'success' : 'neutral'}>
+              {moduleLoading ? 'Loading' : moduleEnabled ? 'Enabled' : 'Disabled'}
+            </Badge>
+          }
+        >
+          <p className="max-w-prose text-base text-muted-foreground">{howItWorks}</p>
+        </HubSection>
+
+        <HubSection
+          icon={BarChart3}
+          title="Usage, Last 7 Days"
+          actions={
+            <Button variant="outline" size="sm" onClick={loadStatus} disabled={statusLoading}>
+              <RefreshCw className={`h-4 w-4 ${statusLoading ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
+          }
+        >
+          <HubLead
+            lead={{ label: 'Queries', value: String(status?.stats.queries_7d ?? '—') }}
+            figures={[
+              { label: 'Credits Used', value: status?.stats.credits_7d.toFixed(2) ?? '—' },
+              ...Object.entries(status?.stats.per_source_7d ?? {}).map(([s, n]) => ({ label: s, value: n, note: 'By source' })),
+            ]}
+          />
+          {statusError && <p className="mt-3 text-sm text-destructive">Could not load status: {statusError}</p>}
+        </HubSection>
+
+        {(status?.sources ?? []).length > 0 && (
+          <HubSection icon={Store} title="Sources">
+            {(status?.sources ?? []).map((source) => (
+              <HubListRow
+                key={source.key}
+                icon={Store}
+                title={source.name}
+                detail={source.details}
+                end={<Badge variant={source.configured ? 'success' : 'warning'}>{source.configured ? 'Configured' : 'Missing Credentials'}</Badge>}
+              />
+            ))}
+          </HubSection>
+        )}
+
+        {/* Test search */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Test Search</CardTitle>
+            <CardDescription>{testDescription}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
+              <div className="flex-1">
+                <Label htmlFor="query" className="mb-1">Product Query</Label>
+                <Input
+                  id="query"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={queryPlaceholder}
+                  disabled={searching || !moduleEnabled}
+                  onKeyDown={(e) => { if (e.key === 'Enter') void runSearch(); }}
+                />
+              </div>
+              <div className="flex items-end gap-2">
+                <div>
+                  <Label htmlFor="country" className="mb-1">Country</Label>
+                  <Select value={country} onValueChange={setCountry} disabled={searching || !moduleEnabled || countries.length === 1}>
+                    <SelectTrigger id="country" className="w-28"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {countries.map((code) => <SelectItem key={code} value={code}>{code}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button
+                  onClick={runSearch}
+                  disabled={!query.trim() || searching || !moduleEnabled}
+                  className="gap-2"
+                >
+                  {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
+                  Run
+                </Button>
+              </div>
+            </div>
+
+            {!moduleEnabled && (
+              <p className="text-xs text-muted-foreground">
+                Module must be enabled to run a test search. Toggle it on from{' '}
+                <Link to="/admin/modules" className="text-primary hover:underline">Modules</Link>.
+              </p>
+            )}
+
+            {searchResult && (
+              <div className="space-y-3">
+                <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                  <span>{searchResult.hits.length} hits</span>
+                  <span>·</span>
+                  <span>{searchResult.elapsed_ms}ms</span>
+                  <span>·</span>
+                  <span>{Object.entries(searchResult.counts).map(([s, n]) => `${s}: ${n}`).join(' · ') || 'no sources'}</span>
+                </div>
+
+                {/* overflow-x-auto, not overflow-hidden: <main> already clips, so a table
+                    wider than the phone viewport would lose its right-hand columns with no
+                    scrollbar and no swipe to recover them. */}
+                <div className="border border-hairline rounded-md overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead className="bg-surface-sunken text-xs text-muted-foreground">
+                      <tr>
+                        <th className="text-left px-3 py-2 font-medium">Source</th>
+                        <th className="text-left px-3 py-2 font-medium">Retailer</th>
+                        <th className="text-right px-3 py-2 font-medium">Price</th>
+                        <th className="text-left px-3 py-2 font-medium">Availability</th>
+                        <th className="text-left px-3 py-2 font-medium">URL</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {searchResult.hits.length === 0 && (
+                        <tr>
+                          <td colSpan={5} className="px-3 py-8 text-center text-muted-foreground">
+                            No hits returned.
+                          </td>
+                        </tr>
+                      )}
+                      {searchResult.hits.map((hit, idx) => (
+                        <tr key={`${hit.source}-${hit.product_url}-${idx}`} className="border-t border-hairline">
+                          <td className="px-3 py-2">
+                            <span className="text-xs text-muted-foreground capitalize">{humanizeLabel(hit.source)}</span>
+                          </td>
+                          <td className="px-3 py-2">{hit.retailer_name}</td>
+                          <td className="px-3 py-2 text-right font-mono text-xs">
+                            {hit.price != null
+                              ? `${hit.price.toFixed(2)} ${hit.currency || ''}`.trim()
+                              : '—'}
+                            {hit.original_price != null && hit.original_price !== hit.price && (
+                              <span className="ml-2 line-through text-muted-foreground">
+                                {hit.original_price.toFixed(2)}
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-3 py-2 text-xs text-muted-foreground capitalize">
+                            {hit.availability || '—'}
+                          </td>
+                          <td className="px-3 py-2 text-xs">
+                            <a
+                              href={hit.product_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-primary hover:underline inline-flex items-center gap-1"
+                            >
+                              Open
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+};
