@@ -25,7 +25,7 @@
     "verify": "node scripts/verify.mjs",
     "test": "vitest run tests/unit tests/security --retry=0",
     "test:watch": "vitest tests/unit",
-    "test:integration": "vitest run tests/integration",
+    "test:integration": "vitest run tests/integration --maxWorkers=2",
     "types:generate": "node scripts/gen-types.mjs",
     "types:generate:db": "node scripts/gen-types.mjs --db-url",
     "types:generate:local": "node scripts/gen-types.mjs --local",

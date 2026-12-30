@@ -1042,7 +1042,7 @@ jobs:
     concurrency:
       group: live-check-integration-tests
       cancel-in-progress: false
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -1076,7 +1076,8 @@ jobs:
           BY_FUNCTIONS: ${{ needs.deploy-functions.result == 'success' && needs.changes.outputs.integration_by_functions || '' }}
         run: |
           echo "🧪 suites: $BY_TESTS $BY_FUNCTIONS"
-          npx vitest run $BY_TESTS $BY_FUNCTIONS
+          # They run on the live database: unlimited workers stalled it into a restart on 2026-12-30.
+          npx vitest run $BY_TESTS $BY_FUNCTIONS --maxWorkers=2
 
   # ── The markers that say what is live ────────────────────────────────────────
   #

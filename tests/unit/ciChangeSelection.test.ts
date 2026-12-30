@@ -50,6 +50,11 @@ describe('integration suites run only when what they exercise moved', () => {
     expect(selectSuites([], [], true).byTests).toEqual(['tests/integration']);
   });
 
+  it('ignores a helper that only the unit tier reads', () => {
+    expect(selectSuites(['tests/helpers/productDetailSource.ts'], []).byTests).toEqual([]);
+    expect(selectSuites(['tests/helpers/sourceIndex.ts'], []).byTests).toEqual(['tests/integration']);
+  });
+
   it('keeps a nightly run of every suite, since SQL-only suites have no push trigger', () => {
     const nightly = readFileSync('.github/workflows/integration-nightly.yml', 'utf8');
     expect(nightly).toMatch(/schedule:/);
