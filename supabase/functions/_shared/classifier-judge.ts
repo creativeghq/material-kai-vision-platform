@@ -17,7 +17,7 @@ export function judgeVerdict(db: Db, v: ClassifierVerdict | null, ask: (model: s
 }
 
 async function judge(db: Db, v: ClassifierVerdict, ask: (model: string) => Promise<JudgeAnswer>): Promise<void> {
-  const { data: plan, error } = await db.rpc('classifier_judge_sample_rate', { p_classifier: v.classifier });
+  const { data: plan, error } = await db.rpc('classifier_judge_sample_rate', { p_classifier: v.classifier, p_confidence: v.model_confidence });
   if (error) {
     console.warn(`[classifier-judge] ${v.classifier}: no sample rate: ${error.message}`);
     return;

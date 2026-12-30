@@ -174,6 +174,19 @@ export function upstreamMediaType(att: InboxAttachmentRecord, family: Attachment
   return '';
 }
 
+/** Phones and mail clients label JPEGs as PNG, and Claude refuses a label the bytes contradict. */
+export function sniffImageType(b: Uint8Array): string | null {
+  const ascii = (from: number, to: number) => String.fromCharCode(...b.subarray(from, to));
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b[0] === 0x89 && ascii(1, 4) === 'PNG') return 'image/png';
+  if (ascii(0, 4) === 'GIF8') return 'image/gif';
+  if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'image/webp';
+  return null;
+}
+
+const sentMediaType = (att: InboxAttachmentRecord, family: AttachmentFamily, bytes: Uint8Array): string =>
+  (family === 'image' ? sniffImageType(bytes) : null) ?? upstreamMediaType(att, family);
+
 function toBase64(bytes: Uint8Array): string {
   let s = '';
   const CHUNK = 0x8000;
@@ -387,7 +400,7 @@ function classificationRequest(
 export async function judgeAttachmentKind(
   db: Db, att: InboxAttachmentRecord, family: 'pdf' | 'image', bytes: Uint8Array, model: string, workspaceId: string,
 ): Promise<JudgeAnswer> {
-  const mediaType = upstreamMediaType(att, family);
+  const mediaType = sentMediaType(att, family, bytes);
   if (!mediaType) throw new Error('unsupported media type');
   const prompt = await getToolPrompt(db, CLASSIFICATION_TASK);
   const res = await callClaudeMessages(classificationRequest(model, prompt, att, family, mediaType, bytes), {
@@ -407,7 +420,7 @@ export async function classifyOne(
   ctx: { userId: string; workspaceId: string; meta: Record<string, unknown> },
 ): Promise<AttachmentDocument> {
   const now = new Date().toISOString();
-  const mediaType = upstreamMediaType(att, family);
+  const mediaType = sentMediaType(att, family, bytes);
   if (!mediaType) {
     return { status: 'skipped', classified_at: now, skip_reason: `unsupported_image_type:${String(att.content_type ?? '')}` };
   }

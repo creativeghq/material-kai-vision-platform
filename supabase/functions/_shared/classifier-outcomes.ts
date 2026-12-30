@@ -32,6 +32,19 @@ export function attachmentKindVerdict(
   };
 }
 
+/** A Gmail account is personal and workspace members can read this table, so no file name or reason is kept. */
+export function gmailAttachmentKindVerdict(
+  workspaceId: string, accountId: string, messageId: string, index: number,
+  att: { content_type?: unknown; size?: unknown }, d: Record<string, unknown>,
+): ClassifierVerdict | null {
+  const v = attachmentKindVerdict(workspaceId, messageId, index, {}, d);
+  return v && {
+    ...v,
+    subject_ref: `gmail_message:${accountId}:${messageId}:${index}`,
+    inputs: { source: 'gmail', content_type: att.content_type ?? null, size: att.size ?? null, options: INBOX_DOCUMENT_KINDS },
+  };
+}
+
 export function conversationIntentVerdict(
   workspaceId: string, threadId: string, threadType: unknown, model: string, s: Record<string, unknown> | null | undefined,
 ): ClassifierVerdict | null {

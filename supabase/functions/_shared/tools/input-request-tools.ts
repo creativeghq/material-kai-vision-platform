@@ -68,8 +68,9 @@ export const createRequestInputTool = (onChunk: ChunkSink) => {
         success: true,
         request_id: requestId,
         asked: fields.map((f) => f.key),
-        instruction: 'The form is on screen. STOP now — do not restate these questions in prose and '
-          + 'do not guess the answers. Write at most one short line telling the user the form is there. '
+        instruction: 'The form is on screen. Do not restate these questions in prose and do not guess the answers. '
+          + 'If the user asked something you already have the answer to (what is missing, what failed, how much), give that '
+          + 'answer in full first: the form never replaces it. Then one short line telling the user the form is there, and STOP. '
           + 'Their answers, or their instruction to proceed with defaults, arrive as the next message.',
       });
     },
@@ -91,7 +92,7 @@ export const createRequestInputTool = (onChunk: ChunkSink) => {
         + 'name the parameter an answer would fill, do not offer the field. '
         + 'NOT a confirmation gate — approving a spend, a send or a document stays with the confirm '
         + 'flow. The user can always dismiss it and tell you to decide, so never treat an answer as '
-        + 'a precondition. After calling it, stop: say one short line that the form is there, and '
+        + 'a precondition. It never replaces an answer you already have: give that first. Then one short line that the form is there, stop, and '
         + 'do not restate the questions.',
       schema: z.object({
         title: z.string().describe('Short heading for the form, e.g. "Scope the manufacturer sweep".'),

@@ -1,7 +1,9 @@
 /** Reads a Gmail message's documents and card once, and keeps the answer in `mail_message_reads`. */
 import { gmailFetch } from './gmail-client.ts';
 import { base64UrlToBytes, type ParsedGmailMessage } from './mail-mime.ts';
-import { attachmentFamily, classifyOne, MAX_DOCUMENT_BYTES, type AttachmentDocument } from './inbox-attachment-intelligence.ts';
+import { attachmentFamily, classifyOne, judgeAttachmentKind, MAX_DOCUMENT_BYTES, type AttachmentDocument } from './inbox-attachment-intelligence.ts';
+import { gmailAttachmentKindVerdict, recordClassifierVerdict } from './classifier-outcomes.ts';
+import { judgeVerdict } from './classifier-judge.ts';
 import { readMailCard } from './mail-card.ts';
 import type { MailCard } from './mailCards.generated.ts';
 
@@ -37,7 +39,7 @@ export async function readGmailMessage(
   let wrote = !had;
 
   const files = args.parsed.attachments.filter((a) => !a.inline).slice(0, MAX_DOCUMENTS);
-  for (const a of files) {
+  for (const [index, a] of files.entries()) {
     const rec = { name: a.filename, content_type: a.mimeType, size: a.size };
     const family = attachmentFamily(rec);
     const key = gmailAttachmentKey(a);
@@ -45,7 +47,12 @@ export async function readGmailMessage(
     if (!args.force && documents[key]?.status === 'ok') continue;
     try {
       const r = await gmailFetch(token, `/messages/${args.messageId}/attachments/${encodeURIComponent(a.attachmentId)}`);
-      documents[key] = await classifyOne(db, rec, family, base64UrlToBytes(String(r.data ?? '')), ctx);
+      const bytes = base64UrlToBytes(String(r.data ?? ''));
+      const document = await classifyOne(db, rec, family, bytes, ctx);
+      documents[key] = document;
+      const verdict = gmailAttachmentKindVerdict(args.workspaceId, args.accountId, args.messageId, index, rec, document as unknown as Record<string, unknown>);
+      await recordClassifierVerdict(db, verdict);
+      judgeVerdict(db, verdict, (model) => judgeAttachmentKind(db, rec, family, bytes, model, args.workspaceId));
     } catch (err) {
       documents[key] = { status: 'failed', classified_at: new Date().toISOString(), error: err instanceof Error ? err.message : String(err) };
     }
