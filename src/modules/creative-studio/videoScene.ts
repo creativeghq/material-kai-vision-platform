@@ -857,7 +857,7 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
   const wrap = `position:absolute;white-space:normal;overflow-wrap:anywhere;max-width:${px(inner.w)};`;
 
   const coveredAt = (l: VideoLayer) => {
-    const over = layers.slice(layers.indexOf(l) + 1).find((o) => (o.type === 'panel' || (o.type === 'photo' && Boolean(photos[o.photo]))) && o.w >= 1 && o.h >= 1);
+    const over = layers.slice(layers.indexOf(l) + 1).find((o) => ((o.type === 'panel' && (o.opacity ?? 1) >= 1) || (o.type === 'photo' && Boolean(photos[o.photo]))) && o.w >= 1 && o.h >= 1);
     return over ? over.at + 1 : scene.duration;
   };
 

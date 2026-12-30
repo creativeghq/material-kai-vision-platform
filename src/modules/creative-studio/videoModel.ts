@@ -11,6 +11,8 @@ export interface VideoModel {
 }
 
 export const VIDEO_THREE_VERSION = '0.187.0';
+export const VIDEO_THREE_URL = `https://cdn.jsdelivr.net/npm/three@${VIDEO_THREE_VERSION}/`;
+export const VIDEO_DRACO_URL = `${VIDEO_THREE_URL}examples/jsm/libs/draco/gltf/`;
 
 export function cleanVideoModel(raw: unknown): VideoModel | null {
   const from = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -34,11 +36,12 @@ export interface VideoModelKit {
   THREE: Loose;
   GLTFLoader: Loose;
   MeshoptDecoder: Loose;
+  DRACOLoader: Loose;
   RoomEnvironment: Loose;
   unstatedMetal: (def: undefined, material: Loose) => boolean;
 }
 
-export async function mountVideoModel(kit: VideoModelKit, model: VideoModel, width: number, height: number, sharpness: number): Promise<VideoShot> {
+export async function mountVideoModel(kit: VideoModelKit, model: VideoModel, width: number, height: number, sharpness: number, dracoUrl: string): Promise<VideoShot> {
   const { THREE } = kit;
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
   const dispose = () => { renderer.dispose(); renderer.forceContextLoss(); };
@@ -81,7 +84,9 @@ export async function mountVideoModel(kit: VideoModelKit, model: VideoModel, wid
     } else {
       const loader = new kit.GLTFLoader();
       loader.setMeshoptDecoder(kit.MeshoptDecoder);
-      const gltf = await loader.loadAsync(model.url);
+      const draco = new kit.DRACOLoader().setDecoderPath(dracoUrl);
+      loader.setDRACOLoader(draco);
+      const gltf = await loader.loadAsync(model.url).finally(() => draco.dispose());
       const defs = gltf.parser.json.materials ?? [];
       gltf.scene.traverse((o: Loose) => {
         for (const m of o.isMesh ? [o.material].flat() : []) {

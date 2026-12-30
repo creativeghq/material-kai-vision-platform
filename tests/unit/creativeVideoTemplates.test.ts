@@ -135,6 +135,16 @@ describe('Creative Studio template videos', () => {
     expect(videoDetailsProblem(ends, { details: ['31', 'May'] })).toBeNull();
   });
 
+  it('a photo keeps moving under a see-through panel and rests under a solid one', () => {
+    const scaleAt = (opacity: number | undefined, t: number) => {
+      const { handle, made } = mount([{ type: 'photo', x: 0, y: 0, w: 1, h: 1, at: 0, dur: 0, photo: 0, zoom: [1.2, 1] }, ...panel({ at: 1, opacity })] as VideoScene['layers'], undefined, ['https://x/a.jpg']);
+      handle.seek(t);
+      return made.find((e) => e.src)!.style.transform;
+    };
+    expect(scaleAt(0.84, 3)).not.toBe(scaleAt(0.84, 4));
+    expect(scaleAt(undefined, 3)).toBe(scaleAt(undefined, 4));
+  });
+
   it('a tap sounds when the piece lands, a whoosh when it sets off', () => {
     expect(mount(panel({ sound: 'thud' })).handle.cues[0].at).toBeCloseTo(2.5);
     expect(mount(panel({ sound: 'whoosh' })).handle.cues[0].at).toBeCloseTo(2);
@@ -215,7 +225,7 @@ describe('Creative Studio template videos', () => {
     const start = fn.slice(fn.indexOf('async function start('));
     const claim = start.indexOf("status: 'rendering', started_at");
     const debit = start.indexOf('await debitExternalServiceCredits(');
-    const render = start.indexOf('/render`');
+    const render = start.indexOf("'/render', {");
     expect(claim).toBeGreaterThan(0);
     expect(debit).toBeGreaterThan(claim);
     expect(render).toBeGreaterThan(debit);

@@ -1,9 +1,7 @@
-/** The page the video renderer opens: the scene engine, its data and its fonts, with nothing else on it. */
-
 import { FONTSOURCE_PINS, brandFontFamilies, fontsourceUrl } from './creativeVocabulary.generated.ts';
 import { unstatedMetal } from './gltfMetalness.generated.ts';
-import { VIDEO_THREE_VERSION, mountVideoModel, type VideoModel } from './videoModel.generated.ts';
-import { mountVideoScene, type VideoSceneSpec } from './videoScene.generated.ts';
+import { VIDEO_DRACO_URL, VIDEO_THREE_URL, mountVideoModel, type VideoModel } from './videoModel.generated.ts';
+import { mountVideoScene, videoDuration, type VideoSceneSpec } from './videoScene.generated.ts';
 
 function fontFaces(font: string | null | undefined, serif: boolean): { css: string; family: string } {
   const names: string[] = [];
@@ -20,21 +18,28 @@ function fontFaces(font: string | null | undefined, serif: boolean): { css: stri
   return { css: css.join('\n'), family: names.map((n) => `"${n}"`).join(',') };
 }
 
-const THREE_URL = `https://cdn.jsdelivr.net/npm/three@${VIDEO_THREE_VERSION}/`;
-const THREE_MAP = JSON.stringify({ imports: { three: `${THREE_URL}build/three.module.js`, 'three/addons/': `${THREE_URL}examples/jsm/` } });
+const THREE_MAP = JSON.stringify({ imports: { three: `${VIDEO_THREE_URL}build/three.module.js`, 'three/addons/': `${VIDEO_THREE_URL}examples/jsm/` } });
 
 const shotScript = (model: VideoModel | null, width: number, height: number) => (model ? `
-    const [THREE, { GLTFLoader }, { MeshoptDecoder }, { RoomEnvironment }] = await Promise.all([import('three'), import('three/addons/loaders/GLTFLoader.js'),
-      import('three/addons/libs/meshopt_decoder.module.js'), import('three/addons/environments/RoomEnvironment.js')]);
-    data.shot = await (${mountVideoModel.toString()})({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvironment, unstatedMetal: (${unstatedMetal.toString()}) },
-      ${JSON.stringify(model).replace(/</g, '\\u003c')}, ${width}, ${height}, 1);` : '');
+    const [THREE, { GLTFLoader }, { MeshoptDecoder }, { RoomEnvironment }, { DRACOLoader }] = await Promise.all([import('three'), import('three/addons/loaders/GLTFLoader.js'),
+      import('three/addons/libs/meshopt_decoder.module.js'), import('three/addons/environments/RoomEnvironment.js'), import('three/addons/loaders/DRACOLoader.js')]);
+    data.shot = await (${mountVideoModel.toString()})({ THREE, GLTFLoader, MeshoptDecoder, DRACOLoader, RoomEnvironment, unstatedMetal: (${unstatedMetal.toString()}) },
+      ${JSON.stringify(model).replace(/</g, '\\u003c')}, ${width}, ${height}, 1, ${JSON.stringify(VIDEO_DRACO_URL)});` : '');
+
+/** bloodmotion asks for each moment with this event and draws what the page shows when `waitUntil` is done. */
+const SEEK_SCRIPT = `addEventListener('hf-seek', (e) => {
+  const show = () => { if (window.__sceneError) throw new Error(window.__sceneError); window.__scene.seek(e.detail.time); };
+  if (window.__scene) show(); else e.detail.waitUntil(window.__ready.then(show));
+});`;
 
 export function videoPageHtml(spec: Omit<VideoSceneSpec, 'font' | 'shot'>, brandFont: string | null | undefined, model: VideoModel | null = null): string {
   const font = fontFaces(brandFont, spec.style.serif);
   const data = JSON.stringify({ ...spec, font: font.family }).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+  const film = `data-composition-id="main" data-start="0" data-width="${spec.width}" data-height="${spec.height}" data-duration="${videoDuration(spec.scene, spec.tempo)}" style="position:relative;overflow:hidden;width:${spec.width}px;height:${spec.height}px"`;
   return `<!doctype html><html><head><meta charset="utf-8"><style>${font.css}
-html,body{margin:0;padding:0;overflow:hidden}*{box-sizing:border-box}</style>${model ? `<script type="importmap">${THREE_MAP}</script>` : ''}</head><body><div id="scene"></div><script>
-(async () => {
+html,body{margin:0;padding:0;overflow:hidden}*{box-sizing:border-box}</style>${model ? `<script type="importmap">${THREE_MAP}</script>` : ''}</head><body><div id="scene" ${film}></div><script>
+${SEEK_SCRIPT}
+window.__ready = (async () => {
   try {
     const faces = [...document.fonts];
     await Promise.all(faces.map((f) => f.load()));

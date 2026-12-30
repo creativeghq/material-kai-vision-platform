@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { CREATIVE_FORMAT_PIXELS, FONTSOURCE_PINS, brandFontFamilies, fontsourceUrl, type CreativeAspectRatio } from '../creativeVocabulary';
-import { cleanVideoModel, mountVideoModel, type VideoModel, type VideoShot } from '../videoModel';
+import { VIDEO_DRACO_URL, cleanVideoModel, mountVideoModel, type VideoModel, type VideoShot } from '../videoModel';
 import {
   VIDEO_COVER_POINT, VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, VIDEO_SAFE_AREA, VIDEO_STYLE_PARAMS, VIDEO_TEMPO_RATES, isVideoClip, mountVideoScene, paceVideoScene, timeVideoScene, videoColors, videoNeedsClip, videoSpeechAt,
   type SceneElement, type VideoCopy, type VideoExtras, type VideoScene, type VideoSceneHandle, type VideoSettings,
@@ -43,11 +43,11 @@ async function loadFonts(font: string | null, serif: boolean): Promise<string> {
 }
 
 async function loadShot(model: VideoModel, size: { width: number; height: number }): Promise<VideoShot> {
-  const [THREE, { GLTFLoader }, { MeshoptDecoder }, { RoomEnvironment }, { unstatedMetal }] = await Promise.all([
+  const [THREE, { GLTFLoader }, { MeshoptDecoder }, { RoomEnvironment }, { DRACOLoader }, { unstatedMetal }] = await Promise.all([
     import('three'), import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js'),
-    import('three/examples/jsm/environments/RoomEnvironment.js'), import('@/lib/scene/gltfMetalness'),
+    import('three/examples/jsm/environments/RoomEnvironment.js'), import('three/examples/jsm/loaders/DRACOLoader.js'), import('@/lib/scene/gltfMetalness'),
   ]);
-  return mountVideoModel({ THREE, GLTFLoader, MeshoptDecoder, RoomEnvironment, unstatedMetal }, model, size.width, size.height, 0.6);
+  return mountVideoModel({ THREE, GLTFLoader, MeshoptDecoder, DRACOLoader, RoomEnvironment, unstatedMetal }, model, size.width, size.height, 0.6, VIDEO_DRACO_URL);
 }
 
 const SOUND_URL = (name: string) => `/static/video-sounds/${name}.wav`;

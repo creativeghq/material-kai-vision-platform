@@ -1,5 +1,3 @@
-/** Creative Studio: turns a `video` asset that names a template into an MP4 on the render service, and collects it. */
-
 // deno-lint-ignore-file no-explicit-any
 
 import { countOf } from '../_shared/countOf.generated.ts';
@@ -13,6 +11,7 @@ import { debitExternalServiceCredits, estimateServiceCredits } from '../_shared/
 import { refundCredits } from '../_shared/credit-reserve.ts';
 import { listenWithTimings, speakWithTimings } from '../_shared/ai-client.ts';
 import { resolveSecrets } from '../_shared/secrets.ts';
+import { captureException } from '../_shared/sentry.ts';
 import { runInBackground } from '../_shared/background.ts';
 import type { DbClient } from '../_shared/supabase-client.ts';
 import { loadCreativeBrand, planWebsite } from '../_shared/creative-studio/brand.ts';
@@ -45,11 +44,28 @@ interface Body { asset_id?: string; action?: typeof ACTIONS[number]; copy?: unkn
 const fail = (error: string, status: number, extra: Record<string, unknown> = {}) => jsonResponse({ success: false, error, ...extra }, status);
 const ASSET = 'id, plan_id, workspace_id, group_key, position, kind, channel, prompt, aspect_ratio, status, layout, reference_image_urls, social_post_id, output_url, render_ref, job_id, credits_used, started_at, duration_seconds, product_id, project_id, model, estimated_credits, compliance, cover_url, cover_at, critique, openings';
 
-async function renderer(db: DbClient): Promise<{ url: string; headers: Record<string, string> } | null> {
-  const s = await resolveSecrets(db as any, ['VIDEO_RENDER_URL', 'VIDEO_RENDER_KEY']);
-  const url = s.VIDEO_RENDER_URL.value?.replace(/\/$/, '');
+interface Renderer { own: boolean; url: string; headers: Record<string, string> }
+
+async function renderers(db: DbClient): Promise<Renderer[]> {
+  const s = await resolveSecrets(db as any, ['VIDEO_RENDER_OWN_URL', 'VIDEO_RENDER_URL', 'VIDEO_RENDER_KEY']);
   const key = s.VIDEO_RENDER_KEY.value;
-  return url && key ? { url, headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' } } : null;
+  if (!key) return [];
+  const headers = { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
+  return [{ own: true, url: s.VIDEO_RENDER_OWN_URL.value }, { own: false, url: s.VIDEO_RENDER_URL.value }]
+    .flatMap(({ own, url }) => (url ? [{ own, url: url.replace(/\/$/, ''), headers }] : []));
+}
+
+/** Asks each renderer in turn; the next one is asked only when this one is away or busy, never when it said no. */
+async function askRenderer(list: Renderer[], path: string, body: unknown, timeoutMs: number): Promise<Response> {
+  let last: Response | null = null;
+  for (const r of list) {
+    await last?.body?.cancel();
+    last = await fetch(`${r.url}${path}`, { method: 'POST', headers: r.headers, body: JSON.stringify(body), signal: AbortSignal.timeout(r.own ? Math.min(timeoutMs, 40_000) : timeoutMs) })
+      .catch((e) => { console.warn(`[render-template-video] ${r.own ? 'own' : 'Modal'} renderer${path}:`, (e as Error).message); return null; });
+    if (last && last.status < 500 && last.status !== 404) return last;
+  }
+  if (!last) throw new Error(list.length ? 'the video renderer did not answer' : 'the video renderer is not configured');
+  return last;
 }
 
 function ownPublic(url: string): boolean {
@@ -63,15 +79,12 @@ function ownPublic(url: string): boolean {
 interface Cover { url: string; at: number }
 
 async function takeStill(db: DbClient, videoUrl: string, at: number): Promise<Uint8Array<ArrayBuffer>> {
-  const r = await renderer(db);
-  if (!r) throw new Error('the video renderer is not configured');
   if (!ownPublic(videoUrl)) throw new Error('the video is not stored on this platform');
-  const res = await fetch(`${r.url}/cover`, { method: 'POST', headers: r.headers, body: JSON.stringify({ url: videoUrl, at }), signal: AbortSignal.timeout(60_000) });
+  const res = await askRenderer(await renderers(db), '/cover', { url: videoUrl, at }, 60_000);
   if (!res.ok) { await res.body?.cancel(); throw new Error(`the picture could not be taken (${res.status})`); }
   return new Uint8Array(await res.arrayBuffer());
 }
 
-/** One picture of the finished video, stored beside it; the networks show it before the video plays. */
 async function makeCover(db: DbClient, asset: any, videoUrl: string, at: number): Promise<Cover> {
   const still = await takeStill(db, videoUrl, at);
   const path = videoCoverPath(new URL(videoUrl).pathname.split(`/public/${BUCKET}/`)[1] ?? `creative-studio/${asset.workspace_id}/${asset.id}/video.mp4`, at);
@@ -149,9 +162,15 @@ async function collect(db: DbClient, asset: any, userId: string): Promise<Respon
   const late = Date.now() - new Date(asset.started_at ?? 0).getTime() > GIVE_UP_MS;
   if (asset.job_id && !asset.render_ref) return collectClip(db, asset, userId);
   if (!asset.render_ref) return late ? giveUp(db, asset, userId, 'The render never started.') : jsonResponse({ success: true, status: 'rendering' });
-  const r = await renderer(db);
+  const own = String(asset.render_ref).startsWith('own-');
+  const r = (await renderers(db)).find((x) => x.own === own);
   if (!r) return fail('The video renderer is not configured.', 503);
-  const res = await fetch(`${r.url}/render/${encodeURIComponent(asset.render_ref)}`, { headers: r.headers, signal: AbortSignal.timeout(60_000) });
+  const res = await fetch(`${r.url}/render/${encodeURIComponent(asset.render_ref)}`, { headers: r.headers, signal: AbortSignal.timeout(60_000) })
+    .catch(() => new Response(null, { status: 504 }));
+  if (own && res.status === 404) {
+    await res.body?.cancel();
+    return giveUp(db, asset, userId, 'The renderer restarted while it was making this video. Please make it again.');
+  }
   if (res.status === 202) {
     await res.body?.cancel();
     return late ? giveUp(db, asset, userId, 'The render took too long and was stopped.') : jsonResponse({ success: true, status: 'rendering' });
@@ -164,6 +183,8 @@ async function collect(db: DbClient, asset: any, userId: string): Promise<Respon
     await res.body?.cancel();
     return late ? giveUp(db, asset, userId, `The renderer stopped answering (${res.status}).`) : jsonResponse({ success: true, status: 'rendering' });
   }
+  const note = res.headers.get('X-Render-Note');
+  if (note) runInBackground(captureException(new Error(`Video renderer fell back to Chrome: ${note}`)), 'render-template-video:fallback');
   const bytes = new Uint8Array(await res.arrayBuffer());
   const path = `creative-studio/${asset.workspace_id}/${asset.id}/${String(asset.render_ref).replace(/[^\w-]/g, '')}.mp4`;
   const { error: upErr } = await db.storage.from(BUCKET).upload(path, bytes, { contentType: 'video/mp4', upsert: false });
@@ -282,9 +303,7 @@ async function prepare(db: DbClient, asset: any, body: Partial<Body>, userId: st
   let filmed: Ready['clip'] = null;
   if (videoNeedsClip(template.scene as unknown as VideoScene)) {
     if (!photos[0] || !isVideoClip(photos[0])) return fail('This design needs a clip you filmed, as its first picture.', 409);
-    const r = await renderer(db);
-    if (!r) return fail('The video renderer is not configured.', 503);
-    const res = await fetch(`${r.url}/clip`, { method: 'POST', headers: r.headers, body: JSON.stringify({ url: photos[0] }), signal: AbortSignal.timeout(90_000) }).catch(() => null);
+    const res = await askRenderer(await renderers(db), '/clip', { url: photos[0] }, 90_000).catch(() => null);
     const facts = await res?.json().catch(() => null);
     if (!res?.ok || typeof facts?.seconds !== 'number') return fail(`The clip could not be read: ${String(facts?.detail ?? res?.status ?? 'no answer').slice(0, 200)}`, 422);
     filmed = { url: photos[0], seconds: facts.seconds, sound: Boolean(facts.sound) };
@@ -364,9 +383,7 @@ async function hear(db: DbClient, asset: any, ready: Ready, userId: string): Pro
       const { audio, words } = await speakWithTimings(voice.text, voice.provider_voice, voice.language, service, usage);
       speech = { url: await store(audio), seconds: words[words.length - 1].end, captions: videoCaptionLines(words), voice: voice.voice, text: voice.text };
     } else {
-      const r = await renderer(db);
-      if (!r) throw new Error('the video renderer is not configured');
-      const res = await fetch(`${r.url}/sound`, { method: 'POST', headers: r.headers, body: JSON.stringify({ url: clip!.url }), signal: AbortSignal.timeout(90_000) });
+      const res = await askRenderer(await renderers(db), '/sound', { url: clip!.url }, 90_000);
       if (!res.ok) throw new Error(`the clip's sound could not be read (${res.status})`);
       const url = await store(new Uint8Array(await res.arrayBuffer()));
       speech = { url, seconds: clip!.seconds, captions: videoCaptionLines(await listenWithTimings(url, clip!.seconds, service, usage)), clip: clip!.url };
@@ -412,7 +429,7 @@ async function start(db: DbClient, asset: any, plan: any, body: Body, userId: st
     if ((asset.layout.photos ?? []).some(privatePhoto)) return fail('A private listing or project photo cannot be turned into AI footage; choose another design.', 400);
     asset = { ...asset, layout: { ...asset.layout, footage: TYPE_MODEL_PREFERENCE.social_reel[0] } };
   }
-  if (!(await renderer(db))) return fail('The video renderer is not configured.', 503);
+  if (!(await renderers(db)).some((r) => !r.own || !ready.model)) return fail('The video renderer is not configured.', 503);
 
   // The claim: a second start finds the status changed and neither renders nor charges.
   const { data: claimed } = await db.from('creative_assets')
@@ -458,17 +475,13 @@ async function renderStage(db: DbClient, asset: any, ready: Ready, userId: strin
   }
 
   try {
-    const r = await renderer(db);
-    if (!r) throw new Error('the video renderer is not configured');
     const { font, ...scene } = spec;
-    const res = await fetch(`${r.url}/render`, {
-      method: 'POST', headers: r.headers, signal: AbortSignal.timeout(60_000),
-      body: JSON.stringify({
-        html: videoPageHtml(scene, font, ready.model), width: spec.width, height: spec.height, fps: VIDEO_FPS, duration: seconds,
-        sound: settings.sound, music: settings.music === VIDEO_MUSIC_NONE ? null : settings.music, music_gain: VIDEO_MUSIC_GAIN,
-        clips: ready.photos.filter(isVideoClip), speech: speech?.url ?? null, speech_at: at,
-      }),
-    });
+    // Drawing 3D takes our two processors over a minute, so it goes to the larger machine.
+    const res = await askRenderer((await renderers(db)).filter((r) => !r.own || !ready.model), '/render', {
+      html: videoPageHtml(scene, font, ready.model), width: spec.width, height: spec.height, fps: VIDEO_FPS, duration: seconds, three: Boolean(ready.model),
+      sound: settings.sound, music: settings.music === VIDEO_MUSIC_NONE ? null : settings.music, music_gain: VIDEO_MUSIC_GAIN,
+      clips: ready.photos.filter(isVideoClip), speech: speech?.url ?? null, speech_at: at,
+    }, 60_000);
     const job = await res.json().catch(() => null);
     if (!res.ok || !job?.id) throw new Error(`the renderer refused the job (${res.status})`);
     const { error } = await db.from('creative_assets').update({
