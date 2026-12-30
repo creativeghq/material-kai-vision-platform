@@ -5,6 +5,7 @@
 // income classification — set per line OR via the GLOBAL defaults bar above the rows.
 import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Plus, Trash2, Loader2, ChevronDown, ChevronRight, ChevronLeft, Search, Package, MapPin, Eye, Wrench, FileUp, Percent, Banknote } from 'lucide-react';
+import { InfoHint } from '@/components/core/ui/info-hint';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { docTypeEnabled, docTypeFitsBuyer, domesticTypeWithForeignCause, issuableDocTypeCodes } from '../issuableDocTypes';
 import { Link } from 'react-router-dom';
@@ -2789,13 +2790,13 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                     <Input id="ni-exchange-rate" className="h-9" type="text" inputMode="decimal" value={exchangeRate} onChange={(e) => setExchangeRate(e.target.value)} placeholder="e.g. 1.0850" />
                   </FormField>
                 )}
-                <label className="flex items-center gap-2 self-end text-xs">
-                  <Checkbox className="h-4 w-4 rounded" checked={vatSuspension} onCheckedChange={(v) => setVatSuspension(v === true)} />
-                  <span>
+                <div className="flex items-center gap-1.5 self-end text-xs">
+                  <label className="flex items-center gap-2">
+                    <Checkbox className="h-4 w-4 rounded" checked={vatSuspension} onCheckedChange={(v) => setVatSuspension(v === true)} />
                     VAT payment suspension
-                    <span className="block text-muted-foreground">Only if your accountant says this sale is under a VAT suspension rule. Prints on the invoice and goes to myDATA.</span>
-                  </span>
-                </label>
+                  </label>
+                  <InfoHint label="VAT payment suspension" text="Tells myDATA that a special rule lets the VAT on this sale be left unpaid for now. It is not the same as 0% VAT. It also prints on the invoice. Leave it off unless your accountant asks for it." />
+                </div>
                 <label className="flex items-center gap-2 self-end text-xs">
                   <Checkbox
                     className="h-4 w-4 rounded"
