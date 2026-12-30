@@ -205,8 +205,9 @@ export default function RealEstatePage() {
 const KycPolicyCard: React.FC<{ ws: string | null }> = ({ ws }) => {
   const { toast } = useToast();
   const [s, setS] = useState<FeedSettings | null>(null);
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (ws) realEstateService.getFeedSettings(ws).then(setS).catch(() => {}); }, [ws]);
+  useEffect(() => { if (ws) realEstateService.getFeedSettings(ws).then(setS).catch(() => setFailed(true)); }, [ws]);
   if (!ws) return null;
 
   const selected = new Set(s?.kyc_required_types ?? []);
@@ -240,6 +241,7 @@ const KycPolicyCard: React.FC<{ ws: string | null }> = ({ ws }) => {
         this on, it is refused until the buyer&apos;s checks are recorded. The outstanding ones show on the
         listing&apos;s Offers tab.
       </p>
+      {failed && !s && <p className="text-sm text-destructive">These settings could not be loaded. Reload the page to try again.</p>}
       {s && (
         <div className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
           {Object.entries(KYC_TYPE_LABELS).map(([t, label]) => (
@@ -257,8 +259,9 @@ const KycPolicyCard: React.FC<{ ws: string | null }> = ({ ws }) => {
 const FeedCard: React.FC<{ ws: string | null }> = ({ ws }) => {
   const { toast } = useToast();
   const [s, setS] = useState<FeedSettings | null>(null);
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (ws) realEstateService.getFeedSettings(ws).then(setS).catch(() => {}); }, [ws]);
+  useEffect(() => { if (ws) realEstateService.getFeedSettings(ws).then(setS).catch(() => setFailed(true)); }, [ws]);
   if (!ws) return null;
 
   const patch = async (p: { feed_enabled?: boolean; feed_format?: string; inbound_leads_enabled?: boolean }) => {
@@ -283,6 +286,7 @@ const FeedCard: React.FC<{ ws: string | null }> = ({ ws }) => {
         </label>
       }>
         <p className="mb-4 max-w-prose text-base text-muted-foreground">Portals (Kyero network, OpenImmo-compatible, custom) pull this URL to import your live public listings. Only <span className="font-medium text-foreground">active and public</span> listings are included.</p>
+        {failed && !s && <p className="text-sm text-destructive">These settings could not be loaded. Reload the page to try again.</p>}
         {s && (
           <div className="space-y-3">
             <div className="max-w-xs">
@@ -313,6 +317,7 @@ const FeedCard: React.FC<{ ws: string | null }> = ({ ws }) => {
           reference code and routed by your rules. Works with any inbound-email service (Resend, Mailgun, SendGrid, Cloudflare).
           {!s?.inbound_lead_token && ' Generate a token to begin.'}
         </p>
+        {failed && !s && <p className="text-sm text-destructive">These settings could not be loaded. Reload the page to try again.</p>}
         {s && (
           <div className="space-y-3">
             <code className={`block ${CODE}`}>
