@@ -13,7 +13,7 @@ async function notifyUserId(supabase: any, inv: any, actorUserId: string | null)
   if (inv.created_by) return inv.created_by;
   const { data } = await supabase.from('workspace_members').select('user_id')
     .eq('workspace_id', inv.workspace_id).eq('role', 'owner').eq('status', 'active')
-    .order('created_at').limit(1).maybeSingle();
+    .order('joined_at').limit(1).maybeSingle();
   return data?.user_id ?? null;
 }
 

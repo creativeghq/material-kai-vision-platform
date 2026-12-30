@@ -188,7 +188,7 @@ serve(withApiLogging('messaging-processor', async (req) => {
 
         if (await isFixtureWorkspace(supabase, channel.workspace_id)) {
           await supabase.from('messaging_campaign_recipients')
-            .update({ status: 'skipped', error_message: 'Fixture workspace - send suppressed' })
+            .update({ status: 'failed', error_message: 'Fixture workspace - send suppressed' })
             .eq('id', recipient.id);
           continue;
         }

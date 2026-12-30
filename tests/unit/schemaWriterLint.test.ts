@@ -7,7 +7,7 @@ import { blankComments } from '../helpers/stripComments';
 // The script is plain ESM with no side effects at import time (the CLI block is guarded), so a
 // unit test can import it directly and exercise the pure half.
 const mod = await import('../../scripts/schema-writers.mjs');
-const { extractUsages, blankNonCode, lint, problemKey, KNOWN_DRIFT } = mod as any;
+const { extractUsages, extractFilters, blankNonCode, lint, problemKey, KNOWN_DRIFT } = mod as any;
 
 /** A registry shaped like the live one, for the cases below. */
 const registry = {
@@ -52,6 +52,27 @@ describe('schema-writer lint · what it catches', () => {
     const p = problemsFor(src);
     expect(p).toHaveLength(1);
     expect(p[0].problem).toContain('does not exist');
+  });
+});
+
+describe('schema-writer lint · the columns a query filters on', () => {
+  const filtered = (src: string) => lint(registry, extractFilters(src, 'x.ts')).map((p: any) => p.column);
+
+  it('flags a filter, an order, an or() term and an upsert key that do not exist', () => {
+    expect(filtered("await sb.from('quote_items').select('id').eq('quote_id', q).gt('vat_percent', 0).limit(1);")).toEqual(['vat_percent']);
+    expect(filtered("await sb.from('quotes').select('id').order('created_at');")).toEqual(['created_at']);
+    expect(filtered("await sb.from('quotes').select('id').or(`title.ilike.%${t}%,name.ilike.%${t}%`);")).toEqual(['title']);
+    expect(filtered("await sb.from('quotes').upsert(rows, { onConflict: 'id,nope' });")).toEqual(['nope']);
+  });
+
+  it('follows a query built up in a variable, and stops where the name is used again', () => {
+    expect(filtered("let q = sb.from('quotes').select('id'); if (s) q = q.eq('state', s);")).toEqual(['state']);
+    expect(filtered("let q = sb.from('quotes').select('id'); run((q) => q.eq('other_table_column', 1));")).toEqual([]);
+  });
+
+  it('reads the columns inside an embed and inside a select constant', () => {
+    expect(problemsFor("await sb.from('quote_items').select('id, products ( name, colour )');").map((p: any) => p.column)).toEqual(['colour']);
+    expect(problemsFor("const COLS = 'id, ' + 'nope'; await sb.from('quotes').select(COLS);").map((p: any) => p.column)).toEqual(['nope']);
   });
 });
 

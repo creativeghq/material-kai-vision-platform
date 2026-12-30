@@ -93,7 +93,7 @@ export const createQueryDatabaseTool = () => {
             query = supabase
               .from('products')
               .select('id, name, description, metadata, created_at')
-              .eq('document_id', documentId);
+              .eq('source_document_id', documentId);
             break;
 
           case 'images':

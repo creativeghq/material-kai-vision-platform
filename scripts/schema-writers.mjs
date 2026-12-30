@@ -218,6 +218,87 @@ function balanced(src, open) {
   return null;
 }
 
+/** Columns read inside `table ( … )` embeds, attributed to the embedded table. A name that is no live table is a FK hint and is skipped by the lint. */
+export function parseEmbeds(list) {
+  const out = [];
+  for (let i = 0; i < list.length; i++) {
+    if (list[i] !== '(') continue;
+    const inner = balanced(list, i);
+    if (inner === null) return out;
+    const name = /([a-z_][a-z0-9_]*)(?:![a-z0-9_]+)*\s*$/i.exec(list.slice(0, i))?.[1];
+    if (name) for (const column of parseSelectList(inner)) out.push({ table: name, column });
+    out.push(...parseEmbeds(inner));
+    i += inner.length + 1;
+  }
+  return out;
+}
+
+const FILTERS = new Set(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'like', 'ilike', 'is', 'in', 'contains', 'containedBy', 'overlaps', 'not', 'order', 'textSearch', 'filter']);
+
+/** The text of the nearest `const NAME = 'a, ' + 'b'` above, in the shape of the select match above. */
+function constantString(src, name, before) {
+  const all = [...src.matchAll(new RegExp(`\\bconst\\s+${name.replace(/\$/g, '\\$')}\\s*(?::[^=]*)?=\\s*((?:(['"\`])[^'"\`]*\\2\\s*\\+?\\s*)+)`, 'g'))];
+  const m = all.filter((x) => x.index < before).pop() ?? all[0];
+  if (!m) return null;
+  return [m[0], '', [...m[1].matchAll(/(['"`])([^'"`]*)\1/g)].map((x) => x[2]).join('')];
+}
+
+const OR_TERM = /(?:^|[,(])\s*([a-z_][a-z0-9_]*)(?:->>?[a-z0-9_]+)*\.(?:not\.)?(?:eq|neq|gte?|lte?|i?like|is|in|cs|cd|ov|\w*fts)\./gi;
+
+/** Follows `.a(…).b(…)` from `at` and returns each call with its first string argument. */
+function chainCalls(src, masked, at) {
+  const calls = [];
+  let i = at;
+  for (;;) {
+    const m = /^\s*(?:\/\*[\s\S]*?\*\/\s*)*\??\.\s*([a-zA-Z]+)(?:<[^()]*>)?\(/.exec(masked.slice(i, i + 4000));
+    if (!m) return { calls, end: i };
+    const open = i + m[0].length - 1;
+    const body = balanced(masked, open);
+    if (body === null) return { calls, end: i };
+    const arg = /^\s*(['"`])([^'"`]*)\1\s*(?:,|$)/.exec(src.slice(open + 1, open + 1 + body.length));
+    const conflict = m[1] === 'upsert' ? /onConflict:\s*(['"`])([^'"`]*)\1/.exec(src.slice(open, open + 1 + body.length))?.[2] : null;
+    const or = m[1] === 'or' ? /^\s*(['"`])([\s\S]*)\1/.exec(src.slice(open + 1, open + 1 + body.length))?.[2] : null;
+    calls.push({ name: m[1], arg: arg?.[2] ?? null, conflict, or, index: open });
+    i = open + body.length + 2;
+  }
+}
+
+/** The columns a query filters or orders by, including the ones added later through `q = q.eq(…)`. */
+export function extractFilters(src, file) {
+  const masked = blankNonCode(src);
+  const out = [];
+  const push = (table, calls) => {
+    for (const c of calls) {
+      const at = { file, line: lineOf(src, c.index), table, kind: 'filter' };
+      for (const column of c.conflict?.split(',') ?? []) out.push({ ...at, column: column.trim() });
+      for (const o of c.or?.matchAll(OR_TERM) ?? []) out.push({ ...at, column: o[1] });
+      if (!FILTERS.has(c.name) || c.arg === null || !/^[a-z_][a-z0-9_]*(->|$)/i.test(c.arg)) continue;
+      out.push({ ...at, column: c.arg.split('->')[0] });
+    }
+  };
+  const re = /\.from\(\s*['"`]([a-z_][a-z0-9_]*)['"`]\s*\)/gi;
+  let m;
+  const held = [];
+  while ((m = re.exec(src)) !== null) {
+    if (/storage\s*$/.test(masked.slice(Math.max(0, m.index - 12), m.index))) continue;
+    const { calls, end } = chainCalls(src, masked, m.index + m[0].length);
+    push(m[1], calls);
+    const lead = masked.slice(Math.max(0, m.index - 160), m.index);
+    const name = /(?:const|let|var)\s+([a-zA-Z_$][\w$]*)(?:\s*:[^=;]*)?\s*=\s*\(?\s*[\w.$()\s]*$/.exec(lead)?.[1];
+    if (name && !/\bawait\b/.test(lead.slice(lead.lastIndexOf(name)))) held.push({ name, table: m[1], end });
+  }
+  for (const h of held) {
+    const redeclared = new RegExp(`(?:\\b(?:const|let|var)\\s+|\\(\\s*)${h.name.replace(/\$/g, '\\$')}\\s*(?:[=:,]|\\)\\s*=>)`, 'g');
+    redeclared.lastIndex = h.end;
+    const stop = Math.min(redeclared.exec(masked)?.index ?? Infinity, h.end + 3000);
+    const use = new RegExp(`(?<![\\w.$])${h.name.replace(/\$/g, '\\$')}(?=\\s*\\.)`, 'g');
+    use.lastIndex = h.end;
+    let u;
+    while ((u = use.exec(masked)) !== null && u.index < stop) push(h.table, chainCalls(src, masked, u.index + h.name.length).calls);
+  }
+  return out;
+}
+
 /**
  * Every `.from('<table>')` chain in a file, with the columns it reads and the columns it writes.
  *
@@ -244,11 +325,13 @@ export function extractUsages(src, file) {
     const maskedWindow = masked.slice(m.index, end);
     const at = { file, line: lineOf(src, m.index), table };
 
-    const sel = /\.select\(\s*(['"`])([\s\S]*?)\1/.exec(window);
+    const held = /\.select\(\s*([A-Za-z_$][\w$]*)\s*[,)]/.exec(maskedWindow)?.[1];
+    const sel = held ? constantString(src, held, m.index) : /\.select\(\s*(['"`])([\s\S]*?)\1/.exec(window);
     if (sel) {
       if (sel[2].includes('${')) usages.push({ ...at, kind: 'skip', why: 'interpolated select' });
       else if (sel[2].includes('*')) usages.push({ ...at, kind: 'skip', why: 'select *' });
       else for (const col of parseSelectList(sel[2])) usages.push({ ...at, kind: 'read', column: col });
+      for (const e of parseEmbeds(sel[2].replace(/\$\{[^}]*\}/g, ''))) usages.push({ ...at, ...e, kind: 'read' });
     }
 
     for (const verb of ['insert', 'update', 'upsert']) {
@@ -273,6 +356,8 @@ export function lint(registry, usages) {
     if (u.kind === 'skip') continue;
     const cols = registry.columns.get(u.table);
     if (!cols) continue; // not a public table (a view alias, an RPC name, another system's table)
+    // PostgREST's own: an aggregate, or a filter on whether an embedded relation is there.
+    if (u.column === 'count' || (u.kind === 'filter' && registry.columns.has(u.column))) continue;
     if (!cols.has(u.column)) {
       problems.push({ ...u, problem: `column "${u.column}" does not exist on "${u.table}"` });
       continue;
@@ -287,7 +372,10 @@ export function lint(registry, usages) {
 export function scanRepo(root = ROOT) {
   const usages = [];
   for (const dir of SCAN) for (const file of walk(join(root, dir))) {
-    usages.push(...extractUsages(readFileSync(file, 'utf8'), relative(root, file).replace(/\\/g, '/')));
+    const src = readFileSync(file, 'utf8');
+    if (!src.includes('.from(')) continue;
+    const name = relative(root, file).replace(/\\/g, '/');
+    usages.push(...extractUsages(src, name), ...extractFilters(src, name));
   }
   return usages;
 }
