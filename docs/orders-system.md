@@ -236,6 +236,11 @@ bank.
 `get_order_profit_positions(uuid[])` · `allocate_order_profit(...)` ·
 `get_party_profit_position(workspace, company, contact)` · `allocate_party_profit(...)`.
 
+**A credit note lowers what the order owes.** `get_order_settlements` takes credit-note allocations on
+the order's invoices (or supplier bills) off `outstanding`; `settled` stays cash only. A replacement
+invoice puts the debt back. A fully credited sales order can be invoiced again from the order page:
+`generate_invoice_from_order` makes a new draft, the automatic callers of the core never do.
+
 **Order totals are derived in one place, behind two doors.** `_recompute_order_totals_core` holds
 the arithmetic and is REVOKEd from every client role; `recompute_order_totals` is the public entry
 point and keeps the `is_workspace_finance_manager` gate. The split exists because SECURITY DEFINER

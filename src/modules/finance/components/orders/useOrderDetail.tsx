@@ -1310,7 +1310,7 @@ export function useOrderDetail({ orderId, categories, open, onClose, onChanged, 
 
   /** The documents an order can produce, offered as a choice rather than as one derived button. */
   const invoiceBlocked = salesDocKind === 'receipt';
-  const canIssueSalesDoc = order?.order_type === 'sales' && order.status !== 'cancelled' && !!fin && liveInvoices.length === 0;
+  const canIssueSalesDoc = order?.order_type === 'sales' && order.status !== 'cancelled' && !!fin && liveInvoices.every((i) => i.status === 'credit_noted');
   const sendBackToStore = async (invoiceId: string) => {
     setSendingBack(invoiceId);
     try {

@@ -296,6 +296,49 @@ suite('fiscal derivations · quote → invoice → receipt → settlement', () =
     expect(aging ?? []).toHaveLength(0);
   });
 
+  it('a credited order owes less, and a fully credited one can be invoiced again', async () => {
+    const o = await svc.from('orders').insert({
+      workspace_id: ws, order_type: 'sales', currency: 'EUR', status: 'confirmed',
+      customer_contact_id: contact, created_by: A.id,
+    }).select('id').single();
+    if (o.error) throw new Error(`seed order: ${o.error.message}`);
+    const line = await svc.from('order_items').insert({
+      order_id: o.data.id, workspace_id: ws, description: `Credited line ${rid}`, quantity: 2, unit_price: 100,
+      vat_percent: 24, vat_category: 1, net_value: 200, vat_amount: 48, line_total: 200, measurement_unit_code: 'PCE',
+    });
+    if (line.error) throw new Error(`seed order line: ${line.error.message}`);
+    const owed = async () => {
+      const { data, error } = await A.client.rpc('get_order_settlements', { p_order_ids: [o.data.id] });
+      if (error) throw new Error(`settlements: ${error.message}`);
+      const { data: row } = await svc.from('orders').select('payment_status').eq('id', o.data.id).single();
+      return [Number(data![0].outstanding), data![0].payment_status, row!.payment_status];
+    };
+    const call = async (fn: string, args: Record<string, unknown>) => {
+      const { data, error } = await A.client.rpc(fn, args);
+      if (error) throw new Error(`${fn}: ${error.message}`);
+      return data as string;
+    };
+    await call('recompute_order_totals', { p_order_id: o.data.id });
+    const first = await call('generate_invoice_from_order', { p_order: o.data.id });
+    const issued = await svc.from('invoices').update({ status: 'issued', issued_at: new Date().toISOString() }).eq('id', first);
+    if (issued.error) throw new Error(`issue: ${issued.error.message}`);
+    const { data: item } = await svc.from('invoice_items').select('id').eq('invoice_id', first).single();
+    const credit = () => call('issue_credit_note', {
+      p_invoice_id: first, p_reason: 'E2E',
+      p_lines: [{ source_invoice_item_id: item!.id, description: 'Credited', quantity: 1, unit_price: 100, net_value: 100, vat_amount: 24 }],
+    });
+
+    await credit();
+    expect(await owed()).toEqual([124, 'partial', 'partial']);
+    await credit();
+    expect(await owed()).toEqual([0, 'paid', 'paid']);
+
+    const second = await call('generate_invoice_from_order', { p_order: o.data.id });
+    expect(second).not.toBe(first);
+    expect(await owed()).toEqual([248, 'unpaid', 'unpaid']);
+    expect(await call('generate_invoice_from_order', { p_order: o.data.id })).toBe(second);
+  });
+
   // ── 6. cumulative credit cannot exceed the invoice (#351 B4) ───────────────
   it('issue_credit_note refuses to credit more than the invoice is worth, cumulatively', async () => {
     const inv = await svc.from('invoices').insert({

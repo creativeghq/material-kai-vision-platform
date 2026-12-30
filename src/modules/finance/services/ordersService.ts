@@ -112,7 +112,7 @@ export interface OrderBalance {
   settled_out: number;
   /** The half THIS order type settles on. */
   settled: number;
-  /** `total − settled − withheld`. Negative means over-settled. */
+  /** `total − settled − withheld − credit notes`. Negative means over-settled. */
   outstanding: number;
   /** What payment_status should be, derived from the ledger. */
   payment_status: OrderPaymentStatus;
