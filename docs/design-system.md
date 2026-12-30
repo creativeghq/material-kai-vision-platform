@@ -730,3 +730,13 @@ Used by: `ProductCard`, `SearchResultCard`, `MoodBoardDetailPage`, `ProgressiveI
 | [tests/unit/designSystem.test.ts](../tests/unit/designSystem.test.ts) | The guard — what would silently undo this |
 | [tests/unit/designTokens.test.ts](../tests/unit/designTokens.test.ts) | Contrast in both themes, a menu that does not move, buttons with icons |
 | [src/utils/imageUrl.ts](../src/utils/imageUrl.ts) | `getOptimizedImageUrl` + `IMAGE_PRESETS` (§11) |
+
+### When a load fails
+
+`HubEmptyState` reads `useReadFailed()`: if any read on this page failed, its `empty` variant says "This did not load"
+with Try again, never "none yet". A record page with no record renders `HubRecordMissing`. Database wording is
+replaced once, in `src/integrations/supabase/readFailures.ts`, and an unknown error becomes text only through
+`getErrorMessage` (`src/utils/errorText.ts`).
+
+A `Card` that also carries `.dashboard-card` pads once. A wide table keeps its last column in view while it can still
+scroll, so the row's buttons stay reachable. `HubHeaderFigures` is two columns on a phone.

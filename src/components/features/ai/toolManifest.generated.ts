@@ -531,7 +531,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     name: 'convert_quote_to_order',
     file: 'supabase/functions/_shared/tools/quote-tools.ts',
     factory: 'createConvertQuoteToOrderTool',
-    description: 'Turn an existing quote into a sales order (accepts it; the order and its draft pre-invoice are created by the platform).',
+    description: 'Turn an existing quote into a sales order (accepts it; the order is created by the platform, and the invoice is made later from the order).',
     params: [
       { name: 'quote_id', type: 'string', optional: false, description: 'The quote to convert (create_quote or list_my_quotes return it).' },
       { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },

@@ -56,8 +56,17 @@ and options; anything different keeps its own line) — then — best-effort
 `quote_id` + `order_id`) with its items. Idempotent (one order per quote). Issuing that draft later
 runs the normal "Issue invoice" path (gapless number + myDATA transmit).
 
-The operator quote page's **Create draft invoice** runs this same accept path
-(`_generate_order_from_quote_core`, the one order + pre-invoice writer) and opens the draft.
+**The order is where the invoice is made.** The quote page's button is **Create order** (the same accept
+path, `_generate_order_from_quote_core`) and opens the order. The draft exists because the customer's
+online payment link lives on it. The order header then offers **Create invoice** (or receipt) when it has
+none, or **Review and issue invoice** when it has a draft.
+
+**A draft never locks its order.** Only an issued invoice, or a draft with money on it, does. **Add lines**
+runs `append_order_items`, which adds without touching the existing lines and rebuilds the draft through
+`update_draft_invoice_from_order`. A draft changed by hand is never overwritten silently: the order shows
+both totals and a button that updates the draft. Cancelling the order voids its unpaid draft. Both writers
+share `_copy_order_lines_to_invoice`.
+
 **Accepting a revision** supersedes its parent in the same transaction
 (`_supersede_parent_on_revision_accept`): an untouched parent order is cancelled and its draft
 pre-invoice voided before the revision mints its own; a parent order that has moved (delivery,

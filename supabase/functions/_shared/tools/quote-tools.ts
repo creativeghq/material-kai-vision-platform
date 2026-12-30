@@ -935,7 +935,7 @@ export const createConvertQuoteToOrderTool = (
     },
     {
       name: 'convert_quote_to_order',
-      description: 'Turn an existing quote into a sales order (accepts it; the order and its draft pre-invoice are created by the platform). Asks the user to Approve first. This is how the agent "creates an order": build the quote with create_quote (lines from the customer\'s email, attachment or message), then convert it.',
+      description: 'Turn an existing quote into a sales order (accepts it; the order is created by the platform, and the invoice is made later from the order). Asks the user to Approve first. This is how the agent "creates an order": build the quote with create_quote (lines from the customer\'s email, attachment or message), then convert it.',
       schema: z.object({
         quote_id: z.string().uuid().describe('The quote to convert (create_quote or list_my_quotes return it).'),
         confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),

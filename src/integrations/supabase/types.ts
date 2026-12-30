@@ -39523,6 +39523,10 @@ export type Database = {
         Args: { p_doc_kind?: string; p_order: string }
         Returns: string
       }
+      update_draft_invoice_from_order: {
+        Args: { p_order: string }
+        Returns: string
+      }
       generate_order_from_invoice: {
         Args: { p_invoice_id: string; p_mark_delivered?: boolean }
         Returns: string

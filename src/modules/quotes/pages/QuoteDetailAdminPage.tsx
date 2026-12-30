@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { FileText, Package, DollarSign, Loader2, Plus, X, GitBranch, CheckCircle, Circle, PlayCircle, SkipForward, Gift, ListChecks, MessageSquare, Boxes, Milestone, Activity, Save, Send, Truck, FilePlus2, Eye, BookmarkPlus, FileSignature, Receipt, MoreHorizontal, Download, Link2, Copy, ScrollText, Sparkles, ListPlus, Files, Lock, Ship, CalendarClock } from 'lucide-react';
+import { FileText, Package, DollarSign, Loader2, Plus, X, GitBranch, CheckCircle, Circle, PlayCircle, SkipForward, Gift, ListChecks, MessageSquare, Boxes, Milestone, Activity, Save, Send, Truck, FilePlus2, Eye, BookmarkPlus, FileSignature, MoreHorizontal, Download, Link2, Copy, ScrollText, Sparkles, ListPlus, Files, Lock, Ship, CalendarClock } from 'lucide-react';
 import { CustomFieldTabContents, CustomFieldTabTriggers } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { marketplacePricingService } from '@/services/marketplacePricingService';
 
@@ -70,6 +70,7 @@ import { PnlExclusionToggle } from '@/modules/finance/components/PnlExclusionTog
 import { CustomFieldsGateNotice } from '@/components/business/custom-fields/CustomFieldsGateNotice';
 import { RelatedPartyFields } from '@/components/business/custom-fields/RelatedPartyFields';
 import { HubRecordMissing } from '@/components/core/hub/HubRecordMissing';
+import { getErrorMessage } from '@/utils/errorText';
 
 const sendQuoteNotification = (userId: string, title: string, quoteId: string) => {
   supabase.from('user_notifications').insert({
@@ -190,7 +191,7 @@ export const QuoteDetailPage: React.FC = () => {
 
   const [sendingQuote, setSendingQuote] = useState(false);
   const [acceptingQuote, setAcceptingQuote] = useState(false);
-  const [creatingInvoice, setCreatingInvoice] = useState(false);
+  const [creatingOrder, setCreatingOrder] = useState(false);
 
   useEffect(() => {
     if (id) {
@@ -667,40 +668,26 @@ export const QuoteDetailPage: React.FC = () => {
     }
   };
 
-  /**
-   * One click from a priced quote to a draft invoice of its lines. Acceptance is the ONE writer of
-   * the order + draft pre-invoice (`_generate_order_from_quote_core`), so this accepts and opens it.
-   */
-  const handleCreateDraftInvoice = async () => {
+  const handleCreateOrder = async () => {
     if (!quote) return;
-    if (quoteDocs.preInvoice) {
-      navigate(`${FINANCE_BASE}/invoices/${quoteDocs.preInvoice.id}`);
-      return;
-    }
     if (pricesDirty) {
       toast({ title: 'Save the prices first', description: 'The Pricing tab has changes that are not saved yet.', variant: 'destructive' });
       return;
     }
-    if (!confirm('Create a draft invoice from this quote? The quote is marked accepted, which creates the order and a draft invoice with these lines and extras. The invoice stays a draft until you issue it.')) return;
+    if (!confirm('Create an order from this quote? The quote is marked accepted. You create the invoice from the order when you are ready.')) return;
     try {
-      setCreatingInvoice(true);
+      setCreatingOrder(true);
       const res = await quotesService.acceptQuote(quote.id);
-      if (!res.success) {
-        toast({ title: 'Could not create the invoice', description: res.error ?? 'Nothing was changed.', variant: 'destructive' });
-        return;
-      }
+      if (!res.success) throw new Error(res.error ?? 'Nothing was changed.');
       const docs = await quotesService.getQuoteDocuments(quote.id);
-      if (docs.preInvoice) {
-        toast({ title: 'Draft invoice created', description: docs.preInvoice.internal_number ?? undefined });
-        navigate(`${FINANCE_BASE}/invoices/${docs.preInvoice.id}`);
-      } else {
-        toast({ title: 'Quote accepted', description: 'The order was created but no draft invoice was found — check Finance → Invoices.', variant: 'destructive' });
-        await loadQuoteDetails();
-      }
+      if (!docs.order) throw new Error('The quote was accepted but its order did not come back. Open Finance, then Orders.');
+      toast({ title: `Order ${docs.order.order_number ?? ''} created`.replace('  ', ' ') });
+      navigate(`${FINANCE_BASE}/orders/${docs.order.id}`);
     } catch (err) {
-      toast({ title: 'Could not create the invoice', description: (err as Error).message, variant: 'destructive' });
+      toast({ title: 'Could not create the order', description: getErrorMessage(err), variant: 'destructive' });
+      await loadQuoteDetails();
     } finally {
-      setCreatingInvoice(false);
+      setCreatingOrder(false);
     }
   };
 
@@ -818,14 +805,16 @@ export const QuoteDetailPage: React.FC = () => {
         working={sendingQuote || acceptingQuote}
       />
       <QuoteEmailButton quoteId={quote.id} onSent={loadQuoteDetails} />
-      {editableStatus && !quoteDocs.preInvoice && (
-        <Button size="sm" onClick={handleCreateDraftInvoice} disabled={creatingInvoice || !allItemsHavePrices} title={unpricedReason}>
-          {creatingInvoice
+      {editableStatus && !quoteDocs.order && (
+        <Button size="sm" onClick={handleCreateOrder} disabled={creatingOrder || !allItemsHavePrices} title={unpricedReason}>
+          {creatingOrder
             ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating...</>
-            : <><Receipt className="h-4 w-4" /> Create draft invoice</>}
+            : <><Package className="h-4 w-4" /> Create order</>}
         </Button>
       )}
-      <IssueInvoiceButton quoteId={quote.id} quoteStatus={quote.status} />
+      {quoteDocs.order
+        ? <Button asChild size="sm"><Link to={`${FINANCE_BASE}/orders/${quoteDocs.order.id}`}><Package className="h-4 w-4" /> Open order {quoteDocs.order.order_number}</Link></Button>
+        : <IssueInvoiceButton quoteId={quote.id} quoteStatus={quote.status} />}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button size="sm" variant="outline" aria-label="More actions">

@@ -1822,6 +1822,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
   // to mean opening its ledger first, while Payables and Planning pay in one click.
   const [payInOpen, setPayInOpen] = useState<{ amount?: number; expenseId?: string; purchase?: { id: string; order_number: string | null; currency: string; supplier_company_id: string | null } } | null>(null);
   const [editing, setEditing] = useState(false);
+  const [addingLines, setAddingLines] = useState(false);
   const [editItems, setEditItems] = useState<Line[]>([]);
   /** Which edit-row has the KB price drawer open (#347 phase 5.3). */
   const [priceLookupLine, setPriceLookupLine] = useState<number | null>(null);
@@ -2627,7 +2628,13 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
     } finally { setSaving(false); }
   };
   /** A document or settled cash exists — the order's classification is already copied onto it. */
-  const metaFrozen = !!fin && (fin.invoices.length > 0 || fin.supplierBills.length > 0);
+  const liveInvoices = (fin?.invoices ?? []).filter((i) => i.status !== 'void');
+  const draftInvoice = liveInvoices.find((i) => i.status === 'draft') ?? null;
+  const draftDiffers = !!draftInvoice && !!order && Math.abs(Number(draftInvoice.total) - Number(order.total)) > 0.02;
+  const draftIsFree = !draftInvoice || Number(draftInvoice.amount_due) >= Number(draftInvoice.total) - 0.005;
+  const metaFrozen = !!fin && (liveInvoices.some((i) => i.status !== 'draft') || !draftIsFree || fin.supplierBills.length > 0);
+  const canAddLines = !!order && !!fin && order.status !== 'cancelled' && !soldLockedReason && draftIsFree
+    && !fin.supplierBills.some((b) => order.order_type === 'purchase' && b.status !== 'void');
   /**
    * Cancelling is only honest while nothing downstream depends on the order. With an issued
    * invoice or settled cash behind it, 'cancelled' describes the order and contradicts the ledger.
@@ -2659,7 +2666,25 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
       toast({ title: 'Failed', description: err?.message, variant: 'destructive' });
     } finally { setSaving(false); }
   };
+  const startAddLines = () => {
+    setEditItems([blankLine()]);
+    setAddingLines(true);
+    setEditing(true);
+  };
+  const updateDraftFromOrder = async () => {
+    if (!order) return;
+    setSaving(true);
+    try {
+      const { error } = await supabase.rpc('update_draft_invoice_from_order', { p_order: order.id });
+      if (error) throw error;
+      await load(order.id); onChanged();
+      toast({ title: 'Draft invoice updated from this order' });
+    } catch (err) {
+      toast({ title: 'Could not update the draft', description: getErrorMessage(err), variant: 'destructive' });
+    } finally { setSaving(false); }
+  };
   const startEdit = () => {
+    setAddingLines(false);
     setEditItems(items.map((it) => ({ product_id: it.product_id, description: it.description, quantity: Number(it.quantity), unit_price: Number(it.unit_price), unit_cost: it.unit_cost, unit_code: it.measurement_unit_code || DEFAULT_UNIT, vat_code: vatCodeOf(it.vat_percent), supplier_company_id: it.supplier_company_id, available: null, price_source: it.price_source ?? null,
       // Read the stored identity back into the editor. `updateItems` deletes and re-inserts
       // every line, so a field missing here would be erased by an unrelated edit.
@@ -2689,7 +2714,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
     }
     setSaving(true);
     try {
-      await ordersService.updateItems(order.id, order.workspace_id, clean.map((l) => ({
+      const lines = clean.map((l) => ({
         product_id: l.product_id ?? null, description: l.description, quantity: Number(l.quantity) || 0,
         unit_price: Number(l.unit_price) || 0,
         unit_cost: order.order_type === 'purchase' ? (Number(l.unit_price) || 0) : l.unit_cost,
@@ -2700,7 +2725,13 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
         selected_attributes: l.selected_attributes ?? {},
         selected_size: l.selected_size ?? null,
         selected_color: l.selected_color ?? null,
-      })), { type: order.discount_type, value: Number(order.discount_value) || 0 });
+      }));
+      if (addingLines) {
+        const r = await ordersService.appendItems({ orderId: order.id, items: lines });
+        if (!r.ok) throw new Error(r.message ?? 'The lines were not added.');
+      } else {
+        await ordersService.updateItems(order.id, order.workspace_id, lines, { type: order.discount_type, value: Number(order.discount_value) || 0 });
+      }
       setEditing(false);
       await load(order.id); onChanged();
       toast({ title: 'Order updated' });
@@ -2993,7 +3024,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
 
   /** The documents an order can produce, offered as a choice rather than as one derived button. */
   const invoiceBlocked = salesDocKind === 'receipt';
-  const canIssueSalesDoc = order?.order_type === 'sales' && (fin?.invoices.length ?? 0) === 0;
+  const canIssueSalesDoc = order?.order_type === 'sales' && order.status !== 'cancelled' && !!fin && liveInvoices.length === 0;
   const sendBackToStore = async (invoiceId: string) => {
     setSendingBack(invoiceId);
     try {
@@ -3113,6 +3144,11 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
               {pnlExcluded && <Badge variant="neutral" title="Left out of P&L, cash, receivable and payable totals">Excluded from P&amp;L</Badge>}
               {order && !loading && (
               <div className="ml-auto flex flex-wrap items-center gap-2">
+                {order.order_type === 'sales' && draftInvoice ? (
+                  <Button asChild size="sm"><Link to={`${financeBase}/invoices/${draftInvoice.id}`}><FileText className="h-4 w-4" /> Review and issue invoice</Link></Button>
+                ) : canIssueSalesDoc && (
+                  <Button size="sm" disabled={saving} onClick={() => void createSalesDocument()}><FileText className="h-4 w-4" /> Create {salesDocKind === 'receipt' ? 'receipt' : 'invoice'}</Button>
+                )}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button size="sm" variant="outline" disabled={saving}>
@@ -3380,6 +3416,12 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 </span>
               </div>
             )}
+            {draftDiffers && draftInvoice && (
+              <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-primary/40 bg-[hsl(var(--accent-soft))] px-3 py-2 text-xs">
+                <span>The draft invoice says {formatMoney(Number(draftInvoice.total), draftInvoice.currency)} and this order says {formatMoney(Number(order.total), order.currency)}.</span>
+                {draftIsFree && <Button size="sm" variant="outline" disabled={saving} onClick={() => void updateDraftFromOrder()}><RotateCcw className="h-4 w-4" /> Update the draft from this order</Button>}
+              </div>
+            )}
             <CustomFieldsGateNotice recordType="order" recordId={order.id} watch={order.status} />
             <RelatedPartyFields companyId={order.customer_company_id ?? order.supplier_company_id}
               contactId={order.customer_contact_id ?? order.supplier_contact_id} />
@@ -3548,11 +3590,14 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                     <p className="text-xs text-muted-foreground">
                       {soldLockedReason ?? 'Open the three dots on a line to change its details, price or cost.'}
                     </p>
-                    {editable && (
-                      <Button size="sm" variant="outline" onClick={startEdit} disabled={saving}>
-                        <Pencil className="h-3.5 w-3.5 mr-1.5" /> Edit items
-                      </Button>
-                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {canAddLines && <Button size="sm" variant="outline" onClick={startAddLines} disabled={saving}><Plus className="h-3.5 w-3.5" /> Add lines</Button>}
+                      {editable && (
+                        <Button size="sm" variant="outline" onClick={startEdit} disabled={saving}>
+                          <Pencil className="h-3.5 w-3.5 mr-1.5" /> Edit items
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 )}
                 <div className="rounded-md border border-hairline overflow-x-auto">
@@ -3850,6 +3895,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
               </>
             ) : (
               <div className="rounded-md border border-hairline">
+                {addingLines && <p className="border-b border-hairline px-2 py-2 text-xs text-muted-foreground">New lines for this order. The lines already on it stay as they are{draftInvoice ? ', and the draft invoice gets the new ones too' : ''}.</p>}
                 {/* A PURCHASE order's price IS its cost — the two are the same figure, and saving
                     writes unit_price into both. Showing a separate editable Cost column here meant
                     typing into a box whose value was silently overwritten on save. Sales orders
@@ -3957,7 +4003,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                   )}
                   <div className="flex gap-2">
                     <Button size="sm" variant="ghost" onClick={() => setEditing(false)} disabled={saving}>Cancel</Button>
-                    <Button size="sm" onClick={saveItems} disabled={saving}>{saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Save items'}</Button>
+                    <Button size="sm" onClick={saveItems} disabled={saving}>{saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : addingLines ? 'Add to the order' : 'Save items'}</Button>
                   </div>
                 </div>
               </div>
@@ -4192,7 +4238,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                     document from the same lines. Nothing is offered on a purchase — a purchase is
                     documented by the supplier's own bill, which is an expense, and the empty state
                     below sends you there rather than pretending there is an invoice to issue. */}
-                {(((fin?.invoices.length ?? 0) === 0 && order.order_type === 'sales') || latestMoneyIn) && (
+                {(canIssueSalesDoc || latestMoneyIn) && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button size="sm" variant="ghost" className="h-6 text-xs" disabled={saving}>

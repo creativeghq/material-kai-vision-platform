@@ -814,7 +814,7 @@ export const ordersService = {
     for (let i = 0; i < ids.length; i += CHUNK) {
       const chunk = ids.slice(i, i + CHUNK);
       const reads = await Promise.all([
-        supabase.from('invoices').select('order_id').in('order_id', chunk),
+        supabase.from('invoices').select('order_id').in('order_id', chunk).not('status', 'in', '(draft,void)'),
         supabase.from('supplier_bills').select('order_id').in('order_id', chunk),
         supabase.from('supplier_bill_orders').select('order_id').in('order_id', chunk),
       ]);
