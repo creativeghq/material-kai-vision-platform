@@ -15,6 +15,7 @@ import {
 } from '../../src/services/seo/articleSections';
 import { insertFaqEntry } from '../../supabase/functions/seo-api/handlers/faq-insert.ts';
 import { outputLanguageBlock } from '../../supabase/functions/seo-api/handlers/output-language.ts';
+import { articleViewerSource } from '../helpers/articleViewerSource';
 
 /** An article written in Greek came out with two English headings in the middle of it. */
 
@@ -268,12 +269,12 @@ describe('naming a section we have to create ourselves', () => {
 
 describe('no reader keys off the English label any more', () => {
   it('the viewer has no FAQ heading regex of its own', () => {
-    const viewer = read('src/components/features/ai/SEOArticleViewer.tsx');
+    const viewer = articleViewerSource(read);
     expect(viewer).toContain("from '@/services/seo/articleSections'");
     // The exact line that shipped: English-only AND anchored, so it rejected even the English
     // keyword-bearing heading. It matched nothing the moment the prompt was fixed.
     expect(
-      /const FAQ_HEADING_REGEX\s*=/.test(codeOf('src/components/features/ai/SEOArticleViewer.tsx')),
+      /const FAQ_HEADING_REGEX\s*=/.test(articleViewerSource(codeOf)),
       'the viewer is deciding for itself which H2 is the FAQ again',
     ).toBe(false);
   });
@@ -299,7 +300,7 @@ describe('no reader keys off the English label any more', () => {
   it('the Add-section buttons write the article\u2019s language, not English', () => {
     // Both buttons pasted `_TODO: answer this \u2014 searchers ask it and this article does not._`
     // into the markdown, verbatim, under a Greek heading.
-    const viewer = codeOf('src/components/features/ai/SEOArticleViewer.tsx');
+    const viewer = articleViewerSource(codeOf);
     expect(viewer).toContain('labels.todo.answer');
     expect(viewer).toContain('labels.todo.cover');
     expect(
@@ -311,7 +312,7 @@ describe('no reader keys off the English label any more', () => {
   it('a new section goes ABOVE the closing one', () => {
     // It was `${md}\n\n${snippet}` \u2014 every added section landed below the conclusion and its
     // call to action, which is the placement `insertFaqEntry` exists to avoid.
-    const viewer = codeOf('src/components/features/ai/SEOArticleViewer.tsx');
+    const viewer = articleViewerSource(codeOf);
     expect(viewer).toContain('findConclusionLine(md)');
   });
 

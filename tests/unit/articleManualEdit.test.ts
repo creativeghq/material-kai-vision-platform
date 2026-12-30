@@ -10,12 +10,13 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
+import { articleViewerSource } from '../helpers/articleViewerSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8'));
 
 const HANDLER = read('supabase/functions/seo-api/handlers/reanalyze.ts');
-const VIEWER = read('src/components/features/ai/SEOArticleViewer.tsx');
+const VIEWER = articleViewerSource(read);
 const ACCESS = read('supabase/functions/seo-api/handlers/article-access.ts');
 
 describe('save and re-score are one call', () => {
@@ -25,6 +26,8 @@ describe('save and re-score are one call', () => {
     // second write this design exists to remove.
     const save = VIEWER.slice(VIEWER.indexOf('const saveMarkdown'), VIEWER.indexOf('const reanalyze'));
     expect(save).not.toMatch(/from\('seo_articles'\)/);
+    // A teammate's direct write stores nothing and raises nothing: the table's update policy is the author's.
+    expect(VIEWER).not.toMatch(/update\(\{\s*markdown_content/);
   });
 
   it('the handler scores the body it is about to write, not the stored one', () => {

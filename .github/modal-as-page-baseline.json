@@ -1,6 +1,6 @@
 {
   "_comment": "Modals whose body carries its own tabs or a table — a page wearing a modal. Score: 3 for section nav, 2 for a table, 2 for size. Only ever goes DOWN; lower it with npm run modals:audit -- --write.",
-  "total": 23,
+  "total": 22,
   "files": {
     "src/components/Admin/AsyncJobQueueMonitor/AsyncJobQueueMonitor.tsx": 3,
     "src/components/Admin/KnowledgeBase/DocumentEditor.tsx": 7,
@@ -9,7 +9,6 @@
     "src/components/business/crm/WarrantiesTab.tsx": 4,
     "src/components/features/ai/JobSitesFormModal.tsx": 5,
     "src/components/features/ai/ProgressiveImageGrid.tsx": 5,
-    "src/components/features/ai/SEOArticleViewer.tsx": 5,
     "src/components/features/discover/ProfileModal.tsx": 5,
     "src/components/features/products/ProductDetailModal.tsx": 5,
     "src/modules/crm/pages/CompanyDetailPage.tsx": 4,

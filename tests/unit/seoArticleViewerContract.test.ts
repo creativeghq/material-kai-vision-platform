@@ -3,14 +3,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SEO_ARTICLE_DEMO_DATA } from '../../src/data/demo/seo-article';
 import { fixListState } from '../../src/components/features/ai/seoFixState';
+import { articleViewerSource } from '../helpers/articleViewerSource';
 
 /** The demo article is the EXECUTABLE CONTRACT between the pipeline and the viewer. */
 
 const ROOT = process.cwd();
 const HANDLERS = join(ROOT, 'supabase/functions/seo-api/handlers');
-const VIEWER = join(ROOT, 'src/components/features/ai/SEOArticleViewer.tsx');
 
-const viewerSrc = readFileSync(VIEWER, 'utf-8');
+const viewerSrc = articleViewerSource((p) => readFileSync(join(ROOT, p), 'utf-8'));
 const pipelineSrc = readFileSync(join(HANDLERS, 'pipeline.ts'), 'utf-8');
 const analyzeSrc = readFileSync(join(HANDLERS, 'analyze.ts'), 'utf-8');
 

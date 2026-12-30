@@ -3,7 +3,6 @@ import { CalendarClock, Check, Loader2, Plus, SearchX, Trash2, FilterX } from 'l
 
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
-import { Dialog, DialogContent, DialogTitle } from '@/components/core/ui/dialog';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -11,7 +10,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { TableColumnHeader } from '@/components/core/ui/table-column-header';
 import { HubEmptyState, HubQueueButton, HubResetFilters, HubToolbar } from '@/components/core/hub';
-import SEOArticleViewer from '@/components/features/ai/SEOArticleViewer';
+import { OpenArticle } from '@/components/features/ai/SEOArticleViewer';
 import { useToast } from '@/hooks/use-toast';
 import { timeAgo } from '@/utils/datetime';
 import { formatNumber } from '@/utils/decimal';
@@ -310,16 +309,7 @@ export const WebsiteArticlesPanel: React.FC<{ website: UserWebsite }> = ({ websi
         </CardContent>
       </Card>
 
-      {/* Article viewer */}
-      <Dialog open={!!openArticleId} onOpenChange={(o) => { if (!o) setOpenArticleId(null); }}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          {/* sr-only because the design has no room for a visible heading. Radix logs a runtime
-              warning without one and, more importantly, a screen reader announces the dialog with
-              no name at all. (audit #302 finding 5) */}
-          <DialogTitle className="sr-only">SEO article</DialogTitle>
-          {openArticleId && <SEOArticleViewer articleId={openArticleId} />}
-        </DialogContent>
-      </Dialog>
+      {openArticleId && <OpenArticle articleId={openArticleId} onClose={() => setOpenArticleId(null)} />}
 
       <AlertDialog open={!!deleting} onOpenChange={(v) => { if (!v && !deleteBusy) setDeleting(null); }}>
         <AlertDialogContent>
