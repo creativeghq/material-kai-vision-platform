@@ -37,15 +37,16 @@ export function TimeOffSection({ workspaceId, canManage }: { workspaceId: string
   const [erganiByAbsence, setErganiByAbsence] = useState<Map<string, ErganiSubmission> | null>(new Map());
   const [page, setPage] = useState(1);
 
+  const [loadFailed, setLoadFailed] = useState(false);
   const load = useCallback(async () => {
     if (!workspaceId) { setLoading(false); return; }
     setLoading(true);
     try {
       const [a, e] = await Promise.all([hrService.listAbsences(workspaceId), hrService.listEmployees(workspaceId)]);
-      setAbsences(a.absences); setEmployees(e.employees);
+      setAbsences(a.absences); setEmployees(e.employees); setLoadFailed(false);
       setPage((p) => clampPage(p, a.absences.length));
     }
-    catch (err) { toast({ title: 'Failed to load time off', description: (err as Error).message, variant: 'destructive' }); }
+    catch (err) { toast({ title: 'Failed to load time off', description: (err as Error).message, variant: 'destructive' }); setLoadFailed(true); }
     finally { setLoading(false); }
 
     // Ergani filing-status is SECONDARY enrichment (it hits the edge function) — load it AFTER the
@@ -92,7 +93,7 @@ export function TimeOffSection({ workspaceId, canManage }: { workspaceId: string
 
   return (
     <div className="space-y-4">
-      <SectionHeader icon={CalendarDays} title="Time Off" subtitle={pending ? `${pending} pending approval` : 'All caught up'} actions={canManage && workspaceId && employees.length > 0 ? <LogAbsenceDialog workspaceId={workspaceId} employees={employees} onDone={load} /> : undefined} />
+      <SectionHeader icon={CalendarDays} title="Time Off" subtitle={loadFailed ? 'Requests could not be loaded' : pending ? `${pending} pending approval` : 'All caught up'} actions={canManage && workspaceId && employees.length > 0 ? <LogAbsenceDialog workspaceId={workspaceId} employees={employees} onDone={load} /> : undefined} />
       <Card>
         <CardContent className="p-0">
           {absences.length > 0 && (

@@ -25,6 +25,9 @@ export interface ParsedEdgeError {
   body?: Record<string, unknown>;
 }
 
+const SERVER_FAILED = 'Something failed on our side. Please try again in a moment.';
+const TECHNICAL = /violates (?!unique)|does not exist|permission denied for|statement timeout|syntax error|JSON object requested|schema cache|fetch failed|is not a function|Cannot read prop|non-2xx status/i;
+
 /**
  * Read a `functions.invoke` error's response body ONCE and return its structured fields.
  * The body (`error.context`, a Response) can only be read a single time — call this once per
@@ -55,10 +58,9 @@ export async function parseEdgeError(error: unknown, fallback = 'Request failed'
   } catch {
     // body wasn't JSON (HTML 502, empty body, already-consumed) — fall through
   }
-  return {
-    message: message ? String(message) : (anyErr?.message ? String(anyErr.message) : fallback),
-    code, module, status, body: parsedBody,
-  };
+  const said = message ? String(message) : (anyErr?.message ? String(anyErr.message) : fallback);
+  const unreadable = (status ?? 0) >= 500 && (said === code || TECHNICAL.test(said));
+  return { message: unreadable ? SERVER_FAILED : said, code, module, status, body: parsedBody };
 }
 
 /**

@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { plainDbMessage } from '@/integrations/supabase/readFailures';
+import { parseEdgeError } from '@/utils/edgeError';
 import { getErrorMessage } from '@/utils/errorText';
 
 describe('a failed read is said in words', () => {
@@ -15,6 +16,14 @@ describe('a failed read is said in words', () => {
 
   it('reads the message off a database error, which is a plain object', () => {
     expect(getErrorMessage({ code: 'P0001', message: 'The buyer has no city.' })).toBe('The buyer has no city.');
+  });
+
+  it('a server function that broke does not show its own error, and a refusal keeps its sentence', async () => {
+    const said = async (status: number, body: object) => (await parseEdgeError({ context: Response.json(body, { status }) })).message;
+    expect(await said(500, { error: 'column x.y does not exist' })).toMatch(/on our side/);
+    expect(await said(500, { error: 'db_failure' })).toMatch(/on our side/);
+    expect(await said(500, { error: 'The PDF could not be made.' })).toBe('The PDF could not be made.');
+    expect(await said(422, { error: 'The customer has no city.' })).toBe('The customer has no city.');
   });
 
   it('no screen turns an error object into "[object Object]"', () => {
