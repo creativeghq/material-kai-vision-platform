@@ -10,7 +10,7 @@ import { runInBackground } from '../../_shared/background.ts';
 import { foldForSearch } from '../../_shared/searchFold.ts';
 import { transliterateGreek } from '../../_shared/crm/greekTransliteration.generated.ts';
 // Generated mirror of src/services/crm/vatNormalize.ts — the receipt key (#353 CRM-7).
-import { normalizeVat } from '../../_shared/crm/vatNormalize.generated.ts';
+import { normalizeVat, vatReceiptKey } from '../../_shared/crm/vatNormalize.generated.ts';
 import { guardDuplicateParty } from './_partyDedupe.ts';
 import { fetchTextGuarded } from '../../_shared/fetch-image.ts';
 import { toVatPrefix } from '../../_shared/vatCountries.generated.ts';
@@ -136,9 +136,13 @@ async function stripServerStampedFields(
  */
 async function stampVatValidation(
   vatNumber: unknown,
+  countryCode: unknown,
   workspaceId: string | undefined,
 ): Promise<Record<string, unknown>> {
-  const key = normalizeVat(typeof vatNumber === 'string' ? vatNumber : null);
+  const key = vatReceiptKey(
+    typeof countryCode === 'string' ? countryCode : null,
+    typeof vatNumber === 'string' ? vatNumber : null,
+  );
   if (!key || !workspaceId) return {};
   const { data } = await supabase
     .from('vat_validation_receipts')
@@ -153,6 +157,13 @@ async function stampVatValidation(
     vat_validated_at: data.validated_at,
     vat_validation_source: data.source,
   };
+}
+
+async function companyCountryCode(companyId: string): Promise<string | null> {
+  const { data } = await supabase
+    .from('crm_companies').select('country_code').eq('id', companyId)
+    .maybeSingle<{ country_code: string | null }>();
+  return data?.country_code ?? null;
 }
 
 /** Columns that clear a verification belonging to a number this update replaces. */
@@ -278,7 +289,7 @@ export async function handleCompanies(req: Request): Promise<Response> {
       // whether it stated a role at all. A caller that names either flag is taken at its word.
       const companyFields = {
         ...(await stripServerStampedFields(pickCompanyFields(body), userId, targetWs, scope)),
-        ...(await stampVatValidation(body.vat_number, targetWs)),
+        ...(await stampVatValidation(body.vat_number, body.country_code, targetWs)),
       };
       if (companyFields.is_customer === undefined && companyFields.is_supplier === undefined) {
         companyFields.is_customer = true;
@@ -530,7 +541,7 @@ export async function handleCompanies(req: Request): Promise<Response> {
         ...(await stripServerStampedFields(pickCompanyFields(body), userId, updateWs, scope)),
         // Re-stamped on every update that carries a VAT number, so changing the number cannot
         // leave the OLD number's verification standing beside it.
-        ...(await stampVatValidation(body.vat_number, updateWs)),
+        ...(await stampVatValidation(body.vat_number, body.country_code ?? await companyCountryCode(companyId), updateWs)),
         updated_at: new Date().toISOString(),
       };
       // workspace_id is never reassignable through the writable-columns set; drop any

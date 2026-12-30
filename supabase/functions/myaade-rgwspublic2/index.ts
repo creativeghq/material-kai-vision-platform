@@ -24,7 +24,7 @@ import { generateStructuredWithClaude, z } from '../_shared/ai-client.ts';
 import { loadPrompt } from '../_shared/prompt-utils.ts';
 import type { DbClient } from '../_shared/supabase-client.ts';
 // Generated mirror of src/services/crm/vatNormalize.ts — the receipt key must match crm_vat_norm.
-import { normalizeVat as vatReceiptKey } from '../_shared/crm/vatNormalize.generated.ts';
+import { vatReceiptKey } from '../_shared/crm/vatNormalize.generated.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
@@ -448,7 +448,7 @@ Deno.serve(withApiLogging('myaade-rgwspublic2', async (req: Request) => {
     if (body.workspace_id && basicRec.deactivation_flag === '1') {
       const { error: receiptErr } = await admin.from('vat_validation_receipts').upsert({
         workspace_id: body.workspace_id,
-        vat_norm: vatReceiptKey(rawAfm) ?? rawAfm,
+        vat_norm: vatReceiptKey('EL', rawAfm) ?? rawAfm,
         source: 'aade',
         validated_at: new Date().toISOString(),
       }, { onConflict: 'workspace_id,vat_norm' });

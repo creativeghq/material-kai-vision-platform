@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { stripComments } from '../helpers/stripComments';
-import { normalizeVat } from '@/services/crm/vatNormalize';
+import { normalizeVat, vatReceiptKey } from '@/services/crm/vatNormalize';
 import { normalizeVat as edgeNormalizeVat } from '../../supabase/functions/_shared/crm/vatNormalize.generated';
 
 /** Trust fields are stamped by the server, and money terms need the right role (#353 CRM-7). */
@@ -107,6 +107,17 @@ describe('#353 CRM-7 — the receipt key is one rule in three runtimes', () => {
     for (const v of ['EL800370260', 'GR 800 370 260', '800370260', 'DE123456789', 'GREECE', '', null]) {
       expect(edgeNormalizeVat(v), String(v)).toBe(normalizeVat(v));
     }
+  });
+
+  it('a foreign number typed without its prefix finds the receipt VIES wrote', () => {
+    // BG + bare digits was stored as BG… and looked up bare, so it never stuck.
+    expect(vatReceiptKey('BG', '203084450')).toBe('BG203084450');
+    expect(vatReceiptKey('BG', 'BG203084450')).toBe('BG203084450');
+    expect(vatReceiptKey('GR', 'EL800370260')).toBe('800370260');
+    expect(vatReceiptKey('EL', '800370260')).toBe('800370260');
+    expect(vatReceiptKey(null, '800370260')).toBe('800370260');
+    expect(code(CRM)).toContain('vatReceiptKey(');
+    expect(code(VIES)).toContain('vatReceiptKey(country, number)');
   });
 
   it('all three Greek spellings produce one receipt key', () => {

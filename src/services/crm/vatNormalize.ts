@@ -8,3 +8,14 @@ export const normalizeVat = (vat: string | null | undefined): string | null => {
   // The digit lookahead is what stops a name like "GREECE" losing its first two letters.
   return compact.replace(/^(EL|GR)(?=[0-9])/, '') || null;
 };
+
+/** The key a validation receipt is stored and found under: the number WITH its country, Greek ones bare. */
+export const vatReceiptKey = (
+  countryCode: string | null | undefined,
+  vat: string | null | undefined,
+): string | null => {
+  const norm = normalizeVat(vat);
+  const cc = (countryCode ?? '').trim().toUpperCase();
+  if (!norm || !/^[A-Z]{2}$/.test(cc) || norm.startsWith(cc)) return norm;
+  return normalizeVat(`${cc}${norm}`);
+};

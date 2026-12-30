@@ -6,9 +6,7 @@ import { transliterateToLatin } from '../_shared/transliterate.ts';
 // Invariant 1 — tenancy from membership, never from the request body.
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
 // Generated mirror of src/services/crm/vatNormalize.ts — the receipt key must match crm_vat_norm.
-// Aliased: this file already has a `normalizeVat` that splits a VAT into country + number.
-// This one produces the CRM dedupe/receipt key, and they must not be confused.
-import { normalizeVat as vatReceiptKey } from '../_shared/crm/vatNormalize.generated.ts';
+import { vatReceiptKey } from '../_shared/crm/vatNormalize.generated.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
@@ -262,7 +260,7 @@ Deno.serve(withApiLogging('vies-validate', async (req: Request) => {
     if (workspaceId && result.valid === true) {
       const { error: receiptErr } = await admin.from('vat_validation_receipts').upsert({
         workspace_id: workspaceId,
-        vat_norm: vatReceiptKey(`${country}${number}`) ?? number,
+        vat_norm: vatReceiptKey(country, number) ?? number,
         source: 'vies',
         validated_at: result.checked_at,
       }, { onConflict: 'workspace_id,vat_norm' });
