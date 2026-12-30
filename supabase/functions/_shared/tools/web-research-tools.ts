@@ -227,7 +227,9 @@ export const createWebSearchTool = (
     {
       name: 'web_search',
       description:
-        'Search the open web and get an answer with its sources. Use for anything the workspace '
+        'Search the open web and get an answer with its sources. When the question names a company, '
+        + 'brand or person, call find_records first and wait for it; search the web only for what our '
+        + 'own records did not answer. Use for anything the workspace '
         + 'database cannot answer: who distributes a brand in a country, what a company sells, '
         + 'market and competitor questions, current prices, news, "find the official site for X". '
         + 'Returns a written answer plus the real URLs it came from — call web_fetch on one of '
