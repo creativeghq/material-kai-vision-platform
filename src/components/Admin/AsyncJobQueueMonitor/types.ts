@@ -127,8 +127,14 @@ export interface JobTypeMetrics {
 export interface QueueMetrics {
   all_jobs: JobTypeMetrics;
   total_documents: number;
-  total_products_created: number;
-  total_chunks_created: number;
-  total_images_extracted: number;
 }
 
+/** Recorded AI spend of one job, per model. An empty list means none was recorded, not a zero cost. */
+export interface JobSpendRow {
+  model_name: string;
+  calls: number;
+  billed_usd: number;
+  input_tokens: number;
+  output_tokens: number;
+  failed: number;
+}

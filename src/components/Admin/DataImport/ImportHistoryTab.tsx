@@ -51,57 +51,23 @@ const ImportHistoryTab: React.FC = () => {
   const [isRerunning, setIsRerunning] = useState<string | null>(null);
 
   useEffect(() => {
-    if (workspaceId) {
-      loadImportHistory();
-
-      // Set up real-time subscriptions for import jobs
-      const importJobsChannel = supabase
-        .channel(`data_import_jobs_${workspaceId}`)
-        .on(
-          'postgres_changes',
-          {
-            event: '*',
-            schema: 'public',
-            table: 'data_import_jobs',
-            filter: `workspace_id=eq.${workspaceId}`,
-          },
-          () => {
-            console.log('data_import_jobs changed - refreshing data');
-            loadImportHistory();
-          },
-        )
-        .subscribe();
-
-      const backgroundJobsChannel = supabase
-        .channel(`background_jobs_pdf_${workspaceId}`)
-        .on(
-          'postgres_changes',
-          {
-            event: '*',
-            schema: 'public',
-            table: 'background_jobs',
-            filter: `workspace_id=eq.${workspaceId}`,
-          },
-          () => {
-            console.log('background_jobs (PDF) changed - refreshing data');
-            loadImportHistory();
-          },
-        )
-        .subscribe();
-
-      return () => {
-        importJobsChannel.unsubscribe();
-        backgroundJobsChannel.unsubscribe();
-        supabase.removeChannel(importJobsChannel);
-        supabase.removeChannel(backgroundJobsChannel);
-      };
-    }
+    if (workspaceId) void loadImportHistory();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceId]);
 
-  const loadImportHistory = async () => {
+  // Import tables are too busy to broadcast, so a running import is followed by asking again.
+  const running = jobs.some((j) => ['pending', 'processing', 'retrying'].includes(j.status));
+  useEffect(() => {
+    if (!running) return;
+    const interval = setInterval(() => { if (!document.hidden) void loadImportHistory(true); }, 10_000);
+    return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running, workspaceId]);
+
+  const loadImportHistory = async (quiet = false) => {
     if (!workspaceId) return;
 
-    setIsLoading(true);
+    if (!quiet) setIsLoading(true);
     try {
       // Load both XML import jobs and PDF processing jobs
       const [xmlJobsResult, pdfJobsResult] = await Promise.all([
@@ -168,7 +134,7 @@ const ImportHistoryTab: React.FC = () => {
       setJobs(allJobs);
     } catch (error) {
       console.error('Error loading import history:', error);
-      toast({ title: 'Error', description: 'Failed to load import history', variant: 'destructive' });
+      if (!quiet) toast({ title: 'Error', description: 'Failed to load import history', variant: 'destructive' });
     } finally {
       setIsLoading(false);
     }
@@ -263,9 +229,9 @@ const ImportHistoryTab: React.FC = () => {
           job={job as XMLImportJob}
           onRetry={handleManualRerun}
           retrying={isRerunning === job.id}
-          onViewDetails={(jobId) => {
-            navigate(`/admin/async-queue-monitor?jobId=${jobId}`);
-          }}
+          onViewDetails={job.import_type === 'pdf'
+            ? (jobId) => navigate(`/admin/async-queue-monitor?jobId=${jobId}`)
+            : undefined}
           onSchedule={job.import_type === 'xml' ? () => setSelectedJobForSchedule(job) : undefined}
         />
       ))}
@@ -276,7 +242,7 @@ const ImportHistoryTab: React.FC = () => {
           isOpen={true}
           onClose={() => setSelectedJobForSchedule(null)}
           job={selectedJobForSchedule}
-          onScheduled={loadImportHistory}
+          onScheduled={() => void loadImportHistory()}
         />
       )}
     </div>

@@ -16,6 +16,7 @@ import { cartKey, parseCartKey } from '../../src/modules/finance/services/storef
 import { productStatusBadge } from '../../src/services/productPublishService';
 import type { FieldRegistrySnapshot, RegistryField } from '../../src/services/fieldRegistryService';
 import { productDetailSource } from '../helpers/productDetailSource';
+import { jobMonitorSource } from '../helpers/jobMonitorSource';
 
 const src = (p: string) => blankComments(readFileSync(join(process.cwd(), p), 'utf8').replace(/\r\n/g, '\n'));
 
@@ -44,7 +45,7 @@ describe('B12 — uploads go to the ACTIVE workspace', () => {
 });
 
 describe('B18 — job controls do what they say', () => {
-  const s = src('src/components/Admin/AsyncJobQueueMonitor/AsyncJobQueueMonitor.tsx');
+  const s = jobMonitorSource(src);
   it('Continue resumes through MIVAA and delete hits the real route', () => {
     expect(s).toMatch(/mivaaApi\.resumeJob\(jobId\)/);
     expect(s).toMatch(/mivaaApi\.deleteJob\(jobId\)/);
@@ -55,15 +56,16 @@ describe('B18 — job controls do what they say', () => {
   });
 
   it('Clear Queue stamps cancelled, never interrupted', () => {
-    const clear = s.slice(s.indexOf('const handleClearQueue'), s.indexOf('const handleDeleteJobById'));
+    const clear = s.slice(s.indexOf('const handleClearQueue'), s.indexOf('const handleDeleteJob ='));
     expect(clear).toMatch(/status: 'cancelled'/);
     expect(clear).not.toMatch(/status: 'interrupted'/);
   });
 
-  it('the job comparator watches heartbeat, slow operation and failure summary', () => {
-    expect(s).toMatch(/prev\.last_heartbeat ===/);
-    expect(s).toMatch(/prev\.current_slow_operation/);
-    expect(s).toMatch(/prev\.failure_summary/);
+  it('filling embeddings never hands the backend the import job, which it would overwrite', () => {
+    const fill = s.slice(s.indexOf('const callPipelineAction'), s.indexOf('return {', s.indexOf('const handleFillAllEmbeddings')));
+    expect(fill).toContain("'regenerate-image-embeddings'");
+    expect(fill).not.toMatch(/job_id\s*:/);
+    expect(fill).not.toMatch(/force_regenerate:\s*true/);
   });
 
   it('the active-jobs banner watches every PDF job type the backend runs', () => {
