@@ -3,6 +3,7 @@ import { isValidIban, normalizeIban } from '@/utils/iban';
 import { resolveBank } from '@/config/bankVocabulary';
 import { formatAddressOneLine, type AddressLike } from '@/utils/address';
 import { edgeError } from '@/utils/edgeError';
+import { noteRead, OFFLINE_MESSAGE, plainDbMessage } from '@/integrations/supabase/readFailures';
 import type { EinvoiceReadOutcome } from '@/config/einvoiceReadOutcomes';
 
 // Get Supabase URL — lazy to avoid crash at module load time
@@ -11,6 +12,14 @@ const getApiBase = (): string => {
   if (!url) throw new Error('SUPABASE_URL is not defined');
   return url.replace(/\/$/, '') + '/functions/v1';
 };
+
+async function crmFetch(url: string, init: RequestInit): Promise<Response> {
+  const isRead = (init.method ?? 'GET') === 'GET';
+  const res = await fetch(url, init).catch(() => null);
+  if (isRead) noteRead(url, !!res && res.status < 500);
+  if (!res) return Response.json({ error: OFFLINE_MESSAGE }, { status: 599 });
+  return isRead && res.status >= 500 ? Response.json({ error: plainDbMessage(res.status, undefined, '') }, { status: res.status }) : res;
+}
 
 /** Returns the active session access token, or throws if unauthenticated. */
 async function getAuthToken(): Promise<string> {
@@ -36,7 +45,7 @@ export const usersAPI = {
       ...(search && { search }),
     });
 
-    const response = await fetch(`${getApiBase()}/crm-api/users?${params}`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/users?${params}`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -67,7 +76,7 @@ export const usersAPI = {
   async getUser(userId: string) {
     const token = await getAuthToken();
 
-    const response = await fetch(`${getApiBase()}/crm-api/users/${userId}`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/users/${userId}`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -84,7 +93,7 @@ export const usersAPI = {
   async updateUser(userId: string, updates: any) {
     const token = await getAuthToken();
 
-    const response = await fetch(`${getApiBase()}/crm-api/users/${userId}`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/users/${userId}`, {
       method: 'PATCH',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -104,7 +113,7 @@ export const usersAPI = {
   async deleteUser(userId: string) {
     const token = await getAuthToken();
 
-    const response = await fetch(`${getApiBase()}/crm-api/users/${userId}`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/users/${userId}`, {
       method: 'DELETE',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -127,7 +136,7 @@ export const stripeAPI = {
   async createCheckoutSession(planId: string) {
     const token = await getAuthToken();
 
-    const response = await fetch(
+    const response = await crmFetch(
       `${getApiBase()}/crm-api/stripe/subscriptions/create-checkout`,
       {
         method: 'POST',
@@ -150,7 +159,7 @@ export const stripeAPI = {
   async purchaseCredits(packageId: string) {
     const token = await getAuthToken();
 
-    const response = await fetch(
+    const response = await crmFetch(
       `${getApiBase()}/crm-api/stripe/credits/purchase`,
       {
         method: 'POST',
@@ -173,7 +182,7 @@ export const stripeAPI = {
   async getSubscription() {
     const token = await getAuthToken();
 
-    const response = await fetch(`${getApiBase()}/crm-api/stripe/subscriptions`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/stripe/subscriptions`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -190,7 +199,7 @@ export const stripeAPI = {
   async getCredits() {
     const token = await getAuthToken();
 
-    const response = await fetch(`${getApiBase()}/crm-api/stripe/credits`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/stripe/credits`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -260,7 +269,7 @@ export const contactsAPI = {
   async createContact(contact: any) {
     const token = await getAuthToken();
 
-    const response = await fetch(`${getApiBase()}/crm-api/contacts`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/contacts`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -289,7 +298,7 @@ export const contactsAPI = {
     });
     appendCrmFilters(params, filters);
 
-    const response = await fetch(`${getApiBase()}/crm-api/contacts?${params}`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/contacts?${params}`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -306,7 +315,7 @@ export const contactsAPI = {
   async getContact(contactId: string) {
     const token = await getAuthToken();
 
-    const response = await fetch(`${getApiBase()}/crm-api/contacts/${contactId}`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/contacts/${contactId}`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -323,7 +332,7 @@ export const contactsAPI = {
   async updateContact(contactId: string, updates: any) {
     const token = await getAuthToken();
 
-    const response = await fetch(`${getApiBase()}/crm-api/contacts/${contactId}`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/contacts/${contactId}`, {
       method: 'PATCH',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -343,7 +352,7 @@ export const contactsAPI = {
   async deleteContact(contactId: string) {
     const token = await getAuthToken();
 
-    const response = await fetch(`${getApiBase()}/crm-api/contacts/${contactId}`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/contacts/${contactId}`, {
       method: 'DELETE',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -363,7 +372,7 @@ export const contactsAPI = {
   async linkUserToContact(contactId: string, userId: string) {
     const token = await getAuthToken();
 
-    const response = await fetch(`${getApiBase()}/crm-api/contacts/${contactId}/link-user`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/contacts/${contactId}/link-user`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -383,7 +392,7 @@ export const contactsAPI = {
   async unlinkUserFromContact(contactId: string) {
     const token = await getAuthToken();
 
-    const response = await fetch(`${getApiBase()}/crm-api/contacts/${contactId}/unlink-user`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/contacts/${contactId}/unlink-user`, {
       method: 'DELETE',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -401,7 +410,7 @@ export const contactsAPI = {
   async bulkLinkContacts(links: Array<{ contactId: string; userId: string }>) {
     const token = await getAuthToken();
 
-    const response = await fetch(`${getApiBase()}/crm-api/contacts/bulk-link`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/contacts/bulk-link`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -421,7 +430,7 @@ export const contactsAPI = {
   async getContactByUserId(userId: string) {
     const token = await getAuthToken();
 
-    const response = await fetch(`${getApiBase()}/crm-api/contacts/by-user/${userId}`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/contacts/by-user/${userId}`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -482,7 +491,7 @@ export const companiesAPI = {
   async createCompany(company: any) {
     const token = await getAuthToken();
 
-    const response = await fetch(`${getApiBase()}/crm-api/companies`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/companies`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -513,7 +522,7 @@ export const companiesAPI = {
     });
     appendCrmFilters(params, filters);
 
-    const response = await fetch(`${getApiBase()}/crm-api/companies?${params}`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/companies?${params}`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -530,7 +539,7 @@ export const companiesAPI = {
   async getCompany(companyId: string) {
     const token = await getAuthToken();
 
-    const response = await fetch(`${getApiBase()}/crm-api/companies/${companyId}`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/companies/${companyId}`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -547,7 +556,7 @@ export const companiesAPI = {
   async updateCompany(companyId: string, updates: any) {
     const token = await getAuthToken();
 
-    const response = await fetch(`${getApiBase()}/crm-api/companies/${companyId}`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/companies/${companyId}`, {
       method: 'PATCH',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -567,7 +576,7 @@ export const companiesAPI = {
   async deleteCompany(companyId: string) {
     const token = await getAuthToken();
 
-    const response = await fetch(`${getApiBase()}/crm-api/companies/${companyId}`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/companies/${companyId}`, {
       method: 'DELETE',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -585,7 +594,7 @@ export const companiesAPI = {
   async attachContact(companyId: string, contactId: string, position?: string, isPrimary?: boolean, notes?: string) {
     const token = await getAuthToken();
 
-    const response = await fetch(`${getApiBase()}/crm-api/companies/${companyId}/contacts`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/companies/${companyId}/contacts`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -621,7 +630,7 @@ export const companiesAPI = {
   ) {
     const token = await getAuthToken();
 
-    const response = await fetch(`${getApiBase()}/crm-api/companies/${companyId}/contacts`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/companies/${companyId}/contacts`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -645,7 +654,7 @@ export const companiesAPI = {
   async detachContact(companyId: string, relationshipId: string) {
     const token = await getAuthToken();
 
-    const response = await fetch(`${getApiBase()}/crm-api/companies/${companyId}/contacts/${relationshipId}`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/companies/${companyId}/contacts/${relationshipId}`, {
       method: 'DELETE',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -734,7 +743,7 @@ export const addressUnitsAPI = {
     unit: AddressUnitInput,
   ): Promise<AddressUnit> {
     const token = await getAuthToken();
-    const response = await fetch(`${getApiBase()}/crm-api/address-units`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/address-units`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -752,7 +761,7 @@ export const addressUnitsAPI = {
 
   async update(id: string, unit: AddressUnitInput): Promise<AddressUnit> {
     const token = await getAuthToken();
-    const response = await fetch(`${getApiBase()}/crm-api/address-units/${id}`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/address-units/${id}`, {
       method: 'PATCH',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(unit),
@@ -766,7 +775,7 @@ export const addressUnitsAPI = {
 
   async remove(id: string): Promise<void> {
     const token = await getAuthToken();
-    const response = await fetch(`${getApiBase()}/crm-api/address-units/${id}`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/address-units/${id}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -834,7 +843,7 @@ export const googleBusinessAPI = {
   }> {
     const qs = parent.companyId ? `company_id=${parent.companyId}` : `contact_id=${parent.contactId}`;
     const token = await getAuthToken();
-    const response = await fetch(`${getApiBase()}/crm-api/google-business?${qs}`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/google-business?${qs}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!response.ok) {
@@ -858,7 +867,7 @@ export const googleBusinessAPI = {
     countryCode?: string,
   ): Promise<{ profile: GoogleBusinessProfile; error?: string }> {
     const token = await getAuthToken();
-    const response = await fetch(`${getApiBase()}/crm-api/google-business`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/google-business`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -880,7 +889,7 @@ export const googleBusinessAPI = {
   /** Discard a wrong match so the party reads as "never looked" again. */
   async remove(id: string): Promise<void> {
     const token = await getAuthToken();
-    const response = await fetch(`${getApiBase()}/crm-api/google-business/${id}`, {
+    const response = await crmFetch(`${getApiBase()}/crm-api/google-business/${id}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },
     });

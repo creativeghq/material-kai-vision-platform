@@ -19,4 +19,8 @@ describe('quote, then order, then invoice', () => {
   it('adding lines never rewrites the lines already on the order', () => {
     expect(orders).toMatch(/if \(addingLines\) \{\s*const r = await ordersService\.appendItems/);
   });
+
+  it('the editor that rewrites every line is closed once goods have moved', () => {
+    expect(orders).toMatch(/const editable = [^;]*quantity_delivered[^;]*quantity_shipped[^;]*configured_options/);
+  });
 });

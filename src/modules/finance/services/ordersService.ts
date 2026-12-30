@@ -170,6 +170,7 @@ export interface OrderItem {
   line_total: number;
   /** Effective per-line discount % (from the order-level discount, allocated proportionally). */
   discount_pct: number;
+  configured_options?: unknown[] | null;
   quantity_delivered: number;
   /**
    * How much has actually been RECEIVED into stock. Written only alongside a stock movement, which

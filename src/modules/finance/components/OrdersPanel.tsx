@@ -2604,7 +2604,8 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
   const derivedDocExists = (fin?.invoices.length ?? 0) > 0
     || (order?.order_type === 'purchase' && (fin?.supplierBills.length ?? 0) > 0);
   const editable = !!order && order.status !== 'cancelled' && order.status !== 'fulfilled'
-    && !derivedDocExists;
+    && !derivedDocExists
+    && !items.some((i) => Number(i.quantity_delivered) > 0 || Number(i.quantity_shipped) > 0 || (i.configured_options?.length ?? 0) > 0);
   /** Why the sold side of a line is frozen. Cost stays editable; `update_order_line` enforces the same. */
   const soldLockedReason = order?.status === 'fulfilled'
     ? 'This order is completed, so only the cost can change.'
