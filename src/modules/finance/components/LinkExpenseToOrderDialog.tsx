@@ -133,7 +133,7 @@ export const LinkExpenseToOrderDialog: React.FC<Props> = ({
               className="flex cursor-pointer items-start gap-3 border-t border-hairline px-3 py-2 text-sm first:border-t-0 hover:bg-muted/40"
             >
               <Checkbox
-                className="mt-0.5 h-3.5 w-3.5 rounded"
+                className="mt-0.5 h-3.5 w-3.5"
                 checked={picked.has(e.id)}
                 onCheckedChange={() => toggle(e.id)}
               />

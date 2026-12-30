@@ -4,7 +4,7 @@
 // from product metadata) and carries full myDATA detail — measurement unit, VAT category,
 // income classification — set per line OR via the GLOBAL defaults bar above the rows.
 import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Plus, Trash2, Loader2, ChevronDown, ChevronRight, ChevronLeft, Search, Package, MapPin, Eye, Wrench, FileUp, Percent, Banknote } from 'lucide-react';
+import { Check, Plus, Trash2, Loader2, ChevronDown, ChevronRight, ChevronLeft, Search, Package, MapPin, Eye, Wrench, FileUp, Percent, Banknote, ExternalLink } from 'lucide-react';
 import { InfoHint } from '@/components/core/ui/info-hint';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { docTypeEnabled, docTypeFitsBuyer, domesticTypeWithForeignCause, issuableDocTypeCodes } from '../issuableDocTypes';
@@ -204,9 +204,9 @@ const COMMON_DOC_CODES = ['1.1', '2.1', '11.1', '9.3'];
 
 
 /** One on/off option: the box sits beside its label, not across the column from it. */
-const OptionCheck = ({ id, label, checked, onChange }: { id: string; label: string; checked: boolean; onChange: (checked: boolean) => void }) => (
+const OptionCheck = ({ id, label, checked, onChange, disabled }: { id: string; label: string; checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean }) => (
   <label htmlFor={id} className="flex cursor-pointer items-center gap-2 text-sm">
-    <Checkbox id={id} className="h-4 w-4 rounded" checked={checked} onCheckedChange={(v) => onChange(v === true)} />
+    <Checkbox id={id} disabled={disabled} checked={checked} onCheckedChange={(v) => onChange(v === true)} />
     <span>{label}</span>
   </label>
 );
@@ -2245,7 +2245,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
             </FormGrid>
             {cashPct > 0 || paidUpfront ? (
               <label htmlFor="ni-paid-upfront" className="mt-3 flex cursor-pointer items-start gap-2 text-sm">
-                <Checkbox id="ni-paid-upfront" className="mt-0.5 h-4 w-4 rounded" checked={paidUpfront} onCheckedChange={(v) => togglePaidUpfront(v === true)} />
+                <Checkbox id="ni-paid-upfront" className="mt-0.5 h-4 w-4" checked={paidUpfront} onCheckedChange={(v) => togglePaidUpfront(v === true)} />
                 <span>Paid upfront{cashPct > 0 ? ` (−${cashPct}% cash discount)` : ''}
                   <span className="block text-xs text-muted-foreground">Takes the discount off every line and sets the payment terms to 0 days.</span>
                 </span>
@@ -2315,7 +2315,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
               <div className="flex items-center justify-end">
                 <div className="flex flex-wrap items-center gap-3">
                   <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-                    <Checkbox className="h-3.5 w-3.5 rounded" checked={pricesIncludeVat} onCheckedChange={(v) => setPricesIncludeVat(v === true)} />
+                    <Checkbox className="h-3.5 w-3.5" checked={pricesIncludeVat} onCheckedChange={(v) => setPricesIncludeVat(v === true)} />
                     Prices include VAT
                   </label>
                   <Popover>
@@ -2791,28 +2791,21 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                     <Input id="ni-exchange-rate" className="h-9" type="text" inputMode="decimal" value={exchangeRate} onChange={(e) => setExchangeRate(e.target.value)} placeholder="e.g. 1.0850" />
                   </FormField>
                 )}
-                <div className="flex items-center gap-1.5 self-end text-xs">
-                  <label className="flex items-center gap-2">
-                    <Checkbox className="h-4 w-4 rounded" checked={vatSuspension} onCheckedChange={(v) => setVatSuspension(v === true)} />
-                    VAT payment suspension
-                  </label>
+              </FormGrid>
+              <div className="flex flex-wrap items-center gap-x-8 gap-y-2.5">
+                <div className="flex items-center gap-1.5">
+                  <OptionCheck id="newinvoice-vat-suspension" label="VAT Payment Suspension" checked={vatSuspension} onChange={setVatSuspension} />
                   <InfoHint label="VAT payment suspension" text="Tells myDATA that a special rule lets the VAT on this sale be left unpaid for now. It is not the same as 0% VAT. It also prints on the invoice. Leave it off unless your accountant asks for it." />
                 </div>
-                <label className="flex items-center gap-2 self-end text-xs">
-                  <Checkbox
-                    className="h-4 w-4 rounded"
-                    disabled={identityLocked}
-                    checked={selfPricing}
-                    onCheckedChange={(v) => {
-                      const on = v === true;
-                      setSelfPricing(on);
-                      if (on) setCustomer(null); // the counterpart becomes us
-                      else setSelfBillSupplierId('');
-                    }}
-                  />
-                  Self-billed (αυτοτιμολόγηση)
-                </label>
-              </FormGrid>
+                <OptionCheck
+                  id="newinvoice-self-billed" label="Self-Billed (αυτοτιμολόγηση)" disabled={identityLocked} checked={selfPricing}
+                  onChange={(on) => {
+                    setSelfPricing(on);
+                    if (on) setCustomer(null); // the counterpart becomes us
+                    else setSelfBillSupplierId('');
+                  }}
+                />
+              </div>
               {/* The document is issued in the SUPPLIER's name — their ΑΦΜ, their income, their VAT —
                   and we are the counterpart. Only suppliers with a signed agreement and an ΑΦΜ
                   authorized on the provider account are offered. */}
@@ -2887,7 +2880,12 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                 </FormField>
                 <div className="space-y-2 sm:pt-6">
                   <OptionCheck id="newinvoice-print-qr" label="Print Online Code / QR" checked={printOnlineCode} onChange={setPrintOnlineCode} />
-                  <OptionCheck id="newinvoice-print-terms" label="Print Terms & Comments" checked={printTerms} onChange={setPrintTerms} />
+                  <div className="flex items-center gap-1.5">
+                    <OptionCheck id="newinvoice-print-terms" label="Print Terms & Comments" checked={printTerms} onChange={setPrintTerms} />
+                    <Link to="/finance?tab=settings&section=documents&focus=terms" target="_blank" rel="noreferrer" title="Open your terms and comments" aria-label="Open your terms and comments in a new tab" className="text-muted-foreground hover:text-foreground">
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
                 </div>
               </FormGrid>
             </FormSection>

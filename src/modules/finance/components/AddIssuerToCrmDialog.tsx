@@ -152,7 +152,7 @@ export const AddIssuerToCrmDialog: React.FC<{
               <Input id={`${uid}-issuer-vat`} value={issuerVat ?? ''} disabled className="font-mono text-xs" />
             </div>
             <label className="flex items-start gap-2 cursor-pointer rounded-md border border-hairline bg-muted/30 px-3 py-2 text-xs">
-              <Checkbox className="mt-0.5 h-3.5 w-3.5 rounded" checked={enrich} onCheckedChange={(v) => setEnrich(v === true)} />
+              <Checkbox className="mt-0.5 h-3.5 w-3.5" checked={enrich} onCheckedChange={(v) => setEnrich(v === true)} />
               <span>
                 <span className="flex items-center gap-1 font-medium">
                   <Sparkles className="h-3 w-3" />

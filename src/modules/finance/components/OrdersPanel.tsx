@@ -1594,7 +1594,7 @@ export const NewOrderModal: React.FC<{
           {!isSales && locked && !attachingToOrder && (
             <div className="space-y-2 rounded-md border border-hairline p-3">
               <label htmlFor="orderspanel-receive-now" className="flex items-center gap-2 text-sm">
-                <Checkbox id="orderspanel-receive-now" className="h-3.5 w-3.5 rounded" checked={receiveNow} onCheckedChange={(v) => setReceiveNow(v === true)} />
+                <Checkbox id="orderspanel-receive-now" className="h-3.5 w-3.5" checked={receiveNow} onCheckedChange={(v) => setReceiveNow(v === true)} />
                 <span className="font-medium">Receive these goods into the warehouse now</span>
               </label>
               {receiveNow && warehouses.length > 1 && (
@@ -1634,7 +1634,7 @@ export const NewOrderModal: React.FC<{
           {!isSales && locked && prefill?.inboundDocumentId && (
             <div className="space-y-2 rounded-md border border-hairline p-3">
               <label className="flex items-center gap-2 text-sm">
-                <Checkbox className="h-3.5 w-3.5 rounded" checked={paidNow} onCheckedChange={(v) => setPaidNow(v === true)} />
+                <Checkbox className="h-3.5 w-3.5" checked={paidNow} onCheckedChange={(v) => setPaidNow(v === true)} />
                 <span className="font-medium">Mark as paid</span>
               </label>
               <p className="text-xs text-muted-foreground">

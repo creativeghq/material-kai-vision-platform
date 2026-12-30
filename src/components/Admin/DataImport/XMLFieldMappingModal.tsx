@@ -682,7 +682,7 @@ const XMLFieldMappingModal: React.FC<XMLFieldMappingModalProps> = ({
               id="save-template"
               checked={saveAsTemplate}
               onCheckedChange={(v) => setSaveAsTemplate(v === true)}
-              className="rounded"
+              className=""
             />
             <Label htmlFor="save-template" className="cursor-pointer">
               Save mappings and defaults as a template for future imports

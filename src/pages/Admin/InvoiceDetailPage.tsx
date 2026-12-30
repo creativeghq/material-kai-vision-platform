@@ -328,7 +328,7 @@ const InvoiceDetailPage: React.FC = () => {
           </HubProperty>
           <HubProperty label="P&L">
             <label htmlFor="invoice-exclude-pnl" className={`flex items-start gap-2 ${canEditProject && !pnlSaving ? 'cursor-pointer' : 'opacity-70'}`}>
-              <Checkbox id="invoice-exclude-pnl" className="mt-0.5 h-4 w-4 rounded" checked={inv.exclude_from_pnl === true} disabled={!canEditProject || pnlSaving} onCheckedChange={() => void togglePnlExclusion()} />
+              <Checkbox id="invoice-exclude-pnl" className="mt-0.5 h-4 w-4" checked={inv.exclude_from_pnl === true} disabled={!canEditProject || pnlSaving} onCheckedChange={() => void togglePnlExclusion()} />
               <span>
                 Exclude from P&amp;L
                 <span className="block text-xs text-muted-foreground">Still counts for VAT, myDATA and what the customer owes</span>

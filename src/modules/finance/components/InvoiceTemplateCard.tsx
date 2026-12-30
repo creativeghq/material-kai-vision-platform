@@ -1,4 +1,5 @@
 import React, { useId, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Loader2, RotateCcw, FileText } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -33,6 +34,14 @@ export function InvoiceTemplateCard({ workspaceId }: { workspaceId: string }) {
   const [templateId, setTemplateId] = useState<string>(DEFAULT_TEMPLATE_ID);
   const [colors, setColors] = useState<InvoiceColors>(() => getTemplateSpec(DEFAULT_TEMPLATE_ID).defaultColors);
   const [defaultNotes, setDefaultNotes] = useState('');
+  const [params] = useSearchParams();
+  const focusTerms = params.get('focus') === 'terms';
+  useEffect(() => {
+    if (loading || !focusTerms) return;
+    const field = document.getElementById(`${uid}-default-notes`);
+    field?.focus({ preventScroll: true });
+    field?.scrollIntoView({ block: 'center' });
+  }, [loading, focusTerms, uid]);
   const [showPayLink, setShowPayLink] = useState(true);
   const [showPrevBalance, setShowPrevBalance] = useState(true);
 
@@ -154,7 +163,7 @@ export function InvoiceTemplateCard({ workspaceId }: { workspaceId: string }) {
             onChange={(e) => setDefaultNotes(e.target.value)}
             placeholder="e.g. Payment due within 30 days. Goods remain our property until paid in full."
           />
-          <p className="text-xs text-muted-foreground">Pre-fills the Notes field on every new invoice (you can still edit it per invoice). Printed at the bottom of the invoice.</p>
+          <p className="text-xs text-muted-foreground">Pre-fills the Notes field on every new invoice (you can still edit it per invoice). Printed at the bottom of the invoice when “Print Terms & Comments” is on.</p>
         </div>
 
         <div className="space-y-3">
