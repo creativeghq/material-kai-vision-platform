@@ -59,7 +59,7 @@ const CATALOGUE_PAGE_SIZE = 100;
 const CATALOGUE_PARALLEL_PAGES = 4;
 const CATALOGUE_FRESH_MS = 60_000;
 /** The last loaded catalogue: shown at once on the next visit, re-read behind it when older than a minute. */
-let catalogueCache: { userId: string | undefined; rows: RawProduct[]; at: number } | null = null;
+let catalogueCache: { userId: string | undefined; workspaceId: string | null; rows: RawProduct[]; at: number } | null = null;
 
 type ProductMode = 'browse' | 'smart';
 
@@ -396,7 +396,7 @@ export const DiscoverPage: React.FC = () => {
   // Products
   const [products, setProducts] = useState<RawProduct[]>([]);
   const fieldRegistry = useFieldRegistry();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -490,7 +490,7 @@ export const DiscoverPage: React.FC = () => {
     // search_catalogue, not `.from('products')`: the base table's RLS is workspace
     // membership, so a direct read shows a signed-up architect only their own company.
     setProductsError(null);
-    const cached = catalogueCache?.userId === user?.id ? catalogueCache : null;
+    const cached = catalogueCache?.userId === user?.id && catalogueCache?.workspaceId === activeWorkspaceId ? catalogueCache : null;
     if (cached) {
       setProducts(cached.rows);
       setLoading(false);
@@ -515,7 +515,7 @@ export const DiscoverPage: React.FC = () => {
       }
     }
     const rows = [...loaded.values()];
-    catalogueCache = { userId: user?.id, rows, at: Date.now() };
+    catalogueCache = { userId: user?.id, workspaceId: activeWorkspaceId, rows, at: Date.now() };
     setProducts(rows);
   }
 
@@ -571,15 +571,23 @@ export const DiscoverPage: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [products]);
 
-  // Deep-link: /discover?product=<id> (e.g. from a public brand page) opens that
-  // product's detail modal once the catalog has loaded.
+  // Deep-link: /discover?product=<id> opens that product once; closing it drops the parameter.
+  const linkedProductId = searchParams.get('product');
   useEffect(() => {
-    const pid = searchParams.get('product');
-    if (!pid || products.length === 0) return;
-    const raw = products.find((p) => p.id === pid);
-    if (raw) openProduct(raw);
+    if (linkedProductId && user?.id) void openProductById(linkedProductId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams, products]);
+  }, [linkedProductId, user?.id]);
+
+  const closeProduct = () => {
+    openSeq.current++;
+    setModalProduct(null);
+    if (!linkedProductId) return;
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete('product');
+      return next;
+    }, { replace: true });
+  };
 
   // Deep-link: /discover#<name> or /discover?tab=<name> opens that tab. The `factory` query param is a separate
   // half of the same link, consumed by `productInitial` below to seed the Products brand facet.
@@ -842,7 +850,7 @@ export const DiscoverPage: React.FC = () => {
       <ProductDetailModal
         product={modalProduct}
         isOpen={!!modalProduct}
-        onClose={() => setModalProduct(null)}
+        onClose={closeProduct}
       />
     </div>
   );
