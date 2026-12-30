@@ -4,9 +4,9 @@
 // from product metadata) and carries full myDATA detail — measurement unit, VAT category,
 // income classification — set per line OR via the GLOBAL defaults bar above the rows.
 import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, Trash2, Loader2, ChevronDown, ChevronRight, ChevronLeft, Search, Package, MapPin, Eye, Wrench, FileUp, Percent, Banknote } from 'lucide-react';
+import { Check, Plus, Trash2, Loader2, ChevronDown, ChevronRight, ChevronLeft, Search, Package, MapPin, Eye, Wrench, FileUp, Percent, Banknote } from 'lucide-react';
 import { Checkbox } from '@/components/core/ui/checkbox';
-import { docTypeEnabled, docTypeFitsBuyer, issuableDocTypeCodes } from '../issuableDocTypes';
+import { docTypeEnabled, docTypeFitsBuyer, domesticTypeWithForeignCause, issuableDocTypeCodes } from '../issuableDocTypes';
 import { Link } from 'react-router-dom';
 import { FINANCE_BASE } from '@/modules/finance/routes';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/core/ui/dialog';
@@ -461,6 +461,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
 
   // Catalogs
   const [docTypes, setDocTypes] = useState<{ code: string; description: string }[]>([]);
+  const [offDocTypes, setOffDocTypes] = useState<{ code: string; description: string }[]>([]);
   const [incTypes, setIncTypes] = useState<{ code: string; description: string }[]>([]);
   const [incCats, setIncCats] = useState<{ code: string; description: string }[]>([]);
   // The EXPENSE ledger, for a proof-of-expenditure document (3.1/3.2 Τίτλος Κτήσης) — money we
@@ -622,6 +623,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
       const issuableCodes = issuableDocTypeCodes(enabledCodes, allSeries ?? []);
       const visible = allTypes.filter((t) => issuableCodes.has(t.code));
       setDocTypes(visible.map((t) => ({ code: t.code, description: t.description })));
+      setOffDocTypes(allTypes.filter((t) => t.is_enabled && !enabledCodes.includes(t.code)).map((t) => ({ code: t.code, description: t.description })));
       setIncTypes(ic.map((t) => ({ code: t.code, description: t.description })));
       setIncCats(cat.map((t) => ({ code: t.code, description: t.description })));
       setExpTypes(expT.map((t) => ({ code: t.code, description: t.description })));
@@ -1357,6 +1359,18 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
     });
   }, [zeroRated, saleRegime, lines, lineIsService]);
 
+  const offType = offDocTypes.find((t) => t.code === documentType) ?? null;
+  const turnOnType = async () => {
+    if (!offType) return;
+    try {
+      await invoicingSetupService.setDocType(workspaceId, offType.code, { enabled: true });
+      setDocTypes((prev) => [...prev, offType].sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true })));
+      setOffDocTypes((prev) => prev.filter((t) => t.code !== offType.code));
+    } catch (err) {
+      toast({ title: `${offType.code} was not turned on`, description: err instanceof Error ? err.message : 'Ask the owner of the account to turn it on in Settings.', variant: 'destructive' });
+    }
+  };
+
   const AUTO_DOC_CODES = ['1.1', '2.1', '11.1', '11.2', '1.2', '1.3', '2.2', '2.3'];
 
   useEffect(() => {
@@ -1459,6 +1473,16 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
     const zeroLines = documentType.startsWith('9.') ? []
       : clean.filter((l) => vatPctForCat(l.vat_category || undefined, parseDecimalOr(vatRate, 0)) === 0);
     const reasonOf = (l: LineItem) => l.vat_exemption || String(customerAddr?.vat_exemption_reason ?? '');
+    if (offType && !identityLocked && issuing) {
+      setTab('details');
+      toast({ title: `${offType.code} is turned off`, description: `Turn on "${offType.description}" under the document type, then issue.`, variant: 'destructive' });
+      return;
+    }
+    if (domesticTypeWithForeignCause(documentType, exemptionBuyerOf({}).place, zeroLines.map(reasonOf))) {
+      setTab('details');
+      toast({ title: `${documentType} is for a sale made in Greece`, description: `This customer is abroad and the VAT is 0%. Use ${mydataSalesDocumentType({ isCompany: true }, documentType === '2.1' ? 'services' : 'goods', saleRegime)} instead.`, variant: 'destructive' });
+      return;
+    }
     const wrongReason = zeroLines.find((l) => reasonOf(l) && exemptionFit(Number(reasonOf(l)), exemptionBuyerOf(l)) === 'never');
     if (wrongReason) {
       setTab('items');
@@ -2100,7 +2124,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                           {groups.map((g) => (
                             <React.Fragment key={g.family}>
                               <div className="px-2 py-1 text-xs font-semibold uppercase text-muted-foreground">{g.label}</div>
-                              {g.items.map((t) => <SelectItem key={t.code} value={t.code}>{t.code} — {t.description}</SelectItem>)}
+                              {g.items.map((t) => <SelectItem key={t.code} value={t.code}>{t.code} — {t.description}{saleRegime !== 'domestic' && (t.code === '1.1' || t.code === '2.1') ? ' (only if supplied in Greece)' : ''}</SelectItem>)}
                             </React.Fragment>
                           ))}
                         </SelectContent>
@@ -2111,6 +2135,12 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                     {nextNumber ? `Next number: ${mydataDocNumber(nextNumber.series, nextNumber.number) ?? ''}` : 'New series, starts at 1'}
                   </span>
                 </div>
+                )}
+                {offType && !identityLocked && (
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <span>This document is {offType.code} ({offType.description}), which is turned off in your settings.</span>
+                    <Button type="button" size="sm" variant="outline" onClick={() => void turnOnType()}><Check className="mr-1 h-3.5 w-3.5" /> Turn on {offType.code}</Button>
+                  </div>
                 )}
                 {docTypes.length === 0 && (
                   <p className="text-xs text-primary">
@@ -2747,10 +2777,13 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                     <SelectContent>{paymentMethods.map((p) => <SelectItem key={p.code} value={p.code}>{p.code} — {p.description}</SelectItem>)}</SelectContent>
                   </Select>
                 </FormField>
+                {/* Only on an invoice that already carries one: bank accounts, method and terms cover the rest. */}
+                {paymentMethodInfo && (
                 <FormField label="Payment Note" htmlFor="ni-payment-note" optional>
                   <Input id="ni-payment-note" className="h-9" value={paymentMethodInfo} onChange={(e) => setPaymentMethodInfo(e.target.value)} placeholder="e.g. IBAN, card ref, “on credit”" />
                   <p className="text-xs text-muted-foreground">Printed beside the payment method and sent to myDATA with it. General text goes in Notes.</p>
                 </FormField>
+                )}
                 {currency !== 'EUR' && (
                   <FormField label="Exchange Rate → EUR" htmlFor="ni-exchange-rate">
                     <Input id="ni-exchange-rate" className="h-9" type="text" inputMode="decimal" value={exchangeRate} onChange={(e) => setExchangeRate(e.target.value)} placeholder="e.g. 1.0850" />

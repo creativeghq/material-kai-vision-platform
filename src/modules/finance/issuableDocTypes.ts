@@ -31,3 +31,8 @@ export function docTypeFitsBuyer(code: string, place: 'greece' | 'eu' | 'non_eu'
   if (code === '1.3' || code === '2.3') return place === 'non_eu';
   return true;
 }
+
+/** 1.1 or 2.1 to a buyer abroad is a supply made in Greece, so a 0% reason for foreign sales contradicts it. */
+export function domesticTypeWithForeignCause(code: string, place: 'greece' | 'eu' | 'non_eu' | null, causes: readonly string[]): boolean {
+  return (code === '1.1' || code === '2.1') && !!place && place !== 'greece' && causes.some((c) => ['4', '8', '14'].includes(c));
+}

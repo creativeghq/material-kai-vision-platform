@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { docTypeEnabled, docTypeFitsBuyer, issuableDocTypeCodes } from '@/modules/finance/issuableDocTypes';
+import { docTypeEnabled, docTypeFitsBuyer, domesticTypeWithForeignCause, issuableDocTypeCodes } from '@/modules/finance/issuableDocTypes';
 
 const codes = (enabled: string[], series: { doc_code: string; is_active: boolean }[]) =>
   [...issuableDocTypeCodes(enabled, series)].sort();
@@ -31,6 +31,12 @@ describe('cross-border types', () => {
     expect(docTypeEnabled('2.2', { '2.1': { enabled: true }, '2.2': { enabled: false } })).toBe(false);
     expect(docTypeEnabled('2.2', {})).toBe(false);
     expect(docTypeEnabled('5.1', { '1.1': { enabled: true } })).toBe(false);
+  });
+  it('2.1 to a buyer abroad cannot carry a foreign-sale reason', () => {
+    expect(domesticTypeWithForeignCause('2.1', 'eu', ['4'])).toBe(true);
+    expect(domesticTypeWithForeignCause('2.1', 'eu', ['7'])).toBe(false);
+    expect(domesticTypeWithForeignCause('2.2', 'eu', ['4'])).toBe(false);
+    expect(domesticTypeWithForeignCause('2.1', 'greece', ['4'])).toBe(false);
   });
   it('follow the country of the buyer', () => {
     expect(['1.1', '1.2', '1.3', '2.1', '2.2', '2.3'].filter((c) => docTypeFitsBuyer(c, 'greece'))).toEqual(['1.1', '2.1']);
