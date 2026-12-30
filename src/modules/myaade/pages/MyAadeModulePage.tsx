@@ -51,7 +51,7 @@ const MyAadeModulePage: React.FC = () => {
         title="myAADE — Greek business lookup"
         subtitle="AADE RgWsPublic2 (TAXISnet). Looks up Greek businesses by VAT number and auto-fills the Business profile."
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="ghost" size="sm" className="gap-2" title="Module Settings (API Credentials)">
               <Link to="/admin/modules/myaade/settings"><KeyRound className="h-4 w-4" />Keys</Link>
             </Button>
@@ -71,7 +71,7 @@ const MyAadeModulePage: React.FC = () => {
             <CardContent className="space-y-3 p-4 text-sm text-muted-foreground">
               <div className="flex flex-wrap items-start gap-2">
                 <KeyRound className="h-4 w-4 shrink-0 mt-0.5" />
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-[1_1_14rem]">
                   Your ΑΑΔΕ Special Access Codes are managed in{' '}
                   <Link to="/profile?tab=keys" className="text-primary underline">Profile → Keys</Link>. Set them there, then use the test lookup below.
                 </span>

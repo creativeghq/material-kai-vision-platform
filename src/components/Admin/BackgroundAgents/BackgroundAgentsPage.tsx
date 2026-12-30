@@ -436,7 +436,7 @@ export function BackgroundAgentsPage() {
                 <div
                   role="button"
                   tabIndex={0}
-                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-muted/40 text-left cursor-pointer"
+                  className="w-full flex flex-wrap items-center gap-3 px-4 py-3 hover:bg-muted/40 text-left cursor-pointer"
                   onClick={() => setHistoryAgent(al.agent)}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setHistoryAgent(al.agent); } }}
                   title="View run history"
@@ -449,7 +449,7 @@ export function BackgroundAgentsPage() {
                       : <AlertTriangle className="h-4 w-4 text-[hsl(var(--accent-text))]" />}
                   </span>
 
-                  <span className="flex-1 text-sm font-medium truncate">
+                  <span className="min-w-[10rem] flex-1 truncate text-sm font-medium">
                     {al.agent.name}
                     <span className="text-muted-foreground font-normal"> — {al.detail}</span>
                   </span>
@@ -498,7 +498,7 @@ export function BackgroundAgentsPage() {
                 <div
                   role="button"
                   tabIndex={0}
-                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-muted/40 text-left cursor-pointer"
+                  className="w-full flex flex-wrap items-center gap-3 px-4 py-3 hover:bg-muted/40 text-left cursor-pointer"
                   onClick={() => toggleExpanded(run.id)}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleExpanded(run.id); } }}
                 >
@@ -508,7 +508,7 @@ export function BackgroundAgentsPage() {
 
                   <span className="shrink-0">{STATUS_ICON[run.status] ?? STATUS_ICON.pending}</span>
 
-                  <span className="flex-1 text-sm font-medium truncate">
+                  <span className="min-w-[10rem] flex-1 truncate text-sm font-medium">
                     {getTaskTitle(run)}
                   </span>
 

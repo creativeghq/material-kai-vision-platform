@@ -78,7 +78,7 @@ export const CatalogsListPage: React.FC = () => {
     <div>
       <PageHeader
         title="Presentation Catalogs"
-        subtitle="Build email-gated catalog landing pages and PDFs from manufacturer source PDFs."
+        subtitle="Turn manufacturer PDFs into your own catalogs, as a web page or a PDF"
         icon={BookOpen}
         actions={
           <div className="flex gap-2">

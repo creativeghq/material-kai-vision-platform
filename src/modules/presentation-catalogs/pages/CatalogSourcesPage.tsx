@@ -156,15 +156,15 @@ export const CatalogSourcesPage: React.FC = () => {
         <div className="grid gap-3">
           {sources.map((s) => (
             <Card key={s.id} className="dashboard-card">
-              <CardContent className="p-4 flex items-center gap-4">
+              <CardContent className="flex flex-wrap items-center gap-4 p-4">
                 <FileText className="h-5 w-5 text-muted-foreground shrink-0" />
-                <div className="flex-1 min-w-0">
+                <div className="min-w-0 flex-[1_1_12rem]">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-medium truncate">{s.original_filename}</span>
                     <span className={`text-xs capitalize ${statusTone(s.status)}`}>{s.status}</span>
                     {s.manufacturer_name && <Badge variant="secondary">{s.manufacturer_name}</Badge>}
                   </div>
-                  <div className="flex gap-3 text-xs text-muted-foreground mt-1">
+                  <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     {s.page_count && <span>{s.page_count} pages</span>}
                     {s.file_size_bytes && <span>{(s.file_size_bytes / 1024 / 1024).toFixed(1)} MB</span>}
                     <span>uploaded {formatDate(s.created_at)}</span>
