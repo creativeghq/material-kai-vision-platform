@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { readFileSync } from 'node:fs';
 import { suggestVatExemption } from '@/modules/finance/utils/vatExemptionRules';
-import { exemptionFit } from '@/lib/mydataExemptionCategories';
+import { MYDATA_EXEMPTION_CATEGORIES, exemptionFit } from '@/lib/mydataExemptionCategories';
 import { buyerPlace } from '@/lib/vatCountries';
 
 const GREEK_SELLER = { sellerCountry: 'GR' as const };
@@ -157,7 +157,7 @@ describe('which reasons a buyer can be offered', () => {
   });
   it('a service cannot be an intra-community delivery of goods', () => {
     expect(exemptionFit(14, { ...eu, supply: 'services' })).toBe('never');
-    expect(exemptionFit(4, { ...eu, supply: 'services' })).toBe('usual');
+    expect(MYDATA_EXEMPTION_CATEGORIES.map((c) => c.code).filter((c) => exemptionFit(c, { ...eu, supply: 'services' }) === 'usual')).toEqual([4]);
     expect(exemptionFit(4, { ...eu, supply: 'goods' })).toBe('never');
   });
   it('an unknown country rules nothing out, and every confident suggestion is offerable', () => {

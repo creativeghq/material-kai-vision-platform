@@ -16,3 +16,18 @@ export function issuableDocTypeCodes(enabledCodes: Iterable<string>, series: rea
   }
   return issuable;
 }
+
+const DOMESTIC_TWIN: Record<string, string> = { '1.2': '1.1', '1.3': '1.1', '2.2': '2.1', '2.3': '2.1' };
+
+/** A cross-border type nobody has configured follows its domestic twin: the form proposes it by the buyer's country. */
+export function docTypeEnabled(code: string, settings: Record<string, { enabled: boolean }>): boolean {
+  return settings[code]?.enabled ?? settings[DOMESTIC_TWIN[code]]?.enabled ?? false;
+}
+
+/** Can this type go to a buyer there? 1.1 and 2.1 stay for everyone: goods collected, or work on a property, in Greece. */
+export function docTypeFitsBuyer(code: string, place: 'greece' | 'eu' | 'non_eu' | null): boolean {
+  if (!place) return true;
+  if (code === '1.2' || code === '2.2') return place === 'eu';
+  if (code === '1.3' || code === '2.3') return place === 'non_eu';
+  return true;
+}

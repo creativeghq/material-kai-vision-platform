@@ -6,7 +6,7 @@
 import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Trash2, Loader2, ChevronDown, ChevronRight, ChevronLeft, Search, Package, MapPin, Eye, Wrench, FileUp, Percent, Banknote } from 'lucide-react';
 import { Checkbox } from '@/components/core/ui/checkbox';
-import { issuableDocTypeCodes } from '../issuableDocTypes';
+import { docTypeEnabled, docTypeFitsBuyer, issuableDocTypeCodes } from '../issuableDocTypes';
 import { Link } from 'react-router-dom';
 import { FINANCE_BASE } from '@/modules/finance/routes';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/core/ui/dialog';
@@ -618,7 +618,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
       servicesService.list(workspaceId).then(setServices).catch(() => setServices([]));
       financeService.listInvoiceBankAccounts(workspaceId).then(setPreviewBanks).catch(() => setPreviewBanks([]));
       invoicingSetupService.listBranches(workspaceId).then((b) => { setBranches(b); if (!editInvoiceId) setBranchCode(String(b.find((x) => x.branch_code === 0)?.branch_code ?? 0)); }).catch(() => setBranches([]));
-      const enabledCodes = Object.values(enabled).filter((e) => e.enabled).map((e) => e.code);
+      const enabledCodes = allTypes.filter((t) => docTypeEnabled(t.code, enabled)).map((t) => t.code);
       const issuableCodes = issuableDocTypeCodes(enabledCodes, allSeries ?? []);
       const visible = allTypes.filter((t) => issuableCodes.has(t.code));
       setDocTypes(visible.map((t) => ({ code: t.code, description: t.description })));
@@ -1336,7 +1336,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
       const next = prev.map((l) => {
         if (l.vat_pinned) return l;
         if (zeroRated) {
-          const cause = String(mydataSaleRegimeExemption(saleRegime, lineIsService(l) ? 'services' : 'goods') ?? '');
+          const cause = String(mydataSaleRegimeExemption(saleRegime, lineIsService(l) ? 'services' : 'goods') ?? (lineIsService(l) ? 4 : ''));
           if (vatCatRequiresExemption(l.vat_category)) {
             if (!l.vat_auto || l.vat_auto.cause === cause || l.vat_exemption !== l.vat_auto.cause) return l;
             changed = true;
@@ -2076,7 +2076,11 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                         aria-label="Document Type"
                         options={chips.map(([value, label]) => ({ value, label }))}
                         value={activeChip ?? ''}
-                        onChange={(code) => { setDocTypePinned(false); setDocumentType(code); applyDocDefault(code); }}
+                        onChange={(chip) => {
+                          const code = chip === '1.1' || chip === '2.1'
+                            ? mydataSalesDocumentType({ isCompany: true }, chip === '2.1' ? 'services' : 'goods', saleRegime) : chip;
+                          setDocTypePinned(false); setDocumentType(code); applyDocDefault(code);
+                        }}
                       />
                     );
                   })()}
@@ -2085,7 +2089,8 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                     // the family of the selected chip first so Sales/Service show their own types.
                     const family = documentType.split('.')[0];
                     const tail = docTypes
-                      .filter((t) => !buyerIsConsumer || t.code.startsWith('11') || t.code.startsWith('9'));
+                      .filter((t) => !buyerIsConsumer || t.code.startsWith('11') || t.code.startsWith('9'))
+                      .filter((t) => t.code === documentType || docTypeFitsBuyer(t.code, exemptionBuyerOf({}).place));
                     const groups = groupDocTypes(tail).sort((a, b) => Number(b.family === family) - Number(a.family === family));
                     const isChipCode = COMMON_DOC_CODES.includes(documentType) || (buyerIsConsumer && documentType === '11.2');
                     return (
@@ -2133,10 +2138,10 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                 {saleRegime !== 'domestic' && (
                   <p className="text-xs text-primary">
                     {saleRegime === 'intra_community'
-                      ? `The buyer is in ${customerAddr?.country_code}: an intra-community sale is ${supplyKind === 'services' ? '2.2' : '1.2'} at 0% VAT, with its exemption cause (art. 33 for goods), and needs the buyer's VAT validated in VIES. Goods collected in Greece are a domestic sale — pick 1.1 under More types.`
-                      : `The buyer is outside the EU (${customerAddr?.country_code}): an export is ${supplyKind === 'services' ? '2.3' : '1.3'} at 0% VAT, with its exemption cause (art. 29 for goods).`}
+                      ? `The buyer is in ${customerAddr?.country_code}, so this is a ${supplyKind === 'services' ? '2.2' : '1.2'} at 0% VAT. Their VAT number must be validated in VIES.${supplyKind === 'services' ? '' : ' Goods collected in Greece are a domestic sale: pick 1.1.'}`
+                      : `The buyer is outside the EU (${customerAddr?.country_code}), so this is a ${supplyKind === 'services' ? '2.3' : '1.3'} at 0% VAT.`}
                     {zeroRated
-                      ? ` Lines are set to 0%${supplyKind === 'goods' || supplyKind === 'unknown' ? ' with that cause' : ' — pick the reason on each service line'}; a rate you change by hand is kept.`
+                      ? ' The lines are set to 0% with the usual reason; you can change both.'
                       : saleRegime === 'intra_community' ? ' The buyer has no VAT number on file, so the lines stay at the domestic rate.' : ''}
                   </p>
                 )}

@@ -75,12 +75,8 @@ const NEVER: Record<'greece' | 'eu' | 'non_eu', readonly number[]> = {
   eu: [16, 25, 26, 28, 29],
   non_eu: [14, 16, 25, 26, 29, 30, 31],
 };
-/** Legal but uncommon there: a Greek exporter's transport takes 8, a foreigner renting in Greece takes 7. */
-const RARE: Record<'greece' | 'eu' | 'non_eu', readonly number[]> = {
-  greece: [3, 4, 8],
-  eu: [2, 6, 7, 8, 15, 17, 18, 20, 21, 22, 23, 24],
-  non_eu: [2, 5, 6, 7, 15, 17, 18, 20, 21, 22, 23, 24],
-};
+/** The everyday ones. Every other possible cause is legal but uncommon there, e.g. 7 for a foreigner renting in Greece. */
+const USUAL_ABROAD: Record<'eu' | 'non_eu', readonly number[]> = { eu: [3, 4, 14, 30, 31], non_eu: [3, 4, 8, 28] };
 
 export function exemptionFit(code: number, buyer: ExemptionBuyer): 'usual' | 'rare' | 'never' {
   if (buyer.supply === 'services' && (code === 3 || code === 14)) return 'never';
@@ -89,5 +85,7 @@ export function exemptionFit(code: number, buyer: ExemptionBuyer): 'usual' | 'ra
   if (NEVER[buyer.place].includes(code)) return 'never';
   if (code === 14 && !buyer.hasVat) return 'never';
   if ((code === 28 || code === 30 || code === 31) && buyer.hasVat) return 'never';
-  return RARE[buyer.place].includes(code) ? 'rare' : 'usual';
+  if (buyer.place === 'greece') return [3, 4, 8].includes(code) ? 'rare' : 'usual';
+  if (buyer.supply === 'services' && code === 8) return 'rare';
+  return USUAL_ABROAD[buyer.place].includes(code) ? 'usual' : 'rare';
 }

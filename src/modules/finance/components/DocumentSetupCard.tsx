@@ -12,6 +12,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { mydataIncomeTypeAllowed } from '@/services/fiscal/fiscalVocabulary';
+import { docTypeEnabled } from '../issuableDocTypes';
 import { invoicingSetupService, type RefRow, type DocTypeSetting, type DocSeries, type FinanceBranch } from '@/services/invoicingSetupService';
 import { SALES_CHANNELS, SALES_CHANNEL_LABEL, type SalesChannel } from '@/modules/commerce/commerceVocabulary';
 
@@ -127,7 +128,7 @@ export const DocumentSetupCard: React.FC<{ workspaceId: string }> = ({ workspace
           <tbody>
             {types.map((t) => {
               const st = settings[t.code];
-              const on = st?.enabled ?? false;
+              const on = docTypeEnabled(t.code, settings);
               const isOpen = expanded === t.code;
               const typeSeries = series.filter((s) => s.doc_code === t.code);
               return (
