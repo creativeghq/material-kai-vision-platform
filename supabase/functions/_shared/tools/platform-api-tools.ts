@@ -226,7 +226,7 @@ export const createCallPlatformApiTool = (
         });
       }
 
-      const access = platformApiAccess(name, body);
+      const access = platformApiAccess(name, body, method);
       if (access.access === 'blocked') {
         return JSON.stringify({
           success: false, blocked: true, endpoint: name, error: access.reason,

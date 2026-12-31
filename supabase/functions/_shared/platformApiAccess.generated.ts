@@ -148,6 +148,10 @@ export const PLATFORM_API_CONFIRM_ACTIONS: readonly ConfirmedActions[] = [
   },
 ];
 
+export const PLATFORM_API_CONFIRM_WRITES: readonly BlockedEndpoint[] = [
+  { name: 'crm-api', reason: 'Adds, changes or deletes a CRM record, or starts a subscription or credit purchase.' },
+];
+
 const BLOCKED = new Set(PLATFORM_API_BLOCKED.map((e) => e.name));
 const CONFIRM = new Set(PLATFORM_API_CONFIRM.map((e) => e.name));
 
@@ -157,11 +161,13 @@ export type PlatformApiAccess =
   | { access: 'open' };
 
 /** How may the agent call this endpoint with this body? Unlisted means open — the deny list is the exception. */
-export function platformApiAccess(name: string, body?: unknown): PlatformApiAccess {
+export function platformApiAccess(name: string, body?: unknown, method?: string): PlatformApiAccess {
   const blocked = PLATFORM_API_BLOCKED.find((e) => e.name === name);
   if (blocked) return { access: 'blocked', reason: blocked.reason };
   const confirm = PLATFORM_API_CONFIRM.find((e) => e.name === name);
   if (confirm) return { access: 'confirm', reason: confirm.reason };
+  const writes = PLATFORM_API_CONFIRM_WRITES.find((e) => e.name === name);
+  if (writes && String(method || 'POST').toUpperCase() !== 'GET') return { access: 'confirm', reason: writes.reason };
   const action = body && typeof body === 'object' && !Array.isArray(body)
     ? (body as Record<string, unknown>).action : undefined;
   const scoped = PLATFORM_API_CONFIRM_ACTIONS.find((e) => e.name === name && typeof action === 'string' && e.actions.includes(action));
@@ -171,12 +177,12 @@ export function platformApiAccess(name: string, body?: unknown): PlatformApiAcce
 
 /** Every endpoint named here, for the guard test that checks each one still exists. */
 export function classifiedEndpointNames(): string[] {
-  return [...new Set([...BLOCKED, ...CONFIRM, ...PLATFORM_API_CONFIRM_ACTIONS.map((e) => e.name)])].sort();
+  return [...new Set([...BLOCKED, ...CONFIRM, ...PLATFORM_API_CONFIRM_WRITES.map((e) => e.name), ...PLATFORM_API_CONFIRM_ACTIONS.map((e) => e.name)])].sort();
 }
 
 export function autoApprovable(action: { tool: string; input?: Record<string, unknown> | null; danger?: boolean }): boolean {
   if (action.danger) return false;
   if (action.tool !== 'call_platform_api') return true;
   const input = action.input ?? {};
-  return platformApiAccess(String(input.endpoint ?? ''), input.body).access === 'open';
+  return platformApiAccess(String(input.endpoint ?? ''), input.body, input.method as string | undefined).access === 'open';
 }

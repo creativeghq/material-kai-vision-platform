@@ -64,6 +64,15 @@ async function fxRateToBase(sb: any, workspaceId: string, currency: string, onDa
   return Number(a.data) / Number(b.data);
 }
 
+/** Cash never leaves a bank account: it names the cash drawer when there is one, else no account. */
+async function paidFromAccount(sb: any, workspaceId: string, method?: string): Promise<string | null> {
+  let q = sb.from('finance_bank_accounts').select('id').eq('workspace_id', workspaceId).eq('is_active', true);
+  q = method === 'cash' ? q.eq('kind', 'cash') : q.neq('kind', 'cash');
+  const { data, error } = await q.order('is_default', { ascending: false }).limit(1).maybeSingle();
+  if (error) throw error;
+  return data?.id ?? null;
+}
+
 const noRate = (cur: string, day: string) => JSON.stringify({
   success: false,
   error: `There is no reference exchange rate for ${cur} on ${day}, so the payment's value in your base currency is unknown. Record this payment from Finance → Payables, where the rate can be entered.`,
@@ -191,10 +200,7 @@ export async function recordExpense(
       let paymentError: string | null = null;
       if (paid && total > 0) {
         try {
-          // Default bank account for the money-out; NULL is acceptable if none configured.
-          const acct = await sb.from('finance_bank_accounts')
-            .select('id').eq('workspace_id', workspaceId).eq('is_active', true)
-            .order('is_default', { ascending: false }).limit(1).maybeSingle();
+          const accountId = await paidFromAccount(sb, workspaceId, payment_method);
           const rp = await sb.rpc('record_payment_fx', {
             p_workspace_id: workspaceId, p_direction: 'out', p_amount: total, p_currency: cur,
             p_fx_rate_to_base: rateToBase, p_method: payment_method ?? 'bank_transfer',
@@ -202,7 +208,7 @@ export async function recordExpense(
             p_counterparty_contact_id: null, p_counterparty_company_id: pay.id,
             p_reference: description ?? null, p_notes: description ?? null,
             p_allocations: [{ target_id: billId, target_type: 'supplier_bill', amount_doc: total, fx_rate: 1 }],
-            p_category_id: cat.id, p_bank_account_id: acct.data?.id ?? null,
+            p_category_id: cat.id, p_bank_account_id: accountId,
           });
           if (rp.error) throw rp.error;
           paymentId = rp.data as string;
@@ -429,10 +435,7 @@ export const createPayExpenseTool = (userId: string, workspaceId: string, onChun
       const bill = await sb.from('supplier_bills')
         .select('supplier_company_id, supplier_contact_id, category_id').eq('id', billId).eq('workspace_id', workspaceId).single();
       if (bill.error) throw bill.error;
-      const acct = await sb.from('finance_bank_accounts')
-        .select('id').eq('workspace_id', workspaceId).eq('is_active', true)
-        .order('is_default', { ascending: false }).limit(1).maybeSingle();
-      if (acct.error) throw acct.error;
+      const accountId = await paidFromAccount(sb, workspaceId, method);
       const payDay = paid_on || localISODateIn(BUSINESS_TZ);
       const rateToBase = await fxRateToBase(sb, workspaceId, currency, payDay);
       if (rateToBase == null) return noRate(currency, payDay);
@@ -445,7 +448,7 @@ export const createPayExpenseTool = (userId: string, workspaceId: string, onChun
         p_counterparty_company_id: bill.data?.supplier_company_id ?? null,
         p_reference: reference ?? null, p_notes: null,
         p_allocations: [{ target_id: billId, target_type: 'supplier_bill', amount_doc: pay, fx_rate: 1 }],
-        p_category_id: bill.data?.category_id ?? null, p_bank_account_id: acct.data?.id ?? null,
+        p_category_id: bill.data?.category_id ?? null, p_bank_account_id: accountId,
       });
       if (rp.error) throw rp.error;
 

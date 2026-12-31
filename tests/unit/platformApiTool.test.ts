@@ -350,6 +350,17 @@ describe('dispatchers, bulk money writes and stored keys', () => {
     expect(platformApiAccess('gsc-api', { action: 'sync' }).access).toBe('open');
   });
 
+  it('reads the CRM freely and asks before it adds, changes or deletes a record', () => {
+    expect(platformApiAccess('crm-api', undefined, 'GET').access).toBe('open');
+    for (const verb of ['POST', 'PATCH', 'DELETE', undefined]) expect(platformApiAccess('crm-api', {}, verb).access).toBe('confirm');
+  });
+
+  it('an endpoint that deletes by verb never does it unasked', () => {
+    for (const e of catalog.filter((c) => c.methods.includes('DELETE'))) {
+      expect(platformApiAccess(e.name, undefined, 'DELETE').access, e.name).not.toBe('open');
+    }
+  });
+
   it('every action-gated endpoint carries a reason and is not also listed whole', () => {
     const whole = new Set([...PLATFORM_API_BLOCKED, ...PLATFORM_API_CONFIRM].map((e) => e.name));
     for (const e of PLATFORM_API_CONFIRM_ACTIONS) {
@@ -360,6 +371,6 @@ describe('dispatchers, bulk money writes and stored keys', () => {
   });
 
   it('the call passes its body to the gate, so an action-level verdict can apply', () => {
-    expect(src).toContain('platformApiAccess(name, body)');
+    expect(src).toContain('platformApiAccess(name, body, method)');
   });
 });
