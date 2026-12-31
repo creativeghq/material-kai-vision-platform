@@ -239,4 +239,9 @@ describe('the agent can reach the sheet renderer', () => {
   it('accepts the service key on either header, because supabase-js sends it as apikey', () => {
     expect(SHEET_EDGE).toMatch(/if \(isServiceRoleRequest\(req\)\) return \{ success: true, isService: true \}/);
   });
+
+  it('fills a concept board from the moodboard, and tells the agent why a sheet was refused', () => {
+    expect(CREATE_SHEET).toMatch(/sheet_type === 'concept_board' && !initial_data\.layout\?\.length\) \{\s*const layout = await moodboardPictures\(/);
+    expect(SHEET_TOOL).toMatch(/created \?\? await \(createErr\?\.context/);
+  });
 });

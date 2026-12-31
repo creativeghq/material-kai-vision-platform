@@ -86,7 +86,7 @@ export const createPresentationSheetTool = (
         // CREATE — delegate to the unified edge function (credits + auto-enhance +
         // insert + render all live there). This service-role invoke authenticates
         // as the service key; the user is passed explicitly as user_id.
-        const { data: createRes, error: createErr } = await supabase.functions.invoke(
+        const { data: created, error: createErr } = await supabase.functions.invoke(
           'generate-moodboard-sheet-pdf',
           {
             body: {
@@ -102,6 +102,8 @@ export const createPresentationSheetTool = (
           },
         );
 
+        // A refusal's reason is in the response body; the error itself only says "non-2xx".
+        const createRes = created ?? await (createErr?.context as Response | undefined)?.json?.().catch(() => null);
         if (createErr || !createRes?.success) {
           return JSON.stringify({
             error: createRes?.error || createErr?.message || 'Failed to create sheet',
@@ -207,7 +209,7 @@ export const createPresentationSheetTool = (
           layout: z.array(z.object({
             image_url: z.string(),
             caption: z.string().optional(),
-          })).optional().describe('concept_board: image collage entries (cap 6)'),
+          })).optional().describe('concept_board: image collage entries (cap 6). Omit to use the moodboard pictures'),
           // lighting_plan
           backdrop: z.object({
             kind: z.enum(['upload', 'rect']),

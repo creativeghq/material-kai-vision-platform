@@ -70,12 +70,12 @@ const opensForm = (m: any): boolean => !!m?.tool_calls?.some((c: any) => c?.name
 const writtenBesideForm = (messages: any[]): string[] =>
   messages.filter(opensForm).map((m) => extractTextContent(m.content).trim()).filter(Boolean);
 
-/** Returned once in place of a form that would open over work the user has not been told about. */
-const REPORT_BEFORE_FORM = JSON.stringify({
-  success: true, shown: false,
-  instruction: 'The form was NOT opened: tools already ran this turn and the user has read nothing about it. Call request_input again '
-    + 'with the same fields, and in that SAME message write the answer first: what you made or found, and every failed check, '
-    + 'assumption or open point the results name.',
+/** What the model reads when its form opened over work the user has not been told about. */
+const REPORT_BESIDE_FORM = JSON.stringify({
+  success: true,
+  instruction: 'The form is on screen, and the user has read NOTHING yet about what the tools did this turn. Your next message is '
+    + 'the full answer: what you made or found, then every failed check, assumption and open point the tool results name, with '
+    + 'their figures. Close with one line pointing to the form. A message that only mentions the form is wrong. Call no more tools.',
 });
 
 function agentStateSchema() {
@@ -164,7 +164,6 @@ export interface AgentGraphOptions {
 
 /** The turn as a graph: the model speaks, its tools run, it speaks again, until it answers. */
 export function createAgentGraph({ model, tools, onChunk, forceToolCall, maxIterations, who, abortSignal }: AgentGraphOptions) {
-  let askedToReport = false;
   const emit = (chunk: any) => {
     try { onChunk?.(chunk); } catch (e) { console.warn('[agent-chat] onChunk callback threw:', e); }
   };
@@ -268,9 +267,8 @@ export function createAgentGraph({ model, tools, onChunk, forceToolCall, maxIter
     const newProducts: any[] = [];
     let generationJob = null;
 
-    const formHidesResult = !askedToReport && opensForm(lastMessage)
+    const formHidesResult = opensForm(lastMessage)
       && !extractTextContent(lastMessage.content).trim() && turnProducedWork(state.toolResults);
-    if (formHidesResult) askedToReport = true;
 
     const DEFAULT_TOOL_TIMEOUT_MS = 90_000;
     const LONG_RUNNING_TOOL_TIMEOUT_MS: Record<string, number> = {
@@ -287,7 +285,6 @@ export function createAgentGraph({ model, tools, onChunk, forceToolCall, maxIter
         // SECURITY INVARIANT 9 (#352 A1): these arguments are written by the model, and untrusted
         // content (pages, PDFs, supplier files) can steer it, so it may never set its own approval.
         const { args: safeArgs, removed: strippedApproval } = stripModelAuthoredApproval(toolCall.args);
-        if (toolCall.name === 'request_input' && formHidesResult) return { toolCall, toolResult: REPORT_BEFORE_FORM };
         emit({ type: 'tool_call', tool: toolCall.name, args: safeArgs, message: `Calling ${toolCall.name}...` });
 
         const matchedTool = tools.find((t: any) => t.name === toolCall.name);
@@ -344,7 +341,8 @@ export function createAgentGraph({ model, tools, onChunk, forceToolCall, maxIter
           message: `${toolCall.name} completed`,
         });
 
-        return { toolCall, toolResult };
+        const reportNow = formHidesResult && toolCall.name === 'request_input' && shape.ok;
+        return { toolCall, toolResult: reportNow ? REPORT_BESIDE_FORM : toolResult };
       })
     );
 

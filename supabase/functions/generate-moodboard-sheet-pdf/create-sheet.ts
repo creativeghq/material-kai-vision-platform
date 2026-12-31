@@ -153,6 +153,10 @@ export async function createSheet(
       const swatches = await autoExtractPalette(supabase, moodboard_id, 8);
       if (swatches.length > 0) initial_data = { ...initial_data, swatches };
     }
+    if (sheet_type === 'concept_board' && !initial_data.layout?.length) {
+      const layout = await moodboardPictures(supabase, moodboard_id);
+      if (layout.length > 0) initial_data = { ...initial_data, layout };
+    }
     if (sheet_type === 'annotated_render' && initial_data.backdrop_image_url &&
         (!initial_data.annotations || initial_data.annotations.length === 0)) {
       const annotations = await autoDetectCallouts(supabase, userId, initial_data.backdrop_image_url);
@@ -282,6 +286,20 @@ export async function refundSheetCredits(
 }
 
 // ── Auto-enhance helpers (ported verbatim from the agent tool) ───────────────
+
+async function moodboardPictures(supabase: DbClient, moodboardId: string): Promise<{ image_url: string; caption?: string }[]> {
+  const { data, error } = await supabase
+    .from('moodboard_items')
+    .select('media_url, media_title')
+    .eq('moodboard_id', moodboardId)
+    .eq('media_type', 'image')
+    .not('media_url', 'is', null)
+    .order('position')
+    .limit(6);
+  if (error) throw error;
+  return ((data ?? []) as Array<{ media_url: string; media_title: string | null }>)
+    .map((it) => ({ image_url: it.media_url, ...(it.media_title ? { caption: it.media_title } : {}) }));
+}
 
 /**
  * Auto-extract a color palette from a moodboard's image items: coarse 4×4×4 RGB binning.
