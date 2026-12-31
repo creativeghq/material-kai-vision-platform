@@ -242,17 +242,24 @@ export const PipelineBoard: React.FC<Props> = ({ ws, canManage, lockedTypeKey, c
     }
   };
 
+  const typeManager = managingTypes && ws && (
+    <DealTypeManager ws={ws} onClose={() => setManagingTypes(false)} onChanged={() => { void reloadTypes(); void load(); }} />
+  );
+
   if (types === null || (deals === null && typeId)) {
     return <div className="flex justify-center py-16"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
   }
   if (!typeId || !activeType) {
     return (
+      <>
       <HubEmptyState
         icon={Settings2}
         title="No deal types configured"
         description="A pipeline needs a deal type to define its stages — sales, real estate, construction. Add one and its board appears here."
         action={canManageTypes ? <Button size="sm" onClick={() => setManagingTypes(true)}><Plus /> Add a deal type</Button> : undefined}
       />
+      {typeManager}
+      </>
     );
   }
 
@@ -419,9 +426,7 @@ export const PipelineBoard: React.FC<Props> = ({ ws, canManage, lockedTypeKey, c
         />
       )}
 
-      {managingTypes && ws && (
-        <DealTypeManager ws={ws} onClose={() => setManagingTypes(false)} onChanged={() => { void reloadTypes(); void load(); }} />
-      )}
+      {typeManager}
     </div>
   );
 };

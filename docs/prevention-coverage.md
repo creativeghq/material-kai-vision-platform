@@ -2769,3 +2769,15 @@ Three shapes, guarded once each in shared code instead of at every call site. Th
 
 Not covered: a server function that reads `{ data }` and treats a failure as "not found" still does the
 wrong thing. It is now reported, not prevented.
+
+### A rule that can never match, and a button with nothing behind it — 2026-12-31
+
+- **`user_profiles.id` compared with the login id.** The login id is `user_profiles.user_id`; `id` is the
+  row's own key, so the comparison is false for everyone and nothing raises. Eight policies and five
+  functions had it: an admin saw only their own API keys, AI usage and credits.
+  Guarded by `lint_profile_id_as_login_id()`, the `db.profile-id-as-login-id` smoke check (strict zero).
+- **A button, or menu item, with no handler.** Guarded by `tests/unit/buttonsDoSomething.test.ts`.
+- **Not covered:** a browser save to a table whose write rule admits only the platform admin (the
+  WhatsApp number and quote status tag screens), and a button that opens a dialog the current branch
+  does not render (the empty CRM pipeline). Both were found by comparing saves with the rules and by
+  clicking through the live screens.

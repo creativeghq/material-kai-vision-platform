@@ -1023,7 +1023,9 @@ export const ProfileTab: React.FC<{ heroSlot: HTMLElement | null }> = ({ heroSlo
     if (key === 'services') { setAddingService(true); setEditingServiceId(null); jumpTo('profile-services'); return; }
     if (key === 'skills') { setAddingSkill(true); jumpTo('profile-skills'); return; }
     if (key === 'signature') { setSignatureDesignerOpen(true); return; }
-    setPersonalForm({ ...personal }); setEditingPersonal(true); jumpTo('profile-about');
+    if (!editingPersonal) { setPersonalForm({ ...personal }); setEditingPersonal(true); }
+    jumpTo('profile-about');
+    window.setTimeout(() => document.querySelector<HTMLElement>(`[data-profile-field="${key}"] :is(input, textarea, button)`)?.focus({ preventScroll: true }), 50);
   };
 
   const heroStats: ProfileHeroStat[] = isPublic ? [
@@ -1079,16 +1081,16 @@ export const ProfileTab: React.FC<{ heroSlot: HTMLElement | null }> = ({ heroSlo
         <CardContent>
           {editingPersonal ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Field label="Full Name"><Input value={personalForm.full_name} onChange={(e) => setPersonalForm({ ...personalForm, full_name: e.target.value })} placeholder="John Doe" /></Field>
+              <Field name="name" label="Full Name"><Input value={personalForm.full_name} onChange={(e) => setPersonalForm({ ...personalForm, full_name: e.target.value })} placeholder="John Doe" /></Field>
               <Field label="Email Address"><Input value={user?.email || ''} disabled className="opacity-60" /></Field>
-              <Field label="Phone Number">
+              <Field name="phone" label="Phone Number">
                 <PhoneInput
                   value={personalForm.phone}
                   onChange={(v) => setPersonalForm({ ...personalForm, phone: v })}
                 />
               </Field>
               <Field label="Company"><Input value={personalForm.company} onChange={(e) => setPersonalForm({ ...personalForm, company: e.target.value })} placeholder="Acme Inc." /></Field>
-              <Field label={<span className="flex items-center gap-1"><MapPin className="h-3 w-3" />Location</span>}>
+              <Field name="location" label={<span className="flex items-center gap-1"><MapPin className="h-3 w-3" />Location</span>}>
                 <LocationAutocomplete
                   value={personalForm.location}
                   onChange={(v) => setPersonalForm({ ...personalForm, location: v })}
@@ -1097,7 +1099,7 @@ export const ProfileTab: React.FC<{ heroSlot: HTMLElement | null }> = ({ heroSlo
               <Field label={<span className="flex items-center gap-1"><Globe className="h-3 w-3" />Website</span>}>
                 <Input value={personalForm.website_url} onChange={(e) => setPersonalForm({ ...personalForm, website_url: e.target.value })} placeholder="https://yourwebsite.com" />
               </Field>
-              <Field label="Professional Type">
+              <Field name="role" label="Professional Type">
                 <SearchCombobox
                   options={Object.entries(PROFESSIONAL_TYPE_LABELS).map(([v, l]) => ({ value: v, label: l }))}
                   value={personalForm.professional_type ?? ''}
@@ -1108,7 +1110,7 @@ export const ProfileTab: React.FC<{ heroSlot: HTMLElement | null }> = ({ heroSlo
               <Field label="Address" className="md:col-span-2">
                 <Input value={personalForm.address} onChange={(e) => setPersonalForm({ ...personalForm, address: e.target.value })} placeholder="123 Main St, City, Country" />
               </Field>
-              <Field label="Bio" className="md:col-span-2">
+              <Field name="bio" label="Bio" className="md:col-span-2">
                 <Textarea value={personalForm.bio} onChange={(e) => setPersonalForm({ ...personalForm, bio: e.target.value })} placeholder="Tell us about yourself..." rows={3} />
               </Field>
             </div>
@@ -1454,9 +1456,9 @@ export const ProfileTab: React.FC<{ heroSlot: HTMLElement | null }> = ({ heroSlo
   );
 };
 
-function Field({ label, children, className = '' }: { label: React.ReactNode; children: React.ReactNode; className?: string }) {
+function Field({ label, children, className = '', name }: { label: React.ReactNode; children: React.ReactNode; className?: string; name?: string }) {
   return (
-    <div className={`space-y-1.5 ${className}`}>
+    <div data-profile-field={name} className={`space-y-1.5 ${className}`}>
       <label className="text-xs text-muted-foreground">{label}</label>
       {children}
     </div>
