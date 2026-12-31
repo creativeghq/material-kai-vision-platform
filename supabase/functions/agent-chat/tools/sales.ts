@@ -1,3 +1,4 @@
+import { savableMedia } from '../../_shared/conversation-media.ts';
 import { group } from './binding.ts';
 
 export const SALES_TOOLS = [
@@ -16,7 +17,8 @@ export const SALES_TOOLS = [
   }),
   group(() => import('../../_shared/tools/client-package-tools.ts'), 'everyone', {
     manage_client_view: (m, c) => m.createManageClientViewTool(c.userId, c.workspaceId, c.userJwt, c.onChunk),
-    save_to_moodboard: (m, c) => m.createSaveToMoodboardTool(c.userId, c.workspaceId, c.userJwt, c.conversationMedia),
+    save_to_moodboard: (m, c) => m.createSaveToMoodboardTool(c.userId, c.workspaceId, c.userJwt,
+      savableMedia(c.conversationMedia, c.toolImages, c.images.length > 0, Deno.env.get('SUPABASE_URL') ?? '')),
   }),
   group(() => import('../../_shared/tools/appointments-tools.ts'), 'everyone', {
     manage_appointments: (m, c) => m.createManageAppointmentsTool(c.userId, c.workspaceId, c.userJwt, c.onChunk),

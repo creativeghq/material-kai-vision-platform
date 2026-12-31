@@ -2620,9 +2620,10 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     name: 'save_to_moodboard',
     file: 'supabase/functions/_shared/tools/client-package-tools.ts',
     factory: 'createSaveToMoodboardTool',
-    description: 'Saves a result of this conversation (a render, staged room, scene render, materials board, grid tile or video) to one of the user\'s moodboards, so its sheets and client views can use it. media_url picks which one (fro…',
+    description: 'Saves a result of this conversation (a render, staged room, scene render, materials board, grid tile or video) or a photo the user attached to one of the user\'s moodboards, so its sheets and client views can use it. A…',
     params: [
       { name: 'moodboard', type: 'string', optional: false, description: 'The moodboard, by title or id.' },
+      { name: 'create_new', type: 'boolean', optional: true, description: 'True when the user asked for a new moodboard with this title.' },
       { name: 'media_url', type: 'string', optional: true, description: 'The result to save; default the newest.' },
       { name: 'title', type: 'string', optional: true, description: 'A caption for it on the board.' },
     ],
