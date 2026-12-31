@@ -289,6 +289,11 @@ export function castObjectForSlot(slot: number): {
   };
 }
 
+/** The 128px copy the app draws. `generate-avatar-cast` writes it beside the original. */
+export function castThumbPath(slot: number): string {
+  return `${CAST_PREFIX}/small/${String(slot).padStart(3, '0')}.webp`;
+}
+
 /** The storage object for a seed's character — bucket + path, never a baked-in URL. */
 export function castObjectFor(seed: string | null | undefined, gender?: CastGender | null): {
   storage_bucket: string;

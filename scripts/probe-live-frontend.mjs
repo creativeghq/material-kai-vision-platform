@@ -86,11 +86,19 @@ async function main() {
   }
 }
 
+async function probePicture() {
+  if (!ORIGIN.endsWith('app.materialshub.gr')) return;
+  const res = await fetch(`${ORIGIN}/img/256/generation-images/avatars/cast/000.png`, { redirect: 'manual' });
+  await res.body?.cancel();
+  console.log(`  resized picture HTTP ${res.status} ${res.headers.get('content-type') || ''}`);
+  if (res.status !== 200) note(`pictures are not being resized (HTTP ${res.status}): visitors get the full originals, check the Cloudflare Images allowance`);
+}
+
 /** A POP still on the previous version serves a document whose entry chunk is gone: start over from a fresh one. */
 async function probe() {
   for (let round = 1; round <= ATTEMPTS; round++) {
     failures.length = 0;
-    await main().catch((err) => note(`probe itself failed: ${err && err.message ? err.message : err}`));
+    await main().then(probePicture).catch((err) => note(`probe itself failed: ${err && err.message ? err.message : err}`));
     if (!failures.length || round === ATTEMPTS) return;
     console.log(`  round ${round} found ${failures.length} problem(s), retrying`);
     await sleep(BACKOFF_MS * 2);

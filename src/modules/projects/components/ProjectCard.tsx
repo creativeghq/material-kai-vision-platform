@@ -16,7 +16,7 @@ import { Progress } from '@/components/core/ui/progress';
 import { cn } from '@/lib/utils';
 import { formatMoney } from '@/utils/decimal';
 import { timeAgo } from '@/utils/datetime';
-import { getOptimizedImageUrl } from '@/utils/imageUrl';
+import { getOptimizedImageUrl, type ImagePreset } from '@/utils/imageUrl';
 import type { ProjectWithClient } from '../services/projectsService';
 import { PROJECT_STATUS_BADGE, PROJECT_STATUS_LABELS } from '../projectStatus';
 import type { ResolvedProjectCover } from '../utils/projectCover';
@@ -33,8 +33,8 @@ interface ProjectCardProps {
 }
 
 /** Library covers are static app assets; only storage URLs go through the image proxy. */
-export function projectCoverSrc(cover: ResolvedProjectCover, width: number): string {
-  return cover.source === 'library' ? cover.src : getOptimizedImageUrl(cover.src, { width, quality: 80 });
+export function projectCoverSrc(cover: ResolvedProjectCover, size: ImagePreset): string {
+  return cover.source === 'library' ? cover.src : getOptimizedImageUrl(cover.src, size);
 }
 
 export const ProjectCard: React.FC<ProjectCardProps> = ({ project: p, cover }) => {
@@ -52,7 +52,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project: p, cover }) =
         {/* Cover */}
         <div className="relative aspect-[16/9] w-full overflow-hidden bg-surface-sunken">
           <img
-            src={projectCoverSrc(cover, 800)}
+            src={projectCoverSrc(cover, 'preview')}
             alt=""
             loading="lazy"
             decoding="async"

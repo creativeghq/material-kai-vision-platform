@@ -692,26 +692,24 @@ every one is still there after.
 
 ## 11. Image optimization
 
-All Supabase Storage image URLs should be passed through [`getOptimizedImageUrl()`](../src/utils/imageUrl.ts) before rendering. This appends Supabase imgproxy query params (`width`, `quality`, `format=origin`) so the storage layer returns a transformed image instead of the full original.
+A public Supabase Storage picture goes through [`getOptimizedImageUrl()`](../src/utils/imageUrl.ts) before rendering. It returns an `/img/<size>/…` address on the app Worker, which resizes with Cloudflare Images. Never use Supabase's own `transform` or `/render/image/`: that allowance is 100 pictures a month.
 
 ```ts
 import { getOptimizedImageUrl } from '@/utils/imageUrl';
 
-// Thumbnail / list view
-<img src={getOptimizedImageUrl(product.image_url, { width: 400, quality: 80 })} />
-
-// Card / preview
-<img src={getOptimizedImageUrl(product.image_url, { width: 800, quality: 85 })} />
-
-// External URLs (Pinterest, Replicate, etc.) pass through unchanged
-<img src={getOptimizedImageUrl('https://example.com/x.jpg', { width: 400 })} />
+<img src={getOptimizedImageUrl(product.image_url, 'thumbnail')} /> // 256px: lists and tables
+<img src={getOptimizedImageUrl(product.image_url, 'preview')} />   // 600px: cards and grids
+<img src={getOptimizedImageUrl(product.image_url, 'display')} />   // 1200px: large pictures and covers
 ```
 
 **Behaviour**:
-- URL contains `/storage/v1/object/public/` → transform params appended
-- Any other URL (CDN, data URI, blob) → returned untouched
-- Defaults: `quality = 75`, `width` omitted (= no resize)
-- Existing query strings on the URL are preserved (the function appends with `&`)
+- These three sizes are the only ones. Each picture in each size counts once a month, so do not add one casually.
+- A picture is never enlarged. If resizing fails, the Worker redirects to the original.
+- Any other address (another site, a signed URL, `data:`, `blob:`) is returned untouched.
+- Full screen shows the original itself.
+- Contact avatars are not resized: `avatars/cast/small/` holds a 128px copy of each of the 24 characters.
+
+Guarded by [tests/unit/imageResizing.test.ts](../tests/unit/imageResizing.test.ts).
 
 **When to use which width**:
 

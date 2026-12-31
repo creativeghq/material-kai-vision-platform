@@ -522,6 +522,7 @@ The Material Kai Vision Platform uses a multi-service deployment strategy:
 **Worker**: `materialshub-app`, configured in `cloudflare/app-worker/wrangler.jsonc`, code in `cloudflare/app-worker/src/`:
 - `index.js` — routing: returns the SPA shell for app routes and a real 404 for missing files and scanner paths (`/.env`, `/wp-login.php`, …).
 - `sitemap.js` — `/sitemap.xml`.
+- `img.js` — `/img/<256|600|1200>/<bucket>/<path>`: a smaller copy of a public Supabase picture, resized by Cloudflare Images (free up to 5,000 picture-and-size pairs a month). When resizing fails or the allowance is spent, it redirects to the original.
 - `kbPrerender.js` — `/knowledge-base/:slug` SEO prerender.
 - `html.js` — the HTML escaper (invariant 11 twin).
 

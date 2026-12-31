@@ -37,8 +37,6 @@ describe('character avatar cast', () => {
   });
 
   it('spreads contacts across the whole cast', () => {
-    // A hash that clustered would give half the inbox one face, which looks broken in a way
-    // nothing would flag.
     const used = new Set(Array.from({ length: 400 }, (_, i) => castSlotFor(`wa-${i}`)));
     expect(used.size).toBe(CAST_SIZE);
   });

@@ -1,6 +1,6 @@
 import { formatMoney } from '@/utils/decimal';
 import { supabase } from '@/integrations/supabase/client';
-import { castObjectFor, castObjectForSlot, normalizeCastSlot } from '@/utils/characterAvatar';
+import { castSlotFor, castThumbPath, normalizeCastSlot } from '@/utils/characterAvatar';
 import { formatDate } from '@/utils/datetime';
 import { LABEL_COLORS, type InboxThread } from '@/services/inboxApi';
 
@@ -111,15 +111,7 @@ export function castAvatarSrc(seed: string | null | undefined, slot?: number | n
   // floor for an internal thread, a social commenter with no participant row, and a client
   // talking to an older deploy — all cases where nobody knows the name either.
   const resolved = normalizeCastSlot(slot);
-  const { storage_bucket, storage_object_path } = resolved === null
-    ? castObjectFor(seed)
-    : castObjectForSlot(resolved);
-  // RESIZED on the way out. The rendered cast is ~470KB per face at source, and this draws at
-  // 40px on every row of the list and every message in the thread — a twenty-row inbox would
-  // pull ~9MB of avatars. 128px covers the largest draw site at 2x; measured 2.8KB at 96px.
-  return supabase.storage.from(storage_bucket).getPublicUrl(storage_object_path, {
-    transform: { width: 128, height: 128, resize: 'cover', quality: 80 },
-  }).data.publicUrl;
+  return supabase.storage.from('generation-images').getPublicUrl(castThumbPath(resolved ?? castSlotFor(seed))).data.publicUrl;
 }
 
 // ──────────────────────────────────────────────────────────────────────────

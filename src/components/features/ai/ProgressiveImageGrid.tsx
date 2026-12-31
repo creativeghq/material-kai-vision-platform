@@ -1920,7 +1920,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
         >
           <img
             role="presentation"
-            src={getOptimizedImageUrl(lightboxUrl, 'full')}
+            src={lightboxUrl}
             alt=""
             className="max-w-[95vw] max-h-[95vh] object-contain rounded-lg shadow-2xl"
             onClick={(e) => e.stopPropagation()}

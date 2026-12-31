@@ -4,7 +4,7 @@ import { countOf } from '../../_shared/countOf.generated.ts';
 import { jsonResponse } from '../../_shared/http.ts';
 import { generateImageWithGemini } from '../../_shared/ai-client.ts';
 import { storeParticipantPicture, fetchOwnBusinessAvatar } from '../../_shared/inbox-media.ts';
-import { CAST } from '../../_shared/characterAvatar.generated.ts';
+import { CAST, castThumbPath } from '../../_shared/characterAvatar.generated.ts';
 import { isAdminAccess } from '../../_shared/auth.ts';
 import { HttpError } from '../../_shared/api-logger.ts';
 import { zernioApi } from '../../_shared/zernio.ts';
@@ -48,6 +48,15 @@ export const generateAvatarCast: Action = async ({ supabaseClient, auth, request
         .from('generation-images')
         .upload(path, bytes, { contentType: img.mimeType || 'image/png', upsert: true });
       if (upErr) { errors.push(`${slot}: ${upErr.message}`); continue; }
+      const small = await fetch(
+        `${Deno.env.get('SUPABASE_URL')}/storage/v1/render/image/public/generation-images/${path}?width=128&height=128&resize=cover&quality=80&v=${Date.now()}`,
+        { headers: { Accept: 'image/webp' } },
+      );
+      const { error: smallErr } = small.ok
+        ? await supabaseClient.storage.from('generation-images')
+          .upload(castThumbPath(slot), await small.arrayBuffer(), { contentType: 'image/webp', upsert: true })
+        : { error: { message: `small copy: HTTP ${small.status}` } };
+      if (smallErr) { errors.push(`${slot}: ${smallErr.message}`); continue; }
       made.push({ slot, path });
     } catch (err) {
       errors.push(`${slot}: ${err instanceof Error ? err.message : String(err)}`);

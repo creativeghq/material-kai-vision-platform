@@ -30,7 +30,7 @@ export const ProjectCoverPanel: React.FC<ProjectCoverPanelProps> = ({
     <>
       <section aria-label="Cover">
         <div className="on-photo relative h-[220px] overflow-hidden rounded-xs sm:h-[300px]">
-          <img src={projectCoverSrc(cover, 1600)} alt="" decoding="async" className="h-full w-full object-cover" />
+          <img src={projectCoverSrc(cover, 'display')} alt="" decoding="async" className="h-full w-full object-cover" />
           {label && (
             <div className="absolute bottom-3.5 left-3.5 max-w-[calc(100%-1.75rem)] rounded-[3px] bg-[hsl(var(--photo-label))] px-4 py-3 text-white">
               {label}

@@ -1,10 +1,11 @@
+import { img, isImg } from './img.js';
 import { kbPrerender } from './kbPrerender.js';
 import { sitemap } from './sitemap.js';
 
 const KB_ARTICLE = /^\/knowledge-base\/(?!brands\/?$)([^/]+)\/?$/;
 
 export const SPA_ROUTE =
-  /^\/(?!api|assets|avatars|covers|models|static|documentation|embed|fonts|favicon\.ico|robots\.txt|sitemap\.xml|llms\.txt|site\.webmanifest|sw\.js|wp-admin|wp-content|wp-includes|wp-json|xmlrpc|phpmyadmin|cgi-bin|actuator|server-status)(?!\.(?!well-known))(?!.*\/\.)(?!.*\.(?:html|htm|php|phtml|asp|aspx|jsp|cgi|pl|sql|bak|old|swp|zip|rar|7z|tar|tgz|gz|env)(?:$|\/)).*$/;
+  /^\/(?!api|img\/|assets|avatars|covers|models|static|documentation|embed|fonts|favicon\.ico|robots\.txt|sitemap\.xml|llms\.txt|site\.webmanifest|sw\.js|wp-admin|wp-content|wp-includes|wp-json|xmlrpc|phpmyadmin|cgi-bin|actuator|server-status)(?!\.(?!well-known))(?!.*\/\.)(?!.*\.(?:html|htm|php|phtml|asp|aspx|jsp|cgi|pl|sql|bak|old|swp|zip|rar|7z|tar|tgz|gz|env)(?:$|\/)).*$/;
 
 function decodeSlug(raw) {
   try {
@@ -18,6 +19,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    if (isImg(url.pathname)) return img(request, url, env);
     if (url.pathname === '/sitemap.xml') return sitemap(url, env);
 
     const kb = url.pathname.match(KB_ARTICLE);

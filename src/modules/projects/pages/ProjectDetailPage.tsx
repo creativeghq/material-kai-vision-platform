@@ -310,7 +310,7 @@ export const ProjectDetailPage: React.FC = () => {
     <div className="min-h-screen bg-background">
       <PageHeader
         icon={FolderKanban}
-        thumbnailUrl={tab === 'overview' ? undefined : projectCoverSrc(cover, 200)}
+        thumbnailUrl={tab === 'overview' ? undefined : projectCoverSrc(cover, 'thumbnail')}
         title={project.name}
         breadcrumbs={[{ label: 'All Projects', to: '/projects' }, { label: project.name }]}
         subtitle={projectSummary(project)}

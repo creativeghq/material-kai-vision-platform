@@ -15,6 +15,7 @@ export const test = base.extend<object, { sharedContext: BrowserContext }>({
       });
       context.setDefaultNavigationTimeout(30_000);
       context.setDefaultTimeout(15_000);
+      await context.route('**/img/{256,600,1200}/**', (route) => route.fulfill({ path: 'public/favicon-32x32.png' }));
       await use(context);
       await context.close();
     },

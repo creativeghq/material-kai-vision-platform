@@ -183,7 +183,7 @@ export const ProjectCoverDialog: React.FC<ProjectCoverDialogProps> = ({
         {/* What it shows now, and why. */}
         <div className="flex items-center gap-3 rounded-md border border-hairline bg-surface-sunken p-3">
           <img
-            src={projectCoverSrc(currentCover, 400)}
+            src={projectCoverSrc(currentCover, 'preview')}
             alt=""
             className="h-14 w-24 shrink-0 rounded-sm border border-hairline object-cover"
           />
@@ -230,7 +230,7 @@ export const ProjectCoverDialog: React.FC<ProjectCoverDialogProps> = ({
                 {candidates.map((c) => (
                   <PickTile
                     key={`${c.moodboard_id ?? 'x'}:${c.image_url}`}
-                    src={getOptimizedImageUrl(c.image_url, { width: 400, quality: 75 })}
+                    src={getOptimizedImageUrl(c.image_url, 'preview')}
                     label={c.moodboard_title ?? 'Moodboard'}
                     selected={pick?.kind === 'moodboard' && pick.url === c.image_url}
                     onSelect={() => setPick({ kind: 'moodboard', url: c.image_url })}
@@ -306,7 +306,7 @@ export const ProjectCoverDialog: React.FC<ProjectCoverDialogProps> = ({
             </div>
             {generated && (
               <PickTile
-                src={getOptimizedImageUrl(generated, { width: 800, quality: 80 })}
+                src={getOptimizedImageUrl(generated, 'preview')}
                 label="Rendered Cover"
                 selected={pick?.kind === 'generate' && pick.url === generated}
                 onSelect={() => setPick({ kind: 'generate', url: generated })}

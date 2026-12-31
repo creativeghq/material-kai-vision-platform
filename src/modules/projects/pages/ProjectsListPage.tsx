@@ -230,7 +230,7 @@ export const ProjectsListPage: React.FC = () => {
       sortable: true,
       cell: (p) => (
         <div className="flex min-w-0 max-w-[26rem] items-center gap-3">
-          <HubMaterialImage src={projectCoverSrc(coverFor(p), 200)} className="h-10 w-10 shrink-0 rounded-xs" iconClassName="h-4 w-4" />
+          <HubMaterialImage src={projectCoverSrc(coverFor(p), 'thumbnail')} className="h-10 w-10 shrink-0 rounded-xs" iconClassName="h-4 w-4" />
           <div className="min-w-0">
             <HubCellLink to={`/projects/${p.id}`} className="block truncate">
               <span title={p.name}>{p.name}</span>
