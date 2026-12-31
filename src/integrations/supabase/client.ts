@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { getRequestWorkspaceId } from '@/utils/activeWorkspace';
-import { noteRead, OFFLINE_MESSAGE, plainDbMessage } from './readFailures';
+import { loginRefused, noteRead, OFFLINE_MESSAGE, plainDbMessage, retryRefusedLogin } from './readFailures';
 import { shareReads } from './sharedReads';
 import { isSingleRowWrite, refuseEmptyWrite, withRowCount } from './singleWrite';
 import { withEdgeReason } from '@/utils/edgeError';
@@ -38,14 +38,14 @@ const readable = (run: typeof fetch): typeof fetch => async (input, init) => {
   const key = method === 'GET' || method === 'HEAD' || rpc ? `${url} ${typeof init?.body === 'string' ? init.body : ''}` : null;
   let res: Response;
   try {
-    res = await run(input, init);
+    res = await retryRefusedLogin(() => run(input, init));
   } catch (error) {
     if (init?.signal?.aborted || (error as Error)?.name === 'AbortError') throw error;
     if (key) noteRead(key, false);
     const body = { code: 'NETWORK', message: OFFLINE_MESSAGE, details: String(error), hint: null };
     return new Response(JSON.stringify(body), { status: 599, headers: { 'content-type': 'application/json' } });
   }
-  if (key) noteRead(key, !(res.status >= 500 || (!rpc && res.status === 400)));
+  if (key) noteRead(key, !(res.status >= 500 || (!rpc && res.status === 400) || await loginRefused(res)));
   if (res.ok || method === 'HEAD') return res;
   const body = await res.clone().json().catch(() => null);
   if (!body || typeof body.message !== 'string') return res;

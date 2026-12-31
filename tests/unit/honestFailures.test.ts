@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { isSingleRowWrite, refuseEmptyWrite, withRowCount } from '@/integrations/supabase/singleWrite';
+import { loginRefused, retryRefusedLogin } from '@/integrations/supabase/readFailures';
 import { edgeErrorMessage, withEdgeReason } from '@/utils/edgeError';
 import { watchDbReads } from '../../supabase/functions/_shared/db-read-watch';
 import { requestContext } from '../../supabase/functions/_shared/request-context';
@@ -39,6 +40,24 @@ describe('a save that changed nothing is not a success', () => {
     const client = readFileSync('src/integrations/supabase/client.ts', 'utf8');
     expect(client).toMatch(/\.then\(refuseEmptyWrite\)/);
     expect(client).toMatch(/withEdgeReason\(functionsOf\.call/);
+  });
+});
+
+describe('a login the server briefly refused', () => {
+  const refused = () => Response.json({ code: 'PGRST301', message: 'No suitable key' }, { status: 401 });
+
+  it('is tried once more (nothing ran, so a write is safe too), and counts as not loaded when still refused', async () => {
+    const answers = [refused(), Response.json([1])];
+    expect((await retryRefusedLogin(async () => answers.shift()!, 0)).status).toBe(200);
+    const send = vi.fn(async () => refused());
+    expect(await loginRefused(await retryRefusedLogin(send, 0))).toBe(true);
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it('a visitor without access is not retried', async () => {
+    const send = vi.fn(async () => Response.json({ code: '42501', message: 'permission denied' }, { status: 401 }));
+    expect(await loginRefused(await retryRefusedLogin(send, 0))).toBe(false);
+    expect(send).toHaveBeenCalledTimes(1);
   });
 });
 

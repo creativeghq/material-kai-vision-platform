@@ -36,4 +36,15 @@ export function plainDbMessage(status: number, code: string | undefined, message
   return status >= 500 ? NOT_LOADED : null;
 }
 
+export const loginRefused = async (res: Response): Promise<boolean> =>
+  res.status === 401 && (/PGRST30[13]/.test(res.headers.get('proxy-status') ?? '')
+    || /^PGRST30[13]$/.test((await res.clone().json().catch(() => null))?.code ?? ''));
+
+export async function retryRefusedLogin(send: () => Promise<Response>, waitMs = 800): Promise<Response> {
+  const res = await send();
+  if (!await loginRefused(res)) return res;
+  await new Promise((done) => setTimeout(done, waitMs));
+  return send();
+}
+
 export const OFFLINE_MESSAGE = 'No connection to the server. Check your internet and try again.';
