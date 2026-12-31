@@ -115,7 +115,7 @@ export const DocumentsTab: React.FC<{ projectId: string; isOwner: boolean }> = (
             <FileStack className="h-4 w-4 text-primary" /> Drawings &amp; documents
           </CardTitle>
           <p className="text-xs text-muted-foreground">
-            Clients always see the current revision — never an older one.
+            {isOwner ? 'Clients always see the current revision — never an older one.' : 'Always the current revision — never an older one.'}
           </p>
         </div>
         {isOwner && (
@@ -129,7 +129,9 @@ export const DocumentsTab: React.FC<{ projectId: string; isOwner: boolean }> = (
           <HubEmptyState
             icon={FileText}
             title="No documents yet"
-            description="Create the document first, then upload revisions against it. Clients always see the current revision, never an older one."
+            description={isOwner
+              ? 'Create the document first, then upload revisions against it. Clients always see the current revision, never an older one.'
+              : 'Drawings and documents shared with you will appear here.'}
             action={isOwner ? <Button size="sm" onClick={() => setCreating(true)}><Plus /> New document</Button> : undefined}
           />
         ) : (

@@ -11,5 +11,6 @@ export function humanizeLabel(value: string | null | undefined): string {
     .replace(/([a-z\d])([A-Z])/g, '$1 $2') // split camelCase
     .trim()
     .replace(/\s+/g, ' ')
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+    .replace(/^Wont\b/, "Won't");
 }
