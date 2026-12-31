@@ -30,7 +30,7 @@ import { Button } from '@/components/core/ui/button';
 import { SaveAsTemplateDialog } from '@/components/features/templates/SaveAsTemplateDialog';
 import { Badge } from '@/components/core/ui/badge';
 import { PageBreadcrumbs, PageHeader } from '@/components/shared/PageHeader';
-import { HubEmptyState, HubFigures, HubMaterialImage } from '@/components/core/hub';
+import { HubEmptyState, HubMaterialImage, HubOpeningFigures } from '@/components/core/hub';
 
 import { useToast } from '@/hooks/use-toast';
 import { moodboardAPI } from '@/services/moodboardAPI';
@@ -376,7 +376,7 @@ export const MoodBoardDetailPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <section className="page-head px-4 pt-5 sm:px-6 sm:pt-7">
+      <section className="page-head px-4 pt-3 sm:px-6 sm:pt-7">
         <div className="mb-4 text-base text-muted-foreground">
           <PageBreadcrumbs crumbs={[{ label: 'Moodboards', to: '/moodboard' }, { label: moodboard.title }]} />
         </div>
@@ -387,17 +387,17 @@ export const MoodBoardDetailPage: React.FC = () => {
             <Button size="sm" variant="outline" onClick={handleKeepActive}><CheckCircle2 />Keep active</Button>
           </div>
         )}
-        <div className="grid gap-6 lg:grid-cols-[minmax(260px,1fr)_minmax(0,1.6fr)]">
+        <div className="grid gap-4 sm:gap-6 lg:grid-cols-[minmax(260px,1fr)_minmax(0,1.6fr)]">
           <HubMaterialImage src={heroImage ? getOptimizedImageUrl(heroImage, 'display') : null}
-            className="h-56 w-full rounded-xs sm:h-80" iconClassName="h-12 w-12" />
+            className="h-32 w-full rounded-xs sm:h-80" iconClassName="h-12 w-12" />
           <div className="flex min-w-0 flex-col">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <h1 className="min-w-0 break-words text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.03em]">{moodboard.title}</h1>
               <Badge variant={moodboard.isPublic ? 'success' : 'neutral'}>{moodboard.isPublic ? 'Public' : 'Private'}</Badge>
               {moodboard.status === 'completed' && <Badge variant="success">Done</Badge>}
             </div>
-            {moodboard.description && <p className="mt-3 max-w-[38em] text-lg leading-snug">{moodboard.description}</p>}
-            <div className="mt-6 flex flex-wrap items-center gap-2">
+            {moodboard.description && <p className="mt-2 max-w-[38em] text-sm leading-snug sm:mt-3 sm:text-lg">{moodboard.description}</p>}
+            <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-6">
               <Button size="sm" onClick={() => setShowProductSearch(true)}><Search />Add products</Button>
               {relatedQuotes.length === 0 && (
                 <Button size="sm" variant="outline" onClick={handleCreateProposal} disabled={creatingProposal || items.length === 0}>
@@ -433,7 +433,7 @@ export const MoodBoardDetailPage: React.FC = () => {
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
-            <HubFigures aria-label={`${moodboard.title} in numbers`} className="mt-auto pt-6" figures={[
+            <HubOpeningFigures aria-label={`${moodboard.title} in numbers`} className="mt-auto pt-4 sm:pt-6" figures={[
               { label: 'Materials', icon: Layers, value: materialCount },
               ...(items.length > materialCount ? [{ label: 'Media', icon: Image, value: items.length - materialCount }] : []),
               { label: 'Categories', icon: Tag, value: categories.length, note: categories.slice(0, 3).join(', ') + (categories.length > 3 ? ` +${categories.length - 3}` : '') },

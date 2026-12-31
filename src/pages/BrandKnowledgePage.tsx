@@ -8,7 +8,7 @@ import { Button } from '@/components/core/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { SeoHead } from '@/components/seo/SeoHead';
-import { HubFigures, HubMaterialImage } from '@/components/core/hub';
+import { HubMaterialImage, HubOpeningFigures } from '@/components/core/hub';
 import { KbArticleRow, KbPublicBar } from '@/components/features/knowledge/KbPublicParts';
 import { ProductTeaser } from '@/components/features/knowledge/ProductTeaser';
 import { mdComponents } from '@/components/features/knowledge/markdownComponents';
@@ -118,18 +118,18 @@ export const BrandKnowledgePage: React.FC = () => {
 
       <KbPublicBar crumbs={[{ label: 'Knowledge Base', to: '/knowledge-base' }, { label: 'Brands', to: '/brands' }, { label: data.brand }]} />
 
-      <section className="mx-auto grid max-w-[1380px] gap-6 px-4 pt-7 sm:px-6 lg:grid-cols-[minmax(260px,1fr)_minmax(0,1.6fr)]">
-        <HubMaterialImage src={data.hero_image} className="h-56 w-full rounded-xs sm:h-72" iconClassName="h-12 w-12" />
+      <section className="mx-auto grid max-w-[1380px] gap-4 px-4 pt-4 sm:gap-6 sm:pt-7 sm:px-6 lg:grid-cols-[minmax(260px,1fr)_minmax(0,1.6fr)]">
+        <HubMaterialImage src={data.hero_image} className="h-32 w-full rounded-xs sm:h-72" iconClassName="h-12 w-12" />
         <div className="flex min-w-0 flex-col">
           <h1 className="text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.03em]">{data.brand}</h1>
-          {data.overview?.summary && <p className="mt-3 max-w-[38em] text-lg leading-snug">{data.overview.summary}</p>}
-          <div className="mt-6 flex flex-wrap items-center gap-2">
+          {data.overview?.summary && <p className="mt-2 max-w-[38em] text-sm leading-snug sm:mt-3 sm:text-lg">{data.overview.summary}</p>}
+          <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-6">
             <Button size="sm" onClick={() => navigate(user ? '/discover' : signupHref)}>
               {user ? <Package /> : <UserPlus />}{user ? 'Open catalog' : 'Create a free account'}
             </Button>
             {!user && <p className="text-sm text-muted-foreground">See specs, pricing and availability.</p>}
           </div>
-          <HubFigures aria-label={`${data.brand} in numbers`} className="mt-auto pt-6" figures={[
+          <HubOpeningFigures aria-label={`${data.brand} in numbers`} className="mt-auto pt-4 sm:pt-6" figures={[
             { label: 'Products', icon: Package, value: data.product_count ?? data.products?.length ?? 0 },
             ...(collectionCount > 0 ? [{ label: 'Collections', icon: Layers, value: collectionCount }] : []),
             { label: 'Articles', icon: BookOpen, value: data.doc_count != null && data.doc_count > (data.docs?.length ?? 0) ? data.doc_count : docs.length },
