@@ -4,8 +4,9 @@ import type { DbClient } from '../_shared/supabase-client.ts';
 import { jsonResponse } from '../_shared/http.ts';
 import { createClient } from '@supabase/supabase-js';
 import { corsHeaders } from '../_shared/cors.ts';
-import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
+import { authenticate } from '../_shared/auth.ts';
 import { debitExternalServiceCredits, recordExternalServiceOutcome } from '../_shared/credit-utils.ts';
+import { attachToPost, resolveSocialTarget } from '../_shared/social-generation.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { generateImageWithGemini } from '../_shared/ai-client.ts';
@@ -62,53 +63,10 @@ Deno.serve(withApiLogging('generate-social-image', async (req) => {
     // The draft below was hardcoded `instagram`, in a table whose analytics group BY platform.
     platform,
   } = body;
-  // Reassigned below when a post_id pins the workspace — the post's workspace is authoritative,
-  // so the debit and the write cannot land in different tenants. (#365 AD-30)
-  let workspace_id: string | null | undefined = body.workspace_id;
-
-  // SECURITY: `workspace_id` and `post_id` arrive in the request
-  // BODY and everything below runs on the service-role client. Unguarded, a user in
-  // workspace A could spend workspace B's pooled credits (the debit is routed by this very
-  // id), plant drafts in B's queue, and overwrite the caption/hashtags/images of any of B's
-  // existing posts by id. zernio-api/handlers/publish.ts does this check correctly one
-  // directory away.
-  if (workspace_id && !(await userHasWorkspaceCapability(supabase, userId, workspace_id, 'marketing.seo'))) {
-    // 404, not 403 — do not confirm that a workspace id exists (id enumeration).
-    return jsonResponse({ success: false, error: 'Not found' }, 404);
-  }
-
-  // Same for an existing post: verify it lives in a workspace the caller belongs to before
-  // any update touches it.
-  if (post_id) {
-    const { data: existingPost, error: postErr } = await supabase
-      .from('social_posts')
-      .select('workspace_id')
-      .eq('id', post_id)
-      .maybeSingle();
-    if (postErr) {
-      return jsonResponse({ success: false, error: 'Could not verify post' }, 500);
-    }
-    if (!existingPost
-      || !(await userHasWorkspaceCapability(supabase, userId, (existingPost as { workspace_id: string }).workspace_id, 'marketing.seo'))) {
-      return jsonResponse({ success: false, error: 'Not found' }, 404);
-    }
-
-    // Both ids were checked, INDEPENDENTLY, and nothing compared them to each other. For a user
-    // who belongs to two workspaces that is a charge/write split: `workspace_id: A` routes the
-    // debit to A's pool (see the 7th argument to debitExternalServiceCredits below), while
-    // `post_id` pointing at a post in B is where the image actually lands. A pays, B receives.
-    // Both ownership checks pass, nothing raises, and the spend appears against a workspace that
-    // has nothing to show for it. (#365 AD-30, same shape as EX-1 in #364)
-    const postWorkspace = (existingPost as { workspace_id: string }).workspace_id;
-    if (workspace_id && workspace_id !== postWorkspace) {
-      return jsonResponse({
-        success: false,
-        error: 'workspace_id does not match the post’s workspace — refusing to bill one workspace for another’s image',
-      }, 400);
-    }
-    workspace_id = postWorkspace;
-  }
-
+  // A post pins the workspace, so the debit and the write cannot land in different tenants.
+  const target = await resolveSocialTarget(supabase, userId, body.workspace_id, post_id);
+  if (!target.ok) return target.response;
+  const workspace_id = target.workspaceId;
 
   if (!prompt) return jsonResponse({ success: false, error: 'prompt is required' }, 400);
 
@@ -152,25 +110,15 @@ Deno.serve(withApiLogging('generate-social-image', async (req) => {
     // holds this image, whether it was theirs or the one created below. Without it the tool
     // could only say "here is a URL", so the next step had to re-attach it by hand.
     let attachedPostId: string | null = post_id ?? null;
+    let attachError: string | null = null;
     if (post_id) {
-      const { data: existingPost } = await supabase
-        .from('social_posts')
-        .select('credits_used, credits_breakdown, image_urls')
-        .eq('id', post_id)
-        .single();
-
-      if (existingPost) {
-        const newBreakdown = { ...(existingPost.credits_breakdown || {}), image: debitResult.credits_debited };
-        const newImageUrls = [...(existingPost.image_urls || []), storedUrl];
-        await supabase
-          .from('social_posts')
-          .update({
-            image_urls: newImageUrls,
-            credits_used: (existingPost.credits_used || 0) + debitResult.credits_debited,
-            credits_breakdown: newBreakdown,
-            generation_model: IMAGE_MODEL,
-          })
-          .eq('id', post_id);
+      attachError = await attachToPost(supabase, post_id, 'image', debitResult.credits_debited, (post) => ({
+        image_urls: [...(post.image_urls || []), storedUrl],
+        generation_model: IMAGE_MODEL,
+      }));
+      if (attachError) {
+        console.error('[generate-social-image] image stored but the post attach FAILED', attachError);
+        attachedPostId = null;
       }
     } else if (workspace_id && body.purpose !== 'article') {
       // Reported, not thrown: the credits are debited and the image is already stored, and the
@@ -191,6 +139,7 @@ Deno.serve(withApiLogging('generate-social-image', async (req) => {
       }).select('id').single();
       if (postErr) {
         console.error('[generate-social-image] image stored but the draft post row FAILED', postErr);
+        attachError = postErr.message;
       }
       attachedPostId = newPost?.id ?? null;
     }
@@ -199,6 +148,7 @@ Deno.serve(withApiLogging('generate-social-image', async (req) => {
       success: true,
       image_url: storedUrl,
       post_id: attachedPostId,
+      ...(attachError ? { attach_error: `The image is ready but could not be saved to a post: ${attachError}` } : {}),
       model_used: IMAGE_MODEL,
       credits_used: debitResult.credits_debited,
       credits_remaining: debitResult.new_balance,
@@ -220,7 +170,9 @@ Deno.serve(withApiLogging('generate-social-image', async (req) => {
         // Refund to the SAME wallet the debit came from, or the money lands in the wrong
         // place on failure.
         p_workspace_id: workspace_id ?? null,
-      }).then(() => {}, () => {});
+      }).then(({ error }) => {
+        if (error) console.error('[generate-social-image] refund FAILED', error);
+      });
     }
     return jsonResponse({ success: false, error: String(err) }, 500);
   }

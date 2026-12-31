@@ -5,9 +5,8 @@ import { captureException } from '../_shared/sentry.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { emitFlowEventToWorkspaceRoles } from '../_shared/flow-events.ts';
 import {
-  authenticateEmbedKey, embedJson, intersectIdFilters, type EmbedKeyContext,
+  answerEmbedPreflight, authenticateEmbedKey, embedJson, intersectIdFilters, type EmbedKeyContext,
 } from '../_shared/embed-key.ts';
-import { embedCorsHeaders } from '../_shared/cors.ts';
 import { associatedImagesByProduct, productImages } from '../_shared/product-media.ts';
 import {
   PUBLIC_PRODUCT_STATUS, loadDefaultVatRate, normaliseVariantKey, productVatPct,
@@ -260,38 +259,7 @@ Deno.serve(withApiLogging((req) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
   const supabase = serviceClient();
 
-  // ── Preflight ────────────────────────────────────────────────────────────────────────────────
-  // A browser sends OPTIONS with NO custom headers, so `x-embed-key` is not readable here — the
-  // preflight cannot know which key is coming. It is answered from `?key=` when the caller put it
-  // there, and otherwise permissively.
-  if (req.method === 'OPTIONS') {
-    const key = new URL(req.url).searchParams.get('key');
-    if (!key) {
-      const origin = req.headers.get('Origin');
-      return new Response(null, {
-        status: 200,
-        headers: {
-          'Access-Control-Allow-Origin': origin ?? '*',
-          'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-embed-key',
-          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-          'Access-Control-Max-Age': '86400',
-          'Vary': 'Origin',
-        },
-      });
-    }
-    // Key named in the query string — we can resolve the real allowlist, so refuse a disallowed
-    // origin now instead of letting it discover the same answer on the next request.
-    // Resolved against the stored key — correct here; see the note in
-    // `_shared/embed-key.ts` on why embed keys are not hashed (#390, reverted).
-    const { data } = await supabase
-      .from('material_kai_keys')
-      .select('allowed_origins')
-      .eq('api_key', key)
-      .eq('is_active', true)
-      .maybeSingle();
-    const cors = embedCorsHeaders(req, (data?.allowed_origins as string[] | null) ?? null);
-    return new Response(null, { status: cors ? 200 : 403, headers: cors ?? { 'Vary': 'Origin' } });
-  }
+  if (req.method === 'OPTIONS') return answerEmbedPreflight(supabase, req);
 
   const auth = await authenticateEmbedKey(supabase, req);
   if (!auth.ok) return auth.response;

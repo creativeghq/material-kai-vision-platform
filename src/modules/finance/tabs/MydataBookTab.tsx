@@ -12,7 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { useToast } from '@/hooks/use-toast';
 import { formatMoney } from '@/utils/decimal';
-import { formatDate, toLocalISODate, todayLocalISO } from '@/utils/datetime';
+import { formatDate } from '@/utils/datetime';
+import { rangeForPeriod } from '@/modules/finance/reportPeriod';
 import { FINANCE_TAB, financeTabUrl } from '@/modules/finance/routes';
 import { BookVsLedgerView } from '@/modules/finance/components/BookVsLedgerView';
 import { IssuedElsewherePanel } from '@/modules/finance/components/IssuedElsewherePanel';
@@ -59,21 +60,7 @@ const ENTITY_KIND_LABEL: Record<EntityEntryRow['kind'], string> = {
 type Period = 'this_year' | 'last_year' | 'last_quarter' | 'custom';
 type BookView = 'summary' | 'vat' | 'documents' | 'compare' | 'elsewhere';
 
-function rangeForPeriod(p: Period): { from: string; to: string } {
-  const today = new Date();
-  if (p === 'last_year') {
-    return {
-      from: toLocalISODate(new Date(today.getFullYear() - 1, 0, 1)),
-      to: toLocalISODate(new Date(today.getFullYear() - 1, 11, 31)),
-    };
-  }
-  if (p === 'last_quarter') {
-    const start = new Date(today);
-    start.setMonth(start.getMonth() - 3);
-    return { from: toLocalISODate(start), to: todayLocalISO() };
-  }
-  return { from: toLocalISODate(new Date(today.getFullYear(), 0, 1)), to: todayLocalISO() };
-}
+const rangeFor = (p: Period) => rangeForPeriod(p === 'this_year' ? 'ytd' : p);
 
 /**
  * "Jan 2026" — a month heading, so `formatDate` (which always carries a day) does not fit.
@@ -93,8 +80,8 @@ interface Props { workspaceId: string }
 export const MydataBookTab: React.FC<Props> = ({ workspaceId }) => {
   const { toast } = useToast();
   const [period, setPeriod] = useState<Period>('this_year');
-  const [customFrom, setCustomFrom] = useState(() => rangeForPeriod('this_year').from);
-  const [customTo, setCustomTo] = useState(() => rangeForPeriod('this_year').to);
+  const [customFrom, setCustomFrom] = useState(() => rangeFor('this_year').from);
+  const [customTo, setCustomTo] = useState(() => rangeFor('this_year').to);
   const [rows, setRows] = useState<BookMonthRow[]>([]);
   const [entity, setEntity] = useState<EntityEntryRow[] | null>(null);
   const [sync, setSync] = useState<BookSyncState | null>(null);
@@ -104,7 +91,7 @@ export const MydataBookTab: React.FC<Props> = ({ workspaceId }) => {
   const [view, setView] = useState<BookView>(() => (searchParams.get('view') === 'vat' ? 'vat' : 'summary'));
   const [reloadToken, setReloadToken] = useState(0);
 
-  const range = period === 'custom' ? { from: customFrom, to: customTo } : rangeForPeriod(period);
+  const range = period === 'custom' ? { from: customFrom, to: customTo } : rangeFor(period);
 
   const load = useCallback(async () => {
     if (!workspaceId) return;

@@ -1,27 +1,10 @@
 /** ΑΑΔΕ RgWsPublic2 — the business-lookup operation itself (envelope + basic_rec parse). */
+import type { AadeBasicRec } from './basicRec.generated.ts';
 import { pickAllTagBlocks, pickTag, xmlEscape } from './soap.ts';
 
 export const RGWSPUBLIC2_ENDPOINT = 'https://www1.gsis.gr/wsaade/RgWsPublic2/RgWsPublic2';
 
-export interface BasicRec {
-  afm: string | null;
-  doy: string | null;
-  doy_descr: string | null;
-  i_ni_flag_descr: string | null;
-  deactivation_flag: string | null;
-  deactivation_flag_descr: string | null;
-  firm_flag_descr: string | null;
-  onomasia: string | null;
-  commer_title: string | null;
-  legal_status_descr: string | null;
-  postal_address: string | null;
-  postal_address_no: string | null;
-  postal_zip_code: string | null;
-  postal_area_description: string | null;
-  regist_date: string | null;
-  stop_date: string | null;
-  normal_vat_system_flag: string | null;
-}
+export type BasicRec = AadeBasicRec;
 
 export function buildRgWsPublic2Body(afmCalledBy: string, afmCalledFor: string): string {
   return `<srv:rgWsPublic2AfmMethod xmlns:srv="http://rgwspublic2/RgWsPublic2">

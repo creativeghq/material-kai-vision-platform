@@ -14,32 +14,11 @@ import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { campaignService } from '../services/campaignService';
+import { campaignService, type Campaign } from '../services/campaignService';
 import { RecipientsTab } from './RecipientsTab';
 import { format } from 'date-fns';
+import { getErrorMessage } from '@/utils/errorText';
 import { humanizeLabel } from '@/utils/humanize';
-
-interface Campaign {
-  id: string;
-  name: string;
-  description?: string;
-  status: 'draft' | 'scheduled' | 'sending' | 'sent' | 'paused' | 'cancelled';
-  scheduled_at?: string;
-  sent_at?: string;
-  recipient_count: number;
-  subject_line?: string;
-  preview_text?: string;
-  from_name?: string;
-  from_email?: string;
-  reply_to?: string;
-  track_opens: boolean;
-  track_clicks: boolean;
-  template?: {
-    id: string;
-    name: string;
-  };
-  created_at: string;
-}
 
 interface CampaignDetailsModalProps {
   campaign: Campaign;
@@ -140,92 +119,33 @@ export const CampaignDetailsModal: React.FC<CampaignDetailsModalProps> = ({
     }
   };
 
-  const handleStartCampaign = async () => {
+  /** Runs one campaign action and says what happened, with the service's own reason when it refuses. */
+  const runAction = async (action: () => Promise<unknown>, done: string, failure: string): Promise<boolean> => {
     try {
       setActionLoading(true);
-      await campaignService.startCampaign(campaign.id);
-      toast({
-        title: 'Success',
-        description: 'Campaign started successfully',
-      });
-      onUpdate();
+      await action();
+      toast({ title: done });
+      return true;
     } catch (error) {
-      console.error('Error starting campaign:', error);
-      toast({
-        title: 'Error',
-        description: 'Failed to start campaign',
-        variant: 'destructive',
-      });
+      console.error(`[CampaignDetailsModal] ${failure}:`, error);
+      toast({ title: failure, description: getErrorMessage(error), variant: 'destructive' });
+      return false;
     } finally {
       setActionLoading(false);
     }
   };
 
-  const handlePauseCampaign = async () => {
-    try {
-      setActionLoading(true);
-      await campaignService.pauseCampaign(campaign.id);
-      toast({
-        title: 'Success',
-        description: 'Campaign paused successfully',
-      });
-      onUpdate();
-    } catch (error) {
-      console.error('Error pausing campaign:', error);
-      toast({
-        title: 'Error',
-        description: 'Failed to pause campaign',
-        variant: 'destructive',
-      });
-    } finally {
-      setActionLoading(false);
-    }
+  const changeStatus = async (action: () => Promise<unknown>, done: string, failure: string) => {
+    if (await runAction(action, done, failure)) onUpdate();
   };
 
-  const handleResumeCampaign = async () => {
-    try {
-      setActionLoading(true);
-      await campaignService.resumeCampaign(campaign.id);
-      toast({
-        title: 'Success',
-        description: 'Campaign resumed successfully',
-      });
-      onUpdate();
-    } catch (error) {
-      console.error('Error resuming campaign:', error);
-      toast({
-        title: 'Error',
-        description: 'Failed to resume campaign',
-        variant: 'destructive',
-      });
-    } finally {
-      setActionLoading(false);
-    }
-  };
+  const handleStartCampaign = () => changeStatus(() => campaignService.startCampaign(campaign.id), 'Campaign started', 'Could not start the campaign');
+  const handlePauseCampaign = () => changeStatus(() => campaignService.pauseCampaign(campaign.id), 'Campaign paused', 'Could not pause the campaign');
+  const handleResumeCampaign = () => changeStatus(() => campaignService.resumeCampaign(campaign.id), 'Campaign resumed', 'Could not resume the campaign');
 
   const handleCancelCampaign = async () => {
-    if (!confirm('Are you sure you want to cancel this campaign? This action cannot be undone.')) {
-      return;
-    }
-
-    try {
-      setActionLoading(true);
-      await campaignService.cancelCampaign(campaign.id);
-      toast({
-        title: 'Success',
-        description: 'Campaign cancelled successfully',
-      });
-      onUpdate();
-    } catch (error) {
-      console.error('Error cancelling campaign:', error);
-      toast({
-        title: 'Error',
-        description: 'Failed to cancel campaign',
-        variant: 'destructive',
-      });
-    } finally {
-      setActionLoading(false);
-    }
+    if (!confirm('Are you sure you want to cancel this campaign? This action cannot be undone.')) return;
+    await changeStatus(() => campaignService.cancelCampaign(campaign.id), 'Campaign cancelled', 'Could not cancel the campaign');
   };
 
   const handleSendTest = async () => {
@@ -238,25 +158,10 @@ export const CampaignDetailsModal: React.FC<CampaignDetailsModalProps> = ({
       return;
     }
 
-    try {
-      setActionLoading(true);
-      await campaignService.sendTestEmail(campaign.id, testEmail);
-      toast({
-        title: 'Success',
-        description: `Test email sent to ${testEmail}`,
-      });
-      setShowTestDialog(false);
-      setTestEmail('');
-    } catch (error) {
-      console.error('Error sending test email:', error);
-      toast({
-        title: 'Error',
-        description: 'Failed to send test email',
-        variant: 'destructive',
-      });
-    } finally {
-      setActionLoading(false);
-    }
+    const sent = await runAction(() => campaignService.sendTestEmail(campaign.id, testEmail), `Test email sent to ${testEmail}`, 'Could not send the test email');
+    if (!sent) return;
+    setShowTestDialog(false);
+    setTestEmail('');
   };
 
   return (

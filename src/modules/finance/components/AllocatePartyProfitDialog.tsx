@@ -1,20 +1,11 @@
-/**
- * "Allocate as profit" from the PARTY screen — take margin across everything this customer has
- * bought, in one go, instead of opening each order in turn.
- */
-import React, { useId, useEffect, useMemo, useState } from 'react';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
-import { Button } from '@/components/core/ui/button';
-import { Input } from '@/components/core/ui/input';
-import { Label } from '@/components/core/ui/label';
-import { Textarea } from '@/components/core/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
-import { Loader2, TrendingUp } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+/** "Allocate as profit" from the party screen: take margin across everything this customer has bought. */
+import React, { useEffect, useState } from 'react';
+import { TrendingUp } from 'lucide-react';
 import { financeService, formatMoney, type PartyProfitPosition } from '@/modules/finance/services/financeService';
-import { financeCategoriesService, type FinanceCategory } from '@/modules/finance/services/financeCategoriesService';
-import { parseDecimal } from '@/utils/decimal';
+import { FigureLine, FigureTotal, MoneyToIncomeDialog, ProfitFootnote } from '@/modules/finance/components/MoneyToIncomeDialog';
 import { todayLocalISO } from '@/utils/datetime';
+
+const orderLabel = (o: { order_id: string; order_number: string | null }) => o.order_number ?? o.order_id.slice(0, 8);
 
 export const AllocatePartyProfitDialog: React.FC<{
   workspaceId: string;
@@ -23,204 +14,99 @@ export const AllocatePartyProfitDialog: React.FC<{
   party: { companyId?: string | null; contactId?: string | null; name?: string | null };
   onDone: () => void;
 }> = ({ workspaceId, open, onOpenChange, party, onDone }) => {
-  const uid = useId();
-  const { toast } = useToast();
   const [position, setPosition] = useState<PartyProfitPosition | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [amount, setAmount] = useState('');
-  const [categoryId, setCategoryId] = useState('');
-  const [notes, setNotes] = useState('');
-  const [categories, setCategories] = useState<FinanceCategory[]>([]);
-  const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const available = position?.available ?? 0;
   const currency = position?.currency ?? 'EUR';
+  const taken = position?.allocated ?? 0;
 
-  // Re-read on open rather than taking a figure from the card: the card was rendered whenever the
-  // page last loaded, and margin can have been taken from an order since.
+  // Re-read on open: margin can have been taken from an order since the card was rendered.
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
     setLoading(true);
     setLoadError(null);
-    setNotes('');
+    setPosition(null);
     financeService.getPartyProfitPosition(workspaceId, party)
-      .then((pos) => {
-        if (cancelled) return;
-        setPosition(pos);
-        setAmount(pos.available > 0 ? pos.available.toFixed(2) : '');
-      })
+      .then((pos) => { if (!cancelled) setPosition(pos); })
       .catch((e: unknown) => {
-        if (cancelled) return;
-        // A FAILED read is not "nothing to take" — the multi-currency refusal arrives this way and
-        // is a real instruction to the operator, not an empty state.
-        setPosition(null);
-        setLoadError(e instanceof Error ? e.message : 'Could not read what is left to take.');
+        // A failed read is not "nothing to take": the multi-currency refusal arrives this way.
+        if (!cancelled) setLoadError(e instanceof Error ? e.message : 'Could not read what is left to take.');
       })
       .finally(() => { if (!cancelled) setLoading(false); });
-    void financeCategoriesService.list(workspaceId)
-      .then((cats) => {
-        if (cancelled) return;
-        setCategories(cats);
-        const income = cats.filter((c) => c.kind === 'income' || c.kind === 'both');
-        setCategoryId((cur) => cur || income[0]?.id || '');
-      })
-      .catch(() => { if (!cancelled) setCategories([]); });
     return () => { cancelled = true; };
   }, [open, workspaceId, party.companyId, party.contactId]);
 
-  const incomeCats = useMemo(
-    () => categories.filter((c) => c.kind === 'income' || c.kind === 'both'),
-    [categories],
-  );
-
-  const amt = parseDecimal(amount);
-
-  const save = async () => {
-    if (amt == null || amt <= 0) { toast({ title: 'Enter an amount', variant: 'destructive' }); return; }
-    if (amt > available + 0.005) {
-      toast({
+  return (
+    <MoneyToIncomeDialog
+      workspaceId={workspaceId}
+      open={open}
+      onOpenChange={onOpenChange}
+      onDone={onDone}
+      title="Allocate as profit"
+      description={(
+        <>
+          Take the margin earned on {party.name ? <strong>{party.name}</strong> : 'this party'}&rsquo;s orders. The money
+          stays in your account — the orders record that their margin is yours and has been taken.
+        </>
+      )}
+      available={available}
+      loading={loading}
+      loadError={loadError}
+      figures={(
+        <>
+          <FigureLine label="Margin on Their Orders" value={position?.margin ?? 0} currency={currency} />
+          {taken > 0.005 && <FigureLine label="Already Taken" value={taken} currency={currency} minus />}
+          <FigureTotal label="Left to Take" value={available} currency={currency} />
+          {/* The orders it comes off, in the order they are filled. */}
+          {position && position.orders.length > 0 && (
+            <div className="border-t border-hairline pt-1 space-y-0.5">
+              {position.orders.map((o) => (
+                <div key={o.order_id} className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span className="truncate">{orderLabel(o)}</span>
+                  <span className="tabular-nums">{formatMoney(o.available, currency)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+      amountHint="Taken off the oldest order first. Whatever is left stays on the orders."
+      notePlaceholder="Why you are taking it now."
+      overLimit={{
         title: 'More than their orders made',
         description: `Only ${formatMoney(available, currency)} of margin is left across them.`,
-        variant: 'destructive',
-      });
-      return;
-    }
-    setBusy(true);
-    try {
-      const res = await financeService.allocatePartyProfit({
-        workspaceId,
-        companyId: party.companyId ?? null,
-        contactId: party.contactId ?? null,
-        amount: amt,
-        categoryId: categoryId || null,
-        // The operator's calendar day, not the server's: see the RPC's own note.
-        allocatedOn: todayLocalISO(),
-        notes: notes.trim() || null,
-      });
-      if (res.allocated <= 0.005) {
-        toast({ title: 'Nothing left to take', description: 'Every order of theirs has already been allocated.' });
-      } else {
-        // Name the orders it landed on. A party-level number with no orders behind it is exactly
-        // the sort of figure nobody can reconcile a month later.
-        const spread = res.orders.map((o) => `${o.order_number ?? o.order_id.slice(0, 8)} ${formatMoney(o.amount, res.currency)}`).join(', ');
-        toast({
+      }}
+      failureTitle="Could not allocate"
+      confirmLabel={() => 'Allocate as profit'}
+      confirmIcon={TrendingUp}
+      footnote={(
+        <ProfitFootnote>
+          The cash does not move and nothing is issued to anyone. The orders&rsquo; revenue and cost are
+          already in your P&amp;L and already net to this figure — this records that you have taken it.
+          Each order&rsquo;s share is reversible on its own.
+        </ProfitFootnote>
+      )}
+      onSave={async (input) => {
+        const res = await financeService.allocatePartyProfit({
+          workspaceId,
+          companyId: party.companyId ?? null,
+          contactId: party.contactId ?? null,
+          ...input,
+          allocatedOn: todayLocalISO(),
+        });
+        if (res.allocated <= 0.005) {
+          return { title: 'Nothing left to take', description: 'Every order of theirs has already been allocated.' };
+        }
+        const spread = res.orders.map((o) => `${orderLabel(o)} ${formatMoney(o.amount, res.currency)}`).join(', ');
+        return {
           title: `${formatMoney(res.allocated, res.currency)} allocated as profit`,
           description: `${res.orders.length === 1 ? 'From' : `Spread across ${res.orders.length} orders:`} ${spread}.`
             + (res.available > 0.005 ? ` ${formatMoney(res.available, res.currency)} still left.` : ''),
-        });
-      }
-      onDone();
-      onOpenChange(false);
-    } catch (err: unknown) {
-      toast({ title: 'Could not allocate', description: err instanceof Error ? err.message : undefined, variant: 'destructive' });
-    } finally { setBusy(false); }
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Allocate as profit</DialogTitle>
-          <DialogDescription>
-            Take the margin earned on {party.name ? <strong>{party.name}</strong> : 'this party'}&rsquo;s orders. The money
-            stays in your account — the orders record that their margin is yours and has been taken.
-          </DialogDescription>
-        </DialogHeader>
-
-        {loading ? (
-          <div className="py-8 text-center"><Loader2 className="h-4 w-4 animate-spin inline" /></div>
-        ) : loadError ? (
-          <div className="rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))] px-3 py-2 text-xs text-primary">
-            {loadError}
-          </div>
-        ) : (
-        <div className="space-y-3">
-          {/* The same three numbers as the per-order dialog, at party scope. */}
-          <div className="rounded-md border border-hairline bg-tile px-3 py-2 text-sm space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Margin on their orders</span>
-              <span className="tabular-nums">{formatMoney(position?.margin ?? 0, currency)}</span>
-            </div>
-            {(position?.allocated ?? 0) > 0.005 && (
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Already taken</span>
-                <span className="tabular-nums">−{formatMoney(position?.allocated ?? 0, currency)}</span>
-              </div>
-            )}
-            <div className="flex items-center justify-between border-t border-hairline pt-1 font-semibold">
-              <span>Left to take</span>
-              <span className="tabular-nums text-foreground">{formatMoney(available, currency)}</span>
-            </div>
-            {/* Which orders it will come off, in the order it will fill them. Without this the
-                operator is approving a spread they cannot see. */}
-            {(position?.orders.length ?? 0) > 0 && (
-              <div className="border-t border-hairline pt-1 space-y-0.5">
-                {position!.orders.map((o) => (
-                  <div key={o.order_id} className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span className="truncate">{o.order_number ?? o.order_id.slice(0, 8)}</span>
-                    <span className="tabular-nums">{formatMoney(o.available, currency)}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor={`${uid}-amount`} className="text-xs">Amount</Label>
-            <Input id={`${uid}-amount`}
-              type="text"
-              inputMode="decimal"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="0.00"
-              className="text-right tabular-nums"
-            />
-            <p className="text-xs text-muted-foreground">
-              Taken off the oldest order first. Whatever is left stays on the orders.
-            </p>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor={`${uid}-category-id`} className="text-xs">Category</Label>
-            <Select value={categoryId} onValueChange={setCategoryId}>
-              <SelectTrigger id={`${uid}-category-id`} className="h-9 text-sm"><SelectValue placeholder="Pick a category" /></SelectTrigger>
-              <SelectContent>
-                {incomeCats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor={`${uid}-notes`} className="text-xs">Note</Label>
-            <Textarea id={`${uid}-notes`} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)}
-              placeholder="Why you are taking it now — optional." className="text-sm" />
-          </div>
-
-          <p className="text-xs text-muted-foreground">
-            The cash does not move and nothing is issued to anyone. The orders&rsquo; revenue and cost are
-            already in your P&amp;L and already net to this figure — this records that you have taken it.
-            Each order&rsquo;s share is reversible on its own.
-
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {/* Where the money actually leaves. Without this the dialog implies the cash has moved,
-                which is the single thing it does not do. */}
-            To take it out of the bank, record a money-out payment in the <strong>Profit split</strong>{' '}
-            category. Reports then show what you have claimed against what you have actually drawn.
-          </p>
-        </div>
-        )}
-
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
-          <Button onClick={save} disabled={busy || loading || !!loadError || available <= 0.005}>
-            {busy ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <TrendingUp className="h-4 w-4 mr-1" />}
-            Allocate as profit
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        };
+      }}
+    />
   );
 };

@@ -4,6 +4,7 @@ import { jsonResponse } from '../_shared/http.ts';
 import { createClient } from '@supabase/supabase-js';
 import { corsHeaders } from '../_shared/cors.ts';
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
+import { attachToPost, resolveSocialTarget } from '../_shared/social-generation.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { assertSafeUrl, SSRFError } from '../_shared/ssrf-guard.ts';
 
@@ -69,44 +70,11 @@ Deno.serve(withApiLogging('generate-social-video', async (req) => {
     duration_seconds = 10,
     post_id,
   } = body;
-  let workspace_id: string | null | undefined = body.workspace_id;
 
-  // SECURITY: `workspace_id` and `post_id` arrive in the request
-  // BODY and everything below runs on the service-role client. Unguarded, a user in
-  // workspace A could spend workspace B's pooled credits (the debit is routed by this very
-  // id), plant drafts in B's queue, and overwrite the caption/hashtags/images of any of B's
-  // existing posts by id. zernio-api/handlers/publish.ts does this check correctly one
-  // directory away.
-  if (workspace_id && !(await userHasWorkspaceCapability(supabase, userId, workspace_id, 'marketing.seo'))) {
-    // 404, not 403 — do not confirm that a workspace id exists (id enumeration).
-    return jsonResponse({ success: false, error: 'Not found' }, 404);
-  }
-
-  // Same for an existing post: verify it lives in a workspace the caller belongs to before
-  // any update touches it.
-  if (post_id) {
-    const { data: existingPost, error: postErr } = await supabase
-      .from('social_posts')
-      .select('workspace_id')
-      .eq('id', post_id)
-      .maybeSingle();
-    if (postErr) {
-      return jsonResponse({ success: false, error: 'Could not verify post' }, 500);
-    }
-    if (!existingPost
-      || !(await userHasWorkspaceCapability(supabase, userId, (existingPost as { workspace_id: string }).workspace_id, 'marketing.seo'))) {
-      return jsonResponse({ success: false, error: 'Not found' }, 404);
-    }
-    const postWorkspace = (existingPost as { workspace_id: string }).workspace_id;
-    if (workspace_id && workspace_id !== postWorkspace) {
-      return jsonResponse({
-        success: false,
-        error: 'workspace_id does not match the post’s workspace — refusing to bill one workspace for another’s video',
-      }, 400);
-    }
-    workspace_id = postWorkspace;
-  }
-
+  // A post pins the workspace, so the debit and the write cannot land in different tenants.
+  const target = await resolveSocialTarget(supabase, userId, body.workspace_id, post_id);
+  if (!target.ok) return target.response;
+  const workspace_id = target.workspaceId;
 
   if (!source_image_url) return jsonResponse({ success: false, error: 'source_image_url is required' }, 400);
 
@@ -163,22 +131,8 @@ Deno.serve(withApiLogging('generate-social-video', async (req) => {
       // Attach it to the draft the video was made for.
       let attachError: string | null = null;
       if (post_id && veoResult.video_url) {
-        const { data: existingPost } = await supabase
-          .from('social_posts').select('credits_used, credits_breakdown').eq('id', post_id).single();
-        if (existingPost) {
-          const spent = Number(veoResult.credits_used) || 0;
-          const { error: attachErr } = await supabase.from('social_posts').update({
-            video_url: veoResult.video_url,
-            credits_used: (existingPost.credits_used || 0) + spent,
-            credits_breakdown: { ...(existingPost.credits_breakdown || {}), video: spent },
-          }).eq('id', post_id);
-          if (attachErr) {
-            console.error('[generate-social-video] video generated but the post attach FAILED', attachErr);
-            attachError = attachErr.message;
-          }
-        } else {
-          attachError = 'That post does not exist.';
-        }
+        attachError = await attachToPost(supabase, post_id, 'video', Number(veoResult.credits_used) || 0, () => ({ video_url: veoResult.video_url }));
+        if (attachError) console.error('[generate-social-video] video generated but the post attach FAILED', attachError);
       }
       // …and point the generator's own job row back at the post, so a job that finishes later
       // can still find where its video belongs. The generator does not know about social posts,

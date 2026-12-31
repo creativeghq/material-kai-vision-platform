@@ -3,43 +3,22 @@
  * purchases journals + a myDATA-classification summary as CSV for the accountant to import.
  * Reads RLS-scoped finance tables directly; works for the invited `accountant` persona.
  */
-import React, { useId, useState } from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
-import { Input } from '@/components/core/ui/input';
-import { Label } from '@/components/core/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Loader2, Download, FileSpreadsheet } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   accountingExportService, journalToCsv, toCsv, downloadCsv,
 } from '@/modules/finance/services/accountingExportService';
-import { toLocalISODate } from '@/utils/datetime';
-
-type Period = 'this_month' | 'last_month' | 'last_quarter' | 'ytd' | 'last_year' | 'custom';
-
-function rangeFor(p: Period): { from: string; to: string } {
-  const today = new Date();
-  const fmt = (d: Date) => toLocalISODate(d);
-  switch (p) {
-    case 'this_month': return { from: fmt(new Date(today.getFullYear(), today.getMonth(), 1)), to: fmt(today) };
-    case 'last_month': return { from: fmt(new Date(today.getFullYear(), today.getMonth() - 1, 1)), to: fmt(new Date(today.getFullYear(), today.getMonth(), 0)) };
-    case 'last_quarter': { const s = new Date(today); s.setMonth(s.getMonth() - 3); return { from: fmt(s), to: fmt(today) }; }
-    case 'ytd': return { from: fmt(new Date(today.getFullYear(), 0, 1)), to: fmt(today) };
-    case 'last_year': return { from: fmt(new Date(today.getFullYear() - 1, 0, 1)), to: fmt(new Date(today.getFullYear() - 1, 11, 31)) };
-    default: return { from: fmt(today), to: fmt(today) };
-  }
-}
+import { PeriodFields, usePeriodRange } from '@/modules/finance/components/PeriodFields';
 
 export const AccountingExportCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
-  const uid = useId();
   const { toast } = useToast();
-  const [period, setPeriod] = useState<Period>('last_month');
-  const [customFrom, setCustomFrom] = useState(() => rangeFor('last_month').from);
-  const [customTo, setCustomTo] = useState(() => rangeFor('last_month').to);
+  const periodRange = usePeriodRange('last_month');
   const [busy, setBusy] = useState<string | null>(null);
 
-  const range = period === 'custom' ? { from: customFrom, to: customTo } : rangeFor(period);
+  const { range } = periodRange;
   const tag = `${range.from}_${range.to}`;
 
   const run = async (which: 'sales' | 'purchases' | 'summary') => {
@@ -87,32 +66,7 @@ export const AccountingExportCard: React.FC<{ workspaceId: string }> = ({ worksp
           Hand these to your accountant or import them into your accounting software.
         </p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-          <div className="space-y-1">
-            <Label htmlFor={`${uid}-period`} className="text-xs">Period</Label>
-            <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
-              <SelectTrigger id={`${uid}-period`} className="h-9"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="this_month">This month</SelectItem>
-                <SelectItem value="last_month">Last Month</SelectItem>
-                <SelectItem value="last_quarter">Last 3 Months</SelectItem>
-                <SelectItem value="ytd">Year to Date</SelectItem>
-                <SelectItem value="last_year">Last Year</SelectItem>
-                <SelectItem value="custom">Custom Range</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          {period === 'custom' && (
-            <>
-              <div className="space-y-1">
-                <Label htmlFor={`${uid}-custom-from`} className="text-xs">From</Label>
-                <Input id={`${uid}-custom-from`} type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor={`${uid}-custom-to`} className="text-xs">To</Label>
-                <Input id={`${uid}-custom-to`} type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} />
-              </div>
-            </>
-          )}
+          <PeriodFields value={periodRange} />
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" disabled={!!busy} onClick={() => run('sales')}>

@@ -5,15 +5,15 @@ import { useUrlTab } from '@/hooks/useUrlTab';
 import { Link } from 'react-router-dom';
 import { FinanceSheet, countOf } from '@/modules/finance/components/FinanceSheet';
 import { Button } from '@/components/core/ui/button';
-import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { financeService, formatMoney, formatPct } from '@/modules/finance/services/financeService';
+import { PeriodFields, usePeriodRange } from '@/modules/finance/components/PeriodFields';
 import { AccountingExportCard } from '@/modules/finance/components/AccountingExportCard';
 import { IntrastatObligationCard } from '@/modules/finance/components/IntrastatObligationCard';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
-import { formatDate, toLocalISODate, todayLocalISO } from '@/utils/datetime';
+import { formatDate, todayLocalISO } from '@/utils/datetime';
 import { sortVatReturnLines, vatReturnLineLabel, type VatRateRow } from '@/modules/finance/vatReturn';
 type ReportKind =
   | 'cashflow_per_day' | 'pnl_per_category' | 'profit_taken' | 'owner_payments' | 'cash_out_per_category'
@@ -27,7 +27,6 @@ type ReportKind =
   | 'lost_revenue' | 'lost_revenue_by_reason'
   | 'open_tasks';
 
-type Period = 'this_month' | 'last_month' | 'last_quarter' | 'ytd' | 'last_year' | 'custom';
 type SortDir = 'desc' | 'asc';
 
 type ReportGroup = 'overview' | 'sales' | 'pipeline' | 'purchases' | 'payments' | 'outstanding' | 'vat' | 'customs' | 'tasks';
@@ -84,34 +83,6 @@ const GROUP_LABELS: Record<ReportGroup, string> = {
   tasks: 'Tasks',
 };
 
-function rangeForPeriod(p: Period): { from: string; to: string } {
-  const today = new Date();
-  const fmt = (d: Date) => toLocalISODate(d);
-  if (p === 'this_month') {
-    const start = new Date(today.getFullYear(), today.getMonth(), 1);
-    return { from: fmt(start), to: fmt(today) };
-  }
-  if (p === 'last_month') {
-    const start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-    const end = new Date(today.getFullYear(), today.getMonth(), 0);
-    return { from: fmt(start), to: fmt(end) };
-  }
-  if (p === 'last_quarter') {
-    const start = new Date(today); start.setMonth(start.getMonth() - 3);
-    return { from: fmt(start), to: fmt(today) };
-  }
-  if (p === 'ytd') {
-    const start = new Date(today.getFullYear(), 0, 1);
-    return { from: fmt(start), to: fmt(today) };
-  }
-  if (p === 'last_year') {
-    const start = new Date(today.getFullYear() - 1, 0, 1);
-    const end = new Date(today.getFullYear() - 1, 11, 31);
-    return { from: fmt(start), to: fmt(end) };
-  }
-  return { from: fmt(today), to: fmt(today) };
-}
-
 interface Props { workspaceId: string }
 
 const REPORT_VIEWS = ['reports', 'export'] as const;
@@ -121,19 +92,17 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
   const [view, setView] = useUrlTab(REPORT_VIEWS, 'reports', 'view');
   const { toast } = useToast();
   const [report, setReport] = useState<ReportKind>('cashflow_per_day');
-  const [period, setPeriod] = useState<Period>('this_month');
-  const [customFrom, setCustomFrom] = useState<string>(() => rangeForPeriod('this_month').from);
-  const [customTo, setCustomTo] = useState<string>(() => rangeForPeriod('this_month').to);
+  const periodRange = usePeriodRange('this_month');
+  const { period, range } = periodRange;
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [loading, setLoading] = useState(false);
   const [rows, setRows] = useState<any[]>([]);
   const [failed, setFailed] = useState(false);
   const [intrastatWarning, setIntrastatWarning] = useState<string | null>(null);
 
-  const range = period === 'custom' ? { from: customFrom, to: customTo } : rangeForPeriod(period);
   const isSnapshot = REPORTS.find((r) => r.value === report)?.period === 'snapshot';
 
-  useEffect(() => { void runReport(); }, [report, period, customFrom, customTo, workspaceId]);
+  useEffect(() => { void runReport(); }, [report, period, range.from, range.to, workspaceId]);
 
   /**
    * Claimed against actually drawn, for the Profit taken report only.
@@ -276,7 +245,7 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
   // product — and are meant to be read whole, so they stay unpaginated.
   const headline = totalsShown.find((t) => HEADLINE.test(t.label)) ?? totalsShown[0];
   const [page, setPage] = useState(1);
-  useEffect(() => { setPage(1); }, [report, period, customFrom, customTo, sortDir]);
+  useEffect(() => { setPage(1); }, [report, range.from, range.to, sortDir]);
   useEffect(() => { setPage((p) => clampPage(p, sorted.length)); }, [sorted.length]);
 
   return (
@@ -314,51 +283,20 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
               </SelectContent>
             </Select>
           </div>
-          {!isSnapshot && (
-            <div className="space-y-1">
-              <Label htmlFor={`${uid}-period`} className="text-xs">Period</Label>
-              <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
-                <SelectTrigger id={`${uid}-period`}><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="this_month">This month</SelectItem>
-                  <SelectItem value="last_month">Last Month</SelectItem>
-                  <SelectItem value="last_quarter">Last 3 Months</SelectItem>
-                  <SelectItem value="ytd">Year to Date</SelectItem>
-                  <SelectItem value="last_year">Last Year</SelectItem>
-                  <SelectItem value="custom">Custom Range</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-          {period === 'custom' && (
-            <>
-              <div className="space-y-1">
-                <Label htmlFor={`${uid}-custom-from`} className="text-xs">From</Label>
-                <Input id={`${uid}-custom-from`} type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor={`${uid}-custom-to`} className="text-xs">To</Label>
-                <Input id={`${uid}-custom-to`} type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} />
-              </div>
-            </>
-          )}
-          {period !== 'custom' && (
-            <div className="space-y-1">
-              <Label htmlFor={`${uid}-sort-dir`} className="text-xs">Sort</Label>
-              <Select value={sortDir} onValueChange={(v) => setSortDir(v as SortDir)}>
-                <SelectTrigger id={`${uid}-sort-dir`}><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="desc">Descending</SelectItem>
-                  <SelectItem value="asc">Ascending</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-          {period !== 'custom' && (
-            <div className="flex items-end">
-              <Button size="sm" variant="outline" onClick={runReport}><RefreshCw className="h-3.5 w-3.5" />Refresh</Button>
-            </div>
-          )}
+          {!isSnapshot && <PeriodFields value={periodRange} />}
+          <div className="space-y-1">
+            <Label htmlFor={`${uid}-sort-dir`} className="text-xs">Sort</Label>
+            <Select value={sortDir} onValueChange={(v) => setSortDir(v as SortDir)}>
+              <SelectTrigger id={`${uid}-sort-dir`}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="desc">Descending</SelectItem>
+                <SelectItem value="asc">Ascending</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex items-end">
+            <Button size="sm" variant="outline" onClick={runReport}><RefreshCw className="h-3.5 w-3.5" />Refresh</Button>
+          </div>
       </div>
 
       {headline && !loading && sorted.length > 0 && (

@@ -12,11 +12,18 @@ export interface Campaign {
   name: string;
   description?: string;
   status: 'draft' | 'scheduled' | 'sending' | 'sent' | 'paused' | 'cancelled';
-  template_id?: string;
-  subject_line?: string;
   scheduled_at?: string;
   sent_at?: string;
   recipient_count: number;
+  subject_line?: string;
+  preview_text?: string;
+  from_name?: string;
+  from_email?: string;
+  reply_to?: string;
+  track_opens: boolean;
+  track_clicks: boolean;
+  template?: { id: string; name: string };
+  created_at: string;
 }
 
 class CampaignService extends CampaignActions {

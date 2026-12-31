@@ -61,6 +61,30 @@ function readableRefusal(req: Request, message: string, status: number): Respons
   });
 }
 
+/**
+ * Preflight. A browser sends no custom headers on OPTIONS, so without `?key=` the key is unknown and
+ * the answer is permissive: the real request is where the key and its origins are checked.
+ */
+export async function answerEmbedPreflight(supabase: DbClient, req: Request): Promise<Response> {
+  const key = new URL(req.url).searchParams.get('key');
+  if (!key) {
+    return new Response(null, {
+      status: 200,
+      headers: {
+        'Access-Control-Allow-Origin': req.headers.get('Origin') ?? '*',
+        'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-embed-key',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Max-Age': '86400',
+        'Vary': 'Origin',
+      },
+    });
+  }
+  const { data } = await supabase.from('material_kai_keys').select('allowed_origins')
+    .eq('api_key', key).eq('is_active', true).maybeSingle();
+  const cors = embedCorsHeaders(req, (data?.allowed_origins as string[] | null) ?? null);
+  return new Response(null, { status: cors ? 200 : 403, headers: cors ?? { 'Vary': 'Origin' } });
+}
+
 /** JSON response carrying this request's per-key CORS headers. */
 export function embedJson<T>(body: T, status: number, cors: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {

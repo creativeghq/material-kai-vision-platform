@@ -34,8 +34,7 @@ describe('profile services are finance services', () => {
 
   it('every surface that shows a profile\'s services reads the ONE RPC — never a hand-built list', () => {
     for (const rel of [
-      'src/pages/PublicProfilePage.tsx',
-      'src/components/features/discover/ProfileModal.tsx',
+      'src/components/features/profile/usePublicProfile.ts',
       'src/components/core/Profile/ProfileTab.tsx',
     ]) {
       const src = read(rel);

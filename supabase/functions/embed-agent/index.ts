@@ -2,8 +2,7 @@
 import { serviceClient } from '../_shared/supabase-client.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { captureException } from '../_shared/sentry.ts';
-import { authenticateEmbedKey, embedJson } from '../_shared/embed-key.ts';
-import { embedCorsHeaders } from '../_shared/cors.ts';
+import { answerEmbedPreflight, authenticateEmbedKey, embedJson } from '../_shared/embed-key.ts';
 import { verifyTurnstile, clientIp } from '../_shared/turnstile.ts';
 import { buildPublicTools, toolsForKey, fieldsFromSchema } from '../_shared/embed-agent-tools.ts';
 import { resolveSecret } from '../_shared/secrets.ts';
@@ -68,36 +67,7 @@ Deno.serve(withApiLogging((req) => {
 }, async (req) => {
   const supabase = serviceClient();
 
-  // Preflight, answered the same way products-3d-api answers it and for the same reason: a browser
-  // sends no custom headers on OPTIONS, so a keyless preflight cannot be resolved to an allowlist
-  // and refusing it would break the flow while protecting nothing — the real request is where the
-  // key is checked and where the response either carries this origin's headers or none at all.
-  if (req.method === 'OPTIONS') {
-    const key = new URL(req.url).searchParams.get('key');
-    if (!key) {
-      const origin = req.headers.get('Origin');
-      return new Response(null, {
-        status: 200,
-        headers: {
-          'Access-Control-Allow-Origin': origin ?? '*',
-          'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-embed-key',
-          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-          'Access-Control-Max-Age': '86400',
-          'Vary': 'Origin',
-        },
-      });
-    }
-    // Resolved against the stored key — correct here; see the note in
-    // `_shared/embed-key.ts` on why embed keys are not hashed (#390, reverted).
-    const { data } = await supabase
-      .from('material_kai_keys')
-      .select('allowed_origins')
-      .eq('api_key', key)
-      .eq('is_active', true)
-      .maybeSingle();
-    const cors = embedCorsHeaders(req, (data?.allowed_origins as string[] | null) ?? null);
-    return new Response(null, { status: cors ? 200 : 403, headers: cors ?? { 'Vary': 'Origin' } });
-  }
+  if (req.method === 'OPTIONS') return answerEmbedPreflight(supabase, req);
 
   const auth = await authenticateEmbedKey(supabase, req);
   if (!auth.ok) return auth.response;

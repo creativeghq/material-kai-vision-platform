@@ -16,31 +16,10 @@ import { statusBadgeVariant } from '@/utils/recordDisplay';
 import { SectionHeader } from '@/components/shared/SectionHeader';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import type { Campaign } from '../services/campaignService';
 import { CreateCampaignModal } from './CreateCampaignModal';
 import { CampaignDetailsModal } from './CampaignDetailsModal';
 import { format } from 'date-fns';
-
-interface Campaign {
-  id: string;
-  name: string;
-  description?: string;
-  status: 'draft' | 'scheduled' | 'sending' | 'sent' | 'paused' | 'cancelled';
-  scheduled_at?: string;
-  sent_at?: string;
-  recipient_count: number;
-  subject_line?: string;
-  preview_text?: string;
-  from_name?: string;
-  from_email?: string;
-  reply_to?: string;
-  track_opens: boolean;
-  track_clicks: boolean;
-  template?: {
-    id: string;
-    name: string;
-  };
-  created_at: string;
-}
 
 const statusLabels = {
   draft: 'Draft',
@@ -120,12 +99,9 @@ export const CampaignsTab: React.FC = () => {
     }
 
     try {
-      const { error } = await supabase
-        .from('campaigns')
-        .delete()
-        .eq('id', campaignId);
-
+      const { data, error } = await supabase.from('campaigns').delete().eq('id', campaignId).select('id');
       if (error) throw error;
+      if (!data?.length) throw new Error('The campaign was not deleted.');
 
       toast({
         title: 'Success',

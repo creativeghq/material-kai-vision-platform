@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Globe, MapPin, Briefcase, ExternalLink, Mail, Star, Tag,
   Pencil, Sparkles,
@@ -9,43 +9,19 @@ import { Link } from 'react-router-dom';
 import { Dialog, DialogContent, DialogTitle } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
-// Card/CardContent replaced with dashboard-card divs for dark theme compliance
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { HireMeModal } from '@/components/core/Profile/HireMeModal';
-import type { ServiceItem } from '@/components/core/Profile/ProfileTab';
-import { servicesService } from '@/modules/finance/services/servicesService';
 import { FollowButton } from '@/components/features/social/FollowButton';
 import { RequestFactoryAccessButton } from '@/components/features/discover/RequestFactoryAccessButton';
 import { MoodboardComments } from '@/components/features/social/MoodboardComments';
 import { ReviewsSection } from '@/components/features/profile/ReviewsSection';
-import { BookingWidget } from '@/components/features/profile/BookingWidget';
 import { PROFESSIONAL_TYPE_LABELS } from '@/lib/materialCategories';
-import type { Ambassadorship } from '@/lib/ambassadorships';
-import { listAmbassadorships } from '@/services/ambassadorService';
 import { AmbassadorShowcase } from '@/components/features/profile/AmbassadorShowcase';
 import { formatNumber } from '@/utils/decimal';
 import { HubMaterialImage } from '@/components/core/hub';
-import { httpUrlOrNull } from '@/utils/safeUrl';
-import { DIMENSIONS, ServiceRow, StarRow, type PublicMoodboard, type ReviewStats } from '@/components/features/profile/profileParts';
-
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-interface PublicProfile {
-  user_id: string;
-  full_name: string;
-  company: string;
-  bio: string;
-  avatar_url: string;
-  location: string;
-  website_url: string;
-  services: string[];
-  skill_tags: string[];
-  profile_views: number;
-  professional_type: string | null;
-  brand: string | null;
-}
+import { ContactLines, ReviewDimensions, ServiceList, SkillTags } from '@/components/features/profile/profileParts';
+import { initialsOf, usePublicProfile } from '@/components/features/profile/usePublicProfile';
 
 // ─── ProfileModal ─────────────────────────────────────────────────────────────
 
@@ -57,131 +33,27 @@ interface ProfileModalProps {
 export function ProfileModal({ userId, onClose }: ProfileModalProps) {
   const { user } = useAuth();
 
-  const [profile, setProfile] = useState<PublicProfile | null>(null);
-  // The Finance services this member lists — the same rows the invoice picker reads.
-  const [profileServices, setProfileServices] = useState<ServiceItem[]>([]);
-  const [moodboards, setMoodboards] = useState<PublicMoodboard[]>([]);
-  const [ambassadorships, setAmbassadorships] = useState<Ambassadorship[]>([]);
-  const [followerCount, setFollowerCount] = useState(0);
-  const [followingCount, setFollowingCount] = useState(0);
-  const [reviewStats, setReviewStats] = useState<ReviewStats | null>(null);
-  const [loading, setLoading] = useState(false);
+  const { status, data, followChanged } = usePublicProfile(userId);
   const [hireMeOpen, setHireMeOpen] = useState(false);
   const [preselectedServiceId, setPreselectedServiceId] = useState<string | undefined>();
   const [expandedComments, setExpandedComments] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!userId) { setProfile(null); return; }
-    loadProfile(userId);
-  }, [userId]);
 
   const openHireModal = (serviceId?: string) => {
     setPreselectedServiceId(serviceId);
     setHireMeOpen(true);
   };
 
-  const loadProfile = async (uid: string) => {
-    setLoading(true);
-    setProfile(null);
-    setMoodboards([]);
-    setReviewStats(null);
-    setAmbassadorships([]);
-    setProfileServices([]);
+  if (!userId) return null;
 
-    try {
-      const { data: profileData } = await supabase
-        .from('user_profiles')
-        .select('user_id, full_name, company, bio, avatar_url, location, website_url, services, skill_tags, featured_moodboard_id, profile_views, professional_type, is_public, factory_verified, factory_claimed_name')
-        .eq('user_id', uid)
-        .eq('is_public', true)
-        .maybeSingle();
-
-      if (!profileData) { setLoading(false); return; }
-
-      listAmbassadorships(uid).then(setAmbassadorships).catch(() => setAmbassadorships([]));
-      servicesService.listForProfile(uid).then(setProfileServices).catch(() => setProfileServices([]));
-
-      setProfile({
-        ...profileData,
-        services: profileData.services ?? [],
-        skill_tags: profileData.skill_tags ?? [],
-        profile_views: profileData.profile_views ?? 0,
-        professional_type: profileData.professional_type ?? null,
-        brand: profileData.factory_verified ? profileData.factory_claimed_name ?? null : null,
-      });
-
-      const [
-        { count: fwrCount },
-        { count: fwgCount },
-        { data: reviewsData },
-        { data: summaryData },
-      ] = await Promise.all([
-        supabase.from('user_follows').select('*', { count: 'exact', head: true }).eq('following_id', uid),
-        supabase.from('user_follows').select('*', { count: 'exact', head: true }).eq('follower_id', uid),
-        supabase.from('profile_reviews').select('overall_rating, dimension_ratings').eq('to_user_id', uid),
-        supabase.from('review_summaries').select('summary_text').eq('user_id', uid).maybeSingle(),
-      ]);
-      setFollowerCount(fwrCount ?? 0);
-      setFollowingCount(fwgCount ?? 0);
-
-      if (reviewsData && reviewsData.length > 0) {
-        const overall = reviewsData.reduce((s: number, r: any) => s + r.overall_rating, 0) / reviewsData.length;
-        const dimTotals: Record<string, { sum: number; count: number }> = {};
-        reviewsData.forEach((r: any) => {
-          Object.entries(r.dimension_ratings ?? {}).forEach(([k, v]) => {
-            if (!dimTotals[k]) dimTotals[k] = { sum: 0, count: 0 };
-            dimTotals[k].sum += Number(v);
-            dimTotals[k].count += 1;
-          });
-        });
-        const dimensions: Record<string, number> = {};
-        Object.entries(dimTotals).forEach(([k, v]) => { dimensions[k] = v.sum / v.count; });
-        setReviewStats({ overall, count: reviewsData.length, dimensions, summary: summaryData?.summary_text ?? null });
-      }
-
-      const { data: mbData } = await supabase
-        .from('moodboards')
-        .select('id, title, description, updated_at')
-        .eq('user_id', uid)
-        .eq('is_public', true)
-        .order('updated_at', { ascending: false })
-        .limit(12);
-
-      if (mbData) {
-        const enriched = await Promise.all(
-          mbData.map(async (mb) => {
-            const { data: items } = await supabase
-              .from('moodboard_items').select('material_id').eq('moodboard_id', mb.id)
-              .order('position', { ascending: true }).limit(1);
-            let preview_url: string | undefined;
-            if (items?.[0]?.material_id) {
-              const { data: rel } = await supabase
-                .from('image_product_associations').select('document_images(image_url)')
-                .eq('product_id', items[0].material_id)
-                .order('overall_score', { ascending: false }).limit(1).maybeSingle();
-              preview_url = (rel as any)?.document_images?.image_url;
-            }
-            return { ...mb, preview_url };
-          }),
-        );
-        setMoodboards(enriched);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const isOpen = !!userId;
-  if (!isOpen) return null;
-
+  const profile = data?.profile ?? null;
+  const { services = [], moodboards = [], ambassadorships = [], reviewStats = null } = data ?? {};
   const displayName = profile?.full_name || 'Anonymous';
-  const initials = displayName.split(' ').filter(Boolean).slice(0, 2).map((s: string) => s[0].toUpperCase()).join('');
+  const initials = initialsOf(displayName);
   const isOwnProfile = user?.id === profile?.user_id;
-  const richServices: ServiceItem[] = profile ? profileServices : [];
 
   return (
     <>
-      <Dialog open={isOpen} onOpenChange={() => onClose()}>
+      <Dialog open onOpenChange={() => onClose()}>
         <DialogContent hideClose className="no-card-hover w-[95vw] max-w-5xl p-0 overflow-hidden rounded-[var(--radius-panel)] gap-0 max-h-[92vh] flex flex-col">
           {/* sr-only because the design has no room for a visible heading. Radix logs a runtime
               warning without one and, more importantly, a screen reader announces the dialog with
@@ -192,7 +64,6 @@ export function ProfileModal({ userId, onClose }: ProfileModalProps) {
           <div
             className="relative h-24 shrink-0 overflow-hidden bg-tile sm:h-28"
           >
-            {/* Top-right buttons */}
             <div className="absolute top-3 right-3 flex items-center gap-1.5">
               {userId && (
                 <Link
@@ -213,20 +84,19 @@ export function ProfileModal({ userId, onClose }: ProfileModalProps) {
             </div>
           </div>
 
-        {loading ? (
+        {status === 'loading' ? (
           <div className="flex items-center justify-center py-24 flex-1">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
         ) : !profile ? (
           <div className="flex-1 flex items-center justify-center">
-            <p className="text-muted-foreground text-sm">Profile not found or private.</p>
+            <p className="text-muted-foreground text-sm">{status === 'failed' ? 'The profile could not be loaded. Try again.' : 'Profile not found or private.'}</p>
           </div>
         ) : (
           <Tabs defaultValue="about" className="flex flex-col flex-1 min-h-0">
             {/* ── White profile header — outside overflow-y so avatar isn't clipped ── */}
             <div className="dashboard-card border-b border-hairline shrink-0 relative z-10">
               <div className="px-3 sm:px-6">
-                {/* Avatar + name row */}
                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                   <div className="flex items-start gap-4 flex-1 min-w-0">
                     {/* Avatar pulled up over banner */}
@@ -239,7 +109,6 @@ export function ProfileModal({ userId, onClose }: ProfileModalProps) {
                         </div>
                       )}
                     </div>
-                    {/* Name + meta */}
                     <div className="min-w-0 pt-3">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h2 className="text-xl font-semibold tracking-tight">{displayName}</h2>
@@ -264,12 +133,11 @@ export function ProfileModal({ userId, onClose }: ProfileModalProps) {
                     </div>
                   </div>
 
-                  {/* Actions */}
                   <div className="flex items-center gap-2 shrink-0 pt-3">
                     <FollowButton
                       targetUserId={profile.user_id}
                       currentUserId={user?.id}
-                      onToggle={(nowFollowing) => setFollowerCount((c) => c + (nowFollowing ? 1 : -1))}
+                      onToggle={followChanged}
                     />
                     <Button className="gap-2 px-4" size="sm" onClick={() => openHireModal()}>
                       <Mail className="h-3.5 w-3.5" />Hire me
@@ -279,19 +147,18 @@ export function ProfileModal({ userId, onClose }: ProfileModalProps) {
                   </div>
                 </div>
 
-                {/* Stats row */}
                 <div className="flex items-center gap-4 sm:gap-8 py-4 border-t border-hairline mt-4">
                   <div className="text-center cursor-default">
-                    <p className="text-lg font-semibold tabular-nums">{formatNumber(followerCount)}</p>
+                    <p className="text-lg font-semibold tabular-nums">{data?.followers == null ? '—' : formatNumber(data.followers)}</p>
                     <p className="text-xs text-muted-foreground">Followers</p>
                   </div>
                   <div className="text-center cursor-default">
-                    <p className="text-lg font-semibold tabular-nums">{formatNumber(followingCount)}</p>
+                    <p className="text-lg font-semibold tabular-nums">{data?.following == null ? '—' : formatNumber(data.following)}</p>
                     <p className="text-xs text-muted-foreground">Following</p>
                   </div>
-                  {moodboards.length > 0 && (
+                  {(data?.publicBoards ?? 0) > 0 && (
                     <div className="text-center cursor-default">
-                      <p className="text-lg font-semibold tabular-nums">{moodboards.length}</p>
+                      <p className="text-lg font-semibold tabular-nums">{data?.publicBoards}</p>
                       <p className="text-xs text-muted-foreground">Boards</p>
                     </div>
                   )}
@@ -306,14 +173,13 @@ export function ProfileModal({ userId, onClose }: ProfileModalProps) {
                   )}
                 </div>
 
-                {/* Tabs nav */}
                 <TabsList className="w-full h-auto flex-wrap justify-start gap-2 p-0 mb-2">
                   <TabsTrigger value="about" className="flex items-center gap-1.5 text-xs">
                     <UserCircle className="h-3.5 w-3.5" /> About
                   </TabsTrigger>
                   <TabsTrigger value="moodboards" className="flex items-center gap-1.5 text-xs">
                     <Grid3x3 className="h-3.5 w-3.5" /> Moodboards
-                    {moodboards.length > 0 && <span className="text-xs opacity-70">{moodboards.length}</span>}
+                    {(data?.publicBoards ?? 0) > 0 && <span className="text-xs opacity-70">{data?.publicBoards}</span>}
                   </TabsTrigger>
                   <TabsTrigger value="skills" className="flex items-center gap-1.5 text-xs">
                     <Tag className="h-3.5 w-3.5" /> Skills
@@ -347,19 +213,7 @@ export function ProfileModal({ userId, onClose }: ProfileModalProps) {
                               <h3 className="text-sm font-semibold flex items-center gap-2 mb-3 text-primary">
                                 <Globe className="h-4 w-4" /> Contact & Location
                               </h3>
-                              {profile.location && (
-                                <p className="text-sm text-muted-foreground flex items-center gap-2">
-                                  <MapPin className="h-4 w-4 text-primary shrink-0" />{profile.location}
-                                </p>
-                              )}
-                              {httpUrlOrNull(profile.website_url) && (
-                                <a href={httpUrlOrNull(profile.website_url)!} target="_blank" rel="noopener noreferrer"
-                                  className="text-sm text-primary hover:underline flex items-center gap-2">
-                                  <Globe className="h-4 w-4 shrink-0" />
-                                  {profile.website_url}
-                                  <ExternalLink className="h-3.5 w-3.5" />
-                                </a>
-                              )}
+                              <ContactLines location={profile.location} websiteUrl={profile.website_url} />
                           </div>
                         )}
                         {reviewStats?.summary && (
@@ -368,17 +222,7 @@ export function ProfileModal({ userId, onClose }: ProfileModalProps) {
                                 <Sparkles className="h-3.5 w-3.5" /> AI Summary
                               </h3>
                               <p className="text-sm text-foreground/80 leading-relaxed">{reviewStats.summary}</p>
-                              {DIMENSIONS.filter((d) => reviewStats.dimensions[d.key] != null).length > 0 && (
-                                <div className="border-t border-hairline pt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
-                                  {DIMENSIONS.filter((d) => reviewStats.dimensions[d.key] != null).map((d) => (
-                                    <div key={d.key} className="text-center space-y-1">
-                                      <StarRow rating={reviewStats.dimensions[d.key]} />
-                                      <p className="text-xs text-muted-foreground">{d.label}</p>
-                                      <p className="text-xs font-medium tabular-nums">{reviewStats.dimensions[d.key].toFixed(2)}</p>
-                                    </div>
-                                  ))}
-                                </div>
-                              )}
+                              <ReviewDimensions stats={reviewStats} />
                           </div>
                         )}
                         {ambassadorships.length > 0 && (
@@ -447,49 +291,19 @@ export function ProfileModal({ userId, onClose }: ProfileModalProps) {
                             <p className="text-sm">No skills listed yet.</p>
                           </div>
                         ) : (
-                          <div className="dashboard-card rounded-[var(--radius-panel)] border-0 p-5">
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 sm:gap-x-8 gap-y-4">
-                                {profile.skill_tags.map((tag, i) => {
-                                  const width = 45 + ((i * 17 + 31) % 50);
-                                  return (
-                                    <div key={tag} className="space-y-1.5">
-                                      <div className="flex items-center justify-between">
-                                        <span className="text-sm text-foreground/80">{tag}</span>
-                                        <span className="text-xs text-muted-foreground">{width}%</span>
-                                      </div>
-                                      <div className="h-2 rounded-full bg-primary/10 overflow-hidden">
-                                        <div className="h-full rounded-full bg-[hsl(var(--accent-text)/0.6)] transition-all duration-500" style={{ width: `${width}%` }} />
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                          </div>
+                          <SkillTags tags={profile.skill_tags} />
                         )}
                       </TabsContent>
 
                       {/* ── Services ───────────────────────────────────────── */}
                       <TabsContent value="services" className="mt-4 space-y-4 pb-6">
-                        {richServices.length === 0 ? (
+                        {services.length === 0 ? (
                           <div className="py-12 text-center text-muted-foreground">
                             <Briefcase className="h-8 w-8 mx-auto mb-2 opacity-30" />
                             <p className="text-sm">No services listed yet.</p>
                           </div>
                         ) : (
-                          <>
-                            <div className="dashboard-card rounded-[var(--radius-panel)] border-0 px-5">
-                                {richServices.map((svc, i) => (
-                                  <ServiceRow key={svc.id} service={svc} onHire={openHireModal} isLast={i === richServices.length - 1} />
-                                ))}
-                            </div>
-                            <div className="dashboard-card rounded-[var(--radius-panel)] border-0 p-5">
-                                <BookingWidget
-                                  profileUserId={profile.user_id}
-                                  profileName={displayName}
-                                  services={richServices.map((s) => ({ id: s.id, name: s.name }))}
-                                />
-                            </div>
-                          </>
+                          <ServiceList services={services} onHire={openHireModal} profileUserId={profile.user_id} profileName={displayName} />
                         )}
                       </TabsContent>
 
@@ -498,7 +312,7 @@ export function ProfileModal({ userId, onClose }: ProfileModalProps) {
                         <ReviewsSection
                           profileUserId={profile.user_id}
                           currentUserId={user?.id}
-                          services={richServices.map((s) => ({ id: s.id, name: s.name }))}
+                          services={services.map((s) => ({ id: s.id, name: s.name }))}
                         />
                       </TabsContent>
                     </div>
@@ -514,7 +328,7 @@ export function ProfileModal({ userId, onClose }: ProfileModalProps) {
           onOpenChange={setHireMeOpen}
           toUserId={profile.user_id}
           toUserName={displayName}
-          services={richServices}
+          services={services}
           preselectedServiceId={preselectedServiceId}
         />
       )}

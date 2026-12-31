@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Globe,
@@ -6,7 +6,6 @@ import {
   Briefcase,
   Building2,
   Lock,
-  ExternalLink,
   Mail,
   Star,
   Tag,
@@ -17,13 +16,13 @@ import {
   UserCircle,
   ArrowLeft,
  Loader2,
+  RefreshCw,
 } from 'lucide-react';
 import { HubIconTile, HubMaterialImage } from '@/components/core/hub';
 import { ProfileCover } from '@/components/core/Profile/ProfileCover';
 import { profileCoverUrl } from '@/components/core/Profile/profileCoverUrl';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
-// Card/CardContent replaced with dashboard-card divs for dark theme compliance
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { supabase } from '@/integrations/supabase/client';
 import { useModule } from '@/modules/_core';
@@ -32,37 +31,17 @@ import { PropertyCardGrid } from '@/modules/real-estate/components/PropertyCardG
 import { ValuationWidget } from '@/modules/real-estate/components/ValuationWidget';
 import { useAuth } from '@/contexts/AuthContext';
 import { HireMeModal } from '@/components/core/Profile/HireMeModal';
-import type { ServiceItem } from '@/components/core/Profile/ProfileTab';
-import { servicesService } from '@/modules/finance/services/servicesService';
 import { FollowButton } from '@/components/features/social/FollowButton';
 import { MoodboardComments } from '@/components/features/social/MoodboardComments';
 import { ReviewsSection } from '@/components/features/profile/ReviewsSection';
-import { BookingWidget } from '@/components/features/profile/BookingWidget';
 import { PROFESSIONAL_TYPE_LABELS } from '@/lib/materialCategories';
-import type { Ambassadorship } from '@/lib/ambassadorships';
-import { listAmbassadorships } from '@/services/ambassadorService';
 import { AmbassadorShowcase } from '@/components/features/profile/AmbassadorShowcase';
 
 import { onEnterOrSpace } from '@/utils/a11y';
-import { httpUrlOrNull } from '@/utils/safeUrl';
 import { formatNumber } from '@/utils/decimal';
-import { DIMENSIONS, ServiceRow, servicePrice, StarRow, type PublicMoodboard, type ReviewStats } from '@/components/features/profile/profileParts';
-
-interface PublicProfile {
-  user_id: string;
-  full_name: string;
-  company: string;
-  bio: string;
-  avatar_url: string;
-  location: string;
-  website_url: string;
-  services: string[];
-  skill_tags: string[];
-  featured_moodboard_id: string | null;
-  profile_views: number;
-  professional_type: string | null;
-  show_listings?: boolean;
-}
+import { ContactLines, ReviewDimensions, ServiceList, servicePrice, SkillTags } from '@/components/features/profile/profileParts';
+import { initialsOf, usePublicProfile } from '@/components/features/profile/usePublicProfile';
+import { BookingWidget } from '@/components/features/profile/BookingWidget';
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export const PublicProfilePage: React.FC = () => {
@@ -78,130 +57,31 @@ export const PublicProfilePage: React.FC = () => {
   }, [realEstateEnabled, userId]);
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [profile, setProfile] = useState<PublicProfile | null>(null);
-  const [moodboards, setMoodboards] = useState<PublicMoodboard[]>([]);
-  const [ambassadorships, setAmbassadorships] = useState<Ambassadorship[]>([]);
-  const [followerCount, setFollowerCount] = useState<number | null>(null);
-  const [followingCount, setFollowingCount] = useState<number | null>(null);
-  const [publicBoardCount, setPublicBoardCount] = useState<number | null>(null);
-  const [reviewStats, setReviewStats] = useState<ReviewStats | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
+  const { status, data, followChanged } = usePublicProfile(userId);
   const [hireMeOpen, setHireMeOpen] = useState(false);
   const [preselectedServiceId, setPreselectedServiceId] = useState<string | undefined>();
-  // The Finance services this member lists — read through the same RPC the owner's profile
-  // form uses, so what a visitor can hire is exactly what the invoice picker offers.
-  const [profileServices, setProfileServices] = useState<ServiceItem[]>([]);
   const [expandedComments, setExpandedComments] = useState<string | null>(null);
-  // A showcase link is only rendered when the moodboard behind it is actually public — a link
-  // to a private board is a 'this moodboard is private' page with the visitor's name on it.
-  const publicMoodboardIds = useMemo(() => new Set(moodboards.map((m) => m.id)), [moodboards]);
-  const loadIdRef = useRef(0);
   const trackedMoodboardsRef = useRef<Set<string>>(new Set());
 
+  const viewedId = data?.profile.user_id;
+  const viewedType = data?.profile.professional_type ?? null;
   useEffect(() => {
-    if (!userId) return;
-    const currentLoad = ++loadIdRef.current;
-    loadProfile(currentLoad);
-    // If userId changes mid-flight, the stale load will see currentLoad !== loadIdRef.current and bail
-  }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!viewedId) return;
+    supabase.rpc('increment_profile_views', { p_user_id: viewedId }).then(() => {});
+    supabase.from('analytics_events').insert({
+      event_type: 'profile_viewed',
+      user_id: null,
+      event_data: { profile_user_id: viewedId, professional_type: viewedType },
+      created_at: new Date().toISOString(),
+    }).then(() => {});
+  }, [viewedId, viewedType]);
 
   const openHireModal = (serviceId?: string) => {
     setPreselectedServiceId(serviceId);
     setHireMeOpen(true);
   };
 
-  const loadProfile = async (loadId: number) => {
-    setLoading(true);
-    try {
-      const { data: profileData, error: profileError } = await supabase
-        .from('user_profiles')
-        .select(
-          'user_id, full_name, company, bio, avatar_url, location, website_url, services, skill_tags, featured_moodboard_id, profile_views, professional_type, is_public, show_listings',
-        )
-        .eq('user_id', userId)
-        .eq('is_public', true)
-        .maybeSingle();
-
-      if (profileError) throw profileError;
-      if (!profileData) {
-        setNotFound(true);
-        setLoading(false);
-        return;
-      }
-
-      setProfile({
-        ...profileData,
-        services: profileData.services ?? [],
-        skill_tags: profileData.skill_tags ?? [],
-        featured_moodboard_id: profileData.featured_moodboard_id ?? null,
-        profile_views: profileData.profile_views ?? 0,
-        professional_type: profileData.professional_type ?? null,
-      });
-
-      // Services: the Finance services this member lists — the rows the invoice picker reads.
-      servicesService.listForProfile(userId!)
-        .then((list) => { if (loadId === loadIdRef.current) setProfileServices(list); })
-        .catch(() => setProfileServices([]));
-
-      // Ambassadorships: RLS returns the ones this profile shows publicly.
-      listAmbassadorships(userId!)
-        .then((list) => { if (loadId === loadIdRef.current) setAmbassadorships(list); })
-        .catch(() => setAmbassadorships([]));
-
-      // Fire-and-forget analytics
-      supabase.rpc('increment_profile_views', { p_user_id: userId! }).then(() => {});
-      supabase.from('analytics_events').insert({
-        event_type: 'profile_viewed',
-        user_id: null,
-        event_data: { profile_user_id: userId, professional_type: profileData.professional_type },
-        created_at: new Date().toISOString(),
-      }).then(() => {});
-
-      const [
-        { data: statsData, error: statsErr },
-        { data: reviewsData },
-        { data: summaryData },
-      ] = await Promise.all([
-        // Counts and public boards via a self-guarded DEFINER read: anon cannot read user_follows or moodboards.
-        supabase.rpc('get_public_profile_stats' as never, { p_user_id: userId! } as never),
-        supabase.from('profile_reviews').select('overall_rating, dimension_ratings').eq('to_user_id', userId!),
-        supabase.from('review_summaries').select('summary_text').eq('user_id', userId!).maybeSingle(),
-      ]);
-      if (statsErr) console.error('[PublicProfilePage] profile stats read failed:', statsErr.message);
-      const stats = (statsErr ? null : statsData) as unknown as {
-        followers: number; following: number; public_boards: number; boards: PublicMoodboard[];
-      } | null;
-      if (loadId === loadIdRef.current) {
-        setFollowerCount(stats ? stats.followers : null);
-        setFollowingCount(stats ? stats.following : null);
-        setPublicBoardCount(stats ? stats.public_boards : null);
-        setMoodboards(stats?.boards ?? []);
-      }
-
-      if (reviewsData && reviewsData.length > 0) {
-        const overall = reviewsData.reduce((s: number, r: { overall_rating: number }) => s + r.overall_rating, 0) / reviewsData.length;
-        const dimTotals: Record<string, { sum: number; count: number }> = {};
-        reviewsData.forEach((r: { dimension_ratings: Record<string, number> }) => {
-          Object.entries(r.dimension_ratings ?? {}).forEach(([k, v]) => {
-            if (!dimTotals[k]) dimTotals[k] = { sum: 0, count: 0 };
-            dimTotals[k].sum += Number(v);
-            dimTotals[k].count += 1;
-          });
-        });
-        const dimensions: Record<string, number> = {};
-        Object.entries(dimTotals).forEach(([k, v]) => { dimensions[k] = v.sum / v.count; });
-        setReviewStats({ overall, count: reviewsData.length, dimensions, summary: summaryData?.summary_text ?? null });
-      }
-    } catch (err) {
-      console.error('Error loading public profile:', err);
-      if (loadId === loadIdRef.current) setNotFound(true);
-    } finally {
-      if (loadId === loadIdRef.current) setLoading(false);
-    }
-  };
-
-  if (loading) {
+  if (status === 'loading') {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -209,7 +89,16 @@ export const PublicProfilePage: React.FC = () => {
     );
   }
 
-  if (notFound || !profile) {
+  if (status === 'failed') {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen gap-4 text-center px-4">
+        <h2 className="text-xl font-semibold">The profile could not be loaded</h2>
+        <Button variant="outline" onClick={() => window.location.reload()}><RefreshCw />Try again</Button>
+      </div>
+    );
+  }
+
+  if (!data) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen gap-4 text-center px-4">
         <Lock className="h-12 w-12 text-muted-foreground" />
@@ -222,13 +111,11 @@ export const PublicProfilePage: React.FC = () => {
     );
   }
 
-  const initials = (profile.full_name || 'U')
-    .split(' ').filter(Boolean).slice(0, 2).map((s) => s[0].toUpperCase()).join('');
-
+  const { profile, services, moodboards, ambassadorships, reviewStats, followers, following, publicBoards } = data;
   const displayName = profile.full_name || 'Anonymous';
+  const initials = initialsOf(displayName);
   const isOwnProfile = user?.id === profile.user_id;
 
-  const richServices: ServiceItem[] = profileServices;
 
   return (
     <div className="min-h-screen bg-background">
@@ -289,14 +176,14 @@ export const PublicProfilePage: React.FC = () => {
                 <FollowButton
                   targetUserId={profile.user_id}
                   currentUserId={user?.id}
-                  onToggle={(nowFollowing) => setFollowerCount((c) => (c == null ? c : c + (nowFollowing ? 1 : -1)))}
+                  onToggle={followChanged}
                 />
               </div>
               <dl className="mt-6 flex flex-wrap gap-x-9 gap-y-3">
                 {[
-                  { label: 'Followers', value: followerCount },
-                  { label: 'Following', value: followingCount },
-                  ...((publicBoardCount ?? 0) > 0 ? [{ label: 'Boards', value: publicBoardCount }] : []),
+                  { label: 'Followers', value: followers },
+                  { label: 'Following', value: following },
+                  ...((publicBoards ?? 0) > 0 ? [{ label: 'Boards', value: publicBoards }] : []),
                 ].map((f) => (
                   <div key={f.label} className="flex flex-col-reverse">
                     <dt className="text-sm text-muted-foreground">{f.label}</dt>
@@ -304,9 +191,9 @@ export const PublicProfilePage: React.FC = () => {
                   </div>
                 ))}
               </dl>
-              {richServices.length > 0 && (
+              {services.length > 0 && (
                 <ul className="mt-auto grid gap-3 pt-6 [grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr))]">
-                  {richServices.slice(0, 3).map((svc) => (
+                  {services.slice(0, 3).map((svc) => (
                     <li key={svc.id}>
                       <button type="button" onClick={() => openHireModal(svc.id)} className="panel-interactive flex w-full min-w-0 items-center gap-3 rounded-[18px] border border-hairline bg-card p-4 text-left">
                         <HubIconTile icon={Briefcase} />
@@ -335,7 +222,7 @@ export const PublicProfilePage: React.FC = () => {
               </TabsTrigger>
               <TabsTrigger value="moodboards" className="flex items-center gap-1.5">
                 <Grid3x3 className="h-4 w-4" /> Moodboards
-                {(publicBoardCount ?? 0) > 0 && <span className="text-xs opacity-70">{publicBoardCount}</span>}
+                {(publicBoards ?? 0) > 0 && <span className="text-xs opacity-70">{publicBoards}</span>}
               </TabsTrigger>
               <TabsTrigger value="skills" className="flex items-center gap-1.5">
                 <Tag className="h-4 w-4" /> Skills
@@ -343,7 +230,7 @@ export const PublicProfilePage: React.FC = () => {
               </TabsTrigger>
               <TabsTrigger value="services" className="flex items-center gap-1.5">
                 <Briefcase className="h-4 w-4" /> Services
-                {richServices.length > 0 && <span className="text-xs opacity-70">{richServices.length}</span>}
+                {services.length > 0 && <span className="text-xs opacity-70">{services.length}</span>}
               </TabsTrigger>
               <TabsTrigger value="reviews" className="flex items-center gap-1.5">
                 <Star className="h-4 w-4" /> Reviews
@@ -375,19 +262,7 @@ export const PublicProfilePage: React.FC = () => {
                     <h3 className="mb-3 flex items-center gap-2.5 text-lg font-medium">
                       <Globe className="h-5 w-5 text-primary" /> Contact & Location
                     </h3>
-                    {profile.location && (
-                      <p className="text-sm text-muted-foreground flex items-center gap-2">
-                        <MapPin className="h-4 w-4 text-primary shrink-0" />{profile.location}
-                      </p>
-                    )}
-                    {httpUrlOrNull(profile.website_url) && (
-                      <a href={httpUrlOrNull(profile.website_url)!} target="_blank" rel="noopener noreferrer"
-                        className="text-sm text-primary hover:underline flex items-center gap-2">
-                        <Globe className="h-4 w-4 shrink-0" />
-                        {profile.website_url}
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
-                    )}
+                    <ContactLines location={profile.location} websiteUrl={profile.website_url} />
                 </div>
               )}
 
@@ -398,24 +273,14 @@ export const PublicProfilePage: React.FC = () => {
                       <Sparkles className="h-5 w-5 text-primary" /> AI Summary
                     </h3>
                     <p className="text-base leading-relaxed">{reviewStats.summary}</p>
-                    {DIMENSIONS.filter((d) => reviewStats.dimensions[d.key] != null).length > 0 && (
-                      <div className="border-t border-hairline pt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        {DIMENSIONS.filter((d) => reviewStats.dimensions[d.key] != null).map((d) => (
-                          <div key={d.key} className="text-center space-y-1">
-                            <StarRow rating={reviewStats.dimensions[d.key]} />
-                            <p className="text-xs text-muted-foreground">{d.label}</p>
-                            <p className="text-xs font-medium tabular-nums">{reviewStats.dimensions[d.key].toFixed(2)}</p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                    <ReviewDimensions stats={reviewStats} />
                 </div>
               )}
 
               {ambassadorships.length > 0 && (
                 <AmbassadorShowcase
                   ambassadorships={ambassadorships}
-                  publicMoodboardIds={publicMoodboardIds}
+                  publicMoodboardIds={new Set(moodboards.map((m) => m.id))}
                   className="dashboard-card p-6"
                 />
               )}
@@ -516,20 +381,18 @@ export const PublicProfilePage: React.FC = () => {
                   )}
                 </div>
               ) : (
-                <ul className="flex flex-wrap gap-2">
-                  {profile.skill_tags.map((tag) => <li key={tag} className="rounded-xs bg-tile px-3.5 py-2 text-base">{tag}</li>)}
-                </ul>
+                <SkillTags tags={profile.skill_tags} />
               )}
             </TabsContent>
 
             {/* ── Services ──────────────────────────────────────────────── */}
             <TabsContent value="services" className="mt-5 space-y-5">
-              {richServices.length === 0 && !isOwnProfile && (
+              {services.length === 0 && !isOwnProfile && (
                 <div id="booking" className="dashboard-card p-6">
                   <BookingWidget profileUserId={profile.user_id} profileName={displayName} services={[]} />
                 </div>
               )}
-              {richServices.length === 0 ? (
+              {services.length === 0 ? (
                 <div className="py-12 text-center text-muted-foreground">
                   <Briefcase className="h-8 w-8 mx-auto mb-2 opacity-30" />
                   <p className="text-sm">{isOwnProfile ? 'Add services from your profile settings.' : 'No services listed yet.'}</p>
@@ -540,20 +403,7 @@ export const PublicProfilePage: React.FC = () => {
                   )}
                 </div>
               ) : (
-                <>
-                  <div className="dashboard-card px-6 py-2">
-                      {richServices.map((svc, i) => (
-                        <ServiceRow key={svc.id} service={svc} onHire={openHireModal} isLast={i === richServices.length - 1} />
-                      ))}
-                  </div>
-                  <div id="booking" className="dashboard-card p-6">
-                      <BookingWidget
-                        profileUserId={profile.user_id}
-                        profileName={displayName}
-                        services={richServices.map((s) => ({ id: s.id, name: s.name }))}
-                      />
-                  </div>
-                </>
+                <ServiceList services={services} onHire={openHireModal} profileUserId={profile.user_id} profileName={displayName} />
               )}
             </TabsContent>
 
@@ -562,7 +412,7 @@ export const PublicProfilePage: React.FC = () => {
               <ReviewsSection
                 profileUserId={profile.user_id}
                 currentUserId={user?.id}
-                services={richServices.map((s) => ({ id: s.id, name: s.name }))}
+                services={services.map((s) => ({ id: s.id, name: s.name }))}
               />
             </TabsContent>
 
@@ -582,7 +432,7 @@ export const PublicProfilePage: React.FC = () => {
         onOpenChange={setHireMeOpen}
         toUserId={profile.user_id}
         toUserName={displayName}
-        services={richServices}
+        services={services}
         preselectedServiceId={preselectedServiceId}
       />
     </div>

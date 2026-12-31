@@ -15,6 +15,11 @@ function codeOnly(src: string): string {
   return sharedStripComments(src);
 }
 const read = (rel: string) => codeOnly(readFileSync(join(FUNCS, rel), 'utf8'));
+/** The social generators check both ids in one shared helper; its body stands in for the call. */
+const withTenantCheck = (rel: string) => {
+  const src = read(rel);
+  return /await resolveSocialTarget\(/.test(src) ? `${src}\n${read('_shared/social-generation.ts')}` : src;
+};
 
 /**
  * Every edge function that accepts a `workspace_id` in its body AND spends credits.
@@ -36,13 +41,13 @@ const PAID_GENERATORS = [
 
 describe('EX-1 — a body-supplied workspace_id is verified before it is trusted', () => {
   it.each(PAID_GENERATORS)('%s checks membership', (rel) => {
-    const src = read(rel);
+    const src = withTenantCheck(rel);
     expect(src, `${rel} debits and writes against body.workspace_id without proving membership`)
       .toContain('userHasWorkspaceCapability');
   });
 
   it.each(PAID_GENERATORS)('%s answers 404, not 403, on a mismatch', (rel) => {
-    const src = read(rel);
+    const src = withTenantCheck(rel);
     // A distinguishable "not yours" turns the endpoint into a workspace-id oracle: 403 confirms
     // the id exists, 404 says nothing. Invariant 1 is explicit about this.
     const guard = src.slice(src.indexOf('userHasWorkspaceCapability'));

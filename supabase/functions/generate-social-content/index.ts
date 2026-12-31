@@ -5,8 +5,9 @@ import { createClient } from '@supabase/supabase-js';
 import { jsonResponse } from '../_shared/http.ts';
 import { generateStructuredWithClaude, z } from '../_shared/ai-client.ts';
 import { corsHeaders } from '../_shared/cors.ts';
-import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
+import { authenticate } from '../_shared/auth.ts';
 import { debitExternalServiceCredits } from '../_shared/credit-utils.ts';
+import { resolveSocialTarget } from '../_shared/social-generation.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { brandContextLines, brandDraftCheck, formatBrandContextForPrompt, loadBrandContext } from '../_shared/brand-context.ts';
 import { assertSameWorkspace } from '../_shared/same-workspace.ts';
@@ -58,23 +59,10 @@ Deno.serve(withApiLogging('generate-social-content', async (req) => {
   const postId = text(body.post_id);
   let socialAccountId = text(body.social_account_id);
 
-  // Every id below arrives in the body and this runs as the service role: each is checked against the caller.
-  if (workspaceId && !(await userHasWorkspaceCapability(supabase, userId, workspaceId, 'marketing.seo'))) {
-    return jsonResponse({ success: false, error: 'Not found' }, 404);
-  }
-  let existingPost: { workspace_id: string; social_account_id: string | null; credits_used: number | null; credits_breakdown: Record<string, unknown> | null; metadata: Record<string, unknown> | null } | null = null;
-  if (postId) {
-    const { data, error } = await supabase.from('social_posts')
-      .select('workspace_id, social_account_id, credits_used, credits_breakdown, metadata').eq('id', postId).maybeSingle();
-    if (error) return jsonResponse({ success: false, error: 'Could not verify post' }, 500);
-    if (!data || (workspaceId && data.workspace_id !== workspaceId)
-      || !(await userHasWorkspaceCapability(supabase, userId, data.workspace_id, 'marketing.seo'))) {
-      return jsonResponse({ success: false, error: 'Not found' }, 404);
-    }
-    existingPost = data;
-    socialAccountId ??= data.social_account_id;
-  }
-  const ws = workspaceId ?? existingPost?.workspace_id ?? null;
+  const target = await resolveSocialTarget(supabase, userId, workspaceId, postId);
+  if (!target.ok) return target.response;
+  const { workspaceId: ws, post: existingPost } = target;
+  socialAccountId ??= existingPost?.social_account_id ?? null;
 
   if (!topic && !sourceText) return jsonResponse({ success: false, error: 'topic or source_text is required' }, 400);
   if (!platform) return jsonResponse({ success: false, error: 'platform is required' }, 400);

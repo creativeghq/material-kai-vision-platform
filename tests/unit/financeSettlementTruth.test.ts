@@ -126,12 +126,11 @@ describe('#351 B3 — the issue date the operator chose', () => {
 });
 
 describe('#351 D3 — report periods are local days', () => {
-  it('both period builders use the shared local-date helper', () => {
+  it('the one period builder uses the shared local-date helper', () => {
     // `.toISOString().slice(0,10)` on a local-midnight Date is the UTC day: at UTC+3 "1 Aug"
     // serialises as "2026-07-31", so a 31 July invoice drops out of July's VAT.
     for (const rel of [
-      'src/modules/finance/tabs/ReportsTab.tsx',
-      'src/modules/finance/components/AccountingExportCard.tsx',
+      'src/modules/finance/reportPeriod.ts',
     ]) {
       const src = read(rel);
       expect(src, rel).toMatch(/toLocalISODate/);

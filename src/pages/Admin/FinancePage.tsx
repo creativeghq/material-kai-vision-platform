@@ -119,6 +119,7 @@ import { TemplatePickerDialog } from '@/components/features/templates/TemplatePi
 import { SaveAsTemplateDialog } from '@/components/features/templates/SaveAsTemplateDialog';
 import { humanizeLabel } from '@/utils/humanize';
 import { formatDate, localISODateOffset, toLocalISODate, todayLocalISO } from '@/utils/datetime';
+import { REPORT_PERIOD_LABEL, rangeForPeriod, type ReportPeriod } from '@/modules/finance/reportPeriod';
 import { TravelWorkspace } from '@/modules/travel/components/TravelWorkspace';
 import { getErrorMessage } from '@/utils/errorText';
 /**
@@ -132,26 +133,7 @@ const KNOWN_TABS = new Set<string>([...Object.values(FINANCE_TAB), 'doc_dispatch
 
 const AGE_BUCKETS: AgeBucket[] = ['current', '0-30', '31-60', '61-90', '90+'];
 
-const DASH_PERIOD_LABEL: Record<'this_month' | 'last_month' | 'last_quarter' | 'ytd', string> = {
-  this_month: 'This month', last_month: 'Last Month', last_quarter: 'Last 3 Months', ytd: 'Year to Date',
-};
-
-/** {from,to} ISO dates for a dashboard period selector. */
-function dashRange(p: 'this_month' | 'last_month' | 'last_quarter' | 'ytd'): { from: string; to: string } {
-  const today = new Date();
-  const fmt = (d: Date) => toLocalISODate(d);
-  if (p === 'last_month') {
-    return { from: fmt(new Date(today.getFullYear(), today.getMonth() - 1, 1)), to: fmt(new Date(today.getFullYear(), today.getMonth(), 0)) };
-  }
-  if (p === 'last_quarter') {
-    const start = new Date(today); start.setMonth(start.getMonth() - 3);
-    return { from: fmt(start), to: fmt(today) };
-  }
-  if (p === 'ytd') {
-    return { from: fmt(new Date(today.getFullYear(), 0, 1)), to: fmt(today) };
-  }
-  return { from: fmt(new Date(today.getFullYear(), today.getMonth(), 1)), to: fmt(today) };
-}
+type DashPeriod = Exclude<ReportPeriod, 'last_year' | 'custom'>;
 
 type NewDocScope = { categoryId?: string; party?: { type: 'company' | 'contact'; id: string; label: string } };
 
@@ -259,7 +241,6 @@ const FinancePage: React.FC = () => {
   const [overlayFailed, setOverlayFailed] = useState(false);
 
   // Dashboard sales insights (period-scoped — reuse the Reports RPCs at a glance).
-  type DashPeriod = 'this_month' | 'last_month' | 'last_quarter' | 'ytd';
   const [dashPeriod, setDashPeriod] = useState<DashPeriod>('this_month');
   const [topCustomers, setTopCustomers] = useState<SalesPerCustomerRow[]>([]);
   const [topProducts, setTopProducts] = useState<SalesPerProductRow[]>([]);
@@ -414,7 +395,7 @@ const FinancePage: React.FC = () => {
    * P&L renders as income and expenses of zero, which is a claim rather than a missing read.
    */
   const loadPnl = async (wsId: string, period: DashPeriod) => {
-    const { from, to } = dashRange(period);
+    const { from, to } = rangeForPeriod(period);
     setPnlLoading(true);
     // Cleared before the read, not after it: the card keys its heading off the SELECTED period,
     // so leaving the last one's figures up puts one period's money under another's label.
@@ -445,7 +426,7 @@ const FinancePage: React.FC = () => {
   };
 
   const loadPipeline = async (wsId: string, period: DashPeriod) => {
-    const { from, to } = dashRange(period);
+    const { from, to } = rangeForPeriod(period);
     setPipelineLoading(true);
     setPipeline(null);
     try {
@@ -462,7 +443,7 @@ const FinancePage: React.FC = () => {
   const loadInsights = async (wsId: string, period: DashPeriod) => {
     try {
       setInsightsLoading(true);
-      const { from, to } = dashRange(period);
+      const { from, to } = rangeForPeriod(period);
       const [custs, prods, outstanding, orders] = await Promise.all([
         financeService.reportSalesPerCustomer(wsId, from, to).catch(() => [] as SalesPerCustomerRow[]),
         financeService.reportSalesPerProduct(wsId, from, to).catch(() => [] as SalesPerProductRow[]),
@@ -827,7 +808,7 @@ const FinancePage: React.FC = () => {
                 and govern only that, so two blocks could describe different windows. */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
               <h2 className="flex items-center gap-2.5 text-[length:var(--text-section-title)] font-medium tracking-tight">
-                <BarChart3 className="h-5 w-5 text-primary" /> {DASH_PERIOD_LABEL[dashPeriod]}
+                <BarChart3 className="h-5 w-5 text-primary" /> {REPORT_PERIOD_LABEL[dashPeriod]}
               </h2>
               <div className="flex items-center gap-2">
                 {(insightsLoading || pnlLoading) && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
@@ -835,7 +816,7 @@ const FinancePage: React.FC = () => {
                   <SelectTrigger className="h-9 w-44"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {(['this_month', 'last_month', 'last_quarter', 'ytd'] as const).map((p) => (
-                      <SelectItem key={p} value={p}>{DASH_PERIOD_LABEL[p]}</SelectItem>
+                      <SelectItem key={p} value={p}>{REPORT_PERIOD_LABEL[p]}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -859,7 +840,7 @@ const FinancePage: React.FC = () => {
             <PnlOverviewCard
               overview={pnlOverview}
               segments={pnlSegments}
-              periodLabel={DASH_PERIOD_LABEL[dashPeriod]}
+              periodLabel={REPORT_PERIOD_LABEL[dashPeriod]}
               loading={pnlLoading}
               error={pnlError}
               onRetry={() => workspaceId && void loadPnl(workspaceId, dashPeriod)}
@@ -867,7 +848,7 @@ const FinancePage: React.FC = () => {
 
             <RevenuePipelineCard
               pipeline={pipeline}
-              periodLabel={DASH_PERIOD_LABEL[dashPeriod]}
+              periodLabel={REPORT_PERIOD_LABEL[dashPeriod]}
               loading={pipelineLoading}
               error={pipelineError}
               onRetry={() => workspaceId && void loadPipeline(workspaceId, dashPeriod)}
@@ -945,9 +926,9 @@ const FinancePage: React.FC = () => {
             {dashView === 'spend' && workspaceId && (
               <ExpenseAnalysisTab
                 workspaceId={workspaceId}
-                from={dashRange(dashPeriod).from}
-                to={dashRange(dashPeriod).to}
-                periodLabel={DASH_PERIOD_LABEL[dashPeriod]}
+                from={rangeForPeriod(dashPeriod).from}
+                to={rangeForPeriod(dashPeriod).to}
+                periodLabel={REPORT_PERIOD_LABEL[dashPeriod]}
               />
             )}
 
@@ -1041,7 +1022,7 @@ const FinancePage: React.FC = () => {
             {/* ─── Sales insights (period-scoped) — top customers, best sellers, orders ─── */}
             <div className="flex items-center justify-between gap-2 pt-2">
               <h2 className="flex items-center gap-2.5 text-[length:var(--text-section-title)] font-medium tracking-tight"><BarChart3 className="h-5 w-5 text-primary" /> Sales insights</h2>
-              <span className="text-xs text-muted-foreground">{DASH_PERIOD_LABEL[dashPeriod]}</span>
+              <span className="text-xs text-muted-foreground">{REPORT_PERIOD_LABEL[dashPeriod]}</span>
             </div>
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, ExternalLink, Link as LinkIcon, Mail, Star } from 'lucide-react';
+import { ChevronDown, ChevronUp, ExternalLink, Globe, Link as LinkIcon, Mail, MapPin } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import type { ServiceItem } from '@/components/core/Profile/ProfileTab';
 import { formatMoney } from '@/utils/decimal';
 import { httpUrlOrNull } from '@/utils/safeUrl';
+import { BookingWidget } from './BookingWidget';
+import { StarRow } from './StarRow';
 
 export interface ReviewStats {
   overall: number;
@@ -21,23 +23,74 @@ export interface PublicMoodboard {
   preview_url?: string;
 }
 
-export const DIMENSIONS: { key: string; label: string }[] = [
+const DIMENSIONS: { key: string; label: string }[] = [
   { key: 'communication', label: 'Communication' },
   { key: 'expertise', label: 'Expertise' },
   { key: 'timeliness', label: 'Timeliness' },
   { key: 'value', label: 'Value' },
 ];
 
-export function StarRow({ rating }: { rating: number }) {
+/** The average per review question. Nothing when no review answered any. */
+export function ReviewDimensions({ stats }: { stats: ReviewStats }) {
+  const rated = DIMENSIONS.filter((d) => stats.dimensions[d.key] != null);
+  if (!rated.length) return null;
   return (
-    <span className="flex items-center gap-0.5">
-      {[1, 2, 3, 4, 5].map((i) => (
-        <Star
-          key={i}
-          className={`h-3 w-3 ${i <= Math.round(rating) ? 'fill-primary text-primary' : 'text-muted-foreground/30'}`}
-        />
+    <div className="border-t border-hairline pt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+      {rated.map((d) => (
+        <div key={d.key} className="flex flex-col items-center gap-1 text-center">
+          <StarRow rating={stats.dimensions[d.key]} />
+          <p className="text-xs text-muted-foreground">{d.label}</p>
+          <p className="text-xs font-medium tabular-nums">{stats.dimensions[d.key].toFixed(2)}</p>
+        </div>
       ))}
-    </span>
+    </div>
+  );
+}
+
+export function ContactLines({ location, websiteUrl }: { location: string | null; websiteUrl: string | null }) {
+  const href = httpUrlOrNull(websiteUrl);
+  return (
+    <>
+      {location && (
+        <p className="text-sm text-muted-foreground flex items-center gap-2">
+          <MapPin className="h-4 w-4 text-primary shrink-0" />{location}
+        </p>
+      )}
+      {href && (
+        <a href={href} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline flex items-center gap-2">
+          <Globe className="h-4 w-4 shrink-0" />{websiteUrl}<ExternalLink className="h-3.5 w-3.5" />
+        </a>
+      )}
+    </>
+  );
+}
+
+export function SkillTags({ tags }: { tags: string[] }) {
+  return (
+    <ul className="flex flex-wrap gap-2">
+      {tags.map((tag) => <li key={tag} className="rounded-xs bg-tile px-3.5 py-2 text-base">{tag}</li>)}
+    </ul>
+  );
+}
+
+/** The services a visitor can hire, and booking a time for one. */
+export function ServiceList({ services, onHire, profileUserId, profileName }: {
+  services: ServiceItem[];
+  onHire: (serviceId: string) => void;
+  profileUserId: string;
+  profileName: string;
+}) {
+  return (
+    <>
+      <div className="dashboard-card px-6 py-2">
+        {services.map((svc, i) => (
+          <ServiceRow key={svc.id} service={svc} onHire={onHire} isLast={i === services.length - 1} />
+        ))}
+      </div>
+      <div id="booking" className="dashboard-card p-6">
+        <BookingWidget profileUserId={profileUserId} profileName={profileName} services={services.map((s) => ({ id: s.id, name: s.name }))} />
+      </div>
+    </>
   );
 }
 
@@ -45,7 +98,7 @@ export const servicePrice = (s: ServiceItem) => (s.list_price != null
   ? `${formatMoney(s.list_price, s.currency)}${s.unit ? ` / ${s.unit}` : ''} + VAT`
   : 'On request');
 
-export function ServiceRow({
+function ServiceRow({
   service,
   onHire,
   isLast,

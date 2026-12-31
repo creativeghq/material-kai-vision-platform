@@ -365,6 +365,26 @@ export interface QuoteTimeline {
   quote_item?: { id: string; product_id?: string; custom_product_name?: string; product?: { name: string } | null } | null;
 }
 
+export interface DisplayOrder { id: string; display_order: number }
+
+type OrderedTable = 'upsells' | 'timeline_steps';
+
+/** RLS turns a write you may not make into zero rows and no error, so the row is asked back. */
+async function saveDisplayOrder(table: OrderedTable, order: DisplayOrder[]): Promise<void> {
+  for (const { id, display_order } of order) {
+    const { data, error } = await supabase.from(table).update({ display_order }).eq('id', id).select('id');
+    if (error) throw error;
+    if (!data?.length) throw new Error('You cannot change this list.');
+  }
+}
+
+async function deleteOwnRow(table: OrderedTable, id: string): Promise<void> {
+  const { data, error } = await supabase.from(table).delete().eq('id', id).select('id');
+  if (error?.code === '23503') throw new Error('It is used on quotes. Switch it to inactive instead.');
+  if (error) throw error;
+  if (!data?.length) throw new Error('It was already deleted, or you cannot change it.');
+}
+
 // QUOTES SERVICE
 
 /**
@@ -1512,7 +1532,7 @@ export class QuotesService {
    */
   async createUpsell(data: {
     name: string;
-    description?: string;
+    description?: string | null;
     price: number;
     display_order?: number;
     is_active?: boolean;
@@ -1542,7 +1562,7 @@ export class QuotesService {
     upsellId: string,
     data: {
       name?: string;
-      description?: string;
+      description?: string | null;
       price?: number;
       is_active?: boolean;
       display_order?: number;
@@ -1563,12 +1583,7 @@ export class QuotesService {
    * Delete an upsell
    */
   async deleteUpsell(upsellId: string): Promise<void> {
-    const { error } = await supabase
-      .from('upsells')
-      .delete()
-      .eq('id', upsellId);
-
-    if (error) throw error;
+    await deleteOwnRow('upsells', upsellId);
   }
 
   /**
@@ -1703,7 +1718,7 @@ export class QuotesService {
    */
   async createTimelineStep(data: {
     name: string;
-    description?: string;
+    description?: string | null;
     display_order?: number;
     is_active?: boolean;
   }): Promise<TimelineStep> {
@@ -1729,7 +1744,7 @@ export class QuotesService {
     stepId: string,
     data: {
       name?: string;
-      description?: string;
+      description?: string | null;
       is_active?: boolean;
       display_order?: number;
     },
@@ -1749,52 +1764,21 @@ export class QuotesService {
    * Delete a timeline step
    */
   async deleteTimelineStepDefinition(stepId: string): Promise<void> {
-    const { error } = await supabase
-      .from('timeline_steps')
-      .delete()
-      .eq('id', stepId);
-
-    if (error) throw error;
+    await deleteOwnRow('timeline_steps', stepId);
   }
 
   /**
    * Reorder timeline steps
    */
-  async reorderTimelineSteps(stepIds: string[]): Promise<void> {
-    // Update each step's display_order based on its position in the array
-    const updates = stepIds.map((id, index) => ({
-      id,
-      display_order: index,
-    }));
-
-    for (const update of updates) {
-      const { error } = await supabase
-        .from('timeline_steps')
-        .update({ display_order: update.display_order })
-        .eq('id', update.id);
-
-      if (error) throw error;
-    }
+  async reorderTimelineSteps(order: DisplayOrder[]): Promise<void> {
+    await saveDisplayOrder('timeline_steps', order);
   }
 
   /**
    * Reorder upsells
    */
-  async reorderUpsells(upsellIds: string[]): Promise<void> {
-    // Update each upsell's display_order based on its position in the array
-    const updates = upsellIds.map((id, index) => ({
-      id,
-      display_order: index,
-    }));
-
-    for (const update of updates) {
-      const { error } = await supabase
-        .from('upsells')
-        .update({ display_order: update.display_order })
-        .eq('id', update.id);
-
-      if (error) throw error;
-    }
+  async reorderUpsells(order: DisplayOrder[]): Promise<void> {
+    await saveDisplayOrder('upsells', order);
   }
 
   /**
