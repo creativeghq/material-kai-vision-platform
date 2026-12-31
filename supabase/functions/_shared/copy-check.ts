@@ -20,6 +20,12 @@ export interface ChannelWritingRule {
   links_clickable: boolean;
   tone_notes: string | null;
   structure_notes: string | null;
+  video_min_seconds: number | null;
+  video_max_seconds: number | null;
+  photo_reel_seconds: number | null;
+  title_max_chars: number | null;
+  title_subject_chars: number | null;
+  cover_max_words: number | null;
 }
 
 export interface WritingTell {

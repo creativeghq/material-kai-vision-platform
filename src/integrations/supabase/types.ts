@@ -30630,6 +30630,7 @@ export type Database = {
           last_synced_at: string | null
           metadata: Json | null
           platform: string
+          platform_user_id: string | null
           user_id: string
           website_id: string | null
           workspace_id: string
@@ -30648,6 +30649,7 @@ export type Database = {
           last_synced_at?: string | null
           metadata?: Json | null
           platform: string
+          platform_user_id?: string | null
           user_id: string
           website_id?: string | null
           workspace_id: string
@@ -30666,6 +30668,7 @@ export type Database = {
           last_synced_at?: string | null
           metadata?: Json | null
           platform?: string
+          platform_user_id?: string | null
           user_id?: string
           website_id?: string | null
           workspace_id?: string
@@ -30681,10 +30684,45 @@ export type Database = {
           },
         ]
       }
+      social_hashtag_counts: {
+        Row: {
+          checked_at: string
+          platform: string
+          post_count: number | null
+          tag: string
+          workspace_id: string
+        }
+        Insert: {
+          checked_at?: string
+          platform: string
+          post_count?: number | null
+          tag: string
+          workspace_id: string
+        }
+        Update: {
+          checked_at?: string
+          platform?: string
+          post_count?: number | null
+          tag?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_hashtag_counts_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       social_post_analytics: {
         Row: {
+          avg_watch_seconds: number | null
+          avg_watched_pct: number | null
           clicks: number | null
           comments: number | null
+          completion_pct: number | null
           engagement_rate: number | null
           id: string
           impressions: number | null
@@ -30694,12 +30732,18 @@ export type Database = {
           reach: number | null
           saves: number | null
           shares: number | null
+          skip_rate_pct: number | null
           synced_at: string | null
+          video_seconds: number | null
+          views: number | null
           workspace_id: string
         }
         Insert: {
+          avg_watch_seconds?: number | null
+          avg_watched_pct?: number | null
           clicks?: number | null
           comments?: number | null
+          completion_pct?: number | null
           engagement_rate?: number | null
           id?: string
           impressions?: number | null
@@ -30709,12 +30753,18 @@ export type Database = {
           reach?: number | null
           saves?: number | null
           shares?: number | null
+          skip_rate_pct?: number | null
           synced_at?: string | null
+          video_seconds?: number | null
+          views?: number | null
           workspace_id: string
         }
         Update: {
+          avg_watch_seconds?: number | null
+          avg_watched_pct?: number | null
           clicks?: number | null
           comments?: number | null
+          completion_pct?: number | null
           engagement_rate?: number | null
           id?: string
           impressions?: number | null
@@ -30724,7 +30774,10 @@ export type Database = {
           reach?: number | null
           saves?: number | null
           shares?: number | null
+          skip_rate_pct?: number | null
           synced_at?: string | null
+          video_seconds?: number | null
+          views?: number | null
           workspace_id?: string
         }
         Relationships: [
@@ -30740,12 +30793,14 @@ export type Database = {
       social_posts: {
         Row: {
           caption: string | null
+          cover_words: string | null
           created_at: string | null
           credits_breakdown: Json | null
           credits_used: number
           generation_model: string | null
           hashtags: string[] | null
           id: string
+          image_alts: Json
           image_urls: string[] | null
           metadata: Json | null
           platform: string
@@ -30758,18 +30813,21 @@ export type Database = {
           user_id: string
           video_cover_ms: number | null
           video_cover_url: string | null
+          video_title: string | null
           video_url: string | null
           workspace_id: string
           zernio_post_id: string | null
         }
         Insert: {
           caption?: string | null
+          cover_words?: string | null
           created_at?: string | null
           credits_breakdown?: Json | null
           credits_used?: number
           generation_model?: string | null
           hashtags?: string[] | null
           id?: string
+          image_alts?: Json
           image_urls?: string[] | null
           metadata?: Json | null
           platform: string
@@ -30782,18 +30840,21 @@ export type Database = {
           user_id: string
           video_cover_ms?: number | null
           video_cover_url?: string | null
+          video_title?: string | null
           video_url?: string | null
           workspace_id: string
           zernio_post_id?: string | null
         }
         Update: {
           caption?: string | null
+          cover_words?: string | null
           created_at?: string | null
           credits_breakdown?: Json | null
           credits_used?: number
           generation_model?: string | null
           hashtags?: string[] | null
           id?: string
+          image_alts?: Json
           image_urls?: string[] | null
           metadata?: Json | null
           platform?: string
@@ -30806,6 +30867,7 @@ export type Database = {
           user_id?: string
           video_cover_ms?: number | null
           video_cover_url?: string | null
+          video_title?: string | null
           video_url?: string | null
           workspace_id?: string
           zernio_post_id?: string | null
@@ -30831,6 +30893,7 @@ export type Database = {
         Row: {
           ask_max: number | null
           channel: string
+          cover_max_words: number | null
           hashtag_limit: number | null
           hashtag_recommended: number | null
           hashtag_style: string | null
@@ -30838,20 +30901,26 @@ export type Database = {
           label: string
           links_clickable: boolean
           max_chars: number | null
+          photo_reel_seconds: number | null
           source_note: string | null
           structure_notes: string | null
           surface: string
           target_max_chars: number | null
           target_min_chars: number | null
+          title_max_chars: number | null
+          title_subject_chars: number | null
           tone_notes: string | null
           updated_at: string
           updated_by: string | null
           verified_on: string | null
+          video_max_seconds: number | null
+          video_min_seconds: number | null
           visible_chars: number | null
         }
         Insert: {
           ask_max?: number | null
           channel: string
+          cover_max_words?: number | null
           hashtag_limit?: number | null
           hashtag_recommended?: number | null
           hashtag_style?: string | null
@@ -30859,20 +30928,26 @@ export type Database = {
           label: string
           links_clickable?: boolean
           max_chars?: number | null
+          photo_reel_seconds?: number | null
           source_note?: string | null
           structure_notes?: string | null
           surface: string
           target_max_chars?: number | null
           target_min_chars?: number | null
+          title_max_chars?: number | null
+          title_subject_chars?: number | null
           tone_notes?: string | null
           updated_at?: string
           updated_by?: string | null
           verified_on?: string | null
+          video_max_seconds?: number | null
+          video_min_seconds?: number | null
           visible_chars?: number | null
         }
         Update: {
           ask_max?: number | null
           channel?: string
+          cover_max_words?: number | null
           hashtag_limit?: number | null
           hashtag_recommended?: number | null
           hashtag_style?: string | null
@@ -30880,15 +30955,20 @@ export type Database = {
           label?: string
           links_clickable?: boolean
           max_chars?: number | null
+          photo_reel_seconds?: number | null
           source_note?: string | null
           structure_notes?: string | null
           surface?: string
           target_max_chars?: number | null
           target_min_chars?: number | null
+          title_max_chars?: number | null
+          title_subject_chars?: number | null
           tone_notes?: string | null
           updated_at?: string
           updated_by?: string | null
           verified_on?: string | null
+          video_max_seconds?: number | null
+          video_min_seconds?: number | null
           visible_chars?: number | null
         }
         Relationships: []

@@ -29,6 +29,7 @@ export const VOCABULARIES = [
   ['src/lib/scene/cabinetPanels.ts', 'supabase/functions/_shared/cabinetPanels.generated.ts'],
   ['src/config/brandProfileFields.ts', 'supabase/functions/_shared/brandProfileFields.generated.ts'],
   ['src/modules/presentation-catalogs/sourcePrices.ts', 'supabase/functions/_shared/catalogSourcePrices.generated.ts'],
+  ['src/config/videoPostRules.ts', 'supabase/functions/_shared/videoPostRules.generated.ts'],
   ['src/config/writingVocabulary.ts', 'supabase/functions/_shared/writingVocabulary.generated.ts'],
   ['src/config/b2bCompanyTypes.ts', 'supabase/functions/_shared/b2bCompanyTypes.generated.ts'],
   ['src/config/roomStyles.ts', 'supabase/functions/_shared/roomStyles.generated.ts'],

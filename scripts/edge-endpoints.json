@@ -4822,6 +4822,13 @@
     "request": {
       "content_type": "application/json",
       "fields": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "describe_images"
+          ],
+          "description": "With post_id: writes a description for each picture of that post that has none, and nothing else is read. Leave out to draft captions."
+        },
         "topic": {
           "type": "string",
           "description": "What the post is about. Required unless source_text is given."
@@ -9543,6 +9550,12 @@
             "type": "string",
             "required": false,
             "desc": "Post-OAuth redirect URL"
+          },
+          {
+            "name": "reconnect_account_id",
+            "type": "string",
+            "required": false,
+            "desc": "Sign in again to this connected account; a login to another account is refused"
           }
         ],
         "response": "{success:true, authUrl:string}"

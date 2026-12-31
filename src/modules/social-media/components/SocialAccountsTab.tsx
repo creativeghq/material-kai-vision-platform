@@ -218,13 +218,13 @@ export const SocialAccountsTab: React.FC = () => {
     });
   };
 
-  const handleConnect = async (platform: string) => {
+  const handleConnect = async (platform: string, reconnectAccountId?: string) => {
     if (!user) return;
     if (!workspaceId) {
       toast({ title: 'Workspace not found', description: 'Refresh the page and try again.', variant: 'destructive' });
       return;
     }
-    setConnecting(platform);
+    setConnecting(reconnectAccountId ?? platform);
 
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -240,6 +240,7 @@ export const SocialAccountsTab: React.FC = () => {
           action: 'connect',
           platform,
           workspace_id: workspaceId,
+          ...(reconnectAccountId ? { reconnect_account_id: reconnectAccountId } : {}),
           // MUST land on this tab: it is what processes the ?connected=&accountId= callback.
           redirect_url: `${window.location.origin}${window.location.pathname}?tab=social-accounts`,
         }),
@@ -373,6 +374,13 @@ export const SocialAccountsTab: React.FC = () => {
                     <span className="ml-2">· synced {timeAgo(account.last_synced_at)}</span>
                   </p>
                 </div>
+                <Button
+                  variant="outline" size="sm" title="Sign in again to this same account. Another account is refused."
+                  onClick={() => handleConnect(account.platform, account.id)} disabled={connecting === account.id}
+                >
+                  {connecting === account.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
+                  Connect Again
+                </Button>
                 <Button aria-label="Delete"
                   variant="outline"
                   size="sm"

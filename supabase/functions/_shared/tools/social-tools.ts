@@ -30,6 +30,7 @@ const MODULE_SLUG = 'social-media';
 import { countOf } from '../countOf.generated.ts';
 import { serviceClient as svcClient } from '../supabase-client.ts';
 import { brandDraftCheck, loadBrandContext } from '../brand-context.ts';
+import { titleCoverProblems } from '../videoPostRules.generated.ts';
 import { checkCopy, composePublishedText, loadCopyRules } from '../copy-check.ts';
 import { SOCIAL_POST_FORMATS } from '../social-post-formats.ts';
 import { callerDbClient } from '../caller-client.ts';
@@ -156,6 +157,8 @@ export const createManageSocialTool = (
         const rules = await loadCopyRules(svc, String(acct.platform).toLowerCase());
         const copy = checkCopy({ text: finalCaption, hashtags: finalTags, rules, avoidList: brand.status === 'ok' ? brand.profile?.avoid_list : [] });
         const brandCheck = brandDraftCheck(brand, composePublishedText(finalCaption, finalTags));
+        const undescribed = (finalImages ?? []).filter((u) => !String(draft?.image_alts?.[u] ?? '').trim()).length;
+        const titleNotes = draft?.video_url ? titleCoverProblems(draft.video_title, draft.cover_words, rules.rule) : [];
         const blocking = copy.warnings.filter((w) => w.code === 'over_limit' || w.code === 'too_many_hashtags');
 
         // Invariant 9: the human gate sits before any write and before Zernio.
@@ -177,6 +180,8 @@ export const createManageSocialTool = (
                 ? '. It goes out immediately and cannot be recalled.'
                 : ` at ${scheduled_at}. It will go out automatically.`)
               + (copy.warnings.length ? ` Check: ${copy.warnings.map((w) => w.message).join(' ')}` : '')
+              + (titleNotes.length ? ` ${titleNotes.join(' ')}` : '')
+              + (undescribed ? ` ${countOf(undescribed, 'picture')} without a description.` : '')
               + (copy.checked ? '' : ' The writing rules could not be checked.')
               + (brandCheck.checked ? '' : ' The avoid list could not be checked.'),
             avoid_hits: brandCheck.avoid_hits,
@@ -340,7 +345,7 @@ export const createManageSocialTool = (
         const ids = (posts ?? []).map((p: any) => p.id);
         const { data: metrics } = ids.length
           ? await svc.from('social_post_analytics')
-            .select('post_id, snapshot_date, impressions, reach, likes, comments, shares, saves, clicks, engagement_rate')
+            .select('post_id, snapshot_date, impressions, reach, likes, comments, shares, saves, clicks, engagement_rate, views, avg_watch_seconds, avg_watched_pct, video_seconds, skip_rate_pct, completion_pct')
             .in('post_id', ids).order('snapshot_date', { ascending: false })
           : { data: [] as any[] };
         const rows = (posts ?? []).map((p: any) => {
@@ -350,7 +355,9 @@ export const createManageSocialTool = (
             caption: typeof p.caption === 'string' ? p.caption.slice(0, 120) : null,
             published_at: p.published_at,
             ...(m
-              ? { impressions: m.impressions, reach: m.reach, likes: m.likes, comments: m.comments, shares: m.shares, saves: m.saves, clicks: m.clicks, engagement_rate: m.engagement_rate, as_of: m.snapshot_date }
+              ? { impressions: m.impressions, reach: m.reach, likes: m.likes, comments: m.comments, shares: m.shares, saves: m.saves, clicks: m.clicks, engagement_rate: m.engagement_rate, views: m.views,
+                ...(m.avg_watch_seconds != null || m.avg_watched_pct != null || m.skip_rate_pct != null ? { avg_watch_seconds: m.avg_watch_seconds, watched_pct: m.avg_watched_pct, video_seconds: m.video_seconds, swiped_away_pct: m.skip_rate_pct, watched_to_end_pct: m.completion_pct } : {}),
+                as_of: m.snapshot_date }
               : { metrics: 'not synced yet' }),
           };
         });
@@ -514,7 +521,9 @@ export const createManageSocialTool = (
           success: true,
           audit: data,
           message: 'The numbers and their status are derived in SQL. Report the status and note first; state a pattern only when status is "ok", '
-            + 'name the posts behind it, and never call an unsynced post zero.',
+            + 'name the posts behind it, and never call an unsynced post zero. `videos` is ordered by the share of the video people watched, the figure that matters most for a video: '
+            + 'over 100 means they watched again, and a null watched share or swipe-away is unknown, never bad. '
+            + '`profile_labels` is one piece of advice per Instagram account; give it once, first where name_repeats_handle is true.',
         });
       }
 
@@ -610,6 +619,17 @@ export const createManageSocialTool = (
             ? `Image generated and attached to post ${attachedTo}. Publish/schedule that post — you do not need to pass image_urls again.`
             : 'Image generated. Pass it in image_urls[] on publish/schedule.',
         });
+      }
+
+      if (action === 'describe_images') {
+        if (!post_id) return JSON.stringify({ success: false, error: 'describe_images needs the post_id.' });
+        const loaded = await readDraftPost(svc, ws, String(post_id));
+        if ('error' in loaded) return JSON.stringify({ success: false, error: loaded.error });
+        const res = await callEdge(jwt!, 'generate-social-content', { action: 'describe_images', post_id });
+        if (!res.ok || res.data?.success === false) return JSON.stringify({ success: false, error: res.data?.error || res.error });
+        const descriptions = Object.values(res.data?.image_alts ?? {});
+        onChunk?.({ type: 'social_image_descriptions', post_id, descriptions: descriptions.map((d) => ({ description: d })), timestamp: Date.now() });
+        return JSON.stringify({ success: true, post_id, written: res.data?.written ?? 0, descriptions, message: 'Saved on the draft and sent with the pictures when it is published.' });
       }
 
       if (action === 'generate_video') {
@@ -710,6 +730,8 @@ export const createManageSocialTool = (
         '  generate_video   → AI-generate a short vertical reel FROM the post\'s image (25cr default).',
         '                     Needs post_id. Often finishes inside the call; when it does not it returns',
         '                     status "processing" + a job_id.',
+        '  describe_images  → write a description for every picture of a draft (post_id) that has none. They are read by',
+        '                     screen readers and by search. Do it before publishing a post with pictures.',
         '  video_status     → collect a render that was still processing (job_id). This is the call that',
         '                     stores the finished video and attaches it to the post — a job nobody polls',
         '                     is abandoned after 30 minutes and refunded, so DO come back for it.',
@@ -729,7 +751,7 @@ export const createManageSocialTool = (
           angle: z.string().describe('The specific angle, not a topic: "the Kifisia bathroom laid in two days", not "bathrooms".'),
           source: z.string().optional().describe('What it is drawn from: an article id, a project, a proof line.'),
         })).optional().describe('plan_week: the agreed slots to save as drafts. Omit to get the planning inputs.'),
-        action: z.enum(['list_accounts', 'publish', 'schedule', 'best_time', 'account_insights', 'post_analytics', 'plan_week', 'audit', 'generate_content', 'repurpose', 'generate_image', 'generate_video', 'video_status']),
+        action: z.enum(['list_accounts', 'publish', 'schedule', 'best_time', 'account_insights', 'post_analytics', 'plan_week', 'audit', 'generate_content', 'repurpose', 'generate_image', 'describe_images', 'generate_video', 'video_status']),
         article_id: z.string().uuid().optional().describe('repurpose: the SEO article to turn into posts. Omit to list recent finished articles.'),
         account_ids: z.array(z.string().uuid()).optional().describe('repurpose: which connected accounts to write for. Omit for every connected account.'),
         confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),
@@ -771,7 +793,7 @@ export const createManageSocialTool = (
 /** A draft (or failed) post in this workspace, as publish/schedule will send it. */
 async function readDraftPost(svc: any, ws: string, postId: string): Promise<{ draft: any } | { error: string }> {
   const { data, error } = await svc.from('social_posts')
-    .select('id, status, caption, hashtags, image_urls, video_url, social_account_id, metadata')
+    .select('id, status, caption, hashtags, image_urls, image_alts, video_url, video_title, cover_words, social_account_id, metadata')
     .eq('id', postId).eq('workspace_id', ws).maybeSingle();
   if (error) return { error: `Could not read the draft: ${error.message}` };
   if (!data) return { error: 'No draft with that post_id in this workspace.' };

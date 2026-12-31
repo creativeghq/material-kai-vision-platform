@@ -1,29 +1,8 @@
 /** Background Agent: Social Analytics Sync */
 
 import type { AgentRunner, AgentRunContext, AgentRunResult } from '../../../agents/types.ts';
-import { ZERNIO_BASE_URL, zernioKey, ensureZernioSecrets } from '../../../zernio.ts';
-
-
-async function fetchZernioAnalytics(zernioPostId: string): Promise<{
-  impressions?: number; reach?: number; likes?: number; comments?: number;
-  shares?: number; saves?: number; clicks?: number; engagement_rate?: number;
-} | null> {
-  try {
-    // Zernio: GET /v1/analytics?postId= → AnalyticsSinglePostResponse { analytics: {...camelCase} }
-    const res = await fetch(`${ZERNIO_BASE_URL}/analytics?postId=${encodeURIComponent(zernioPostId)}`, {
-      headers: { 'Authorization': `Bearer ${zernioKey()}` },
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    const a = data.analytics ?? {};
-    return {
-      impressions: a.impressions, reach: a.reach, likes: a.likes, comments: a.comments,
-      shares: a.shares, saves: a.saves, clicks: a.clicks, engagement_rate: a.engagementRate,
-    };
-  } catch {
-    return null;
-  }
-}
+import { zernioKey, ensureZernioSecrets } from '../../../zernio.ts';
+import { readPostAnalytics } from '../../../social-metrics.ts';
 
 export class SocialAnalyticsSyncAgent implements AgentRunner {
   readonly agentType    = 'social-analytics-sync';
@@ -56,7 +35,7 @@ export class SocialAnalyticsSyncAgent implements AgentRunner {
 
     const { data: posts, error: fetchErr } = await supabase
       .from('social_posts')
-      .select('id, zernio_post_id, workspace_id, platform, metadata')
+      .select('id, zernio_post_id, workspace_id, platform, published_at, metadata, social_accounts(zernio_account_id)')
       .eq('status', 'published')
       .not('zernio_post_id', 'is', null)
       .lte('published_at', minPublishedAt) // at least N hours old
@@ -87,32 +66,18 @@ export class SocialAnalyticsSyncAgent implements AgentRunner {
 
       if (!post.zernio_post_id) continue;
 
-      const analytics = await fetchZernioAnalytics(post.zernio_post_id);
-
-      if (!analytics) {
-        await log('warn', `Failed to fetch analytics for post ${post.id}`);
+      let row: Awaited<ReturnType<typeof readPostAnalytics>>;
+      try {
+        row = await readPostAnalytics({ ...post, zernio_account_id: (post as any).social_accounts?.zernio_account_id ?? null });
+      } catch (e) {
+        await log('warn', `Failed to fetch analytics for post ${post.id}`, { error: (e as Error).message });
         failed++;
         continue;
       }
 
-      // Upsert analytics row
       const { error: upsertErr } = await supabase
         .from('social_post_analytics')
-        .upsert({
-          post_id:         post.id,
-          workspace_id:    post.workspace_id,
-          synced_at:       new Date().toISOString(),
-          snapshot_date:   new Date().toISOString().slice(0, 10),
-          impressions:     analytics.impressions     ?? null,
-          reach:           analytics.reach           ?? null,
-          likes:           analytics.likes           ?? null,
-          comments:        analytics.comments        ?? null,
-          shares:          analytics.shares          ?? null,
-          saves:           analytics.saves           ?? null,
-          clicks:          analytics.clicks          ?? null,
-          engagement_rate: analytics.engagement_rate ?? null,
-          metadata:        { raw: analytics },
-        }, { onConflict: 'post_id,snapshot_date' });
+        .upsert(row, { onConflict: 'post_id,snapshot_date' });
 
       if (upsertErr) {
         await log('warn', `Failed to upsert analytics for post ${post.id}`, { error: upsertErr.message });

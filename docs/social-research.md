@@ -24,6 +24,7 @@ Profile → Keys → Social & Messaging.
 | Look up a post by link | 1 | none |
 | Break a post down | 0–1 for the transcript | `social-research-decode` |
 | Analyse comments | 1 per page of comments | `social-research-comments` |
+| Measure a hashtag (when an Instagram caption is drafted) | 1 per tag not measured in the last 30 days | none |
 | A/B readings | none (read from the connected account) | none |
 
 The two platform prices are `ai_model_pricing` rows. The debit happens before the model call and is

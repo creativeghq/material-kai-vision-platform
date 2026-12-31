@@ -5,8 +5,9 @@ import { jsonResponse } from '../../_shared/http.ts';
 import { corsHeaders } from '../../_shared/cors.ts';
 import { authenticate, userHasWorkspaceCapability } from '../../_shared/auth.ts';
 import { assertEntitled } from '../../_shared/entitlement.ts';
-import { zernioApi, ensureZernioSecrets, ZernioApiError } from '../zernio.ts';
+import { zernioApi, ensureZernioSecrets, fetchZernioAccount, ZernioApiError } from '../zernio.ts';
 import { checkCopy, composePublishedText, loadCopyRules } from '../../_shared/copy-check.ts';
+import { checkAccountIdentity } from '../../_shared/social-account-identity.ts';
 import { markContentOutcome } from '../../_shared/content-outputs.ts';
 import { videoCoverOf } from '../../_shared/creative-studio/videoScene.generated.ts';
 
@@ -46,7 +47,7 @@ export async function handleZernioPublish(req: Request, body: any): Promise<Resp
 
   const { data: account, error: accountErr } = await supabase
     .from('social_accounts')
-    .select('zernio_account_id, platform, handle, workspace_id')
+    .select('zernio_account_id, platform, handle, workspace_id, platform_user_id')
     .eq('id', social_account_id)
     .single();
   if (accountErr || !account) {
@@ -89,8 +90,24 @@ export async function handleZernioPublish(req: Request, body: any): Promise<Resp
       return jsonResponse({ success: false, error: hard.map((w) => w.message).join(' ') }, 422);
     }
 
+    let live: Record<string, unknown> | null;
+    try {
+      live = await fetchZernioAccount(account.zernio_account_id, { platform: account.platform });
+    } catch (e) {
+      console.error('[zernio-publish] account identity not read:', e);
+      return jsonResponse({ success: false, error: 'The connected account could not be checked, so nothing was sent. Try again shortly.' }, 503);
+    }
+    const identity = checkAccountIdentity(account, live);
+    if (!identity.ok) return jsonResponse({ success: false, code: 'wrong_account', error: identity.error }, 409);
+    if (!account.platform_user_id && identity.platformUserId) {
+      const { error: idErr } = await supabase.from('social_accounts').update({ platform_user_id: identity.platformUserId }).eq('id', social_account_id);
+      if (idErr) console.error('[zernio-publish] account id not stored:', idErr.message);
+    }
+
+    const alts = (post.image_alts ?? {}) as Record<string, unknown>;
+    const altOf = (key: string) => (typeof alts[key] === 'string' && (alts[key] as string).trim() ? { altText: (alts[key] as string).trim() } : {});
     // A private file's link expires, so `media_refs` is signed here, at the moment of sending; `image_urls` holds public ones.
-    const mediaItems: Array<{ type: string; url: string; thumbnail?: string; instagramThumbnail?: string }> = [];
+    const mediaItems: Array<{ type: string; url: string; thumbnail?: string; instagramThumbnail?: string; altText?: string }> = [];
     const options: Record<string, unknown> = {};
     const mediaRefs = (post.metadata as Record<string, unknown> | null)?.media_refs;
     const freshlySigned = new Set<string>();
@@ -132,19 +149,20 @@ export async function handleZernioPublish(req: Request, body: any): Promise<Resp
               error: "Could not prepare the post's media. The file may have been removed.",
             }, 409);
           }
-          mediaItems.push({ type: 'image', url: signed.signedUrl });
+          mediaItems.push({ type: 'image', url: signed.signedUrl, ...altOf((post.image_urls as string[] | null)?.[photoIds.indexOf(id)] ?? '') });
           freshlySigned.add('image');
         }
       }
     }
     if (post.image_urls?.length && !freshlySigned.has('image')) {
-      for (const url of post.image_urls as string[]) mediaItems.push({ type: 'image', url });
+      for (const url of post.image_urls as string[]) mediaItems.push({ type: 'image', url, ...altOf(url) });
     }
     if (post.video_url && !freshlySigned.has('video')) {
       const cover = videoCoverOf(post);
       mediaItems.push({ type: 'video', url: post.video_url, ...(cover ? { thumbnail: cover.url, instagramThumbnail: cover.url } : {}) });
       if (cover && account.platform === 'tiktok') options.videoCoverTimestampMs = cover.ms;
       if (cover && account.platform === 'pinterest') options.coverImageUrl = cover.url;
+      if (account.platform === 'youtube' && post.video_title?.trim()) options.title = post.video_title.trim().slice(0, 100);
     }
 
     const payload: Record<string, unknown> = {

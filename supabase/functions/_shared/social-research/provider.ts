@@ -308,3 +308,13 @@ export async function postComments(key: string, platform: Platform, url: string,
   }
   return out.slice(0, limit);
 }
+
+/** Posts Instagram counts on a tag's topic page; null when it shows no count. One provider credit. */
+export async function topicPostCount(key: string, tag: string): Promise<number | null> {
+  try {
+    return num((await call(key, '/v1/instagram/search/popular', { query: tag })).total_media_count);
+  } catch (e) {
+    if (e instanceof ProviderError && e.kind === 'not_found') return null;
+    throw e;
+  }
+}

@@ -12,6 +12,7 @@ const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
 };
 const { z } = await import('npm:zod@3.25.76');
 
+import { videoLengthNote } from '../videoPostRules.generated.ts';
 import { countOf } from '../countOf.generated.ts';
 import { moduleGate } from './module-gate.ts';
 import { serviceClient as svcClient } from '../supabase-client.ts';
@@ -123,7 +124,7 @@ const assetInput = z.object({
   video_model: z.enum(VIDEO_MODELS).optional().describe(
     'video only. Omit it: the reel default is used. Name one only when the user asks — Seedance costs far more.',
   ),
-  duration_seconds: z.number().int().min(3).max(30).optional().describe('video only. Default 10.'),
+  duration_seconds: z.number().int().min(3).max(30).optional().describe('video only. Default 10. A designed film holds attention for 20 to 25 seconds, a reel made of photos for about 15; the channel rules have the exact targets.'),
   reference_image_urls: z.array(z.string().url()).max(10).optional().describe(
     'video: real product photos to keep in shot (a template video also plays an .mp4 stored on this platform); with no image in the group, the first is the still to animate. creative: with no image in the group, the first is the background (a product photo stored on this platform).',
   ),
@@ -320,6 +321,22 @@ function templateLayout(a: AssetInput, t: TemplateRow, kitCta: string | null, ph
   if (videoNeedsClip(t.scene) && !(a.reference_image_urls?.[0] && isVideoClip(a.reference_image_urls[0]))) problems.push(`"${t.slug}" needs a clip the user filmed as the first of reference_image_urls. They upload it with "Use" on that design in Creative Studio → Video Templates.`);
   const footage = a.footage && !a.reference_image_urls?.some(isVideoClip) ? { footage: a.video_model ?? DEFAULT_REEL_MODEL } : {};
   return { problems, layout: { template: t.slug, ...settings, ...copy, ...footage, ...(a.model ? { model: a.model } : {}), ...(a.map ? { map: a.map } : {}), ...(focus ? { focus } : {}), ...(voice ? { voice_text: voice.text, voice: voice.voice } : {}) }, seconds: Math.round(videoDuration(timed.scene, timed.tempo)) };
+}
+
+async function videoNotes(svc: any, videos: Array<{ a: AssetInput; seconds: number }>): Promise<string[]> {
+  if (!videos.length) return [];
+  const { data, error } = await svc.from('channel_writing_rules').select('channel, label, video_min_seconds, video_max_seconds, photo_reel_seconds, title_max_chars, title_subject_chars, cover_max_words')
+    .in('channel', [...new Set(videos.map((v) => v.a.channel))]).eq('is_active', true);
+  if (error) return [`The video length targets could not be read: ${error.message}`];
+  return videos.flatMap(({ a, seconds }) => {
+    const name = a.template ?? `${a.channel} video`;
+    const photos = !!a.template && !a.footage && !a.reference_image_urls?.some(isVideoClip);
+    const length = videoLengthNote(seconds, photos, (data ?? []).find((r: any) => r.channel === a.channel) ?? null);
+    return [
+      ...(length ? [`${name}: ${length}`] : []),
+      ...(a.template ? [] : [`${name}: its first frame has no words, so people scroll past before they know what it is. A video template prints the first line on the picture.`]),
+    ];
+  });
 }
 
 const firstVoice = async (svc: any): Promise<string | undefined> => (await svc.from('creative_video_voices').select('slug').eq('is_active', true).order('sort_order').limit(1).maybeSingle()).data?.slug;
@@ -824,6 +841,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         for (const slug of asked) if (!have.has(slug)) problems.push(`There is no layout "${slug}"; call presets for the list.`);
       }
       if (problems.length) return fail('The plan does not hold together yet.', { problems });
+      const notes = await videoNotes(svc, ordered.filter((a) => a.kind === 'video').map((a) => ({ a, seconds: templated.get(a)?.seconds ?? a.duration_seconds ?? 10 })));
       const estimates = await Promise.all(ordered.map((a) => estimateAsset(svc, a)));
       const unpriced = ordered.filter((_, i) => estimates[i].credits === null);
       if (unpriced.length) return fail(`No price is on record for ${unpriced.map((a) => a.kind).join(', ')}; it cannot be estimated or approved.`);
@@ -859,9 +877,10 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       const view = planView(loaded.plan, loaded.assets);
       onChunk?.({ type: 'creative_plan', plan: view, timestamp: Date.now() });
       return JSON.stringify({
-        success: true, plan: view, website: site?.name ?? null,
+        success: true, plan: view, website: site?.name ?? null, ...(notes.length ? { notes } : {}),
         message: `Plan saved with ${countOf(view.assets.length, 'asset')}, estimated ${view.estimated_credits} credits. Nothing has been generated. `
           + (site && picked.sites.length > 1 ? `It uses the brand of ${site.name}; say so. ` : '')
+          + (notes.length ? 'Tell the user the `notes` about the videos; they are advice, not refusals. ' : '')
           + 'Show the plan and the estimate, change it if asked, and call approve when the user wants it made.',
       });
     }

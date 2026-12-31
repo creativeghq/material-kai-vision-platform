@@ -293,6 +293,7 @@ export const AGENT_RESULT_TITLES: Record<string, string> = {
   social_insights: 'Social Insights',
   social_post_analytics: 'Post Analytics',
   social_content_generated: 'Caption Drafted',
+  social_image_descriptions: 'Picture Descriptions',
   social_repurposed: 'Posts Drafted From Article',
   social_audit: 'What Is Working',
   social_week_inputs: 'Planning the Week',

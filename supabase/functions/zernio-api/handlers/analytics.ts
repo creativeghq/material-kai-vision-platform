@@ -17,6 +17,7 @@ import { assertEntitled, isWorkspaceEntitled } from '../../_shared/entitlement.t
 import { keyWorkspaceFence } from '../../_shared/request-context.ts';
 import { roleHasCapability } from '../../_shared/roleCapabilities.generated.ts';
 import { zernioApi, ensureZernioSecrets, resolveWorkspaceProfile } from '../zernio.ts';
+import { analyticsRow, readPostAnalytics } from '../../_shared/social-metrics.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
@@ -543,23 +544,8 @@ export async function handleZernioAnalytics(req: Request, body: any): Promise<Re
           // analytics pass uses, so the two cannot produce two rows for one post.
           const a = post.analytics as Record<string, number> | undefined;
           if (a && saved?.id) {
-            const { error: mErr } = await supabase.from('social_post_analytics').upsert({
-              post_id: saved.id,
-              workspace_id,
-              synced_at: new Date().toISOString(),
-              snapshot_date: new Date().toISOString().slice(0, 10),
-              impressions: a.impressions ?? null,
-              reach: a.reach ?? null,
-              likes: a.likes ?? null,
-              comments: a.comments ?? null,
-              shares: a.shares ?? null,
-              saves: a.saves ?? null,
-              clicks: a.clicks ?? null,
-              engagement_rate: a.engagementRate ?? null,
-              // `views` has no column and is not the same thing as impressions — keep it rather
-              // than folding it into a field that means something else.
-              metadata: { raw: a, source: 'external_sync' },
-            }, { onConflict: 'post_id,snapshot_date' });
+            const { error: mErr } = await supabase.from('social_post_analytics')
+              .upsert(analyticsRow(saved.id, workspace_id, a, null, 'external_sync'), { onConflict: 'post_id,snapshot_date' });
             if (mErr) errors.push(`${acct.platform} ${zernioPostId} metrics: ${mErr.message}`);
             else withMetrics++;
           }
@@ -643,12 +629,12 @@ export async function handleZernioAnalytics(req: Request, body: any): Promise<Re
       // Every eligible post is read (paged), then the least-recently-synced POST_REFRESH_CAP are refreshed.
       const POST_REFRESH_CAP = 50;
       const PAGE = 1000;
-      type PostRef = { id: string; zernio_post_id: string; platform: string; social_account_id: string; workspace_id: string };
+      type PostRef = { id: string; zernio_post_id: string; platform: string; social_account_id: string | null; workspace_id: string; published_at: string | null };
       let eligible: PostRef[] = [];
       for (let from = 0; ; from += PAGE) {
         let q = supabase
           .from('social_posts')
-          .select('id, zernio_post_id, platform, social_account_id, workspace_id')
+          .select('id, zernio_post_id, platform, social_account_id, workspace_id, published_at')
           .eq('status', 'published')
           .not('zernio_post_id', 'is', null);
         q = post_ids?.length ? q.in('id', post_ids) : q.eq('workspace_id', workspace_id);
@@ -677,36 +663,22 @@ export async function handleZernioAnalytics(req: Request, body: any): Promise<Re
       const posts = [...eligible]
         .sort((a, b) => (lastSynced.get(a.id) ?? '').localeCompare(lastSynced.get(b.id) ?? ''))
         .slice(0, POST_REFRESH_CAP);
+      const youtubeAccounts = [...new Set(posts.flatMap((p) => (p.platform === 'youtube' && p.social_account_id ? [p.social_account_id] : [])))];
+      const { data: accountRows, error: accountRowsErr } = youtubeAccounts.length
+        ? await supabase.from('social_accounts').select('id, zernio_account_id').in('id', youtubeAccounts) : { data: [], error: null };
+      if (accountRowsErr) throw accountRowsErr;
+      const zernioIds = new Map(((accountRows ?? []) as { id: string; zernio_account_id: string }[]).map((r) => [r.id, r.zernio_account_id]));
 
       let synced = 0;
       const errors: string[] = [];
 
       for (const post of posts) {
         try {
-          // Zernio: GET /v1/analytics?postId= → AnalyticsSinglePostResponse { analytics: {...} }
-          const resp = await zernioApi('GET', `/analytics?postId=${encodeURIComponent(post.zernio_post_id)}`);
-          const a = (resp.analytics ?? {}) as {
-            impressions?: number; reach?: number; likes?: number; comments?: number;
-            shares?: number; saves?: number; clicks?: number; views?: number; engagementRate?: number;
-          };
+          const row = await readPostAnalytics({ ...post, zernio_account_id: post.social_account_id ? zernioIds.get(post.social_account_id) : null });
 
           // `synced++` below counts this as done, so a discarded result meant the caller was
           // told analytics synced when nothing landed. The per-account catch logs it (#347).
-          const { error: metricsErr } = await supabase.from('social_post_analytics').upsert({
-            post_id: post.id,
-            workspace_id: post.workspace_id,
-            synced_at: new Date().toISOString(),
-            snapshot_date: new Date().toISOString().slice(0, 10),
-            impressions: a.impressions ?? null,
-            reach: a.reach ?? null,
-            likes: a.likes ?? null,
-            comments: a.comments ?? null,
-            shares: a.shares ?? null,
-            saves: a.saves ?? null,
-            clicks: a.clicks ?? null,
-            engagement_rate: a.engagementRate ?? null,
-            metadata: { raw: a },
-          }, { onConflict: 'post_id,snapshot_date' });
+          const { error: metricsErr } = await supabase.from('social_post_analytics').upsert(row, { onConflict: 'post_id,snapshot_date' });
           if (metricsErr) throw metricsErr;
 
           synced++;

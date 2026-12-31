@@ -26,7 +26,8 @@ import { getErrorMessage } from '@/utils/errorText';
 type ChannelRule = Database['public']['Tables']['channel_writing_rules']['Row'];
 type Tell = Database['public']['Tables']['writing_tells']['Row'];
 
-const NUMBER_FIELDS = ['max_chars', 'target_min_chars', 'target_max_chars', 'visible_chars', 'hashtag_limit', 'hashtag_recommended', 'ask_max'] as const;
+const NUMBER_FIELDS = ['max_chars', 'target_min_chars', 'target_max_chars', 'visible_chars', 'hashtag_limit', 'hashtag_recommended', 'ask_max',
+  'video_min_seconds', 'video_max_seconds', 'photo_reel_seconds', 'title_max_chars', 'title_subject_chars', 'cover_max_words'] as const;
 type NumberField = typeof NUMBER_FIELDS[number];
 const TEXT_FIELDS = ['label', 'hashtag_style', 'tone_notes', 'structure_notes', 'source_note'] as const;
 type TextField = typeof TEXT_FIELDS[number];
@@ -39,6 +40,12 @@ const NUMBER_LABELS: Record<NumberField, string> = {
   hashtag_limit: 'Hashtag Limit',
   hashtag_recommended: 'Hashtags Recommended',
   ask_max: 'Asks Allowed',
+  video_min_seconds: 'Film Minimum (Seconds)',
+  video_max_seconds: 'Film Maximum (Seconds)',
+  photo_reel_seconds: 'Photo Reel (Seconds)',
+  title_max_chars: 'Title Limit (Characters)',
+  title_subject_chars: 'Subject Within (Characters)',
+  cover_max_words: 'Words on the Cover',
 };
 
 interface RuleDraft {
@@ -418,6 +425,15 @@ export const WritingRulesTab: React.FC = () => {
                 <FormField label="Hashtag Style" optional>
                   <Input value={draft.texts.hashtag_style} onChange={(e) => setDraft({ ...draft, texts: { ...draft.texts, hashtag_style: e.target.value } })} />
                 </FormField>
+              </FormSection>
+              <FormSection title="Video" description="Advice shown when a video is planned or a video post is written. Nothing is refused.">
+                <FormGrid cols={3}>
+                  {(['video_min_seconds', 'video_max_seconds', 'photo_reel_seconds', 'title_max_chars', 'title_subject_chars', 'cover_max_words'] as const).map((f) => (
+                    <FormField key={f} label={NUMBER_LABELS[f]}>
+                      <Input inputMode="numeric" value={draft.numbers[f]} onChange={(e) => setDraft({ ...draft, numbers: { ...draft.numbers, [f]: e.target.value } })} />
+                    </FormField>
+                  ))}
+                </FormGrid>
               </FormSection>
               <FormSection title="Guidance for the Writer" description="Sent to the model with every draft for this channel.">
                 <FormField label="Tone Notes" optional>

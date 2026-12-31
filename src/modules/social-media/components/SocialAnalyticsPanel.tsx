@@ -69,6 +69,10 @@ interface MetricRow {
   saves: number | null;
   clicks: number | null;
   engagement_rate: number | null;
+  avg_watch_seconds: number | null;
+  avg_watched_pct: number | null;
+  video_seconds: number | null;
+  skip_rate_pct: number | null;
 }
 
 interface InsightRow {
@@ -316,7 +320,7 @@ export const SocialAnalyticsPanel: React.FC = () => {
     setPosts(postRows);
     const m = postRows.length
       ? await supabase.from('social_post_analytics')
-        .select('post_id, synced_at, impressions, reach, likes, comments, shares, saves, clicks, engagement_rate')
+        .select('post_id, synced_at, impressions, reach, likes, comments, shares, saves, clicks, engagement_rate, avg_watch_seconds, avg_watched_pct, video_seconds, skip_rate_pct')
         .in('post_id', postRows.map(r => r.id))
       : { data: [] as MetricRow[] };
     // Newest row per post — the sync appends, so a post can carry several snapshots.
@@ -934,6 +938,8 @@ export const SocialAnalyticsPanel: React.FC = () => {
                     <TableHead className="text-right"><MessageCircle className="inline h-3 w-3" /> Comments</TableHead>
                     <TableHead className="text-right"><Share2 className="inline h-3 w-3" /> Shares</TableHead>
                     <TableHead className="text-right">Engagement</TableHead>
+                    <TableHead className="text-right" title="Average share of the video people watched. Over 100% means they watched it again.">Watched</TableHead>
+                    <TableHead className="text-right" title="People who swiped away early. Only Instagram reports it.">Swiped Away</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1002,6 +1008,10 @@ export const SocialAnalyticsPanel: React.FC = () => {
                         <TableCell className="text-right tabular-nums">
                           {m?.engagement_rate == null ? '—' : `${m.engagement_rate.toFixed(2)}%`}
                         </TableCell>
+                        <TableCell className="text-right tabular-nums" title={m?.avg_watch_seconds == null ? undefined : `${m.avg_watch_seconds} of ${m.video_seconds ?? '?'} seconds`}>
+                          {m?.avg_watched_pct != null ? `${Math.round(m.avg_watched_pct)}%` : m?.avg_watch_seconds != null ? `${m.avg_watch_seconds}s` : '—'}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">{m?.skip_rate_pct == null ? '—' : `${Math.round(m.skip_rate_pct)}%`}</TableCell>
                       </TableRow>
                     );
                   })}

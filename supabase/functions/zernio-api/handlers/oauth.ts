@@ -7,6 +7,7 @@ import { authenticate, userHasWorkspaceCapability } from '../../_shared/auth.ts'
 import { assertEntitled } from '../../_shared/entitlement.ts';
 import { checkChannelSeat } from '../../_shared/channel-seats.ts';
 import { zernioApi, zernioKey, ensureZernioSecrets, publicAppUrl, resolveWorkspaceProfile, fetchZernioAccount } from '../zernio.ts';
+import { checkAccountIdentity } from '../../_shared/social-account-identity.ts';
 import { HttpError } from '../../_shared/api-logger.ts';
 import { CONNECTABLE_PLATFORM_IDS } from '../../_shared/socialPlatforms.generated.ts';
 
@@ -120,7 +121,7 @@ export async function handleZernioOauth(req: Request, body: any): Promise<Respon
 
   // ── CONNECT: get Zernio OAuth URL ────────────────────────────────
   if (action === 'connect') {
-    const { platform, workspace_id, redirect_url } = body;
+    const { platform, workspace_id, redirect_url, reconnect_account_id } = body;
 
     if (!platform || !workspace_id) {
       return jsonResponse({ success: false, error: 'platform and workspace_id required' }, 400);
@@ -148,8 +149,16 @@ export async function handleZernioOauth(req: Request, body: any): Promise<Respon
     // ...and it consumes a per-account monthly fee Zernio charges us for the third onward. This
     // is checked BEFORE the OAuth URL is minted, not after the callback: sending someone through
     // an authorisation flow and refusing the result is the worst place to say no.
-    const seat = await checkChannelSeat(supabase, workspace_id);
-    if (!seat.ok) {
+    let reconnectId: string | null = null;
+    if (reconnect_account_id) {
+      const { data, error } = await supabase.from('social_accounts').select('zernio_account_id')
+        .eq('id', reconnect_account_id).eq('workspace_id', workspace_id).eq('platform', platform).eq('is_active', true).maybeSingle();
+      if (error) return jsonResponse({ success: false, error: 'The account could not be read. Try again shortly.' }, 503);
+      if (!data) return jsonResponse({ success: false, error: 'Account not found' }, 404);
+      reconnectId = data.zernio_account_id;
+    }
+    const seat = reconnectId ? null : await checkChannelSeat(supabase, workspace_id);
+    if (seat && !seat.ok) {
       return jsonResponse({ success: false, code: 'channel_seat_required', error: seat.message, usage: seat.usage }, 402);
     }
 
@@ -176,6 +185,7 @@ export async function handleZernioOauth(req: Request, body: any): Promise<Respon
 
       // Zernio: GET /v1/connect/{platform}?profileId=&redirect_url= → { authUrl, state }
       const qs = new URLSearchParams({ profileId, redirect_url: appRedirect });
+      if (reconnectId) qs.set('reconnectAccountId', reconnectId);
       const data = await zernioApi('GET', `/connect/${platform}?${qs.toString()}`);
 
       return jsonResponse({
@@ -229,6 +239,7 @@ export async function handleZernioOauth(req: Request, body: any): Promise<Respon
       }
       const account = found as {
         username?: string;
+        platformUserId?: string;
         displayName?: string;
         profilePicture?: string | null;
         followersCount?: number;
@@ -246,12 +257,15 @@ export async function handleZernioOauth(req: Request, body: any): Promise<Respon
       // already there: a failed fetch must leave the last good answer standing.
       const { data: existing, error: existingErr } = await supabase
         .from('social_accounts')
-        .select('metadata')
+        .select('metadata, platform_user_id, handle')
         .eq('workspace_id', workspace_id)
         .eq('platform', platform)
         .eq('zernio_account_id', zernio_account_id)
         .maybeSingle();
       if (existingErr) throw existingErr;
+      const stored = existing as { platform_user_id: string | null; handle: string | null } | null;
+      const identity = stored?.platform_user_id ? checkAccountIdentity(stored, account) : null;
+      if (identity && !identity.ok) return jsonResponse({ success: false, code: 'wrong_account', error: identity.error }, 409);
       const priorMeta = ((existing as { metadata?: Record<string, unknown> } | null)?.metadata ?? {});
 
       const { data: savedAccount, error: upsertErr } = await supabase
@@ -261,6 +275,7 @@ export async function handleZernioOauth(req: Request, body: any): Promise<Respon
           user_id: userId,
           platform,
           zernio_account_id,
+          ...(account.platformUserId ? { platform_user_id: String(account.platformUserId) } : {}),
           handle: account.username,
           display_name: account.displayName,
           avatar_url: account.profilePicture,

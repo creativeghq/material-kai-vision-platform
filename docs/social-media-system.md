@@ -139,6 +139,44 @@ exists only in the app UI (Profile → Social Accounts). The tool description sa
 caption, the image and the reel all land on the same draft. Drop it between calls and each
 action files its own half-finished draft instead.
 
+## Before a post goes out
+
+- **Right account or nothing.** Every publish and schedule asks Zernio who the connection is and compares
+  it with `social_accounts.platform_user_id` (the network's own id; the handle until the first publish
+  stores it). Another account, or an account that is gone, is refused with `wrong_account`; a check that
+  cannot be made is refused too. A renamed account passes. *Connect Again* on Profile → Social Accounts
+  signs in to that same account only (`reconnectAccountId`).
+- **Picture descriptions.** `social_posts.image_alts` holds one per image, keyed by its URL, and goes out
+  as `altText`. Written by hand in the post editor or by `generate-social-content` with
+  `action: describe_images` (service `social-alt-text`), which fills only the empty ones.
+- **Title and cover are a pair.** On YouTube `video_title` is sent as the title. `cover_words` is what the
+  cover says; `titleCoverProblems` warns when the two repeat a word or run long.
+- **Hashtags are measured.** On Instagram the writer asks for three times the tags it needs, reads each
+  one's size on the workspace's own ScrapeCreators key (one provider credit per tag, kept in
+  `social_hashtag_counts`) and keeps those between `hashtag_min_posts` and `hashtag_max_posts`
+  (`social_research_config`). The count is the one Instagram shows on the tag's topic page. The brand's own
+  tags are always kept. With no key, or on another network, the draft says its tags are not measured.
+
+## Watch figures
+
+`_shared/social-metrics.ts` is the one mapper from Zernio to `social_post_analytics`.
+
+| Column | Instagram and Facebook Reels | TikTok business | YouTube |
+|---|---|---|---|
+| `avg_watch_seconds`, `avg_watched_pct` | yes | yes | yes, weighted by daily views |
+| `skip_rate_pct` (swiped away) | Instagram only | no | no |
+| `completion_pct` | no | yes | no |
+
+Zernio sends 0 for a figure the network does not report, so 0 is stored as NULL: unknown. Above 100%
+watched means people watched again. YouTube needs its analytics permission and runs about three days late.
+`get_social_audit` returns `videos`, ordered by watched share, and `profile_labels`, one piece of advice per
+Instagram account about its Name field.
+
+Length targets, title limits and cover words live in `channel_writing_rules` and are edited in Admin →
+Writing Rules. They are advice shown on a video plan, never a refusal.
+
+Guarded by `tests/unit/socialPostQuality.test.ts`.
+
 ## Page surface
 
 Profile → Social Accounts → **Analytics** lists every post, drafts included, and a row opens

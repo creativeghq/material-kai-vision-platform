@@ -1,6 +1,6 @@
 /** Open a social post — read it, finish it, send it. */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ExternalLink, Loader2, Send, Trash2, CalendarClock, Save } from 'lucide-react';
+import { ExternalLink, Loader2, ScanText, Send, Trash2, CalendarClock, Save } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -14,11 +14,14 @@ import { supabaseConfig } from '@/config/apis/supabaseConfig';
 import { formatDate } from '@/utils/datetime';
 import { PlatformIcon, platformLabel } from '@/components/core/icons/PlatformIcon';
 import { safeHref } from '@/utils/safeUrl';
+import { edgeErrorMessage } from '@/utils/edgeError';
 import { getErrorMessage } from '@/utils/errorText';
+import { titleCoverProblems, type VideoPostRule } from '@/config/videoPostRules';
+import { FormField, FormGrid } from '@/components/core/ui/form-layout';
 
 const SUPABASE_FUNCTIONS_URL = `${supabaseConfig.projectUrl}/functions/v1`;
 
-interface ChannelRule {
+interface ChannelRule extends VideoPostRule {
   max_chars: number | null;
   visible_chars: number | null;
   hashtag_limit: number | null;
@@ -39,11 +42,14 @@ interface FullPost {
   hashtags: string[] | null;
   image_urls: string[] | null;
   video_url: string | null;
+  image_alts: Record<string, string> | null;
+  video_title: string | null;
+  cover_words: string | null;
   status: string;
   scheduled_at: string | null;
   published_at: string | null;
   social_account_id: string | null;
-  metadata: { platform_post_url?: string | null } | null;
+  metadata: { platform_post_url?: string | null; hashtag_check?: { note?: string; counts?: { tag: string; posts: number | null }[] } | null } | null;
 }
 
 /** `2026-09-06T14:30` — what <input type="datetime-local"> wants, in the OPERATOR's clock.
@@ -64,9 +70,12 @@ export const SocialPostEditorDialog: React.FC<{
   const { toast } = useToast();
   const [post, setPost] = useState<FullPost | null>(null);
   const [loading, setLoading] = useState(false);
-  const [busy, setBusy] = useState<null | 'save' | 'publish' | 'schedule' | 'delete'>(null);
+  const [busy, setBusy] = useState<null | 'save' | 'publish' | 'schedule' | 'delete' | 'describe'>(null);
   const [caption, setCaption] = useState('');
   const [hashtags, setHashtags] = useState('');
+  const [alts, setAlts] = useState<Record<string, string>>({});
+  const [videoTitle, setVideoTitle] = useState('');
+  const [coverWords, setCoverWords] = useState('');
   const [accountId, setAccountId] = useState<string>('');
   const [when, setWhen] = useState<string>('');
 
@@ -77,7 +86,7 @@ export const SocialPostEditorDialog: React.FC<{
     void (async () => {
       const { data, error } = await supabase
         .from('social_posts')
-        .select('id, workspace_id, platform, caption, hashtags, image_urls, video_url, status, scheduled_at, published_at, social_account_id, metadata')
+        .select('id, workspace_id, platform, caption, hashtags, image_urls, image_alts, video_url, video_title, cover_words, status, scheduled_at, published_at, social_account_id, metadata')
         .eq('id', postId)
         .maybeSingle();
       if (cancelled) return;
@@ -87,10 +96,13 @@ export const SocialPostEditorDialog: React.FC<{
         onClose();
         return;
       }
-      const row = data as FullPost;
+      const row = data as unknown as FullPost;
       setPost(row);
       setCaption(row.caption ?? '');
       setHashtags((row.hashtags ?? []).join(' '));
+      setAlts(row.image_alts ?? {});
+      setVideoTitle(row.video_title ?? '');
+      setCoverWords(row.cover_words ?? '');
       setWhen(toLocalDateTimeInput(row.scheduled_at));
       // Pre-pick the account it was drafted against, else the first one that can carry this
       // platform. Making the operator choose again for a one-account workspace is noise.
@@ -111,7 +123,7 @@ export const SocialPostEditorDialog: React.FC<{
     if (!post) { setRule(null); return; }
     let cancelled = false;
     void supabase.from('channel_writing_rules')
-      .select('max_chars, visible_chars, hashtag_limit, links_clickable')
+      .select('label, max_chars, visible_chars, hashtag_limit, links_clickable, video_min_seconds, video_max_seconds, photo_reel_seconds, title_max_chars, title_subject_chars, cover_max_words')
       .eq('channel', post.platform).eq('is_active', true).maybeSingle()
       .then(({ data }) => { if (!cancelled) setRule((data as ChannelRule | null) ?? null); });
     return () => { cancelled = true; };
@@ -131,18 +143,43 @@ export const SocialPostEditorDialog: React.FC<{
   const cutAt = rule?.visible_chars ?? null;
   const hasLink = rule?.links_clickable === false && /https?:\/\/\S+/i.test(caption);
 
+  const hasTitle = !!post?.video_url && post.platform === 'youtube';
+  const titleProblems = hasTitle ? titleCoverProblems(videoTitle, coverWords, rule) : [];
+  const tagPosts = new Map((post?.metadata?.hashtag_check?.counts ?? []).map((c) => [c.tag.toLowerCase(), c.posts]));
+  const measuredTags = parsedTags.flatMap((t) => { const n = tagPosts.get(t.toLowerCase()); return n == null ? [] : [`#${t} ${n.toLocaleString()} posts`]; });
+
   const save = useCallback(async (): Promise<boolean> => {
     if (!post) return false;
     const { error } = await supabase
       .from('social_posts')
-      .update({ caption: caption.trim() || null, hashtags: parsedTags })
+      .update({
+        caption: caption.trim() || null, hashtags: parsedTags, image_alts: alts,
+        ...(hasTitle ? { video_title: videoTitle.trim() || null, cover_words: coverWords.trim() || null } : {}),
+      })
       .eq('id', post.id);
     if (error) {
       toast({ title: 'Could not save', description: error.message, variant: 'destructive' });
       return false;
     }
     return true;
-  }, [post, caption, parsedTags, toast]);
+  }, [post, caption, parsedTags, alts, hasTitle, videoTitle, coverWords, toast]);
+
+  const describe = async () => {
+    if (!post) return;
+    setBusy('describe');
+    try {
+      if (!(await save())) return;
+      const { data, error } = await supabase.functions.invoke('generate-social-content', { body: { action: 'describe_images', post_id: post.id } });
+      if (error) throw new Error(await edgeErrorMessage(error));
+      if (data?.success === false) throw new Error(data.error);
+      setAlts(data.image_alts ?? {});
+      toast({ title: data.written ? 'Descriptions written' : 'Every picture already has one', description: data.written ? 'Read them before you publish.' : undefined });
+    } catch (e: unknown) {
+      toast({ title: 'Could not describe the pictures', description: getErrorMessage(e), variant: 'destructive' });
+    } finally {
+      setBusy(null);
+    }
+  };
 
   /** Save, then hand the post to zernio-api — the same path the agent publishes through. */
   const runSend = useCallback(async (action: 'publish_now' | 'schedule') => {
@@ -214,14 +251,50 @@ export const SocialPostEditorDialog: React.FC<{
           <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         ) : (
           <div className="space-y-4">
-            {(post.image_urls?.length || post.video_url) && (
+            {((!editable && !!post.image_urls?.length) || post.video_url) && (
               <div className="flex flex-wrap gap-2">
-                {(post.image_urls ?? []).map((u, i) => (
-                  <img key={i} src={u} alt={`Attachment ${i + 1}`} className="h-24 w-24 rounded-sm border border-hairline object-cover" />
+                {!editable && (post.image_urls ?? []).map((u, i) => (
+                  <img key={i} src={u} alt={alts[u] || `Attachment ${i + 1}`} className="h-24 w-24 rounded-sm border border-hairline object-cover" />
                 ))}
                 {post.video_url && (
                   <video src={post.video_url} controls className="h-24 rounded-sm border border-hairline" />
                 )}
+              </div>
+            )}
+
+            {editable && !!post.image_urls?.length && (
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs text-muted-foreground">Picture Descriptions</p>
+                  <Button variant="outline" size="sm" disabled={!!busy || post.image_urls.every((u) => alts[u]?.trim())} onClick={() => void describe()}>
+                    {busy === 'describe' ? <Loader2 className="h-4 w-4 animate-spin" /> : <ScanText className="h-4 w-4" />}
+                    Write Descriptions
+                  </Button>
+                </div>
+                {post.image_urls.map((u, i) => (
+                  <div key={u} className="flex items-center gap-2">
+                    <img src={u} alt="" className="h-12 w-12 shrink-0 rounded-sm border border-hairline object-cover" />
+                    <Input
+                      aria-label={`Description of picture ${i + 1}`} value={alts[u] ?? ''} maxLength={400} placeholder="What is in the picture?"
+                      onChange={(e) => setAlts((prev) => ({ ...prev, [u]: e.target.value }))}
+                    />
+                  </div>
+                ))}
+                <p className="text-xs text-muted-foreground">Read aloud to people who cannot see the picture, and by search. Writing them uses credits.</p>
+              </div>
+            )}
+
+            {hasTitle && (
+              <div>
+                <FormGrid cols={2}>
+                  <FormField label="Video Title" optional hint={rule?.title_max_chars ? `${[...videoTitle.trim()].length} / ${rule.title_max_chars}. Empty: the first line of the caption is used.` : undefined}>
+                    <Input value={videoTitle} disabled={!editable} maxLength={100} onChange={(e) => setVideoTitle(e.target.value)} />
+                  </FormField>
+                  <FormField label="Words on the Cover" optional hint="Checked against the title. The cover picture itself is made in Creative Studio.">
+                    <Input value={coverWords} disabled={!editable} onChange={(e) => setCoverWords(e.target.value)} />
+                  </FormField>
+                </FormGrid>
+                {titleProblems.map((p) => <p key={p} className="mt-1 text-xs text-[hsl(var(--warning))]">{p}</p>)}
               </div>
             )}
 
@@ -269,6 +342,11 @@ export const SocialPostEditorDialog: React.FC<{
                   </span>
                 )}
               </p>
+              {(measuredTags.length > 0 || post.metadata?.hashtag_check?.note) && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {measuredTags.length > 0 ? `Measured on Instagram: ${measuredTags.join(', ')}.` : post.metadata?.hashtag_check?.note}
+                </p>
+              )}
             </div>
 
             {editable && (
