@@ -80,6 +80,8 @@ export interface StorefrontProduct {
   safety?: StorefrontProductSafety | null;
 }
 
+export interface StorefrontAddress { street: string; number: string; postal: string; city: string }
+
 export interface StorefrontConfig {
   workspace_id: string;
   enabled: boolean;
@@ -110,11 +112,12 @@ export const storefrontService = {
   checkout(
     slug: string,
     items: { product_id: string; variant_key: string | null; qty: number }[],
-    customer: { name: string; email: string; note?: string },
+    customer: { name: string; email: string; phone: string; note?: string },
+    delivery: { fulfilment: 'delivery' | 'pickup'; address?: StorefrontAddress },
     turnstileToken?: string | null,
   ) {
     return callFn<{ ok: boolean; invoice_id: string; pay_token: string; pay_url: string; total: number; currency: string }>(
-      { action: 'checkout', slug, items, customer, turnstile_token: turnstileToken ?? null },
+      { action: 'checkout', slug, items, customer, ...delivery, turnstile_token: turnstileToken ?? null },
     );
   },
 

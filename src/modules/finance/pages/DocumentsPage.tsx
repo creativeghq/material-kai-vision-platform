@@ -1393,7 +1393,7 @@ const CreditNoteTable: React.FC<{ rows: CreditNote[]; financeBase: string; onCha
   const { toast } = useToast();
   const navigate = useNavigate();
   const { activeWorkspaceId } = useWorkspace();
-  // Drafts are not credit notes yet (no number, no money effect), so they live in their own table.
+  // Drafts are not credit notes yet (temporary number, no money effect), so they live in their own table.
   const [drafts, setDrafts] = React.useState<CreditNoteDraft[]>([]);
   const [draftsFailed, setDraftsFailed] = React.useState(false);
   const [invoiceRefs, setInvoiceRefs] = React.useState<Record<string, { label: string; party: string | null }>>({});
@@ -1484,7 +1484,7 @@ const CreditNoteTable: React.FC<{ rows: CreditNote[]; financeBase: string; onCha
         return (
           <tr key={`draft-${d.id}`} className="cursor-pointer border-b border-hairline hover:bg-muted/30" onClick={(e) => { if (!isInteractiveClick(e)) navigate(creditNoteDraftUrl(d.id)); }}>
             <td className="px-4 py-3 font-mono text-xs">
-              <button type="button" onClick={(e) => { e.stopPropagation(); navigate(creditNoteDraftUrl(d.id)); }} className="rounded text-left text-muted-foreground hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">draft</button>
+              <button type="button" onClick={(e) => { e.stopPropagation(); navigate(creditNoteDraftUrl(d.id)); }} className="rounded text-left hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">{d.draft_number ?? 'Draft'}</button>
             </td>
             <td className="px-4 py-3 text-muted-foreground">—</td>
             <td className="px-4 py-3"><span className="text-xs text-muted-foreground">Draft</span></td>

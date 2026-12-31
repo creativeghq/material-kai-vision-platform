@@ -30,8 +30,8 @@ The public URL is `{origin}/store/{workspaces.slug}` — requires `workspaces.sl
 
 1. `storefrontService.getMeta(slug)` → `meta` — renders "store not open" if disabled.
 2. `storefrontService.getProducts(slug)` → `products` — two-column grid + sticky cart.
-3. Cart is plain React state (no persistence). Checkout requires `name` + `email` only (no address/shipping).
-4. `storefrontService.checkout(slug, items, {name, email})` → `checkout` → `window.location.href = res.pay_url` (`{PUBLIC_APP_URL}/pay/{token}`).
+3. Cart is plain React state (no persistence). Checkout requires `name`, `email` and `phone`, and for goods either a delivery address or **Pick Up**; a cart of services asks for neither.
+4. `storefrontService.checkout(slug, items, {name, email, phone}, {fulfilment, address})` → `checkout` → `window.location.href = res.pay_url` (`{PUBLIC_APP_URL}/pay/{token}`).
 5. `/pay/:token` (`PayInvoicePage`) auto-creates a Stripe Checkout session via `finance-pay-invoice` and redirects to Stripe.
 
 ---
@@ -42,11 +42,11 @@ POST-only, **no auth**, always service-role, discriminated by `action`:
 
 - **`meta`** `{slug}` → `{enabled, workspace_name, headline, subheadline, accent}`. Browse always open (no entitlement check).
 - **`products`** `{slug}` → array of `{product_id, name, description, unit, item_type, price, currency, image_url}`. 403 if disabled.
-- **`checkout`** `{slug, items:[{product_id, qty}], customer:{name, email}}`:
+- **`checkout`** `{slug, items:[{product_id, qty}], customer:{name, email, phone}, fulfilment, address}`:
   1. `assertEntitled(ws.id, 'sales-finance')` → 402 if not entitled (#212).
   2. **Server-side price recompute** — re-fetches `product_prices` for every cart item (client amounts never trusted); 409 if any product no longer published.
   3. VAT from `finance_settings.default_vat_rate`; prices treated VAT-inclusive.
-  4. `next_invoice_number(workspace_id)` → draft `INV-YYYY-NNNN` (does **not** advance the legal counter).
+  4. `next_invoice_number(workspace_id)` → draft number, shown as `RCP-YYYY-NNNN` (does **not** advance the legal counter).
   5. Inserts `invoices` (`status='draft'`, `document_type='11.1'`, `payment_method_code=7`, `prices_include_vat=true`, `pay_token` + 7-day expiry) + `invoice_items` (with myDATA classification from the product).
   6. → `{invoice_id, pay_token, pay_url, total, currency}`.
 
@@ -76,8 +76,8 @@ If a workspace has no Connect account configured, `get_workspace_payout_account`
 
 Storefront checkout creates a **draft** (`status='draft'`, no legal number). When an online payment settles it in full, `recordInvoicePayment` (`_shared/payments/record-payment.ts`):
 
-1. issues it (`issue_invoice_on_online_payment`), then allocates the payment;
-2. opens a confirmed, paid sales order for the goods (`generate_order_from_invoice`), so the sale reaches Dispatch and the stock count;
+1. issues it (`issue_invoice_on_online_payment`) as a plain receipt, never a transport document, then allocates the payment;
+2. opens a confirmed, paid sales order for the goods (`generate_order_from_invoice`), so the sale reaches the stock count. An order with a delivery address waits in Dispatch, where its delivery note is cut with that address; a **Pick Up** order is marked delivered on the order page;
 3. hands it to `finance-issue-invoice` for myDATA.
 
 An order settled by hand (bank transfer, cash) is issued and paid on the invoice page.
@@ -86,7 +86,6 @@ An order settled by hand (bank transfer, cash) is issued and paid on the invoice
 
 ## 7. Known gaps / follow-ups
 
-- **No delivery address or phone at checkout**: the shopper gives name, email and an optional note.
 - **No platform fee** on storefront sales (§5).
 - **`accent`** stored but unused by the page.
 - **Draft `internal_number` counter advances on every checkout** (incl. abandoned carts) — cosmetic gaps in the non-legal draft sequence only.

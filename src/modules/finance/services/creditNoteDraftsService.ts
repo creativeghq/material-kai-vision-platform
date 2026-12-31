@@ -1,4 +1,4 @@
-/** A credit note DRAFT is intent only — nothing is numbered, allocated or reported until issued. */
+/** A credit note DRAFT is intent only — its CN- number is temporary, and nothing is allocated or reported until issued. */
 import { invoiceDisplayNumber } from '@/modules/finance/documentNumber';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -31,6 +31,7 @@ export interface CreditNoteDraft {
   id: string;
   workspace_id: string;
   invoice_id: string;
+  draft_number: string | null;
   reason: string;
   correlated: boolean;
   lines: CreditLine[];

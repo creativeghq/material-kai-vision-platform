@@ -148,9 +148,9 @@ export const CreditNoteDraftPage: React.FC = () => {
   return (
     <HubRecordPage
       icon={FileMinus}
-      title="Draft credit note"
-      subtitle={`Against ${invoiceLabel(draft.invoice)} · ${docType}`}
-      breadcrumbs={crumbs('Draft credit note')}
+      title={draft.draft_number ?? 'Draft credit note'}
+      subtitle={`Draft credit note against ${invoiceLabel(draft.invoice)} · ${docType}`}
+      breadcrumbs={crumbs(draft.draft_number ?? 'Draft credit note')}
       actions={
         <>
           <Button variant="outline" size="sm" onClick={() => setEditing(true)}><Pencil className="mr-1.5 h-4 w-4" />Edit</Button>
@@ -181,8 +181,8 @@ export const CreditNoteDraftPage: React.FC = () => {
       }
     >
       <p className="rounded-sm border border-hairline bg-surface-sunken px-4 py-3 text-sm text-muted-foreground">
-        A draft is not a document yet: it has no number, does not reduce what the customer owes and is not in any report.
-        Issuing numbers it and nets it against the invoice.
+        A draft is not a document yet: its number is temporary, it does not reduce what the customer owes and is not in any report.
+        Issuing gives it its final number and nets it against the invoice.
       </p>
       <LinesCard lines={draft.lines} currency={currency} action={<Button size="sm" variant="outline" onClick={() => setEditing(true)}>Edit Draft</Button>} />
     </HubRecordPage>

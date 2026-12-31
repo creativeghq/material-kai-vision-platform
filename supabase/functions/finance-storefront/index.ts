@@ -5,6 +5,7 @@ import { corsHeaders } from '../_shared/cors.ts';
 import { assertEntitled } from '../_shared/entitlement.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { findOrCreateParty, normalizeEmail } from '../_shared/crm-party.ts';
+import { normalizePhone } from '../_shared/crm/leadCapture.ts';
 import { emitFlowEventToWorkspaceRoles } from '../_shared/flow-events.ts';
 
 // Public online storefront (public link / mini-store).
@@ -158,6 +159,8 @@ Deno.serve(withApiLogging('finance-storefront', async (req) => {
       if (!customer?.email || !customer?.name) return json({ error: 'name and email are required' }, 400);
       const custEmail = normalizeEmail(customer.email);
       if (!custEmail) return json({ error: 'a valid email address is required' }, 400);
+      const custPhone = normalizePhone(typeof customer.phone === 'string' ? customer.phone.slice(0, 40) : null);
+      if (!custPhone || custPhone.replace(/\D/g, '').length < 8) return json({ error: 'a phone number is required' }, 400);
 
       // Bot gate BEFORE any work: this mints a document, a CRM contact and a pay token from an
       // ANONYMOUS caller. Above the entitlement check on purpose — a 403/400 difference would
@@ -174,7 +177,7 @@ Deno.serve(withApiLogging('finance-storefront', async (req) => {
       const ids = [...new Set(clean.map((i) => i.product_id))];
       const { data: priceRows, error: priceErr } = await supabase
         .from('product_prices')
-        .select('product_id, variant_key, list_price, currency, unit, product:products!inner(name, status, '
+        .select('product_id, variant_key, list_price, currency, unit, product:products!inner(name, status, item_type, '
           + 'mydata_vat_category, mydata_income_classification_type, mydata_income_classification_category)')
         .eq('workspace_id', ws.id).eq('storefront_published', true).in('product_id', ids)
         .eq('product.status', PUBLIC_PRODUCT_STATUS);
@@ -186,10 +189,12 @@ Deno.serve(withApiLogging('finance-storefront', async (req) => {
 
       const currencies = new Set<string>();
       const lines: any[] = [];
+      let hasGoods = false;
       for (const it of clean) {
         const pr = priceByListing.get(listingKey(it.product_id, it.variant_key));
         if (!pr || pr.list_price == null) return json({ error: 'a product is no longer available' }, 409);
         currencies.add(String(pr.currency ?? 'EUR').toUpperCase());
+        if (pr.product?.item_type !== 'service') hasGoods = true;
         if (!unitDef(pr.unit)?.divisible && !Number.isInteger(it.qty)) {
           return json({ error: `${pr.product?.name ?? 'An item'} is sold in whole units` }, 400);
         }
@@ -215,6 +220,14 @@ Deno.serve(withApiLogging('finance-storefront', async (req) => {
         return json({ error: 'items priced in different currencies cannot be bought in one order' }, 409);
       }
       const currency = [...currencies][0] ?? 'EUR';
+      const pickup = body?.fulfilment === 'pickup';
+      const place = (k: string, max: number) => String(body?.address?.[k] ?? '').trim().slice(0, max);
+      const address = { street: place('street', 150), number: place('number', 20), postal: place('postal', 20), city: place('city', 100) };
+      if (hasGoods && !pickup && (!address.street || !address.postal || !address.city)) {
+        return json({ error: 'Enter the street, postcode and city for delivery.' }, 400);
+      }
+      const shipTo = !hasGoods ? null : pickup ? { label: 'Pick up at the store' }
+        : { ...address, label: `${address.street} ${address.number}`.trim() + `, ${address.postal} ${address.city}` };
       // Header derived FROM THE LINES, in one direction only.
       const totals = storefrontCartTotals(lines.map((l) => ({ net: l.net_value, vat: l.vat_amount })));
       const totalNet = totals.net;
@@ -228,7 +241,7 @@ Deno.serve(withApiLogging('finance-storefront', async (req) => {
       // contact by email in this workspace and link it (otherwise every order 500s).
       const party = await findOrCreateParty(
         supabase, 'crm_contacts', ws.id, { email: custEmail },
-        { name: String(customer.name).slice(0, 200), email: custEmail },
+        { name: String(customer.name).slice(0, 200), email: custEmail, phone: custPhone },
         { nameFallback: 'never' },
       );
       if (party.status === 'unavailable' || party.status === 'failed') {
@@ -239,7 +252,8 @@ Deno.serve(withApiLogging('finance-storefront', async (req) => {
       // Optional note the shopper typed at checkout (pickup/delivery instructions, etc.).
       const shopperNote = typeof (body?.note ?? customer?.note) === 'string'
         ? String(body?.note ?? customer?.note).trim().slice(0, 500) : '';
-      const orderNotes = `Online store order — ${String(customer.name).slice(0, 120)} <${String(customer.email).slice(0, 160)}>`
+      const orderNotes = `Online store order — ${String(customer.name).slice(0, 120)} <${String(customer.email).slice(0, 160)}>, ${custPhone}`
+        + (shipTo ? `\n${pickup ? shipTo.label : `Deliver to: ${shipTo.label}`}` : '')
         + (shopperNote ? `\nCustomer note: ${shopperNote}` : '');
 
       // Header, lines and draft number in ONE transaction; SQL re-checks the lines sum to the header.
@@ -251,6 +265,7 @@ Deno.serve(withApiLogging('finance-storefront', async (req) => {
         p_subtotal_net: totalNet, p_vat_amount: totalVat, p_total: totalGross, p_vat_rate: vatRate,
         p_payment_method_code: MYDATA_PAYMENT_CODE.pos,
         p_notes: orderNotes,
+        p_ship_to: pickup ? null : shipTo,
         p_pay_token: payToken,
         p_pay_token_expires_at: new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString(),
         p_lines: lines.map((l) => ({

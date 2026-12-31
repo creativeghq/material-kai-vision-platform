@@ -223,7 +223,7 @@ export const NewCreditNoteDialog: React.FC<{
           : await financeService.creditLinesForAmount(invoiceId, effectiveTotal, reason.trim());
         const id = await creditNoteDraftsService.save({ id: draftId, invoiceId, lines, reason: reason.trim(), correlated });
         if (mode === 'draft') {
-          toast({ title: 'Draft saved', description: 'Nothing is numbered or netted until you issue it.' });
+          toast({ title: 'Draft saved', description: 'It has a temporary number. Nothing is netted until you issue it.' });
           onCreated({ draftId: id }); onOpenChange(false);
           return;
         }

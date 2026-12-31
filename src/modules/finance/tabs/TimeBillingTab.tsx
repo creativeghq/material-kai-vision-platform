@@ -218,11 +218,11 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
     if (!cust) { toast({ title: 'These entries have no customer', description: 'Assign a customer to bill them.', variant: 'destructive' }); return; }
     setBilling(true);
     try {
-      const invoiceId = await timeTrackingService.billToInvoice(workspaceId, cust, selectedRows.map((e) => e.id), vatRate);
+      await timeTrackingService.billToInvoice(workspaceId, cust, selectedRows.map((e) => e.id), vatRate);
       setSelected(new Set());
       await load();
       void loadReport();
-      toast({ title: 'Draft invoice created', description: `Invoice ${invoiceId.slice(0, 8)} — finalize & issue it in Invoices.` });
+      toast({ title: 'Draft invoice created', description: 'Check it, then issue it from Invoices.' });
     } catch (err: any) { toast({ title: 'Could not bill', description: err?.message, variant: 'destructive' }); }
     finally { setBilling(false); }
   };

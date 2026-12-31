@@ -13,11 +13,12 @@ import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { TurnstileWidget, type TurnstileHandle } from '@/components/features/turnstile/TurnstileWidget';
+import { HubSegmented } from '@/components/core/hub/HubSegmented';
 import { NoneYet } from '@/components/core/hub/NoneYet';
 import {
   storefrontService,
   cartKey, parseCartKey,
-  type StorefrontMeta, type StorefrontProduct, type StorefrontProductSafety, type StorefrontVariant,
+  type StorefrontAddress, type StorefrontMeta, type StorefrontProduct, type StorefrontProductSafety, type StorefrontVariant,
 } from '@/modules/finance/services/storefrontService';
 import { priceStorefrontLine, storefrontCartTotals } from '@/modules/finance/storefrontCart';
 
@@ -38,6 +39,9 @@ const PublicStorefrontPage: React.FC = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [note, setNote] = useState('');
+  const [phone, setPhone] = useState('');
+  const [fulfilment, setFulfilment] = useState<'delivery' | 'pickup'>('delivery');
+  const [address, setAddress] = useState<StorefrontAddress>({ street: '', number: '', postal: '', city: '' });
   const [checkingOut, setCheckingOut] = useState(false);
   // Null until the visitor passes the challenge. When the platform has no Turnstile configured
   // `meta.turnstile_site_key` is null, no widget renders, and the server accepts the checkout
@@ -87,6 +91,7 @@ const PublicStorefrontPage: React.FC = () => {
     if (variant_key && !v) return null;
     return { p, v };
   };
+  const hasGoods = cartLines.some(([key]) => lineOf(key)?.p.item_type !== 'service');
   const total = storefrontCartTotals(cartLines.flatMap(([key, q]) => {
     const line = lineOf(key);
     if (!line) return [];
@@ -104,13 +109,17 @@ const PublicStorefrontPage: React.FC = () => {
 
   const checkout = async () => {
     if (!slug || cartLines.length === 0) return;
-    if (!name.trim() || !email.trim()) { setError('Enter your name and email to check out.'); return; }
+    if (!name.trim() || !email.trim() || !phone.trim()) { setError('Enter your name, email and phone to check out.'); return; }
+    if (hasGoods && fulfilment === 'delivery' && (!address.street.trim() || !address.postal.trim() || !address.city.trim())) {
+      setError('Enter the street, postcode and city for delivery.'); return;
+    }
     setError(null); setCheckingOut(true);
     try {
       const res = await storefrontService.checkout(
         slug,
         cartLines.map(([key, qty]) => ({ ...parseCartKey(key), qty })),
-        { name: name.trim(), email: email.trim(), note: note.trim() || undefined },
+        { name: name.trim(), email: email.trim(), phone: phone.trim(), note: note.trim() || undefined },
+        { fulfilment, address: hasGoods && fulfilment === 'delivery' ? address : undefined },
         turnstileToken,
       );
       window.location.href = `${res.pay_url}?placed=1`;
@@ -259,8 +268,36 @@ const PublicStorefrontPage: React.FC = () => {
                     <Input id="storefront-email" autoComplete="email" className="h-9" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
                   </div>
                   <div className="space-y-1">
+                    <Label htmlFor="storefront-phone" className="text-xs">Phone</Label>
+                    <Input id="storefront-phone" autoComplete="tel" className="h-9" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={40} />
+                  </div>
+                  {hasGoods && (
+                    <HubSegmented value={fulfilment} onChange={setFulfilment} aria-label="How you get your order"
+                      options={[{ value: 'delivery', label: 'Delivery' }, { value: 'pickup', label: 'Pick Up' }]} />
+                  )}
+                  {hasGoods && fulfilment === 'delivery' && (
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <Label htmlFor="storefront-street" className="text-xs">Street</Label>
+                        <Input id="storefront-street" autoComplete="address-line1" className="h-9" value={address.street} onChange={(e) => setAddress({ ...address, street: e.target.value })} />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="storefront-number" className="text-xs">Number</Label>
+                        <Input id="storefront-number" autoComplete="off" className="h-9" value={address.number} onChange={(e) => setAddress({ ...address, number: e.target.value })} />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="storefront-postal" className="text-xs">Postcode</Label>
+                        <Input id="storefront-postal" autoComplete="postal-code" className="h-9" value={address.postal} onChange={(e) => setAddress({ ...address, postal: e.target.value })} />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="storefront-city" className="text-xs">City</Label>
+                        <Input id="storefront-city" autoComplete="address-level2" className="h-9" value={address.city} onChange={(e) => setAddress({ ...address, city: e.target.value })} />
+                      </div>
+                    </div>
+                  )}
+                  <div className="space-y-1">
                     <Label htmlFor="storefront-note" className="text-xs">Note <span className="text-muted-foreground">(optional)</span></Label>
-                    <Input id="storefront-note" className="h-9" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. I'll pick up today" maxLength={500} />
+                    <Input id="storefront-note" className="h-9" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Ring the bell twice" maxLength={500} />
                   </div>
                 </div>
                 {meta?.turnstile_site_key && (

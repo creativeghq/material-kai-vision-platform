@@ -134,6 +134,7 @@ export interface DispatchQueueOrder {
   customer_contact_id: string | null;
   customer_name: string | null;
   ship_to: string | null;
+  ship_to_address: { street: string | null; number: string | null; postal: string | null; city: string | null } | null;
   transport_date: string | null;   // YYYY-MM-DD, drives the day-buckets
   currency: string;
   /** Null for a role that works the goods but may not see prices. */
@@ -501,6 +502,7 @@ export const deliveryNotesService = {
         customer_contact_id: o.customer_contact_id ?? null,
         customer_name: o.customer_name ?? null,
         ship_to: o.ship_to ?? null,
+        ship_to_address: o.ship_to_address ?? null,
         transport_date: o.transport_date ?? null,
         currency: o.currency ?? 'EUR',
         total: o.total == null ? null : Number(o.total),
@@ -534,6 +536,10 @@ export const deliveryNotesService = {
       invoiceId: order.invoice_id,
       transportDate: order.transport_date || undefined,
       shipTo: order.ship_to || undefined,
+      shipToStreet: order.ship_to_address?.street || undefined,
+      shipToNumber: order.ship_to_address?.number || undefined,
+      shipToPostal: order.ship_to_address?.postal || undefined,
+      shipToCity: order.ship_to_address?.city || undefined,
       relatedDocument: order.internal_number,
       notes: `Order ${order.internal_number}`,
       // Cut from an invoiced sale, so the purpose is stated, not defaulted. Without it the note is
