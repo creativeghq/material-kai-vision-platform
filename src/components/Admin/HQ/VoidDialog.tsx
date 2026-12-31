@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Ban, Loader2 } from 'lucide-react';
+import { Ban, Loader2, X } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
@@ -38,7 +38,7 @@ export const VoidDialog: React.FC<{
             <Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={1000} autoFocus placeholder="Why there is nothing to do" />
           </FormField>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={onClose} disabled={saving}><X aria-hidden="true" /> Cancel</Button>
             <Button type="submit" disabled={saving || reason.trim().length < 3}>
               {saving ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Ban aria-hidden="true" />} Void
             </Button>
