@@ -50,7 +50,7 @@ const LABELS: Record<Lang, Record<string, string>> = {
     // direction on its own; the '(οφείλει)' / '(οφείλουμε)' gloss that used to follow it was the
     // accusatory half and is gone. Mirrors `netPositionDirection` on the frontend, which cannot be
     // imported here (different runtime) and is held in step by the guard test instead.
-    owesUs: 'Χρεωστικό υπόλοιπο (προς εξόφληση)', weOwe: 'Πιστωτικό υπόλοιπο (υπέρ σας)',
+    owesUs: 'Χρεωστικό υπόλοιπο (προς εξόφληση)', weOwe: 'Πιστωτικό υπόλοιπο (υπέρ σας)', settled: 'Εξοφλημένο',
     payByCard: 'Πληρωμή με κάρτα', noTx: 'Καμία κίνηση στην περίοδο.',
     kind_invoice: 'Τιμολόγιο', kind_credit_note: 'Πιστωτικό', kind_payment: 'Είσπραξη/Πληρωμή',
     kind_supplier_bill: 'Τιμολόγιο προμηθευτή', kind_supplier_credit_note: 'Πιστωτικό προμηθευτή',
@@ -67,7 +67,7 @@ const LABELS: Record<Lang, Record<string, string>> = {
     date: 'Date', type: 'Type', document: 'Document',
     debit: 'Debit', credit: 'Credit', progrDebit: 'Progr. debit', progrCredit: 'Progr. credit', balance: 'Balance',
     prevTotals: 'Opening Balance', totals: 'Totals', closing: 'Account balance',
-    owesUs: 'Debit balance (due for settlement)', weOwe: 'Credit balance (in your favour)',
+    owesUs: 'Debit balance (due for settlement)', weOwe: 'Credit balance (in your favour)', settled: 'Settled',
     payByCard: 'Pay by card', noTx: 'No transactions in this period.',
     kind_invoice: 'Invoice', kind_credit_note: 'Credit Note', kind_payment: 'Payment',
     kind_supplier_bill: 'Supplier Bill', kind_supplier_credit_note: 'Supplier Credit Note',
@@ -263,7 +263,7 @@ async function buildStatementPdf(opts: BuildOpts): Promise<{ bytes: Uint8Array; 
   // Ledger table -----------------------------------------------------------
   // [Date, Type, Document, Debit, Credit, Progr.Debit, Progr.Credit, Balance]
   const usable = PAGE_W - 2 * MARGIN; // ~515
-  const W = [52, 78, 85, 60, 60, 60, 60, usable - (52 + 78 + 85 + 60 + 60 + 60 + 60)];
+  const W = [52, 78, 77, 56, 56, 66, 66, usable - (52 + 78 + 77 + 56 + 56 + 66 + 66)];
   const xAt = (i: number) => MARGIN + W.slice(0, i).reduce((a, b) => a + b, 0);
   const xEnd = (i: number) => xAt(i) + W[i];
   const SIZE = 7.5;
@@ -339,7 +339,7 @@ async function buildStatementPdf(opts: BuildOpts): Promise<{ bytes: Uint8Array; 
 
   // Closing-balance callout
   const owes = side === 'customer' ? balance > 0 : balance < 0;
-  const closingLabel = owes
+  const closingLabel = Math.abs(balance) < 0.005 ? L.settled : owes
     ? (side === 'customer' ? L.owesUs : L.weOwe)
     : (side === 'customer' ? L.weOwe : L.owesUs);
   text(`${L.closing}: ${closingLabel}`, MARGIN, y, 9, font, COLOR_GRAY);
@@ -511,7 +511,7 @@ async function sendOneStatement(
 
   // Attach the PDF so it travels with the email (not just a link).
   const pdfBase64 = base64Encode(bytes);
-  const attachmentName = `statement-${(party.display_name ?? 'account').replace(/[^a-z0-9]+/gi, '-').slice(0, 40)}.pdf`;
+  const attachmentName = `statement-${(party.display_name ?? 'account').replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 40).replace(/^-+|-+$/g, '') || 'account'}.pdf`;
 
   const { data: dispatch, error: dispatchErr } = await supabase.functions.invoke('email-api', {
     // Tenant business mail (statement to the tenant's customer/supplier) → must send from the
@@ -801,7 +801,7 @@ async function resolveShareView(
 
   const L = LABELS[lang];
   const owes = side === 'customer' ? closing > 0 : closing < 0;
-  const closingLabel = owes
+  const closingLabel = Math.abs(closing) < 0.005 ? L.settled : owes
     ? (side === 'customer' ? L.owesUs : L.weOwe)
     : (side === 'customer' ? L.weOwe : L.owesUs);
 

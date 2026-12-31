@@ -17,6 +17,8 @@ export interface EmailProviderInfo {
   apiBase: string;
   keyPrefix: string;
   hidden: boolean;
+  /** send.io answers 422 to a caller's own Message-ID; a reply still threads by its Reply-To tag. */
+  acceptsMessageId: boolean;
   /** Edge secret holding the OPERATOR's key for this provider (the platform sender / root workspace). */
   platformKeyEnv: 'RESEND_API_KEY' | 'SENDIO_API_KEY';
   keysUrl: string;
@@ -33,6 +35,7 @@ export const EMAIL_PROVIDERS: Record<EmailProviderId, EmailProviderInfo> = {
     apiBase: 'https://api.resend.com',
     keyPrefix: 're_',
     hidden: true,
+    acceptsMessageId: true,
     platformKeyEnv: 'RESEND_API_KEY',
     keysUrl: 'https://resend.com/api-keys',
     domainsUrl: 'https://resend.com/domains',
@@ -45,6 +48,7 @@ export const EMAIL_PROVIDERS: Record<EmailProviderId, EmailProviderInfo> = {
     apiBase: 'https://api.send.io',
     keyPrefix: 'mx_',
     hidden: false,
+    acceptsMessageId: false,
     platformKeyEnv: 'SENDIO_API_KEY',
     keysUrl: 'https://app.send.io/integrations/api-keys',
     domainsUrl: 'https://app.send.io/domains',

@@ -324,11 +324,9 @@ export async function relayEmailMessage(
           tags: { feature: 'inbox_email_reply', thread_id: threadId },
         }),
       });
-      if (!res.ok) sendErr = `email-api returned ${res.status}`;
-      else {
-        const payload = await res.json().catch(() => null) as { success?: boolean; error?: string } | null;
-        if (payload && payload.success === false) sendErr = payload.error || 'send failed';
-      }
+      const payload = await res.json().catch(() => null) as { success?: boolean; error?: string } | null;
+      if (!res.ok) sendErr = payload?.error || `email-api returned ${res.status}`;
+      else if (payload?.success === false) sendErr = payload.error || 'send failed';
     } catch (e) {
       sendErr = e instanceof Error ? e.message : String(e);
     }

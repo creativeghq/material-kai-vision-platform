@@ -89,7 +89,7 @@ const LABELS: Record<Lang, Record<string, string>> = {
     price: 'Αξία', discount: 'Έκπτωση', priceAfterDiscount: 'Αξία μετά Έκπτωσης',
     withheld: 'Παρακρατήσεις', total: 'Σύνολο', paid: 'Πληρωμένο', due2: 'Υπόλοιπο',
     prevBalance: 'Προηγούμενο υπόλοιπο', prevCredit: 'Προηγούμενη πίστωση', totalWithPrev: 'Συνολικό οφειλόμενο',
-    vatSuspended: 'ΦΠΑ σε αναστολή', payOnline: 'Πληρωμή / προβολή online', scanToPay: 'Σαρώστε για πληρωμή',
+    vatSuspended: 'ΦΠΑ σε αναστολή', payOnline: 'Πληρωμή / προβολή online', scanToPay: 'Σαρώστε για πληρωμή', viewOnline: 'Προβολή online', scanToView: 'Σαρώστε για προβολή',
     fees: 'Τέλη', stamp: 'Χαρτόσημο', otherTaxes: 'Λοιποί Φόροι', deductions: 'Κρατήσεις',
     digitalFee: 'Ψηφιακό Τέλος Συναλλαγής', related: 'Σχετ. Παραστατικό',
     paymentMethod: 'Τρόπος Πληρωμής', bank: 'Τραπεζικός Λογαριασμός', registry: 'ΓΕΜΗ', website: 'Ιστότοπος',
@@ -136,7 +136,7 @@ const LABELS: Record<Lang, Record<string, string>> = {
     price: 'Price', discount: 'Discount', priceAfterDiscount: 'Price After Discount',
     withheld: 'Withholding', total: 'Total', paid: 'Paid', due2: 'Balance',
     prevBalance: 'Previous Balance', prevCredit: 'Previous Credit', totalWithPrev: 'Total Outstanding',
-    vatSuspended: 'VAT Payment Suspended', payOnline: 'Pay / View Online', scanToPay: 'Scan to Pay Online',
+    vatSuspended: 'VAT Payment Suspended', payOnline: 'Pay / View Online', scanToPay: 'Scan to Pay Online', viewOnline: 'View Online', scanToView: 'Scan to View Online',
     fees: 'Fees', stamp: 'Stamp Duty', otherTaxes: 'Other Taxes', deductions: 'Deductions',
     digitalFee: 'Digital Transaction Fee', related: 'Related Doc',
     paymentMethod: 'Payment Method', bank: 'Bank Account', registry: 'Reg. No.', website: 'Website',
@@ -1572,9 +1572,10 @@ async function buildPdf(d: { inv: any; items: any[]; documentTaxes?: any[]; fs: 
     if (y < M + 100) newPage();
     const qs = 64;
     const blockTop = y;
+    const payable = Number(inv.amount_due ?? inv.total ?? 0) > 0.005;
     drawQr(page, payUrl, right - qs, blockTop - qs, qs);
-    textR(L.scanToPay, right, blockTop - qs - 9, 7, font, MUTED);
-    text(L.payOnline, M, blockTop - 10, 9, bold, colors.accent);
+    textR(payable ? L.scanToPay : L.scanToView, right, blockTop - qs - 9, 7, font, MUTED);
+    text(payable ? L.payOnline : L.viewOnline, M, blockTop - 10, 9, bold, colors.accent);
     let py = blockTop - 24;
     for (const ul of wrap(payUrl, font, 8.5, right - M - qs - 16)) {
       text(ul, M, py, 8.5, font, spec.headerStyle === 'sidebar' ? colors.accent : MUTED); py -= 11;

@@ -255,7 +255,7 @@ function buildHtml(p: {
   const esc = escapeHtml; // was a local `& < >`-only escaper (attribute-unsafe); now the shared full escaper
   const greeting = p.recipientName ? `Hi ${esc(p.recipientName.split(/\s+/)[0])},` : 'Hello,';
   const expires = p.expiresAt
-    ? `<p style="margin:4px 0;color:#6b7280;font-size:13px;">Valid until ${new Date(p.expiresAt).toLocaleDateString()}</p>`
+    ? `<p style="margin:4px 0;color:#6b7280;font-size:13px;">Valid until ${new Date(p.expiresAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Athens' })}</p>`
     : '';
   return `
   <div style="font-family:'Open Sans',Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#1a1a2e;">

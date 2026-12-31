@@ -870,6 +870,8 @@ Deno.serve(withApiLogging('email-api', async (req) => {
         // failed send left `status='queued'`, `error_message` NULL and
         // `updated_at == created_at` forever, and the caller's 500 was the only trace.
         let messageId: string;
+        const callerHeaders = Object.fromEntries(Object.entries(body.headers || {})
+          .filter(([name]) => EMAIL_PROVIDERS[sender.provider].acceptsMessageId || name.toLowerCase() !== 'message-id'));
         try {
           messageId = await sendViaProvider({ apiKey: sender.apiKey, apiBase: sender.apiBase, label: sender.providerLabel }, {
             from: fromAddress,
@@ -883,7 +885,7 @@ Deno.serve(withApiLogging('email-api', async (req) => {
             tags,
             attachments: body.attachments,
             // Caller headers first so the platform's own (List-Unsubscribe) always win a clash.
-            headers: { ...(body.headers || {}), ...(unsubHeaders || {}) },
+            headers: { ...callerHeaders, ...(unsubHeaders || {}) },
           });
         } catch (sendErr) {
           const reason = sendErr instanceof Error ? sendErr.message : String(sendErr);

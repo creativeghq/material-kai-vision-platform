@@ -78,3 +78,12 @@ describe('email provider choice (Resend | send.io)', () => {
     expect(src).toMatch(/personalFrom \? \{ from: personalFrom\.from/);
   });
 });
+
+describe('a header the provider reserves never reaches it', () => {
+  it('drops our Message-ID for send.io, which answers 422 and delivers no Inbox email at all', () => {
+    const api = readFileSync(join(process.cwd(), 'supabase/functions/email-api/index.ts'), 'utf8');
+    expect(EMAIL_PROVIDERS.sendio.acceptsMessageId).toBe(false);
+    expect(api).toMatch(/EMAIL_PROVIDERS\[sender\.provider\]\.acceptsMessageId \|\| name\.toLowerCase\(\) !== 'message-id'/);
+    expect(api).toMatch(/headers: \{ \.\.\.callerHeaders, \.\.\.\(unsubHeaders \|\| \{\}\) \}/);
+  });
+});

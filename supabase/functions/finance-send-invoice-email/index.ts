@@ -243,7 +243,7 @@ Deno.serve(withApiLogging('finance-send-invoice-email', async (req) => {
       <p>Please find your invoice from <strong>${esc(sender)}</strong>.</p>
       <table style="margin:16px 0;border-collapse:collapse">
         <tr><td style="padding:4px 16px 4px 0;color:#666">Total</td><td style="padding:4px 0;font-weight:600">${total}</td></tr>
-        ${inv.due_at ? `<tr><td style="padding:4px 16px 4px 0;color:#666">Due</td><td style="padding:4px 0">${dueLabel}</td></tr>` : ''}
+        ${inv.due_at && outstanding > 0.005 ? `<tr><td style="padding:4px 16px 4px 0;color:#666">Due</td><td style="padding:4px 0">${dueLabel}</td></tr>` : ''}
       </table>
       ${payLinkHtml}
       ${rfHtml}
