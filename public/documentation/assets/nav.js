@@ -231,7 +231,8 @@
 
   function currentFile() {
     var p = location.pathname.split("/").pop();
-    return p && p.length ? p : "index.html";
+    if (!p || p === "documentation") return "index.html";
+    return /\.html$/.test(p) ? p : p + ".html";
   }
   function flat() {
     var out = [];
