@@ -1,5 +1,6 @@
 /** Zernio secret-resolution guard. */
 import { describe, it, expect } from 'vitest';
+import { agentChatSource } from '../helpers/agentChatSource';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { stripComments as sharedStripComments, blankComments as sharedBlankComments } from '../helpers/stripComments';
@@ -407,9 +408,9 @@ describe('social lands in the inbox, and public stays public', () => {
     // tools are assembled, in agent-chat, keyed on the THREAD's own channel and social_kind rather
     // than on anything a caller passed. Same rule, one layer over; pinned at its new home so this
     // guard cannot pass by checking a file that stopped making the decision.
-    const agentChat = code(readFileSync(join(FUNCTIONS_DIR, 'agent-chat', 'index.ts'), 'utf-8'));
-    expect(agentChat).toMatch(/customerPublicThread = t\.channel === 'social'/);
-    expect(agentChat).toMatch(/allowAccountData && party\.contactId && !customerPublicThread/);
+    const agentChat = code(agentChatSource());
+    expect(agentChat).toMatch(/scope\.publicThread = t\.channel === 'social'/);
+    expect(agentChat).toMatch(/allowAccountData && party\.contactId && !scope\.publicThread/);
     expect(agentChat).toMatch(/THIS REPLY IS PUBLIC|publicThread/);
   });
 

@@ -1,5 +1,6 @@
 /** Guard: what the image tools are allowed to alter, and where that check lives. */
 import { describe, it, expect } from 'vitest';
+import { agentChatSource } from '../helpers/agentChatSource';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
@@ -137,10 +138,8 @@ function readdirSyncSafe(dir: string) {
 
 /** The reason the agent could not see the image at all. */
 describe('multimodal blocks the agent sends', () => {
-  const AGENT_CHAT = join(FUNCS, 'agent-chat', 'index.ts');
-
   it('attaches images as `image_url`, the shape LangChain actually yields', () => {
-    const src = stripComments(read(AGENT_CHAT));
+    const src = stripComments(agentChatSource());
     expect(
       /content\.push\(\{\s*type:\s*'image_url'/.test(src),
       "the last user message must carry images as {type:'image_url', image_url:{url}}",
@@ -148,7 +147,7 @@ describe('multimodal blocks the agent sends', () => {
   });
 
   it('never hand-builds the native image block again', () => {
-    const src = stripComments(read(AGENT_CHAT));
+    const src = stripComments(agentChatSource());
     // `{type:'image', source:{...}}` is dropped whole by the pinned library, silently, along
     // with every content block after it. It looks more "native" and more correct, which is
     // exactly why it needs pinning down.
@@ -162,7 +161,7 @@ describe('multimodal blocks the agent sends', () => {
   });
 
   it('still sends documents as document blocks — those are yielded correctly', () => {
-    const src = stripComments(read(AGENT_CHAT));
+    const src = stripComments(agentChatSource());
     expect(src).toMatch(/type:\s*'document'/);
   });
 });

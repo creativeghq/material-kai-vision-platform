@@ -50,9 +50,9 @@ describe('integration suites run only when what they exercise moved', () => {
     expect(selectSuites([], [], true).byTests).toEqual(['tests/integration']);
   });
 
-  it('ignores a helper that only the unit tier reads', () => {
+  it('runs only the suites that read a changed helper', () => {
     expect(selectSuites(['tests/helpers/productDetailSource.ts'], []).byTests).toEqual([]);
-    expect(selectSuites(['tests/helpers/sourceIndex.ts'], []).byTests).toEqual(['tests/integration']);
+    expect(selectSuites(['tests/helpers/sourceIndex.ts'], []).byTests).toEqual(['tests/integration/notificationLinks.test.ts']);
   });
 
   it('keeps a nightly run of every suite, since SQL-only suites have no push trigger', () => {
