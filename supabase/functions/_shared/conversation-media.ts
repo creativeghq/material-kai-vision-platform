@@ -69,7 +69,7 @@ export const stillsOf = (media: ConversationMedia[]): string[] => media.filter((
 export function savableMedia(generated: Array<{ kind: string; url: string; label: string }>, uploads: string[], attachedNow: boolean, storageBase: string): Array<{ kind: string; url: string; label: string }> {
   const mine = uploads
     .filter((url) => !!storageBase && url.startsWith(`${storageBase}/storage/v1/object/public/`))
-    .map((url) => ({ kind: 'upload', url, label: 'Uploaded photo' }));
+    .map((url) => ({ kind: 'upload', url, label: 'Uploaded Photo' }));
   return attachedNow ? [...generated, ...mine] : [...mine, ...generated];
 }
 
