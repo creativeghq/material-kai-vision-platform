@@ -56,7 +56,8 @@ void import('@sentry/react')
       dsn: 'https://3f930a475eb29d63b5e78b1ebabaef78@o4509716458045440.ingest.de.sentry.io/4510301517316176',
       // A dev event is an agent driving localhost, and it files REAL issues beside production.
       // DEV, not MODE: a built preview is a real build. See tests/unit/sentryReporting.test.ts.
-      enabled: !import.meta.env.DEV,
+      // A scripted browser is a test run; the smoke job fails by itself, so it files nothing here.
+      enabled: !import.meta.env.DEV && !navigator.webdriver,
       sendDefaultPii: true,
       tracePropagationTargets: ['localhost', /^https:\/\/materialshub\.gr/, /^https:\/\/.*\.materialshub\.gr/],
       // Production: sample 10% of transactions to reduce overhead (~50-100ms per page)
@@ -72,16 +73,14 @@ void import('@sentry/react')
       // and bigger than React itself (59 KiB), loading on every page including anonymous ones
       // (/, /tools/*, /quote/:id, /storefront).
       integrations: [
-        // Automatically capture console.error() calls
         Sentry.captureConsoleIntegration({
           levels: ['error', 'assert'],
         }),
 
-        // Capture HTTP client errors (fetch, XHR). 401/403/404/503 are
-        // excluded — bad token / no permission / not found / upstream busy
-        // are user-facing flows the UI handles with toasts, not bugs.
+        // 401-404, 409, 422 and 503 are answers the screen shows the user (no access, no credit,
+        // not found, already done, refused input, busy), not bugs.
         Sentry.httpClientIntegration({
-          failedRequestStatusCodes: [[400, 400], [402, 402], [405, 499], [500, 502], [504, 599]],
+          failedRequestStatusCodes: [[400, 400], [405, 408], [410, 421], [423, 499], [500, 502], [504, 599]],
         }),
       ],
 
@@ -103,6 +102,11 @@ void import('@sentry/react')
           typeof message === 'string' &&
           /Refresh Token Not Found|Invalid Refresh Token/i.test(message)
         ) {
+          return null;
+        }
+
+        // A wrong password or an expired code is a 400 from the sign-in server.
+        if (/\/auth\/v1\//.test(event.request?.url ?? '') && / 4\d\d$/.test(event.exception?.values?.[0]?.value ?? '')) {
           return null;
         }
 

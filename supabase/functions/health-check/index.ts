@@ -508,7 +508,7 @@ interface HealthRow {
   paged: boolean;
 }
 
-/** Cron path: persist state, then page Sentry on a sustained failure and note the recovery. */
+/** Cron path: persist state, then page Sentry on a sustained failure and log the recovery. */
 async function recordAndPage(
   supabase: SupabaseClient,
   rows: HealthRow[],
@@ -534,10 +534,8 @@ async function recordAndPage(
         fingerprint: ['platform-health', t.service],
       });
     } else if (t.recovered) {
-      await captureMessage(`Platform health: ${t.service} recovered`, 'info', {
-        tags: { area: 'platform-health', service: t.service },
-        fingerprint: ['platform-health', t.service, 'recovered'],
-      });
+      // Sentry files any message as an unresolved issue, so good news stays in the log.
+      console.log(`[health-check] ${t.service} recovered`);
     }
   }
 }

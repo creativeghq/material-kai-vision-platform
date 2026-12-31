@@ -70,6 +70,12 @@ export async function handleCrmStripe(req: Request): Promise<Response> {
           { status: 404, headers: corsHeaders },
         );
       }
+      if (!plan.stripe_price_id) {
+        return new Response(
+          JSON.stringify({ error: 'This plan cannot be bought online. Contact us to set it up.' }),
+          { status: 400, headers: corsHeaders },
+        );
+      }
 
       // A `stripe_customers` lookup used to sit here. That table does not exist — and the result
       // was never read: the `user_profiles.stripe_customer_id` read immediately below already

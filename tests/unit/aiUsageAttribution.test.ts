@@ -136,6 +136,11 @@ describe('ai_usage_logs attribution', () => {
 describe('ai-client books what it spends', () => {
   const CLIENT = readFileSync(join(FN_DIR, '_shared', 'ai-client.ts'), 'utf8');
 
+  it('keeps the spend when the user was deleted before the row was written', () => {
+    expect(CLIENT).toMatch(/ai_usage_logs_user_id_fkey'\)\) \{\s*return \(await insert\(null\)\)\.error/);
+    expect(CLIENT.match(/await _insertUsageRow\(opts\.userId/g) ?? []).toHaveLength(2);
+  });
+
   it('awaits the per-unit write instead of firing and forgetting', () => {
     // The isolate is torn down when the handler returns, so a pending insert is discarded.
     // 25 of 25 avatar renders were lost this way, with no warning on any of them.

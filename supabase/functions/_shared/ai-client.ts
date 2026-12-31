@@ -114,6 +114,18 @@ async function _reportLostUsageRow(task: string, model: string, message: string)
   });
 }
 
+/** The user can be deleted between the call and its log row; the spend is still recorded, unattributed. */
+async function _insertUsageRow<E extends { code?: string; message: string }>(
+  userId: string | undefined,
+  insert: (userId: string | null) => PromiseLike<{ error: E | null }>,
+): Promise<E | null> {
+  const { error } = await insert(userId ?? null);
+  if (userId && error?.code === '23503' && error.message.includes('ai_usage_logs_user_id_fkey')) {
+    return (await insert(null)).error;
+  }
+  return error;
+}
+
 type TrackedCallOpts = {
   task: string;
   model: string;
@@ -184,8 +196,8 @@ async function _logTrackedCall(opts: TrackedCallOpts, pre?: TrackedPrice | null)
     //
     // `ai_call_logs` above deliberately gets neither id: it has no such columns and is the
     // developer-facing latency/fallback trace, not the billing record. This is the billing record.
-    const { error: usageErr } = await _log.from('ai_usage_logs').insert({
-      user_id: opts.userId ?? null,
+    const usageErr = await _insertUsageRow(opts.userId, (userId) => _log.from('ai_usage_logs').insert({
+      user_id: userId,
       workspace_id: opts.workspaceId ?? null,
       agent_run_id: opts.agentRunId ?? null,
       operation_type: opts.task,
@@ -214,7 +226,7 @@ async function _logTrackedCall(opts: TrackedCallOpts, pre?: TrackedPrice | null)
         cache_read_input_tokens: cache.read,
         cache_creation_input_tokens: cache.write,
       },
-    });
+    }));
     if (usageErr) await _reportLostUsageRow(opts.task, opts.model, usageErr.message);
   } catch (e) {
     console.warn('[ai-client] _logTrackedCall failed (non-fatal):', e);
@@ -255,8 +267,8 @@ async function _logUnitCall(opts: {
     const markup = price?.markup ?? _MARKUP;
     const billedCost = opts.chargedSeparately ? 0 : rawCost === null ? null : rawCost * markup;
 
-    const { error: usageErr } = await _log.from('ai_usage_logs').insert({
-      user_id: opts.userId ?? null,
+    const usageErr = await _insertUsageRow(opts.userId, (userId) => _log.from('ai_usage_logs').insert({
+      user_id: userId,
       workspace_id: opts.workspaceId ?? null,
       operation_type: opts.task,
       model_name: opts.modelKey,
@@ -279,7 +291,7 @@ async function _logUnitCall(opts: {
         success: !opts.errorMessage,
         ...(opts.errorMessage ? { error: opts.errorMessage.slice(0, 240) } : {}),
       },
-    });
+    }));
     if (usageErr) await _reportLostUsageRow(opts.task, opts.modelKey, usageErr.message);
   } catch (e) {
     console.warn('[ai-client] _logUnitCall failed (non-fatal):', e);
@@ -1306,7 +1318,7 @@ async function generateMultiImageWithGemini(
     });
     console.error('[ai-client] gemini multi-image failed:', response.status, err.slice(0, 500));
     throw new Error(response.status === 402
-      ? 'The image service has run out of credit..'
+      ? 'The image service has run out of credit.'
       : response.status === 429 || response.status >= 500
         ? 'The image service is busy right now. Try again in a minute.'
         : `The image service refused this picture (error ${response.status}).`);

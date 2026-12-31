@@ -212,18 +212,15 @@ export const ImagesTab: React.FC<ImagesTabProps> = ({ workspaceId, jobIdFilter})
         .eq('image_id', image.id);
 
       // Load product relationships from image_product_associations
-      const { data: productRels } = await supabase
+      const { data: productRels, error: productRelsError } = await supabase
         .from('image_product_associations')
         .select(`
           reasoning,
           overall_score,
-          product_enrichments!inner(
-            id,
-            product_name,
-            product_category
-          )
+          products!inner(name)
         `)
         .eq('image_id', image.id);
+      if (productRelsError) console.error('[ImagesTab] Error loading related products:', productRelsError);
 
       setSelectedImage({
         ...fullImageData,
@@ -863,18 +860,12 @@ export const ImagesTab: React.FC<ImagesTabProps> = ({ workspaceId, jobIdFilter})
                             {selectedImage.product_relationships.map((rel: any, idx: number) => (
                               <div key={idx} className="flex items-center justify-between text-xs p-2 bg-muted rounded">
                                 <div className="flex-1">
-                                  <div className="font-medium">{rel.product_enrichments?.product_name}</div>
-                                  <div className="text-muted-foreground text-xs">
-                                    {rel.product_enrichments?.product_category}
-                                  </div>
+                                  <div className="font-medium">{rel.products?.name}</div>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                  <Badge variant="outline" className="text-xs">
-                                    {rel.relationship_type || 'related'}
-                                  </Badge>
-                                  {rel.relevance_score && (
+                                  {rel.overall_score != null && (
                                     <span className="text-xs text-muted-foreground">
-                                      {(rel.relevance_score * 100).toFixed(0)}%
+                                      {(rel.overall_score * 100).toFixed(0)}% match
                                     </span>
                                   )}
                                 </div>

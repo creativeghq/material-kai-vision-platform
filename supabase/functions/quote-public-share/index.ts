@@ -318,7 +318,10 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
       user_agent: req.headers.get('user-agent') ?? null,
       version_hash,
     }).select('id').single();
-    if (apprErr || !appr) return jsonResponse({ error: 'Failed to record approval' }, 500);
+    if (apprErr || !appr) {
+      console.error(`[quote-public-share] approval insert failed: ${apprErr?.code ?? ''} ${apprErr?.message ?? 'no row returned'}`);
+      return jsonResponse({ error: 'Failed to record approval' }, 500);
+    }
 
     const { data: accepted, error: acceptErr } = await supabase.rpc('accept_quote', {
       p_quote_id: quote.id, p_share_token: token,

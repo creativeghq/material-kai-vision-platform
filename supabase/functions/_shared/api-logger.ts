@@ -69,7 +69,7 @@ function getErrorStatus(err: unknown): number | undefined {
 // these OUT of Sentry so the dashboard stays signal-only. Tunable — widen/narrow
 // as real noise vs. real bugs gets observed.
 const CLIENT_ERROR_RE =
-  /(unauthor|forbidden|not allowed|method not allowed|permission denied|\brequired\b|missing (required )?param|invalid (endpoint|request|param|parameter|input|body|json|argument|token|signature)|must be (a |an |provided|set)|not found|no .{0,40} found|bad request|malformed)/i;
+  /(unauthor|forbidden|not allowed|method not allowed|permission denied|\brequired\b|missing (required )?param|invalid (endpoint|request|param|parameter|input|body|json|argument|token|signature)|must be (a |an |provided|set)|not found|no .{0,40} found|bad request|malformed|workspace_sender_required|no verified email sender)/i;
 function isLikelyClientError(message: string | null): boolean {
   return !!message && CLIENT_ERROR_RE.test(message);
 }
