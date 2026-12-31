@@ -20,6 +20,7 @@ function MarkdownEditor(props: React.ComponentProps<typeof MarkdownEditorLazy>) 
 
 // Special-purpose inline editors mounted as extra tabs based on doc metadata.doc_kind
 import { JobResearchSitesEditor } from './JobResearchSitesEditor';
+import { LabSettingsEditor } from './LabSettingsEditor';
 
 import {
   Dialog,
@@ -54,6 +55,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { slugifyKbTitle } from '@/utils/kbSlug';
 import { getErrorMessage } from '@/utils/errorText';
+import { isLabDoc, parseLabSpec } from '@/lib/labs/labSpec';
 
 // Agents that consume the Knowledge Base via agent KB search. Used by the
 // per-doc "Agent access" allow-list. Empty selection = all agents (default).
@@ -217,6 +219,12 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
           description: 'Select a price document type (price_list / discount_rule / contract_terms / promotion) before saving.',
           variant: 'destructive',
         });
+        setIsSaving(false);
+        return;
+      }
+
+      if (isLabDoc(document.metadata) && !parseLabSpec(document.metadata)) {
+        toast({ title: 'Could not save document', description: 'The settings in the Interactive Figure tab cannot be used. Check the ranges.', variant: 'destructive' });
         setIsSaving(false);
         return;
       }
@@ -676,14 +684,16 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                     <SearchIcon className="h-4 w-4 mr-2" />
                     SEO &amp; FAQ
                   </TabsTrigger>
-                  {/* Special-purpose Manage tab for docs that wire to a typed table.
-                      Driven by metadata.doc_kind. Today: job_research_sites only;
-                      pattern is generic so future internal-config docs (mention
-                      outlets, price retailers, etc.) plug in the same way. */}
                   {(document.metadata as Record<string, unknown> | undefined)?.doc_kind === 'job_research_sites' && (
                     <TabsTrigger value="manage">
                       <Settings2 className="h-4 w-4 mr-2" />
                       Manage Resources
+                    </TabsTrigger>
+                  )}
+                  {isLabDoc(document.metadata) && (
+                    <TabsTrigger value="lab">
+                      <Settings2 className="h-4 w-4 mr-2" />
+                      Interactive Figure
                     </TabsTrigger>
                   )}
                 </TabsList>
@@ -895,6 +905,11 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
               {(document.metadata as Record<string, unknown> | undefined)?.doc_kind === 'job_research_sites' && (
                 <TabsContent value="manage" className="flex-1 overflow-y-auto m-0">
                   <JobResearchSitesEditor />
+                </TabsContent>
+              )}
+              {isLabDoc(document.metadata) && (
+                <TabsContent value="lab" className="flex-1 overflow-y-auto m-0">
+                  <LabSettingsEditor metadata={document.metadata as Record<string, unknown>} onChange={(metadata) => setDocument((d) => ({ ...d, metadata }))} />
                 </TabsContent>
               )}
             </Tabs>

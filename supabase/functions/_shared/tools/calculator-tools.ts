@@ -28,6 +28,7 @@ import {
 } from '../calculators/heatPumpSizing.generated.ts';
 import { computeHeatingCostComparison, HEATING_COST_DEFAULTS, type AcType } from '../calculators/heatingCostComparison.generated.ts';
 import { computeHeatPumpLab, seasonalCop } from '../labs/heatPump.generated.ts';
+import { SLIP_CLASSES, WEAR_CLASSES, type SlipClass } from '../labs/tileRatings.generated.ts';
 import { computeInteriorDesignCost, type InteriorPackage, type InteriorPropertyType } from '../calculators/interiorDesignCost.generated.ts';
 import { computeTileQuantity, TILE_LAYOUTS, TILE_OVERAGE_PCT, tilePriceBand, type TileLayout } from '../calculators/tileQuantity.generated.ts';
 import {
@@ -184,9 +185,33 @@ export const createHeatingCostComparisonTool = (onChunk: ChunkSink) => {
 export const createProductLabTool = (supabase: any) => {
   return tool(
     async (input: {
-      lab: 'heat_pump'; outdoor_temp_c: number; emitter: EmitterType; room_temp_c?: number;
+      lab: 'heat_pump' | 'tile'; slip_class?: SlipClass; pei_class?: number;
+      outdoor_temp_c?: number; emitter?: EmitterType; room_temp_c?: number;
       floor_area_m2?: number; insulation_level?: InsulationLevel;
     }) => {
+      const { data, error } = await supabase.from('kb_docs').select('slug, title')
+        .eq('metadata->lab->>key', input.lab).eq('status', 'published').eq('visibility', 'public')
+        .order('published_at', { ascending: true }).limit(1).maybeSingle();
+      const linked = (query: URLSearchParams) => ({
+        link: data?.slug ? `[${data.title}](/knowledge-base/${data.slug}?${query})` : null,
+        ...(error && { link_error: 'The interactive article could not be looked up.' }),
+      });
+      if (input.lab === 'tile') {
+        const wear = WEAR_CLASSES.find((w) => w.pei === input.pei_class);
+        return JSON.stringify({
+          success: true,
+          ...(input.slip_class && { slip: { class: input.slip_class, ramp_angle_deg: SLIP_CLASSES[input.slip_class] } }),
+          ...(wear && { wear: { class: `PEI ${wear.pei}`, use: wear.use } }),
+          basis: 'Slip angles are the DIN 51130 ramp test, in work boots on oil. The places of use are typical guidance. A product can have a different class per size, colour or finish.',
+          ...linked(new URLSearchParams({
+            stage: !input.slip_class && wear ? 'wear' : 'slip',
+            ...(input.slip_class && { slip: input.slip_class }), ...(wear && { pei: String(wear.pei) }),
+          })),
+        });
+      }
+      if (input.outdoor_temp_c === undefined || input.emitter === undefined) {
+        return JSON.stringify({ success: false, error: 'heat_pump needs outdoor_temp_c and emitter. Ask the user for the missing one.' });
+      }
       const area = input.floor_area_m2 ?? 100;
       const insulation = input.insulation_level ?? 'medium';
       const room = input.room_temp_c ?? 20;
@@ -195,9 +220,6 @@ export const createProductLabTool = (supabase: any) => {
         outdoorC: input.outdoor_temp_c, roomC: room, flowC,
         heatLossWPerK: heatLossWPerK({ floorAreaM2: area, insulationLevel: insulation }),
       });
-      const { data, error } = await supabase.from('kb_docs').select('slug, title')
-        .eq('metadata->lab->>key', input.lab).eq('status', 'published').eq('visibility', 'public')
-        .order('published_at', { ascending: true }).limit(1).maybeSingle();
       const query = new URLSearchParams({
         outdoor: String(input.outdoor_temp_c), room: String(room), area: String(area), insulation, emitter: input.emitter,
       });
@@ -210,21 +232,23 @@ export const createProductLabTool = (supabase: any) => {
           ...(input.room_temp_c === undefined && { room_temp_c: room }),
         },
         basis: 'Estimate for a typical air-to-water unit, within about 20% of published test figures. Not the figure of a named product.',
-        link: data?.slug ? `[${data.title}](/knowledge-base/${data.slug}?${query})` : null,
-        ...(error && { link_error: 'The interactive article could not be looked up.' }),
+        ...linked(query),
       });
     },
     {
       name: 'open_product_lab',
       description:
         'Work out how a product performs in given conditions and link the interactive article that shows it. Free, instant. ' +
-        'Today: heat_pump, for "what COP will I get at −10 °C with radiators?" or "how does a heat pump work?". ' +
-        'Answer in one or two sentences with the figures, say it is an estimate, name anything in `assumed`, and give the link once. Never present it as the figure of a specific model. ' +
+        'heat_pump: "what COP will I get at −10 °C with radiators?", "how does a heat pump work?"; needs outdoor_temp_c and emitter. ' +
+        'tile: "what does R10 mean?", "is PEI 3 enough for a shop?"; pass slip_class or pei_class. ' +
+        'Answer in one or two sentences with the figures, say when it is an estimate, name anything in `assumed`, and give the link once. Never present it as the figure of a specific model. ' +
         'To choose a size use calculate_heat_pump_sizing; for yearly cost use calculate_heating_cost_comparison.',
       schema: z.object({
-        lab: z.enum(['heat_pump']).describe('Which lab.'),
-        outdoor_temp_c: z.number().min(-20).max(20).describe('Outdoor air temperature in °C.'),
-        emitter: z.enum(['underfloor', 'fan_coil', 'low_temp_radiator', 'high_temp_radiator']).describe('What the heat pump feeds. For plain "radiators", low_temp_radiator is ~50 °C and high_temp_radiator is existing radiators at ~60 °C: ask, or answer for both.'),
+        lab: z.enum(['heat_pump', 'tile']).describe('Which lab.'),
+        slip_class: z.enum(['R9', 'R10', 'R11', 'R12', 'R13']).optional().describe('tile only: the slip class asked about. Drop a trailing letter, as in R10B.'),
+        pei_class: z.number().int().min(1).max(5).optional().describe('tile only: the PEI wear class asked about.'),
+        outdoor_temp_c: z.number().min(-20).max(20).optional().describe('heat_pump, required: outdoor air temperature in °C.'),
+        emitter: z.enum(['underfloor', 'fan_coil', 'low_temp_radiator', 'high_temp_radiator']).optional().describe('heat_pump, required: what the heat pump feeds. For plain "radiators", low_temp_radiator is ~50 °C and high_temp_radiator is existing radiators at ~60 °C: ask, or answer for both.'),
         room_temp_c: z.number().min(15).max(25).optional().describe('Room temperature in °C (default 20).'),
         floor_area_m2: z.number().min(30).max(400).optional().describe('Heated floor area in m² (default 100).'),
         insulation_level: z.enum(['none', 'medium', 'modern', 'passive']).optional().describe('none = pre-1980; medium = post-1980 partial (default); modern = well insulated; passive = nZEB.'),

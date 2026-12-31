@@ -9,6 +9,8 @@ a `kb_docs` row in the public **How It Works** category, whose `metadata` carrie
 
 - `/knowledge-base/<slug>`: the figure, then the article. Conditions may come in the address (`?outdoor=-5&emitter=underfloor`); values are held inside each control's range. Product figures never go in the address.
 - The product modal's Knowledge tab, through the ordinary links: `kb_doc_category_links` for a material category, `kb_doc_attachments` for one product. `product_types` keeps a lab off other products in the same category.
+- Every workspace's products, not only the platform's: `get_product_kb_docs` also returns the root workspace's published, public labs for the product's category, through `root_lab_docs`.
+- The public quote page. Opening a line shows the labs of its product. `quote-public-share` sends only the fields in `field_map` that pass `redact_internal_product_fields`, and no lab when the product states none of them.
 - The Heat-Pump Sizer links to it with the visitor's inputs.
 - The agent tool `open_product_lab` answers from the same model and gives the link.
 
@@ -26,6 +28,8 @@ a `kb_docs` row in the public **How It Works** category, whose `metadata` carrie
 | `lab.model_notes` | what the model leaves out |
 
 `parseLabSpec` refuses unusable settings as a whole. The reader then sees one sentence and the article text.
+The document editor changes these settings in its **Interactive Figure** tab and does not save unusable ones.
+The integrity check `catalog.lab_unknown_field` reports a `field_map` name that is not an active, public registry field.
 
 ## Figures and their source
 
@@ -47,6 +51,17 @@ not used in the fit. Every published point is within 20%. The points are in `tes
 `seasonalCop` is a different figure, for yearly cost: the median declared SCOP of the models listed on
 materialshub.gr, 4.7 at 35 °C (80 models) and 3.5 at 55 °C (73 models), on a straight line between them. The Heating Cost page
 and `calculate_heating_cost_comparison` use it, by heating system, when no COP is given.
+
+## The tile lab
+
+`src/lib/labs/tileRatings.ts` reads slip, wear, frost and water absorption as makers write them: text, lists, or one
+value per size or finish.
+
+- Only a DIN 51130 class (R9 to R13) moves the ramp. DIN 51097 and UNE-EN 16165 results, and text that cannot be read, are shown as written with no class.
+- A series with several ratings shows each one. A sales variant marked "Antislip version" is listed after the standard tile.
+- The ramp angles are those published by BAuA and Villeroy & Boch. DIN 51130 itself is now part of EN 16165.
+- The places beside each PEI class are guidance. Makers differ, so they are marked Typical.
+- A stated `frost_resistance` decides the frost result. Water absorption is only an indication.
 
 ## Adding a lab
 

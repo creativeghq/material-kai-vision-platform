@@ -101,10 +101,11 @@ export const ASSISTANT_TOOLS: AgentToolEntry[] = [
   {
     id: 'open_product_lab', name: 'How It Works', category: 'Calculators',
     credits: 0,
-    desc: 'Work out how a heat pump performs in given conditions and link the interactive article that shows it. Free, instant, no upstream API.',
+    desc: 'Explain how a heat pump performs in given conditions, or what a tile\'s R and PEI ratings mean, and link the interactive article that shows it. Free, instant, no upstream API.',
     examples: [
       'What COP will a heat pump get at −10 °C with radiators?',
       'How does a heat pump work when it is freezing outside?',
+      'What does R10 mean, and is it enough for a bathroom?',
     ],
   },
   {

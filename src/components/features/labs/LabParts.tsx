@@ -1,8 +1,10 @@
 import React, { useEffect, useId, useState } from 'react';
 
+import { HubSegmented } from '@/components/core/hub';
 import { Label } from '@/components/core/ui/label';
 import { Slider } from '@/components/core/ui/slider';
-import { labSourceLabel, type LabControl } from '@/lib/labs/labSpec';
+import { labSourceLabel, type LabControl, type LabSpec } from '@/lib/labs/labSpec';
+import { cn } from '@/lib/utils';
 
 export function useMotionAllowed(): boolean {
   const [allowed, setAllowed] = useState(false);
@@ -22,7 +24,7 @@ export const LabSlider: React.FC<{ control: LabControl; value: number; onChange:
     <div>
       <div className="mb-2.5 flex items-baseline justify-between gap-3">
         <Label id={id}>{control.label}</Label>
-        <span className="text-sm font-medium tabular-nums">{value} {control.unit}</span>
+        <span className="text-sm font-medium tabular-nums">{value}{control.unit === '°' ? '' : ' '}{control.unit}</span>
       </div>
       <Slider aria-labelledby={id} min={control.min} max={control.max} step={control.step} value={[value]} onValueChange={([v]) => onChange(v)} />
     </div>
@@ -35,6 +37,42 @@ export const LabReadout: React.FC<{ label: string; value: React.ReactNode; sourc
       {label}
       <span className="block text-xs text-muted-foreground">{labSourceLabel(source)}</span>
     </dt>
-    <dd className="shrink-0 text-right font-medium tabular-nums">{value}</dd>
+    <dd className="max-w-[60%] shrink-0 text-right font-medium tabular-nums">{value}</dd>
   </div>
 );
+
+export const LabFrame: React.FC<{
+  spec: LabSpec;
+  stage: string | null;
+  onStage: (stage: string) => void;
+  /** Already inside a card, so it draws no frame of its own. */
+  inCard: boolean;
+  figure: React.ReactNode;
+  controls: React.ReactNode;
+  result: React.ReactNode;
+}> = ({ spec, stage, onStage, inCard, figure, controls, result }) => {
+  const active = spec.stages.find((s) => s.key === stage);
+  return (
+    <section aria-label="Interactive figure" className={cn('overflow-hidden', !inCard && 'rounded-[var(--radius-panel)] border border-hairline bg-card')}>
+      <div className="px-4 pt-5 sm:px-6">{figure}</div>
+      {active && (
+        <div className="border-t border-hairline px-4 py-4 sm:px-6">
+          <div className="overflow-x-auto">
+            <HubSegmented aria-label="Part of the figure" value={active.key} onChange={onStage} options={spec.stages.map((s) => ({ value: s.key, label: s.title }))} />
+          </div>
+          <p className="mt-3 text-sm leading-relaxed" aria-live="polite">{active.text}</p>
+        </div>
+      )}
+      <div className="grid gap-x-10 gap-y-6 border-t border-hairline px-4 py-5 sm:px-6 md:grid-cols-2">
+        <div className="space-y-5">{controls}</div>
+        <div aria-live="polite">{result}</div>
+      </div>
+      {spec.modelNotes.length > 0 && (
+        <details className="border-t border-hairline px-4 py-3.5 text-sm sm:px-6">
+          <summary className="cursor-pointer font-medium">How This Is Calculated</summary>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">{spec.modelNotes.map((n) => <li key={n}>{n}</li>)}</ul>
+        </details>
+      )}
+    </section>
+  );
+};

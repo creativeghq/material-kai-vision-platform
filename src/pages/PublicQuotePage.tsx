@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
   Loader2, Download, ExternalLink, FileText, CheckCircle2, PenLine, Check, Clock, Ban, Mail, Phone, Globe,
@@ -27,6 +27,8 @@ import { NoneYet } from '@/components/core/hub/NoneYet';
 import { PublicBillingDetailsCard, type BillingParty } from '@/modules/quotes/components/PublicBillingDetailsCard';
 import { QuoteOrderProgressCard, QuoteTimelineCard, type CustomerQuoteProgress, type CustomerTimelineStep } from '@/modules/quotes/components/QuoteOrderProgressCard';
 
+const ProductLab = lazy(() => import('@/components/features/labs/ProductLab').then((m) => ({ default: m.ProductLab })));
+
 // /q/:token — the public page of a shared quote: review, sign, then pay, all in one place.
 
 interface PublicQuoteItem {
@@ -44,7 +46,10 @@ interface PublicQuoteItem {
   unit_price: number | null;
   discounted_price: number | null;
   line_total: number | null;
+  labs?: Array<{ slug: string; fields: Record<string, unknown> }>;
 }
+
+interface QuoteLab { slug: string; title: string; metadata: unknown }
 
 interface PublicQuote {
   id: string;
@@ -72,6 +77,7 @@ interface PublicQuote {
   notes?: string | null;
   terms?: string | null;
   items: PublicQuoteItem[];
+  labs?: QuoteLab[];
   version_hash?: string;
 }
 
@@ -182,11 +188,14 @@ function itemText(it: PublicQuoteItem, onOpen: (it: PublicQuoteItem) => void) {
         {it.name}
       </button>
       {meta.length > 0 && <div className="text-xs text-muted-foreground mt-0.5 break-words">{meta.join(' · ')}</div>}
+      {(it.labs ?? []).length > 0 && (
+        <button type="button" onClick={() => onOpen(it)} className="mt-0.5 text-xs text-[hsl(var(--accent-text))] hover:underline">See How It Performs</button>
+      )}
     </div>
   );
 }
 
-function ItemDialog({ item, currency, onClose }: { item: PublicQuoteItem | null; currency: string; onClose: () => void }) {
+function ItemDialog({ item, labs, currency, onClose }: { item: PublicQuoteItem | null; labs: QuoteLab[]; currency: string; onClose: () => void }) {
   return (
     <Dialog open={item != null} onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
@@ -213,6 +222,20 @@ function ItemDialog({ item, currency, onClose }: { item: PublicQuoteItem | null;
                 <dd className="font-semibold tabular-nums">{money(item.line_total, currency)}</dd>
               </div>
             </dl>
+            {(item.labs ?? []).map(({ slug, fields }) => {
+              const lab = labs.find((l) => l.slug === slug);
+              return lab && (
+                <section key={slug} className="space-y-3 border-t border-hairline pt-4">
+                  <h3 className="text-base font-semibold">{lab.title}</h3>
+                  <Suspense fallback={<Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Loading" />}>
+                    <div className="-mx-4 sm:-mx-6"><ProductLab metadata={lab.metadata} product={{ name: item.name, fields, size: item.selected_size }} /></div>
+                  </Suspense>
+                  <a href={`/knowledge-base/${slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm text-[hsl(var(--accent-text))] hover:underline">
+                    Read the Full Article<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                </section>
+              );
+            })}
           </>
         )}
       </DialogContent>
@@ -803,7 +826,7 @@ export default function PublicQuotePage() {
           </Button>
         </div>
       )}
-      <ItemDialog item={openItem} currency={currency} onClose={() => setOpenItem(null)} />
+      <ItemDialog item={openItem} labs={quote.labs ?? []} currency={currency} onClose={() => setOpenItem(null)} />
     </div>
   );
 }

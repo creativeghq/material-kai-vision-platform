@@ -8,6 +8,7 @@ import { recordPageEvent } from '../_shared/document-events.ts';
 import { customFieldsForSurface, customerBlockFields } from '../_shared/custom-fields-surface.ts';
 import { resolveQuoteDocuments } from '../_shared/quote-documents.ts';
 import { emitFlowEvent } from '../_shared/flow-events.ts';
+import { labsForProducts } from '../_shared/product-labs.ts';
 import { runInBackground } from '../_shared/background.ts';
 
 /** A draft has not been offered, and a rejected or expired one is closed; only these may be signed. */
@@ -217,6 +218,10 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
     } catch { /* a missing photo never stops the page */ }
   }));
 
+  const { labs, byProduct: labsByProduct } = await labsForProducts(
+    supabase, [...new Set((rawItems ?? []).map((it: any) => it.product_id).filter(Boolean))] as string[],
+  ).catch((e) => { console.error('[quote-public-share] labs failed', e); return { labs: [], byProduct: {} as Record<string, never> }; });
+
   const inclVat = quote.show_prices_incl_vat === true;
   const vatFactor = 1 + Number(totals?.vat_rate ?? quote.vat_rate ?? 0) / 100;
   const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -245,6 +250,7 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
       variant_label: variantLabels[it.id] ?? null,
       room: it.room ?? null,
       dimensions: it.dimensions ?? null,
+      labs: labsByProduct[it.product_id] ?? [],
       ...(inclVat ? grossLine(it) : {
         unit_price: it.unit_price != null ? Number(it.unit_price) : null,
         discounted_price: it.discounted_price != null ? Number(it.discounted_price) : null,
@@ -635,6 +641,7 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
       notes: quote.notes ?? null,
       terms: quote.terms ?? null,
       items,
+      labs,
       version_hash,
     },
     seller,

@@ -4,7 +4,7 @@
 
 /** What a lab article (`kb_docs.metadata.lab`) may hold, read defensively: it is stored, hand-edited json. */
 export const LAB_DOC_KIND = 'product_lab';
-export const LAB_KEYS = ['heat_pump'] as const;
+export const LAB_KEYS = ['heat_pump', 'tile'] as const;
 export type LabKey = (typeof LAB_KEYS)[number];
 
 export interface LabControl { label: string; unit: string; min: number; max: number; step: number; default: number }
@@ -71,6 +71,14 @@ const plain = (s: string) => s.toLowerCase().replace(/[_-]+/g, ' ');
 export const labFitsProduct = (spec: LabSpec, productType: unknown): boolean =>
   spec.productTypes.length === 0
   || (typeof productType === 'string' && spec.productTypes.some((t) => plain(productType).includes(plain(t))));
+
+export function statedValue(spec: LabSpec, input: string, fields: Json): unknown {
+  for (const name of spec.fieldMap[input] ?? []) {
+    const raw = fields[name];
+    if (raw !== null && raw !== undefined && raw !== '' && !(Array.isArray(raw) && raw.length === 0)) return raw;
+  }
+  return null;
+}
 
 export function statedNumber(spec: LabSpec, input: string, fields: Json): number | null {
   for (const name of spec.fieldMap[input] ?? []) {

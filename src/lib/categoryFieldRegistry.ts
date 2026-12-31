@@ -13,7 +13,6 @@ import {
  */
 export type UploadCategory = CategoryKey;
 
-/** Every category key, in DB order. */
 export const UPLOAD_CATEGORIES: readonly UploadCategory[] = CATEGORY_KEYS;
 
 const CATEGORY_KEY_SET: ReadonlySet<string> = new Set<string>(CATEGORY_KEYS);
@@ -32,7 +31,6 @@ export function resolveUploadCategory(materialCategory: unknown): UploadCategory
   if (materialCategory === null || materialCategory === undefined || materialCategory === '') {
     return DEFAULT_UPLOAD_CATEGORY;
   }
-  // Unwrap a {value, confidence} wrapper if that's what we got.
   let raw: unknown = materialCategory;
   if (typeof raw === 'object' && raw !== null && 'value' in (raw as Record<string, unknown>)) {
     raw = (raw as Record<string, unknown>).value;
@@ -43,7 +41,6 @@ export function resolveUploadCategory(materialCategory: unknown): UploadCategory
   }
   const lower = (raw as string).toLowerCase().trim();
 
-  // Direct match on a category key.
   if (CATEGORY_KEY_SET.has(lower)) return lower as UploadCategory;
 
   // Canonical vocabulary and aliases, from the DB projection (#347 phase 3.4). The hand-written
@@ -90,7 +87,6 @@ export function resolveUploadCategory(materialCategory: unknown): UploadCategory
   return DEFAULT_UPLOAD_CATEGORY;
 }
 
-/** The category a product belongs to, from its metadata / type / category columns. */
 export function resolveProductCategory(
   metadata?: Record<string, unknown> | null,
   productType?: string,

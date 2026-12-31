@@ -1,4 +1,3 @@
-/** Brand ambassadorships — vocabulary and pure derivations. */
 import { UPLOAD_CATEGORIES, categoryDisplayName } from '@/lib/categoryFieldRegistry';
 
 /**
@@ -20,9 +19,7 @@ export type BrandSource = typeof BRAND_SOURCES[number];
 
 export interface RelationshipDef {
   key: AmbassadorRelationship;
-  /** What the person picks in the form. */
   label: string;
-  /** What the form explains it means. */
   description: string;
   /** How the public profile phrases it, e.g. "Ambassador for Harmony". */
   publicPrefix: string;
