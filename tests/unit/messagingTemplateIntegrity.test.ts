@@ -1,5 +1,6 @@
 /** A messaging template belongs to a business, and an approved one is frozen (#359 CM-3 / CM-4). */
 import { describe, it, expect } from 'vitest';
+import { messagingAction, messagingApiSource } from '../helpers/messagingApiSource';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -8,7 +9,7 @@ import { stripComments } from '../helpers/stripComments';
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n'));
 
-const api = read('supabase/functions/messaging-api/index.ts');
+const api = messagingApiSource(read);
 const service = read('src/modules/messaging/services/messagingService.ts');
 const tab = read('src/modules/messaging/components/MessagingTemplatesTab.tsx');
 
@@ -27,7 +28,8 @@ describe('#359 CM-3 — a template is resolved for sending, not merely fetched',
 
   it('both send paths go through it', () => {
     const lookups = api.match(/resolveSendableTemplate\(supabaseClient, tenantWsId/g) ?? [];
-    expect(lookups.length, 'send and send-bulk must both resolve the same way').toBe(2);
+    expect(lookups.length).toBe(1);
+    for (const action of ['send', 'send-bulk']) expect(messagingAction(action, read)).toContain('await prepareSend(ctx, body)');
     expect(api, 'the unscoped by-id lookup is back')
       .not.toMatch(/from\('messaging_templates'\)\.select\('\*'\)\.eq\('id', body\.templateId\)/);
   });
@@ -67,7 +69,7 @@ describe('#359 CM-3 — is_approved is derived, not a second copy', () => {
 
 describe('#359 CM-4 — a template is not readable across tenants', () => {
   it('the edge listing is workspace-scoped', () => {
-    const listing = api.slice(api.indexOf("case 'templates':"), api.indexOf("case 'logs':"));
+    const listing = messagingAction('templates', read);
     expect(listing).toMatch(/readScopeWorkspaceIds\(\)/);
     expect(listing).toMatch(/tplQuery\.in\('workspace_id', tplScope\)/);
     // An empty scope is a tenant who belongs nowhere: they see nothing, not everything.

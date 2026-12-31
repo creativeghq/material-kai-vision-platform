@@ -1,5 +1,6 @@
 /** Guard: a file the customer sent must arrive, and a message the customer never got must say so. */
 import { describe, it, expect } from 'vitest';
+import { messagingApiSource } from '../helpers/messagingApiSource';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
@@ -8,7 +9,7 @@ import { inboxApiSource } from '../helpers/inboxApiSource';
 
 const ROOT = join(__dirname, '..', '..');
 const hook = readFileSync(join(ROOT, 'supabase', 'functions', 'zernio-webhook-handler', 'index.ts'), 'utf8');
-const messagingApi = readFileSync(join(ROOT, 'supabase', 'functions', 'messaging-api', 'index.ts'), 'utf8');
+const messagingApi = messagingApiSource();
 const inboxPage = inboxUiSource();
 const zernioClient = readFileSync(join(ROOT, 'supabase', 'functions', '_shared', 'zernio.ts'), 'utf8');
 // The download itself moved to _shared/inbox-media.ts so messaging-api's repair action and the

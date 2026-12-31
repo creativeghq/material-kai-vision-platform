@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { messagingApiSource } from '../helpers/messagingApiSource';
 import { isAllowedMydataBase, resolveMydataBase } from '../../supabase/functions/_shared/aade/mydata-endpoint.ts';
 import { secretMatches, timingSafeEqual } from '../../supabase/functions/_shared/timing-safe.ts';
 import { strippedSource } from '../helpers/sourceIndex';
@@ -145,7 +146,7 @@ describe('#483 tenancy and billing gates', () => {
   });
 
   it('H2 global messaging reads sit behind the operator gate too', () => {
-    const src = fn('messaging-api/index.ts');
+    const src = messagingApiSource();
     const block = src.slice(src.indexOf('const PLATFORM_ACTIONS'), src.indexOf('const PLATFORM_ACTIONS') + 400);
     for (const action of ['plan-status', 'webhook-status', 'get-settings']) expect(block).toContain(`'${action}'`);
   });

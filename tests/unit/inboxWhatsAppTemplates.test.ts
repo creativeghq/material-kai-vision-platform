@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { messagingApiSource } from '../helpers/messagingApiSource';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
@@ -37,7 +38,7 @@ describe('the Inbox can send an approved WhatsApp template', () => {
 describe('template sending has one implementation', () => {
   it('messaging-api, messaging-processor and inbox-api import it rather than keep a copy', () => {
     for (const fn of ['messaging-api', 'messaging-processor', 'inbox-api']) {
-      const src = fn === 'inbox-api' ? inboxApiSource(read) : read(`supabase/functions/${fn}/index.ts`);
+      const src = fn === 'inbox-api' ? inboxApiSource(read) : fn === 'messaging-api' ? messagingApiSource(read) : read(`supabase/functions/${fn}/index.ts`);
       expect(src, fn).toContain("from '../_shared/whatsapp-templates.ts'");
       expect(src, fn).not.toMatch(/function (renderTemplate|orderedTemplateParams|whyNotSendable|resolveSendableTemplate)\(/);
     }

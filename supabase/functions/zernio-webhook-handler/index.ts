@@ -2,7 +2,7 @@
 
 import { formIdFromToken, renderWhatsAppFormSubmission, type WhatsAppFormField } from '../_shared/whatsappForms.generated.ts';
 import {
-  FIRST_MONTH_HOLD, attributeProfileNumbers, chargeFirstMonth, holdNumbers, workspaceBillingUser,
+  FIRST_MONTH_HOLD, attributeProfileNumbers, chargeFirstMonth, heldNumbers, holdNumbers, workspaceBillingUser,
 } from '../_shared/channel-recurring-billing.ts';
 import { createClient } from '@supabase/supabase-js';
 import { jsonResponse } from '../_shared/http.ts';
@@ -2031,9 +2031,10 @@ Deno.serve(withApiLogging('zernio-webhook-handler', async (req) => {
         } else if (existing) {
           // Reconnecting a number that was switched off IS worth a notification — publishing
           // and replies were dead until this moment.
-          isNewConnection = existing.is_active === false;
+          const held = (await heldNumbers(supabase, workspaceId)).has(senderId);
+          isNewConnection = existing.is_active === false && !held;
           const { error: updErr } = await supabase.from('messaging_channels')
-            .update({ is_active: true, sender_id: senderId, updated_at: new Date().toISOString() })
+            .update({ is_active: !held, sender_id: senderId, updated_at: new Date().toISOString() })
             .eq('id', existing.id);
           if (updErr) {
             console.error('[zernio-webhook] account.connected channel refresh FAILED', zernioAccountId, updErr);
@@ -2042,7 +2043,7 @@ Deno.serve(withApiLogging('zernio-webhook-handler', async (req) => {
         } else if (senderId) {
           const { count } = await supabase
             .from('messaging_channels').select('*', { count: 'exact', head: true })
-            .eq('channel_type', 'whatsapp');
+            .eq('workspace_id', workspaceId).eq('channel_type', 'whatsapp').eq('is_default', true);
           const { error: insErr } = await supabase.from('messaging_channels').insert({
             workspace_id: workspaceId,
             channel_type: 'whatsapp',

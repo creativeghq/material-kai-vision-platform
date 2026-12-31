@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { messagingApiSource } from '../helpers/messagingApiSource';
 import { strippedSource } from '../helpers/sourceIndex';
 import { CUSTOM_FIELD_HOST_TABLES, CUSTOM_FIELD_PUBLIC_SURFACES, CUSTOM_FIELD_SURFACES } from '../../src/config/customFieldVocabulary';
 
@@ -59,7 +60,7 @@ describe('custom fields · write paths and public projections', () => {
   });
 
   it('a WhatsApp form question can only save to an allowlisted lead target', () => {
-    const src = strippedSource('supabase/functions/messaging-api/index.ts');
+    const src = messagingApiSource(strippedSource);
     expect(src).toMatch(/maps_to: mapsTo\(/);
     expect(src).toContain(".eq('customer_fillable', true)");
   });

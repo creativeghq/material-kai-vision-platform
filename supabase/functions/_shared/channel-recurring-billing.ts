@@ -234,6 +234,14 @@ export async function holdNumbers(
   return { held: numbers.length };
 }
 
+/** Numbers switched off for an unpaid charge. Only `releaseHold` may switch one back on. */
+export async function heldNumbers(supabase: SupabaseLike, workspaceId: string): Promise<Set<string>> {
+  const { data, error } = await supabase.from('workspace_phone_numbers').select('phone_number')
+    .eq('workspace_id', workspaceId).eq('status', 'on_hold').is('released_at', null);
+  if (error) throw error;
+  return new Set(((data ?? []) as Array<{ phone_number: string }>).map((n) => n.phone_number));
+}
+
 /** Take numbers off hold, in both tables. A month settling never lifts an unpaid first month. */
 async function releaseHold(supabase: SupabaseLike, workspaceId: string, onlyIds?: string[]): Promise<number> {
   let q = supabase

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { messagingAction } from '../helpers/messagingApiSource';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -93,11 +94,8 @@ describe('#369 WhatsApp forms — sending and managing', () => {
   });
 
   it('building, publishing and retiring a form is an owner/admin act', () => {
-    const api = read('supabase/functions/messaging-api/index.ts');
     for (const action of ['whatsapp-form-save', 'whatsapp-form-publish', 'whatsapp-form-retire']) {
-      const start = api.indexOf(`case '${action}'`);
-      const body = api.slice(start, api.indexOf('case ', start + 10));
-      expect(body, action).toContain('await requireWorkspaceManager(');
+      expect(messagingAction(action, read), action).toContain('await requireWorkspaceManager(');
     }
   });
 });

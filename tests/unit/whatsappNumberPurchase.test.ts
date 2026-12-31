@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { messagingAction, messagingApiSource } from '../helpers/messagingApiSource';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -8,14 +9,15 @@ const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => blankComments(readFileSync(join(ROOT, p), 'utf8'));
 
 describe('#369 a workspace buys its own WhatsApp number and pays for it in credits', () => {
-  const api = read('supabase/functions/messaging-api/index.ts');
-  const purchase = api.slice(api.indexOf("case 'purchase-phone-number'"), api.indexOf("case 'release-phone-number'"));
+  const api = messagingApiSource(read);
+  const purchase = messagingAction('purchase-phone-number', read);
   const billing = read('supabase/functions/_shared/channel-recurring-billing.ts');
 
   it('is a workspace owner/admin action, no longer operator-only', () => {
-    const ops = api.slice(api.indexOf('const OPERATOR_ACTIONS'), api.indexOf(']);', api.indexOf('const OPERATOR_ACTIONS')));
+    const ops = api.slice(api.indexOf('const PLATFORM_ACTIONS'), api.indexOf(']);', api.indexOf('const PLATFORM_ACTIONS')));
     expect(ops).not.toContain("'purchase-phone-number'");
     expect(purchase).toContain("await requireWorkspaceManager(wsId, 'buy a number')");
+    expect(purchase).toContain('await requireMessaging(wsId)');
     const gate = api.slice(api.indexOf('const requireWorkspaceManager'), api.indexOf('const loadForm'));
     expect(gate).toMatch(/userHasWorkspaceCapability\(supabaseClient, auth\.userId, wsId, 'workspace\.manage'\)/);
   });

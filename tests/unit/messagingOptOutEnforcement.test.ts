@@ -1,5 +1,6 @@
 /** A WhatsApp send checks the opt-out list and the 24-hour window (#359 CM-1 / CM-2 / CM-5). */
 import { describe, it, expect } from 'vitest';
+import { messagingAction, messagingApiSource } from '../helpers/messagingApiSource';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -9,7 +10,7 @@ import { normalizeToE164, msisdnKey } from '../../src/modules/messaging/phoneNum
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n'));
 
-const api = read('supabase/functions/messaging-api/index.ts');
+const api = messagingApiSource(read);
 const tpl = read('supabase/functions/_shared/whatsapp-templates.ts');
 const processor = read('supabase/functions/messaging-processor/index.ts');
 const webhook = read('supabase/functions/zernio-webhook-handler/index.ts');
@@ -60,7 +61,7 @@ describe('#359 CM-1 — the send path asks', () => {
   it('the check runs BEFORE the credit debit and before the provider call', () => {
     // Charging for a message that must not go out, then refunding it, is a worse shape than not
     // charging: the refund is the step that gets skipped when something else fails first.
-    const send = api.slice(api.indexOf("case 'send':"), api.indexOf("case 'send-bulk':"));
+    const send = api.slice(api.indexOf('export async function deliver('), api.indexOf('async function claimIdempotentSend('));
     const guard = send.indexOf('whyNotSendable');
     const debit = send.indexOf('debitExternalServiceCredits');
     const provider = send.indexOf('sendWhatsAppMessage');
@@ -72,11 +73,7 @@ describe('#359 CM-1 — the send path asks', () => {
   it('the bulk send asks per recipient, not once per run', () => {
     // A STOP that arrives mid-run has to stop the rest of it, and a bulk run is where one breach
     // becomes many — Meta rates the NUMBER, not the message.
-    const bulk = api.slice(api.indexOf("case 'send-bulk':"), api.indexOf("case 'connect-whatsapp':"));
-    expect(bulk).toMatch(/whyNotSendable/);
-    const guard = bulk.indexOf('whyNotSendable');
-    const debit = bulk.indexOf('debitExternalServiceCredits');
-    expect(guard < debit).toBe(true);
+    expect(messagingAction('send-bulk', read)).toMatch(/for \(const r of body\.recipients\) \{\s*const \{ result, outOfCredits \} = await deliver\(/);
   });
 
   it('an unusable number is refused rather than sent to whoever it resolves to', () => {
@@ -173,7 +170,7 @@ describe('#359 CM-1 — the compliance screen can see its own table', () => {
 
 describe('#359 CM-5 — a bulk run reports what actually happened', () => {
   it('success is no longer hardcoded true', () => {
-    const bulk = api.slice(api.indexOf("case 'send-bulk':"), api.indexOf("case 'connect-whatsapp':"));
+    const bulk = messagingAction('send-bulk', read);
     expect(bulk, 'success: true is hardcoded again').not.toMatch(/success: true, sent,/);
     expect(bulk).toMatch(/success: failed === 0 && untouched === 0/);
   });
@@ -181,7 +178,7 @@ describe('#359 CM-5 — a bulk run reports what actually happened', () => {
   it('recipients the run never reached are counted separately from failures', () => {
     // The credits `break` leaves recipients untouched. They are still sendable, so retrying them
     // is safe — retrying a failure may not be, and collapsing the two loses that.
-    const bulk = api.slice(api.indexOf("case 'send-bulk':"), api.indexOf("case 'connect-whatsapp':"));
+    const bulk = messagingAction('send-bulk', read);
     expect(bulk).toMatch(/not_attempted: untouched/);
   });
 });

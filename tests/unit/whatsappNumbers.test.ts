@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { messagingAction } from '../helpers/messagingApiSource';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -8,8 +9,7 @@ const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => blankComments(readFileSync(join(ROOT, p), 'utf8'));
 
 describe('a workspace with several WhatsApp numbers', () => {
-  const api = read('supabase/functions/messaging-api/index.ts');
-  const open = api.slice(api.indexOf("case 'open-whatsapp-thread'"), api.indexOf("case 'send'"));
+  const open = messagingAction('open-whatsapp-thread', read);
 
   it('picks the number before looking for an existing conversation, and matches on both', () => {
     const pick = open.indexOf(".from('messaging_channels')");

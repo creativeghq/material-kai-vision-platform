@@ -1,5 +1,6 @@
 /** Zernio secret-resolution guard. */
 import { describe, it, expect } from 'vitest';
+import { messagingAction, messagingApiSource } from '../helpers/messagingApiSource';
 import { agentChatSource } from '../helpers/agentChatSource';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -45,6 +46,8 @@ const SOURCES = walk(FUNCTIONS_DIR).map((file) => ({
   isCanonical: relative(FUNCTIONS_DIR, file) === CANONICAL,
   code: code(readFileSync(file, 'utf-8')),
 }));
+
+const MESSAGING_API = { code: messagingApiSource((p) => code(readFileSync(p, 'utf-8'))) };
 
 describe('Zernio secrets resolve through _shared/zernio.ts, not Deno.env', () => {
   it('no function outside the canonical resolver reads a Zernio env var', () => {
@@ -110,32 +113,29 @@ describe('Zernio secrets resolve through _shared/zernio.ts, not Deno.env', () =>
 });
 
 describe('WhatsApp connects the same way social does', () => {
-  const messagingApi = readFileSync(join(FUNCTIONS_DIR, 'messaging-api', 'index.ts'), 'utf-8');
+  const messagingApi = messagingApiSource();
 
   it('offers the Meta Embedded Signup redirect, not only headless credentials', () => {
     // Zernio documents POST /connect/whatsapp/credentials as the server-to-server path for
     // callers that ALREADY hold a Meta token. Making it the only path forces a human to dig a
     // permanent token out of Business Suite for something OAuth does in two clicks.
-    expect(messagingApi).toContain("case 'connect-whatsapp-oauth'");
-    expect(messagingApi).toContain("case 'connect-whatsapp-callback'");
+    expect(messagingApi).toContain("'connect-whatsapp-oauth':");
+    expect(messagingApi).toContain("'connect-whatsapp-callback':");
     expect(messagingApi).toMatch(/\/connect\/whatsapp\?\$\{qs\.toString\(\)\}/);
   });
 
   it('same-origin-checks the OAuth redirect before handing it to Zernio', () => {
     // An unchecked redirect_url is an open-redirect/phishing vector; the social handler has
     // carried this check since #250 and the WhatsApp twin must not ship without it.
-    const block = messagingApi.slice(messagingApi.indexOf("case 'connect-whatsapp-oauth'"));
+    const block = messagingAction('connect-whatsapp-oauth');
     expect(block).toContain('must be same-origin as the app');
     expect(block).toMatch(/new URL\(redirectUrl\)\.origin === new URL\(publicAppUrl\(\)\)\.origin/);
   });
 
   it('gates both new actions as operator-only, like every other connect action', () => {
-    const ops = messagingApi.slice(
-      messagingApi.indexOf('const OPERATOR_ACTIONS'),
-      messagingApi.indexOf('const OPERATOR_ACTIONS') + 400,
-    );
-    expect(ops).toContain("'connect-whatsapp-oauth'");
-    expect(ops).toContain("'connect-whatsapp-callback'");
+    for (const action of ['connect-whatsapp', 'connect-whatsapp-oauth', 'connect-whatsapp-callback', 'sync-channels']) {
+      expect(messagingAction(action), action).toMatch(/await requireMessaging\(\w+\);\s*await requireWorkspaceManager\(/);
+    }
   });
 });
 
@@ -255,9 +255,9 @@ describe('inbound delivery is actually wired end to end', () => {
     // messages" and "nobody was ever asked to send any" produce identical evidence.
     expect(client.code).toContain('export async function ensureZernioWebhook');
     expect(client.code).toMatch(/zernioApi\(\s*'POST'\s*,\s*'\/webhooks\/settings'/);
-    const api = SOURCES.find((f) => f.rel === 'messaging-api/index.ts')!;
-    expect(api.code).toContain("case 'register-webhook'");
-    expect(api.code).toContain("case 'webhook-status'");
+    const api = MESSAGING_API;
+    expect(api.code).toContain("'register-webhook':");
+    expect(api.code).toContain("'webhook-status':");
   });
 
   it('subscribes to every event the handler branches on', () => {
@@ -297,14 +297,14 @@ describe('inbound delivery is actually wired end to end', () => {
     // LISTS as an account. Left active, every send fails at Meta with a green channel card.
     expect(handler.code).toContain("event.startsWith('whatsapp.number.')");
     expect(handler.code).toMatch(/account\.disconnected[\s\S]{0,900}messaging_channels/);
-    const api = SOURCES.find((f) => f.rel === 'messaging-api/index.ts')!;
+    const api = MESSAGING_API;
     expect(api.code).toContain('needsReconnection');
   });
 
   it('only uses Direct Send where Meta allows it', () => {
     // category:'utility' starts a conversation with no approved template, but marketing
     // content is rejected under it, and sending it alongside templateName is a 400.
-    const api = SOURCES.find((f) => f.rel === 'messaging-api/index.ts')!;
+    const api = MESSAGING_API;
     expect(api.code).toContain('function directSendCategory');
     expect(api.code).toMatch(/whatsapp_template_name\)\s*return undefined/);
     expect(api.code).toMatch(/messageType === 'marketing'\)\s*return undefined/);
@@ -314,7 +314,7 @@ describe('inbound delivery is actually wired end to end', () => {
 
 describe('service stability', () => {
   const client = SOURCES.find((f) => f.rel === '_shared/zernio.ts')!;
-  const api = SOURCES.find((f) => f.rel === 'messaging-api/index.ts')!;
+  const api = MESSAGING_API;
   const handler = SOURCES.find((f) => f.rel === 'zernio-webhook-handler/index.ts')!;
 
   it('expires the resolved-key cache, so a pasted key takes effect', () => {
@@ -364,8 +364,9 @@ describe('service stability', () => {
   it('scopes the health read to channels the caller owns', () => {
     // Zernio's key is platform-wide: returning its whole health list verbatim would hand one
     // tenant every other tenant's numbers (invariant 1).
-    const block = api.code.slice(api.code.indexOf("case 'channel-health'"));
-    expect(block.slice(0, 2000)).toMatch(/readScopeWorkspaceIds|in\('workspace_id'/);
+    const block = messagingAction('channel-health');
+    expect(block).toMatch(/query\.in\('workspace_id', wsIds\)/);
+    expect(block, 'the health read replaces the config again and loses the read-receipt choice').toContain('...(channel.config ?? {})');
   });
 });
 
@@ -430,14 +431,14 @@ describe('social lands in the inbox, and public stays public', () => {
 });
 
 describe('history can be recovered, without a second door', () => {
-  const api = SOURCES.find((f) => f.rel === 'messaging-api/index.ts')!;
+  const api = MESSAGING_API;
   const client = SOURCES.find((f) => f.rel === '_shared/zernio.ts')!;
 
   it('can back-fill, because webhooks carry no history', () => {
     // Zernio does not resend after a 200 and the webhook was unregistered until now, so every
     // conversation before that point exists on the platform and nowhere here. No local signal
     // exists for it: an empty inbox and one that missed a month are the same picture.
-    expect(api.code).toContain("case 'backfill-inbox'");
+    expect(api.code).toContain("'backfill-inbox':");
     // Scoped to ONE account, and asserted on the intent rather than the URL's spelling: the pull
     // now pages with URLSearchParams, so a literal `?accountId=` match broke on a change that
     // kept the scoping perfectly intact. What must stay true is that the conversations call and
@@ -449,21 +450,7 @@ describe('history can be recovered, without a second door', () => {
     expect(block).toMatch(/\/messages/);
   });
 
-  /**
-   * The backfill case, to its real end rather than a fixed character count.
-   *
-   * These assertions used to read the first 6000 characters after `case 'backfill-inbox'`. That
-   * is a guard whose reach depends on how much COMMENT the code above happens to carry: adding
-   * six lines of explanation pushed `truncated` past the window and failed a test about
-   * truncation, which is a self-parody. Slice the real block instead — the assertion gets
-   * stronger and stops depending on prose length.
-   */
-  const backfillCase = (): string => {
-    const start = api.code.indexOf("case 'backfill-inbox'");
-    const rest = api.code.slice(start + 1);
-    const next = /\n {6}case '/.exec(rest);
-    return next ? api.code.slice(start, start + 1 + next.index) : api.code.slice(start);
-  };
+  const backfillCase = (): string => api.code.slice(api.code.indexOf('async function listConversations('), api.code.indexOf('function backfillVerdict('));
 
   it('replays through the real signature check, not a service-role bypass', () => {
     // Invariant 6 is verify-before-process, fail closed. A second door added "only for replay"
@@ -518,8 +505,8 @@ describe('Zernio events land in OUR flow engine, not a second one', () => {
     const body = fn.slice(0, fn.indexOf('\n}\n'));
     expect(body).toMatch(/new HttpError\(\s*402/);
     expect(body).not.toMatch(/isDefault/);
-    const api = SOURCES.find((f) => f.rel === 'messaging-api/index.ts')!;
-    expect(api.code).toContain("case 'plan-status'");
+    const api = MESSAGING_API;
+    expect(api.code).toContain("'plan-status':");
   });
 
   it('offers the private answer and the moderation escape from a public comment', () => {

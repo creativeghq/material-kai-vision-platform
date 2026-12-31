@@ -5,6 +5,7 @@
  * not polish, and neither raises anything when it breaks: a 404 avatar just renders as nothing.
  */
 import { describe, it, expect } from 'vitest';
+import { messagingApiSource } from '../helpers/messagingApiSource';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inboxUiSource } from '../helpers/inboxSource';
@@ -15,8 +16,7 @@ import {
 } from '../../src/utils/characterAvatar';
 import { inboxApiSource } from '../helpers/inboxApiSource';
 
-const API = readFileSync(
-  join(process.cwd(), 'supabase', 'functions', 'messaging-api', 'index.ts'), 'utf8');
+const API = messagingApiSource();
 const INBOX_API = inboxApiSource();
 const INBOX_PAGE = inboxUiSource();
 

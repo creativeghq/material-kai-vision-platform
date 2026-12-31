@@ -1,5 +1,6 @@
 /** Guard: the AI answers a customer only when a person asked it to, and never on an import. */
 import { describe, it, expect } from 'vitest';
+import { messagingApiSource } from '../helpers/messagingApiSource';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 // Three of the files below explain the old `auto_respond !== false` shape in prose, and a guard
@@ -13,7 +14,7 @@ const read = (...p: string[]) => readFileSync(join(FN_ROOT, ...p), 'utf8');
 
 const autopilot = read('_shared', 'inbox-autopilot.ts');
 const zernioHook = read('zernio-webhook-handler', 'index.ts');
-const messagingApi = read('messaging-api', 'index.ts');
+const messagingApi = messagingApiSource();
 const inboxApi = inboxApiSource();
 const inboundEmail = read('_shared', 'inbound-email.ts');
 
