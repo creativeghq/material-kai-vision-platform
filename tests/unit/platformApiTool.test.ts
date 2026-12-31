@@ -355,6 +355,13 @@ describe('dispatchers, bulk money writes and stored keys', () => {
     for (const verb of ['POST', 'PATCH', 'DELETE', undefined]) expect(platformApiAccess('crm-api', {}, verb).access).toBe('confirm');
   });
 
+  it('looking at HR lists is not a filing: the server says who may, not a card', () => {
+    expect(platformApiAccess('hr-api', { action: 'list-employees' }).access).toBe('open');
+    for (const action of ['ergani-submit', 'create-employee', 'post-payroll-to-finance', undefined]) {
+      expect(platformApiAccess('hr-api', { action }).access, String(action)).toBe('confirm');
+    }
+  });
+
   it('an endpoint that deletes by verb never does it unasked', () => {
     for (const e of catalog.filter((c) => c.methods.includes('DELETE'))) {
       expect(platformApiAccess(e.name, undefined, 'DELETE').access, e.name).not.toBe('open');

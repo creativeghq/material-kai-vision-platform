@@ -11,6 +11,7 @@ export interface BlockedEndpoint {
   name: string;
   /** Why. Shown to the model so it can say something useful instead of retrying. */
   reason: string;
+  readsOpen?: boolean;
 }
 
 /** NEVER callable — recursion, a bulk job over live data, or a queue a human is meant to work. */
@@ -122,7 +123,7 @@ export const PLATFORM_API_CONFIRM: readonly BlockedEndpoint[] = [
   { name: 'tender-bid-portal', reason: 'Acts on a tender counterparty portal.' },
   { name: 'contracts-api', reason: 'Can send a contract out for signature.' },
   // Filed with ΕΡΓΑΝΗ, and changes an employment record.
-  { name: 'hr-api', reason: 'Can file with ΕΡΓΑΝΗ and change employment records.' },
+  { name: 'hr-api', reason: 'Can file with ΕΡΓΑΝΗ and change employment records.', readsOpen: true },
   // Privilege.
   { name: 'role-upgrade-requests', reason: 'Changes what an account is permitted to do.' },
   // Runs the automations notification-dispatcher is blocked for: gate the message, not only
@@ -164,12 +165,14 @@ export type PlatformApiAccess =
 export function platformApiAccess(name: string, body?: unknown, method?: string): PlatformApiAccess {
   const blocked = PLATFORM_API_BLOCKED.find((e) => e.name === name);
   if (blocked) return { access: 'blocked', reason: blocked.reason };
-  const confirm = PLATFORM_API_CONFIRM.find((e) => e.name === name);
-  if (confirm) return { access: 'confirm', reason: confirm.reason };
   const writes = PLATFORM_API_CONFIRM_WRITES.find((e) => e.name === name);
   if (writes && String(method || 'POST').toUpperCase() !== 'GET') return { access: 'confirm', reason: writes.reason };
   const action = body && typeof body === 'object' && !Array.isArray(body)
     ? (body as Record<string, unknown>).action : undefined;
+  const confirm = PLATFORM_API_CONFIRM.find((e) => e.name === name);
+  if (confirm && !(confirm.readsOpen && typeof action === 'string' && /^(list|get)-/.test(action))) {
+    return { access: 'confirm', reason: confirm.reason };
+  }
   const scoped = PLATFORM_API_CONFIRM_ACTIONS.find((e) => e.name === name && typeof action === 'string' && e.actions.includes(action));
   if (scoped) return { access: 'confirm', reason: scoped.reason };
   return { access: 'open' };

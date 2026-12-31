@@ -66,9 +66,17 @@ const humanKey = (k: string) => k.replace(/_id$/, '').replace(/[_-]+/g, ' ').tri
  * `reason`: the card is the human gate (invariant 9), so a model steered by tool-result content
  * must not be able to title a payment "Refresh my dashboard?".
  */
-function approvalTitle(endpoint: PlatformApiEndpoint): string {
+const VERB_WORD: Record<string, string> = { POST: 'add', PUT: 'change', PATCH: 'change', DELETE: 'delete' };
+
+function approvalTitle(endpoint: PlatformApiEndpoint, verb: string, path: string, action: unknown): string {
+  const area = endpoint.tag || endpoint.name;
+  if (typeof action === 'string' && action) return `${area}: ${action.replace(/[-_.]/g, ' ')}?`;
+  const thing = path.split('/').filter((p) => p && !UUIDISH.test(p)).pop();
+  if (thing && VERB_WORD[verb]) {
+    return `${area}: ${VERB_WORD[verb]} ${thing.replace(/[-_]/g, ' ').replace(/ies$/, 'y').replace(/([^s])s$/, '$1')}?`;
+  }
   const clause = (endpoint.summary || endpoint.tag || endpoint.name).split(/(?<=[a-z0-9)])\.\s| - |; |\(/)[0].trim();
-  return `${clause.slice(0, 100)}?`;
+  return `${clause.length > 100 ? clause.slice(0, 100).replace(/\s+\S*$/, '') : clause}?`;
 }
 
 /** EVERY body field in words — an amount is never hidden; an id is named, not printed. */
@@ -276,7 +284,7 @@ export const createCallPlatformApiTool = (
           type: 'action_confirmation',
           tool: 'call_platform_api',
           input: { endpoint: name, path: sub.path || undefined, method: verb, body: payload, reason },
-          title: approvalTitle(known),
+          title: approvalTitle(known, verb, sub.path, (payload as AnyRow | undefined)?.action),
           summary: `${access.reason}${describeBody(payload)}`
             + (reason ? ` The assistant's reason: ${String(reason).slice(0, 200)}` : ''),
           danger: true,

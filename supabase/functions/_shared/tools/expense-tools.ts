@@ -254,7 +254,7 @@ export const createRecordExpenseTool = (userId: string, workspaceId: string, onC
       return stageApproval(onChunk, {
         tool: 'record_expense', input: { ...args }, toolkit_id: 'expenses',
         title: `Record and pay ${args.amount} ${args.currency ?? 'EUR'} to ${args.payee}?`,
-        summary: `Books a ${args.category} expense to ${args.payee} and records the full amount as paid by ${(args.payment_method ?? 'bank_transfer').replace('_', ' ')}${args.expense_date ? ` on ${args.expense_date}` : ' today'}, out of your default bank account.`,
+        summary: `Books a ${args.category} expense to ${args.payee} and records the full amount as paid by ${(args.payment_method ?? 'bank_transfer').replace('_', ' ')}${args.expense_date ? ` on ${args.expense_date}` : ' today'}${args.payment_method === 'cash' ? '' : ', out of your default bank account'}.`,
       });
     }
     return recordExpense(userId, workspaceId, args, onChunk);
