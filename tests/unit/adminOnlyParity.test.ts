@@ -3,13 +3,13 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { agentCatalogSource } from '../helpers/agentCatalogSource';
+import { agentChatSource, TOOL_ACCESS } from '../helpers/agentChatSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
 
 const catalogSrc = agentCatalogSource();
-const manifestSrc = read('src/components/features/ai/toolManifest.generated.ts');
-const binderSrc = read('supabase/functions/agent-chat/index.ts');
+const binderSrc = agentChatSource(read);
 const clustersSrc = read('supabase/functions/_shared/toolkitClusters.generated.ts');
 
 /** tool id → is it marked adminOnly in the catalog? */
@@ -21,80 +21,40 @@ function catalogTools(): Map<string, boolean> {
   return out;
 }
 
-/** tool name → factory name, from the AST projection. */
-function factories(): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const m of manifestSrc.matchAll(/name: '([a-z0-9_]+)',\n\s*file: '[^']*',\n\s*factory: '(\w+)'/g)) {
-    out.set(m[1], m[2]);
-  }
-  return out;
-}
-
-const binderLines = binderSrc.split('\n');
-
-/** Line ranges enclosed by an `if (isAdmin) {` block, by brace depth. */
-const adminBlocks: Array<[number, number]> = (() => {
-  const out: Array<[number, number]> = [];
-  binderLines.forEach((line, i) => {
-    if (!/if \(isAdmin\)\s*\{/.test(line)) return;
-    let depth = 0;
-    for (let j = i; j < binderLines.length; j++) {
-      depth += (binderLines[j].match(/\{/g) || []).length - (binderLines[j].match(/\}/g) || []).length;
-      if (j > i && depth <= 0) { out.push([i, j]); return; }
-    }
-  });
-  return out;
-})();
-
-/**
- * Is this tool bound only for admins?
- *
- * `isAdmin` passed as an ARGUMENT is not a gate — `createKnowledgeBaseSearchTool(workspaceId,
- * isAdmin, agentId)` binds for everyone and tells the tool who is asking. Only a condition counts.
- */
-function boundAdminOnly(factory: string): boolean | null {
-  const sites = binderLines
-    .map((l, i) => [l, i] as const)
-    .filter(([l]) => new RegExp(`\\b${factory}\\(`).test(l) && !l.includes('import'));
-  if (sites.length === 0) return null;
-  return sites.some(([line, i]) => {
-    if (adminBlocks.some(([a, b]) => i >= a && i <= b)) return true;
-    return line.split('&&').some((clause) => /\bisAdmin\b/.test(clause) && !clause.includes('tools.push'));
-  });
+/** `null` when nothing builds the tool. `isAdmin` handed to a tool as an ARGUMENT is not a gate. */
+function boundAdminOnly(tool: string): boolean | null {
+  const access = TOOL_ACCESS.get(tool);
+  return access ? access !== 'everyone' && access !== 'seo' : null;
 }
 
 describe('#395 — the admin axis, offered vs bound', () => {
   it('reads both sides', () => {
     // Without this the comparisons below are vacuous, which is how a parser bug passes as a clean bill.
     expect(catalogTools().size).toBeGreaterThan(100);
-    expect(factories().size).toBeGreaterThan(150);
-    expect(adminBlocks.length).toBeGreaterThan(0);
+    expect(TOOL_ACCESS.size).toBeGreaterThan(150);
+    expect([...TOOL_ACCESS.values()].filter((a) => a === 'admin').length).toBeGreaterThan(20);
   });
 
-  it('a tool the binder gates on isAdmin is marked adminOnly in the catalog', () => {
+  it('a tool the binder keeps for admins is marked adminOnly in the catalog', () => {
     const catalog = catalogTools();
-    const factory = factories();
     const offenders: string[] = [];
     for (const [id, isMarked] of catalog) {
-      const f = factory.get(id);
-      if (!f) continue;
-      if (boundAdminOnly(f) === true && !isMarked) offenders.push(id);
+      if (boundAdminOnly(id) === true && !isMarked) offenders.push(id);
     }
     expect(offenders,
-      'These are pushed only inside `if (isAdmin)` but the catalog offers them to every member. '
+      'These are attached for admins only but the catalog offers them to every member. '
       + 'The palette lists them with an example prompt, the user sends it, and the tool is not in '
       + `the bound set:\n${offenders.join('\n')}`,
     ).toEqual([]);
   });
 
   it('a toolkit whose tools are all admin-gated is marked adminOnly', () => {
-    const factory = factories();
     const offenders: string[] = [];
     for (const m of clustersSrc.matchAll(/'([a-z0-9-]+)': \{\n([\s\S]*?)\n {2}\},/g)) {
       const [, id, body] = m;
       if (body.includes('adminOnly: true')) continue;
       const ids = [...body.matchAll(/'([a-z0-9_]+)'/g)].map((t) => t[1]);
-      const verdicts = ids.map((t) => (factory.has(t) ? boundAdminOnly(factory.get(t)!) : null));
+      const verdicts = ids.map(boundAdminOnly);
       const known = verdicts.filter((v) => v !== null);
       // "All of its tools are admin-only" — a mixed cluster is legitimately offered, because a
       // member gets the part they can use.

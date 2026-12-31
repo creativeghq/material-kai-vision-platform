@@ -2,11 +2,11 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 const ROOT = process.cwd();
 const SKILLS_DIR = join(ROOT, 'supabase/functions/_shared/skills');
 const LOADER = join(ROOT, 'supabase/functions/_shared/skills-loader.ts');
-const AGENT_CHAT = join(ROOT, 'supabase/functions/agent-chat/index.ts');
 
 const read = (p: string) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
 
@@ -93,7 +93,7 @@ describe('skills registry', () => {
   });
 
   it('every `agents:` entry is a real AGENT_CONFIGS id, not a display name', () => {
-    const src = read(AGENT_CHAT);
+    const src = agentChatSource(read);
     const start = src.indexOf('const AGENT_CONFIGS');
     const block = src.slice(start, src.indexOf('\n};', start) + 3);
     const ids = new Set([...block.matchAll(/^\s{4}id:\s*'([a-z0-9-]+)'/gm)].map((m) => m[1]));
@@ -117,7 +117,7 @@ describe('skills registry', () => {
     // `agents: [kai]`, but 66 of the 67 real `b2b_manufacturer_search` calls came from
     // `product-business` — the orchestrator routes B2B work to Pepper by design. So the playbook
     // was held by the agent doing 1.5% of the work and absent from the one doing the rest.
-    const src = read(AGENT_CHAT);
+    const src = agentChatSource(read);
     const start = src.indexOf('const AGENT_CONFIGS');
     const block = src.slice(start, src.indexOf('\n};', start) + 3);
 

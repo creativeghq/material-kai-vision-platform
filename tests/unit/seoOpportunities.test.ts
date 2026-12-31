@@ -10,12 +10,13 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
+import { agentChatSource, TOOL_ACCESS } from '../helpers/agentChatSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8'));
 
 const TOOL = read('supabase/functions/_shared/tools/seo-agent-tools.ts');
-const CHAT = read('supabase/functions/agent-chat/index.ts');
+const CHAT = agentChatSource(read);
 const CARD = read('src/components/features/ai/SEOGenericCard.tsx');
 
 describe('the list is derived, not rebuilt', () => {
@@ -54,7 +55,7 @@ describe('the agent can reach it', () => {
   it('is listed by an agent, not merely pushed', () => {
     const listed = (CHAT.match(/'seo_opportunities'(\s*[,\]])/g) || []).length;
     expect(listed, 'no agent lists seo_opportunities').toBeGreaterThan(0);
-    expect(CHAT).toMatch(/tools\.push\(createSEOOpportunitiesTool\(/);
+    expect(TOOL_ACCESS.get('seo_opportunities')).toBe('seo');
   });
 
   it('the description warns that counts are observed, not site-wide', () => {

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 /** The system prompt is a MESSAGE. It is never a call option. */
 
@@ -9,7 +10,7 @@ const FN_DIR = join(ROOT, 'supabase', 'functions');
 
 /** Files that own a LangChain agent loop and must hand the prompt over as a message. */
 const AGENT_LOOPS = [
-  'supabase/functions/agent-chat/index.ts',
+  'supabase/functions/agent-chat/lib/graph.ts',
   'supabase/functions/_shared/langgraph-core.ts',
 ];
 
@@ -35,7 +36,7 @@ function sourceFiles(dir: string, out: string[] = []): string[] {
  */
 function invokeArgLists(text: string): { args: string[]; index: number }[] {
   const calls: { args: string[]; index: number }[] = [];
-  const CALL = /\.(?:invoke|stream)\(/g;
+  const CALL = /(?:\.(?:invoke|stream)|await streamReply)\(/g;
   for (const m of text.matchAll(CALL)) {
     const start = m.index! + m[0].length;
     let depth = 1;
@@ -112,7 +113,7 @@ describe('the agent system prompt travels as a message', () => {
 
       // The message list handed to the model must LEAD with it.
       const leadsWithSystem = invokeArgLists(text).some(
-        (call) => /^\s*\[\s*systemMessage\s*,/.test(call.args[0] ?? ''));
+        (call) => call.args.slice(0, 2).some((arg) => /^\s*\[\s*systemMessage\s*[,(]/.test(arg)));
       expect(
         leadsWithSystem,
         `${rel} builds a SystemMessage but no model call passes it as the first message. ` +
@@ -131,7 +132,7 @@ describe('the agent system prompt travels as a message', () => {
    * the answer is identical, it just arrives all at once, at the end.
    */
   it('agent-chat streams the model call rather than invoking it', () => {
-    const text = readFileSync(join(ROOT, 'supabase/functions/agent-chat/index.ts'), 'utf8');
+    const text = agentChatSource();
 
     expect(
       text,
@@ -140,10 +141,11 @@ describe('the agent system prompt travels as a message', () => {
       // and had to wrap. The PROPERTY is "it streams, with the system message first" — pinning
       // the one-line layout instead made a reformat look like a regression, which is the shape
       // that gets a guard deleted rather than understood.
-    ).toMatch(/await modelWithTools\.stream\(\s*\[systemMessage, \.\.\.(?:state\.messages|history)\]/);
+    ).toMatch(/await streamReply\(modelWithTools, \[systemMessage\(systemText, [^)]*\), \.\.\.history\]/);
+    expect(text).toMatch(/await target\.stream\(messages, abortSignal \? /);
 
     expect(
-      text.includes('modelWithTools.invoke('),
+      /(?:modelWithTools|target)\.invoke\(/.test(text),
       'the model call reverted to invoke() — the whole completion would arrive at once',
     ).toBe(false);
 

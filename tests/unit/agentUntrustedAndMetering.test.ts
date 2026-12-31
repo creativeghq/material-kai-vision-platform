@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { stripComments } from '../helpers/stripComments';
 import { wrapUntrusted, wrapUntrustedItems } from '../../supabase/functions/_shared/untrusted';
+import { agentChatSource, toolBuild } from '../helpers/agentChatSource';
 
 /**
  * #352 A5–A10 — metering that never charged, and untrusted content that reached the model bare.
@@ -16,7 +17,6 @@ const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 const code = (p: string) => stripComments(read(p));
 
-const AGENT_CHAT = 'supabase/functions/agent-chat/index.ts';
 const TOOLS = 'supabase/functions/_shared/tools';
 
 describe('#352 — wrapUntrusted is the one wording', () => {
@@ -115,23 +115,23 @@ describe('#352 — no second hand-rolled fence', () => {
 });
 
 describe('#352 A5 — sub-agent calls are metered', () => {
-  const src = code(AGENT_CHAT);
+  const src = agentChatSource(code);
 
   it('every sub-agent factory receives userId', () => {
     // `reserveCredits` returns ok immediately when userId is undefined and `settleCredits`
     // returns without charging, so an unpassed userId means every Opus sub-agent call debited
     // exactly nothing — and a zero in the credit ledger is a plausible number that nothing
     // raises. The silent-zero family.
-    expect(src).toContain('createResearchAnalysisTool(workspaceId, userId, sharedCatalogue)');
-    expect(src).toContain('createBusinessAnalysisTool(workspaceId, userId, sharedCatalogue)');
-    expect(src).toContain('createProductAnalysisTool(workspaceId, userId, sharedCatalogue)');
+    expect(toolBuild('createResearchAnalysisTool')).toBe('m.createResearchAnalysisTool(c.workspaceId, c.userId, c.sharedCatalogue)');
+    expect(toolBuild('createBusinessAnalysisTool')).toBe('m.createBusinessAnalysisTool(c.workspaceId, c.userId, c.sharedCatalogue)');
+    expect(toolBuild('createProductAnalysisTool')).toBe('m.createProductAnalysisTool(c.workspaceId, c.userId, c.sharedCatalogue)');
   });
 
   it('the analytics factory gets its arguments the right way round', () => {
     // It takes (userId, workspaceId) while the other three take (workspaceId, userId). Passing
     // them uniformly would meter analytics against a user id that is really a workspace id —
     // which debits nobody and looks exactly like the bug being fixed.
-    expect(src).toContain('createAnalyticsAnalysisTool(userId, workspaceId)');
+    expect(toolBuild('createAnalyticsAnalysisTool')).toBe('m.createAnalyticsAnalysisTool(c.userId, c.workspaceId)');
     const factory = code(join(TOOLS, 'sub-agent-tools.ts'));
     expect(
       factory,
@@ -194,7 +194,7 @@ describe('third-party social, signal, mention and job text is quarantined', () =
 });
 
 describe('model calls outside the graph are billed', () => {
-  const src = code(AGENT_CHAT);
+  const src = agentChatSource(code);
 
   it('the compactor and the corrective pass book their tokens', () => {
     const compact = src.slice(src.indexOf('await modelHaiku.invoke('));

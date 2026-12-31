@@ -11,32 +11,32 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
 import { agentCatalogSource } from '../helpers/agentCatalogSource';
+import { agentChatSource, TOOL_ACCESS } from '../helpers/agentChatSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8'));
 
-const CHAT = read('supabase/functions/agent-chat/index.ts');
+const CHAT = agentChatSource(read);
 const CATALOG = agentCatalogSource(read);
 
 describe('the gate is the module', () => {
   it('resolves the entitlement and combines it with admin', () => {
     expect(CHAT).toMatch(/rpc\('is_workspace_entitled',\s*\{[\s\S]{0,120}?'seo-toolkit'/);
-    expect(CHAT).toMatch(/const canUseSeo = isAdmin \|\| seoEntitled;/);
+    expect(CHAT).toMatch(/const canUseSeo = once\(async \(\) => \{\s*if \(isAdmin\) return true;/);
   });
 
   it('fails closed when the entitlement cannot be read', () => {
     // An entitlement we could not read is not a licence to spend someone else's credits.
-    // `seoEntitled` is initialised false and only ever set on an explicit `true`.
-    expect(CHAT).toMatch(/let seoEntitled = false;/);
-    expect(CHAT).toMatch(/seoEntitled = entRow === true;/);
+    expect(CHAT).toMatch(/seo entitlement check failed:[^\n]*\n\s*return data === true;/);
   });
 
-  it('both SEO binder blocks use it, not isAdmin', () => {
-    expect(CHAT).toMatch(/if \(canUseSeo\) \{/);
+  it('every SEO tool uses it, not isAdmin', () => {
+    const seo = [...TOOL_ACCESS].filter(([id]) => id.startsWith('seo_') || id === 'create_seo_article');
+    expect(seo.length).toBeGreaterThan(50);
+    expect(seo.filter(([, access]) => access !== 'seo').map(([id]) => id)).toEqual(['seo_dataforseo_call']);
+    expect(CHAT).toContain("case 'seo': return canUseSeo();");
     expect(CHAT, 'the website-context resolve must follow the same gate, or a member gets tools with no site')
-      .toMatch(/const needsSeoWebsiteCtx = canUseSeo &&/);
-    expect(CHAT, 'the old role gate should be gone from the SEO section')
-      .not.toContain('end isAdmin SEO gate');
+      .toMatch(/some\(isSeoTool\) && await canUseSeo\(\) \? await websites\(\) : NO_WEBSITES/);
   });
 });
 
@@ -44,7 +44,7 @@ describe('the raw escape hatch stays admin', () => {
   it('is bound behind isAdmin', () => {
     // It takes an ARBITRARY DataForSEO endpoint and params, so its spend is not what a workspace
     // bought when it bought the module. Every other tool is a named, costed operation.
-    expect(CHAT).toMatch(/isAdmin && config\.tools\.includes\('seo_dataforseo_call'\)/);
+    expect(TOOL_ACCESS.get('seo_dataforseo_call')).toBe('admin');
   });
 
   it('is still marked adminOnly in the catalog', () => {

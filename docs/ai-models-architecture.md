@@ -185,7 +185,7 @@ Chunking is a text task at the quality ceiling — Sonnet matches Opus output qu
 ### 3. **Claude Haiku 5.5** ⚡
 
 **Files**:
-- `supabase/functions/agent-chat/index.ts` (demo agent)
+- `supabase/functions/agent-chat/lib/models.ts` (demo agent)
 - `mivaa-pdf-extractor/app/services/integrations/product_identity_service.py` (price-monitoring identity classifier)
 - Various low-stakes classifiers
 

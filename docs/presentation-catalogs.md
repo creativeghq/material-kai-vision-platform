@@ -53,7 +53,7 @@ Module slug: `presentation-catalogs`. Disabled by toggling the row in `public.mo
                                      │
                                      ▼
         ┌────────────────────────────────────────────────────────────┐
-        │       supabase/functions/agent-chat/index.ts                │
+        │       supabase/functions/agent-chat/tools/sales.ts          │
         │  - Lazy-imports _shared/tools/catalog-tools.ts              │
         │  - Admin-only gate (userRole ∈ {admin, owner})              │
         │  - Streams catalog_* chunks back to AgentHub                │
@@ -104,7 +104,7 @@ Module slug: `presentation-catalogs`. Disabled by toggling the row in `public.mo
 
 ## Agent tools (admin-only)
 
-Loaded in [supabase/functions/agent-chat/index.ts](../supabase/functions/agent-chat/index.ts) only when `userRole ∈ {admin, owner}`. All 8 tools are gated by the `presentation-catalogs` module slug. Tool source: [_shared/tools/catalog-tools.ts](../supabase/functions/_shared/tools/catalog-tools.ts).
+Loaded in [supabase/functions/agent-chat/tools/sales.ts](../supabase/functions/agent-chat/tools/sales.ts) only when `userRole ∈ {admin, owner}`. All 8 tools are gated by the `presentation-catalogs` module slug. Tool source: [_shared/tools/catalog-tools.ts](../supabase/functions/_shared/tools/catalog-tools.ts).
 
 | Tool | Purpose | Key inputs | Emits chunk |
 |---|---|---|---|
@@ -356,7 +356,7 @@ For per-product/per-image cost attribution, look at `ai_usage_logs.metadata.cata
 
 - **All five tables** have RLS enabled. Default policy = **admin-only** (`is_admin_user()` helper).
 - **Public catalog access** does NOT go through RLS. `catalog-access` runs as service role inside the edge function and validates email/cookie before exposing the body. The anon role cannot SELECT from `presentation_catalogs` directly.
-- **Admin tool gating**: `agent-chat/index.ts` only injects the 8 catalog tools when `userRole ∈ {admin, owner}`. Same gate as B2B tools and SEO Article Pipeline.
+- **Admin tool gating**: `agent-chat/tools/sales.ts` only builds the 8 catalog tools when `userRole ∈ {admin, owner}`. Same gate as B2B tools and SEO Article Pipeline.
 
 ---
 
@@ -414,7 +414,7 @@ After pulling the branch:
 - [supabase/functions/catalog-access/](../supabase/functions/catalog-access/) — public email-gate + tracking.
 - [supabase/functions/catalog-render-pdf-page/](../supabase/functions/catalog-render-pdf-page/) — proxy to MIVAA rasterizer.
 - [supabase/functions/_shared/tools/catalog-tools.ts](../supabase/functions/_shared/tools/catalog-tools.ts) — 8 LangChain tools.
-- [supabase/functions/agent-chat/index.ts](../supabase/functions/agent-chat/index.ts) — `needsCatalog` lazy-import + tool registration block (admin-gated).
+- [supabase/functions/agent-chat/tools/sales.ts](../supabase/functions/agent-chat/tools/sales.ts) — the catalog tools, in an `admin` group.
 
 ### Backend (MIVAA)
 

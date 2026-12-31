@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { stripComments } from '../helpers/stripComments';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 /**
  * What one agent turn puts on the screen.
@@ -15,15 +16,15 @@ import { stripComments } from '../helpers/stripComments';
 const ROOT = join(__dirname, '..', '..');
 const code = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n'));
 
-const AGENT_CHAT = 'supabase/functions/agent-chat/index.ts';
 const RECORD_SEARCH = 'supabase/functions/_shared/tools/record-search-tools.ts';
 
 describe('a turn that ends with no text says why', () => {
-  const src = code(AGENT_CHAT);
+  const src = agentChatSource(code);
   /** The agent node's "no tool calls, so we are done" branch. */
   const branch = (() => {
     const from = src.indexOf('if (!response.tool_calls || response.tool_calls.length === 0)');
-    return src.slice(from, src.indexOf('async function toolsNode', from));
+    const said = src.indexOf('export function explainEmptyReply(');
+    return src.slice(said, src.indexOf('\n}\n', said)) + src.slice(from, src.indexOf('async function toolsNode', from));
   })();
 
   it('the branch anchor still exists', () => {
@@ -34,7 +35,7 @@ describe('a turn that ends with no text says why', () => {
     // `shouldContinue` ends the graph on `finalResponse !== null`, and '' is not null — so an
     // empty answer ended the turn as a success and the caller rethrew it as "Agent execution
     // failed to return a valid result": a generic crash report for a turn that did not crash.
-    expect(branch).toMatch(/if \(!text\)/);
+    expect(branch).toMatch(/const finalResponse = extractTextContent\(response\.content\)\s*\|\| explainEmptyReply\(/);
     expect(branch, 'the empty text is still handed straight back as the answer')
       .not.toMatch(/finalResponse: extractTextContent\(response\.content\)/);
   });
@@ -76,7 +77,7 @@ describe('a turn that ends with no text says why', () => {
 });
 
 describe('the output ceiling leaves room for the turn to answer', () => {
-  const src = code(AGENT_CHAT);
+  const src = agentChatSource(code);
 
   it('the agent model is not capped at 4096', () => {
     // On Opus 5, omitting `thinking` runs ADAPTIVE thinking (a change from Opus 4.8/4.7) and

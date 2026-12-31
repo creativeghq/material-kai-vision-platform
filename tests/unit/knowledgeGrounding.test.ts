@@ -3,15 +3,13 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { groundTurnInWorkspaceKnowledge } from '../../supabase/functions/_shared/knowledge-grounding.ts';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 const MODULE_SRC = readFileSync(
   join(process.cwd(), 'supabase/functions/_shared/knowledge-grounding.ts'),
   'utf8',
 );
-const AGENT_CHAT_SRC = readFileSync(
-  join(process.cwd(), 'supabase/functions/agent-chat/index.ts'),
-  'utf8',
-);
+const AGENT_CHAT_SRC = agentChatSource();
 
 /** A stub `knowledge_base_search` returning whatever payload the case needs. */
 function kbTool(payload: unknown, spy?: { calls: unknown[] }) {
@@ -268,11 +266,11 @@ describe('knowledge grounding: retrieved documents are DATA', () => {
 
 describe('knowledge grounding: it is actually wired into the turn', () => {
   it('agent-chat grounds before building the graph, not after', () => {
-    // Injected into `systemPrompt`, which is read into initialState — so it has to happen first.
-    const groundAt = AGENT_CHAT_SRC.indexOf('groundTurnInWorkspaceKnowledge');
+    // Injected into `systemPrompt`, which the graph starts from — so it has to happen first.
+    const groundAt = AGENT_CHAT_SRC.indexOf('systemPrompt += await knowledgeFor(turn');
     const graphAt = AGENT_CHAT_SRC.indexOf('const agentGraph = createAgentGraph');
-    const stateAt = AGENT_CHAT_SRC.indexOf('const initialState = {');
-    expect(groundAt, 'agent-chat never calls groundTurnInWorkspaceKnowledge').toBeGreaterThan(0);
+    const stateAt = AGENT_CHAT_SRC.indexOf('await agentGraph.invoke({');
+    expect(groundAt, 'agent-chat never grounds the turn').toBeGreaterThan(0);
     expect(groundAt).toBeLessThan(graphAt);
     expect(groundAt).toBeLessThan(stateAt);
   });
@@ -291,8 +289,8 @@ describe('knowledge grounding: it is actually wired into the turn', () => {
 
   it('grounding failure cannot take the turn down', () => {
     const call = AGENT_CHAT_SRC.slice(
-      AGENT_CHAT_SRC.indexOf('Automatic knowledge grounding'),
-      AGENT_CHAT_SRC.indexOf('Select model based on agent'),
+      AGENT_CHAT_SRC.indexOf('async function knowledgeFor('),
+      AGENT_CHAT_SRC.indexOf('function unwrittenReply('),
     );
     expect(call).toMatch(/try\s*\{/);
     expect(call).toMatch(/catch\s*\(/);

@@ -96,7 +96,6 @@ function walkCached(dir: string, exclude: readonly string[]): string[] {
 }
 
 export interface SourceIndex {
-  /** Absolute paths, in walk order. */
   readonly files: string[];
   /** Repo-relative posix paths, index-aligned with `files`. */
   readonly paths: string[];

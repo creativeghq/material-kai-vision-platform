@@ -376,10 +376,10 @@ emptied, so both now fail outright. `OPTIONS_EXEMPT` is the one survivor — shr
 stated reason.
 
 **A push site is not a binding. `AGENT_CONFIGS[agentId].tools` is.** Both binding paths read that list — the
-startup `registerTools(new Set(config.tools))` and `load_toolkit`, which clamps to the same set — so a tool
-with a perfect `if (config.tools.includes('x')) tools.push(...)` line that no agent *lists* is unreachable by
-anyone. `price_my_spec` and `generate_video` were both live in that state; `generate_video`'s own earlier fix
-stopped at the push site. Guarded by the "listed by at least one agent" case in `toolkitCoverage.test.ts`.
+startup set (`turn/toolBinder.ts`) and `load_toolkit`, which clamps to the same set — so a tool with a perfect
+line in the tool table (`agent-chat/tools/*.ts`) that no agent *lists* is unreachable by anyone. `price_my_spec` and `generate_video` were both live in that state; `generate_video`'s own earlier fix
+stopped at the push site. The reverse is as silent: Vision listed `price_my_spec` and nothing built it. Guarded
+by the "listed by at least one agent" and "built by the tool table" cases in `toolkitCoverage.test.ts`.
 
 **What the composer may ATTACH is what agent-chat ACCEPTS, and the numbers live in one file.**
 `src/config/agentAttachmentLimits.ts` (mirrored to Deno by `vocab:mirror`) holds the per-turn ceiling — 12

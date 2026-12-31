@@ -8,8 +8,9 @@ import {
 } from '../../supabase/functions/_shared/agent-user-context.ts';
 import { stripComments } from '../helpers/stripComments';
 import { hubSource } from '../helpers/hubSource';
+import { agentChatSource } from '../helpers/agentChatSource';
 
-const agentChat = stripComments(readFileSync(join(process.cwd(), 'supabase/functions/agent-chat/index.ts'), 'utf8'));
+const agentChat = stripComments(agentChatSource());
 const agentHub = stripComments(hubSource((p) => readFileSync(join(process.cwd(), p), 'utf8')));
 
 describe('the turn clock is the caller\'s calendar day', () => {

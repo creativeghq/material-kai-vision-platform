@@ -7,12 +7,12 @@ import {
   stripModelAuthoredApproval, MODEL_FORBIDDEN_ARG_KEYS,
 } from '../../supabase/functions/_shared/tools/approval-gate';
 import { hubSource } from '../helpers/hubSource';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 /** Security invariant 9 — the human-in-the-loop gate is enforced, not requested (#352 A1/A3). */
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
-const AGENT_CHAT = 'supabase/functions/agent-chat/index.ts';
 const TOOLS_DIR = 'supabase/functions/_shared/tools';
 
 describe('#352 A1 — stripModelAuthoredApproval', () => {
@@ -55,7 +55,7 @@ describe('#352 A1 — stripModelAuthoredApproval', () => {
 });
 
 describe('#352 A1 — it is applied at the model invocation path', () => {
-  const src = stripComments(read(AGENT_CHAT));
+  const src = stripComments(agentChatSource(read));
 
   it('the model tool call invokes the STRIPPED args', () => {
     expect(src).toContain('stripModelAuthoredApproval(toolCall.args)');
@@ -215,7 +215,7 @@ describe('Auto-approve runs routine actions only', () => {
   });
 
   it('agent-chat refuses an auto-approved run the predicate rejects, before the real invoke', () => {
-    const src = stripComments(read(AGENT_CHAT));
+    const src = stripComments(agentChatSource(read));
     const block = src.slice(src.indexOf('if (directTool.autoApproved)'));
     expect(block.indexOf('autoApprovable(')).toBeGreaterThan(-1);
     expect(block.indexOf("'auto_approve_refused'")).toBeGreaterThan(-1);

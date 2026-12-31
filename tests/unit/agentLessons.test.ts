@@ -13,10 +13,11 @@ import {
 } from '../../supabase/functions/_shared/agent-lessons.ts';
 import { stripComments } from '../helpers/stripComments';
 import { inboxApiSource } from '../helpers/inboxApiSource';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 const ROOT = process.cwd();
 const lessonsCode = stripComments(readFileSync(join(ROOT, 'supabase/functions/_shared/agent-lessons.ts'), 'utf8'));
-const agentChatCode = stripComments(readFileSync(join(ROOT, 'supabase/functions/agent-chat/index.ts'), 'utf8'));
+const agentChatCode = stripComments(agentChatSource());
 const toolCode = stripComments(readFileSync(join(ROOT, 'supabase/functions/_shared/tools/agent-lessons-tools.ts'), 'utf8'));
 
 const turns: ReviewTurn[] = [
@@ -184,7 +185,10 @@ describe('a verdict can only name what was shown', () => {
 
 describe('a run is fired from the turn path and always closed', () => {
   it('is skipped on customer, eval and failed turns', () => {
-    expect(agentChatCode).toMatch(/if \(!forCustomerTurn && !isEvalRun && !finalResult\.failed && workspaceId\) \{\s*void runInBackground\(\s*reflectOnAgentLessons\(/);
+    expect(agentChatCode).toContain('const isOwnTurn = !forCustomerTurn && !isEvalRun;');
+    const gated = agentChatCode.match(/if \(isOwnTurn && !finalResult\.failed\) \{([\s\S]*?)\n {6}\}/);
+    expect(gated?.[1]).toContain('void runInBackground(reflectOnAgentLessons(');
+    expect(agentChatCode.match(/runInBackground\(\s*reflectOnAgentLessons\(/g)).toHaveLength(1);
   });
 
   it('claims through the SQL gate and closes through the SQL writer', () => {

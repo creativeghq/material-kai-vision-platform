@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
 import { inboxApiSource } from '../helpers/inboxApiSource';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 const read = (p: string) => readFileSync(resolve(process.cwd(), p), 'utf8');
 
@@ -25,7 +26,6 @@ const between = (src: string, from: string, to: string): string => {
 };
 
 const IDENTITY = 'supabase/functions/_shared/business-identity.ts';
-const AGENT_CHAT = 'supabase/functions/agent-chat/index.ts';
 
 describe('business identity reaches the model that speaks for the business', () => {
   it('derives the identity in SQL and does not re-pick finance_settings columns in TypeScript', () => {
@@ -107,7 +107,7 @@ describe('business identity reaches the model that speaks for the business', () 
   });
 
   it('is called where every reply is written; the Inbox runs that same agent', () => {
-    expect(code(AGENT_CHAT)).toMatch(/systemPrompt \+= formatBusinessIdentityForPrompt\(\s*await resolveBusinessIdentity\(/);
+    expect(agentChatSource(code)).toMatch(/systemPrompt \+= formatBusinessIdentityForPrompt\(\s*await resolveBusinessIdentity\(/);
     expect(inboxApiSource(code)).toContain('runAgentTurn(');
   });
 
@@ -115,9 +115,9 @@ describe('business identity reaches the model that speaks for the business', () 
     // The guard moved with the logic: the Inbox no longer builds its own prompt, so the decision
     // now lives where the prompt is assembled — agent-chat, keyed on the thread's own channel and
     // social_kind rather than on anything a caller passed.
-    const src = code(AGENT_CHAT);
-    expect(src).toMatch(/if \(workspaceId && !\(forCustomer && customerPublicThread\)\)/);
-    expect(src).toMatch(/customerPublicThread = t\.channel === 'social'/);
+    const src = agentChatSource(code);
+    expect(src).toMatch(/if \(workspaceId && !\(forCustomer && thread\.publicThread\)\)/);
+    expect(src).toMatch(/scope\.publicThread = t\.channel === 'social'/);
   });
 });
 

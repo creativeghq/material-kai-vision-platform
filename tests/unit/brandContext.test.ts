@@ -7,11 +7,12 @@ import {
 } from '../../supabase/functions/_shared/brand-context.ts';
 import { brandOpAllowed, BRAND_PROPOSABLE_FIELDS } from '../../src/config/brandProfileFields';
 import { inboxApiSource } from '../helpers/inboxApiSource';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 const LOADER = /['"](?:\.\.\/)+(?:_shared\/)?brand-context\.ts['"]/;
 
 const PRODUCERS: Record<string, { reads: boolean; checks: boolean; why: string }> = {
-  'supabase/functions/agent-chat/index.ts': { reads: true, checks: false, why: 'injects it for every agent turn: inbox drafts, campaign copy, Edith, Hermes all run here' },
+  'supabase/functions/agent-chat/turn/systemPrompt.ts': { reads: true, checks: false, why: 'injects it for every agent turn: inbox drafts, campaign copy, Edith, Hermes all run here' },
   'supabase/functions/generate-social-content/index.ts': { reads: true, checks: true, why: 'social captions' },
   'supabase/functions/generate-email-copy/index.ts': { reads: true, checks: true, why: 'email campaign subject, preview text and body' },
   'supabase/functions/_shared/tools/social-tools.ts': { reads: true, checks: true, why: 'the caption an agent publishes' },
@@ -98,7 +99,8 @@ describe('every content producer reads it', () => {
     const bad: string[] = [];
     for (const [file, need] of Object.entries(PRODUCERS)) {
       const src = strippedSource(file);
-      if (!LOADER.test(src)) bad.push(`${file}: does not import _shared/brand-context.ts`);
+      const imports = file.includes('/agent-chat/') ? strippedSource('supabase/functions/agent-chat/lib/runtime.ts') : src;
+      if (!LOADER.test(imports)) bad.push(`${file}: does not import _shared/brand-context.ts`);
       if (need.reads && !/loadBrandContext\(/.test(src)) bad.push(`${file}: never calls loadBrandContext (${need.why})`);
       if (need.checks && !/(brandDraftCheck|avoidListHits)\(/.test(src)) bad.push(`${file}: generates a draft and never checks it against the avoid list`);
     }
@@ -122,7 +124,7 @@ describe('every content producer reads it', () => {
   });
 
   it('agent-chat injects it next to the business identity, per audience', () => {
-    const src = strippedSource('supabase/functions/agent-chat/index.ts');
+    const src = agentChatSource(strippedSource);
     const identity = src.indexOf('formatBusinessIdentityForPrompt(');
     const brand = src.indexOf('formatBrandContextForPrompt(');
     expect(identity).toBeGreaterThan(-1);

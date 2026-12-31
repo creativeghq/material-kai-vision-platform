@@ -4,6 +4,7 @@ import {
   acceptedMonth, acceptedToday, billableRecords, flightQueryKey, normalizeOffers, providerError, validateFlightParams,
 } from '../../supabase/functions/_shared/travel/flight-offers';
 import { flightLineDescription, flightPriceBasis, flightTime } from '../../src/modules/travel/travelVocabulary';
+import { agentChatSource, toolBuild } from '../helpers/agentChatSource';
 
 const EDGE = 'supabase/functions/flight-search/index.ts';
 const TOOLS = 'supabase/functions/_shared/tools/travel-tools.ts';
@@ -122,7 +123,8 @@ describe('flight search allowance (#398)', () => {
     expect(trip).not.toMatch(/toISOString\(\)\.slice\(0, 10\)/);
     expect(trip).toContain("q.eq('status', 'draft').order('created_at'");
     expect(trip).toContain('planned_amount');
-    expect(strippedSource('supabase/functions/agent-chat/index.ts')).toContain('createAddTripExpenseTool(userId, workspaceId, clock.today');
+    expect(toolBuild('createAddTripExpenseTool')).toContain('c.userId, c.workspaceId, c.today');
+    expect(agentChatSource(strippedSource)).toMatch(/bindTools\([^)]*, clock\.today\)/);
     expect(strippedSource('supabase/functions/trip-expense-ops/index.ts')).toContain('Planned (not in total)');
   });
 

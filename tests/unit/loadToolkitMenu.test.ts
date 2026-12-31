@@ -4,14 +4,14 @@ import { join } from 'node:path';
 
 import { stripComments } from '../helpers/stripComments';
 import { TOOLKIT_CLUSTERS } from '../../supabase/functions/_shared/toolkitClusters.generated';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 /** `load_toolkit` must only offer what the agent can actually load (#380). */
 
 const ROOT = join(__dirname, '..', '..');
-const AGENT_CHAT = 'supabase/functions/agent-chat/index.ts';
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 
-const src = read(AGENT_CHAT);
+const src = agentChatSource(read);
 
 /** Per-agent `tools:` lists, parsed the same way `toolkitCoverage.test.ts` parses the union. */
 function agentToolLists(): Map<string, Set<string>> {
@@ -60,9 +60,9 @@ describe('#380 — the menu is filtered to what the agent can load', () => {
     expect(block).toContain('alwaysOn');
     expect(
       block,
-      'loadableToolkitIds no longer intersects with agentFullToolIds — the agent is being '
+      'loadableToolkitIds no longer intersects with permittedToolIds — the agent is being '
         + 'offered clusters it cannot load, which is the 36% refusal rate of #380',
-    ).toContain('agentFullToolIds');
+    ).toContain('permittedToolIds');
   });
 
   it('an agent with nothing loadable gets no escape hatch at all', () => {

@@ -6,11 +6,12 @@ import { stripComments } from '../helpers/stripComments';
 import { dropRepeats, INTERNAL_RESULT_TYPES, isResultCardRow, layoutTurns, type TurnMessage } from '../../src/components/features/ai/agentTurnShape';
 import { MODEL_RESULT_LIMITS, shapeForModel } from '../../supabase/functions/_shared/tool-result-shape.ts';
 import { hubSource } from '../helpers/hubSource';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 const ROOT = join(__dirname, '..', '..');
 const code = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n'));
 const HUB = hubSource(code);
-const CHAT = code('supabase/functions/agent-chat/index.ts');
+const CHAT = agentChatSource(code);
 const CORE = code('supabase/functions/_shared/langgraph-core.ts');
 
 const titleOf = (m: TurnMessage & { card?: string }) => m.card ?? null;

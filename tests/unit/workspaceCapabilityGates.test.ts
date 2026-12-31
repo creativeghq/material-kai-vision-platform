@@ -96,8 +96,8 @@ describe('workspace capability gates (#493)', () => {
   });
 
   it("agent-chat binds a tool only when the caller's role holds one of its clusters' capabilities", () => {
-    const chat = sources.find((s) => s.file === 'agent-chat/index.ts')!.code;
-    expect(chat).toMatch(/const config = \{ tools: \[\.\.\.requestedIds\]\.filter\(\(t\) => !deniedByRole\.has\(t\)\) \}/);
-    expect(chat).toMatch(/\.filter\(roleMayUseCluster\)/);
+    const chat = sources.find((s) => s.file === 'agent-chat/turn/toolBinder.ts')!.code;
+    expect(chat).toMatch(/const ids = new Set\(\[\.\.\.requested\]\.filter\(\(t\) => !deniedByRole\.has\(t\)\)\);/);
+    expect(chat).toMatch(/\.filter\(\(id\) => roleMayUseCluster\(userRole, id\)\)/);
   });
 });

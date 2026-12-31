@@ -74,8 +74,8 @@ function toolFiles(): Map<string, string> {
  */
 const ENFORCED_UPSTREAM: Record<string, string> = {
   // Constructed only by agent-chat, and only after is_workspace_entitled('seo-toolkit') says yes.
-  'supabase/functions/_shared/tools/seo-agent-tools.ts': 'supabase/functions/agent-chat/index.ts',
-  'supabase/functions/_shared/tools/seo-tools.ts': 'supabase/functions/agent-chat/index.ts',
+  'supabase/functions/_shared/tools/seo-agent-tools.ts': 'supabase/functions/agent-chat/turn/toolBinder.ts',
+  'supabase/functions/_shared/tools/seo-tools.ts': 'supabase/functions/agent-chat/turn/toolBinder.ts',
 };
 
 describe('#395 — a paid module is enforced in the tool, not in the nav', () => {

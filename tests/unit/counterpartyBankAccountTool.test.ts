@@ -5,13 +5,13 @@ import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
 import { hubSource } from '../helpers/hubSource';
 import { agentCatalogSource } from '../helpers/agentCatalogSource';
+import { agentChatSource, TOOL_ACCESS } from '../helpers/agentChatSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 const code = (p: string) => stripComments(read(p));
 
 const TOOL = 'supabase/functions/_shared/tools/crm-tools.ts';
-const AGENT_CHAT = 'supabase/functions/agent-chat/index.ts';
 const MANIFEST = 'src/components/features/ai/toolManifest.generated.ts';
 
 const src = code(TOOL);
@@ -26,14 +26,14 @@ describe('the tool is reachable at all', () => {
   it('it is listed by at least one agent, not merely pushed', () => {
     // A push site is not a binding: both binding paths read AGENT_CONFIGS[agentId].tools, so a
     // tool with a perfect registration line that no agent LISTS is unreachable by everyone.
-    const chat = code(AGENT_CHAT);
+    const chat = agentChatSource(code);
     const from = chat.indexOf('const AGENT_CONFIGS');
     const to = chat.indexOf('async function recoverAssistantMessage', from);
     expect(from, 'the AGENT_CONFIGS anchor moved').toBeGreaterThan(-1);
     expect(to, 'the AGENT_CONFIGS end anchor moved').toBeGreaterThan(from);
     const configs = chat.slice(from, to);
     expect(configs).toContain("'manage_counterparty_bank_account'");
-    expect(chat).toContain("config.tools.includes('manage_counterparty_bank_account')");
+    expect(TOOL_ACCESS.has('manage_counterparty_bank_account'), 'nothing builds it').toBe(true);
   });
 
   it('it is in a toolkit cluster, and the cluster module-gates', () => {

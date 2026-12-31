@@ -6,13 +6,13 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 const root = process.cwd();
 const read = (p: string) => stripComments(readFileSync(join(root, p), 'utf8'));
 
 const RUNNER = 'supabase/functions/background-agent-runner/index.ts';
 const DISPATCH = 'supabase/functions/_shared/tools/background-tools.ts';
-const AGENT_CHAT = 'supabase/functions/agent-chat/index.ts';
 
 describe('a chat dispatch always has a conversation to report into', () => {
   const src = read(DISPATCH);
@@ -35,7 +35,7 @@ describe('a chat dispatch always has a conversation to report into', () => {
 
   it('creates it for the agent the user is talking to, not a hardcoded one', () => {
     expect(src).toMatch(/agent_id:\s*agentKey/);
-    expect(read(AGENT_CHAT)).toMatch(/createDispatchBackgroundTaskTool\([^)]*agentId\)/);
+    expect(agentChatSource(read)).toMatch(/createDispatchBackgroundTaskTool\([^)]*agentId\)/);
   });
 
   it('does not claim the results will appear in a chat that was never opened', () => {

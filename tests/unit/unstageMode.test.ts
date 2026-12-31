@@ -6,6 +6,7 @@ import { resolveGenerationRouting } from '../../supabase/functions/_shared/gener
 import { TOOL_MANIFEST } from '../../src/components/features/ai/toolManifest.generated.ts';
 import { TOOLKITS } from '../../src/components/features/ai/agentToolsCatalog';
 import { hubSource } from '../helpers/hubSource';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 /** `unstage` — remove every movable object from a room photo and reconstruct what was behind it. */
 
@@ -14,7 +15,6 @@ const read = (p: string) => stripComments(readFileSync(join(root, p), 'utf8'));
 
 const EDGE = 'supabase/functions/generate-interior-gemini/index.ts';
 const TOOLS = 'supabase/functions/_shared/tools/generation-tools.ts';
-const AGENT_CHAT = 'supabase/functions/agent-chat/index.ts';
 
 describe('unstage — the agent can actually ask for it', () => {
   it('is a value of generate_gemini\'s mode enum in the generated manifest', () => {
@@ -46,8 +46,8 @@ describe('unstage — the agent can actually ask for it', () => {
 
 describe('unstage — the Replicate grid must not run alongside it', () => {
   it('is listed in agent-chat\'s GEMINI_ONLY_MODES', () => {
-    const src = read(AGENT_CHAT);
-    const block = src.match(/const GEMINI_ONLY_MODES\s*=\s*\[([\s\S]*?)\]/);
+    const src = agentChatSource(read);
+    const block = src.match(/const GEMINI_ONLY_MODES = new Set<string \| undefined>\(\[([\s\S]*?)\]\);/);
     expect(block, 'GEMINI_ONLY_MODES not found — did it get renamed?').toBeTruthy();
     expect(block![1]).toContain("'unstage'");
   });

@@ -3,10 +3,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { blankComments } from '../helpers/stripComments';
+import { agentChatSource } from '../helpers/agentChatSource';
 
-const src = blankComments(readFileSync(join(process.cwd(), 'supabase/functions/agent-chat/index.ts'), 'utf8'));
+const src = blankComments(agentChatSource());
 const start = src.indexOf('async function routeToSpecialist(');
-const body = src.slice(start, src.indexOf('\ninterface AgentConfig', start));
+const body = src.slice(start, src.indexOf('\nexport interface AgentConfig', start));
 
 describe('#463 — routeToSpecialist is constrained by the server and logged (invariant 9)', () => {
   it('exists where this test looks', () => {
@@ -63,7 +64,7 @@ describe('a model turn is gated on a realistic credit minimum from the database'
 
   it('reads the minimum from system_settings and refuses when it is missing', () => {
     expect(src).toContain("eq('setting_key', 'agent_turn_preflight')");
-    expect(handler).toMatch(/minimum === null\)[\s\S]{0,300}status: 503/);
+    expect(handler).toMatch(/requiredCredits === null\)[\s\S]{0,300}\}, 503\)/);
   });
 
   it('passes that minimum to preflight_credits and refuses with the 402 credits shape before the stream opens', () => {

@@ -10,9 +10,9 @@ import {
 } from '../../supabase/functions/_shared/inbox-conversation.ts';
 import { readFinalResult } from '../../supabase/functions/_shared/agent-chat-once.ts';
 import { inboxApiSource } from '../helpers/inboxApiSource';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 const code = (p: string) => stripComments(readFileSync(resolve(process.cwd(), p), 'utf8'));
-const AGENT_CHAT = 'supabase/functions/agent-chat/index.ts';
 const EMAIL_WEBHOOKS = 'supabase/functions/email-webhooks/index.ts';
 
 describe('an inbound email is read without the history it quotes', () => {
@@ -106,16 +106,16 @@ describe('the assistant is told who it is talking to', () => {
   });
 
   it('agent-chat puts the facts in the system prompt, not inside the DATA fence', () => {
-    const src = code(AGENT_CHAT);
-    expect(src).toContain('systemPrompt += customerThreadFactsBlock');
+    const src = agentChatSource(code);
+    expect(src).toContain('systemPrompt += thread.factsBlock');
   });
 });
 
 describe('the handoff is real, and only on an unattended reply', () => {
   it('binds the handoff tool only for an auto-reply turn from the service-role customer path', () => {
-    const src = code(AGENT_CHAT);
-    expect(src).toMatch(/forCustomer && customerThreadId && customerThreadWorkspace && inboxAutoReply/);
-    expect(src).toContain("audience === 'customer' && bodyInboxAutoReply === true");
+    const src = agentChatSource(code);
+    expect(src).toMatch(/forCustomer && customerThreadId && threadWorkspaceId && turn\.inboxAutoReply/);
+    expect(src).toContain("audience === 'customer' && body.inbox_auto_reply === true");
   });
 
   it('inbox-api asks for it only on the auto-reply, never on a member draft', () => {

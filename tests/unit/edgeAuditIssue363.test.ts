@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments as sharedStripComments, blankComments as sharedBlankComments } from '../helpers/stripComments';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 const root = process.cwd();
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
@@ -144,10 +145,10 @@ describe('#363 EE-7 — an agent turn cannot be refunded twice', () => {
     expect(body).toMatch(/23505|duplicate key/);
   });
 
-  it('the caller latches so it does not even attempt a second refund', () => {
-    const src = read('supabase/functions/agent-chat/index.ts');
-    expect(src).toContain('partnerTurnRefunded');
-    expect(src).toContain('partnerTurnDebitTxnId');
+  it('the caller refunds in one place and names the debit it reverses', () => {
+    const src = agentChatSource(read);
+    expect(src.match(/await refund\(/g), 'one place gives the fee back, once per turn').toHaveLength(1);
+    expect(src).toContain('refundAgentChatTurn(auth.supabase, userId, agentId, reason, attribution, debit.transaction_id ?? null)');
   });
 });
 

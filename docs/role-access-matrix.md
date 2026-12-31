@@ -105,7 +105,7 @@ from that file — regenerate rather than edit. The platform operator additional
    `pricing.manage`, HR `hr.view`/`hr.manage`); the role helpers (`is_workspace_finance_manager`,
    `is_workspace_sell_side`, `is_workspace_stock_operator`, `is_workspace_sales_manager`) read the matrix.
 4. **Agent tools** — each toolkit in `agentToolsCatalog.ts` declares a `capability`; agent-chat's
-   `registerTools` drops a cluster's tools for a role that lacks it, and specialist agents open to every
+   `bindTools` drops a cluster's tools for a role that lacks it, and specialist agents open to every
    role holding `agent.use`.
 
 Guards: [tests/unit/workspaceCapabilityGates.test.ts](../tests/unit/workspaceCapabilityGates.test.ts) (no

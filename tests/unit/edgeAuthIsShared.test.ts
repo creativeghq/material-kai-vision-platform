@@ -36,7 +36,8 @@ describe('edge functions authenticate through the shared helper', () => {
 });
 
 const KEY_EXCLUDED_BY_HAND: Record<string, string> = {
-  'supabase/functions/agent-chat/index.ts': 'Mail tools gate on userJwt (set only for level user); model override on auth.level === user.',
+  'supabase/functions/agent-chat/index.ts': 'Model override and scored runs on auth.level === user.',
+  'supabase/functions/agent-chat/turn/toolBinder.ts': 'Operator tools also need isAdmin and a kai_ key is always a plain member; mail and database tools refuse a kai_ session.',
   'supabase/functions/agent-eval/index.ts': 'The operator branch is inside auth.level === user.',
   'supabase/functions/seo-api/handlers/writer-bench.ts': 'authenticatePlatformOperator refuses a key; the userId check runs only for auth.level === secret (Agent Ops acting for a named operator).',
 };

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { stripComments } from '../helpers/stripComments';
+import { agentChatSource, TOOL_ACCESS, toolBuild } from '../helpers/agentChatSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n'));
@@ -19,7 +20,7 @@ const mentionTools = read('supabase/functions/_shared/tools/mention-tools.ts');
 const jobTools = read('supabase/functions/_shared/tools/job-research-tools.ts');
 const generationTools = read('supabase/functions/_shared/tools/generation-tools.ts');
 const docsTools = read('supabase/functions/_shared/tools/docs-tools.ts');
-const agentChat = read('supabase/functions/agent-chat/index.ts');
+const agentChat = agentChatSource(read);
 
 describe('#395 — the catalog gate is bound to a workspace', () => {
   it('loadCatalog takes the session workspace and checks it', () => {
@@ -60,10 +61,10 @@ describe('#395 — the catalog gate is bound to a workspace', () => {
   it('and the binder actually passes it', () => {
     // A factory that accepts a workspace and is constructed without one is the same hole with a
     // longer signature.
-    const pushes = [...agentChat.matchAll(/tools\.push\((create\w*Catalog\w*Tool|createAddMaterialToCatalogTool|createFindImageForMaterialTool|createTranslatePdfToCatalogTool|createExtractFromCatalogPdfsTool|createAdjustCatalogPricingTool)\(([^)]*)\)\)/g)];
+    const pushes = [...agentChat.matchAll(/m\.((?:create\w*Catalog\w*Tool|createAddMaterialToCatalogTool|createFindImageForMaterialTool|createTranslatePdfToCatalogTool|createExtractFromCatalogPdfsTool|createAdjustCatalogPricingTool))\(([^)]*)\)/g)];
     expect(pushes.length).toBeGreaterThanOrEqual(9);
     for (const m of pushes) {
-      expect(m[2], m[0]).toMatch(/\buserId, workspaceId\b/);
+      expect(m[2], m[0]).toMatch(/\bc\.userId, c\.workspaceId\b/);
     }
   });
 
@@ -115,8 +116,7 @@ describe('#395 — a project is reached through its workspace, not just its owne
       const decl = projectTools.match(new RegExp(`export const ${factory} = \\(([\\s\\S]*?)\\) => \\{`));
       expect(decl, factory).not.toBeNull();
       expect(decl![1], factory).toContain('workspaceId');
-      expect(agentChat, `${factory} is constructed without a workspace`)
-        .toMatch(new RegExp(`${factory}\\(userId, workspaceId`));
+      expect(toolBuild(factory), `${factory} is constructed without a workspace`).toContain('c.userId, c.workspaceId');
     }
   });
 
@@ -193,8 +193,7 @@ describe('#395 — the same shape in two more user-owned tables', () => {
         const decl = src.match(new RegExp(`export const ${factory} = \\(([\\s\\S]*?)\\) => \\{`));
         expect(decl, `${label}/${factory}`).not.toBeNull();
         expect(decl![1], `${label}/${factory}`).toContain('workspaceId');
-        expect(agentChat, `${factory} is constructed without a workspace`)
-          .toMatch(new RegExp(`${factory}\\(userId, workspaceId`));
+        expect(toolBuild(factory), `${factory} is constructed without a workspace`).toContain('c.userId, c.workspaceId');
       }
     }
   });
@@ -208,7 +207,7 @@ describe('#395 — the two tools that had no tenancy at all', () => {
     const fn = generationTools.slice(generationTools.indexOf('export const createGenerationStatusTool'));
     expect(fn.slice(0, 600)).toMatch(/if \(!workspaceId\) return JSON\.stringify\(\{ success: false/);
     expect(fn.slice(0, 3000)).toMatch(/\.eq\('id', jobId\)\.eq\('workspace_id', workspaceId\)/);
-    expect(agentChat).toMatch(/createGenerationStatusTool\(workspaceId \?\? null\)/);
+    expect(toolBuild('createGenerationStatusTool')).toBe('m.createGenerationStatusTool(c.workspaceId)');
   });
 
   it('a doc suggestion lands on a doc in this workspace, and is checked before the write', () => {
@@ -224,14 +223,11 @@ describe('#395 — the two tools that had no tenancy at all', () => {
 });
 
 describe('#395 — the ops/db tools are admin-only, as their own comment claimed', () => {
-  it('both gates and all three push sites check isAdmin', () => {
+  it('each of them needs the platform operator on a live session, as an admin', () => {
     // The AGENT_CONFIGS comment said "needsOps / needsDb gate on this list AND on isAdmin at
     // injection, so a non-admin never receives them". Neither did. `queryDatabase` is on the
     // JARVIS list — every user's agent — and reads across every tenant with no scoping of its own.
-    expect(agentChat).toMatch(/const needsOps = isAdmin && config\.tools\.some/);
-    expect(agentChat).toMatch(/const needsDb = isAdmin && config\.tools\.includes\('queryDatabase'\)/);
-    for (const t of ['queryDatabase', 'checkServerHealth', 'querySentry']) {
-      expect(agentChat, t).toContain(`if (isAdmin && config.tools.includes('${t}')`);
-    }
+    for (const t of ['queryDatabase', 'checkServerHealth', 'querySentry']) expect(TOOL_ACCESS.get(t), t).toBe('operatorSession');
+    expect(agentChat).toMatch(/case 'operatorSession': return isAdmin && await isOperatorSession\(\);/);
   });
 });

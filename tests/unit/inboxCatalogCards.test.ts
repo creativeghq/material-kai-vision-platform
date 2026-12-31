@@ -19,6 +19,7 @@ import {
 import { slashCommandMatches, slashTokenAtCaret } from '../../src/pages/Inbox/inboxSlashCommands';
 import { inboxUiSource } from '../helpers/inboxSource';
 import { inboxApiSource } from '../helpers/inboxApiSource';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
@@ -26,7 +27,6 @@ const code = (p: string) => stripComments(read(p));
 
 const INBOX_TOOLS = 'supabase/functions/_shared/tools/inbox-tools.ts';
 const ACCOUNT_TOOLS = 'supabase/functions/_shared/tools/customer-account-tools.ts';
-const AGENT_CHAT = 'supabase/functions/agent-chat/index.ts';
 const CARDS = 'supabase/functions/_shared/inbox-cards.ts';
 const ZERNIO = 'supabase/functions/_shared/zernio.ts';
 const WEBHOOK = 'supabase/functions/zernio-webhook-handler/index.ts';
@@ -290,9 +290,9 @@ describe('the operator steer cannot be forged by the customer', () => {
     expect(inboxApiSource(code)).toMatch(/operatorInstruction: billedTo\.operatorInstruction/);
     expect(code('supabase/functions/_shared/agent-chat-once.ts')).toMatch(/operator_instruction: turn\.operatorInstruction/);
     expect(inboxApiSource(code)).toMatch(/slice\(0, OPERATOR_INSTRUCTION_MAX\)/);
-    const chat = code(AGENT_CHAT);
+    const chat = agentChatSource(code);
     const fenceAt = chat.indexOf('userInput = fenceCustomerMessage(String(userInput));');
-    const steerAt = chat.indexOf('operatorInstructionBlock(bodyOperatorInstruction)');
+    const steerAt = chat.indexOf('operatorInstructionBlock(body.operator_instruction)');
     expect(fenceAt).toBeGreaterThan(0);
     expect(steerAt).toBeGreaterThan(fenceAt);
   });
@@ -302,8 +302,8 @@ describe('who the customer is, is derived once', () => {
   it('the rail, the card resolver, the account scope and the orders read share it', () => {
     expect(inboxApiSource(code)).toMatch(/const party = await threadCustomerParty\(db, threadId\);/);
     expect(inboxApiSource(code)).toMatch(/listCustomerSalesOrders\(db, \{ workspaceId: String\(thread\.workspace_id\), party \}\)/);
-    expect(code(AGENT_CHAT)).toMatch(/threadCustomerParty\(supabase, customerThreadId\)/);
-    expect(code(AGENT_CHAT)).toMatch(/companyId: party\.companyId/);
+    expect(agentChatSource(code)).toMatch(/threadCustomerParty\(supabase, customerThreadId\)/);
+    expect(agentChatSource(code)).toMatch(/companyId: party\.companyId/);
     const tools = code(ACCOUNT_TOOLS);
     expect(tools).toMatch(/listCustomerSalesOrders\(db, \{/);
     expect(tools).toMatch(/companyId: scope\.companyId/);

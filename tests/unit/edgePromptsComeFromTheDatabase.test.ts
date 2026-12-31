@@ -41,9 +41,11 @@ const FILES = walk(FUNCTIONS_DIR).map((f) => ({
 }));
 
 /** Files that actually call a model. */
-const MODEL_CALLERS = FILES.filter(({ src }) =>
+const MODEL_CALLERS = FILES.filter(({ rel, src }) =>
+  // 0. everything the agent is told is put together across these files
+  rel.startsWith('agent-chat/')
   // 1. the shared AI-SDK client
-  /generateStructuredWithClaude|generateWithClaude|generateWithClaudeTools|callClaudeTool\s*\(/.test(src)
+  || /generateStructuredWithClaude|generateWithClaude|generateWithClaudeTools|callClaudeTool\s*\(/.test(src)
   // 2. LangChain — agent-chat's router, compactor and corrective pass
   || /\b(modelHaiku|modelOpus|getModelByName\([^)]*\)|llm|model)\s*(\.bindTools\([^)]*\))?\.invoke\s*\(/.test(src)
   // 3. the Messages API, through the shared client or (ai-client itself) a raw POST
@@ -63,7 +65,7 @@ describe('edge functions: prompts come from the database', () => {
     // outside the scan — the guard was green and the highest-leverage prompt in the platform
     // was a string literal. A count floor would not have caught that; these names do.
     const rels = new Set(MODEL_CALLERS.map((f) => f.rel));
-    for (const required of ['agent-chat/index.ts', '_shared/agent-memory.ts']) {
+    for (const required of ['agent-chat/lib/graph.ts', 'agent-chat/lib/routing.ts', 'agent-chat/turn/systemPrompt.ts', '_shared/agent-memory.ts']) {
       expect(
         rels.has(required),
         `${required} calls a model but is not in MODEL_CALLERS — the detection pattern regressed`,

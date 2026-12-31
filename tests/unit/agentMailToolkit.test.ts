@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 const read = (p: string) => stripComments(readFileSync(join(process.cwd(), p), 'utf8'));
 const mail = read('supabase/functions/_shared/tools/mail-tools.ts');
 const gmailFn = read('supabase/functions/gmail-api/index.ts');
 const expense = read('supabase/functions/_shared/tools/expense-tools.ts');
 const quotes = read('supabase/functions/_shared/tools/quote-tools.ts');
-const agent = read('supabase/functions/agent-chat/index.ts');
+const agent = agentChatSource(read);
 
 /** The slice of a file holding one exported tool factory. */
 function factory(src: string, name: string): string {
@@ -26,8 +27,10 @@ describe('Gmail is the platform operator\'s only', () => {
   });
 
   it('the agent binds the mail toolkit with the operator verdict from the server, never from the request', () => {
-    expect(agent).toContain("const isOperator = !!userJwt && !userJwt.startsWith('kai_') && await isPlatformOperator(supabase, userId);");
-    expect(agent).toContain('mailMod.createMailTools({ userId, workspaceId, jwt: userJwt, isOperator, onChunk }, mailToolIds)');
+    expect(agent).toContain('const isOperator = once(() => isPlatformOperator(supabase, userId));');
+    expect(agent).toContain("const isOperatorSession = async () => !!userJwt && !userJwt.startsWith('kai_') && await isOperator();");
+    expect(agent).toContain('const isOperator = await c.isOperatorSession();');
+    expect(agent).toContain('createMailTools({ userId: c.userId, workspaceId: c.workspaceId, jwt: c.userJwt, isOperator, onChunk: c.onChunk }, wanted)');
   });
 
   it('every Gmail path in the toolkit is refused for a non-operator', () => {

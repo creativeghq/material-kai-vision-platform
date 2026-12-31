@@ -275,7 +275,6 @@ export const GROWTH_TOOLKITS: ToolkitDefinition[] = [
     id: 'tech-radar',
     capability: 'workspace.manage',
     name: 'Tech Radar',
-    // adminOnly mirrors the server: needsTechRadar = isAdmin && (…) in agent-chat/index.ts.
     description: 'Review a proposed solution against the platform stack and keep the findings: browse the radar, track a new entry, update a finding.',
     icon: 'Radar',
     adminOnly: true,

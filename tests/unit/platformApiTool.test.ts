@@ -9,6 +9,7 @@ import {
 import { buildCatalog } from '../../scripts/gen-platform-api-catalog.mjs';
 import { hubSource } from '../helpers/hubSource';
 import { agentCatalogSource } from '../helpers/agentCatalogSource';
+import { agentChatSource, TOOL_ACCESS } from '../helpers/agentChatSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
@@ -226,9 +227,9 @@ describe('the approval gate comes before the side effect', () => {
 
 describe('the fallback is reachable and renders', () => {
   it('both tools are bound and listed by agents', () => {
-    const chat = code('supabase/functions/agent-chat/index.ts');
+    const chat = agentChatSource(code);
     for (const t of ['discover_platform_api', 'call_platform_api']) {
-      expect(chat).toContain(`config.tools.includes('${t}')`);
+      expect(TOOL_ACCESS.get(t), t).toBe('everyone');
       expect(chat).toContain(`'${t}'`);
     }
   });

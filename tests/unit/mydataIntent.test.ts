@@ -7,6 +7,7 @@ import {
   mentionsMyDataFeed,
   userTurnText,
 } from '../../supabase/functions/_shared/finance/mydata-intent';
+import { agentChatSource, toolBuild } from '../helpers/agentChatSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
@@ -83,7 +84,7 @@ describe('naming the myDATA feed', () => {
 
 describe('the gate is in the tool, not only in the description', () => {
   const tools = read('supabase/functions/_shared/tools/expense-tools.ts');
-  const chat = read('supabase/functions/agent-chat/index.ts');
+  const chat = agentChatSource(read);
 
   it('refuses the feed when the request did not name it', () => {
     expect(tools).toContain('mentionsMyDataFeed');
@@ -106,8 +107,10 @@ describe('the gate is in the tool, not only in the description', () => {
   });
 
   it('is decided from what the person wrote, in agent-chat', () => {
-    expect(chat).toContain('userTurnText(messages, userInput)');
-    expect(chat).toContain("directTool?.name === 'list_mydata_expenses'");
+    expect(chat).toContain('userTurnText(turn.messages, turn.userInput)');
+    expect(toolBuild('createMydataExpensesTool')).toContain('await c.typedText()');
+    expect(chat).toContain("c.directToolName === 'list_mydata_expenses'");
+    expect(chat).toContain('directToolName: turn.directTool?.name');
   });
 
   it('says the rule in both descriptions, so selection agrees with the gate', () => {

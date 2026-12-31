@@ -24,6 +24,7 @@ import {
 import { GLOBAL_SEARCH_KINDS } from '@/services/globalSearchService';
 import { hubSource } from '../helpers/hubSource';
 import { agentCatalogSource } from '../helpers/agentCatalogSource';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
@@ -276,7 +277,7 @@ describe('the card renders the record layer', () => {
 /** The myDATA expenses feed has a route of its own. */
 describe('the myDATA expenses feed is reachable and findable', () => {
   const tools = read('supabase/functions/_shared/tools/expense-tools.ts');
-  const chat = read('supabase/functions/agent-chat/index.ts');
+  const chat = agentChatSource(read);
   const catalog = agentCatalogSource();
   const hub = hubSource(read);
 

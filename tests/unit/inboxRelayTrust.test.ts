@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { stripComments } from '../helpers/stripComments';
 import { inboxApiSource } from '../helpers/inboxApiSource';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 const ROOT = join(__dirname, '..', '..');
 const raw = (p: string) => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
@@ -107,7 +108,7 @@ describe('#359 CM-8 — the classifier reads customer text as data', () => {
   it('the customer-facing agent turn is still fenced upstream', () => {
     // The fence that matters most lives in agent-chat, keyed on the audience. If that ever stops
     // being applied, every finding above becomes reachable again.
-    const chat = stripComments(raw('supabase/functions/agent-chat/index.ts'));
+    const chat = stripComments(agentChatSource(raw));
     expect(chat).toMatch(/userInput = fenceCustomerMessage\(String\(userInput\)\)/);
   });
 });

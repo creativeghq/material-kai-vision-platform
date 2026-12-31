@@ -7,6 +7,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
+import { agentChatSource, TOOL_ACCESS } from '../helpers/agentChatSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8'));
@@ -93,7 +94,7 @@ describe('the route is reachable', () => {
 });
 
 describe('the agent can actually reach it', () => {
-  const CHAT = read('supabase/functions/agent-chat/index.ts');
+  const CHAT = agentChatSource(read);
   const CARD = read('src/components/features/ai/SEOGenericCard.tsx');
 
   it('is LISTED by an agent, not merely pushed', () => {
@@ -102,8 +103,7 @@ describe('the agent can actually reach it', () => {
     // were both live in exactly that state.
     const listed = (CHAT.match(/'seo_score_url'(\s*[,\]])/g) || []).length;
     expect(listed, 'no agent lists seo_score_url').toBeGreaterThan(0);
-    expect(CHAT).toMatch(/config\.tools\.includes\('seo_score_url'\)/);
-    expect(CHAT).toMatch(/tools\.push\(createSEOScoreUrlTool\(/);
+    expect(TOOL_ACCESS.get('seo_score_url')).toBe('seo');
   });
 
   it('its card has a BRANCH, not just a titles entry', () => {

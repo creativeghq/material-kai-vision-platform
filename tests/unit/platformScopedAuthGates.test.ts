@@ -133,8 +133,8 @@ describe('platform work is gated on the operator, never on a workspace role', ()
   });
 
   it('agent-chat ignores memberships that are not active', () => {
-    const src = read('agent-chat/index.ts');
-    const fn = src.slice(src.indexOf('async function getUserWorkspaceMembership'));
+    const src = read('agent-chat/lib/access.ts');
+    const fn = src.slice(src.indexOf('export async function getUserWorkspaceMembership'));
     expect(fn.slice(0, 600)).toContain(".eq('status', 'active')");
   });
 

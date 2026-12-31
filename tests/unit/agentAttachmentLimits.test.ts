@@ -14,6 +14,7 @@ import {
 } from '../../src/config/agentAttachmentLimits';
 import { humanEdgeRefusal, looksInsufficientCredits } from '../../src/utils/edgeError';
 import { hubSource } from '../helpers/hubSource';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -143,7 +144,7 @@ describe('the one predicate', () => {
 });
 
 describe('the enforcer reads the shared predicate, not a private copy', () => {
-  const src = stripComments(read(AGENT_CHAT));
+  const src = stripComments(agentChatSource(read));
 
   it('imports the generated mirror', () => {
     expect(src).toMatch(/import\s*\{[^}]*checkAgentAttachments[^}]*\}\s*from\s*['"]\.\.\/_shared\/agentAttachmentLimits\.generated\.ts['"]/);
@@ -159,8 +160,7 @@ describe('the enforcer reads the shared predicate, not a private copy', () => {
   });
 
   it('still answers 413, and still names which limit', () => {
-    expect(src).toMatch(/status:\s*413/);
-    expect(src).toMatch(/code:\s*attachmentRefusal\.code/);
+    expect(src).toMatch(/if \(attachmentRefusal\) return jsonResponse\(\{[^}]*code: attachmentRefusal\.code \}, 413\)/);
   });
 });
 

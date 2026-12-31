@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 /** Which model an agent turn runs on, and how that is decided. */
 
@@ -11,15 +12,14 @@ const ROOT = join(__dirname, '..', '..');
  * runs against comment-free source — otherwise this test fails on its own explanation.
  */
 const SRC = stripComments(
-  readFileSync(join(ROOT, 'supabase/functions/agent-chat/index.ts'), 'utf8'),
+  agentChatSource(),
 );
 
-/** Body of shouldRouteToHaiku — the routing decision, isolated from the rest of the file. */
+/** The whole routing decision, one expression. */
 function routerBody(): string {
-  const start = SRC.indexOf('function shouldRouteToHaiku');
-  expect(start, 'shouldRouteToHaiku no longer exists — routing moved, update this test').toBeGreaterThan(-1);
-  const end = SRC.indexOf('\n}', start);
-  return SRC.slice(start, end);
+  const body = SRC.match(/const runsOnHaiku = \(agentId: string\) => ([^;]+);/)?.[1];
+  expect(body, 'runsOnHaiku no longer exists — routing moved, update this test').toBeTruthy();
+  return body!;
 }
 
 describe('agent model routing', () => {
@@ -38,11 +38,7 @@ describe('agent model routing', () => {
 
   it('sends everything except the sandbox agent to the main model', () => {
     const code = routerBody();
-    expect(code, 'the demo sandbox should still be the cheap path').toMatch(/agentId === 'demo'/);
-    expect(
-      code,
-      'shouldRouteToHaiku must return false for every non-demo agent',
-    ).toMatch(/return false;\s*$/);
+    expect(code, 'only the demo sandbox runs on the cheap model').toBe("agentId === 'demo'");
   });
 
   it('the main model is a single constant, used for both the client and the logged name', () => {
@@ -51,8 +47,8 @@ describe('agent model routing', () => {
 
     // getModelForAgent picks the client, getModelNameForAgent picks the string that gets
     // PRICED. They drifting apart means a turn is billed against a model it did not run on.
-    expect(SRC).toMatch(/return shouldRouteToHaiku\(agentId\) \? modelHaiku : modelOpus;/);
-    expect(SRC).toMatch(/return shouldRouteToHaiku\(agentId\) \? 'claude-haiku-5-5' : MAIN_MODEL;/);
+    expect(SRC).toMatch(/return runsOnHaiku\(agentId\) \? modelHaiku : modelOpus;/);
+    expect(SRC).toMatch(/return runsOnHaiku\(agentId\) \? 'claude-haiku-5-5' : MAIN_MODEL;/);
     expect(SRC, 'modelOpus must be constructed from MAIN_MODEL, not a literal')
       .toMatch(/modelOpus = new ChatAnthropic\(\{\s*model: MAIN_MODEL,/);
   });

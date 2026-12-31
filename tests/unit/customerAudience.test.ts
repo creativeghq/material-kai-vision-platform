@@ -4,13 +4,13 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
 import { inboxApiSource } from '../helpers/inboxApiSource';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 const read = (p: string) => readFileSync(resolve(process.cwd(), p), 'utf8');
 const code = (p: string) => stripComments(read(p));
 
 const AUDIENCE = 'supabase/functions/_shared/customer-audience.ts';
 const ACCOUNT_TOOLS = 'supabase/functions/_shared/tools/customer-account-tools.ts';
-const AGENT_CHAT = 'supabase/functions/agent-chat/index.ts';
 
 /** Pull the string literals out of `CUSTOMER_SAFE_TOOL_IDS`. */
 function safeToolIds(): string[] {
@@ -101,36 +101,37 @@ describe('the account tools cannot be widened by anything the customer says', ()
     for (const name of ['get_account_statement', 'list_open_invoices', 'list_quotes_and_projects', 'list_orders']) {
       expect(clusters, `${name} must not be in any toolkit cluster`).not.toContain(name);
     }
-    const chat = code(AGENT_CHAT);
-    expect(chat).toMatch(/forCustomer && customerAccountScope/);
+    const chat = agentChatSource(code);
+    expect(chat).toMatch(/if \(forCustomer && account\) \{\s*await attach\('customer account tools'/);
   });
 });
 
 describe('agent-chat applies the audience clamp', () => {
-  const chat = () => code(AGENT_CHAT);
+  const chat = () => agentChatSource(code);
 
   it('accepts the customer audience ONLY from the service-role caller', () => {
     // A user JWT or a partner `kai_` key must not be able to set it — and, the sharper direction,
     // nothing reachable from outside may CLEAR it. Since only an internal caller can set it at
     // all, no outside request can turn its own conversation back into an operator turn.
-    expect(chat()).toMatch(/auth\.level === 'secret' && bodyAudience === 'customer'/);
+    expect(chat()).toMatch(/auth\.level === 'secret' && body\.audience === 'customer' \? 'customer' : 'internal'/);
   });
 
   it('clamps the PERMITTED set, so load_toolkit is narrowed by the same edit', () => {
     const src = chat();
-    expect(src).toMatch(/clampToolsForCustomer\(config\.tools\)/);
+    expect(src).toMatch(/const permitted = forCustomer \? clampToolsForCustomer\(config\.tools\) : config\.tools;/);
 
     // Both binding paths must read the clamped set. They used to read
     // `AGENT_CONFIGS[agentId].tools` — the RAW declaration — which after a clamp still lists all
     // 166, handing a customer turn its escape hatch straight back.
-    expect(src).toContain('const agentPermittedToolIds = new Set<string>(resolvedAgentToolIds)');
-    expect(src).toContain('const agentFullToolIds = new Set<string>(resolvedAgentToolIds)');
+    expect(src).toContain('selectTools(agentId, permitted, ');
+    expect(src).toContain('const permittedToolIds = new Set(permitted);');
+    expect(src).toContain('const allowedIds = def.tool_ids.filter((t) => permittedToolIds.has(t));');
     expect(src, 'a binding path went back to reading the raw declaration')
-      .not.toMatch(/new Set<string>\(AGENT_CONFIGS\[agentId\]\?\.tools/);
+      .not.toMatch(/new Set(?:<string>)?\((?:AGENT_CONFIGS\[agentId\]\??|config)\.tools/);
   });
 
   it('lets no caller-supplied toolkit selection widen a customer turn', () => {
-    expect(chat()).toMatch(/selectedToolkits = null;/);
+    expect(chat()).toMatch(/forCustomer \? \[\] : turn\.selectedToolkits \?\? \[\]/);
   });
 
   it('unbinds both meta-tools on a customer turn', () => {
@@ -138,11 +139,11 @@ describe('agent-chat applies the audience clamp', () => {
     // `load_toolkit` clamps to the narrowed set so it could only load nothing — but an escape
     // hatch that merely fails is still surface, and a customer's message can burn a round trip
     // discovering it. `request_input` renders an Approve/Decline card with nobody to press it.
-    expect(src).toMatch(/const BOUND_META_TOOLS = forCustomer \? \[\] : META_TOOLS;/);
-    expect(src).toMatch(/if \(BOUND_META_TOOLS\.includes\('load_toolkit'\)\)/);
-    expect(src).toMatch(/if \(BOUND_META_TOOLS\.includes\('request_input'\)\)/);
+    expect(src).toMatch(/const boundMetaTools = forCustomer \? \[\] : META_TOOLS;/);
+    expect(src).toMatch(/if \(boundMetaTools\.includes\('load_toolkit'\)\)/);
+    expect(src).toMatch(/if \(boundMetaTools\.includes\('request_input'\)\)/);
     // And the toolkit filter must add only the bound ones, or the clamp leaks them back in.
-    expect(src).toMatch(/for \(const m of BOUND_META_TOOLS\) toolkitToolIds\.add\(m\)/);
+    expect(src).toMatch(/for \(const m of boundMetaTools\) boundToolIds\.add\(m\)/);
   });
 
   it('fences the transcript as DATA, in agent-chat and not in the caller', () => {
@@ -164,15 +165,14 @@ describe('agent-chat applies the audience clamp', () => {
     expect(src).toMatch(/forCustomer \? (?:\[\]|Promise\.resolve\(\[\]\)) : (?:await )?longTermMemory\.recall/);
     // promotion — a memory distilled from a CUSTOMER's message is attacker-controlled text written
     // into a store later recalled into the OPERATOR's turns. A persistent injection on a fuse.
-    // Further conjuncts may sit beside it (`!isEvalRun`, `!finalResult.failed`); what this pins
-    // is that the CUSTOMER condition stays on the gate and stays FIRST.
-    expect(src).toMatch(/if \(!forCustomerTurn(?: && ![\w.]+)*\) \{\s*void runInBackground\(/);
+    expect(src).toContain('const isOwnTurn = !forCustomerTurn && !isEvalRun;');
+    expect(src).toMatch(/if \(isOwnTurn(?: && ![\w.]+)*\) \{\s*void runInBackground\(\s*promoteTurnToMemory\(/);
   });
 
   it('withholds account data on a PUBLIC comment thread', () => {
     // Refusing in the prompt is not enough while the tool is callable: a balance is one sentence
     // away from being published under our own post for the account's whole audience.
-    expect(chat()).toMatch(/allowAccountData && party\.contactId && !customerPublicThread/);
+    expect(chat()).toMatch(/allowAccountData && party\.contactId && !scope\.publicThread/);
   });
 
   it('derives the customer scope from the thread row, never from the message', () => {

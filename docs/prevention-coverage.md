@@ -1124,7 +1124,7 @@ prompt nobody reads. Here the prompt is claimed by a call site in `used_in` and 
 - **Proven to fire:** 2026-08-14 — switching off the `field_role` classifier prompt reports it;
   silent otherwise.
 - **Prerequisite fixed first:** one row ("PDF Processing Agent") named two call sites that no
-  longer exist — `agent-chat/index.ts` records the agent as removed. It was correctly deactivated
+  longer exist, because the agent was removed. It was correctly deactivated
   and `used_in` was never cleared, so it read as a live dependency that had been turned off. A
   probe reading a column that lies is worse than no probe, so the column was cleaned before the
   probe was trusted.

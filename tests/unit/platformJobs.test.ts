@@ -1,9 +1,10 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { describeCron } from '@/components/Admin/BackgroundAgents/cronSchedule';
 import { stripComments } from '../helpers/stripComments';
+import { agentChatSource, TOOL_ACCESS } from '../helpers/agentChatSource';
 
 const tool = stripComments(readFileSync('supabase/functions/_shared/tools/platform-jobs-tools.ts', 'utf8'));
 
@@ -24,16 +25,17 @@ describe('background jobs', () => {
   });
 
   it('is bound only behind the platform operator gate', () => {
-    const chat = stripComments(readFileSync('supabase/functions/agent-chat/index.ts', 'utf8'));
-    const push = chat.indexOf('createPlatformJobsTool(');
-    expect(push).toBeGreaterThan(-1);
-    expect(chat.slice(push - 2500, push)).toMatch(/isAdmin &&[\s\S]*isPlatformOperator\(supabase, userId\)/);
+    expect(TOOL_ACCESS.get('platform_jobs')).toBe('operator');
+    const chat = stripComments(agentChatSource());
+    expect(chat).toContain("case 'operator': return isAdmin && await isOperator();");
+    expect(chat).toContain('const isOperator = once(() => isPlatformOperator(supabase, userId));');
   });
 
   it('no code creates a pg_cron timer: a scheduled job is a platform_jobs row', () => {
-    const walk = (d: string): string[] => readdirSync(d).flatMap((f) => {
-      const p = join(d, f);
-      return statSync(p).isDirectory() ? walk(p) : /\.(ts|tsx|mjs)$/.test(f) ? [p] : [];
+    const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((f) => {
+      if (f.name === 'node_modules') return [];
+      const p = join(d, f.name);
+      return f.isDirectory() ? walk(p) : /\.(ts|tsx|mjs)$/.test(f.name) ? [p] : [];
     });
     const offenders = ['supabase/functions', 'scripts'].flatMap(walk).filter((p) => /cron\.schedule\(/.test(stripComments(readFileSync(p, 'utf8'))));
     expect(offenders).toEqual([]);

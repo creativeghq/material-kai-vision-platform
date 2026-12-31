@@ -13,9 +13,11 @@ import { TOOL_MANIFEST } from '@/components/features/ai/toolManifest.generated';
 import { generate, generateToolkitClusters } from '../../scripts/gen-tool-manifest.mjs';
 import { stripComments as sharedStripComments, blankComments as sharedBlankComments } from '../helpers/stripComments';
 import { hubSource } from '../helpers/hubSource';
+import { agentChatSource, TOOL_ACCESS } from '../helpers/agentChatSource';
+import { selectTools } from '../../supabase/functions/agent-chat/turn/toolkits';
+import { AGENT_CONFIGS } from '../../supabase/functions/agent-chat/agents';
 
 const ROOT = process.cwd();
-const AGENT_CHAT = join(ROOT, 'supabase/functions/agent-chat/index.ts');
 const MANIFEST_FILE = join(ROOT, 'src/components/features/ai/toolManifest.generated.ts');
 const CLUSTERS_FILE = join(ROOT, 'supabase/functions/_shared/toolkitClusters.generated.ts');
 
@@ -34,7 +36,7 @@ const read = (p: string) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
  */
 function parseAgentConfigTools(): Map<string, Set<string>> {
   const body = (() => {
-    const src = read(AGENT_CHAT);
+    const src = agentChatSource(read);
     const at = src.indexOf('const AGENT_CONFIGS');
     return src.slice(at, src.indexOf(NL + '};', at));
   })();
@@ -255,7 +257,7 @@ describe('toolkit coverage', () => {
     // here was checked by NOTHING. Four sat there unreachable — no cluster, no agent listing,
     // no meta-binding — until a live sweep called them and got "not available for this agent
     // or your role" as an admin.
-    const agentChat = readFileSync(AGENT_CHAT, 'utf8');
+    const agentChat = agentChatSource();
     const unbound = [...INTERNAL_TOOLS].filter((t) => {
       const re = INTERNAL_TOOL_BINDINGS[t];
       return !re || !re.test(agentChat);
@@ -277,7 +279,7 @@ describe('toolkit coverage', () => {
   it('every implemented tool is actually instantiated somewhere (no unreachable tools)', () => {
     // A tool is reachable if agent-chat mentions its factory (the normal path) or its
     // name (the `config.tools.includes('x')` path). Both spellings count.
-    const binder = read(AGENT_CHAT);
+    const binder = agentChatSource(read);
     const unreachable = TOOL_MANIFEST
       .filter((t) => !binder.includes(t.factory) && !binder.includes(`'${t.name}'`))
       .map((t) => t.name)
@@ -285,7 +287,7 @@ describe('toolkit coverage', () => {
     expect(
       unreachable,
       `Tool(s) defined but never instantiated — no agent can call them: ${unreachable.join(', ')}. ` +
-        `Wire the factory into registerTools in agent-chat/index.ts, or delete the dead tool.`,
+        `Add it to a file in agent-chat/tools/, or delete the dead tool.`,
     ).toEqual([]);
   });
 
@@ -294,7 +296,7 @@ describe('toolkit coverage', () => {
     // weak, and two tools proved it: `price_my_spec` (#337) and `generate_video` — each had a
     // real `if (config.tools.includes('x')) tools.push(...)` line, so the binder mentioned them
     // and this file passed, while NEITHER could ever be called by anyone.
-    const src = read(AGENT_CHAT);
+    const src = agentChatSource(read);
     const start = src.indexOf('const AGENT_CONFIGS');
     expect(start, 'AGENT_CONFIGS not found in agent-chat — this guard is reading the wrong file').toBeGreaterThan(-1);
     const block = src.slice(start, src.indexOf('\n};', start) + 3);
@@ -314,8 +316,15 @@ describe('toolkit coverage', () => {
       `Tool(s) in a toolkit cluster that NO agent config lists — bound by neither path, so they ` +
         `are unreachable however good the push site looks: ${unlisted.join(', ')}. Add each to ` +
         `the \`tools:\` array of every agent that should have it in AGENT_CONFIGS ` +
-        `(supabase/functions/agent-chat/index.ts).`,
+        `(supabase/functions/agent-chat/agents.ts).`,
     ).toEqual([]);
+  });
+
+  it('every tool an agent lists is built by the tool table', () => {
+    const listed = new Set(Object.values(AGENT_CONFIGS).flatMap((c) => c.tools));
+    expect(listed.size).toBeGreaterThan(150);
+    const unbuilt = [...listed].filter((t) => !TOOL_ACCESS.has(t) && !INTERNAL_TOOLS.has(t) && !t.startsWith('mail_')).sort();
+    expect(unbuilt, 'An agent lists these and no file in agent-chat/tools/ builds them, so asking for one does nothing').toEqual([]);
   });
 
   it('INTERNAL_TOOLS stays honest — only lists tools that still exist', () => {
@@ -695,7 +704,7 @@ describe('toolkit cluster projection (agent-chat ← TOOLKITS)', () => {
   it('agent-chat consumes the generated map and declares no cluster map of its own', () => {
     // The specific regression: someone re-adds `const SERVER_TOOLKITS = {...}` next to
     // the import "just for this one cluster", and both copies are live again.
-    const binder = read(AGENT_CHAT);
+    const binder = agentChatSource(read);
     expect(
       binder.includes("import { TOOLKIT_CLUSTERS } from '../_shared/toolkitClusters.generated.ts'"),
       'agent-chat/index.ts no longer imports the generated TOOLKIT_CLUSTERS map.',
@@ -880,24 +889,15 @@ describe('quick-start → chat sentence', () => {
  * while it was holding every tool in it.
  */
 describe('bound-toolkit hint', () => {
-  const src = read(AGENT_CHAT);
+  const src = agentChatSource(read);
 
   it('derives "already loaded" from the BOUND tools, not from the user selection', () => {
-    const loop = src.match(
-      /\/\/ Resolve toolkits → tool IDs[\s\S]*?\n {2}\}\n/,
-    );
-    expect(loop, 'toolkit resolution loop not found — this guard is reading the wrong file').toBeTruthy();
-    expect(
-      loop![0].includes('activeToolkitIds'),
-      'activeToolkitIds is being filled inside the `selectedToolkits` loop again. That is the ' +
-        'original defect: a curated specialist binds its whole kit, so the selection does not ' +
-        'describe what is bound, and the agent gets told its own tools are unavailable.',
-    ).toBe(false);
+    const { activeToolkitIds } = selectTools('product-business', ['knowledge_base_search', 'b2b_company_search'], [], false);
+    expect(activeToolkitIds, 'nothing was selected, and the specialist still holds its own toolkit').toContain('b2b');
 
     expect(
       /const activeToolkitIds = Object\.entries\(TOOLKIT_CLUSTERS\)[\s\S]{0,600}boundToolIds/.test(src),
-      'activeToolkitIds must be derived from the bound tool set (`boundToolIds`, built from ' +
-        '`baseTools`). Without that, the hint cannot describe a curated specialist.',
+      'activeToolkitIds must be derived from the bound tool set (`boundToolIds`). Without that, the hint cannot describe a curated specialist.',
     ).toBe(true);
   });
 
@@ -941,7 +941,7 @@ describe('bound-toolkit hint', () => {
 
 /** `request_input` — the agent's structured question channel (issue #370, Class D). */
 describe('the agent can ask a structured question', () => {
-  const agentChat = read(AGENT_CHAT);
+  const agentChat = agentChatSource(read);
 
   it('request_input is a meta-tool, bound for every agent', () => {
     // Not a toolkit member: asking the user something is not a capability you opt into, and an

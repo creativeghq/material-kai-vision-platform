@@ -9,6 +9,7 @@ import {
 } from '../../src/utils/testOnRoom';
 import { TOOLKITS } from '../../src/components/features/ai/agentToolsCatalog';
 import { productDetailSource } from '../helpers/productDetailSource';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 const MODES: ProductStudioMode[] = ['product-shot', 'product-lifestyle', 'material-texture'];
 
@@ -85,12 +86,10 @@ describe('product studio bridge', () => {
   it('product modes never bind the interior Replicate grid', () => {
     // Every Replicate model in that grid is a ROOM-restyling specialist. Point one at
     // "this chair on seamless white" and it renders a room, confidently and off-brief.
-    const src = readFileSync(
-      join(process.cwd(), 'supabase/functions/agent-chat/index.ts'),
-      'utf8',
-    );
-    const m = src.match(/const GEMINI_ONLY_MODES = \[([\s\S]*?)\];/);
+    const src = agentChatSource();
+    const m = src.match(/const GEMINI_ONLY_MODES = new Set<string \| undefined>\(\[([\s\S]*?)\]\);/);
     expect(m, 'GEMINI_ONLY_MODES not found').toBeTruthy();
+    expect(src).toContain('generate_3d: (m, c) => !GEMINI_ONLY_MODES.has(c.generationMode) && ');
     for (const mode of MODES) expect(m![1], mode).toContain(`'${mode}'`);
   });
 });

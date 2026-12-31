@@ -59,7 +59,7 @@ The cost column is `SHEET_CREDITS` in `generate-moodboard-sheet-pdf/create-sheet
                                          │
                                          ▼
         ┌──────────────────────────────────────────────────────────────┐
-        │          supabase/functions/agent-chat/index.ts              │
+        │          supabase/functions/agent-chat/                      │
         │  - Loads `kai` (or `interior-designer`) agent config         │
         │  - Lazy-imports presentation-sheet-tool.ts                    │
         │  - Streams chunks back via onChunk                            │

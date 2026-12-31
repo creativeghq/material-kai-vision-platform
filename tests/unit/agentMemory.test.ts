@@ -13,13 +13,13 @@ import {
 } from '../../supabase/functions/_shared/agent-memory.ts';
 import { turnProducedWork } from '../../supabase/functions/_shared/tool-result-shape.ts';
 import { stripComments as sharedStripComments, blankComments as sharedBlankComments } from '../helpers/stripComments';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 const ROOT = process.cwd();
 const MEMORY_MODULE = join(ROOT, 'supabase/functions/_shared/agent-memory.ts');
-const AGENT_CHAT = join(ROOT, 'supabase/functions/agent-chat/index.ts');
 
 const memorySrc = readFileSync(MEMORY_MODULE, 'utf8');
-const agentChatSrc = readFileSync(AGENT_CHAT, 'utf8');
+const agentChatSrc = agentChatSource();
 
 /** Strip comments so the prose describing the old bug doesn't satisfy — or trip — a scanner. */
 function stripComments(src: string): string {
@@ -458,7 +458,7 @@ describe('the distiller sees the conversation window', () => {
   });
 
   it('agent-chat passes the history before the current turn', () => {
-    expect(agentChatCode).toMatch(/turnProducedWork\(finalResult\.toolResults\),\s*anthropicMessages\.slice\(0, -1\)/);
+    expect(agentChatCode).toMatch(/turnProducedWork\(finalResult\.toolResults\),\s*turn\.messages\.slice\(0, -1\)/);
   });
 });
 
@@ -551,9 +551,12 @@ describe('background dispatch reports the truth', () => {
 
 /** A question in prose is converted into a form — mechanically (#370, Class D). */
 describe('prose questions are converted to a canvas form', () => {
+  const from = agentChatCode.indexOf('async function askWithForm(');
+  const block = agentChatCode.slice(from, agentChatCode.indexOf('\n}\n', from));
+
   it('a turn that asks without working triggers one corrective pass', () => {
     expect(
-      /askedInProse[\s\S]{0,300}?calledRequestInput[\s\S]{0,300}?didWork/.test(agentChatCode),
+      /\\\?\/\.test\(finalText\)\) return null;\s*if \(toolResults\.some\([^\n]*'request_input'\) \|\| turnProducedWork\(toolResults\)\) return null;/.test(block),
       'the corrective pass must gate on all three: the reply asked, request_input was NOT already ' +
         'used, and the turn produced no work. Missing any one of them either misses the failing ' +
         'case or fires on a turn that was fine.',
@@ -561,7 +564,6 @@ describe('prose questions are converted to a canvas form', () => {
   });
 
   it('it re-asks through the tool rather than rewriting the prose', () => {
-    const block = agentChatCode.slice(agentChatCode.indexOf('askedInProse'));
     expect(
       /bindTools\(\[requestInputTool\]\)/.test(block) && /requestInputTool\.invoke\(/.test(block),
       'the corrective pass must force request_input and actually invoke it — otherwise the card ' +
@@ -570,16 +572,14 @@ describe('prose questions are converted to a canvas form', () => {
   });
 
   it('the reply is replaced so the questions are not shown twice', () => {
-    const block = agentChatCode.slice(agentChatCode.indexOf('askedInProse'));
     expect(
-      /finalText = /.test(block),
+      /if \(form\) \{\s*finalText = '/.test(agentChatCode),
       'once the card is on screen the prose reply must be replaced, or the user reads the same ' +
         'questions underneath a form that already asks them',
     ).toBe(true);
   });
 
   it('it never fails the turn', () => {
-    const block = agentChatCode.slice(agentChatCode.indexOf('askedInProse'));
     expect(
       /catch \(correctiveErr\)/.test(block),
       'a prose answer is worse than a form, not broken — the corrective pass must not be able to ' +
@@ -588,10 +588,10 @@ describe('prose questions are converted to a canvas form', () => {
   });
 
   it('it only fires when a real question was asked, not on any turn', () => {
-    // Gating on `didWork` is what keeps it off the successful path: a turn that searched and
+    // Gating on that is what keeps it off the successful path: a turn that searched and
     // answered "…want me to narrow it?" has done its job and must not be re-prompted.
     expect(
-      /turnProducedWork\(/.test(agentChatCode.slice(agentChatCode.indexOf('askedInProse'))),
+      /turnProducedWork\(/.test(block),
       'the corrective pass must reuse turnProducedWork rather than re-deriving "did anything happen"',
     ).toBe(true);
   });

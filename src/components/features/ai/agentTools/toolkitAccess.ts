@@ -91,7 +91,7 @@ export function resolveToolkitsToTools(toolkitIds: string[]): string[] {
  * Hermes/Edith/Trinity/Pepper/Vision). This is the source of truth the toolkit PICKER uses to scope
  * clusters to the selected agent — the frontend `AGENTS` catalog only lists kai/interior-designer/
  * demo, so a computed heuristic could never attribute e.g. the Social toolkit to Hermes. Mirrors
- * the specialist tool lists in supabase/functions/agent-chat/index.ts (AGENT_CONFIGS). `kai` owns
+ * the specialist tool lists in supabase/functions/agent-chat/agents.ts (AGENT_CONFIGS). `kai` owns
  * everything (generalist), so it's implicit — omit it here and add it in getToolkitOwnerAgents.
  */
 export const TOOLKIT_AGENTS: Record<string, string[]> = {

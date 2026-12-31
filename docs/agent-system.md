@@ -34,7 +34,7 @@ The Material Kai Vision Platform uses an AI Agent system powered by LangChain.js
                             ▼
 ┌─────────────────────────────────────────────────────────────┐
 │              Supabase Edge Functions (Deno)                 │
-│  - agent-chat/index.ts                                      │
+│  - agent-chat/ (index.ts, turn/, tools/, lib/, agents.ts)   │
 │  - _shared/skills/ (domain playbooks)                       │
 │  - Loads prompts from database                              │
 │  - LangGraph StateGraph orchestration                       │
@@ -53,7 +53,7 @@ The Material Kai Vision Platform uses an AI Agent system powered by LangChain.js
 
 ## Agent Types
 
-`AGENT_CONFIGS` in `agent-chat/index.ts` is the one source for what an agent can do; the Agent Hub
+`AGENT_CONFIGS` in `agent-chat/agents.ts` is the one source for what an agent can do; the Agent Hub
 picker (`AGENTS` in `hub/hubAgents.ts`) lists them. Every chat agent runs on `claude-opus-5-5` except Demo
 (`claude-haiku-5-5`).
 
@@ -230,7 +230,7 @@ Source: [`supabase/functions/_shared/skills/`](../supabase/functions/_shared/ski
 
 ### How loading works at runtime
 
-1. `agent-chat/index.ts` calls `formatSkillsForSystemPrompt(agentId)` and appends the resulting `## Skills available` section to the agent's system prompt (name + slug + description per skill, filtered by `agents` frontmatter)
+1. `agent-chat/turn/systemPrompt.ts` calls `formatSkillsForSystemPrompt(agentId)` and appends the resulting `## Skills available` section to the agent's system prompt (name + slug + description per skill, filtered by `agents` frontmatter)
 2. The same file pushes the `load_skill` tool onto the agent's tool list if the agent has ≥1 skill
 3. The model, seeing the skill list, calls `load_skill({ slug })` when a task matches
 4. The tool returns the full markdown body; the model follows the recipe

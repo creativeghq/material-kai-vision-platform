@@ -3,13 +3,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { stripComments } from '../helpers/stripComments';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n'));
 
 const TOOLS = read('supabase/functions/_shared/tools/price-tools.ts');
 const DRAWER = read('src/components/features/pricing/PriceLookupDrawer.tsx');
-const AGENT_CHAT = read('supabase/functions/agent-chat/index.ts');
+const AGENT_CHAT = agentChatSource(read);
 
 describe('KB price lookup → proposal flow', () => {
   it('a proposal is emitted by a tool call, never requested as a free-text "chunk"', () => {

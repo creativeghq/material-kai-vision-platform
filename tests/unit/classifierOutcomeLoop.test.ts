@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { blankComments } from '../helpers/stripComments';
 import { INBOX_CONVERSATION_INTENTS } from '../../src/modules/messaging/inboxConversationIntents';
 import { inboxApiSource } from '../helpers/inboxApiSource';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 const read = (p: string) => blankComments(readFileSync(join(process.cwd(), p), 'utf8').replace(/\r\n/g, '\n'));
 const inboxApi = inboxApiSource(read);
@@ -74,7 +75,7 @@ describe('#463 — every verdict is stored when the model makes it, so calibrati
   });
 
   it('the router records every pick, including none and below-threshold ones, before acting on it', () => {
-    const chat = read('supabase/functions/agent-chat/index.ts');
+    const chat = agentChatSource(read);
     const router = between(chat, 'async function routeToSpecialist(', 'interface AgentConfig');
     const record = router.indexOf("classifier: 'agent_router'");
     expect(record).toBeGreaterThan(-1);
@@ -118,7 +119,7 @@ describe('#506 — an agent run states its model and its cost comes from the usa
 describe('#463 — a stronger model judges each verdict, in the background, at the platform\'s cost', () => {
   const judge = read('supabase/functions/_shared/classifier-judge.ts');
   const intel = read('supabase/functions/_shared/inbox-attachment-intelligence.ts');
-  const chat = read('supabase/functions/agent-chat/index.ts');
+  const chat = agentChatSource(read);
   const reader = between(inboxApi, 'async function readConversationSentiment(', 'async function handler(');
   const router = between(chat, 'async function routeToSpecialist(', 'interface AgentConfig');
 

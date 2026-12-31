@@ -7,6 +7,7 @@ import { PLATFORM_RPC_WITHHELD, platformRpcAccess, withheldRpcNames } from '../.
 import { buildCatalog } from '../../scripts/gen-platform-rpc-catalog.mjs';
 import { hubSource } from '../helpers/hubSource';
 import { agentCatalogSource } from '../helpers/agentCatalogSource';
+import { agentChatSource, toolBuild } from '../helpers/agentChatSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
@@ -146,10 +147,10 @@ describe('the tools are reachable', () => {
   });
 
   it('at least one agent lists them, which is what actually binds a tool', () => {
-    const agentChat = code('supabase/functions/agent-chat/index.ts');
+    const agentChat = agentChatSource(code);
     expect((agentChat.match(/'discover_platform_data', 'call_platform_rpc'/g) ?? []).length)
       .toBeGreaterThan(0);
-    expect(agentChat).toContain('createCallPlatformRpcTool(userJwt, onChunk, userId, workspaceId)');
+    expect(toolBuild('createCallPlatformRpcTool')).toBe('m.createCallPlatformRpcTool(c.userJwt, c.onChunk, c.userId, c.workspaceId)');
   });
 
   it('their output is registered, or the card renders nothing', () => {

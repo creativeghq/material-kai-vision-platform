@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { stripComments } from '../helpers/stripComments';
 import { UNTRUSTED_FIELDS_NOTE } from '../../supabase/functions/_shared/untrusted';
+import { agentChatSource } from '../helpers/agentChatSource';
 
 /**
  * #352 A16/A17/A19 — a turn nobody is reading, and third-party text in structured results.
@@ -12,11 +13,10 @@ import { UNTRUSTED_FIELDS_NOTE } from '../../supabase/functions/_shared/untruste
 const ROOT = join(__dirname, '..', '..');
 const code = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n'));
 
-const AGENT_CHAT = 'supabase/functions/agent-chat/index.ts';
 const SEO = 'supabase/functions/_shared/tools/seo-agent-tools.ts';
 
 describe('#352 A16 — a disconnect actually stops the turn', () => {
-  const src = code(AGENT_CHAT);
+  const src = agentChatSource(code);
 
   it('the stream implements cancel()', () => {
     // Without it the disconnect is not observed AT ALL: `cancelRequested` sat declared,
@@ -32,12 +32,13 @@ describe('#352 A16 — a disconnect actually stops the turn', () => {
     // nothing it could touch.
     const beforeStream = src.slice(0, src.indexOf('new ReadableStream('));
     expect(beforeStream).toMatch(/let streamClosed = false;/);
-    expect(beforeStream).toMatch(/let heartbeatInterval/);
+    expect(beforeStream).toMatch(/let heartbeat:/);
     expect(beforeStream).toMatch(/const abortController = new AbortController\(\)/);
   });
 
   it('the signal reaches the graph and is checked between steps', () => {
-    expect(src).toContain('}, abortSignal);');
+    expect(src).toContain('abortSignal: abortController.signal');
+    expect(src).toContain('abortSignal: turn.abortSignal');
     // Two checks: before the next model call, and before each tool invocation.
     const checks = [...src.matchAll(/abortSignal\?\.aborted/g)];
     expect(checks.length, 'expected a check at the iteration boundary AND before each tool').toBeGreaterThanOrEqual(2);
@@ -59,7 +60,7 @@ describe('#352 A16 — a disconnect actually stops the turn', () => {
     // A turn the user abandoned mid-flight must not be charged as a completed one, so the
     // partner refund has to sit OUTSIDE the cancellation branch.
     const catchBlock = src.slice(src.indexOf('const wasCancelled'), src.indexOf('if (!streamClosed && !wasCancelled)'));
-    expect(catchBlock).toContain('refundIfNotConsumed');
+    expect(catchBlock).toContain('if (!hasStreamedRealContent) await refund(message);');
   });
 });
 

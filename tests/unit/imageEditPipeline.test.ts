@@ -19,6 +19,7 @@ import {
   aspectRatioOfImage,
 } from '../../supabase/functions/_shared/image-dimensions.ts';
 import { hubSource } from '../helpers/hubSource';
+import { agentChatSource, toolBuild } from '../helpers/agentChatSource';
 
 const root = process.cwd();
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
@@ -26,7 +27,6 @@ const read = (p: string) => readFileSync(join(root, p), 'utf8');
 const GENERATION_TOOLS = 'supabase/functions/_shared/tools/generation-tools.ts';
 const GEMINI_FN = 'supabase/functions/generate-interior-gemini/index.ts';
 const AI_CLIENT = 'supabase/functions/_shared/ai-client.ts';
-const AGENT_CHAT = 'supabase/functions/agent-chat/index.ts';
 
 // The supported output shapes, read from the one place they are declared.
 const ASPECT_RATIOS = ['1:1', '16:9', '3:2', '4:3', '9:16', '3:4', '4:5', '5:4', '21:9', '2:3'] as const;
@@ -106,7 +106,7 @@ describe('which attachment is the room — one convention', () => {
     expect(tools).toMatch(/baseImageIndex: z\.number\(\)/);
     expect(tools).toMatch(/referenceImageIndex: z\.number\(\)/);
     // The agent wrote "Image 2 is the base photograph" into the prompt, where nothing read it.
-    const agentChat = read(AGENT_CHAT);
+    const agentChat = agentChatSource(read);
     expect(agentChat).toContain('pass baseImageIndex and ');
   });
 });
@@ -254,26 +254,27 @@ describe('an edit comes back the shape it went in', () => {
 
 describe('the images stay reachable on the next turn', () => {
   it('agent-chat carries the image fields into the history executeAgent reads', () => {
-    const src = read(AGENT_CHAT);
+    const src = agentChatSource(read);
     const map = src.slice(
-      src.indexOf('let anthropicMessages = messages.map'),
-      src.indexOf('// ── DATA fence (security invariant 9)'),
+      src.indexOf('const HISTORY_FIELDS = ['),
+      src.indexOf('];', src.indexOf('const HISTORY_FIELDS = [')),
     );
     // These four are read by name inside executeAgent. Projecting the history down to
     // {role, content} made both recovery paths dead code for every conversation ever run.
     for (const field of ['images', 'metadata', 'geminiImageData', 'virtualStagingData', 'materialsBoardData', 'videoData', 'tool_results']) {
-      expect(map).toContain(`msg.${field}`);
+      expect(map).toContain(`'${field}'`);
     }
+    expect(src).toContain('HISTORY_FIELDS.filter((field) => msg[field]).map((field) => [field, msg[field]])');
   });
 
   it('both recovery paths still read the fields the map carries', () => {
-    const src = read(AGENT_CHAT);
+    const src = agentChatSource(read);
     expect(src).toContain('const raw = m.images ?? m.metadata?.attachedImages;');
     expect(src).toMatch(/collectConversationMedia\(messages[,)]/);
   });
 
   it('an earlier upload comes back as the SET it was, not as its last URL', () => {
-    const src = read(AGENT_CHAT);
+    const src = agentChatSource(read);
     // Flattening loses the pair: `.slice(-1)` over [tile, room] keeps the room and drops the
     // tile, so "now put that tile on the wall" a turn later has nothing to apply.
     expect(src).toContain('const priorUploadGroups: string[][]');
@@ -281,7 +282,7 @@ describe('the images stay reachable on the next turn', () => {
   });
 
   it('a finished turn is recorded even when the client is gone', () => {
-    const src = read(AGENT_CHAT);
+    const src = agentChatSource(read);
     // The claim is checked before the write — not a blind insert. And the check is the WINDOW,
     // not the stamp: an edge deploy and a frontend deploy are not one transaction, so a tab still
     // running the old bundle stamps nothing and must not be given a duplicate of every reply.
@@ -381,7 +382,6 @@ describe('every media tool on the agent, not just the one that broke', () => {
   });
 
   it('a tool that acts on "your room" can actually reach the room the user attached', () => {
-    const agentChat = read(AGENT_CHAT);
     // All three took only `conversationImages` — images WE generated — so an uploaded photo was
     // unreachable and the tool refused while the user was looking at it in the composer.
     for (const factory of [
@@ -389,9 +389,7 @@ describe('every media tool on the agent, not just the one that broke', () => {
       'createApplyLightingPresetTool',
       'createInteriorVideoV2Tool',
     ]) {
-      const call = agentChat.slice(agentChat.indexOf(`tools.push(${factory}(`));
-      expect(call.slice(0, 220), `${factory} is not handed the user's attachments`)
-        .toContain('toolImages');
+      expect(toolBuild(factory), `${factory} is not handed the user's attachments`).toContain('c.toolImages');
     }
     expect(read(GENERATION_TOOLS)).toContain("import { resolveMediaSource } from '../conversation-media.ts'");
     expect(read('supabase/functions/_shared/tools/background-tools.ts')).toContain("import { resolveMediaSource } from '../conversation-media.ts'");
