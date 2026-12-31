@@ -21,7 +21,7 @@ import { assertEntitled } from '../_shared/entitlement.ts';
 import { assertSameWorkspace, assertAllSameWorkspace } from '../_shared/same-workspace.ts';
 import { isModuleEnabled } from '../_shared/modules/registry.ts';
 import {
-  checkPublishRequirements, matchesCriteria, createRentInvoiceForCharge, estimateFromMedianPerSqm,
+  checkPublishRequirements, matchesCriteria, hasFeatures, createRentInvoiceForCharge, estimateFromMedianPerSqm,
   withRentSettlements, buildCompsReport, buildVendorReport, sendVendorReport,
 } from '../_shared/real-estate.ts';
 import { normaliseImportRow } from '../_shared/real-estate-import.ts';
@@ -1913,13 +1913,20 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
 
       case 'list-sales': {
         let q = supabase.from('property_sales')
-          .select('*, property:properties!property_sales_property_id_fkey ( id, title, reference_code, town, listing_agent_id, created_by, open_for_all ), seller:crm_contacts!property_sales_seller_contact_id_fkey ( id, name, email )')
+          .select('*, property:properties!property_sales_property_id_fkey ( id, title, reference_code, town, listing_agent_id, created_by, open_for_all, vendor_contact_id, vendor_company_id, vendor:crm_contacts!properties_vendor_contact_id_fkey ( id, name, email ), vendor_company:crm_companies!properties_vendor_company_id_fkey ( id, name ) ), seller:crm_contacts!property_sales_seller_contact_id_fkey ( id, name, email ), seller_company:crm_companies!property_sales_seller_company_id_fkey ( id, name )')
           .eq('workspace_id', workspaceId).order('completed_at', { ascending: false });
         if (body.property_id) q = q.eq('property_id', String(body.property_id));
         const { data, error } = await q;
         if (error) throw new HttpError(400, error.message);
         const rows = (data ?? []).filter((s: any) => access.isBroker || ownsProperty(s.property ?? {}));
-        return json({ sales: rows });
+        // A sale completed before anyone linked the owner takes whoever is linked on the listing now.
+        const sales = rows.map((s: any) => {
+          const { vendor, vendor_company, vendor_contact_id, vendor_company_id, ...property } = s.property ?? {};
+          return s.seller_contact_id || s.seller_company_id
+            ? { ...s, property }
+            : { ...s, property, seller: vendor ?? null, seller_company: vendor_company ?? null, seller_contact_id: vendor_contact_id ?? null, seller_company_id: vendor_company_id ?? null };
+        });
+        return json({ sales });
       }
 
       // Stamp the Finance commission invoice back onto the sale (called after the invoice is created).
@@ -2004,7 +2011,7 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         if (!req) return json({ error: 'not found' }, 404);
         const c = (req.criteria ?? {}) as Record<string, any>;
         let q = supabase.from('properties')
-          .select('id, title, reference_code, property_type, transaction_type, price, currency, town, region, bedrooms, bathrooms, area_built, is_public, public_listing_token')
+          .select('id, title, reference_code, property_type, transaction_type, price, currency, town, region, bedrooms, bathrooms, area_built, is_public, public_listing_token, features, amenities')
           .eq('workspace_id', workspaceId).in('listing_status', ['active', 'under_offer']);
         if (c.type) q = q.eq('property_type', String(c.type));
         if (c.transaction_type) q = q.eq('transaction_type', String(c.transaction_type));
@@ -2015,7 +2022,7 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         if (c.location) q = q.or(`town.ilike.%${String(c.location)}%,region.ilike.%${String(c.location)}%`);
         const { data, error } = await q.limit(50);
         if (error) throw new HttpError(400, error.message);
-        return json({ requirement: req, matches: data ?? [] });
+        return json({ requirement: req, matches: (data ?? []).filter((p: any) => hasFeatures(c, p)) });
       }
 
       case 'buyers-for-property': {

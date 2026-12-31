@@ -10,13 +10,14 @@ import { Switch } from '@/components/core/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { realEstatePublic, type PublicListingCard } from '@/modules/real-estate/services/realEstateService';
 import { getErrorMessage } from '@/utils/errorText';
+import { humanizeLabel } from '@/utils/humanize';
 
 const money = (n: number | null | undefined, ccy = 'EUR') => formatMoney(n, ccy || 'EUR', { decimals: 0, fallback: 'Price on Request' });
 
 function criteriaSummary(c: Record<string, any>): string {
   const parts: string[] = [];
-  if (c?.type) parts.push(String(c.type));
-  if (c?.transaction_type) parts.push(String(c.transaction_type));
+  if (c?.type) parts.push(humanizeLabel(String(c.type)));
+  if (c?.transaction_type) parts.push(humanizeLabel(String(c.transaction_type)));
   if (c?.location) parts.push(String(c.location));
   if (c?.beds != null) parts.push(`${c.beds}+ beds`);
   if (c?.price_max != null) parts.push(`≤ ${money(Number(c.price_max))}`);

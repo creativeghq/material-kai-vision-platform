@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { formatMoney } from '@/utils/decimal';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { PROPERTY_TYPES } from '../realEstateVocabulary';
 import { ArrowRight, Building2, Plus, X, Inbox, CalendarClock, LayoutDashboard, Loader2, Store, Handshake, KeyRound, Users, Wrench, Lock, LineChart, Columns3, Link as LinkIcon, Trash2, Upload, Percent, Layers, UserPlus, Contact, ShieldCheck } from 'lucide-react';
 import { ImportListingsDialog } from '../components/ImportListingsDialog';
 import { LeadRoutingCard } from '../components/LeadRoutingCard';
@@ -501,9 +502,8 @@ const AddBuyerButton: React.FC<{ ws: string; onAdded: () => void }> = ({ ws, onA
     setBusy(true);
     try {
       const criteria: Record<string, any> = {};
-      if (c.property_type) criteria.property_type = c.property_type;
-      if (c.town) criteria.town = c.town;
-      if (c.bedrooms_min) criteria.bedrooms_min = Number(c.bedrooms_min);
+      for (const k of ['type', 'transaction_type', 'location']) if (c[k]) criteria[k] = c[k].trim();
+      if (c.beds) criteria.beds = Number(c.beds);
       if (c.price_max) criteria.price_max = Number(c.price_max);
       await realEstateService.upsertBuyerRequirement(ws, { crm_contact_id: contactId, label: label || undefined, criteria });
       toast({ title: 'Buyer added' });
@@ -511,7 +511,13 @@ const AddBuyerButton: React.FC<{ ws: string; onAdded: () => void }> = ({ ws, onA
     } catch (e) { toast({ title: 'Could not add buyer', description: (e as Error).message, variant: 'destructive' }); }
     finally { setBusy(false); }
   };
-  const field = (k: string, ph: string, t = 'text') => <Input type={t} placeholder={ph} value={c[k] ?? ''} onChange={(e) => setC((p) => ({ ...p, [k]: e.target.value }))} />;
+  const choice = (k: string, any: string, values: readonly string[]) => (
+    <select aria-label={any} className="h-9 rounded-sm border border-hairline bg-card px-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/20" value={c[k] ?? ''} onChange={(e) => setC((p) => ({ ...p, [k]: e.target.value }))}>
+      <option value="">{any}</option>
+      {values.map((v) => <option key={v} value={v}>{displayValue(v)}</option>)}
+    </select>
+  );
+  const field = (k: string, ph: string, t = 'text') => <Input type={t} aria-label={ph} placeholder={ph} value={c[k] ?? ''} onChange={(e) => setC((p) => ({ ...p, [k]: e.target.value }))} />;
   return (
     <>
       <Button size="sm" variant="outline" onClick={() => setOpen(true)}><Plus className="h-4 w-4" />Add buyer</Button>
@@ -523,7 +529,7 @@ const AddBuyerButton: React.FC<{ ws: string; onAdded: () => void }> = ({ ws, onA
             <Input id="realestatepage-contact" placeholder="Label (e.g. “3-bed in Athens”)" value={label} onChange={(e) => setLabel(e.target.value)} />
             <div>
               <p className="mb-1.5 text-sm text-muted-foreground">Requirements (optional, matched against new listings)</p>
-              <div className="grid grid-cols-2 gap-2">{field('property_type', 'Type e.g. apartment')}{field('town', 'Town')}{field('bedrooms_min', 'Min beds', 'number')}{field('price_max', 'Max price', 'number')}</div>
+              <div className="grid grid-cols-2 gap-2">{choice('type', 'Any type', PROPERTY_TYPES)}{choice('transaction_type', 'Sale or rent', ['sale', 'rent', 'short_let'])}{field('location', 'Town or region')}{field('beds', 'Min beds', 'number')}{field('price_max', 'Max price', 'number')}</div>
             </div>
           </div>
           <DialogFooter>
@@ -708,7 +714,7 @@ const ViewingsPanel: React.FC<{ ws: string | null }> = ({ ws }) => {
   );
 };
 
-const CRITERIA_KEYS: [string, string][] = [['property_type', ''], ['transaction_type', ''], ['town', ''], ['region', ''], ['bedrooms_min', 'beds ≥'], ['price_max', '≤']];
+const CRITERIA_KEYS: [string, string][] = [['type', ''], ['transaction_type', ''], ['location', ''], ['beds', 'beds ≥'], ['baths', 'baths ≥'], ['price_min', '≥'], ['price_max', '≤']];
 const summariseCriteria = (c: Record<string, any>): string => {
   const parts: string[] = [];
   for (const [k, prefix] of CRITERIA_KEYS) { const v = c?.[k]; if (v !== undefined && v !== null && v !== '') parts.push(`${prefix ? prefix + ' ' : ''}${prefix ? v : displayValue(String(v))}`); }
@@ -718,8 +724,8 @@ const buyerFilters = (rows: BuyerRequirement[]): FilterGroupDef[] => [{
   key: 'general', label: 'General',
   fields: [
     { key: 'q', type: 'text', label: 'Search', placeholder: 'Search buyers…', accessor: (r: BuyerRequirement) => [r.contact?.name, r.contact?.email, r.label, summariseCriteria(r.criteria)] },
-    { key: 'town', type: 'multi', label: 'Town', accessor: (r: BuyerRequirement) => r.criteria?.town, options: optionsFromRows(rows, (r) => r.criteria?.town) },
-    { key: 'type', type: 'multi', label: 'Property Type', accessor: (r: BuyerRequirement) => r.criteria?.property_type, options: optionsFromRows(rows, (r) => r.criteria?.property_type, displayValue) },
+    { key: 'town', type: 'multi', label: 'Town', accessor: (r: BuyerRequirement) => r.criteria?.location, options: optionsFromRows(rows, (r) => r.criteria?.location) },
+    { key: 'type', type: 'multi', label: 'Property Type', accessor: (r: BuyerRequirement) => r.criteria?.type, options: optionsFromRows(rows, (r) => r.criteria?.type, displayValue) },
     { key: 'active', type: 'bool', label: 'Search Is Active', accessor: (r: BuyerRequirement) => r.is_active },
   ],
 }];
@@ -905,7 +911,7 @@ const SalesPanel: React.FC<{ ws: string | null; canManage: boolean }> = ({ ws, c
               <React.Fragment key={s.id}>
                 <tr className="border-t border-hairline hover:bg-surface-hover">
                   <td className="px-4 py-3"><PropertyLink id={s.property_id} property={s.property} /></td>
-                  <td className="px-4 py-3">{s.seller ? <Person contactId={s.seller_contact_id} name={s.seller.name || 'Seller'} /> : <HubCellEmpty />}</td>
+                  <td className="px-4 py-3">{s.seller ? <Person contactId={s.seller_contact_id} name={s.seller.name || 'Seller'} /> : s.seller_company ? <Link className="font-medium hover:underline" to={`/crm/companies/${s.seller_company.id}`}>{s.seller_company.name || 'Seller'}</Link> : <HubCellEmpty />}</td>
                   <td className="whitespace-nowrap px-4 py-3">{formatDate(s.completed_at)}</td>
                   <td className="whitespace-nowrap px-4 py-3">{s.invoice_id ? <StateBadge value={s.invoice_status || 'invoiced'} /> : <Badge variant="warning">Not invoiced</Badge>}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{money(s.sale_price, s.currency)}</td>

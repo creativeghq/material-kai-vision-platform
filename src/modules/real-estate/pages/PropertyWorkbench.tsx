@@ -1622,7 +1622,11 @@ const CommissionPanel: React.FC<{ ws: string | null; propertyId: string; propert
   }
 
   // Sold → show the commission + issue/track the Finance invoice.
-  const sellerName = sale.seller?.name || null;
+  const seller = sale.seller_contact_id
+    ? { type: 'contact' as const, id: sale.seller_contact_id, label: sale.seller?.name || 'Seller' }
+    : sale.seller_company_id
+      ? { type: 'company' as const, id: sale.seller_company_id, label: sale.seller_company?.name || 'Seller' }
+      : null;
   const commissionLine = `Sales commission — ${property?.title || 'property'}${sale.commission_pct ? ` (${sale.commission_pct}% of ${offerMoney(sale.sale_price, ccy)})` : ''}`;
   return (
     <Card><CardContent className="space-y-4 p-6">
@@ -1644,20 +1648,20 @@ const CommissionPanel: React.FC<{ ws: string | null; propertyId: string; propert
               <Badge variant="neutral">{`Invoice ${humanizeLabel(sale.invoice_status || 'issued').toLowerCase()}`}</Badge>
               <Button asChild size="sm" variant="ghost"><Link to={`/finance/invoices/${sale.invoice_id}`}><ExternalLink className="h-4 w-4" />Open invoice</Link></Button>
             </>
-          ) : sale.seller_contact_id ? (
+          ) : seller ? (
             <Button size="sm" variant="outline" onClick={() => setInvoiceOpen(true)}><FileText className="h-4 w-4" />Issue commission invoice</Button>
           ) : (
-            <span className="text-sm text-muted-foreground">Set the vendor/seller contact in <b>Basics</b> to invoice the commission.</span>
+            <span className="text-sm text-muted-foreground">Link the owner under <b>Basics</b> to invoice the commission.</span>
           )}
         </div>
       )}
-      {ws && sale.seller_contact_id && (
+      {ws && seller && (
         <NewInvoiceDialog
           workspaceId={ws}
           open={invoiceOpen}
           onOpenChange={setInvoiceOpen}
           onCreated={onInvoiceCreated}
-          initialCustomer={{ type: 'contact', id: sale.seller_contact_id, label: sellerName || 'Seller' }}
+          initialCustomer={seller}
           initialDocType="2.1"
           initialNotes={commissionLine}
           initialItems={[{ description: commissionLine, quantity: '1', unit_price: String(sale.commission_base) }]}

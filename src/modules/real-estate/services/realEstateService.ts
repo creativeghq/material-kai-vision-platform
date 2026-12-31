@@ -327,6 +327,7 @@ export interface PropertySale {
   invoice_id: string | null; invoice_status: string | null; notes: string | null;
   property?: { id: string; title: string | null; reference_code: string | null; town: string | null } | null;
   seller?: { id: string; name: string | null; email: string | null } | null;
+  seller_company?: { id: string; name: string | null } | null;
 }
 
 export interface FeedSettings {

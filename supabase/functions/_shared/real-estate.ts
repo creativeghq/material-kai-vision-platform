@@ -7,6 +7,13 @@ import { escapeHtml } from './html.ts';
 
 const GR = new Set(['EL', 'GR', 'GRC']); // ΑΑΔΕ uses 'EL'; ISO alpha-2 'GR'
 
+/** Every feature the buyer asked for is on the listing, as a feature or an amenity. */
+export function hasFeatures(c: any, p: any): boolean {
+  if (!Array.isArray(c?.features) || !c.features.length) return true;
+  const own = [...(p.features ?? []), ...(p.amenities ?? [])].map((v) => String(v).toLowerCase().replace(/_/g, ' '));
+  return c.features.every((want: unknown) => own.some((v) => v.includes(String(want).toLowerCase().replace(/_/g, ' '))));
+}
+
 /**
  * Does a listing `p` satisfy a saved-buyer-search `criteria` `c`? The SINGLE source used by the buyer
  * portal, the cross-workspace discover, the "buyers for this property" inverse, and the daily digest —
@@ -21,16 +28,9 @@ export function matchesCriteria(c: any, p: any): boolean {
   if (c.beds != null && p.bedrooms != null && Number(p.bedrooms) < Number(c.beds)) return false;
   if (c.baths != null && p.bathrooms != null && Number(p.bathrooms) < Number(c.baths)) return false;
   if (c.location) { const loc = `${p.town ?? ''} ${p.region ?? ''}`.toLowerCase(); if (!loc.includes(String(c.location).toLowerCase())) return false; }
-  return true;
+  return hasFeatures(c, p);
 }
 
-/**
- * Create the draft rent invoice (+ line item) for a rent charge and link it back. SINGLE source used
- * by BOTH the rent-invoicing cron and the invoice-rent-charge API action (was duplicated → drift risk
- * on VAT/doc-type/numbering). Draft, VAT-0, doc_type 1.1 — the operator sets the correct rent VAT on
- * issue in Finance (residential rent is usually exempt, commercial isn't); nothing is transmitted here.
- * Throws on any step; returns the new invoice id.
- */
 /** Median-price-per-sqm × area, ±band, rounded to the nearest 1,000. SINGLE source for the CMA report
  *  (±10%) and the public instant valuation (±15%) — same formula, band passed in (was 2 copies). */
 export function estimateFromMedianPerSqm(median: number | null, area: number, bandPct: number): { estimate: number; low: number; high: number } | null {

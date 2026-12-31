@@ -48,7 +48,7 @@ serve(withApiLogging('real-estate-buyer-digests', async (req) => {
     const since = r.last_digest_at ?? '1970-01-01T00:00:00Z';
     // New public/active listings in this agency since the last digest.
     const { data: listings, error: listErr } = await supabase.from('properties')
-      .select('id, title, price, currency, town, bedrooms, property_type, transaction_type, region, bathrooms, public_listing_token, published_at, created_at')
+      .select('id, title, price, currency, town, bedrooms, property_type, transaction_type, region, bathrooms, features, amenities, public_listing_token, published_at, created_at')
       .eq('workspace_id', r.workspace_id).eq('is_public', true).eq('listing_status', 'active')
       .or(`published_at.gte.${since},created_at.gte.${since}`).limit(100);
     // #356 `RE-7`. This error was discarded, so a failed query read as "nothing new" — and the
