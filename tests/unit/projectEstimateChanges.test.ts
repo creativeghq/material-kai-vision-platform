@@ -35,7 +35,7 @@ describe('Estimate', () => {
   it('the plan toolbar keeps three actions in view and files the rest under More', () => {
     expect(PLAN).not.toContain('isOwner');
     expect(PLAN).toContain('<DropdownMenu');
-    for (const item of ['Save version', 'Version history', 'Save as blueprint', 'Generate material list']) {
+    for (const item of ['Save Version', 'Version History', 'Save as Blueprint', 'Generate Material List']) {
       const at = PLAN.indexOf(item);
       expect(at, item).toBeGreaterThan(PLAN.indexOf('<DropdownMenuContent'));
     }

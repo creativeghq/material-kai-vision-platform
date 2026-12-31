@@ -41,7 +41,7 @@ describe('HubQueueButton', () => {
 
   it('says unknown, never 0, when the queue could not be read', async () => {
     await mount({ count: null });
-    expect(host.textContent).toBe('Needs action(unknown)');
+    expect(host.textContent).toBe('Needs action(Unknown)');
   });
 
   it('opens on arrival for a link that points inside, and closes when a row is followed', async () => {

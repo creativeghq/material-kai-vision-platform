@@ -19,7 +19,7 @@ const SERVICE = read('src/modules/finance/services/inboundService.ts');
 
 describe('the inbox can book a document against an order that already exists', () => {
   it('the menu offers it next to the one that raises a new order', () => {
-    expect(MENU).toMatch(/Bill an existing order/);
+    expect(MENU).toMatch(/Bill an Existing Order/);
     expect(MENU).toMatch(/onBillExistingOrder/);
   });
 

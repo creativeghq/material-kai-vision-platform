@@ -948,7 +948,7 @@ const ContactRecord: React.FC = () => {
                                 />
                                 {!isNew && (
                                   <button type="button" onClick={createBusinessFromContact} disabled={creatingBusiness} className="text-xs text-primary hover:underline disabled:opacity-50">
-                                    {creatingBusiness ? 'Creating Business…' : '+ Open a business from this contact'}
+                                    {creatingBusiness ? 'Creating Business…' : '+ Open a Business from This Contact'}
                                   </button>
                                 )}
                               </>

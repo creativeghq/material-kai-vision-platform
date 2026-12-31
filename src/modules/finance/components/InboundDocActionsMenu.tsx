@@ -298,7 +298,7 @@ export const InboundDocActionsMenu: React.FC<Props> = ({ doc, workspaceId, busy,
             onClick={onReturnToSupplier}
             disabled={!onReturnToSupplier || returnBlockedReason !== null}
           >
-            <PackageMinus className="h-4 w-4 mr-2" /> Return to supplier&hellip;
+            <PackageMinus className="h-4 w-4 mr-2" /> Return to Supplier&hellip;
           </DropdownMenuItem>
 
           <DropdownMenuSeparator />
@@ -325,7 +325,7 @@ export const InboundDocActionsMenu: React.FC<Props> = ({ doc, workspaceId, busy,
             onClick={onBillExistingOrder}
             disabled={!onBillExistingOrder || hasOrder || isPayroll || isCancelled || doc.status === 'dismissed'}
           >
-            <Link2 className="h-4 w-4 mr-2" /> Bill an Existing order&hellip;
+            <Link2 className="h-4 w-4 mr-2" /> Bill an Existing Order&hellip;
           </DropdownMenuItem>
           {!isAccountant && (
             <DropdownMenuItem
@@ -333,7 +333,7 @@ export const InboundDocActionsMenu: React.FC<Props> = ({ doc, workspaceId, busy,
               disabled={!onInvoiceCustomer || busy || invoiceBlockedReason !== null}
               title={invoiceBlockedReason ?? 'Sell these items on: opens a new invoice with them filled in.'}
             >
-              <FileOutput className="h-4 w-4 mr-2" /> Invoice a customer&hellip;
+              <FileOutput className="h-4 w-4 mr-2" /> Invoice a Customer&hellip;
             </DropdownMenuItem>
           )}
           {/* Both need a bill to pay AGAINST, so the title says why rather than greying out
@@ -343,7 +343,7 @@ export const InboundDocActionsMenu: React.FC<Props> = ({ doc, workspaceId, busy,
             disabled={!onSendPayment || !canPay}
             title={!canPay && !doc.created_supplier_bill_id ? 'Add it to Expenses first — a payment needs a bill to settle.' : undefined}
           >
-            <Send className="h-4 w-4 mr-2" /> Pay It now&hellip;
+            <Send className="h-4 w-4 mr-2" /> Pay It Now&hellip;
           </DropdownMenuItem>
           <DropdownMenuItem onClick={onRecordPayment} disabled={!canPay}>
             <Wallet className="h-4 w-4 mr-2" /> Record Payment
@@ -367,7 +367,7 @@ export const InboundDocActionsMenu: React.FC<Props> = ({ doc, workspaceId, busy,
               disabled={!onSettle || !canSettle}
               title={settleBlockedReason ?? undefined}
             >
-              <BadgeCheck className="h-4 w-4 mr-2" /> Mark as paid&hellip;
+              <BadgeCheck className="h-4 w-4 mr-2" /> Mark as Paid&hellip;
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>

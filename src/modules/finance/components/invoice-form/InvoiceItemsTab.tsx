@@ -279,7 +279,7 @@ export const InvoiceItemsTab: React.FC<{ h: InvoiceForm }> = ({ h }) => {
                   </div>
                   <div className="sm:col-span-3">
                     <button type="button" className="text-xs text-primary hover:underline" onClick={() => update(idx, { advancedOpen: !l.advancedOpen })}>
-                      {l.advancedOpen ? '− Hide' : '+ Advanced taxes'} (fees · stamp duty · other taxes · deductions)
+                      {l.advancedOpen ? '− Hide' : '+ Advanced Taxes'} (fees · stamp duty · other taxes · deductions)
                     </button>
                     {l.advancedOpen && (
                       <div className="mt-2 space-y-2">

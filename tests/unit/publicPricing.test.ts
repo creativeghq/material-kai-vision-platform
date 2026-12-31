@@ -60,7 +60,7 @@ describe('what the page claims is what the platform does', () => {
     const auth = read('src/pages/Auth.tsx');
     expect(auth).toContain('signUp(email, password');
     expect(auth).not.toMatch(/stripe|card_number|paymentMethod/i);
-    expect(HOME).toContain('no card');
+    expect(HOME).toContain('No Card');
   });
 
   it('the module count is derived, not asserted', () => {

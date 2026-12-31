@@ -49,7 +49,7 @@ describe('a return can be started from the order', () => {
   it('the order offers it', () => {
     // `createCreditNote` requires an invoiceId, so the only way in was the invoice screen or the
     // global Credit Notes tab — an order had no return path at all.
-    expect(ORDERS).toMatch(/Credit note \/ return/);
+    expect(ORDERS).toMatch(/Credit Note \/ Return/);
   });
 
   it('through the invoice deep link that already existed', () => {

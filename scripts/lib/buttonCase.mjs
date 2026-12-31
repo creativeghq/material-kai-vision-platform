@@ -25,13 +25,12 @@ export function buttonCaseFixes(file, text) {
     const shown = pieces.map((p) => (p ? p.text : HOLE)).join('');
     const label = shown.replace(/\s+/g, ' ').trim();
     if (!/[a-z]/.test(label) || /[.?!]$/.test(label) || label.split(' ').length > 9) return;
-    const entities = shown.match(ENTITY) ?? [];
-    if (plain && !/^[A-Z]/.test(label)) return;
-    const cased = toTitleCase(shown).replace(ENTITY, () => entities.shift());
+    if (plain && !/^[^A-Za-z\u0001]*[A-Z]/.test(label) || /\/\w+\//.test(label)) return;
+    const cased = toTitleCase(shown.replace(ENTITY, (e) => '…'.repeat(e.length)));
     let at = 0;
     for (const p of pieces) {
       const length = p ? p.text.length : 1;
-      const to = cased.slice(at, at + length);
+      const to = cased.slice(at, at + length).split('').map((c, i) => (c === '…' ? shown[at + i] : c)).join('');
       if (p && to !== p.text) fixes.set(p.start, { start: p.start, end: p.start + length, from: p.text, to });
       at += length;
     }

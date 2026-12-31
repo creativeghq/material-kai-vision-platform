@@ -76,7 +76,7 @@ export const InvoiceDetailsTab: React.FC<{ h: InvoiceForm }> = ({ h }) => {
     <FormSection
       title={selfPricing ? 'Billed To (You)' : 'Billed To'}
       action={!selfPricing && (
-        <button type="button" className="text-xs text-primary hover:underline" onClick={() => setClientDialogOpen(true)}>+ Add new client</button>
+        <button type="button" className="text-xs text-primary hover:underline" onClick={() => setClientDialogOpen(true)}>+ Add New Client</button>
       )}
     >
       {selfPricing ? (
@@ -224,7 +224,7 @@ export const InvoiceDetailsTab: React.FC<{ h: InvoiceForm }> = ({ h }) => {
               className="mt-1 text-xs text-primary hover:underline"
               onClick={() => setClientDialogOpen(true)}
             >
-              + Add “{customerSearch.trim()}” as a new client
+              + Add “{customerSearch.trim()}” as a New Client
             </button>
           )}
           {documentRequiresBusinessBuyer(documentType) && (

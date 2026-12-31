@@ -141,7 +141,7 @@ export function ConditionConfigForm({ data, onChange }: ConditionConfigFormProps
               }}
               className="text-xs text-primary hover:underline"
             >
-              + Add case
+              + Add Case
             </button>
           </div>
         </div>
@@ -217,7 +217,7 @@ export function ConditionConfigForm({ data, onChange }: ConditionConfigFormProps
             }}
             className="text-xs text-primary hover:underline"
           >
-            + Add condition
+            + Add Condition
           </button>
         </div>
       );
