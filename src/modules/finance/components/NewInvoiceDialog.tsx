@@ -87,8 +87,8 @@ export const NewInvoiceDialog: React.FC<NewInvoiceDialogProps> = (props) => {
           </div>
         </div>
 
-        <DialogFooter className="border-t border-hairline px-5 py-3 shrink-0 sm:justify-start">
-          <Button variant="outline" className="mr-auto" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
+        <DialogFooter className="grid grid-cols-2 border-t border-hairline px-5 py-3 shrink-0 sm:flex sm:justify-start">
+          <Button variant="outline" className="sm:mr-auto" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
           <Button variant="outline" onClick={() => setShowPreview(true)} disabled={busy}><Eye className="h-4 w-4 mr-1.5" /> Preview</Button>
           <Button variant="outline" onClick={() => handleSave(true)} disabled={busy || docTypes.length === 0 || (!!editInvoiceId && !editing)} title={identityLocked ? 'Save the changes without sending to AADE' : 'Save without a legal number — open it later to edit and issue'}>{identityLocked ? 'Save changes' : 'Save draft'}</Button>
           {/* #443: an unclassifiable delivery destination blocks the same way a buyer-risk

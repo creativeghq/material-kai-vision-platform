@@ -56,10 +56,29 @@ const DropdownMenuSubContent = React.forwardRef<
 DropdownMenuSubContent.displayName =
   DropdownMenuPrimitive.SubContent.displayName;
 
+const EDGE = 8;
+
+/** With `avoidCollisions` off Radix also stops sliding a menu sideways, so a phone would cut it. */
+function keepInsideScreen(node: HTMLElement | null) {
+  if (!node) return;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const box = node.parentElement?.getBoundingClientRect();
+    if (!box) return;
+    const shift = box.left < EDGE ? EDGE - box.left : Math.min(0, window.innerWidth - EDGE - box.right);
+    if (shift) Object.assign(node.style, { position: 'relative', left: `${shift}px` });
+  }));
+}
+
 const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
->(({ className, sideOffset = 4, side = 'bottom', avoidCollisions = false, ...props }, ref) => (
+>(({ className, sideOffset = 4, side = 'bottom', avoidCollisions = false, ...props }, forwarded) => {
+  const ref = React.useCallback((node: HTMLDivElement | null) => {
+    keepInsideScreen(node);
+    if (typeof forwarded === 'function') forwarded(node);
+    else if (forwarded) forwarded.current = node;
+  }, [forwarded]);
+  return (
   <DropdownMenuPrimitive.Portal>
     <DropdownMenuPrimitive.Content
       ref={ref}
@@ -73,7 +92,8 @@ const DropdownMenuContent = React.forwardRef<
       {...props}
     />
   </DropdownMenuPrimitive.Portal>
-));
+  );
+});
 DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName;
 
 const DropdownMenuItem = React.forwardRef<

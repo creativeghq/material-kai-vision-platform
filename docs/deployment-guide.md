@@ -525,7 +525,7 @@ The Material Kai Vision Platform uses a multi-service deployment strategy:
 - `kbPrerender.js` — `/knowledge-base/:slug` SEO prerender.
 - `html.js` — the HTML escaper (invariant 11 twin).
 
-**Static files** from `dist/` are served by Workers static assets, which is free and not metered. The Worker runs only for non-static paths (`run_worker_first` with exclusions for `/assets/*`, `/fonts/*`, etc.).
+**Static files** from `dist/` are served by Workers static assets, which is free and not metered. The Worker runs only when no file matches. A path excluded with `!` in `run_worker_first` never reaches it, so `/assets/*`, `/static/*` and `/fonts/*` are not excluded: the Worker sends their 404 with `no-store`, otherwise a file missing for a moment during a deploy stays "not found" in that browser for a year.
 
 **Headers and redirects**: cache and security headers live in `public/_headers` (one-year immutable cache on `/assets/*`, `nosniff`, `X-Frame-Options: DENY`, HSTS, report-only CSP); the `/documentation` → `/documentation/` redirect is in `public/_redirects`.
 

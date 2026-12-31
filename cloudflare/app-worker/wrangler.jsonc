@@ -2,22 +2,21 @@
   "name": "materialshub-app",
   "main": "src/index.js",
   "compatibility_date": "2026-11-01",
-  // Static files skip the Worker, so they are free. src/index.js decides SPA shell vs 404: the
-  // built-in single-page-application mode answers a missing /assets chunk with a 200.
+  // An existing file is served without the Worker (free); a path with no file reaches src/index.js,
+  // which picks SPA shell or 404. A "!" path NEVER reaches it, so /assets, /static and /fonts are
+  // not listed: their 404 would keep the one-year cache header of `_headers`.
   "assets": {
     "directory": "../../dist",
     "binding": "ASSETS",
     "not_found_handling": "none",
     "html_handling": "auto-trailing-slash",
     "run_worker_first": [
-      "/*",
-      "!/assets/*",
-      "!/fonts/*",
+      "/knowledge-base/*",
+      "/sitemap.xml",
       "!/avatars/*",
       "!/covers/*",
       "!/geo/*",
       "!/models/*",
-      "!/static/*",
       "!/documentation/*",
       "!/embed/*",
       "!/api/*",
