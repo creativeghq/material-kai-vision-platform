@@ -102,7 +102,7 @@ export const CompetitorsTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) 
                     <TableCell className="font-medium">
                       {a.company ?? '—'}
                       {a.page_id && a.page_id !== found.search.page_ids?.[0] && (
-                        <Button variant="link" size="sm" className="h-auto p-0 text-xs" disabled={busy} onClick={() => { void run({ ...found.search, page_ids: [a.page_id!], cursor: undefined }); }}>
+                        <Button variant="link" size="sm" className="mt-1 flex h-auto justify-start p-0 text-xs" disabled={busy} onClick={() => { void run({ ...found.search, page_ids: [a.page_id!], cursor: undefined }); }}>
                           <Search /> Only This Company
                         </Button>
                       )}
