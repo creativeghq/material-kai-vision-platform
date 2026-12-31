@@ -29,14 +29,6 @@ const SKIP_DIRS = new Set(['node_modules', '__pycache__', '.git', 'dist', 'build
  * SHRINK-ONLY.
  */
 const DB_ONLY: Record<string, string> = {
-  website_quality_factories:
-    'written by website_quality_ingest, read by website_quality_overview and website_quality_factory',
-  website_quality_scores:
-    'written by website_quality_ingest, read by website_quality_overview and website_quality_factory',
-  website_quality_cases:
-    'written by website_quality_ingest, read by website_quality_overview',
-  website_quality_findings:
-    'written by website_quality_ingest, read by website_quality_overview and website_quality_factory',
   scene_settings:
     'read by resolve_scene_settings, which products-3d-api calls for the embed',
   workspace_catalog_grants:

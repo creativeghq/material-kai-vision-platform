@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ClipboardList, Factory, Gauge, History } from 'lucide-react';
+import { ClipboardList, Factory, Gauge, History, X } from 'lucide-react';
 
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import {
-  HubCellEmpty, HubCellLink, HubDataTable, HubEmptyState, HubFilterSelect, HubLoadFailed, HubResetFilters, HubSectionTabs,
+  HubCellEmpty, HubCellLink, HubDataTable, HubEmptyState, HubFilterSelect, HubLoadFailed, HubResetFilters, HubTabNav,
   HubToolbar, HUB_FILTER_ALL, useHubTable, type HubColumn, type HubTableField,
 } from '@/components/core/hub';
 import {
@@ -125,7 +125,7 @@ const FactoriesTab: React.FC<{ factories: FactoryRow[]; cases: QualityCase[]; lo
         onSortChange={table.setSort}
         loading={loading}
         empty={filterCount > 0
-          ? <HubEmptyState variant="filtered" title="No factory matches these filters" action={<Button variant="outline" size="sm" onClick={clear}>Clear filters</Button>} />
+          ? <HubEmptyState variant="filtered" title="No factory matches these filters" action={<Button variant="outline" size="sm" onClick={clear}><X /> Clear filters</Button>} />
           : <HubEmptyState icon={Factory} title="No scores yet" description="The website has not sent a report. The first one fills this list." />}
         footer={!loading && <span>{table.rows.length} of {countOf(factories.length, 'factory', 'factories')}</span>}
       />
@@ -133,7 +133,7 @@ const FactoriesTab: React.FC<{ factories: FactoryRow[]; cases: QualityCase[]; lo
   );
 };
 
-const CasesTab: React.FC<{ cases: QualityCase[]; loading: boolean; onOpen: (key: string) => void }> = ({ cases, loading, onOpen }) => {
+const CasesTab: React.FC<{ cases: QualityCase[]; loading: boolean }> = ({ cases, loading }) => {
   const table = useHubTable(cases, CASE_FIELDS);
   const columns: HubColumn<QualityCase>[] = [
     {
@@ -146,7 +146,7 @@ const CasesTab: React.FC<{ cases: QualityCase[]; loading: boolean; onOpen: (key:
     {
       id: 'open', header: 'Open', align: 'right', sortable: true,
       cell: (c) => (c.open > 0
-        ? <Button variant="link" size="sm" className="h-auto p-0" onClick={() => onOpen(c.key)}>{formatNumber(c.open)}</Button>
+        ? <HubCellLink to={`/admin/website-quality?case=${c.key}`} aria-label={`${c.open} open, show the factories`}>{formatNumber(c.open)}</HubCellLink>
         : c.checked_at ? 0 : <span className="text-muted-foreground">Unknown</span>),
     },
   ];
@@ -161,7 +161,7 @@ const CasesTab: React.FC<{ cases: QualityCase[]; loading: boolean; onOpen: (key:
       <HubDataTable
         rows={table.rows} columns={columns} rowId={(c) => c.key} sort={table.sort} onSortChange={table.setSort} loading={loading}
         empty={table.activeFilterCount > 0
-          ? <HubEmptyState variant="filtered" title="No problem matches these filters" action={<Button variant="outline" size="sm" onClick={table.reset}>Clear filters</Button>} />
+          ? <HubEmptyState variant="filtered" title="No problem matches these filters" action={<Button variant="outline" size="sm" onClick={table.reset}><X /> Clear filters</Button>} />
           : <HubEmptyState icon={ClipboardList} title="No problems listed yet" description="The website sends the list with its first report." />}
       />
     </div>
@@ -201,7 +201,6 @@ const RunsTab: React.FC = () => {
 
 export const WebsiteQualityPage: React.FC = () => {
   const [tab, setTab] = useUrlTab(TABS, 'factories');
-  const [, setParams] = useSearchParams();
   const [data, setData] = useState<{ cases: QualityCase[]; factories: FactoryRow[] } | null>(null);
   const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
@@ -228,19 +227,19 @@ export const WebsiteQualityPage: React.FC = () => {
         ]}
       />
       <div className="space-y-4 p-4 sm:p-6">
-        <HubSectionTabs
+        <HubTabNav
           aria-label="Website Quality sections"
           activeId={tab}
           onSelect={setTab}
-          groups={[{ items: [
+          items={[
             { id: 'factories', label: 'Factories', icon: Factory },
             { id: 'cases', label: 'Problems', icon: ClipboardList },
             { id: 'runs', label: 'Runs', icon: History },
-          ] }]}
+          ]}
         />
         {tab === 'runs' ? <RunsTab />
           : failed ? <HubLoadFailed what="Website Quality" onRetry={load} />
-          : tab === 'cases' ? <CasesTab cases={data?.cases ?? []} loading={!data} onOpen={(key) => setParams({ case: key })} />
+          : tab === 'cases' ? <CasesTab cases={data?.cases ?? []} loading={!data} />
           : <FactoriesTab factories={factories} cases={data?.cases ?? []} loading={!data} />}
       </div>
     </div>

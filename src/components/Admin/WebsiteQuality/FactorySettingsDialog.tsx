@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Loader2, Save } from 'lucide-react';
+import { Loader2, Save, X } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
@@ -91,7 +91,7 @@ export const FactorySettingsDialog: React.FC<{ factory: FactoryDetail; onClose: 
           </FormSection>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="outline" onClick={onClose}><X /> Cancel</Button>
           <Button onClick={() => void save()} disabled={saving}>{saving ? <Loader2 className="animate-spin" /> : <Save />} Save</Button>
         </DialogFooter>
       </DialogContent>
