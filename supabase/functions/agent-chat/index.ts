@@ -41,7 +41,7 @@ Deno.serve(withApiLogging('agent-chat', async (req) => {
 }));
 
 async function handle(req: Request): Promise<Response> {
-  const body = await req.json();
+  const body = await req.json().catch(() => { throw new HttpError(400, 'Invalid JSON body'); });
   const { agentId = 'kai', images = [], documents = [], conversation_id = null, direct_tool = null } = body;
   const messages: any[] = Array.isArray(body.messages) ? body.messages : [];
 
