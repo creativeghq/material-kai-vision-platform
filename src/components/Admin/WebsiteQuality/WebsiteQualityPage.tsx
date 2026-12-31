@@ -77,7 +77,7 @@ const FactoriesTab: React.FC<{ factories: FactoryRow[]; cases: QualityCase[]; lo
         <div className="min-w-0">
           <HubCellLink to={`/admin/website-quality/${f.id}`}>{f.name}</HubCellLink>
           <div className="text-sm text-muted-foreground">
-            {countOf(f.series_count, 'series', 'series')} · {f.crm_company_name ?? MATCH_LABEL[f.crm_match]}
+            {productTypeLabel(f.product_type)} · {countOf(f.series_count, 'series', 'series')} · {f.crm_company_name ?? MATCH_LABEL[f.crm_match]}
             {f.paused && ' · Paused'}{!f.published && ' · No Longer on the Website'}
           </div>
         </div>

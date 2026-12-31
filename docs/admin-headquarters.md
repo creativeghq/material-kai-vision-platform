@@ -153,6 +153,9 @@ What a run finds is one of four things, counted apart:
 - **Computed elsewhere, stored here.** A workflow in the website repository scores every manufacturer when
   its data or a scorer changes, and posts the result to the `website-quality-report` edge function. The
   platform never recomputes a score.
+- **Four product types.** Tiles, boilers, heat pumps and bathroom furniture, each its own report, so a maker of
+  two types has two rows. The weekly agents change tiles only. For the other three the energy class is compared
+  with the EU registry where the model is listed; the page checklist and repeated photos show as Not Measured.
 - **Signed.** HMAC over `timestamp.body` with `WEBSITE_QUALITY_SECRET`, checked before the body is parsed;
   an unset secret answers 503. The website repository holds the same value as `QUALITY_REPORT_SECRET`.
 - **Stored once.** `website_quality_ingest` writes the whole report in one transaction, keyed on the run's
