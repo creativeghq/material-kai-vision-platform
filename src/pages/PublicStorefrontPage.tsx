@@ -352,7 +352,7 @@ const PublicStorefrontPage: React.FC = () => {
  * which is the point of putting safety information behind a control at all.
  */
 const SafetyDisclosure: React.FC<{ safety: StorefrontProductSafety | null }> = ({ safety }) => {
-  if (!safety || safety.status === 'not_found') return null;
+  if (!safety || safety.status === 'not_found' || safety.status === 'not_applicable') return null;
   const rp = safety.responsible_person;
   return (
     <details className="mt-2 text-xs text-muted-foreground">

@@ -28,7 +28,7 @@ export interface StorefrontMeta {
  * answer from the publish gate that let the product on to it.
  */
 export interface StorefrontProductSafety {
-  status: 'complete' | 'incomplete' | 'not_found';
+  status: 'complete' | 'incomplete' | 'not_applicable' | 'not_found';
   manufacturer?: { name: string | null; postal_address: string | null; email: string | null };
   responsible_person?: {
     source: 'us' | 'named' | 'manufacturer_is_eu';

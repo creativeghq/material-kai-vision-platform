@@ -154,6 +154,10 @@ export const OfferDisclosureCard: React.FC<{
     );
   }
 
+  if (verdict?.status === 'not_applicable') {
+    return <p className="text-xs text-muted-foreground">{verdict.reason}</p>;
+  }
+
   const el = warnings.filter((w) => w.language_code === 'el');
 
   return (

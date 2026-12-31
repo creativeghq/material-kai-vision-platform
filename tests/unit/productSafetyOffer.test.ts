@@ -107,6 +107,7 @@ describe('an incomplete offer is refused, not published short', () => {
   it('only `incomplete` blocks', () => {
     expect(offerBlocksPublish(d({ status: 'incomplete', missing: ['manufacturer_name'] }))).toBe(true);
     expect(offerBlocksPublish(d({ status: 'complete' }))).toBe(false);
+    expect(offerBlocksPublish(d({ status: 'not_applicable' })), 'a service has no manufacturer').toBe(false);
     expect(offerBlocksPublish(null)).toBe(false);
   });
 

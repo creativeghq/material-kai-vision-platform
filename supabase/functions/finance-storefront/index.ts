@@ -58,9 +58,12 @@ Deno.serve(withApiLogging('finance-storefront', async (req) => {
       // EAA art. 13 + Annex I: the statement belongs on the service, not in a drawer.
       const { data: stmt } = await supabase.from('accessibility_statements')
         .select('body').eq('workspace_id', ws.id).eq('language_code', 'el').maybeSingle();
+      const { data: fs } = await supabase.from('finance_settings')
+        .select('business_name').eq('workspace_id', ws.id).maybeSingle();
+      const businessName = fs?.business_name?.trim() || ws.name;
       return json({
-        ok: true, enabled: true, workspace_name: ws.name,
-        headline: store?.headline ?? ws.name, subheadline: store?.subheadline ?? null, accent: store?.accent ?? null,
+        ok: true, enabled: true, workspace_name: businessName,
+        headline: store?.headline ?? businessName, subheadline: store?.subheadline ?? null, accent: store?.accent ?? null,
         turnstile_site_key: siteKey,
         accessibility_statement: stmt?.body ?? null,
       });

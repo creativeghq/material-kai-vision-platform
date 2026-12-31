@@ -8,7 +8,7 @@
 
 // ── GPSR art. 19 offer disclosure (#450) ─────────────────────────────────────
 
-export type OfferDisclosureStatus = 'complete' | 'incomplete' | 'not_found';
+export type OfferDisclosureStatus = 'complete' | 'incomplete' | 'not_applicable' | 'not_found';
 export type ResponsiblePersonSource = 'us' | 'named' | 'manufacturer_is_eu';
 
 export interface OfferDisclosure {
