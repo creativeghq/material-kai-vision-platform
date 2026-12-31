@@ -49,7 +49,7 @@ function tiles(text: string): { paths: [string, string, string]; width: number }
 /** MOSAIC NUMBER: the one figure a page is about, laid in tiles. One per page. */
 export const HubMosaicNumber: React.FC<{ value: string; className?: string }> = ({ value, className }) => {
   if (!drawable(value)) {
-    return <p className={cn('text-5xl font-medium tabular-nums tracking-tight', className)}>{value}</p>;
+    return <p className={cn('text-4xl font-medium tabular-nums tracking-tight sm:text-5xl', className)}>{value}</p>;
   }
   const { paths, width } = tiles(value);
   return (
@@ -57,7 +57,7 @@ export const HubMosaicNumber: React.FC<{ value: string; className?: string }> = 
       role="img"
       aria-label={value}
       viewBox={`0 0 ${width} 78`}
-      className={cn('block h-auto w-full', className)}
+      className={cn('block h-auto w-full max-sm:max-h-11 max-sm:w-auto', className)}
       style={{ maxWidth: Math.round(width * 1.12) }}
     >
       <path d={paths[0]} fill="hsl(var(--mosaic-1))" />

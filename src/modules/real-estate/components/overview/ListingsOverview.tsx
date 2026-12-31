@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 
 import {
-  HubEmptyState, HubFigures, HubListRow, HubLowerBand, HubMosaicNumber, HubSection, HubSegmented,
+  HubEmptyState, HubListRow, HubLowerBand, HubMosaicNumber, HubOpeningFigures, HubSection, HubSegmented,
 } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { NoneYet } from '@/components/core/hub/NoneYet';
@@ -84,17 +84,17 @@ export const ListingsOverview: React.FC<{
 
   return (
     <>
-      <div className={`page-head page-gutter space-y-7 pb-8 pt-7${loading ? ' animate-pulse' : ''}`} aria-busy={loading}>
-        <div className="flex flex-wrap items-end gap-x-14 gap-y-7">
+      <div className={`page-head page-gutter space-y-5 pb-5 pt-3 sm:space-y-7 sm:pb-8 sm:pt-7${loading ? ' animate-pulse' : ''}`} aria-busy={loading}>
+        <div className="flex flex-wrap items-end gap-x-14 gap-y-4 sm:gap-y-7">
           <div className="min-w-0 flex-[1.7_1_min(32rem,100%)]">
             <p className="mb-2 text-base text-muted-foreground">Real Estate</p>
-            <h1 className="mb-[1.625rem] max-w-[24em] text-balance text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.12] tracking-tight">
+            <h1 className="mb-3 sm:mb-[1.625rem] max-w-[24em] text-balance text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.12] tracking-tight">
               {d ? headline(d) : 'Real Estate'}
             </h1>
             {loading ? <div className="h-24 max-w-[500px] rounded-xs bg-card" /> : main ? (
               <>
                 <HubMosaicNumber value={whole(main.total, main.currency)} className="max-w-[500px]" />
-                <p className="mt-4 text-base text-muted-foreground">
+                <p className="mt-2 text-sm text-muted-foreground sm:mt-4 sm:text-base">
                   Asked in total for {count(main.n, 'listing', 'listings')} for sale{others.length > 0 ? `, plus ${others.map((o) => whole(o.total, o.currency)).join(' and ')}` : ''}.
                 </p>
               </>
@@ -102,7 +102,7 @@ export const ListingsOverview: React.FC<{
           </div>
           <div className="min-w-0 flex-[1_1_min(21rem,100%)] space-y-5">
             {d && (
-              <HubFigures
+              <HubOpeningFigures
                 aria-label="Listings and leads"
                 figures={[
                   { label: 'Listings', value: d.totals.listings, onClick: () => onTab('listings') },

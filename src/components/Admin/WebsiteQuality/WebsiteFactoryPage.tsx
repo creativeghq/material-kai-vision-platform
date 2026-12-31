@@ -45,7 +45,7 @@ const SeriesNames: React.FC<{ names: string | null }> = ({ names }) => {
 const FINDING_COLUMNS: HubColumn<QualityFinding>[] = [
   { id: 'title', header: 'Finding', sortable: true, cell: (f) => <div><span className="font-medium">{f.title}</span><div><Badge variant={WEIGHT_BADGE[f.weight]}>{WEIGHT_LABEL[f.weight]}</Badge></div></div> },
   { id: 'series', header: 'Series', sortable: true, cell: (f) => <SeriesNames names={f.series_name} /> },
-  { id: 'detail', header: 'What Was Found', cell: (f) => <div className="min-w-[14rem] max-w-prose break-words">{f.detail}{f.url && <div className="text-sm"><Outside href={f.url} /></div>}{f.review_note && <div className="text-sm text-muted-foreground">Reviewed {formatDate(f.reviewed_on!)}. {f.review_note}</div>}</div> },
+  { id: 'detail', header: 'What Was Found', longText: true, cell: (f) => <div className="max-w-prose break-words sm:min-w-[14rem]">{f.detail}{f.url && <div className="text-sm"><Outside href={f.url} /></div>}{f.review_note && <div className="text-sm text-muted-foreground">Reviewed {formatDate(f.reviewed_on!)}. {f.review_note}</div>}</div> },
   { id: 'since', header: 'Since', hideBelow: 'lg', cell: (f) => <span className="whitespace-nowrap">{formatDate(f.first_seen_at)}</span> },
 ];
 

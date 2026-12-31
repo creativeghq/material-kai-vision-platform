@@ -60,10 +60,12 @@ export function PageBreadcrumbs({ crumbs }: { crumbs?: PageHeaderCrumb[] }) {
       {(
         <Breadcrumb>
           <BreadcrumbList className="gap-1 text-sm sm:gap-1.5">
-            {crumbs.map((crumb, i) => (
+            {crumbs.map((crumb, i) => {
+              const ownName = i > 0 && !crumb.to && 'hidden sm:inline-flex';
+              return (
               <React.Fragment key={`${crumb.label}-${i}`}>
-                {i > 0 && <BreadcrumbSeparator className="opacity-60" />}
-                <BreadcrumbItem className="min-w-0">
+                {i > 0 && <BreadcrumbSeparator className={cn('opacity-60', ownName)} />}
+                <BreadcrumbItem className={cn('min-w-0', ownName)}>
                   {crumb.to ? (
                     <BreadcrumbLink asChild className="truncate hover:text-primary hover:underline">
                       <Link to={crumb.to}>{crumb.label}</Link>
@@ -73,7 +75,8 @@ export function PageBreadcrumbs({ crumbs }: { crumbs?: PageHeaderCrumb[] }) {
                   )}
                 </BreadcrumbItem>
               </React.Fragment>
-            ))}
+              );
+            })}
           </BreadcrumbList>
         </Breadcrumb>
       )}
@@ -111,17 +114,17 @@ export function PageHeader({
     );
   }
   return (
-    <section className="page-head px-4 pt-5 sm:px-6 sm:pt-7">
-      {/* The title wraps rather than truncating; actions drop under it when there is no room beside it. */}
-      <div className={cn('flex flex-wrap items-end justify-between gap-x-7 gap-y-4', children ? 'pb-7' : 'pb-2')}>
-        <div className="flex min-w-0 flex-[1_1_min(26rem,100%)] items-start gap-4">
+    <section className="page-head px-4 pt-3 sm:px-6 sm:pt-7">
+      {/* The title wraps rather than truncating; on a phone the actions stay beside it while they fit. */}
+      <div className={cn('flex flex-wrap items-end justify-between gap-x-3 gap-y-3 sm:gap-x-7 sm:gap-y-4', children ? 'pb-4 sm:pb-7' : 'pb-2')}>
+        <div className="flex min-w-0 flex-[1_1_55%] items-start gap-3 sm:flex-[1_1_min(26rem,100%)] sm:gap-4">
           {thumbnailUrl && (
-            <img src={thumbnailUrl} alt="" className="h-14 w-14 shrink-0 rounded-xs bg-tile object-cover sm:h-[4.5rem] sm:w-[4.5rem]" />
+            <img src={thumbnailUrl} alt="" className="h-11 w-11 shrink-0 rounded-xs bg-tile object-cover sm:h-[4.5rem] sm:w-[4.5rem]" />
           )}
           <div className="min-w-0">
-            <div className="mb-2.5 flex items-center gap-2 text-base leading-snug text-muted-foreground">
+            <div className="mb-1.5 flex items-center gap-2 text-sm leading-snug text-muted-foreground sm:mb-2.5 sm:text-base">
               <Icon className="h-[18px] w-[18px] shrink-0 text-primary" aria-hidden="true" />
-              {hasTrail ? <PageBreadcrumbs crumbs={trail} /> : subtitle && <div className="min-w-0">{subtitle}</div>}
+              {hasTrail ? <PageBreadcrumbs crumbs={trail} /> : subtitle && <div className="line-clamp-2 min-w-0 sm:line-clamp-none">{subtitle}</div>}
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <h1 className="max-w-[22em] text-balance break-words text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em] text-foreground">
@@ -129,11 +132,11 @@ export function PageHeader({
             </h1>
             {badges && <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">{badges}</div>}
             </div>
-            {hasTrail && subtitle && <div className="mt-3 max-w-[34em] text-base leading-[1.4] sm:text-[1.1875rem]">{subtitle}</div>}
+            {hasTrail && subtitle && <div className="mt-1.5 line-clamp-2 max-w-[34em] text-sm leading-[1.4] sm:line-clamp-none sm:mt-3 sm:text-[1.1875rem]">{subtitle}</div>}
           </div>
         </div>
 
-        <div data-header-figures className="empty:hidden">
+        <div data-header-figures className="order-last w-full min-w-0 empty:hidden sm:order-none sm:w-auto">
           {figures && figures.length > 0 && <HubHeaderFigures figures={figures} />}
         </div>
 

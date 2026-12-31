@@ -35,7 +35,7 @@ export const InfoHint: React.FC<InfoHintProps> = ({ text, label, className }) =>
             else if (e.key === 'Escape' && open) { e.stopPropagation(); setOpen(false); }
           }}
           className={cn(
-            'inline-flex shrink-0 cursor-help rounded-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            'relative inline-flex shrink-0 cursor-help after:absolute after:-inset-3 after:content-[""] sm:after:hidden rounded-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             className,
           )}
         >

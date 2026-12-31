@@ -1,7 +1,7 @@
 import React from 'react';
 import { Briefcase, CalendarDays, CalendarOff, ClipboardList, HelpCircle, Plane, UserCheck, Users } from 'lucide-react';
 
-import { HubFigures, HubMosaicNumber } from '@/components/core/hub';
+import { HubOpeningFigures, HubMosaicNumber } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { cn } from '@/lib/utils';
 import { todayLocalISO } from '@/utils/datetime';
@@ -52,21 +52,21 @@ export const HrToday: React.FC<{
   ].filter(Boolean);
 
   return (
-    <div className="page-head space-y-7">
-      <div className="flex flex-wrap items-end gap-x-14 gap-y-7">
+    <div className="page-head space-y-5 sm:space-y-7">
+      <div className="flex flex-wrap items-end gap-x-14 gap-y-4 sm:gap-y-7">
         <div className="min-w-0 flex-[1.7_1_min(32rem,100%)]">
-          <h1 className="mb-[1.625rem] max-w-[17em] text-balance text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.12] tracking-[-0.035em]">
+          <h1 className="mb-3 sm:mb-[1.625rem] max-w-[17em] text-balance text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.12] tracking-[-0.035em]">
             {headline(today, pending, data.headcount)}
           </h1>
           <HubMosaicNumber value={String(planned ? inn : data.headcount)} className="max-w-[500px]" />
-          <p className="mt-4 text-base text-muted-foreground">
+          <p className="mt-2 text-sm text-muted-foreground sm:mt-4 sm:text-base">
             {planned
               ? `${inn === 1 ? 'Person' : 'People'} expected in ${day.date === todayLocalISO() ? 'today' : `on ${longDay(day.date)}`}, out of ${day.people.length} with a shift.`
               : `${data.headcount === 1 ? 'Person' : 'People'} on the roster. No working days are set, so the days ahead cannot be shown.`}
           </p>
         </div>
         <div className="min-w-0 flex-[1.6_1_min(26rem,100%)]">
-          <HubFigures figures={[
+          <HubOpeningFigures figures={[
             { label: 'Headcount', icon: Users, value: data.headcount, help: 'Everyone currently employed: active staff plus people on leave. People who have left (terminated) are not counted.' },
             { label: 'Active', icon: UserCheck, value: data.active, help: 'Employees on the roster whose status is active.' },
             { label: 'On Leave Today', icon: CalendarOff, value: data.on_leave_today, help: "Employees with an approved absence of any type covering today's date." },

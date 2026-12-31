@@ -620,8 +620,11 @@ the attention-first Overview, fed by `admin_hq_attention()` (one SQL read, share
 ## 8b. Phone
 
 - Check at 320 and 390 wide. Nothing is cut off and the page itself never scrolls sideways.
-- Anything pressed with a thumb is at least 44px tall.
-- A table hides its secondary columns before it scrolls, and the money column is never the one hidden.
+- The main area starts high: the page's own name is not repeated in the breadcrumb, buttons sit beside the title while
+  they fit, and opening figures are one row you swipe, never stacked blocks.
+- Anything pressed with a thumb answers a 44px touch (`tap-area` on `Button`, `Switch` and `Checkbox`).
+- A table hides its secondary columns before it scrolls, and the money column is never the one hidden. `HubDataTable`
+  shows each row as a block when more than three columns remain or one is `longText`.
 - List and detail become two steps with a way back, never one long stack.
 - Buttons keep their own width and wrap; they do not stretch.
 
@@ -739,4 +742,5 @@ replaced once, in `src/integrations/supabase/readFailures.ts`, and an unknown er
 `getErrorMessage` (`src/utils/errorText.ts`).
 
 A `Card` that also carries `.dashboard-card` pads once. A wide table keeps its last column in view while it can still
-scroll, so the row's buttons stay reachable. `HubHeaderFigures` is two columns on a phone.
+scroll, so the row's buttons stay reachable. On a phone `HubHeaderFigures`, and the figures beside a
+`HubLead` (`HubOpeningFigures`), are one row you swipe, with the note beside its number.

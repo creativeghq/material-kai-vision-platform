@@ -137,20 +137,20 @@ export const StockOverviewSection: React.FC<{ workspaceId: string; onNavigate?: 
 
   return (
     <>
-      <div className="page-gutter page-head space-y-7 pb-8 pt-7">
-        <div className="flex flex-wrap items-end gap-x-14 gap-y-7">
+      <div className="page-gutter page-head space-y-5 pb-5 pt-3 sm:space-y-7 sm:pb-8 sm:pt-7">
+        <div className="flex flex-wrap items-end gap-x-14 gap-y-4 sm:gap-y-7">
           <div className="min-w-0 flex-[1.7_1_min(28rem,100%)]">
             <p className="mb-2.5 text-base text-muted-foreground">Warehouse</p>
-            <h1 className="mb-6 max-w-[22em] text-balance text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.12] tracking-[-0.035em]">{headline(ov)}</h1>
+            <h1 className="mb-3 max-w-[22em] sm:mb-6 text-balance text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.12] tracking-[-0.035em]">{headline(ov)}</h1>
             {value !== null ? (
               <>
                 <HubMosaicNumber value={fmtMoney(value, val?.currencies?.[0])} className="max-w-[440px]" />
-                <p className="mt-4 text-base text-muted-foreground">{valueNote}</p>
+                <p className="mt-2 text-sm text-muted-foreground sm:mt-4 sm:text-base">{valueNote}</p>
               </>
             ) : (
               <>
                 {ov.items > 0 && <HubMosaicNumber value={formatNumber(ov.items)} className="max-w-[440px]" />}
-                <p className="mt-4 text-base text-muted-foreground">
+                <p className="mt-2 text-sm text-muted-foreground sm:mt-4 sm:text-base">
                   {ov.items > 0 && 'Stock Items. '}
                   {valueWithheld ? 'Stock Value is shown to finance roles only.'
                     : failed.valuation ? `Stock Value could not be read (${failed.valuation}).`

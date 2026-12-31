@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDownCircle, ArrowUpCircle, CalendarDays, Landmark, LineChart, Scale, Wallet } from 'lucide-react';
 
-import { HubFigures, HubMosaicNumber, type HubFigure } from '@/components/core/hub';
+import { HubOpeningFigures, HubMosaicNumber, type HubFigure } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { NoneYet } from '@/components/core/hub/NoneYet';
 import { FINANCE_TAB } from '@/modules/finance/routes';
@@ -127,10 +127,10 @@ export const FinanceCash: React.FC<{
   ];
 
   return (
-    <div className={cn('page-head space-y-7', loading && 'animate-pulse')} aria-busy={loading}>
-      <div className="flex flex-wrap items-end gap-x-14 gap-y-7">
+    <div className={cn('page-head space-y-5 sm:space-y-7', loading && 'animate-pulse')} aria-busy={loading}>
+      <div className="flex flex-wrap items-end gap-x-14 gap-y-4 sm:gap-y-7">
         <div className="min-w-0 flex-[1.7_1_min(32rem,100%)]">
-          <h1 className="mb-[1.625rem] max-w-[17em] text-balance text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.12] tracking-tight">
+          <h1 className="mb-3 sm:mb-[1.625rem] max-w-[17em] text-balance text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.12] tracking-tight">
             {loading ? 'Finance' : headline(ar, ap, apIncomplete, below)}
           </h1>
           {loading ? <div className="h-24 max-w-[500px] rounded-xs bg-card" /> : balancesFailed ? (
@@ -143,7 +143,7 @@ export const FinanceCash: React.FC<{
           ) : (
             <>
               <HubMosaicNumber value={whole(picked && end !== null ? end : bank, currency)} className="max-w-[500px]" />
-              <p className="mt-4 text-base text-muted-foreground">
+              <p className="mt-2 text-sm text-muted-foreground sm:mt-4 sm:text-base">
                 {picked
                   ? `In the bank at the end of the week of ${week.label}, if everything is paid on its due date. Today: ${whole(bank, currency)}.`
                   : `In your ${balances.length === 1 ? 'account' : `${balances.length} accounts`} today${totals.length > 1 ? `, plus ${totals.slice(1).map(([c, n]) => whole(n, c)).join(' and ')}` : ''}.`}
@@ -152,7 +152,7 @@ export const FinanceCash: React.FC<{
           )}
         </div>
         {!loading && figures.length > 0 && (
-          <div className="min-w-0 flex-[1.6_1_min(26rem,100%)]"><HubFigures figures={figures} /></div>
+          <div className="min-w-0 flex-[1.6_1_min(26rem,100%)]"><HubOpeningFigures figures={figures} /></div>
         )}
       </div>
 

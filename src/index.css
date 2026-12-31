@@ -593,6 +593,11 @@ All colors MUST be HSL.
 }
 
 @layer base {
+  /* Small controls answer a 44px touch on a phone. Zero specificity, so a positioned control keeps its place. */
+  @media (max-width: 639px) {
+    :where(.tap-area) { position: relative; }
+    :where(.tap-area)::after { content: ''; position: absolute; inset-inline: 0; top: min(0px, (100% - 44px) / 2); bottom: min(0px, (100% - 44px) / 2); }
+  }
   * {
     border-color: hsl(var(--border));
   }
@@ -894,10 +899,29 @@ All colors MUST be HSL.
     white-space: nowrap;
   }
 
-  /* On a phone a wide table scrolls; without a floor it squeezes dates and numbers into three lines. */
+  /* A wide table scrolls at its natural width, so a date or a number stays on one line. */
   @media (max-width: 639px) {
-    :is(.table-scroll, .data-table) > table:has(> thead th:nth-child(5)):not(:has(> tbody > tr > td[colspan]:only-child)) { min-width: 44rem; }
-    :is(.table-scroll, .data-table) > table:has(> thead th:nth-child(7)):not(:has(> tbody > tr > td[colspan]:only-child)) { min-width: 60rem; }
+    :is(.table-scroll, .data-table) > table:has(> thead th:nth-child(5)):not(:has(> tbody > tr > td[colspan]:only-child)) { width: max-content; min-width: 100%; }
+    :is(.table-scroll, .data-table) > table:has(> thead th:nth-child(5)) > tbody > tr > td:not([colspan]) { max-width: 15rem; }
+  }
+
+  /* With no rows there is nothing to head, and the message must fit the screen. */
+  @media (max-width: 639px) {
+    :is(.table-scroll, .data-table) > table:has(> tbody > tr:only-child > td[colspan]:only-child) > thead { display: none; }
+  }
+
+  /* A list whose rows do not fit a phone shows each row as a block: its name, then label and value lines. */
+  @media (max-width: 639px) {
+    .table-stacked .data-table > table { display: block; min-width: 0 !important; }
+    .table-stacked .data-table > table > thead { display: none; }
+    .table-stacked .data-table > table > tbody { display: block; }
+    .table-stacked .data-table > table > tbody > tr { position: relative; display: block; padding: 0.75rem; border-bottom: 1px solid hsl(var(--hairline)); }
+    .table-stacked .data-table > table > tbody > tr > td { display: block; position: static; padding: 0.1875rem 0; border: 0; text-align: left; background: none; box-shadow: none; }
+    .table-stacked .data-table > table > tbody > tr > td:is(.hidden) { display: none; }
+    .table-stacked .data-table > table > tbody > tr > td[data-label]:not([data-long]):not(:first-child, [data-select] + td) { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 0.75rem; }
+    .table-stacked .data-table > table > tbody > tr > td[data-label]:not(:first-child, [data-select] + td)::before { content: attr(data-label); display: block; font-size: 0.8125rem; line-height: 1.25rem; color: hsl(var(--muted-foreground)); }
+    .table-stacked .data-table > table > tbody > tr:has(> [data-select]) { padding-left: 2.75rem; }
+    .table-stacked .data-table > table > tbody > tr > [data-select] { position: absolute; left: 0.75rem; top: 0.75rem; }
   }
 
   /* In an auto-layout table `truncate` never truncates: its nowrap sizes the

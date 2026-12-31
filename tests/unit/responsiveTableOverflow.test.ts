@@ -399,3 +399,20 @@ describe('section tabs never contain another row of section tabs', () => {
     ).toEqual([]);
   });
 });
+
+describe('a phone page starts high', () => {
+  const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
+
+  it('shows opening figures as one row to swipe, not stacked blocks', () => {
+    const src = read('src/components/core/hub/HubFigures.tsx');
+    const header = src.slice(src.indexOf('export const HubHeaderFigures'), src.indexOf('export const HubFiguresInHeader'));
+    expect(header).toContain('overflow-x-auto');
+    expect(header).not.toMatch(/grid-cols-/);
+    expect(src.slice(src.indexOf('export const HubLead'))).toContain('<HubOpeningFigures');
+  });
+
+  it('gives shared small controls a 44px touch area', () => {
+    for (const f of ['button', 'switch', 'checkbox']) expect(read(`src/components/core/ui/${f}.tsx`), f).toContain('tap-area');
+    expect(read('src/index.css')).toMatch(/:where\(\.tap-area\)::after \{[^}]*44px/);
+  });
+});

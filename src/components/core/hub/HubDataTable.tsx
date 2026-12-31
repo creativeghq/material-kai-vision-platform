@@ -26,6 +26,8 @@ export interface HubColumn<Row> {
   width?: string;
   /** Hide below the given breakpoint instead of pushing the table into scroll. */
   hideBelow?: 'sm' | 'md' | 'lg' | 'xl';
+  /** Holds sentences. On a phone it takes a full line, and the table shows its rows as blocks. */
+  longText?: boolean;
 }
 
 export interface HubSort {
@@ -110,12 +112,42 @@ export function HubDataTable<Row>({
   };
 
   const colCount = columns.length + (selectable ? 1 : 0);
+  const onPhone = columns.filter((c) => !c.hideBelow);
+  const stacked = rows.length > 0 && (onPhone.length > 3 || onPhone.some((c) => c.longText));
+  const sortable = onSortChange ? columns.filter((c) => c.sortable && typeof c.header === 'string') : [];
 
   return (
-    <div className={cn('table-frame overflow-hidden rounded-[var(--radius-panel)] border border-hairline bg-card', className)}>
-      <Table>
-        <TableHeader>
-          <TableRow>
+    <div className={cn('table-frame overflow-hidden rounded-[var(--radius-panel)] border border-hairline bg-card', stacked && 'table-stacked', className)}>
+      {stacked && (selectable || sortable.length > 0) && (
+        <div className="flex items-center justify-between gap-3 border-b border-hairline bg-table-head px-3 py-2 sm:hidden">
+          {selectable && (
+            <label className="flex min-h-11 items-center gap-2 text-sm">
+              <Checkbox checked={allOnPageSelected || (someOnPageSelected ? 'indeterminate' : false)} onCheckedChange={toggleAll} />
+              Select All
+            </label>
+          )}
+          {sortable.length > 0 && (
+            <select
+              aria-label="Sort by"
+              value={sort ? `${sort.columnId}:${sort.direction}` : ''}
+              onChange={(e) => {
+                const [columnId, direction] = e.target.value.split(':');
+                onSortChange?.({ columnId, direction: direction as HubSort['direction'] });
+              }}
+              className="ml-auto h-11 min-w-0 rounded-sm border border-hairline bg-card px-2.5 text-sm"
+            >
+              {!sort && <option value="" disabled>Sort By</option>}
+              {sortable.flatMap((c) => [
+                <option key={`${c.id}:asc`} value={`${c.id}:asc`}>{`${c.header as string}, Ascending`}</option>,
+                <option key={`${c.id}:desc`} value={`${c.id}:desc`}>{`${c.header as string}, Descending`}</option>,
+              ])}
+            </select>
+          )}
+        </div>
+      )}
+      <Table role="table">
+        <TableHeader role="rowgroup">
+          <TableRow role="row">
             {selectable && (
               <TableHead>
                 <Checkbox
@@ -157,7 +189,7 @@ export function HubDataTable<Row>({
           </TableRow>
         </TableHeader>
 
-        <TableBody>
+        <TableBody role="rowgroup">
           {loading &&
             Array.from({ length: 6 }).map((_, i) => (
               <TableRow key={`skeleton-${i}`} className="hover:bg-transparent">
@@ -194,13 +226,14 @@ export function HubDataTable<Row>({
               return (
                 <TableRow
                   key={id}
+                  role="row"
                   data-state={isSelected ? 'selected' : undefined}
                   className={onRowClick ? 'cursor-pointer' : undefined}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                 >
                   {selectable && (
                     // Clicking the checkbox must not also fire the row's navigate.
-                    <TableCell onClick={(e) => e.stopPropagation()}>
+                    <TableCell role="cell" data-select="" onClick={(e) => e.stopPropagation()}>
                       <Checkbox
                         checked={isSelected}
                         onCheckedChange={() => toggleOne(id)}
@@ -211,6 +244,9 @@ export function HubDataTable<Row>({
                   {columns.map((col) => (
                     <TableCell
                       key={col.id}
+                      role="cell"
+                      data-label={typeof col.header === 'string' ? col.header : undefined}
+                      data-long={col.longText || undefined}
                       className={cn(
                         col.align === 'right' && 'text-right tabular-nums',
                         col.hideBelow && HIDE_BELOW[col.hideBelow],

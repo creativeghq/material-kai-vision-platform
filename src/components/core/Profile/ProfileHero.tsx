@@ -56,7 +56,7 @@ const Fact: React.FC<{ icon: React.ComponentType<{ className?: string }>; childr
 export const ProfileHero: React.FC<ProfileHeroProps> = (p) => {
   const web = p.website ? websiteHref(p.website) : null;
   return (
-    <section className="page-head grid gap-6 px-4 pt-5 sm:px-6 sm:pt-7 lg:grid-cols-[minmax(300px,1fr)_minmax(0,2.4fr)]">
+    <section className="page-head grid gap-4 px-4 pt-3 sm:gap-6 sm:px-6 sm:pt-7 lg:grid-cols-[minmax(300px,1fr)_minmax(0,2.4fr)]">
       <ProfileCover coverUrl={p.coverUrl} avatarUrl={p.avatarUrl || null} initials={p.initials} name={p.name}>
         <button
           type="button" onClick={p.onPickAvatar} disabled={p.uploading} aria-label="Change profile photo"
@@ -73,8 +73,8 @@ export const ProfileHero: React.FC<ProfileHeroProps> = (p) => {
           </h1>
           {p.roleLabel && <Badge variant="neutral">{p.roleLabel}</Badge>}
         </div>
-        {p.bio && <p className="mt-3 line-clamp-3 max-w-[36em] text-lg leading-snug sm:text-[21px]">{p.bio}</p>}
-        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-base text-muted-foreground">
+        {p.bio && <p className="mt-2 line-clamp-3 max-w-[36em] text-base leading-snug sm:mt-3 sm:text-[21px]">{p.bio}</p>}
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground sm:mt-3 sm:gap-x-5 sm:gap-y-1.5 sm:text-base">
           {p.location && <Fact icon={MapPin}>{p.location}</Fact>}
           {p.company && <Fact icon={Building2}>{p.company}</Fact>}
           {p.rating && <Fact icon={Star}>{p.rating.average.toFixed(1)} from {formatNumber(p.rating.count)} {p.rating.count === 1 ? 'review' : 'reviews'}</Fact>}
@@ -86,7 +86,7 @@ export const ProfileHero: React.FC<ProfileHeroProps> = (p) => {
           )}
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-6">
           <Button onClick={p.onEdit}><Pencil />Edit profile</Button>
           {p.isPublic && (
             <>
@@ -110,9 +110,9 @@ export const ProfileHero: React.FC<ProfileHeroProps> = (p) => {
         </div>
 
         {p.services.length > 0 && (
-          <ul className="mt-auto grid gap-3 pt-6 [grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr))]">
+          <ul className="mt-auto grid gap-2 pt-4 sm:gap-3 sm:pt-6 [grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr))]">
             {p.services.slice(0, 3).map((s) => (
-              <li key={s.id} className="flex min-w-0 items-center gap-3 rounded-[18px] border border-hairline bg-card px-[18px] py-4">
+              <li key={s.id} className="flex min-w-0 items-center gap-3 rounded-[18px] border border-hairline bg-card px-3 py-2 sm:px-[18px] sm:py-4">
                 <HubIconTile icon={Briefcase} />
                 <span className="min-w-0">
                   <span className="block truncate text-base font-medium">{s.name}</span>
