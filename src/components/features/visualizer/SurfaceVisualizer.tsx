@@ -133,7 +133,6 @@ export const SurfaceVisualizer: React.FC<Props> = ({
 
   const maskPending = !!surface?.maskUrl && !mask && maskFailed !== surface.maskUrl;
 
-  // The product face.
   useEffect(() => {
     let live = true;
     setFace(null);
