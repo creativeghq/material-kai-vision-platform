@@ -655,8 +655,9 @@ export const createFileForeignPurchaseTool = (userId: string, workspaceId: strin
       const lastE3 = classes.find((c) => !String(c.classification_type ?? '').startsWith('VAT_'));
       const cat = category ?? lastE3?.classification_category ?? classes[0]?.classification_category;
       const combos = ((comboRes.data ?? []) as any[]).filter((c) => c.doc_type === docType);
-      const describe = async (kindName: string, codes: string[]) => {
-        const { data } = await db.from('mydata_reference').select('code, description').eq('kind', kindName).in('code', codes);
+      const describe = async (list: string, codes: string[]) => {
+        const { data, error } = await db.from('mydata_reference').select('code, description').eq('category', list).in('code', codes);
+        if (error) throw error;
         return codes.map((code) => ({ code, label: ((data ?? []) as any[]).find((r) => r.code === code)?.description ?? code }));
       };
       if (!cat || !combos.some((c) => c.category === cat)) {
