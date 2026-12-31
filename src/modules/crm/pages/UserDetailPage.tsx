@@ -390,17 +390,10 @@ export const UserDetailPage: React.FC = () => {
       });
 
       // Update credits if changed
-      if (credits !== user.credits) {
-        // Checked (#389). This is a CREDIT BALANCE: a silently-refused upsert showed the
-        // admin a success toast while the user's balance stayed where it was.
-        const { error: creditsError } = await supabase
-          .from('user_credits')
-          .upsert({
-            user_id: id,
-            balance: credits,
-          }, {
-            onConflict: 'user_id',
-          });
+      if (credits !== (user.credits ?? 0)) {
+        const { error: creditsError } = await supabase.rpc('admin_set_user_credits', {
+          p_user_id: id, p_balance: credits, p_expected: user.credits ?? 0,
+        });
         if (creditsError) throw creditsError;
       }
 
@@ -742,7 +735,7 @@ export const UserDetailPage: React.FC = () => {
                       <Input id={`${uid}-credits`}
                         type="number"
                         value={credits}
-                        onChange={(e) => setCredits(parseInt(e.target.value) || 0)}
+                        onChange={(e) => setCredits(Number(e.target.value) || 0)}
                         className="mt-1"
                         min={0}
                       />

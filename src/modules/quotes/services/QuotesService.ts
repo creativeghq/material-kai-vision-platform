@@ -1369,18 +1369,7 @@ export class QuotesService {
       }
     }
 
-    // First try to delete the quote_request entry (may not exist for draft quotes)
-    const { error: requestError } = await supabase
-      .from('quote_requests')
-      .delete()
-      .eq('quote_id', quoteId);
-
-    // Ignore error if quote_request doesn't exist (draft quotes won't have one)
-    if (requestError && !requestError.message.includes('0 rows')) {
-      console.warn('Error deleting quote_request:', requestError);
-    }
-
-    // Then delete the quote (this will cascade delete quote_items, quote_upsells, quote_timeline)
+    // Cascades to the lines, extras, timeline and the request it came from.
     // RLS policies will handle permission checks (admin can delete any, users can delete their own)
     const { error: quoteError } = await supabase
       .from('quotes')

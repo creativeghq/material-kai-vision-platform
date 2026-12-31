@@ -129,7 +129,7 @@ export const MessagingChannelsTab: React.FC = () => {
 
   const handleSetDefault = async (channel: MessagingChannel) => {
     try {
-      await messagingService.updateChannel(channel.id, { is_default: true });
+      await messagingService.setDefaultChannel(channel.id);
       toast({ title: 'Success', description: 'Default channel updated' });
       loadChannels();
     } catch (error) {
@@ -676,7 +676,9 @@ const EditChannelModal: React.FC<{ channel: MessagingChannel; onClose: () => voi
     e.preventDefault();
     try {
       setSaving(true);
-      await messagingService.updateChannel(channel.id, form);
+      const { is_default, ...limits } = form;
+      await messagingService.updateChannel(channel.id, limits);
+      if (is_default && !channel.is_default) await messagingService.setDefaultChannel(channel.id);
       toast({ title: 'Success', description: 'Channel updated' });
       onSuccess();
     } catch (error) {
@@ -715,7 +717,7 @@ const EditChannelModal: React.FC<{ channel: MessagingChannel; onClose: () => voi
               <Label htmlFor={`${uid}-is-active`}>Active</Label>
             </div>
             <div className="flex items-center gap-2">
-              <Switch id={`${uid}-is-default`} checked={form.is_default} onCheckedChange={(c) => setForm({ ...form, is_default: c })} />
+              <Switch id={`${uid}-is-default`} checked={form.is_default} disabled={channel.is_default} onCheckedChange={(c) => setForm({ ...form, is_default: c })} />
               <Label htmlFor={`${uid}-is-default`}>Set as default</Label>
             </div>
           </div>

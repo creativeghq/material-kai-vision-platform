@@ -104,38 +104,26 @@ export class MessagingService {
     return data || [];
   }
 
-  /**
-   * Update a messaging channel
-   */
-  async updateChannel(id: string, updates: Partial<MessagingChannel>): Promise<MessagingChannel> {
-    const { data, error } = await supabase
-      .from('messaging_channels')
-      .update(updates)
-      .eq('id', id)
-      .select()
-      .single();
-
-    if (error) {
-      console.error('Error updating channel:', error);
-      throw new Error('Failed to update messaging channel');
-    }
-
-    return data;
+  /** An owner may not write the table itself: it also holds who the number belongs to and is billed to. */
+  async updateChannel(id: string, updates: Partial<Pick<MessagingChannel, 'display_name' | 'daily_quota' | 'max_send_rate' | 'is_active'>>): Promise<void> {
+    const { error } = await supabase.rpc('update_messaging_channel', {
+      p_channel_id: id,
+      p_display_name: updates.display_name,
+      p_daily_quota: updates.daily_quota,
+      p_max_send_rate: updates.max_send_rate,
+      p_is_active: updates.is_active,
+    });
+    if (error) throw error;
   }
 
-  /**
-   * Delete a messaging channel
-   */
-  async deleteChannel(id: string): Promise<void> {
-    const { error } = await supabase
-      .from('messaging_channels')
-      .delete()
-      .eq('id', id);
+  async setDefaultChannel(id: string): Promise<void> {
+    const { error } = await supabase.rpc('set_default_messaging_channel', { p_channel_id: id });
+    if (error) throw error;
+  }
 
-    if (error) {
-      console.error('Error deleting channel:', error);
-      throw new Error('Failed to delete messaging channel');
-    }
+  async deleteChannel(id: string): Promise<void> {
+    const { error } = await supabase.rpc('delete_messaging_channel', { p_channel_id: id });
+    if (error) throw error;
   }
 
   // Template Management

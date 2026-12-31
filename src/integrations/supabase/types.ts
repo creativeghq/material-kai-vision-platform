@@ -43086,6 +43086,24 @@ export type Database = {
         Args: { p_cheque_id: string; p_status: string }
         Returns: string
       }
+      update_messaging_channel: {
+        Args: {
+          p_channel_id: string
+          p_daily_quota?: number
+          p_display_name?: string
+          p_is_active?: boolean
+          p_max_send_rate?: number
+        }
+        Returns: undefined
+      }
+      delete_messaging_channel: {
+        Args: { p_channel_id: string }
+        Returns: undefined
+      }
+      admin_set_user_credits: {
+        Args: { p_balance: number; p_expected: number; p_user_id: string }
+        Returns: number
+      }
       set_default_messaging_channel: {
         Args: { p_channel_id: string }
         Returns: undefined

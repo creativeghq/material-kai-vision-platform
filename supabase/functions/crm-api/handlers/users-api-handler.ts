@@ -231,9 +231,10 @@ export async function handleUsers(req: Request): Promise<Response> {
       }
 
       // Fetch user credits
-      const { data: creditsData } = await supabase
+      const { data: creditsData, error: creditsError } = await supabase
         .from('user_credits')
         .select('user_id, balance');
+      if (creditsError) throw creditsError;
 
       // Merge auth users with profiles and credits
       const mergedUsers = pageUsers.map((authUser) => {
@@ -296,11 +297,12 @@ export async function handleUsers(req: Request): Promise<Response> {
       const { data: authData, error: authError } = await supabase.auth.admin.getUserById(userId);
 
       // Fetch user credits
-      const { data: creditsData } = await supabase
+      const { data: creditsData, error: creditsError } = await supabase
         .from('user_credits')
         .select('balance')
         .eq('user_id', userId)
-        .single();
+        .maybeSingle();
+      if (creditsError) throw creditsError;
 
       // Merge data
       const mergedData = {
