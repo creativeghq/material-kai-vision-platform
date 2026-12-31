@@ -48,7 +48,7 @@ Read pages land in `user_website_pages` (`crawl-user-website`, on the website's 
 | `sync` | Pull the last N days now (default 28). |
 | `disconnect` | Deactivate + clear tokens. History is kept. |
 | `cron-sync` | Nightly refresh (03:30 UTC) of every active connection + 180-day retention prune, then `seo_autotrack_sweep` (§4.2) now that the day's rows have landed. `searchAppearance` is queried one day at a time: Search Console refuses to group it with any other dimension, date included. |
-| `cron-inspect` | URL inspection (`gsc-url-inspection`, 02:10/08:10/14:10/20:10). Published article URLs not inspected in the last 7 days lead the queue; the rest follow by last inspection. |
+| `cron-inspect` | URL inspection (`gsc-url-inspection`, 02:10/08:10/14:10/20:10). Published article URLs not inspected in the last 7 days lead the queue; the rest follow by last inspection. A quota refusal from Google stops the run and is never stored, so the last known result stays (`quota_refused` in the result). |
 | `submit_sitemaps` | User JWT + `marketing.seo`. `syncSitemaps()` resubmits the site's sitemap INDEX (children are read through it, never submitted) and deletes submitted sitemaps that now answer 404/410. `cron-submit-sitemaps` is the x-cron-secret twin over every active connection. A 403 names the fix ("Reconnect Search Console to grant write access"). |
 | `cron-ga-sync` | GA4 hourly (`ga-analytics-sync-hourly`), including `landingPage × sessionSource` for assistant referrers into `website_ai_landing` (§8.3). |
 

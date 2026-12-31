@@ -66,6 +66,14 @@ describe('an answer we could not get is not an answer', () => {
       .toMatch(/catch \(e\)[\s\S]{0,160}?source_error/);
   });
 
+  it('a quota refusal stops the run and never overwrites a stored result', () => {
+    const refusal = COLLECTOR.indexOf('if (isQuotaRefusal(row.source_error)) { quotaRefused = true; return; }');
+    expect(refusal).toBeGreaterThan(0);
+    expect(refusal).toBeLessThan(COLLECTOR.indexOf(".from('gsc_url_inspection').upsert"));
+    expect(COLLECTOR).toMatch(/if \(quotaRefused \|\|/);
+    expect(COLLECTOR).toMatch(/if \(!isQuotaRefusal\(r\.source_error\)\) seenAt\.set/);
+  });
+
   it('a failed call never borrows a verdict', () => {
     // `crawl_status: row.source_error ? 'unknown' : ...` — a 429 must not be filed as a
     // coverage state. Same mistake as storing Firecrawl's 429 as the page's HTTP status.

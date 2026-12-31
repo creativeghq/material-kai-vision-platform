@@ -14,7 +14,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { edgeError } from '@/utils/edgeError';
 import { STANDARD_GROUT_COLORS } from '@/constants/groutColors';
 import {
-  renderSurface, patternWarning, normalizeFormat, PATTERNS, PATTERN_LABELS, hexToRgb,
+  patternWarning, normalizeFormat, PATTERNS, PATTERN_LABELS, hexToRgb,
   serializeRenderState, DEFAULT_RENDER_STATE, computeCoverage, wastageFor, compareSurfaceFidelity,
   pinPointForSurface, orderQuantityForUnit,
   type Pattern, type Raster, type RenderState, type Pt, type WastageRates, type Fidelity,
@@ -28,6 +28,7 @@ import { tileFormatLabel } from '@/components/features/visualizer/surfaceFormat'
 import { NoneYet } from '@/components/core/hub/NoneYet';
 import { visualizerService, SURFACE_KIND_LABELS, type VisualizerScene, type VisualizerSurface, type SurfaceProduct } from '@/services/visualizerService';
 import { loadRaster, loadMaskFor, drawRaster, rasterToBlob } from './raster';
+import { renderSurfaceAsync } from './renderSurfaceAsync';
 import { CoveragePanel } from './CoveragePanel';
 import { getErrorMessage } from '@/utils/errorText';
 
@@ -143,15 +144,16 @@ export const SurfaceVisualizer: React.FC<Props> = ({
     return () => { live = false; };
   }, [product?.texture.url]);
 
-  // The render. Deferred a tick so the controls stay responsive while a 1.3 MP pass runs.
+  // The render. Deferred a tick so a quick run of changes starts one worker, not several.
   useEffect(() => {
     if (!base || !surface || !face || !format || maskPending) { setRendered(null); return; }
     let live = true;
+    const abort = new AbortController();
     setRendering(true);
-    const handle = window.setTimeout(() => {
+    const handle = window.setTimeout(async () => {
       try {
         const quad = surface.quad.map((p: Pt) => ({ x: p.x * base.width, y: p.y * base.height })) as [Pt, Pt, Pt, Pt];
-        const out = renderSurface(
+        const out = await renderSurfaceAsync([
           base,
           { quad, widthCm: surface.width_cm, depthCm: surface.depth_cm, mask },
           {
@@ -163,7 +165,7 @@ export const SurfaceVisualizer: React.FC<Props> = ({
             rotationDeg,
           },
           { supersample: compact ? 1 : 2 },
-        );
+        ], abort.signal);
         if (live) { setRendered(out); setPhotoreal(null); }
       } catch (e) {
         if (live) setLoadError(e instanceof Error ? e.message : 'Render failed');
@@ -171,7 +173,7 @@ export const SurfaceVisualizer: React.FC<Props> = ({
         if (live) setRendering(false);
       }
     }, 30);
-    return () => { live = false; window.clearTimeout(handle); };
+    return () => { live = false; window.clearTimeout(handle); abort.abort(); };
   }, [base, mask, maskPending, face, surface, format, pattern, groutWidthMm, groutColorHex, rotationDeg, compact]);
 
   useEffect(() => {

@@ -1,10 +1,11 @@
 /** Several surfaces of one scene, each in its own product, drawn in one pass. Browser only. */
 import {
-  renderSurface, normalizeFormat, hexToRgb, pinPointForSurface,
+  normalizeFormat, hexToRgb, pinPointForSurface,
   type Pattern, type Pt, type Raster, type RoomViewPin,
 } from '@/lib/surfaceRenderer';
 import type { VisualizerSurface, SurfaceProduct } from '@/services/visualizerService';
 import { loadRaster, loadMaskFor } from './raster';
+import { renderSurfaceAsync } from './renderSurfaceAsync';
 
 export interface LayerSpec {
   surface: VisualizerSurface;
@@ -62,7 +63,7 @@ function painted(mask: Raster | null): (p: Pt) => boolean {
 export async function renderRoomView(
   assets: RoomViewAssets,
   layers: LayerSpec[],
-  opts: { supersample?: 1 | 2 } = {},
+  opts: { supersample?: 1 | 2; signal?: AbortSignal } = {},
 ): Promise<{ raster: Raster; pins: RoomViewPin[] }> {
   let out = assets.base;
   const pins: RoomViewPin[] = [];
@@ -70,7 +71,7 @@ export async function renderRoomView(
     if (!layer.product.texture.url) continue;
     const [face, mask] = await Promise.all([assets.face(layer.product.texture.url), assets.mask(layer.surface)]);
     const format = normalizeFormat(layer.product.texture.tileWidthM * 100, layer.product.texture.tileLengthM * 100);
-    out = renderSurface(
+    out = await renderSurfaceAsync([
       out,
       { quad: toPixels(layer.surface.quad, out), widthCm: layer.surface.width_cm, depthCm: layer.surface.depth_cm, mask },
       {
@@ -78,7 +79,7 @@ export async function renderRoomView(
         groutColor: hexToRgb(layer.groutColorHex), rotationDeg: layer.rotationDeg,
       },
       { supersample: opts.supersample ?? 2 },
-    );
+    ], opts.signal);
     const at = pinPointForSurface(layer.surface.quad, painted(mask));
     pins.push({ surface_key: layer.surface.key, product_id: layer.product.id, x: round4(at.x), y: round4(at.y) });
   }

@@ -43,6 +43,9 @@ export interface InspectionRow {
   source_error: string | null;
 }
 
+/** Google declined to answer for quota. That says nothing about the page, so it is never stored as a result. */
+const isQuotaRefusal = (error: string | null): boolean => !!error && /quota exceeded/i.test(error);
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** One inspection. Never throws: a failure is a row with a stated reason, not a missing row. */
@@ -89,6 +92,8 @@ export interface InspectRunResult {
   quota_used_today: number;
   quota_remaining: number;
   budget_exhausted: boolean;
+  /** Google refused for quota; the run stopped there and those URLs keep their last known result. */
+  quota_refused: boolean;
   queue_remaining: number;
 }
 
@@ -124,6 +129,7 @@ export async function inspectSiteUrls(
   let storeFailed = 0;
   let lastStoreError: string | null = null;
   let budgetExhausted = false;
+  let quotaRefused = false;
 
   // One shared cursor across the workers, so the quota and the deadline are enforced against the
   // POOL rather than per worker — ten workers each counting to `remaining` would spend it tenfold.
@@ -132,13 +138,14 @@ export async function inspectSiteUrls(
     // `cursor`, not `inspected`: a URL handed to a worker is already spent against the quota
     // whether or not its reply has landed yet. Counting completions would let ten in-flight
     // calls overshoot the day's allowance.
-    if (cursor >= urlsToInspect.length || cursor >= remaining) return null;
+    if (quotaRefused || cursor >= urlsToInspect.length || cursor >= remaining) return null;
     if (Date.now() > deadline) { budgetExhausted = true; return null; }
     return urlsToInspect[cursor++];
   };
 
   const inspectAndStore = async (url: string) => {
     const row = await inspectOne(token, conn.property, url);
+    if (isQuotaRefusal(row.source_error)) { quotaRefused = true; return; }
 
     // Derive the verdict in SQL, never here — gsc_crawl_status() is the one mapping.
     const { data: status, error: statusErr } = await supabase.rpc('gsc_crawl_status', {
@@ -196,6 +203,7 @@ export async function inspectSiteUrls(
     quota_used_today: usedToday + inspected,
     quota_remaining: Math.max(0, remaining - inspected),
     budget_exhausted: budgetExhausted,
+    quota_refused: quotaRefused,
     queue_remaining: Math.max(0, urlsToInspect.length - inspected),
   };
 }
@@ -235,11 +243,12 @@ export async function buildInspectionQueue(
   const all: string[] = pages.map((p) => p.url);
   if (all.length === 0) return [];
 
-  const seen = await readAll<{ url: string; inspected_at: string }>((from, to) => supabase
-    .from('gsc_url_inspection').select('url, inspected_at').eq('website_id', websiteId)
+  const seen = await readAll<{ url: string; inspected_at: string; source_error: string | null }>((from, to) => supabase
+    .from('gsc_url_inspection').select('url, inspected_at, source_error').eq('website_id', websiteId)
     .order('id').range(from, to), 'gsc_url_inspection');
   const seenAt = new Map<string, number>();
-  for (const r of seen) seenAt.set(r.url, Date.parse(r.inspected_at));
+  // A row an older run filled with a quota refusal was never answered, so it counts as never inspected.
+  for (const r of seen) if (!isQuotaRefusal(r.source_error)) seenAt.set(r.url, Date.parse(r.inspected_at));
 
   const articles = await readAll<{ published_url: string }>((from, to) => supabase
     .from('seo_articles').select('published_url').eq('website_id', websiteId).not('published_url', 'is', null)

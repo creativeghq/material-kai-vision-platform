@@ -161,14 +161,15 @@ export const RoomViewEditor: React.FC<Props> = ({
   useEffect(() => {
     if (!assets) return;
     let live = true;
+    const abort = new AbortController();
     setRendering(true);
     const handle = window.setTimeout(() => {
-      renderRoomView(assets, specs, { supersample: 1 })
+      renderRoomView(assets, specs, { supersample: 1, signal: abort.signal })
         .then((r) => { if (live) { setRendered(r); setFailure(null); } })
         .catch((e: unknown) => { if (live) setFailure(e instanceof Error ? e.message : 'Render failed'); })
         .finally(() => { if (live) setRendering(false); });
     }, 30);
-    return () => { live = false; window.clearTimeout(handle); };
+    return () => { live = false; window.clearTimeout(handle); abort.abort(); };
   }, [assets, specs]);
 
   useEffect(() => {
