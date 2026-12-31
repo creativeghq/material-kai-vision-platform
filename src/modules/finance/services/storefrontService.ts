@@ -4,6 +4,8 @@
  * are RLS-gated direct writes.
  */
 import { supabase } from '@/integrations/supabase/client';
+import { publishProducts } from '@/services/productPublishService';
+import { missingDisclosureLabels, offerBlocksPublish, productComplianceService } from '@/modules/finance/services/productComplianceService';
 
 export interface StorefrontMeta {
   enabled: boolean;
@@ -142,6 +144,14 @@ export const storefrontService = {
     }));
   },
   async setPublished(workspaceId: string, productId: string, published: boolean): Promise<void> {
+    if (published) {
+      const offer = await productComplianceService.offerDisclosure(productId);
+      if (offerBlocksPublish(offer)) {
+        throw new Error(`EU product safety rules need this on the offer first: ${missingDisclosureLabels(offer).join(', ')}. Add it on the product, under Fiscal & Customs.`);
+      }
+      // Every public surface hides a draft, so listing one here publishes the product itself too.
+      await publishProducts([productId]);
+    }
     const { error } = await supabase.from('product_prices')
       .update({ storefront_published: published })
       .eq('workspace_id', workspaceId).eq('product_id', productId);

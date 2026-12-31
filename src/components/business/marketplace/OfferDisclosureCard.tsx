@@ -16,7 +16,7 @@ import {
 } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import {
-  productComplianceService,
+  productComplianceService, missingDisclosureLabels,
   type OfferDisclosure, type OfferDisclosureRow, type SafetyWarning,
   type ResponsiblePersonSource,
 } from '@/modules/finance/services/productComplianceService';
@@ -77,6 +77,15 @@ export const OfferDisclosureCard: React.FC<{
 
   useEffect(() => { void load(); }, [load, refreshKey]);
 
+  /** Leaves `row` alone: it may hold edits nobody has saved yet. */
+  const reloadWarnings = async () => {
+    const [v, w] = await Promise.all([
+      productComplianceService.offerDisclosure(productId, 'el'),
+      productComplianceService.listWarnings(productId),
+    ]);
+    setVerdict(v); setWarnings(w);
+  };
+
   const set = (patch: Partial<OfferDisclosureRow>) =>
     setRow((r) => (r ? { ...r, ...patch } : r));
 
@@ -105,7 +114,7 @@ export const OfferDisclosureCard: React.FC<{
         position: warnings.filter((w) => w.language_code === 'el').length,
       });
       setDraft('');
-      await load();
+      await reloadWarnings();
     } catch (err: unknown) {
       toast({
         title: 'Could not add the warning',
@@ -116,7 +125,7 @@ export const OfferDisclosureCard: React.FC<{
   };
 
   const removeWarning = async (id: string) => {
-    try { await productComplianceService.removeWarning(id); await load(); }
+    try { await productComplianceService.removeWarning(id); await reloadWarnings(); }
     catch (err: unknown) {
       toast({
         title: 'Could not remove the warning',
@@ -162,8 +171,8 @@ export const OfferDisclosureCard: React.FC<{
           <div>
             <p>{verdict.reason}</p>
             {(verdict.missing?.length ?? 0) > 0 && (
-              <p className="mt-0.5 font-mono text-muted-foreground">
-                {verdict.missing?.join(', ')}
+              <p className="mt-0.5 text-muted-foreground">
+                {missingDisclosureLabels(verdict).join(', ')}
               </p>
             )}
           </div>

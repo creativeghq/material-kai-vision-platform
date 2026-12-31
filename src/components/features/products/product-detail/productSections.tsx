@@ -359,7 +359,8 @@ export function productSections(h: LoadedProductState & ReturnType<typeof produc
     'product_codes', 'sku_codes', 'grout_color_codes',
     'vision_variants', 'product_table',
     // Internal / non-display / blobs
-    'extraction_timestamp', 'extraction_method', 'confidence_scores',
+    'extraction_timestamp', 'extraction_method', 'extraction_date', 'extracted_from',
+    'auto_generated', 'generation_timestamp', 'import_source', 'import_job_id', 'confidence_scores',
     'source_page', 'chunk_index', 'product_name', 'name', 'description',
     'long_description', 'image_url', 'images', 'vision_confidence',
     // Dimensions card

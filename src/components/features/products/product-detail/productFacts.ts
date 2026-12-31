@@ -465,9 +465,8 @@ export function productFacts(h: LoadedProductState) {
   })();
   // Only a category the product actually states: an absent one resolves to the default (tiles).
   const statedCategory = product.metadata?.material_category || product.type || product.category;
-  const groutApplies = Boolean(statedCategory) && ['tiles', 'general_materials'].includes(
-    resolveProductCategory(product.metadata, product.type, product.category),
-  );
+  const groutApplies = Boolean(statedCategory)
+    && resolveProductCategory(product.metadata, product.type, product.category) === 'tiles';
   const groutBrand = (brand: GroutSuggestion['brand']): string | undefined =>
     extractValue(groutCodesRaw[brand]) ||
     (groutApplies && groutRecommendations[brand] ? `${formatGroutSuggestion(groutRecommendations[brand])} (AI Suggested)` : undefined);

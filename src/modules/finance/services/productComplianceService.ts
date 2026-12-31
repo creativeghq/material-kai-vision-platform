@@ -15,7 +15,7 @@ export type {
 } from '@/modules/finance/offerSafetyRules';
 export {
   RECALL_HEADLINE, RECALL_REQUIRED_FIELDS, missingRecallElements, bannedPhrasesIn,
-  offerBlocksPublish,
+  offerBlocksPublish, missingDisclosureLabels,
 } from '@/modules/finance/offerSafetyRules';
 
 export interface OfferDisclosureRow {

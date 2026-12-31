@@ -92,6 +92,22 @@ export function bannedPhrasesIn(
   );
 }
 
+const DISCLOSURE_LABELS: Record<string, string> = {
+  manufacturer_name: 'manufacturer name',
+  manufacturer_postal_address: 'manufacturer address',
+  manufacturer_email: 'manufacturer email',
+  product_identifier: 'product code',
+  responsible_person_name: 'responsible person name',
+  responsible_person_postal_address: 'responsible person address',
+  responsible_person_email: 'responsible person email',
+  warnings_el: 'safety warning in Greek',
+};
+
+/** The missing art. 19 elements in the reader's words. */
+export function missingDisclosureLabels(d: OfferDisclosure | null): string[] {
+  return (d?.missing ?? []).map((key) => DISCLOSURE_LABELS[key] ?? key.replace(/_/g, ' '));
+}
+
 /** Whether the offer should be stopped from being published. */
 export function offerBlocksPublish(d: OfferDisclosure | null): boolean {
   return d?.status === 'incomplete';

@@ -3,6 +3,7 @@
  * priced products are published. The buyer flow lands on the existing /pay token → Stripe Connect.
  */
 import React, { useId, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { HubLoadFailed } from '@/components/core/hub';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -55,7 +56,7 @@ export const StorefrontCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
     try {
       await storefrontService.setPublished(workspaceId, p.product_id, !p.storefront_published);
       setProducts((ps) => ps.map((x) => x.product_id === p.product_id ? { ...x, storefront_published: !x.storefront_published } : x));
-    } catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); }
+    } catch (err: any) { toast({ title: 'Could not change the store listing', description: err?.message, variant: 'destructive' }); }
   };
 
   const publicUrl = slug ? `${window.location.origin}/store/${slug}` : null;
@@ -121,7 +122,7 @@ export const StorefrontCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
               {filtered.map((p) => (
                 <div key={p.product_id} className="flex items-center justify-between border-b border-hairline pb-2.5 pt-0.5 text-sm">
                   <div className="min-w-0">
-                    <div className="truncate">{p.name}</div>
+                    <Link to={`/discover?product=${p.product_id}`} className="block truncate hover:underline">{p.name}</Link>
                     <div className="text-xs text-muted-foreground">{p.price != null ? formatMoney(p.price, p.currency) : 'No price'}</div>
                   </div>
                   <Switch aria-label={`Show ${p.name} in the store`} checked={p.storefront_published} onCheckedChange={() => togglePublished(p)} />
