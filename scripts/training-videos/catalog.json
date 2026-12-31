@@ -1,0 +1,487 @@
+[
+ {
+  "slug": "first-steps",
+  "title": "First Steps",
+  "about": "Find your way around, set up your business and bring in your team.",
+  "videos": [
+   {
+    "name": "first-steps",
+    "title": "Find your way around",
+    "guide": "getting-started",
+    "about": "Open the platform for the first time and see where everything is.",
+    "learn": [
+     "What the home page shows you each day",
+     "How to open any part of the platform from Apps",
+     "How to find a record by name or number"
+    ]
+   },
+   {
+    "name": "company-setup",
+    "title": "Set up your business details",
+    "guide": "finance-settings-business-identity",
+    "about": "Fill in the details that are printed on every document you issue.",
+    "learn": [
+     "How to fetch your details from the official registries",
+     "Which details go to myDATA",
+     "Where to set your document types and numbering"
+    ]
+   },
+   {
+    "name": "invite-team",
+    "title": "Invite a teammate",
+    "guide": "roles-and-access",
+    "about": "Give a colleague access, with only what their work needs.",
+    "learn": [
+     "How to choose the right role",
+     "How to send the invitation by email",
+     "How to share a link instead"
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "customers-sales",
+  "title": "Customers & Sales",
+  "about": "From the first phone call to a signed quote and an order.",
+  "videos": [
+   {
+    "name": "leads",
+    "title": "Turn an enquiry into a customer",
+    "guide": "crm-leads",
+    "about": "Keep people who ask for the first time apart from your customers, until they are ready.",
+    "learn": [
+     "How to write down a new enquiry",
+     "How to set a day to call back",
+     "How to turn it into a contact and a sale"
+    ]
+   },
+   {
+    "name": "add-customer",
+    "title": "Add a customer",
+    "guide": "crm-companies",
+    "about": "Create a customer once and find everything about them in one place.",
+    "learn": [
+     "How to fill in a business from its VAT number",
+     "Which kind of customer to choose",
+     "What you see on the customer page"
+    ]
+   },
+   {
+    "name": "pipeline",
+    "title": "Follow a sale in the pipeline",
+    "guide": "crm-deals",
+    "about": "Add a sale you are working on and move it through its stages.",
+    "learn": [
+     "How to read the sales by stage",
+     "How to add a new deal with its value",
+     "How to move a deal to the next stage"
+    ]
+   },
+   {
+    "name": "find-products",
+    "title": "Find a product",
+    "guide": "discover-products",
+    "about": "Search the catalogue by name, by brand or in your own words.",
+    "learn": [
+     "How to search and filter",
+     "When to use smart search",
+     "How to add a product to a quote or a moodboard"
+    ]
+   },
+   {
+    "name": "moodboard",
+    "title": "Make a moodboard for a customer",
+    "guide": "moodboards-board",
+    "about": "Collect products and pictures for a room on one board, then share it.",
+    "learn": [
+     "How to start a moodboard",
+     "How to add products from the catalogue",
+     "How to share it, or turn it into a quote"
+    ]
+   },
+   {
+    "name": "create-quote",
+    "title": "Create a quote",
+    "guide": "quotes-build",
+    "about": "Make a quote for a customer and check the total before it goes out.",
+    "learn": [
+     "How to start a quote and pick the customer",
+     "How prices with and without VAT work",
+     "Where to check the total and set the terms"
+    ]
+   },
+   {
+    "name": "send-quote",
+    "title": "Send a quote and record the answer",
+    "guide": "quotes",
+    "about": "Email the quote and record what the customer said.",
+    "learn": [
+     "How to email a quote",
+     "How to see if the customer opened it",
+     "What is created when it is accepted"
+    ]
+   },
+   {
+    "name": "create-order",
+    "title": "Create an order",
+    "guide": "finance-doc-orders",
+    "about": "Write down what a customer ordered.",
+    "learn": [
+     "How to read the list of orders",
+     "How to choose the customer and add the lines",
+     "How to leave a note for the delivery"
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "invoicing-money",
+  "title": "Invoicing & Money",
+  "about": "Issue documents, get paid, pay suppliers and stay ready for tax.",
+  "videos": [
+   {
+    "name": "money-overview",
+    "title": "See where your money stands",
+    "guide": "finance",
+    "about": "Read the first page of Finance in under a minute.",
+    "learn": [
+     "What is still to come in and to go out",
+     "How to read the next thirteen weeks",
+     "Which items wait for you"
+    ]
+   },
+   {
+    "name": "create-invoice",
+    "title": "Issue an invoice",
+    "guide": "finance-doc-invoices",
+    "about": "Make an invoice from start to finish.",
+    "learn": [
+     "How to choose the customer and the document type",
+     "Where to add items, taxes and deductions",
+     "The difference between a draft and an issued invoice"
+    ]
+   },
+   {
+    "name": "mydata",
+    "title": "Send an invoice to myDATA",
+    "guide": "finance-einvoicing",
+    "about": "Check what reached the tax authority and send what did not.",
+    "learn": [
+     "How to read each transmission",
+     "How to send again after a failure",
+     "How to send an invoice that has not gone yet"
+    ]
+   },
+   {
+    "name": "credit-note",
+    "title": "Correct an invoice with a credit note",
+    "guide": "finance-doc-credit-notes",
+    "about": "Fix an invoice that has already been issued.",
+    "learn": [
+     "Why an issued invoice is never deleted",
+     "How to credit all or part of it",
+     "When the credit note gets its number"
+    ]
+   },
+   {
+    "name": "delivery-note",
+    "title": "Issue a delivery note",
+    "guide": "finance-doc-delivery-notes",
+    "about": "Make the document that travels with the goods.",
+    "learn": [
+     "Which transport details are needed",
+     "How to choose the purpose",
+     "How the stock follows the note"
+    ]
+   },
+   {
+    "name": "receivables",
+    "title": "See who owes you",
+    "guide": "finance-rp-receivables",
+    "about": "Find unpaid invoices and orders and record a payment.",
+    "learn": [
+     "How much is late, and for how long",
+     "Why orders without an invoice are listed",
+     "How to record a payment"
+    ]
+   },
+   {
+    "name": "customer-statement",
+    "title": "Open a customer statement",
+    "guide": "finance-op-customers-suppliers",
+    "about": "See every movement of one customer with a running balance.",
+    "learn": [
+     "How to open the ledger",
+     "How to enter an old balance",
+     "How to send the statement"
+    ]
+   },
+   {
+    "name": "payables",
+    "title": "See what you owe suppliers",
+    "guide": "finance-rp-payables",
+    "about": "Know what puts something in Payables, and how it leaves the list.",
+    "learn": [
+     "How to add an expense you have not paid yet",
+     "How to bring in a document from myDATA",
+     "How to record the payment"
+    ]
+   },
+   {
+    "name": "plan-payments",
+    "title": "Plan the payments ahead",
+    "guide": "finance-op-planning",
+    "about": "Write down money that will come or go, before it is due.",
+    "learn": [
+     "How to add a planned payment",
+     "How to get a reminder",
+     "How to set up what repeats"
+    ]
+   },
+   {
+    "name": "bank-feed",
+    "title": "Match your bank movements",
+    "guide": "banking-reconciliation",
+    "about": "Connect your bank movements to invoices and expenses.",
+    "learn": [
+     "How to bring in new movements",
+     "How automatic matching works",
+     "Which movements need your check"
+    ]
+   },
+   {
+    "name": "vat-return",
+    "title": "Check your VAT before filing",
+    "guide": "finance-op-vat-return",
+    "about": "Compare your numbers with the tax authority before the return.",
+    "learn": [
+     "How to choose the period",
+     "How to read the return line by line",
+     "How to find the reason for a difference"
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "projects",
+  "title": "Projects & Contracts",
+  "about": "Plan the work, price it and get it signed.",
+  "videos": [
+   {
+    "name": "new-project",
+    "title": "Start a project",
+    "guide": "projects",
+    "about": "Open a project and connect its customer.",
+    "learn": [
+     "How to choose the kind of project",
+     "What the overview shows",
+     "How the customer can follow the project"
+    ]
+   },
+   {
+    "name": "project-tasks",
+    "title": "Plan the tasks of a project",
+    "guide": "projects-tasks",
+    "about": "Split the work into tasks and follow them.",
+    "learn": [
+     "How to add a task",
+     "How to set who does it and its status",
+     "How to see the tasks as a board or on a timeline"
+    ]
+   },
+   {
+    "name": "project-estimate",
+    "title": "Turn an estimate into a quote",
+    "guide": "projects-plan",
+    "about": "Price a project from its measurements and make the quote.",
+    "learn": [
+     "How measurements drive the quantities",
+     "How to leave a line out",
+     "How to create the quote"
+    ]
+   },
+   {
+    "name": "contracts",
+    "title": "Send a contract for signature",
+    "guide": "contracts",
+    "about": "Write a contract, send it and get it signed online.",
+    "learn": [
+     "How to start from a template",
+     "How the other side signs",
+     "Where to find the signed copy"
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "warehouse-till",
+  "title": "Warehouse & Till",
+  "about": "Know what you have, receive goods and sell at the counter.",
+  "videos": [
+   {
+    "name": "warehouse",
+    "title": "Read the warehouse at a glance",
+    "guide": "stock",
+    "about": "See what you have, what is coming and what has to leave.",
+    "learn": [
+     "How to see what is running low",
+     "How to follow incoming shipments",
+     "Where to find every item and its quantity"
+    ]
+   },
+   {
+    "name": "receive-goods",
+    "title": "Receive goods from a supplier",
+    "guide": "finance-op-warehouse",
+    "about": "Follow a shipment and check it in when it arrives.",
+    "learn": [
+     "How to track a shipment",
+     "How to scan the supplier document",
+     "How to note missing or damaged items"
+    ]
+   },
+   {
+    "name": "resupply",
+    "title": "Know what to reorder",
+    "guide": "finance-op-warehouse",
+    "about": "See which items will run out before the next delivery.",
+    "learn": [
+     "How stock days compare with delivery days",
+     "How to reorder one item or all of them",
+     "What the AI forecast adds"
+    ]
+   },
+   {
+    "name": "point-of-sale",
+    "title": "Sell at the till",
+    "guide": "pos",
+    "about": "Ring up a sale and give the receipt.",
+    "learn": [
+     "What you need before the first receipt",
+     "How to add products and a customer",
+     "How to close the till at the end of the day"
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "people",
+  "title": "People",
+  "about": "Hire, plan the shifts and run the payroll.",
+  "videos": [
+   {
+    "name": "add-employee",
+    "title": "Add an employee",
+    "guide": "hr-employees",
+    "about": "Create the record that hours, leave and pay are based on.",
+    "learn": [
+     "Which details are needed for ΕΡΓΑΝΗ",
+     "How to set hours and leave",
+     "How to file the hiring"
+    ]
+   },
+   {
+    "name": "attendance",
+    "title": "Follow who is at work",
+    "guide": "hr-attendance",
+    "about": "See who is at work and correct a missed punch.",
+    "learn": [
+     "How to read the attendance list",
+     "How to clock someone in or out",
+     "How to share the entrance screen"
+    ]
+   },
+   {
+    "name": "time-off",
+    "title": "Handle time off",
+    "guide": "hr-timeoff",
+    "about": "Answer leave requests and record leave yourself.",
+    "learn": [
+     "Where requests wait for you",
+     "How to approve or reject one",
+     "How to record leave for someone"
+    ]
+   },
+   {
+    "name": "payroll",
+    "title": "Run the monthly payroll",
+    "guide": "hr-payroll",
+    "about": "From approved hours to payments in Finance.",
+    "learn": [
+     "What to approve before you start",
+     "How to correct a draft",
+     "What Post to Finance does"
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "real-estate",
+  "title": "Real Estate",
+  "about": "List a property and follow the people who are interested.",
+  "videos": [
+   {
+    "name": "property-listing",
+    "title": "List a property",
+    "guide": "real-estate-listings",
+    "about": "Fill in a property and put it on your public page.",
+    "learn": [
+     "Which steps a listing has",
+     "Where to add the photos",
+     "How to publish it"
+    ]
+   },
+   {
+    "name": "property-leads",
+    "title": "Follow interested buyers",
+    "guide": "real-estate-leads",
+    "about": "Answer enquiries and book viewings.",
+    "learn": [
+     "How to see who is waiting",
+     "How to turn a lead into a contact",
+     "How to schedule a viewing"
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "assistant-website",
+  "title": "Assistant & Website",
+  "about": "Let JARVIS and automations help, and watch your website.",
+  "videos": [
+   {
+    "name": "ask-jarvis",
+    "title": "Ask JARVIS",
+    "guide": "agent-hub",
+    "about": "Ask for something in your own words and stay in control.",
+    "learn": [
+     "How to ask and attach files",
+     "What Auto-approve means",
+     "How to find an old conversation"
+    ]
+   },
+   {
+    "name": "automations",
+    "title": "Set up an automation",
+    "guide": "flows",
+    "about": "Let the platform do the repeated work.",
+    "learn": [
+     "How to describe what you want to the AI",
+     "What each run costs",
+     "How to silence a notification"
+    ]
+   },
+   {
+    "name": "website",
+    "title": "See how your website is doing",
+    "guide": "seo-websites",
+    "about": "See how a site performs and what to do next.",
+    "learn": [
+     "How to add your website",
+     "Which pages bring visitors",
+     "Which steps to take next, and what they cost"
+    ]
+   }
+  ]
+ }
+]

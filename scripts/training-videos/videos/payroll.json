@@ -1,0 +1,36 @@
+{
+  "title": "Μηνιαία μισθοδοσία",
+  "sample": "hr",
+  "scenes": [
+    {
+      "goto": "/hr?tab=payroll",
+      "say": "Η μισθοδοσία είναι στο HR, στην ομάδα Records."
+    },
+    {
+      "goto": "/hr?tab=overtime",
+      "say": "Πριν ξεκινήσετε, εγκρίνετε τις υπερωρίες και τις άδειες του μήνα."
+    },
+    {
+      "goto": "/hr?tab=payroll",
+      "click": "button:has-text(\"New Run\")",
+      "say": "Μετά, πατήστε New Run."
+    },
+    {
+      "focus": "role=dialog >> button:text-is(\"Create\")",
+      "say": "Επιλέξτε τον μήνα και πατήστε Create. Οι εισφορές και ο φόρος υπολογίζονται μόνα τους."
+    },
+    {
+      "goto": "/hr?tab=payroll",
+      "focus": "tr:has-text(\"Draft\")",
+      "say": "Η μισθοδοσία ξεκινά ως Draft. Όσο είναι πρόχειρη, τη διορθώνετε ή την υπολογίζετε ξανά με το Recalculate."
+    },
+    {
+      "focus": "tr:has-text(\"Posted\")",
+      "say": "Με το Approve την εγκρίνετε. Με το Post to Finance, οι πληρωμές προς εργαζομένους, ΑΑΔΕ και ΕΦΚΑ περνούν στα οικονομικά."
+    },
+    {
+      "focus": "main button:text-is(\"Settings\") >> nth=-1",
+      "say": "Τις ρυθμίσεις για εισφορές και φόρο τις ελέγχετε με τον λογιστή σας, από το Settings."
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "title": "Ρωτήστε τον JARVIS",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/agent-hub",
+      "ready": "textarea",
+      "say": "Ο JARVIS είναι ο βοηθός σας. Τον βρίσκετε στο Agent Hub."
+    },
+    {
+      "type": [
+        "textarea",
+        "Prepare a quote for Meridian Hotels"
+      ],
+      "say": "Γράψτε με δικά σας λόγια αυτό που θέλετε. Δεν χρειάζονται ειδικές εντολές."
+    },
+    {
+      "focus": "button[aria-label=\"Attach a file\"]",
+      "say": "Με τον συνδετήρα στέλνετε φωτογραφίες και αρχεία. Με το μικρόφωνο μιλάτε αντί να γράφετε."
+    },
+    {
+      "focus": "[role=switch][aria-label=\"Auto-approve actions\"]",
+      "say": "Το Auto-approve είναι κλειστό. Έτσι ο JARVIS ζητά την έγκρισή σας, πριν κάνει κάτι που δεν αναιρείται."
+    },
+    {
+      "goto": "/agent-hub?conversation=11111111-1111-4111-8111-111111111111",
+      "ready": "textarea",
+      "say": "Η απάντηση έρχεται μέσα στη συζήτηση, και συνεχίζετε από εκεί με την επόμενη ερώτηση."
+    },
+    {
+      "focus": "button:has-text(\"Conversations\")",
+      "say": "Τις παλιές συζητήσεις τις βρίσκετε στο Conversations."
+    },
+    {
+      "goto": "/finance?tab=planning",
+      "focus": "button:has-text(\"Who owes me money?\") >> xpath=ancestor::*[.//button[contains(.,\"Send\")]][1]",
+      "say": "Τον ρωτάτε και από άλλες σελίδες, από τη γραμμή στο κάτω μέρος. Εκεί υπάρχουν και έτοιμες ερωτήσεις."
+    }
+  ]
+}

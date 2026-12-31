@@ -1,0 +1,31 @@
+{
+  "title": "Παραλαβή από προμηθευτή",
+  "sample": "sto",
+  "scenes": [
+    {
+      "goto": "/warehouse?tab=inbound",
+      "say": "Στο Inbound παρακολουθείτε όσα έρχονται."
+    },
+    {
+      "focus": "button:has-text(\"Track Shipment\")",
+      "say": "Με το Track Shipment προσθέτετε μια αποστολή, για να βλέπετε πότε φτάνει."
+    },
+    {
+      "focus": "a:has-text(\"Scan\")",
+      "say": "Όταν έρθει το φορτηγό, πατήστε Scan."
+    },
+    {
+      "goto": "/warehouse/scan",
+      "focus": "button:has-text(\"Scan the document QR\")",
+      "say": "Από το κινητό, σκανάρετε το QR του δελτίου του προμηθευτή."
+    },
+    {
+      "say": "Μετράτε κάθε γραμμή, και σημειώνετε ό,τι λείπει ή έχει ζημιά. Το απόθεμα ενημερώνεται μετά την επιβεβαίωση."
+    },
+    {
+      "goto": "/warehouse?tab=inbound",
+      "focus": "button:has-text(\"Receiving Differences\")",
+      "say": "Τις διαφορές τις βρίσκετε αργότερα στο Receiving Differences."
+    }
+  ]
+}

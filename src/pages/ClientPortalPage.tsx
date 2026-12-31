@@ -73,7 +73,7 @@ const ClientPortalPage: React.FC = () => {
                 <Home className="h-4 w-4 text-muted-foreground shrink-0" />
                 <p className="text-sm">
                   {propertyCount === 1 ? 'You have a property with us.' : `You have ${propertyCount} properties with us.`}
-                  {' '}See how it is doing.
+                  {' '}See how {propertyCount === 1 ? 'it is' : 'they are'} doing.
                 </p>
               </div>
               <Button variant="outline" asChild className="shrink-0">

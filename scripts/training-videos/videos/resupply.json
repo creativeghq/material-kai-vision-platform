@@ -1,0 +1,26 @@
+{
+  "title": "Τι να παραγγείλω",
+  "sample": "sto",
+  "scenes": [
+    {
+      "goto": "/warehouse?tab=resupply",
+      "say": "Στο Resupply βλέπετε ποια είδη θα τελειώσουν, πριν έρθει η επόμενη παραλαβή."
+    },
+    {
+      "focus": "main table >> thead",
+      "say": "Για κάθε είδος συγκρίνονται οι ημέρες που φτάνει το απόθεμα, με τις ημέρες παράδοσης του προμηθευτή."
+    },
+    {
+      "focus": "tbody button:has-text(\"Reorder\")",
+      "say": "Με το Reorder παραγγέλνετε ένα είδος."
+    },
+    {
+      "focus": "button:has-text(\"Reorder All Flagged\")",
+      "say": "Με το Reorder All Flagged παραγγέλνετε μαζί όλα όσα χρειάζονται."
+    },
+    {
+      "focus": "button:has-text(\"AI Forecast\")",
+      "say": "Το AI Forecast κάνει πιο αναλυτική πρόβλεψη. Χρεώνεται με μονάδες, και η τιμή φαίνεται επάνω στο κουμπί."
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "title": "Προγραμματισμός πληρωμών",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/finance?tab=planning",
+      "say": "Στο Planning γράφετε όσα θα πληρώσετε ή θα εισπράξετε, πριν έρθει η ώρα τους."
+    },
+    {
+      "focus": "main >> text=\"Net Planned\" >> xpath=ancestor::*[contains(.,\"Planned Out\")][1]",
+      "say": "Επάνω βλέπετε τη διαφορά ανάμεσα σε όσα περιμένετε και σε όσα θα πληρώσετε."
+    },
+    {
+      "focus": "button:has-text(\"Pay Now\")",
+      "say": "Ό,τι έχει καθυστερήσει, είναι πρώτο. Με το Pay Now καταχωρείτε την πληρωμή."
+    },
+    {
+      "click": "button:has-text(\"Add Planned Payment\")",
+      "say": "Για κάτι καινούργιο, πατήστε Add Planned Payment."
+    },
+    {
+      "type": [
+        "input[placeholder^=\"e.g. Rent\"]",
+        "Rent, January"
+      ],
+      "say": "Γράψτε έναν τίτλο."
+    },
+    {
+      "scroll": "role=dialog >> h3:has-text(\"Amount and Schedule\")",
+      "focus": "role=dialog >> h3:has-text(\"Amount and Schedule\") >> xpath=ancestor::*[.//input][1]",
+      "say": "Συμπληρώστε το ποσό και την ημερομηνία. Αν θέλετε υπενθύμιση, βάλτε και Reminder Date."
+    },
+    {
+      "goto": "/finance?tab=planning",
+      "focus": "role=tab[name=/Recurring/]",
+      "say": "Όσα επαναλαμβάνονται, όπως το ενοίκιο, τα ορίζετε μία φορά στο Recurring."
+    }
+  ]
+}

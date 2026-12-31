@@ -1,0 +1,34 @@
+{
+  "title": "Η καρτέλα ενός πελάτη",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/finance?tab=parties",
+      "say": "Για να δείτε τι οφείλει ένας πελάτης, ανοίξτε τα Tools, και μετά το Customers and Suppliers."
+    },
+    {
+      "click": "button:has-text(\"Meridian Hotels\")",
+      "say": "Η λίστα έχει το υπόλοιπο του καθενός. Πατήστε το όνομα."
+    },
+    {
+      "focus": "role=tablist >> nth=-1",
+      "say": "Εδώ είναι μαζί τα τιμολόγια, οι παραγγελίες και οι πληρωμές του."
+    },
+    {
+      "click": "role=tab[name=/Ledger/]",
+      "say": "Το Ledger είναι η καρτέλα με τη σειρά, με το υπόλοιπο μετά από κάθε κίνηση."
+    },
+    {
+      "focus": "button:has-text(\"Opening Balance\")",
+      "say": "Αν ξεκινάτε με παλιό υπόλοιπο, το γράφετε μία φορά στο Opening Balance."
+    },
+    {
+      "focus": "button:has-text(\"Record Payment on Account\")",
+      "say": "Για χρήματα που δεν αφορούν ένα συγκεκριμένο τιμολόγιο, πατήστε Record Payment on Account."
+    },
+    {
+      "click": "main button:has-text(\"Actions\")",
+      "say": "Από το Actions στέλνετε την καρτέλα στον πελάτη, ή την κατεβάζετε σε PDF."
+    }
+  ]
+}

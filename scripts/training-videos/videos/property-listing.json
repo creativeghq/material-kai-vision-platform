@@ -1,0 +1,36 @@
+{
+  "title": "Καταχώριση ακινήτου",
+  "sample": "rea",
+  "scenes": [
+    {
+      "goto": "/properties?tab=listings",
+      "say": "Τα ακίνητά σας είναι στο Real Estate, στην καρτέλα Listings."
+    },
+    {
+      "focus": "button:has-text(\"New Listing\")",
+      "say": "Πατήστε New Listing για καινούργιο, ή ανοίξτε ένα από τη λίστα."
+    },
+    {
+      "goto": "/properties/p1",
+      "focus": "role=tab[name=/Basics/] >> xpath=..",
+      "say": "Η καταχώριση έχει μικρά βήματα. Ξεκινά με τα βασικά: τίτλο, κατηγορία και κατάσταση."
+    },
+    {
+      "click": "role=tab[name=/Pricing/]",
+      "say": "Στο Pricing γράφετε την τιμή."
+    },
+    {
+      "click": "role=tab[name=/Details/]",
+      "say": "Στα Details συμπληρώνετε τετραγωνικά, δωμάτια και όροφο."
+    },
+    {
+      "click": "role=tab[name=/^Media/]",
+      "say": "Στην καρτέλα Media ανεβάζετε τις φωτογραφίες."
+    },
+    {
+      "goto": "/properties/p1",
+      "focus": "button:has-text(\"Unpublish\")",
+      "say": "Όταν είναι έτοιμο, το δημοσιεύετε από επάνω. Το κουμπί γίνεται Unpublish, και το ακίνητο φαίνεται στη δημόσια σελίδα σας."
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "title": "Τα στοιχεία της επιχείρησής σας",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/finance?tab=settings&section=identity",
+      "say": "Πριν από το πρώτο παραστατικό, συμπληρώνετε τα στοιχεία της επιχείρησής σας. Είναι στα Settings των Finance, στην καρτέλα Business Identity."
+    },
+    {
+      "focus": "button:has-text(\"Fetch from\")",
+      "say": "Με το κουμπί Fetch from ΑΑΔΕ και ΓΕΜΗ, τα στοιχεία έρχονται από τα επίσημα μητρώα."
+    },
+    {
+      "focus": "role=tabpanel >> label:has-text(\"Company Name\") >> xpath=../..",
+      "say": "Ελέγξτε την επωνυμία, το ΑΦΜ και τη διεύθυνση. Αυτά τυπώνονται στα παραστατικά και στέλνονται στο myDATA."
+    },
+    {
+      "click": "button:text-is(\"GR\")",
+      "say": "Τα στοιχεία συμπληρώνονται στα αγγλικά και στα ελληνικά. Αλλάζετε γλώσσα από εδώ."
+    },
+    {
+      "click": "role=tab[name=/Customer Contact/]",
+      "say": "Στο Customer Contact γράφετε το τηλέφωνο και το email που βλέπουν οι πελάτες σας."
+    },
+    {
+      "focus": "button:text-is(\"Save\")",
+      "say": "Πατήστε Save για να αποθηκευτούν."
+    },
+    {
+      "goto": "/finance?tab=settings&section=documents",
+      "say": "Στην καρτέλα Documents ορίζετε τους τύπους των παραστατικών και την αρίθμησή τους."
+    }
+  ]
+}

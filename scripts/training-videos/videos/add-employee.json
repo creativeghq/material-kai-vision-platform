@@ -1,0 +1,40 @@
+{
+  "title": "Νέος εργαζόμενος",
+  "sample": "hr",
+  "scenes": [
+    {
+      "goto": "/hr?tab=employees",
+      "say": "Οι εργαζόμενοί σας είναι στο HR, στην καρτέλα Employees."
+    },
+    {
+      "click": "button:has-text(\"Add Employee\")",
+      "say": "Για νέο άτομο, πατήστε Add Employee."
+    },
+    {
+      "type": [
+        "input[placeholder=\"Jane Doe\"]",
+        "Iris Sample"
+      ],
+      "say": "Γράψτε το όνομά του."
+    },
+    {
+      "focus": "input[placeholder=\"9 digits\"]",
+      "say": "Το ΑΦΜ και το ΑΜΚΑ χρειάζονται για τις δηλώσεις στην Εργάνη."
+    },
+    {
+      "scroll": "role=dialog >> h3:has-text(\"Employment\")",
+      "focus": "role=dialog >> h3:has-text(\"Employment\") >> xpath=ancestor::*[.//button[contains(.,\"Mon\")]][1]",
+      "say": "Στο Employment ορίζετε το ωράριο και τις ημέρες της άδειας."
+    },
+    {
+      "scroll": "role=dialog >> h3:has-text(\"Pay\")",
+      "focus": "role=dialog >> label:has-text(\"Monthly Salary\") >> xpath=..",
+      "say": "Στο Pay ορίζετε τον μισθό. Από εδώ υπολογίζεται η μισθοδοσία."
+    },
+    {
+      "goto": "/hr?tab=employees",
+      "focus": "button:has-text(\"File Ε3\")",
+      "say": "Στη λίστα βλέπετε ποιος λείπει και πόση άδεια του μένει. Με το File Ε3 δηλώνετε την πρόσληψη."
+    }
+  ]
+}

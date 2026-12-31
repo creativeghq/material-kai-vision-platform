@@ -157,9 +157,9 @@ export const CatalogsListPage: React.FC = () => {
                     </div>
                     {c.subtitle && <p className="text-sm text-muted-foreground truncate">{c.subtitle}</p>}
                     <div className="flex gap-3 text-xs text-muted-foreground mt-1">
-                      <span>{sectionsCount} sections</span>
-                      <span>{materialsCount} materials</span>
-                      <span>{c.view_count} views</span>
+                      <span>{sectionsCount} {sectionsCount === 1 ? 'section' : 'sections'}</span>
+                      <span>{materialsCount} {materialsCount === 1 ? 'material' : 'materials'}</span>
+                      <span>{c.view_count} {c.view_count === 1 ? 'view' : 'views'}</span>
                       <span>updated {formatDate(c.updated_at)}</span>
                     </div>
                   </div>

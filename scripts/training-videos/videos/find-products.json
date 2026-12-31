@@ -1,0 +1,32 @@
+{
+  "title": "Βρείτε ένα προϊόν",
+  "sample": "quo",
+  "scenes": [
+    {
+      "goto": "/discover?tab=products",
+      "say": "Όλα τα προϊόντα είναι στο Discover, στην καρτέλα Products."
+    },
+    {
+      "type": [
+        "input[placeholder^=\"Search materials\"]",
+        "Travertine"
+      ],
+      "wait": 1500,
+      "say": "Γράψτε ένα όνομα ή μια μάρκα."
+    },
+    {
+      "goto": "/discover?tab=products",
+      "click": "main button:has-text(\"Filters\")",
+      "say": "Με τα Filters περιορίζετε τα αποτελέσματα."
+    },
+    {
+      "goto": "/discover?tab=products",
+      "focus": "button:has-text(\"Smart search\")",
+      "say": "Με το Smart search περιγράφετε αυτό που ψάχνετε με δικά σας λόγια."
+    },
+    {
+      "focus": "button:has-text(\"Add to Quote\"), button[aria-label=\"Add to Quote\"]",
+      "say": "Από κάθε προϊόν το προσθέτετε σε moodboard ή σε προσφορά, χωρίς να ανοίξετε άλλη σελίδα."
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "title": "Από το ενδιαφέρον στον πελάτη",
+  "sample": "crm",
+  "scenes": [
+    {
+      "goto": "/crm?tab=leads",
+      "say": "Όποιος ρωτά για πρώτη φορά, δεν είναι ακόμη πελάτης. Μπαίνει στο CRM, στην καρτέλα Leads."
+    },
+    {
+      "click": "button:has-text(\"New Lead\")",
+      "say": "Για κάποιον που σας πήρε τηλέφωνο, πατήστε New Lead."
+    },
+    {
+      "type": [
+        "role=dialog >> input >> nth=0",
+        "Nora Vale"
+      ],
+      "say": "Γράψτε το όνομά του."
+    },
+    {
+      "type": [
+        "input[placeholder^=\"e.g. Flat renovation\"]",
+        "House renovation, 120 m²"
+      ],
+      "say": "Στο Interested In σημειώστε τι ζήτησε."
+    },
+    {
+      "focus": "role=dialog >> label:has-text(\"Follow-Up On\") >> xpath=..",
+      "say": "Ορίστε και πότε θα τον ξαναπάρετε. Το Follow-Up On σας το θυμίζει."
+    },
+    {
+      "goto": "/crm?tab=leads",
+      "click": "button:text-is(\"Convert\")",
+      "say": "Όταν η συζήτηση σοβαρέψει, πατήστε Convert."
+    },
+    {
+      "focus": "role=dialog >> text=/Also open a deal/ >> xpath=..",
+      "say": "Γίνεται επαφή στο CRM. Αν θέλετε, ανοίγει μαζί και μια ευκαιρία στο Pipeline."
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "title": "Συμβάσεις και υπογραφές",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/contracts",
+      "say": "Οι συμβάσεις για πελάτες, προσωπικό, έργα και ακίνητα είναι μαζί, στα Contracts."
+    },
+    {
+      "click": "button:has-text(\"New Contract\")",
+      "say": "Για νέα σύμβαση, πατήστε New Contract."
+    },
+    {
+      "focus": "button:has-text(\"Start from a Template\")",
+      "say": "Μπορείτε να ξεκινήσετε από πρότυπο."
+    },
+    {
+      "type": [
+        "input[placeholder^=\"e.g. Framework\"]",
+        "Yearly supply terms"
+      ],
+      "say": "Αλλιώς, δώστε έναν τίτλο."
+    },
+    {
+      "focus": "role=dialog >> h3:has-text(\"Counterparty\") >> xpath=ancestor::*[.//input][1]",
+      "say": "Γράψτε ποιος θα υπογράψει, και το email του."
+    },
+    {
+      "goto": "/contracts",
+      "focus": "main button:has-text(\"Send\") >> nth=0",
+      "say": "Η σύμβαση μένει πρόχειρη μέχρι να πατήσετε Send. Ο άλλος την υπογράφει ηλεκτρονικά, από τον σύνδεσμο που λαμβάνει."
+    },
+    {
+      "focus": "button:has-text(\"PDF\")",
+      "say": "Μόλις υπογραφεί, το βλέπετε στη λίστα, και κατεβάζετε το PDF."
+    }
+  ]
+}

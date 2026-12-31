@@ -25,17 +25,20 @@ Folder layout in the bucket mirrors the docs (e.g. `dashboard/`, `finance/`, `to
 
 ## Training videos
 
-`training.html` and the video at the top of each guide page are written by
+`training.html`, one page per category (`training-*.html`), one page per video (`video-*.html`),
+their menu entries and the video at the top of each guide are written by
 `python scripts/training-videos/page.py`; do not edit those parts by hand. The voice and the
-captions are Greek, the rest of the guide is English. To add or change a video:
+captions are Greek, the rest is English. To add or change a video:
 
 1. Write its steps in `scripts/training-videos/videos/<name>.json`.
 2. `node scripts/training-videos/record.cjs <name> <folder>` plays the steps in the live app with
    sample data (never a real account) and saves the screens.
 3. `compose.py` runs on the MIVAA server (`/var/tmp/training`), adds the voice and makes the MP4
    and its cover picture. Speech is paid once per sentence and reused after that.
-4. Upload both to the `documentation` bucket under `training/`, add the video to `SECTIONS` in
-   `page.py`, and run it.
+4. On the server, `stills.py` makes one picture per step (`<name>-<step>.jpg`) and `times.py` prints
+   when each step starts. Save its output as `scripts/training-videos/times.json`.
+5. Upload the files to the `documentation` bucket under `training/`, describe the video in
+   `scripts/training-videos/catalog.json` (category, title, what it teaches, guide), and run `page.py`.
 
 ## Adding or editing a page
 

@@ -1,0 +1,31 @@
+{
+  "title": "Τα οικονομικά με μια ματιά",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/finance?tab=dashboard",
+      "say": "Η πρώτη σελίδα των Finance απαντά σε μία ερώτηση: πού βρισκόμαστε σήμερα."
+    },
+    {
+      "focus": "main >> text=\"Still to Come In\" >> xpath=ancestor::*[contains(.,\"Thirteen Weeks\") or contains(.,\"In Thirteen\")][1]",
+      "say": "Εδώ βλέπετε τι περιμένετε να εισπράξετε, τι έχετε να πληρώσετε, και τον επόμενο φόρο."
+    },
+    {
+      "focus": "h2:has-text(\"Thirteen weeks\") >> xpath=ancestor::*[.//button[contains(@aria-label,\"Week of\")]][1]",
+      "say": "Το γράφημα δείχνει τις επόμενες δεκατρείς εβδομάδες. Επάνω είναι όσα μπαίνουν, και κάτω όσα βγαίνουν."
+    },
+    {
+      "click": "button[aria-label^=\"Week of 18 Jan\"]",
+      "say": "Πατήστε μια εβδομάδα, για να δείτε τις πληρωμές της."
+    },
+    {
+      "scroll": "h2:has-text(\"Waiting for you\")",
+      "focus": "h2:has-text(\"Waiting for you\") >> xpath=ancestor::*[.//a[contains(.,\"Open Invoice\")]][1]",
+      "say": "Στο Waiting for you είναι όσα χρειάζονται μια ενέργεια από εσάς."
+    },
+    {
+      "scroll": "h2:has-text(\"Open documents\")",
+      "say": "Πιο κάτω είναι όλα τα ανοιχτά παραστατικά, από το πιο παλιό."
+    }
+  ]
+}

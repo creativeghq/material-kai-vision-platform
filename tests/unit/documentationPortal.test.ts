@@ -26,9 +26,12 @@ describe('documentation portal', () => {
     expect(FINANCE_SECTIONS.map((s) => s.label).filter((label) => !guide.includes(label.toLowerCase()))).toEqual([]);
   });
 
-  it('shows every training video that has a script', () => {
+  it('gives every training video its own page, listed in one category', () => {
     const scripts = readdirSync(join(process.cwd(), 'scripts/training-videos/videos')).map((f) => f.replace('.json', '')).sort();
-    const shown = [...read('training.html').matchAll(/<article class="video" id="([^"]+)"/g)].map((m) => m[1]).sort();
-    expect(shown).toEqual(scripts);
+    const own = pages.filter((p) => p.startsWith('video-')).map((p) => p.slice(6, -5)).sort();
+    const listed = pages.filter((p) => p.startsWith('training-'))
+      .flatMap((p) => [...read(p).matchAll(/class="tv-card" href="video-([^"]+)\.html"/g)].map((m) => m[1])).sort();
+    expect(own).toEqual(scripts);
+    expect(listed).toEqual(scripts);
   });
 });

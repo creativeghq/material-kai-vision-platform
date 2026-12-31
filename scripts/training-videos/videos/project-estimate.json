@@ -1,0 +1,32 @@
+{
+  "title": "Από την εκτίμηση στην προσφορά",
+  "sample": "prj",
+  "scenes": [
+    {
+      "goto": "/projects/p1?tab=plan",
+      "say": "Η εκτίμηση κόστους ενός έργου είναι στο Specification, στην καρτέλα Estimate."
+    },
+    {
+      "focus": "text=\"Project measurements\" >> xpath=ancestor::*[.//input][1]",
+      "say": "Επάνω είναι οι διαστάσεις του έργου. Αν τις αλλάξετε, αλλάζουν και οι ποσότητες."
+    },
+    {
+      "focus": "main >> input[value^=\"Travertine\"] >> xpath=ancestor::*[.//*[@role=\"switch\"]][1]",
+      "say": "Κάθε εργασία έχει ποσότητα και τιμή μονάδας."
+    },
+    {
+      "focus": "role=switch[name=\"Include this line\"]",
+      "say": "Με τον διακόπτη βγάζετε μια γραμμή από την εκτίμηση, χωρίς να τη σβήσετε."
+    },
+    {
+      "scroll": "button:has-text(\"Add from Library\")",
+      "focus": "button:has-text(\"Add from Library\")",
+      "say": "Με το Add from Library προσθέτετε έτοιμες ενότητες."
+    },
+    {
+      "goto": "/projects/p1?tab=plan",
+      "focus": "button:has-text(\"Create Quote\")",
+      "say": "Όταν είστε έτοιμοι, πατήστε Create Quote. Η εκτίμηση γίνεται προσφορά για τον πελάτη."
+    }
+  ]
+}

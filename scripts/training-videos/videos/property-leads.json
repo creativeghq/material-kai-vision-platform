@@ -1,0 +1,31 @@
+{
+  "title": "Ενδιαφερόμενοι για ένα ακίνητο",
+  "sample": "rea",
+  "scenes": [
+    {
+      "goto": "/properties?tab=leads",
+      "say": "Όποιος ζητήσει πληροφορίες από τη σελίδα ενός ακινήτου, εμφανίζεται στα Leads."
+    },
+    {
+      "focus": "main >> text=\"Open Leads\" >> xpath=ancestor::*[contains(.,\"Without an Agent\")][1]",
+      "say": "Επάνω φαίνεται πόσοι περιμένουν ακόμη απάντηση."
+    },
+    {
+      "focus": "role=combobox[name=\"Status of Sample Buyer One\"]",
+      "say": "Αλλάζετε την κατάσταση από τη λίστα, για παράδειγμα σε Contacted."
+    },
+    {
+      "focus": "button:text-is(\"Convert\")",
+      "say": "Με το Convert, ο ενδιαφερόμενος γίνεται επαφή στο CRM."
+    },
+    {
+      "goto": "/properties?tab=viewings",
+      "click": "button:has-text(\"Schedule Viewing\")",
+      "say": "Στα Viewings κλείνετε τις επισκέψεις. Πατήστε Schedule Viewing."
+    },
+    {
+      "goto": "/properties?tab=sales",
+      "say": "Στα Sales παρακολουθείτε την πώληση μέχρι να κλείσει."
+    }
+  ]
+}

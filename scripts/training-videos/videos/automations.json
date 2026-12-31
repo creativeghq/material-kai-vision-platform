@@ -1,0 +1,32 @@
+{
+  "title": "Αυτοματισμοί",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/automations",
+      "scroll": "h1",
+      "say": "Ένας αυτοματισμός κάνει κάτι μόνος του, όταν συμβεί κάτι άλλο."
+    },
+    {
+      "focus": "h3:has-text(\"Tell me when a big order arrives\") >> xpath=ancestor::*[.//button[contains(.,\"Pause\")]][1]",
+      "say": "Για παράδειγμα, σας ειδοποιεί όταν έρθει μια μεγάλη παραγγελία."
+    },
+    {
+      "focus": "button:has-text(\"Create with AI\")",
+      "say": "Ο πιο εύκολος τρόπος είναι το Create with AI. Περιγράφετε τι θέλετε, και το φτιάχνει για εσάς."
+    },
+    {
+      "focus": "text=/Each run costs/",
+      "say": "Κάθε εκτέλεση χρεώνεται με μονάδες. Η τιμή φαίνεται εδώ."
+    },
+    {
+      "focus": "button:text-is(\"Pause\")",
+      "say": "Με το Pause σταματά, χωρίς να χαθεί."
+    },
+    {
+      "scroll": "text=\"Platform defaults\"",
+      "click": "main button:has-text(\"Finance\") >> nth=-1",
+      "say": "Στο Platform defaults είναι οι ειδοποιήσεις που υπάρχουν ήδη. Από εδώ κλείνετε όσες δεν θέλετε."
+    }
+  ]
+}

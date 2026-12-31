@@ -9,6 +9,7 @@ import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { supplierClaimsService, type SupplierInboundOrder } from '@/services/supplierClaimsService';
 import { FilterBar, optionsFromRows, useFilters, type FilterGroupDef } from '@/components/core/filters';
 import { formatDate } from '@/utils/datetime';
+import { formatMoney } from '@/utils/decimal';
 import { BrandAmbassadorsPanel } from '@/components/features/profile/BrandAmbassadorsPanel';
 import { HubEmptyState, HubPhoneOpening, HubTabNav } from '@/components/core/hub';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
@@ -84,8 +85,8 @@ export default function SupplierPortalPage({ embedded = false }: { embedded?: bo
     <div className="space-y-4">
       {!embedded && (
         <div>
-          <HubPhoneOpening icon={Inbox} title="Incoming orders" meta={['Purchase orders sent to you across every buyer.']} />
-          <h1 className="hidden sm:block text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">Incoming orders</h1>
+          <HubPhoneOpening icon={Inbox} title="Incoming Orders" meta={['Purchase orders sent to you across every buyer.']} />
+          <h1 className="hidden sm:block text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">Incoming Orders</h1>
           <p className="mt-2 hidden text-sm text-muted-foreground sm:block">Purchase orders sent to you across every buyer.</p>
         </div>
       )}
@@ -143,14 +144,14 @@ export default function SupplierPortalPage({ embedded = false }: { embedded?: bo
             </h3>
             <span className="flex shrink-0 items-center gap-2">
               {o.supplier_status && <Badge variant={o.supplier_status === 'shipped' ? 'success' : 'neutral'} className="capitalize">{o.supplier_status}</Badge>}
-              <span className="text-base font-semibold tabular-nums">{o.total} {o.currency}</span>
+              <span className="text-base font-semibold tabular-nums">{formatMoney(o.total, o.currency)}</span>
             </span>
           </div>
             <div className="space-y-1">
               {o.lines.map((l, i) => (
                 <div key={i} className="flex justify-between gap-3 text-sm">
                   <span>{l.description} × {l.quantity}</span>
-                  <span className="text-muted-foreground tabular-nums">{l.line_total} {o.currency}</span>
+                  <span className="text-muted-foreground tabular-nums">{formatMoney(l.line_total, o.currency)}</span>
                 </div>
               ))}
             </div>

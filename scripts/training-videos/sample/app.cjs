@@ -66,7 +66,7 @@ if(u.pathname.includes('real-estate-owner'))return b.action==='list'?{properties
 if(u.pathname.includes('/functions/v1/real-estate'))return REFN[b.action]||{};return {}};
 
 if(process.env.MK!=='rea'){delete R.crm_deal_types_}
-if(fs.existsSync(O+'docsextra.cjs'))for(const x of ['docsextra','docsextra2','docsextra3'])require(O+x+'.cjs')({R,RPC,FN,IM,iso,uid,ws,nm,mk:process.env.MK});
+if(fs.existsSync(O+'docsextra.cjs'))for(const x of ['docsextra','docsextra2','docsextra3','docsextra4'])require(O+x+'.cjs')({R,RPC,FN,IM,iso,uid,ws,nm,mk:process.env.MK});
 const FNF=process.env.MK==='rea'?1:0;
 const CRF=JSON.parse(fs.readFileSync(O+'crmfns.json','utf8'));const HRF=JSON.parse(fs.readFileSync(O+'hrfn.json','utf8'));const api=JSON.parse(fs.readFileSync(O+'whapi.json','utf8'));
 
@@ -76,11 +76,12 @@ if(q.method()==='OPTIONS')return r.fulfill({status:200,headers:h});if(u.pathname
 let bd={};try{bd=q.postDataJSON()||{}}catch{}
 const fn=/functions\/v1\/([\w-]+)/.exec(u.pathname);
 if(fn){const n=fn[1];{const k=u.pathname.split('/functions/v1/')[1].replace(/\/$/,'');const X=FN['crm-extra'],l=k==='crm-api/companies'?X&&X.C:k==='crm-api/contacts'?X&&X.P:null;if(l)return J({data:l,count:l.length,total:l.length});if(CRF[k])return J(CRF[k])}if(n==='hr-api'&&HRF[bd.action])return J(HRF[bd.action]);if(n==='stock-api')return J(api[bd.action]||{items:[],counts:[],movements:[],shipments:[],valuation:{total_value:0,valued_items:0,items_missing_cost:0,currencies:[],by_warehouse:[]}});
-if(n.startsWith('real-estate'))return J(side(u,q));if(typeof FN[n]==='function')return J(FN[n](bd,u));if(FN[n])return J(FN[n]);miss.add('fn:'+n+(bd.action?':'+bd.action:''));return J({})}
+if(n.startsWith('real-estate')&&!FN[n])return J(side(u,q));if(typeof FN[n]==='function')return J(FN[n](bd,u));if(FN[n])return J(FN[n]);miss.add('fn:'+n+(bd.action?':'+bd.action:''));return J({})}
 if(u.pathname.includes('/object/sign/'))return J(side(u,q));
 const m=/\/rest\/v1\/(rpc\/)?(\w+)/.exec(u.pathname);if(!m){miss.add(u.pathname);return J({})}
 if(m[1]){if(m[2] in RPC){const v=RPC[m[2]];return J(typeof v==='function'?v(bd):v)}if(/^(is_|has_)/.test(m[2]))return J(true);if(/capab/.test(m[2]))return J([]);miss.add('rpc:'+m[2]);return J(null)}
 let rows=q.method()==='GET'?(R[m[2]]||[]):[];if(q.method()==='GET'&&!R[m[2]])miss.add('t:'+m[2]);
+if(process.env.MK==='fin'){const w=/(?:customer|supplier)_company_id\.eq\.(\w+)/.exec(u.searchParams.get('or')||'');if(m[2]==='orders'&&w)rows=rows.filter(x=>[x.customer_company_id,x.supplier_company_id].includes(w[1]));if(m[2]==='supplier_bills'&&/^eq\.c/.test(u.searchParams.get('supplier_company_id')||''))rows=[]}
 for(const [k,v] of u.searchParams)if(v.startsWith('eq.')&&rows.length&&rows.some(x=>k in x&&String(x[k])===v.slice(3)))rows=rows.filter(x=>!(k in x)||String(x[k])===v.slice(3));
 for(const [k,v] of u.searchParams)if(v.startsWith('in.(')&&rows.some(x=>k in x)){const w=v.slice(4,-1).split(',').map(x=>x.replace(/"/g,''));if(k==='match_status')rows=rows.filter(x=>w.includes(String(x[k])))}
 const one=(q.headers().accept||'').includes('vnd.pgrst.object');if(q.method()==='HEAD'){h['content-range']='0-0/'+((R[m[2]]||[]).length);return r.fulfill({status:200,headers:h})}

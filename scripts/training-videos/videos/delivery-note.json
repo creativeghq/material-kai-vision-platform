@@ -1,0 +1,43 @@
+{
+  "title": "Δελτίο αποστολής",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/finance?tab=doc_delivery",
+      "say": "Τα δελτία αποστολής είναι στα Documents, στην καρτέλα Delivery Notes."
+    },
+    {
+      "click": "main button:text-is(\"New\")",
+      "say": "Για νέο δελτίο, πατήστε New."
+    },
+    {
+      "focus": "role=dialog >> label:has-text(\"Customer\") >> xpath=..",
+      "say": "Επιλέξτε τον πελάτη."
+    },
+    {
+      "type": [
+        "input[placeholder=\"ABC-1234\"]",
+        "ΧΑΑ-0000"
+      ],
+      "say": "Στο Transport γράφετε την ημερομηνία της μεταφοράς και τον αριθμό του οχήματος."
+    },
+    {
+      "focus": "role=dialog >> label:text-is(\"Purpose\") >> xpath=..",
+      "say": "Ο σκοπός της διακίνησης είναι υποχρεωτικός. Για πώληση, είναι το ένα."
+    },
+    {
+      "scroll": "role=dialog >> h3:has-text(\"Items\")",
+      "focus": "role=dialog >> role=combobox[name=/Add warehouse item/]",
+      "say": "Προσθέστε τα είδη από την αποθήκη. Με το δελτίο φεύγουν και από το απόθεμα."
+    },
+    {
+      "focus": "button:has-text(\"Issue & Send to myDATA\")",
+      "say": "Με το Issue and Send to myDATA, το δελτίο εκδίδεται και στέλνεται στην ΑΑΔΕ."
+    },
+    {
+      "goto": "/finance?tab=doc_delivery",
+      "focus": "main table",
+      "say": "Όταν παραδοθεί, η κατάστασή του φαίνεται στη λίστα."
+    }
+  ]
+}
