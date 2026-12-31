@@ -161,6 +161,9 @@ function tabKeys(file: string, depth = 0, seen = new Set<string>(), followDelega
       if (r) for (const k of tabKeys(r, depth + 1, seen)) keys.add(k);
     }
   }
+  const urlTabs = src.match(/useUrlTab\(([A-Z_]+)\b/)?.[1];
+  const declared = urlTabs && src.match(new RegExp(`const ${urlTabs} = \\[([^\\]]*)\\]`))?.[1];
+  for (const m of (declared ?? '').matchAll(/'([A-Za-z0-9_-]+)'/g)) keys.add(m[1]);
   return keys;
 }
 

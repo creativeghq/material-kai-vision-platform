@@ -151,6 +151,7 @@ export const APP_DESTINATIONS: readonly AppDestination[] = [
     route: '/admin/agent-ops?tab=processes',
     aliases: ['Agent Ops → Processes', 'Admin → Background Jobs'],
   },
+  { id: 'website-quality', breadcrumb: 'Admin → Website Quality', route: '/admin/website-quality' },
   { id: 'admin-flows', breadcrumb: 'Admin → Flows', route: '/flows' },
   { id: 'admin-knowledge-base', breadcrumb: 'Admin → Knowledge Base', route: '/admin/knowledge-base' },
   { id: 'admin-writing-rules', breadcrumb: 'Admin → Writing Rules', route: '/admin/ai-configs?tab=writing-rules' },
