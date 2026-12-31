@@ -6,7 +6,6 @@
  * (e.g. `EL` + `123456789` → `EL123456789`).
  */
 export interface VatCountryOption {
-  /** VAT prefix letters (alpha-2, but `EL` for Greece). */
   code: string;
   name: string;
   eu: boolean;
@@ -107,3 +106,13 @@ export function buyerPlace(country: string | null | undefined): 'greece' | 'eu' 
   if (c === 'EL') return 'greece';
   return saleRegimeForCountry(c, true) === 'intra_community' ? 'eu' : 'non_eu';
 }
+
+/** ISO country code for a stored value: a VAT prefix of `EL` is Greece, `GR`. */
+export const isoCountry = (code: string | null | undefined): string => {
+  const c = (code ?? '').trim().toUpperCase();
+  return c === 'EL' ? 'GR' : c;
+};
+
+export const ISO_COUNTRY_OPTIONS = VAT_COUNTRY_OPTIONS
+  .map((c) => ({ value: isoCountry(c.code), label: c.name, hint: isoCountry(c.code) }))
+  .sort((a, b) => a.label.localeCompare(b.label));

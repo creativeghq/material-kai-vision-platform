@@ -26,7 +26,7 @@ import { handleExpansion, handleSelfService } from './expansion.ts';
 import { handleErgani } from './ergani.ts';
 import { handleLabour } from './labour.ts';
 import { handleAccounting } from './accounting.ts';
-import { businessDaysInclusive } from './hr-util.ts';
+import { workingDaysInclusive } from './hr-util.ts';
 import { emitFlowEvent, emitFlowEventToWorkspaceRoles } from '../_shared/flow-events.ts';
 import { findOrCreateParty } from '../_shared/crm-party.ts';
 
@@ -353,7 +353,7 @@ Deno.serve(withApiLogging('hr-api', async (req) => {
           .from('hr_employees').select('id').eq('id', employeeId).eq('workspace_id', workspaceId).maybeSingle();
         if (!emp) return json({ error: 'employee not found in this workspace' }, 404);
 
-        // working_days is server-computed (weekends excluded) unless an explicit override is passed.
+        // working_days is server-computed (weekends and public holidays excluded) unless an explicit override is passed.
         // Validate the override so a non-numeric/negative value can't silently corrupt the totals
         // the summary view derives (total_absence_days / remaining_leave_days).
         let workingDays: number;
@@ -363,7 +363,7 @@ Deno.serve(withApiLogging('hr-api', async (req) => {
             return json({ error: 'working_days must be a non-negative number' }, 400);
           }
         } else {
-          workingDays = businessDaysInclusive(startDate, endDate);
+          workingDays = await workingDaysInclusive(supabase, workspaceId, startDate, endDate);
         }
 
         const { data, error } = await supabase

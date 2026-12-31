@@ -18,6 +18,8 @@ import { MakeVideoMenuItem } from '@/components/features/ai/MakeVideoMenuItem';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { SaveAsTemplateDialog } from '@/components/features/templates/SaveAsTemplateDialog';
 import { Button } from '@/components/core/ui/button';
+import { ISO_COUNTRY_OPTIONS, isoCountry } from '@/lib/vatCountries';
+import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import { Input } from '@/components/core/ui/input';
 import { MoneyInput } from '@/components/core/ui/money-input';
 import { Label } from '@/components/core/ui/label';
@@ -606,7 +608,7 @@ export default function PropertyWorkbench() {
                   />
                 )}
               >
-                <F label="Country Code"><Input value={form.country_code ?? ''} onChange={(e) => set('country_code', e.target.value.toUpperCase())} placeholder="EL, GR, ES…" /></F>
+                <F label="Country Code"><SearchableSelect aria-label="Country Code" placeholder="Pick a country" options={ISO_COUNTRY_OPTIONS} value={isoCountry(form.country_code)} onChange={(v) => set('country_code', v)} /></F>
                 <F label="Region"><Input value={form.region ?? ''} onChange={(e) => set('region', e.target.value)} /></F>
                 <F label="Prefecture (Νομός)"><Input value={form.prefecture ?? ''} onChange={(e) => set('prefecture', e.target.value)} /></F>
                 <F label="Municipality (Δήμος)"><Input value={form.municipality ?? ''} onChange={(e) => set('municipality', e.target.value)} /></F>

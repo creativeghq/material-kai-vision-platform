@@ -160,9 +160,9 @@ export const NewDeliveryNoteDialog: React.FC<{
     if (!open || !customer) return;
     (async () => {
       const { data: c } = await supabase
-        .from('crm_companies').select('street, street_number, postal_code, city')
+        .from('crm_companies').select('address, street, street_number, postal_code, city')
         .eq('id', customer).maybeSingle();
-      if (c) setToAddr({ street: (c as any).street ?? '', number: (c as any).street_number ?? '', postal: (c as any).postal_code ?? '', city: (c as any).city ?? '' });
+      if (c) setToAddr({ street: (c as any).street ?? (c as any).address ?? '', number: (c as any).street_number ?? '', postal: (c as any).postal_code ?? '', city: (c as any).city ?? '' });
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customer, open]);

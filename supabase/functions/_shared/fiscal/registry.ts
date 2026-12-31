@@ -5,6 +5,7 @@
 // (the issuer identity comes from the submitting workspace's finance_settings, built
 // in invoice-builder.ts).
 
+import { isFixtureWorkspace } from '../fixture-guard.ts';
 import { novusConnector } from './novus.ts';
 import { resolveNovusConnection } from './novusConnection.ts';
 import { resolveSecret } from '../secrets.ts';
@@ -34,6 +35,10 @@ export async function resolveWorkspaceConnector(
   workspaceId: string,
   capability: FiscalCapability,
 ): Promise<ResolveResult> {
+  // The key below is the operator's real one, so a test business must never reach it.
+  if (await isFixtureWorkspace(supabase, workspaceId)) {
+    return { ok: false, error: 'This is a test business: its documents are never sent to AADE.', code: 'not_configured' };
+  }
   // Every workspace below the operator transmits through the SAME master Novus
   // connector by default — there is no per-workspace connector choice. An explicit
   // binding can still override with a future connector, but absence means the platform default.

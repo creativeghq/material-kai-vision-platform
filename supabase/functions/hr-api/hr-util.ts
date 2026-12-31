@@ -1,23 +1,9 @@
-// deno-lint-ignore-file no-explicit-any
-// Small pure helpers shared across the hr-api handlers (index.ts + expansion.ts) so the two
-// copies can't drift.
+import type { DbClient } from '../_shared/supabase-client.ts';
+import { HttpError } from '../_shared/api-logger.ts';
 
-/** Business days (Mon–Fri) between two ISO dates inclusive. Weekends excluded (v1; holidays later). */
-export function businessDaysInclusive(startISO: string, endISO: string): number {
-  const start = new Date(startISO + 'T00:00:00Z');
-  const end = new Date(endISO + 'T00:00:00Z');
-  if (isNaN(start.getTime()) || isNaN(end.getTime()) || end < start) return 0;
-  let days = 0;
-  for (const d = new Date(start); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
-    const dow = d.getUTCDay(); // 0 Sun .. 6 Sat
-    if (dow !== 0 && dow !== 6) days++;
-  }
-  return days;
+/** Days of leave in a range: Mon to Fri, less the public holidays of the business's own country. */
+export async function workingDaysInclusive(db: DbClient, workspaceId: string, from: string, to: string): Promise<number> {
+  const { data, error } = await db.rpc('hr_working_days', { p_workspace_id: workspaceId, p_from: from, p_to: to });
+  if (error || typeof data !== 'number') throw new HttpError(400, 'Could not count the working days. Check the two dates.');
+  return data;
 }
-
-// `tagEmployee` lived here: it wrote a source='manual' row into the crm_categories list with
-// slug='employee'. That list was retired on 2026-07-30 when employment categories became DERIVED
-// from hr_employees, so the lookup returned nothing and the helper silently no-opped. Writing the
-// membership by hand is also what we removed: a manual row survives resync, so an employee who left
-// would stay on the list forever. `hr-employees-active` (plus the per-department lists) is now kept
-// correct by crm_resync_auto_category_members, run nightly by `crm-category-resync-daily`.

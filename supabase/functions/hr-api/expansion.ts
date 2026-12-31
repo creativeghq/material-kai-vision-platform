@@ -18,7 +18,7 @@ import { fileWorkcardPunch } from '../_shared/ergani/workcard.ts';
 import { hashPin } from '../_shared/hr/pin-hash.ts';
 import { emitApplicantStage } from '../_shared/hr/applicant-events.ts';
 import { callClaudeTool, meterHrAi, creditBalance, reserveHrCredits, refundHrCredits, base64FromBytes } from './ai-meter.ts';
-import { businessDaysInclusive } from './hr-util.ts';
+import { workingDaysInclusive } from './hr-util.ts';
 import { priceOvertime, type OvertimeProblem, type OvertimeRates } from './overtime-pay.ts';
 import { emitFlowEventToWorkspaceRoles } from '../_shared/flow-events.ts';
 // payslip.ts (→ pdf-lib + fontkit, heavy) is imported LAZILY inside the generate-payslips
@@ -841,7 +841,7 @@ export async function handleExpansion(action: string, ctx: Ctx): Promise<Respons
       for (const a of unpaid ?? []) {
         const from = a.start_date > periodStart ? a.start_date : periodStart;
         const to = a.end_date < periodEnd ? a.end_date : periodEnd;
-        unpaidDays.set(a.employee_id, (unpaidDays.get(a.employee_id) ?? 0) + businessDaysInclusive(from, to));
+        unpaidDays.set(a.employee_id, (unpaidDays.get(a.employee_id) ?? 0) + await workingDaysInclusive(supabase, workspaceId, from, to));
       }
       const { data: otRows, error: otErr } = await supabase.from('hr_overtime')
         .select('id, employee_id, work_date, start_time, end_time, hours, kind, on_public_holiday, approved_at')
@@ -1321,7 +1321,7 @@ export async function handleSelfService(action: string, ctx: SelfCtx): Promise<R
       if (endDate < startDate) return json({ error: 'end_date must be on or after start_date' }, 400);
       const { data, error } = await supabase.from('hr_absences').insert({
         workspace_id: workspaceId, employee_id: employeeId, absence_type: type, start_date: startDate, end_date: endDate,
-        working_days: businessDaysInclusive(startDate, endDate), status: 'pending', note: body?.note ? String(body.note) : null,
+        working_days: await workingDaysInclusive(supabase, workspaceId, startDate, endDate), status: 'pending', note: body?.note ? String(body.note) : null,
       }).select('id, absence_type, start_date, end_date, working_days, status').single();
       if (error) throw new HttpError(400, error.message);
       try {

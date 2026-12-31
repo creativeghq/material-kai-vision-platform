@@ -12,6 +12,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/c
 import { HubSegmented } from '@/components/core/hub';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { Button } from '@/components/core/ui/button';
+import { ISO_COUNTRY_OPTIONS, isoCountry } from '@/lib/vatCountries';
+import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
@@ -41,7 +43,7 @@ const BILLING: Field[] = [
   { key: 'business_postal_code', label: 'Postal Code', placeholder: '10563' },
   { key: 'business_city', label: 'City', bilingual: true, placeholder: 'Athens' },
   { key: 'business_country', label: 'Country', bilingual: true, placeholder: 'Greece' },
-  { key: 'business_country_code', label: 'Country Code', placeholder: 'GR' },
+  { key: 'business_country_code', label: 'Country Code' },
   { key: 'business_phone', label: 'Phone', placeholder: '+30 210 1234567' },
   { key: 'business_fax', label: 'Fax', placeholder: '+30 210 1234568' },
   { key: 'business_email', label: 'Email', placeholder: 'billing@acme.gr' },
@@ -457,7 +459,9 @@ const FieldGrid: React.FC<{ fields: Field[]; data: Record<string, any>; set: (k:
             {f.label}
             {f.bilingual && <span className="text-xs uppercase text-muted-foreground">· {lang}</span>}
           </Label>
-          {f.textarea
+          {f.key === 'business_country_code'
+            ? <SearchableSelect aria-label={f.label} placeholder="Pick a country" options={ISO_COUNTRY_OPTIONS} value={isoCountry(data[bound])} onChange={(v) => set(bound, v)} />
+            : f.textarea
             ? <Textarea rows={2} value={data[bound] ?? ''} placeholder={f.placeholder} onChange={(e) => set(bound, e.target.value)} />
             : <Input value={data[bound] ?? ''} placeholder={f.placeholder} onChange={(e) => set(bound, e.target.value)} />}
         </div>

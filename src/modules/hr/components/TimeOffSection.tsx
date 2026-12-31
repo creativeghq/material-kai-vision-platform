@@ -209,7 +209,7 @@ function LogAbsenceDialog({ workspaceId, employees, onDone }: { workspaceId: str
             <div className="space-y-1"><Label htmlFor={`${uid}-start`}>From *</Label><Input id={`${uid}-start`} type="date" value={f.start} onChange={(e) => upd('start', e.target.value)} /></div>
             <div className="space-y-1"><Label htmlFor={`${uid}-end`}>To *</Label><Input id={`${uid}-end`} type="date" value={f.end} onChange={(e) => upd('end', e.target.value)} /></div>
           </div>
-          <p className="text-xs text-muted-foreground">Working days are computed automatically (weekends excluded).</p>
+          <p className="text-xs text-muted-foreground">Working days are computed automatically (weekends and public holidays excluded).</p>
           <div className="space-y-1"><Label htmlFor={`${uid}-note`}>Note</Label><Textarea id={`${uid}-note`} rows={2} value={f.note} onChange={(e) => upd('note', e.target.value)} /></div>
         </div>
         <DialogFooter>

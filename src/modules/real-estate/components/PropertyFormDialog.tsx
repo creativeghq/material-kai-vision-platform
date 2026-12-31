@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Loader2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/core/ui/button';
+import { ISO_COUNTRY_OPTIONS, isoCountry } from '@/lib/vatCountries';
+import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
@@ -284,7 +286,7 @@ export const PropertyFormDialog: React.FC<{
                 <Fld label="Town / Area"><Input value={f.town} onChange={(e) => set('town', e.target.value)} /></Fld>
                 <Fld label="Region"><Input value={f.region} onChange={(e) => set('region', e.target.value)} /></Fld>
                 <Fld label="Postcode"><Input value={f.postcode} onChange={(e) => set('postcode', e.target.value)} /></Fld>
-                <Fld label="Country Code"><Input value={f.country_code} onChange={(e) => set('country_code', e.target.value.toUpperCase())} maxLength={2} placeholder="GR" /></Fld>
+                <Fld label="Country Code"><SearchableSelect aria-label="Country Code" placeholder="Pick a country" options={ISO_COUNTRY_OPTIONS} value={isoCountry(f.country_code)} onChange={(v) => set('country_code', v)} /></Fld>
               </div>
             </Section>
 

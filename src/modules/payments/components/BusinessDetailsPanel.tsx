@@ -11,6 +11,8 @@ import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Loader2, Save, Building2 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
+import { ISO_COUNTRY_OPTIONS, isoCountry } from '@/lib/vatCountries';
+import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { useToast } from '@/hooks/use-toast';
@@ -142,7 +144,7 @@ export const BusinessDetailsPanel: React.FC<Props> = (_props) => {
           <div className="grid grid-cols-3 gap-2">
             <Input value={fields.business_postal_code} onChange={update('business_postal_code')} disabled={saving} placeholder="Postal Code" />
             <Input value={fields.business_city} onChange={update('business_city')} disabled={saving} placeholder="City" className="col-span-1" />
-            <Input value={fields.business_country_code} onChange={update('business_country_code')} disabled={saving} placeholder="Country (ISO)" maxLength={2} />
+            <SearchableSelect aria-label="Country" placeholder="Country" options={ISO_COUNTRY_OPTIONS} disabled={saving} value={isoCountry(fields.business_country_code)} onChange={(v) => setFields((prev) => ({ ...prev, business_country_code: v }))} />
           </div>
         </div>
 
