@@ -203,7 +203,7 @@ export const DeliveryNoteDetailPage: React.FC = () => {
             </Button>
           )}
           {/* A return is refunded by the supplier's credit note, never invoiced. */}
-          {note.status === 'issued' && note.kind === 'dispatch' && !isReturn && (
+          {can('finance.operate') && note.status === 'issued' && note.kind === 'dispatch' && !isReturn && (
             <Button variant="outline" size="sm" onClick={toInvoice} disabled={!!busy}>Create invoice</Button>
           )}
         </>

@@ -512,7 +512,7 @@ export async function handleExpansion(action: string, ctx: Ctx): Promise<Respons
           const email = normalizeEmail((cf as any).email);
           const party = await findOrCreateParty(
             supabase, 'crm_contacts', workspaceId, { email, name: String((cf as any).name) },
-            { name: String((cf as any).name), email, phone: (cf as any).phone ?? null, lead_source: 'application' },
+            { name: String((cf as any).name), email, phone: (cf as any).phone ?? null, lead_source: 'application', is_client: false },
           );
           if (party.status === 'unavailable' || party.status === 'failed') {
             console.error('[hr-api] spine link: contact find-or-create failed:', party.message);
@@ -652,7 +652,7 @@ export async function handleExpansion(action: string, ctx: Ctx): Promise<Respons
         const email = normalizeEmail(app.candidate?.email);
         const party = await findOrCreateParty(
           supabase, 'crm_contacts', workspaceId, { email, name },
-          { name, email, phone: app.candidate?.phone ?? null, created_by: userId },
+          { name, email, phone: app.candidate?.phone ?? null, is_client: false, created_by: userId },
         );
         if (party.status === 'unavailable' || party.status === 'failed') throw new HttpError(400, party.message);
         contactId = party.id;

@@ -238,7 +238,7 @@ Deno.serve(withApiLogging('hr-api', async (req) => {
           const party = await findOrCreateParty(
             supabase, 'crm_contacts', workspaceId,
             { name: String(contactFields.name), vat: contactFields.vat_number as string | undefined, email: contactFields.email as string | undefined },
-            { ...contactFields, created_by: userId },
+            { ...contactFields, is_client: false, created_by: userId },
             { nameFallback: 'never' },
           );
           if (party.status === 'unavailable' || party.status === 'failed') throw new HttpError(400, party.message);
