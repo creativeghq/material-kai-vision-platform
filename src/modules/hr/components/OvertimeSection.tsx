@@ -86,6 +86,7 @@ export function OvertimeSection({ workspaceId, canManage }: { workspaceId: strin
   });
 
   const remove = async (id: string) => {
+    if (!confirm('Delete this overtime record?')) return;
     if (!workspaceId) return;
     setBusyId(id);
     try { await hrService.deleteOvertime(workspaceId, id); toast({ title: 'Overtime deleted' }); load(); }

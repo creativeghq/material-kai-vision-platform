@@ -71,6 +71,7 @@ export const SupplierMarkupCard: React.FC<{ workspaceId: string }> = ({ workspac
   };
 
   const remove = async (id: string) => {
+    if (!confirm('Delete this markup? Prices that use it change at once.')) return;
     try { await financeService.deletePricingRule(id); await load(); }
     catch (err: any) { toast({ title: 'Delete failed', description: err?.message, variant: 'destructive' }); }
   };

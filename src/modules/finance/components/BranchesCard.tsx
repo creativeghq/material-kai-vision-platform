@@ -49,6 +49,7 @@ export const BranchesCard: React.FC<{ workspaceId: string }> = ({ workspaceId })
     catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); }
   };
   const remove = async (b: FinanceBranch) => {
+    if (!confirm('Delete this branch?')) return;
     if (b.branch_code === 0) { toast({ title: 'Headquarters cannot be removed', variant: 'destructive' }); return; }
     try { await invoicingSetupService.deleteBranch(b.id); await load(); }
     catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); }

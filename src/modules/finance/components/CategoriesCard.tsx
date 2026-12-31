@@ -59,6 +59,7 @@ export const CategoriesCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
     finally { setBusy(false); }
   };
   const remove = async (id: string) => {
+    if (!confirm('Delete this category?')) return;
     try { await financeCategoriesService.remove(id); await load(); }
     catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); }
   };

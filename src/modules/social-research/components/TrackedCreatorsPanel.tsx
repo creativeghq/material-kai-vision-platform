@@ -134,7 +134,7 @@ export const TrackedCreatorsPanel: React.FC = () => {
                         {busy === c.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
                       </Button>
                       <Button size="icon" variant="ghost" aria-label="Stop tracking" disabled={busy !== null}
-                        onClick={() => void act(`del-${c.id}`, () => socialResearchService.untrackCreator(c.id), 'Creator not removed')}>
+                        onClick={() => { if (confirm('Stop following this creator?')) void act(`del-${c.id}`, () => socialResearchService.untrackCreator(c.id), 'Creator not removed'); }}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </span>

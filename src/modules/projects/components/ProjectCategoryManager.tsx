@@ -159,7 +159,7 @@ export const ProjectCategoryManager: React.FC<Props> = ({ workspaceId, onClose, 
                         <ChevronDown className="h-3.5 w-3.5" />
                       </button>
                       <button
-                        type="button" onClick={() => guard(() => projectCategoriesService.remove(c.id))} disabled={busy}
+                        type="button" onClick={() => { if (confirm('Delete this category? Its projects are kept.')) guard(() => projectCategoriesService.remove(c.id)); }} disabled={busy}
                         aria-label={`Delete ${c.label}`}
                         className="text-muted-foreground hover:text-destructive"
                       >

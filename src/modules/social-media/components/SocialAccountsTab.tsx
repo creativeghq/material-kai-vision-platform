@@ -263,6 +263,7 @@ export const SocialAccountsTab: React.FC = () => {
   };
 
   const handleDisconnect = async (accountId: string, platform: string) => {
+    if (!confirm('Disconnect this account? Scheduled posts to it will not go out.')) return;
     setDisconnecting(accountId);
 
     try {

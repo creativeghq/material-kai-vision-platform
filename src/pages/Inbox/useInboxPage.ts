@@ -1088,7 +1088,7 @@ export function useInboxPage() {
   }, [activeId, toast]);
 
   const deleteMessage = useCallback(async (m: InboxMessage) => {
-    if (!activeId) return;
+    if (!activeId || !confirm('Remove this message from the conversation? The customer still has it.')) return;
     try {
       await inboxApi.deleteMessage(activeId, m.id);
       // Said plainly, because the obvious reading of "removed" is the wrong one: the customer

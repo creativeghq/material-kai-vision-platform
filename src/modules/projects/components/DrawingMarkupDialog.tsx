@@ -234,6 +234,7 @@ export const DrawingMarkupDialog: React.FC<Props> = ({
   };
 
   const removeMarkup = async (id: string) => {
+    if (!confirm('Delete this note from the drawing?')) return;
     setBusy(true);
     try { await drawingMarkupsService.remove(id); setSelected(null); await loadMarkups(); }
     catch (err: any) { toast({ title: 'Could not delete', description: err?.message, variant: 'destructive' }); }

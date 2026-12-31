@@ -222,7 +222,7 @@ export const ApplicationsCard: React.FC<Props> = ({ projectId, workspaceId, curr
                             </Button>
                           )}
                           <Button size="sm" variant="ghost" title="Delete" disabled={busy}
-                            onClick={() => void act('Could not delete', () => applicationsService.remove(r.id))}>
+                            onClick={() => { if (confirm('Delete this application for payment?')) void act('Could not delete', () => applicationsService.remove(r.id)); }}>
                             <Trash2 className="h-3.5 w-3.5 text-destructive" />
                           </Button>
                         </div>

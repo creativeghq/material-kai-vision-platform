@@ -79,6 +79,7 @@ export const CapitalPartiesCard: React.FC<{ workspaceId: string }> = ({ workspac
   };
 
   const remove = async (id: string) => {
+    if (!confirm('Remove this person or company from the capital list?')) return;
     setBusy(true);
     const { error } = await supabase.from('finance_bank_capital_parties').delete().eq('id', id);
     setBusy(false);

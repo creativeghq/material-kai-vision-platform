@@ -97,7 +97,7 @@ export const ShortLetTab: React.FC<{ ws: string | null; propertyId: string; ical
               <StateBadge value={b.status} />
               {canManage && (
                 <Button aria-label="Delete" size="sm" variant="ghost" className="text-muted-foreground hover:text-destructive"
-                  onClick={async () => { if (!ws) return; try { await realEstateService.deleteBooking(ws, b.id); await load(); } catch (e) { toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' }); } }}>
+                  onClick={async () => { if (!ws || !confirm('Delete this booking? The dates open up again.')) return; try { await realEstateService.deleteBooking(ws, b.id); await load(); } catch (e) { toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' }); } }}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               )}

@@ -49,6 +49,7 @@ export function PunchHistoryDialog({ workspaceId, employeeId, name, onChanged }:
   useEffect(() => { if (open) void load(); }, [open, load]);
 
   const del = async (id: string) => {
+    if (!confirm('Delete this clock-in? The hours worked change.')) return;
     setBusy(id);
     try { await hrService.deletePunch(workspaceId, id); load(); onChanged(); }
     catch (e) { toast({ title: 'Delete failed', description: (e as Error).message, variant: 'destructive' }); }

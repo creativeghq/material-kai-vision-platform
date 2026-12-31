@@ -114,6 +114,7 @@ export const WebsiteReportsPanel: React.FC<{ website: UserWebsite }> = ({ websit
   };
 
   const remove = async (id: string) => {
+    if (!confirm('Delete this report?')) return;
     try {
       await userWebsitesService.deleteReport(id);
       await load();

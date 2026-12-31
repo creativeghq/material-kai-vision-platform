@@ -73,7 +73,7 @@ export const DealTeamCard: React.FC<{ dealId: string; workspaceId: string | null
                 </SelectContent>
               </Select>
               <button
-                type="button" disabled={busy} onClick={() => guard(() => dealTeam.remove(m.id))}
+                type="button" disabled={busy} onClick={() => { if (confirm('Take this person off the deal?')) guard(() => dealTeam.remove(m.id)); }}
                 aria-label={`Remove ${m.full_name || m.email || 'member'} from the deal`}
                 className="text-muted-foreground hover:text-destructive"
               >

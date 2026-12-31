@@ -284,6 +284,7 @@ export const WebsiteRankTrackerPanel: React.FC<{ website: UserWebsite }> = ({ we
   };
 
   const remove = async (id: string) => {
+    if (!confirm('Stop tracking this keyword? Its ranking history is deleted.')) return;
     try {
       await userWebsitesService.removeTrackedKeyword(id);
       void refreshTrackedKeywords(website.id);

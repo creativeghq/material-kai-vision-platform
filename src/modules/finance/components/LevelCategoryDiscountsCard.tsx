@@ -67,6 +67,7 @@ export const LevelCategoryDiscountsCard: React.FC<{ workspaceId: string }> = ({ 
   };
 
   const remove = async (id: string) => {
+    if (!confirm('Delete this discount? Customers on this level lose it at once.')) return;
     try { await financeService.deleteLevelDiscount(id); await load(); }
     catch (err: any) { toast({ title: 'Delete failed', description: err?.message, variant: 'destructive' }); }
   };

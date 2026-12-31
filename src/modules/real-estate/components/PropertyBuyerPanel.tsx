@@ -219,7 +219,7 @@ export const PropertyBuyerPanel: React.FC<{ contactId: string; workspaceId: stri
         </div>
         {adding && <NewSearchForm ws={ws} contactId={contactId} onSaved={async () => { setAdding(false); await load(); }} />}
         {reqs.length === 0 && !adding ? <p className="text-sm text-muted-foreground">No saved searches yet.</p> : (
-          <div className="space-y-2">{reqs.map((r) => <SearchRow key={r.id} ws={ws} req={r} onDelete={async () => { if (ws) { await realEstateService.deleteBuyerRequirement(ws, r.id); await load(); } }} />)}</div>
+          <div className="space-y-2">{reqs.map((r) => <SearchRow key={r.id} ws={ws} req={r} onDelete={async () => { if (ws && confirm('Delete this saved search?')) { await realEstateService.deleteBuyerRequirement(ws, r.id); await load(); } }} />)}</div>
         )}
       </CardContent></Card>
     </div>

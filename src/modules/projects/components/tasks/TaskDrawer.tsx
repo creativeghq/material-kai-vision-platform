@@ -365,6 +365,7 @@ export const TaskComments: React.FC<{ taskId: string; onChanged: () => void }> =
     }
   };
   const remove = async (id: string) => {
+    if (!confirm('Delete this comment?')) return;
     try {
       await projectsService.deleteTaskComment(id);
       load();

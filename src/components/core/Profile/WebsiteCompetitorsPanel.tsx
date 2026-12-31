@@ -145,6 +145,7 @@ export const WebsiteCompetitorsPanel: React.FC<{ website: UserWebsite }> = ({ we
   };
 
   const remove = async (id: string) => {
+    if (!confirm('Remove this competitor and its history?')) return;
     try {
       await userWebsitesService.removeCompetitor(id);
       await load();

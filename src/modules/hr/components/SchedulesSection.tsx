@@ -84,6 +84,7 @@ export function SchedulesSection({ workspaceId, canManage }: { workspaceId: stri
   const ariaSort = (id: string) => (t.sort?.columnId === id ? (t.sort.direction === 'asc' ? 'ascending' : 'descending') : undefined);
 
   const remove = async (id: string) => {
+    if (!confirm('Delete this work schedule?')) return;
     if (!workspaceId) return;
     setBusyId(id);
     try { await hrService.deleteSchedule(workspaceId, id); toast({ title: 'Schedule deleted' }); load(); }

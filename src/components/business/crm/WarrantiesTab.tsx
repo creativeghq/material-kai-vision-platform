@@ -836,7 +836,7 @@ const AssetDetailDialog: React.FC<{
                     </TableCell>
                     <TableCell className="text-right">
                       <Button aria-label="Delete" size="sm" variant="ghost" disabled={busy}
-                        onClick={() => void run(() => customerAssetsService.deleteWarranty(w.id), 'Warranty removed')}>
+                        onClick={() => { if (confirm('Remove this warranty?')) void run(() => customerAssetsService.deleteWarranty(w.id), 'Warranty removed'); }}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </TableCell>
@@ -900,7 +900,7 @@ const AssetDetailDialog: React.FC<{
                       <TableCell className="text-right text-xs tabular-nums">{p.price_net == null ? '—' : formatMoney(Number(p.price_net))}</TableCell>
                       <TableCell className="text-right">
                         <Button aria-label="Delete" size="sm" variant="ghost" disabled={busy}
-                          onClick={() => void run(() => customerAssetsService.deletePlan(p.id), 'Schedule removed')}>
+                          onClick={() => { if (confirm('Remove this service schedule? Past visits are kept.')) void run(() => customerAssetsService.deletePlan(p.id), 'Schedule removed'); }}>
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </TableCell>
@@ -1008,6 +1008,7 @@ const WarrantyDocumentCell: React.FC<{
   };
 
   const detach = async () => {
+    if (!confirm('Remove this warranty certificate? The file is deleted.')) return;
     setWorking(true);
     try {
       await customerAssetsService.deleteWarrantyDocument(warranty.id);

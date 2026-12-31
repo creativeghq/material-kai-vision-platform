@@ -323,6 +323,7 @@ export const CompanyRepresentationsCard: React.FC<{ companyId: string; workspace
   useEffect(() => { void load(); }, [load]);
 
   const remove = async (id: string) => {
+    if (!confirm('Remove this link between the two companies?')) return;
     const { error } = await supabase.from('crm_company_representations').delete().eq('id', id);
     if (error) { toast({ title: 'Could not remove the link', description: getErrorMessage(error), variant: 'destructive' }); return; }
     setRows((r) => r.filter((x) => x.id !== id));

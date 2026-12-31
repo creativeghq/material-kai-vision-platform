@@ -75,6 +75,7 @@ export const PricingRulesCard: React.FC<{ workspaceId: string }> = ({ workspaceI
   };
 
   const remove = async (id: string) => {
+    if (!confirm('Delete this pricing rule? Prices that use it change at once.')) return;
     try { await financeService.deletePricingRule(id); await load(); }
     catch (err: any) { toast({ title: 'Delete failed', description: err?.message, variant: 'destructive' }); }
   };

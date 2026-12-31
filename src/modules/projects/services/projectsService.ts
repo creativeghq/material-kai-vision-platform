@@ -1408,7 +1408,7 @@ class ProjectsService {
   async listProjectInvoices(projectId: string) {
     const { data, error } = await (supabase as any)
       .from('invoices')
-      .select('id, internal_number:display_number, invoice_kind, progress_pct, total, currency, status, fiscal_status, issued_at, created_at')
+      .select('id, internal_number:display_number, quote_id, invoice_kind, progress_pct, total, currency, status, fiscal_status, issued_at, created_at')
       .eq('project_id', projectId)
       .order('created_at', { ascending: false });
     if (error) throw error;

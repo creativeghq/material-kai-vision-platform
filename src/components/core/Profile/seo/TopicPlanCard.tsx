@@ -63,6 +63,7 @@ export const TopicPlanCard: React.FC<{ websiteId: string; onOpenResearch?: () =>
   };
 
   const remove = async (r: PlanRow) => {
+    if (!confirm('Remove this topic from the plan?')) return;
     setBusy(r.id);
     const { error } = await supabase.from('seo_topic_clusters' as never).delete().eq('id', r.id);
     setBusy(null);

@@ -116,6 +116,7 @@ export const PayoutsCard: React.FC<{ workspaceId: string; connections: StoreConn
   };
 
   const remove = async (p: StorePayout) => {
+    if (!confirm('Remove this payout? Its orders go back to waiting for payout.')) return;
     try { await storePayoutsService.remove(p.id); await load(); }
     catch (err) { toast({ title: 'Could not remove', description: getErrorMessage(err), variant: 'destructive' }); }
   };

@@ -93,6 +93,7 @@ export const SupplierPricingSection: React.FC<Props> = ({ productId, workspaceId
   }, [workspaceId, toast]);
 
   const remove = async (row: SupplierProductRow) => {
+    if (!confirm('Remove this supplier price?')) return;
     setBusyId(row.id);
     try {
       await supplierPricingService.remove(row.id);

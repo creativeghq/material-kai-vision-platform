@@ -109,6 +109,7 @@ export const WorkspacePdfTemplateCard: React.FC = () => {
   };
 
   const onClear = async (slot: Slot) => {
+    if (!confirm('Remove this template file?')) return;
     if (!activeWorkspaceId) return;
     try {
       setBusy(slot);

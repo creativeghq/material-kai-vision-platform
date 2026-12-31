@@ -69,6 +69,7 @@ export const CommissionSplitsCard: React.FC<{ ws: string | null; saleId: string;
   };
 
   const remove = async (s: CommissionSplit) => {
+    if (!confirm('Remove this commission share?')) return;
     if (!ws) return;
     try { await realEstateService.deleteCommissionSplit(ws, s.split_id); await load(); }
     catch (e) { toast({ title: 'Could not delete', description: (e as Error).message, variant: 'destructive' }); }

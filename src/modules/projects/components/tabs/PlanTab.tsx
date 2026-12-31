@@ -169,7 +169,7 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
   };
 
   const deleteItem = async (id: string) => {
-    if (!plan || !(await flushRescale())) return;
+    if (!plan || !confirm('Delete this from the estimate? A section goes with everything in it.') || !(await flushRescale())) return;
     setBusy(true);
     try {
       await projectPlansService.deleteItem(plan.id, id);

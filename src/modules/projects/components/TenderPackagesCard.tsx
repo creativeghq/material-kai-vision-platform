@@ -192,7 +192,7 @@ export const TenderPackagesCard: React.FC<Props> = ({
                 )}
                 {isOwner && active.status !== 'awarded' && (
                   <Button aria-label="Delete" size="sm" variant="ghost" className="ml-auto" disabled={busy}
-                    onClick={() => void act('Could not delete', () => tendersService.removePackage(active.id), true)}>
+                    onClick={() => { if (confirm('Delete this tender and every price received for it?')) void act('Could not delete', () => tendersService.removePackage(active.id), true); }}>
                     <Trash2 className="h-3.5 w-3.5 text-destructive" />
                   </Button>
                 )}

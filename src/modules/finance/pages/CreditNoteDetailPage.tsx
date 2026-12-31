@@ -138,6 +138,7 @@ export const CreditNoteDraftPage: React.FC = () => {
     } finally { setBusy(null); }
   };
   const remove = async () => {
+    if (!confirm('Delete this draft credit note?')) return;
     setBusy('delete');
     try { await creditNoteDraftsService.remove(draft.id); navigate(financeTabUrl(FINANCE_TAB.creditNotes)); }
     catch (err) { toast({ title: 'Could not delete', description: (err as { message?: string })?.message, variant: 'destructive' }); }

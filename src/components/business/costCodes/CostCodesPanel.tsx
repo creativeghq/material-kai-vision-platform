@@ -227,7 +227,7 @@ export const CostCodesPanel: React.FC<Props> = ({ workspaceId }) => {
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="text-destructive focus:text-destructive" title="Only possible if nothing uses it"
-                          onSelect={() => void guard('Could not delete the cost code', () => costCodesService.remove(code.id))}
+                          onSelect={() => { if (confirm('Delete this cost code?')) void guard('Could not delete the cost code', () => costCodesService.remove(code.id)); }}
                         >
                           <Trash2 />Delete
                         </DropdownMenuItem>

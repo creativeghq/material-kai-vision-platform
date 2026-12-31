@@ -254,6 +254,7 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
   };
 
   const handleRevokeKey = async (id: string) => {
+    if (!confirm('Revoke this API key? Anything using it stops working at once.')) return;
     try {
       await apiGatewayService.revokeApiKey(id);
       setApiKeys((prev) => prev.map((k) => k.id === id ? { ...k, is_active: false } : k));

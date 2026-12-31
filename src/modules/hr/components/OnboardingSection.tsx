@@ -57,6 +57,7 @@ export function OnboardingSection({ workspaceId, canManage }: { workspaceId: str
     finally { setBusy(null); }
   };
   const del = async (id: string) => {
+    if (!confirm('Delete this task?')) return;
     if (!workspaceId) return;
     try { await hrService.deleteOnboardingTask(workspaceId, id); load(); }
     catch (e) { toast({ title: 'Delete failed', description: (e as Error).message, variant: 'destructive' }); }

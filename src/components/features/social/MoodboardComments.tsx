@@ -89,6 +89,7 @@ export const MoodboardComments: React.FC<MoodboardCommentsProps> = ({
   };
 
   const handleDelete = async (id: string) => {
+    if (!confirm('Delete this comment?')) return;
     // Checked before the comment disappears from the list (#389): supabase-js resolves
     // on an RLS denial, so a refused delete removed it from the UI and left it in the
     // database — it came back on the next load with no indication why.

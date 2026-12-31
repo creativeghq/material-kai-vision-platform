@@ -64,6 +64,7 @@ export const UserLevelsCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
   };
 
   const remove = async (lvl: Level) => {
+    if (!confirm('Delete this customer level?')) return;
     if (lvl.is_default) { toast({ title: 'Set another level as default first', variant: 'destructive' }); return; }
     try { await financeService.deleteUserLevel(lvl.id); await load(); }
     catch (err: any) { toast({ title: 'Delete failed', description: err?.message, variant: 'destructive' }); }

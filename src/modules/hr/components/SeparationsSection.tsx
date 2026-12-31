@@ -57,6 +57,7 @@ export function SeparationsSection({ workspaceId, canManage }: { workspaceId: st
   const nameById = useMemo(() => new Map(employees.map((e) => [e.id, empName(e)])), [employees]);
 
   const remove = async (id: string) => {
+    if (!confirm('Delete this departure record?')) return;
     if (!workspaceId) return;
     setBusyId(id);
     try { await hrService.deleteSeparation(workspaceId, id); toast({ title: 'Departure deleted' }); load(); }

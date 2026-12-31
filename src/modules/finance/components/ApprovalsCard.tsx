@@ -103,6 +103,7 @@ export const ApprovalsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }
   };
 
   const removePolicy = async (id: string) => {
+    if (!confirm('Remove this approval limit?')) return;
     try { await approvalService.deletePolicy(id); await load(); }
     catch (err: unknown) {
       toast({

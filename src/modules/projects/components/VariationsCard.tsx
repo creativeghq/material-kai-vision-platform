@@ -108,7 +108,7 @@ export const VariationsCard: React.FC<Props> = ({
         <div>
           <CardTitle>Variations</CardTitle>
           <p className="mt-1 text-sm text-muted-foreground">
-            Changes to the agreed scope. Only approved ones reach the CVR.
+            Changes to the agreed scope. Only approved ones count in the cost report.
           </p>
         </div>
         {canEdit && workspaceId && (
@@ -209,7 +209,7 @@ export const VariationsCard: React.FC<Props> = ({
                             )
                           ) : (
                             <Button size="sm" variant="ghost" title="Delete" aria-label="Delete" disabled={busy}
-                              onClick={() => void act('Could not delete', () => variationsService.remove(v.id))}>
+                              onClick={() => { if (confirm('Delete this variation?')) void act('Could not delete', () => variationsService.remove(v.id)); }}>
                               <Trash2 className="h-3.5 w-3.5 text-destructive" />
                             </Button>
                           )}
@@ -233,7 +233,7 @@ export const VariationsCard: React.FC<Props> = ({
             </span>
             {totals.pending > 0 && (
               <span className="text-primary">
-                {totals.pending} not yet decided, so not in the CVR
+                {totals.pending} not yet decided, so not in the cost report
               </span>
             )}
           </div>

@@ -150,7 +150,7 @@ export const TenderPackageWorkspace: React.FC<Props> = ({
                 )}
                 {!locked && (
                   <Button aria-label="Delete" size="sm" variant="ghost" disabled={busy}
-                    onClick={() => void act('Could not remove the item', () => tendersService.removeItem(i.id))}>
+                    onClick={() => { if (confirm('Remove this item from the tender?')) void act('Could not remove the item', () => tendersService.removeItem(i.id)); }}>
                     <Trash2 className="h-3.5 w-3.5 text-destructive" />
                   </Button>
                 )}
@@ -580,6 +580,7 @@ const BidRateGrid: React.FC<{
             <Button
               size="sm" variant="outline" disabled={busy}
               onClick={() => void (async () => {
+                if (!confirm('Remove this bid and its prices?')) return;
                 setBusy(true);
                 try { await tendersService.removeBid(bidId); onClose(); onSaved(); }
                 catch (e) { toast({ title: 'Could not remove the bid', description: (e as Error).message, variant: 'destructive' }); }

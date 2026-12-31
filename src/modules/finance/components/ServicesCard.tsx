@@ -83,6 +83,7 @@ export const ServicesCard: React.FC<{ workspaceId: string }> = ({ workspaceId })
   };
 
   const remove = async (id: string) => {
+    if (!confirm('Delete this service?')) return;
     try { await servicesService.remove(id); await load(); }
     catch (err: any) { toast({ title: 'Delete failed', description: err?.message, variant: 'destructive' }); }
   };

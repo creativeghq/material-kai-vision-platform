@@ -186,7 +186,7 @@ export const InvoicingTab: React.FC<{
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <p className="truncate text-base">{inv.internal_number ?? 'Draft'}</p>
-                        <span className="text-sm text-muted-foreground capitalize">{inv.invoice_kind}{inv.progress_pct ? ` ${inv.progress_pct}%` : ''}</span>
+                        <span className="text-sm text-muted-foreground capitalize">{inv.quote_id ? inv.invoice_kind : ''}{inv.progress_pct ? ` ${inv.progress_pct}%` : ''}</span>
                       </div>
                       <p className="text-sm text-muted-foreground">{inv.issued_at ? formatDate(inv.issued_at) : 'Not issued yet'}</p>
                     </div>
@@ -206,7 +206,14 @@ export const InvoicingTab: React.FC<{
         </CardContent>
       </Card>
           ) },
-          { id: 'applications', label: 'Applications for Payment', icon: FileText, hidden: !showApplications, content: <ApplicationsCard projectId={projectId} workspaceId={workspaceId} currency={currency} isOwner={canManage} /> },
+          { id: 'applications', label: 'Applications for Payment', icon: FileText, hidden: !showApplications, content: (
+            <div className="space-y-3">
+              {invoices.some((i) => i.status === 'draft' && i.invoice_kind === 'full' && i.quote_id) && (
+                <p className="rounded-sm border border-hairline bg-surface-sunken px-4 py-3 text-sm">A draft invoice for the whole quote is waiting under Invoices. If you bill this job by application, delete that draft so the work is not billed twice.</p>
+              )}
+              <ApplicationsCard projectId={projectId} workspaceId={workspaceId} currency={currency} isOwner={canManage} />
+            </div>
+          ) },
           { id: 'orders', label: 'Sales Orders', icon: ShoppingCart, content: <OrdersPanel workspaceId={workspaceId ?? ''} projectId={projectId} projectName={projectName} orderType="sales" /> },
         ]}
       />

@@ -65,6 +65,7 @@ export const OrderShipmentsCard: React.FC<{
   };
 
   const remove = async (s: Shipment) => {
+    if (!confirm('Remove this shipment and its tracking?')) return;
     try { await shipmentsService.remove(s.id); await load(); }
     catch (err) { toast({ title: 'Could not remove', description: getErrorMessage(err), variant: 'destructive' }); }
   };

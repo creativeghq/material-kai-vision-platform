@@ -167,6 +167,7 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
   };
 
   const removeEntry = async (e: TimeEntry) => {
+    if (!confirm('Delete this time entry?')) return;
     try { await timeTrackingService.remove(e.id); await load(); void loadReport(); }
     catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); }
   };

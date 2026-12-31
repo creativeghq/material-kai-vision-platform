@@ -121,7 +121,7 @@ export const WriterBenchPanel: React.FC = () => {
                       {busy === `run:${c.id}` ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Play className="mr-1 h-3.5 w-3.5" />}
                       Run
                     </Button>
-                    <Button size="sm" variant="ghost" aria-label="Delete case" onClick={() => void act(`del:${c.id}`, { op: 'delete_case', case_id: c.id }, 'Case deleted')} disabled={busy !== null}>
+                    <Button size="sm" variant="ghost" aria-label="Delete case" onClick={() => { if (confirm('Delete this test case?')) void act(`del:${c.id}`, { op: 'delete_case', case_id: c.id }, 'Case deleted'); }} disabled={busy !== null}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>

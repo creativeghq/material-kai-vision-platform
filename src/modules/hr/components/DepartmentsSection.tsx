@@ -43,6 +43,7 @@ export function DepartmentsSection({ workspaceId, canManage }: { workspaceId: st
   useEffect(() => { void load(); }, [load]);
 
   const remove = async (d: Department) => {
+    if (!confirm('Delete this department?')) return;
     if (!workspaceId) return;
     try { await hrService.deleteDepartment(workspaceId, d.id); toast({ title: 'Department deleted' }); load(); }
     catch (e) { toast({ title: 'Delete failed', description: (e as Error).message, variant: 'destructive' }); }

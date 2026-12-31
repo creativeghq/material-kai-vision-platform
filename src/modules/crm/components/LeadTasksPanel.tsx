@@ -69,7 +69,7 @@ export const LeadTasksPanel: React.FC<{ lead: Pick<Lead, 'id' | 'workspace_id'>;
                 </div>
                 {canEdit && (
                   <Button size="icon" variant="ghost" className="h-6 w-6" aria-label={`Delete "${t.title}"`} disabled={busy}
-                    onClick={() => void act(() => crmLeadsService.deleteTask(t.id), 'Could not delete the task')}>
+                    onClick={() => { if (confirm('Delete this task?')) void act(() => crmLeadsService.deleteTask(t.id), 'Could not delete the task'); }}>
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 )}

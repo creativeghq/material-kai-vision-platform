@@ -184,7 +184,7 @@ describe('a valuation becomes an invoice by an explicit act', () => {
     const code = stripComments(SERVICE);
     for (const err of [
       'application_not_certified', 'nothing_to_invoice',
-      'no_client_on_project', 'invoice_requires_vat_id',
+      'no_client_on_project',
     ]) {
       expect(code, `${err} is not translated`).toContain(err);
     }

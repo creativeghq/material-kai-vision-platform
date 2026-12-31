@@ -50,6 +50,7 @@ export const EmailSignatureCard: React.FC<EmailSignatureCardProps> = ({
   };
 
   const remove = async () => {
+    if (!confirm('Remove your email signature?')) return;
     const err = await save({ signature_card: null, email_signature: '' });
     toast(err ? { title: 'Not removed', description: err, variant: 'destructive' } : { title: 'Signature removed' });
   };

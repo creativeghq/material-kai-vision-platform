@@ -56,6 +56,7 @@ export function DocumentsSection({ workspaceId, canManage }: { workspaceId: stri
     finally { setBusy(null); }
   };
   const del = async (doc: HrDocument) => {
+    if (!confirm('Delete this document? The file is deleted too.')) return;
     if (!workspaceId) return;
     try { await hrService.deleteDocument(workspaceId, doc.id); toast({ title: 'Document deleted' }); load(); }
     catch (e) { toast({ title: 'Delete failed', description: (e as Error).message, variant: 'destructive' }); }

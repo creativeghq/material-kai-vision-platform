@@ -49,6 +49,7 @@ export const LeadRoutingCard: React.FC<{ ws: string | null; canManage: boolean }
   };
 
   const remove = async (r: LeadRoutingRule) => {
+    if (!confirm('Delete this rule? New enquiries stop following it.')) return;
     if (!ws) return;
     try { await realEstateService.deleteRoutingRule(ws, r.id); await load(); }
     catch (e) { toast({ title: 'Could not delete', description: (e as Error).message, variant: 'destructive' }); }

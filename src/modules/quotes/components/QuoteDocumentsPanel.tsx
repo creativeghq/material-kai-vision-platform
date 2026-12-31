@@ -209,7 +209,7 @@ export const QuoteDocumentsPanel: React.FC<Props> = ({ quoteId, workspaceId, rea
                           {d.quote_document_id && !readOnly && (
                             <DropdownMenuItem
                               className="text-destructive focus:text-destructive" disabled={!!busy}
-                              onSelect={() => void run(`rm-${id}`, 'Could not remove the document', () => QuoteDocumentsService.remove(d))}
+                              onSelect={() => { if (confirm('Remove this document from the quote?')) void run(`rm-${id}`, 'Could not remove the document', () => QuoteDocumentsService.remove(d)); }}
                             >
                               <Trash2 />Remove from this quote
                             </DropdownMenuItem>

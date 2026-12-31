@@ -58,6 +58,7 @@ export function AccountingSection({ workspaceId, canManage }: { workspaceId: str
     finally { setBusy(null); }
   };
   const del = async (d: AccountingDoc) => {
+    if (!confirm('Delete this document? The file is deleted too.')) return;
     if (!workspaceId) return;
     try { await hrService.deleteAccountingDoc(workspaceId, d.id); load(); }
     catch (e) { toast({ title: 'Delete failed', description: (e as Error).message, variant: 'destructive' }); }

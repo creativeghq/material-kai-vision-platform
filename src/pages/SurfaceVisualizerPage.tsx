@@ -115,6 +115,7 @@ export default function SurfaceVisualizerPage() {
   }, [activeWorkspaceId, newName, toast]);
 
   const removeScene = useCallback(async (s: VisualizerScene) => {
+    if (!confirm('Delete this scene and its surfaces?')) return;
     if (!s.workspace_id) return;
     try {
       await visualizerService.deleteScene(s.id);
@@ -126,6 +127,7 @@ export default function SurfaceVisualizerPage() {
   }, [sceneId, toast]);
 
   const removeSurface = useCallback(async (s: VisualizerSurface) => {
+    if (!confirm('Delete this surface?')) return;
     try {
       await visualizerService.deleteSurface(s.id);
       setSurfaces((prev) => prev.filter((x) => x.id !== s.id));

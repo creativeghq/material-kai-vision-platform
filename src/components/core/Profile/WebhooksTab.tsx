@@ -112,6 +112,7 @@ export const WebhooksTab: React.FC = () => {
   };
 
   const remove = async (h: WorkspaceWebhook) => {
+    if (!confirm('Delete this webhook? The system it calls stops receiving events.')) return;
     try {
       await workspaceWebhooksService.remove(h.id);
       await load();

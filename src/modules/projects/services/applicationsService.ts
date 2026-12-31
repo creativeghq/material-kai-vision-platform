@@ -106,9 +106,6 @@ function readable(error: { code?: string; message: string }): Error {
   if (/no_client_on_project/.test(error.message)) {
     return new Error('Name the client on the project before invoicing a valuation.');
   }
-  if (/invoice_requires_vat_id/.test(error.message)) {
-    return new Error('This client has no VAT number. AADE rejects an invoice issued to a consumer, and a construction valuation is invoiced to a business.');
-  }
   return new Error(error.message);
 }
 

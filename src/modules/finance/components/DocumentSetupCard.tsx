@@ -106,7 +106,7 @@ export const DocumentSetupCard: React.FC<{ workspaceId: string }> = ({ workspace
     catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); }
   };
 
-  const removeSeries = async (id: string) => { try { await invoicingSetupService.deleteSeries(id); await load(); } catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); } };
+  const removeSeries = async (id: string) => { if (!confirm('Delete this document series?')) return; try { await invoicingSetupService.deleteSeries(id); await load(); } catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); } };
 
   if (loading) return <Card className="lg:col-span-2"><CardContent className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></CardContent></Card>;
 

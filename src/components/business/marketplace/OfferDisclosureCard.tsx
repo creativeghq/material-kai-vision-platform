@@ -125,6 +125,7 @@ export const OfferDisclosureCard: React.FC<{
   };
 
   const removeWarning = async (id: string) => {
+    if (!confirm('Remove this safety warning?')) return;
     try { await productComplianceService.removeWarning(id); await reloadWarnings(); }
     catch (err: unknown) {
       toast({

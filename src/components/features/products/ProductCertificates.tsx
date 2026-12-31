@@ -78,6 +78,7 @@ export function ProductCertificates({
   useEffect(() => { void reload(); }, [reload]);
 
   const remove = async (row: CertificateRow) => {
+    if (!confirm('Remove this certificate?')) return;
     const { error } = await supabase.from('product_certificates').delete().eq('id', row.id);
     if (error) {
       toast({ title: 'Certificate not removed', description: error.message, variant: 'destructive' });
