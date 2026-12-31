@@ -10,7 +10,12 @@ import { blankedSource } from '../helpers/sourceIndex';
 
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 
+const part = (name: string) => blankedSource(`src/components/features/scenestudio/editor/${name}`);
 const EDITOR = blankedSource('src/components/features/scenestudio/SceneEditor.tsx');
+const DOCUMENT = part('useSceneDocument.ts');
+const ADDING = part('useSceneAdding.ts');
+const LIGHT = part('useLightAndPhotos.ts');
+const RENDERS = part('useRenders.ts');
 const REGION = blankedSource('src/components/features/ai/RegionEditCanvas.tsx');
 const OBJECT_3D = blankedSource('supabase/functions/object-3d/index.ts');
 const READ = blankedSource('supabase/functions/scene-studio-read/index.ts');
@@ -47,8 +52,8 @@ describe('undo and Reset Layout', () => {
   });
 
   it('both go through it', () => {
-    expect(between(EDITOR, 'const resetLayout', 'const undo')).toContain('restoreObjects(');
-    expect(between(EDITOR, 'const undo', 'const setSlot')).toContain('restoreObjects(');
+    expect(between(DOCUMENT, 'const resetLayout', 'const undo')).toContain('restoreObjects(');
+    expect(between(DOCUMENT, 'const undo', 'const setSlot')).toContain('restoreObjects(');
   });
 });
 
@@ -68,13 +73,22 @@ describe('a picture belongs to the room and storey it was taken in', () => {
     const rooms = [room('garden', { outdoor_kind: 'lawn' }), room('down'), room('void', { floor_void: true })];
     expect(walkableRooms(rooms).map((r) => r.id)).toEqual(['down']);
     expect(walkPlanOf(rooms, [], [], [], levels).walk).toHaveLength(1);
-    const loop = between(EDITOR, 'const photographRooms', 'const setClientLook');
+    const loop = LIGHT.slice(LIGHT.indexOf('const photographRooms'));
     expect(loop).toContain('walkableRooms(data.rooms)');
     expect(loop).toContain('walkPlanOf(data.rooms,');
   });
 
+  it('pictures, light and camera moves leave the 2D plan first, which has no 3D canvas', () => {
+    const stage = part('useStage.ts');
+    expect(between(stage, 'const openCanvas', 'const in3d')).toContain('setPlanView(false)');
+    for (const src of [LIGHT, RENDERS]) expect(src).toContain('await in3d()');
+    expect(RENDERS).not.toContain('canvasRef');
+    expect(EDITOR).not.toContain('canvasRef.current');
+    expect(between(LIGHT, 'const photographRooms', 'return {')).toContain('clearStage()');
+  });
+
   it('stops photographing and baking when the editor closes', () => {
-    expect(EDITOR).toMatch(/useEffect\(\(\) => \(\) => \{ photoStop\.current = true; bakeStop\.current = true; \}, \[\]\)/);
+    expect(LIGHT).toMatch(/useEffect\(\(\) => \(\) => \{ photoStop\.current = true; bakeStop\.current = true; \}, \[\]\)/);
   });
 });
 
@@ -101,11 +115,14 @@ describe('a paid job that did not finish', () => {
   });
 
   it('a picture that was made is handed over even when saving it here fails', () => {
-    expect(EDITOR.match(/keepPaid\((paid|result),/g)).toHaveLength(5);
+    expect(between(RENDERS, 'const makePicture', 'const show = ')).toMatch(/generate\([\s\S]*catch \(e\) \{\s*keepPaid\(result,/);
+    expect(RENDERS.match(/sceneStudioService\.generate\(/g)).toHaveLength(1);
+    expect(RENDERS.match(/sceneStudioService\.saveRender\(/g)).toHaveLength(1);
   });
 
   it('reading the image again asks first', () => {
-    expect(EDITOR).toContain('onClick={() => setRereadOpen(true)}');
+    expect(EDITOR).toContain('onReadAgain={() => setRereadOpen(true)}');
+    expect(part('RoomPanel.tsx')).toContain('onClick={onReadAgain}');
   });
 });
 
@@ -150,7 +167,7 @@ describe('two tabs on one room', () => {
   });
 
   it('reads the room again only after the saves under way', () => {
-    const load = between(EDITOR, 'const load = useCallback', 'const opened = ');
+    const load = between(DOCUMENT, 'const load = useCallback', 'useEffect(() => { void load()');
     expect(load.indexOf('await saving.current.tail')).toBeGreaterThan(-1);
     expect(load.indexOf('await saving.current.tail')).toBeLessThan(load.indexOf('sceneStudioService.load(id)'));
     expect(load.indexOf('openScene.current !== id')).toBeLessThan(load.indexOf('apply(d)'));
@@ -181,8 +198,8 @@ describe('the house tools', () => {
 
   it('a storey and its stairs never count the garden', () => {
     expect(between(TOOL, 'async function houseOf', 'const extOf')).toContain(".is('outdoor_kind', null)");
-    expect(between(EDITOR, 'const addStorey', 'const storeyChange')).toContain('!r.outdoor_kind');
-    expect(between(EDITOR, 'const addStairs', 'const addStorey')).toContain('!r.outdoor_kind');
+    expect(between(ADDING, 'const addStorey', 'const storeyChange')).toContain('!r.outdoor_kind');
+    expect(between(ADDING, 'const addStairs', 'const addStorey')).toContain('!r.outdoor_kind');
   });
 
   it('a window on another storey never blocks a cabinet', () => {

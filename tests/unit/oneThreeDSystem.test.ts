@@ -30,7 +30,7 @@ describe('there is one 3D room, not two', () => {
 describe('what Room Planner did, the 3D room does', () => {
   it('a placed product draws its own 3D model and takes its measured size, in the editor and in the shared walkthrough', () => {
     expect(read('src/services/sceneStudioService.ts')).toContain("rpc('product_scene_fit'");
-    expect(read('src/components/features/scenestudio/SceneEditor.tsx')).toMatch(/products\[o\.product_id\]\?\.modelUrl/);
+    expect(read('src/components/features/scenestudio/editor/useObjectModels.ts')).toMatch(/products\[o\.product_id\]\?\.modelUrl/);
     expect(read('supabase/functions/_shared/scene-walkthrough.ts')).toMatch(/productModel\.get\(o\.product_id\)/);
   });
 

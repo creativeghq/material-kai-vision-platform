@@ -112,7 +112,7 @@ describe('scene reader output', () => {
 });
 
 describe('scene studio wiring', () => {
-  const editor = blankComments(readFileSync('src/components/features/scenestudio/SceneEditor.tsx', 'utf8'));
+  const editor = blankComments(readFileSync('src/components/features/scenestudio/editor/useRenders.ts', 'utf8'));
   const reader = blankComments(readFileSync('supabase/functions/scene-studio-read/index.ts', 'utf8'));
 
   it('renders and edits only through the shared image chokepoint', () => {

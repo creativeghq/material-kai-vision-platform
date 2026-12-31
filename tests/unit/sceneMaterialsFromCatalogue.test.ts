@@ -8,7 +8,8 @@ const read = (...p: string[]) => stripComments(readFileSync(join(ROOT, ...p), 'u
 const SLOT = read('src', 'components', 'features', 'scenestudio', 'SlotMaterials.tsx');
 const RENDER = read('src', 'components', 'features', 'scenestudio', 'RenderMaterials.tsx');
 const SERVICE = read('src', 'services', 'sceneStudioService.ts');
-const EDITOR = read('src', 'components', 'features', 'scenestudio', 'SceneEditor.tsx');
+const PAINT_PANEL = read('src', 'components', 'features', 'scenestudio', 'editor', 'PaintPanel.tsx');
+const PAINT = read('src', 'components', 'features', 'scenestudio', 'editor', 'usePaint.ts');
 const TOOL = read('supabase', 'functions', '_shared', 'tools', 'scene-studio-tools.ts');
 
 describe('3D-room part finishes come from the catalogue', () => {
@@ -37,9 +38,9 @@ describe('3D-room part finishes come from the catalogue', () => {
   });
 
   it('paints walls, floors and ceilings only with catalogue surfaces', () => {
-    expect(EDITOR).not.toContain('ColourRow');
-    expect(EDITOR).toContain('categoryIds={surfaceCats}');
-    expect(EDITOR).toContain('setSurfaceCats(c.surface ?? [])');
+    expect(PAINT_PANEL).not.toContain('ColourRow');
+    expect(PAINT_PANEL).toContain('categoryIds={surfaceCats}');
+    expect(PAINT).toContain('setSurfaceCats(c.surface ?? [])');
   });
 
   it('the agent finishes with a catalogue product and only its own colourways', () => {

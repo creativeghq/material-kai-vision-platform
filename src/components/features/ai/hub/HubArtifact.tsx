@@ -146,6 +146,7 @@ export const renderCanvasArtifact = (h: Hub, message: Message): React.ReactNode 
     return (
       <Suspense fallback={<div className="flex h-64 items-center justify-center text-xs text-muted-foreground">Loading the 3D room…</div>}>
         <SceneEditor
+          key={message.sceneData.scene_id}
           sceneId={message.sceneData.scene_id}
           pinned={scenePinned}
           onRendered={(ev) => handleSceneRendered(ev, message.sceneData!.name)}

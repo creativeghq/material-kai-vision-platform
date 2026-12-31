@@ -44,7 +44,7 @@ describe('the recorded walkthrough shows what the client sees', () => {
   });
 
   it('the editor hands the recorder its models and renders', () => {
-    const editor = read('src/components/features/scenestudio/SceneEditor.tsx');
+    const editor = read('src/components/features/scenestudio/editor/useWalkthroughVideo.ts');
     const payload = editor.slice(editor.indexOf('const walkthroughPayload'), editor.indexOf('const saveWalkthrough'));
     for (const part of ['model_url:', 'renders:']) expect(payload).toContain(part);
   });

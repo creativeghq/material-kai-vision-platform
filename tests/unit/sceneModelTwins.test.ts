@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { blankedSource } from '../helpers/sourceIndex';
 
 const EDGE = blankedSource('supabase/functions/object-3d/index.ts');
-const EDITOR = blankedSource('src/components/features/scenestudio/SceneEditor.tsx');
+const EDITOR = blankedSource('src/components/features/scenestudio/editor/useObjectModels.ts');
 
 describe('matching pieces share one 3D model', () => {
   it('a twin that already has a model in the same finish is reused before anything is charged', () => {

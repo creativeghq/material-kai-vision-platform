@@ -7,7 +7,9 @@ import { stripComments } from '../helpers/stripComments';
 
 const ROOT = join(__dirname, '..', '..');
 const EDGE = [['object-3d', 'index.ts'], ['_shared', 'object-3d.ts']].map((p) => stripComments(readFileSync(join(ROOT, 'supabase', 'functions', ...p), 'utf8'))).join('\n');
-const EDITOR = stripComments(readFileSync(join(ROOT, 'src', 'components', 'features', 'scenestudio', 'SceneEditor.tsx'), 'utf8'));
+const editorPart = (name: string) => stripComments(readFileSync(join(ROOT, 'src', 'components', 'features', 'scenestudio', 'editor', name), 'utf8'));
+const MODELS = editorPart('useObjectModels.ts');
+const CROP = editorPart('objectCrop.ts');
 
 describe('object-3d makes a GLB mesh', () => {
   it('asks for a .glb and never a splat', () => {
@@ -18,12 +20,12 @@ describe('object-3d makes a GLB mesh', () => {
 
   it('sends the object mask and a noun, so the model never guesses which object', () => {
     expect(EDGE).toContain('mask_path: maskPath, prompt: t.noun');
-    expect(EDITOR).toContain('`${tag}-mask`');
-    expect(EDITOR).toMatch(/make3d\(\{ floor_plan_object_id: o\.id, \.\.\.\(reference \? \{ reference \} : await cropFromRender\(o\)\)/);
+    expect(CROP).toContain('`${tag}-mask`');
+    expect(MODELS).toMatch(/make3d\(\{ floor_plan_object_id: o\.id, \.\.\.\(reference \? \{ reference \} : await cropFromRender\(o, renders, data\.scene\)\)/);
   });
 
   it('crops each object from the render that shows it most, never just the one on screen', () => {
-    const crop = EDITOR.slice(EDITOR.indexOf('const cropFromRender'), EDITOR.indexOf('const make3d'));
+    const crop = CROP.slice(CROP.indexOf('export async function cropFromRender'));
     expect(crop).not.toContain('activeRender');
     expect(crop).toMatch(/seen\.reduce\(\(a, b\) => \(b\.area > a\.area \? b : a\)\)/);
     expect(crop).toContain('area: mask.box?.coverage ?? 0');
@@ -91,9 +93,9 @@ describe('object-3d makes a GLB mesh', () => {
   });
 
   it('counts only pieces a saved render actually shows', () => {
-    expect(EDITOR).toContain('idPassCoverage(await loadImage(publicUrl(r.id_pass_path!))');
-    expect(EDITOR).toContain('const inRender = (o: SceneObject) => !!o.product_id || !!visibleIds?.has(o.id);');
-    expect(EDITOR).toMatch(/if \(used === false\) failed\+\+; else credits \+= used;/);
+    expect(CROP).toContain('idPassCoverage(await loadImage(publicUrl(r.id_pass_path!))');
+    expect(MODELS).toContain('const inRender = (o: SceneObject) => !!o.product_id || !!visibleIds?.has(o.id);');
+    expect(MODELS).toMatch(/if \(used === false\) failed\+\+; else credits \+= used;/);
   });
 
   it('Premium Generation is only ever asked for, priced on its own row, and only for a product', () => {
@@ -102,9 +104,9 @@ describe('object-3d makes a GLB mesh', () => {
     expect(EDGE).toContain("const PREMIUM_SERVICE = 'object-3d-premium';");
     expect(EDGE).toContain('premium ? PREMIUM_SERVICE : SERVICE');
     expect(EDGE).toContain('premium: !!t.premium,');
-    expect(EDITOR).toContain("onClick={() => void make3d(o, false, true)}");
-    expect(EDITOR).toMatch(/const make3d = async \(o: SceneObject, quiet = false, premium = false, reference\?: ModelReference\)/);
-    expect(EDITOR).not.toMatch(/\(1[05] credits\)/);
+    expect(editorPart('SelectedObjectPanel.tsx')).toContain('onClick={() => void make3d(selected, false, true)}');
+    expect(MODELS).toMatch(/const make3d = async \(o: SceneObject, quiet = false, premium = false, reference\?: ModelReference\)/);
+    for (const part of [MODELS, editorPart('SelectedObjectPanel.tsx'), editorPart('RoomPanel.tsx')]) expect(part).not.toMatch(/\(1[05] credits\)/);
   });
 
   it('Premium remakes a standard model, and a refused Premium keeps the model it would have replaced', () => {

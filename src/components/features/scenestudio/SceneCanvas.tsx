@@ -1,4 +1,3 @@
-/** The editable Scene Studio room (#564): walls cut around openings, floors, and every object as a true-size stand-in. */
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { ContactShadows, Edges, Html, OrbitControls, PerformanceMonitor } from '@react-three/drei';
@@ -72,7 +71,6 @@ export interface SceneCanvasHandle {
   bakeLight(onProgress: (done: number) => void, stop: () => boolean): Promise<Bake>;
   /** Stands at the pose (so its walls and ceilings are the ones shown) and path traces everything around it. */
   panorama(pose: CameraPose, onProgress: (done: number) => void, stop: () => boolean): Promise<Panorama>;
-  /** What is on screen now, as a picture. */
   picture(): Promise<{ blob: Blob; camera: CameraPose }>;
   setPose(pose: CameraPose): void;
   aspect(): number;
@@ -610,7 +608,6 @@ function surfaceIdKey(u: Record<string, unknown> | undefined): string | null {
   return null;
 }
 
-/** Exposes capture and camera moves to the page. Lives inside the Canvas so it can reach the renderer. */
 const Bridge = forwardRef<SceneCanvasHandle, {
   controls: React.MutableRefObject<OrbitControlsImpl | null>; span: number; initial: CameraPose; idHexById: Record<string, string>;
   rooms: PlanRoom[]; frame: PlanFrame; lit: React.MutableRefObject<boolean>; wallsUp(): boolean;

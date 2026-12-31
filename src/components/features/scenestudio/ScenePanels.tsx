@@ -1,4 +1,3 @@
-/** Scene Studio side panels (#564): styles to render in, the selected object, paint, and the catalogue picker. */
 import React, { useId, createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { Loader2, Package, RotateCcw, RotateCw, Search, Sparkles, Trash2, Wand2, X } from 'lucide-react';
 

@@ -1,4 +1,3 @@
-/** Rendering, saving and previewing the 360° panorama of each saved view, in the editor. */
 import React, { Suspense, lazy, useRef, useState } from 'react';
 import { Loader2, Orbit } from 'lucide-react';
 
@@ -15,7 +14,7 @@ type Notify = (t: { title: string; description?: string; variant?: 'destructive'
 
 export function useViewPanoramas({ canvas, scene, views, setViews, homeSig, prepare, notify }: {
   canvas: React.RefObject<SceneCanvasHandle>; scene: Pick<SceneRow, 'workspace_id' | 'id'> | null; views: SceneView[];
-  setViews: React.Dispatch<React.SetStateAction<SceneView[]>>; homeSig: string; prepare(): void; notify: Notify;
+  setViews: React.Dispatch<React.SetStateAction<SceneView[]>>; homeSig: string; prepare(): Promise<void>; notify: Notify;
 }) {
   const [busy, setBusy] = useState<{ id: string; done: number } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -40,14 +39,17 @@ export function useViewPanoramas({ canvas, scene, views, setViews, homeSig, prep
   const render = async (list: SceneView[]) => {
     if (busy || !list.length) return;
     stop.current = false;
-    prepare();
+    setBusy({ id: list[0].id, done: 0 });
     let made = 0;
     try {
+      await prepare();
       await new Promise((r) => setTimeout(r, 400));
       for (const v of list) {
         if (stop.current) break;
         if (await renderOne(v)) made += 1;
       }
+    } catch (e) {
+      notify({ title: 'The 360° view could not be rendered', description: e instanceof Error ? e.message : undefined, variant: 'destructive' });
     } finally {
       setBusy(null);
     }
