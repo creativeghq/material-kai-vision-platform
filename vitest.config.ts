@@ -11,10 +11,9 @@ export default defineConfig({
   resolve: { alias: { '@': path.resolve(__dirname, './src') } },
   test: {
     environment: 'node',
-    // tests/security/** was missing until 2026-07-17, so the #183 inbound-credential
-    // isolation guard sat uncollected — and unrun — since 2026-06-07. It is hermetic
-    // (source-level greps, no network), so it belongs with the unit tier.
-    // If you add a new tests/<tier>/ directory, add it here or it silently never runs.
+    server: { deps: { inline: [/@react-three[\\/]drei/, /detect-gpu/] } }, // drei imports detect-gpu by name; Node gets its CommonJS build
+    // tests/security/** holds the #183 inbound-credential isolation guard: it went unrun for six
+    // weeks when this list left it out. A new tests/<tier>/ directory must be added here too.
     include: [
       'tests/unit/**/*.test.ts',
       'tests/security/**/*.test.ts',

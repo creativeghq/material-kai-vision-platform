@@ -201,7 +201,8 @@ describe('finishing a room surface by surface', () => {
     expect(src).toMatch(/_generator = new PathTracingSceneGenerator\(\)/);
     expect(src).toMatch(/o\.userData\?\.helper \|\| o\.userData\?\.contactShadow\) return true/);
     const canvas = blankComments(readFileSync('src/components/features/scenestudio/SceneCanvas.tsx', 'utf8'));
-    expect(canvas).toMatch(/<group userData=\{\{ contactShadow: true \}\}>\s*<ContactShadows/);
+    const floor = blankComments(readFileSync('src/components/features/scenestudio/FloorShadows.tsx', 'utf8'));
+    expect(floor).toMatch(/<group userData=\{\{ contactShadow: true \}\}>\s*<ContactShadows/);
     expect(canvas).not.toMatch(/sparkjsdev|SplatMesh|splat/i);
   });
 });
