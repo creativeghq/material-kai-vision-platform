@@ -199,7 +199,7 @@ const RunsTab: React.FC = () => {
       id: 'did', header: 'What It Did',
       cell: (r) => r.error_message ?? (r.output_data?.factories === undefined ? r.output_data?.message ?? <HubCellEmpty /> : (
         <>
-          Scored {countOf(r.output_data.factories, 'factory', 'factories')}, {countOf(r.output_data.open_findings ?? 0, 'open problem')}, {r.output_data.resolved ?? 0} no longer found
+          {r.output_data.product_type && `${productTypeLabel(r.output_data.product_type)}: `}scored {countOf(r.output_data.factories, 'factory', 'factories')}, {countOf(r.output_data.open_findings ?? 0, 'open problem')}, {r.output_data.resolved ?? 0} no longer found
           {!!r.output_data.unknown_cases?.length && `. Not stored, unknown problem: ${r.output_data.unknown_cases.join(', ')}`}
         </>
       )),

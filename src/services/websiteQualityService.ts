@@ -56,7 +56,7 @@ export type FactorySettings = Pick<FactoryDetail,
 export interface QualityRun {
   id: string; agent: string; status: 'pending' | 'processing' | 'completed' | 'failed' | 'cancelled';
   created_at: string; duration_ms: number | null; error_message: string | null; cost_usd: number | null;
-  output_data: { factories?: number; open_findings?: number; resolved?: number; unknown_cases?: string[]; message?: string | null } | null;
+  output_data: { product_type?: string; factories?: number; open_findings?: number; resolved?: number; unknown_cases?: string[]; message?: string | null } | null;
 }
 
 export type UpdateState = 'checking' | 'ready' | 'checks_failed' | 'approved' | 'live' | 'reverted' | 'closed' | 'replaced';
