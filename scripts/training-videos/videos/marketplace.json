@@ -1,0 +1,26 @@
+{
+  "title": "Πουλήστε το απόθεμα που περισσεύει",
+  "sample": "quo",
+  "scenes": [
+    {
+      "goto": "/discover?tab=marketplace",
+      "say": "Στο Discover, στο Marketplace, οι επιχειρήσεις πουλάνε μεταξύ τους ό,τι περισσεύει."
+    },
+    {
+      "focus": "main",
+      "say": "Κάθε αγγελία δείχνει τιμή, ποσότητα και περιοχή."
+    },
+    {
+      "focus": "main button:has-text(\"Filters\")",
+      "say": "Με τα Filters βρίσκετε κάτι κοντά σας."
+    },
+    {
+      "click": "text=/Oak planks 19 cm/ >> nth=0",
+      "say": "Για να αγοράσετε, ανοίξτε μια αγγελία και γράψτε στον πωλητή. Η συζήτηση συνεχίζεται στο Inbox."
+    },
+    {
+      "goto": "/discover?tab=marketplace",
+      "say": "Για να πουλήσετε, ανοίξτε το είδος στην αποθήκη σας, και διαλέξτε List to Marketplace."
+    }
+  ]
+}

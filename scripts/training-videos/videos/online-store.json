@@ -1,0 +1,31 @@
+{
+  "title": "Το δικό σας ηλεκτρονικό κατάστημα",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/finance?tab=settings&section=storefront",
+      "say": "Ανοίξτε ένα κατάστημα στο διαδίκτυο, με τα προϊόντα που έχετε ήδη. Είναι στα Settings, στο Store."
+    },
+    {
+      "type": [
+        "input[placeholder=\"Shop our collection\"]",
+        "Materials for your home"
+      ],
+      "say": "Γράψτε έναν τίτλο."
+    },
+    {
+      "focus": "button:has-text(\"Save Store Settings\")",
+      "say": "Ανοίξτε το κατάστημα από τον διακόπτη, και πατήστε Save Store Settings."
+    },
+    {
+      "scroll": "[role=switch][aria-label^=\"Show Travertine\"]",
+      "focus": "[role=switch][aria-label^=\"Show Travertine\"]",
+      "say": "Διαλέγετε εσείς ποια προϊόντα φαίνονται. Κάθε προϊόν χρειάζεται τιμή."
+    },
+    {
+      "goto": "/finance?tab=doc_receipts",
+      "focus": "main table",
+      "say": "Ο πελάτης παραγγέλνει και πληρώνει. Αν πληρώσει ολόκληρο το ποσό, η απόδειξη βγαίνει μόνη της."
+    }
+  ]
+}

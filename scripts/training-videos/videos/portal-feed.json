@@ -1,0 +1,26 @@
+{
+  "title": "Ακίνητα σε άλλες σελίδες",
+  "sample": "rea",
+  "scenes": [
+    {
+      "goto": "/properties?tab=syndication",
+      "say": "Στείλτε τα ακίνητά σας σε άλλες σελίδες, χωρίς να τα ξαναγράφετε. Είναι στο Syndication."
+    },
+    {
+      "focus": "label:has-text(\"Format\") >> xpath=..",
+      "say": "Ανοίξτε τη ροή, και διαλέξτε τη μορφή που ζητά η σελίδα."
+    },
+    {
+      "focus": "button:has-text(\"Copy URL\") >> nth=0",
+      "say": "Αντιγράψτε τον σύνδεσμο και δώστε τον. Στέλνονται μόνο τα ενεργά και δημόσια ακίνητα."
+    },
+    {
+      "focus": "h2:has-text(\"Inbound portal leads\") >> xpath=ancestor::*[.//button][1]",
+      "say": "Δεξιά, το Inbound portal leads κάνει το αντίθετο. Φέρνει τα μηνύματα των ενδιαφερομένων στα Leads σας."
+    },
+    {
+      "focus": "button:has-text(\"Rotate Token\")",
+      "say": "Αν ο σύνδεσμος πέσει σε λάθος χέρια, το Rotate Token φτιάχνει καινούργιο."
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "title": "Χρέωση ωρών εργασίας",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/finance?tab=time",
+      "say": "Πουλάτε και εργασία; Στο Time and Billing γράφετε τις ώρες, και τις κάνετε τιμολόγιο."
+    },
+    {
+      "type": [
+        "input[placeholder^=\"e.g. On-site\"]",
+        "Site measurement, ground floor"
+      ],
+      "say": "Γράψτε τι κάνατε."
+    },
+    {
+      "focus": "button:text-is(\"Log Time\") >> xpath=ancestor::*[contains(.,\"Rate\")][1]",
+      "say": "Διαλέξτε τον πελάτη, την ημερομηνία, τις ώρες και την τιμή. Το ποσό βγαίνει μόνο του."
+    },
+    {
+      "focus": "button:text-is(\"Log Time\")",
+      "say": "Πατήστε Log Time. Η εργασία μπαίνει στη λίστα και περιμένει."
+    },
+    {
+      "scroll": "text=\"Unbilled Time\"",
+      "click": "text=\"Unbilled Time\" >> xpath=following::*[@role=\"checkbox\" or @type=\"checkbox\"][1]",
+      "say": "Όταν είστε έτοιμοι, σημειώνετε τις ώρες ενός πελάτη, και πατάτε Create Invoice."
+    },
+    {
+      "goto": "/finance?tab=doc_invoices",
+      "say": "Ανοίγει ένα πρόχειρο τιμολόγιο. Το ελέγχετε, και το εκδίδετε."
+    }
+  ]
+}

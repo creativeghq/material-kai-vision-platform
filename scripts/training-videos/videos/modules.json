@@ -1,0 +1,25 @@
+{
+  "title": "Ανοίξτε ό,τι χρειάζεστε",
+  "sample": "pro",
+  "scenes": [
+    {
+      "goto": "/profile?tab=modules",
+      "say": "Κάθε κομμάτι της πλατφόρμας είναι ένα module. Τα βρίσκετε στο προφίλ σας, στο Workspace, στο Modules."
+    },
+    {
+      "focus": "h3:has-text(\"Marketing Hub\") >> xpath=ancestor::*[contains(.,\"Email Marketing\")][1]",
+      "say": "Κάθε κάρτα λέει τι κάνει το module, και πόσο κοστίζει."
+    },
+    {
+      "focus": "button:has-text(\"Available to add\")",
+      "say": "Στο Available to add είναι όσα δεν έχετε ανοίξει ακόμη. Ο ιδιοκτήτης τα προσθέτει, και οι υπόλοιποι τα ζητάνε."
+    },
+    {
+      "focus": "main a:has-text(\"Open\") >> nth=0",
+      "say": "Με το Open πηγαίνετε κατευθείαν εκεί."
+    },
+    {
+      "say": "Αν κλείσετε ένα module, τα στοιχεία σας μένουν. Όταν το ξανανοίξετε, είναι όλα εκεί."
+    }
+  ]
+}

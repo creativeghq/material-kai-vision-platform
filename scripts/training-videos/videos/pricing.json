@@ -1,0 +1,33 @@
+{
+  "title": "Τιμές και εκπτώσεις",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/finance?tab=settings&section=pricing",
+      "say": "Πείτε μία φορά πώς βγαίνουν οι τιμές σας, και κάθε προσφορά έχει τη σωστή τιμή. Είναι στα Settings, στο Pricing."
+    },
+    {
+      "focus": "h3:has-text(\"Category Markup Rules\") >> xpath=ancestor::*[contains(.,\"Default markup\")][1]",
+      "say": "Η τιμή πώλησης είναι το κόστος σας, συν ένα ποσοστό. Εδώ ορίζετε το γενικό ποσοστό."
+    },
+    {
+      "scroll": "h3:has-text(\"Brand Markup Rules\")",
+      "focus": "h3:has-text(\"Brand Markup Rules\") >> xpath=ancestor::*[.//button][1]",
+      "say": "Για μια μάρκα μπορείτε να βάλετε διαφορετικό ποσοστό."
+    },
+    {
+      "scroll": "h3:has-text(\"Supplier Markup Rules\")",
+      "focus": "h3:has-text(\"Supplier Markup Rules\") >> xpath=ancestor::*[.//button][1]",
+      "say": "Το ίδιο και για έναν προμηθευτή. Ισχύει πάντα ο πιο ειδικός κανόνας."
+    },
+    {
+      "scroll": "h3:has-text(\"Customer Pricing Levels\")",
+      "focus": "h3:has-text(\"Customer Pricing Levels\") >> xpath=ancestor::*[.//button][1]",
+      "say": "Στο Customer Pricing Levels φτιάχνετε ομάδες πελατών, με μόνιμη έκπτωση."
+    },
+    {
+      "goto": "/finance?tab=settings&section=pricing",
+      "say": "Όποια τιμή γράψετε εσείς πάνω στο έγγραφο, υπερισχύει."
+    }
+  ]
+}

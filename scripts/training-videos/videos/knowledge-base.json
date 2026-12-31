@@ -1,0 +1,30 @@
+{
+  "title": "Οδηγοί και απαντήσεις",
+  "sample": "cat",
+  "scenes": [
+    {
+      "goto": "/knowledge-base",
+      "say": "Πώς τοποθετείται ένα υλικό; Πώς καθαρίζεται; Οι απαντήσεις είναι στο Knowledge Base."
+    },
+    {
+      "type": [
+        "input[placeholder^=\"Search\"]",
+        "seal"
+      ],
+      "say": "Γράψτε μια λέξη."
+    },
+    {
+      "goto": "/knowledge-base",
+      "focus": "h2:has-text(\"Browse by Topic\") >> xpath=..",
+      "say": "Ή διαλέξτε ένα θέμα."
+    },
+    {
+      "focus": "a:has-text(\"How to seal travertine\")",
+      "say": "Στέλνετε το άρθρο σε έναν πελάτη με τη διεύθυνσή του. Ανοίγει χωρίς λογαριασμό."
+    },
+    {
+      "focus": "button:has-text(\"Ask JARVIS\")",
+      "say": "Αν προτιμάτε να ρωτήσετε, πατήστε Ask JARVIS."
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "title": "Ποιος μιλά για εσάς",
+  "sample": "mkt",
+  "scenes": [
+    {
+      "goto": "/mention-monitoring",
+      "say": "Στο Mention Monitoring βλέπετε πού αναφέρεται η επιχείρησή σας: σε ειδήσεις, σε ιστολόγια, και στις απαντήσεις της τεχνητής νοημοσύνης."
+    },
+    {
+      "focus": "text=\"Sample Studio\" >> xpath=ancestor::*[contains(.,\"Terracotta Line\")][1]",
+      "say": "Για κάθε θέμα βλέπετε πόσες αναφορές είχε, και αν ο τόνος είναι θετικός ή αρνητικός."
+    },
+    {
+      "click": "button:has-text(\"Track a Subject\")",
+      "say": "Για να παρακολουθήσετε κάτι νέο, πατήστε Track a Subject."
+    },
+    {
+      "type": [
+        "role=dialog >> input[placeholder=\"Acme\"]",
+        "Sample Studio"
+      ],
+      "say": "Γράψτε το όνομα."
+    },
+    {
+      "focus": "role=dialog >> label:has-text(\"Also Known As\") >> xpath=..",
+      "say": "Στο Also Known As βάλτε και τις άλλες γραφές του ονόματος, με ελληνικά και με λατινικά γράμματα."
+    },
+    {
+      "focus": "button:has-text(\"Start Tracking\")",
+      "say": "Πατήστε Start Tracking. Η πρώτη αναζήτηση ξεκινά αμέσως. Μετά, επαναλαμβάνεται μόνο αν το ανοίξετε εσείς."
+    }
+  ]
+}

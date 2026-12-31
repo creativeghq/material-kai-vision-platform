@@ -1,0 +1,27 @@
+{
+  "title": "Ακίνητα προς ενοικίαση",
+  "sample": "rea",
+  "scenes": [
+    {
+      "goto": "/properties?tab=lettings",
+      "say": "Στο Property Management βλέπετε ποιος νοικιάζει, τι χρωστά, και τι χρειάζεται επισκευή."
+    },
+    {
+      "focus": "main table",
+      "say": "Κάθε μίσθωση έχει τον ενοικιαστή, τις ημερομηνίες και το μίσθωμα."
+    },
+    {
+      "click": "button:has-text(\"Add tenancy\")",
+      "say": "Για νέα μίσθωση, πατήστε Add tenancy."
+    },
+    {
+      "focus": "role=dialog",
+      "say": "Διαλέγετε το ακίνητο, και συνεχίζετε στη σελίδα του. Εκεί γράφετε το μίσθωμα και την εγγύηση, και βγαίνουν οι δόσεις."
+    },
+    {
+      "goto": "/properties?tab=lettings",
+      "click": "button:has-text(\"Open Maintenance\")",
+      "say": "Στο Open Maintenance είναι οι επισκευές που εκκρεμούν."
+    }
+  ]
+}

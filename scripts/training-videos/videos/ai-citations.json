@@ -1,0 +1,26 @@
+{
+  "title": "Σας προτείνει η τεχνητή νοημοσύνη;",
+  "sample": "web",
+  "scenes": [
+    {
+      "goto": "/websites/00000000-0000-4000-8000-0000000000a1?section=ai",
+      "say": "Όλο και περισσότεροι ρωτάνε το ChatGPT αντί για τη Google. Στο Visibility, στο AI Citations, βλέπετε αν σας αναφέρει."
+    },
+    {
+      "focus": "text=\"Named Rate\" >> xpath=ancestor::*[contains(.,\"Answered\")][1]",
+      "say": "Το Named Rate δείχνει σε πόσες απαντήσεις ακούγεται το όνομά σας."
+    },
+    {
+      "click": "role=tab[name=/2\\. What we ask/]",
+      "say": "Στο What we ask είναι οι ερωτήσεις που κάνουμε. Είναι αυτές που θα έκανε ένας πελάτης σας."
+    },
+    {
+      "click": "role=tab[name=/3\\. Find questions/]",
+      "say": "Στο Find questions βρίσκετε νέες ερωτήσεις από την αγορά σας."
+    },
+    {
+      "focus": "role=tab[name=/4\\. Put them/]",
+      "say": "Στο Put them on pages βλέπετε ποια σελίδα σας πρέπει να απαντά, και τι της λείπει."
+    }
+  ]
+}

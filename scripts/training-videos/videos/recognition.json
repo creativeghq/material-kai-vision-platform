@@ -1,0 +1,34 @@
+{
+  "title": "Τι υλικό είναι αυτό;",
+  "sample": "quo",
+  "scenes": [
+    {
+      "goto": "/recognition",
+      "ready": "role=dialog",
+      "say": "Είδατε ένα υλικό και δεν ξέρετε τι είναι; Ανοίξτε το Material Recognition."
+    },
+    {
+      "focus": "role=dialog >> text=/Click to upload/ >> xpath=..",
+      "say": "Ανεβάστε μια φωτογραφία."
+    },
+    {
+      "type": [
+        "input[placeholder^=\"e.g. the wall\"]",
+        "the floor by the window"
+      ],
+      "say": "Αν δείχνει ολόκληρο δωμάτιο, γράψτε ποιο σημείο σας ενδιαφέρει."
+    },
+    {
+      "focus": "button:has-text(\"Identify\")",
+      "say": "Πατήστε Identify. Παίρνετε τα πιο κοντινά προϊόντα του καταλόγου."
+    },
+    {
+      "say": "Καλύτερα αποτελέσματα δίνει μια φωτεινή φωτογραφία, τραβηγμένη από μπροστά."
+    },
+    {
+      "goto": "/discover?tab=products",
+      "focus": "button:has-text(\"Smart search\")",
+      "say": "Χωρίς συζήτηση, υπάρχει και το Smart search στο Discover."
+    }
+  ]
+}

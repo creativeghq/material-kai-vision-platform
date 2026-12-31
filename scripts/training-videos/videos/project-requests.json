@@ -1,0 +1,33 @@
+{
+  "title": "Ερωτήσεις και εγκρίσεις σε ένα έργο",
+  "sample": "prj",
+  "scenes": [
+    {
+      "goto": "/projects/p1?tab=requests",
+      "say": "Αντί για email που χάνονται, βάλτε τις ερωτήσεις του έργου στα Requests."
+    },
+    {
+      "focus": "button:has-text(\"RFI-003\")",
+      "say": "Κάθε αίτημα έχει αριθμό, υπεύθυνο, και ημερομηνία που χρειάζεστε απάντηση."
+    },
+    {
+      "click": "button:has-text(\"Raise Request\")",
+      "say": "Για νέο αίτημα, πατήστε Raise Request."
+    },
+    {
+      "type": [
+        "role=dialog >> input >> nth=0",
+        "Which door swings outwards?"
+      ],
+      "say": "Γράψτε τι χρειάζεστε."
+    },
+    {
+      "focus": "role=dialog >> label:has-text(\"Type\") >> xpath=..",
+      "say": "Διαλέξτε το είδος: ερώτηση, έγκριση, ή αλλαγή. Μπορείτε να δείξετε και το σχέδιο που αφορά."
+    },
+    {
+      "focus": "label:has-text(\"Visible to the client\")",
+      "say": "Ο πελάτης το βλέπει μόνο αν είναι σημειωμένο το Visible to the client."
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "title": "Δείτε ένα υλικό στον χώρο",
+  "sample": "stu",
+  "scenes": [
+    {
+      "goto": "/visualizer",
+      "ready": "h3",
+      "wait": 6000,
+      "say": "Στο Surface Visualizer βλέπετε ένα δικό σας υλικό επάνω σε μια φωτογραφία. Δεν χρεώνει credits."
+    },
+    {
+      "click": "button:has-text(\"Kitchen\")",
+      "wait": 5000,
+      "say": "Διαλέγετε έναν έτοιμο χώρο, ή ανεβάζετε τη φωτογραφία του πελάτη."
+    },
+    {
+      "focus": "button:has-text(\"Mark a Surface\")",
+      "say": "Στο Mark a Surface δείχνετε ποιο σημείο είναι το πάτωμα, και πόσο μεγάλο είναι."
+    },
+    {
+      "focus": "text=\"Product\" >> xpath=..",
+      "say": "Διαλέξτε το υλικό."
+    },
+    {
+      "focus": "text=\"Pattern\" >> xpath=..",
+      "say": "Μετά το μοτίβο, τον αρμό και το χρώμα του."
+    },
+    {
+      "focus": "text=\"How much you need\" >> xpath=ancestor::*[contains(.,\"Cutting\")][1]",
+      "say": "Δεξιά βλέπετε πόσα κομμάτια χρειάζεστε. Το ποσοστό για τα κοψίματα το ορίζετε εσείς, πιο κάτω."
+    },
+    {
+      "focus": "button:has-text(\"Save to Moodboard\")",
+      "say": "Όταν είστε έτοιμοι, το κατεβάζετε ή το βάζετε σε ένα moodboard."
+    }
+  ]
+}

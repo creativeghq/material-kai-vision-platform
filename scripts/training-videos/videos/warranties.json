@@ -1,0 +1,37 @@
+{
+  "title": "Εγγυήσεις και service",
+  "sample": "crm",
+  "scenes": [
+    {
+      "goto": "/crm/companies/c1?tab=work",
+      "quietly": [
+        "button:has-text(\"After sale\")",
+        "button:has-text(\"Equipment\")"
+      ],
+      "scroll": "h3:has-text(\"Equipment & warranties\")",
+      "say": "Ό,τι εγκαταστήσατε σε έναν πελάτη, το βρίσκετε στην καρτέλα του, στο Work."
+    },
+    {
+      "focus": "text=\"Heat pump, 12 kW\"",
+      "say": "Κάθε μηχάνημα έχει τον σειριακό του αριθμό, την εγγύησή του, και το επόμενο service."
+    },
+    {
+      "click": "button:has-text(\"Add Unit\")",
+      "say": "Συνήθως μπαίνει μόνο του, όταν παραδίδεται η παραγγελία. Αν όχι, πατήστε Add Unit."
+    },
+    {
+      "focus": "role=dialog",
+      "say": "Γράφετε τι είναι, και πότε παραδόθηκε. Από τότε ξεκινά η εγγύηση."
+    },
+    {
+      "goto": "/crm/companies/c1?tab=work",
+      "quietly": [
+        "button:has-text(\"After sale\")",
+        "button:has-text(\"Equipment\")",
+        "text=\"Heat pump, 12 kW\""
+      ],
+      "focus": "button:has-text(\"Issue Certificate\")",
+      "say": "Με το Issue Certificate βγάζετε το πιστοποιητικό. Ο πελάτης το βρίσκει στον λογαριασμό του."
+    }
+  ]
+}

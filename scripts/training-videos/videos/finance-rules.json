@@ -1,0 +1,34 @@
+{
+  "title": "Κανόνες που σας προστατεύουν",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/finance?tab=settings&section=general",
+      "say": "Στα Settings, στο General, ορίζετε με τι ξεκινά κάθε νέο έγγραφο, και τι δεν επιτρέπεται."
+    },
+    {
+      "focus": "h3:has-text(\"Defaults\") >> xpath=..",
+      "say": "Πρώτα, οι ημέρες πληρωμής, ο ΦΠΑ, και αν οι τιμές στις προσφορές έχουν μέσα τον ΦΠΑ."
+    },
+    {
+      "scroll": "h3:has-text(\"Buyer Risk Checks\")",
+      "focus": "h3:has-text(\"Buyer Risk Checks\") >> xpath=..",
+      "say": "Στο Buyer Risk Checks σταματάτε ένα τιμολόγιο, όταν το ΑΦΜ του πελάτη έχει κλείσει."
+    },
+    {
+      "scroll": "h3:has-text(\"Quote Governance\")",
+      "focus": "h3:has-text(\"Quote Governance\") >> xpath=..",
+      "say": "Με το Block Selling Below Cost κανείς δεν πουλά κάτω από το κόστος."
+    },
+    {
+      "scroll": "h3:has-text(\"Order Rules\")",
+      "focus": "h3:has-text(\"Order Rules\") >> xpath=..",
+      "say": "Στο Order Rules ορίζετε πόσα μπορεί να χρωστά ένας πελάτης, και τη μικρότερη παραγγελία που δέχεστε."
+    },
+    {
+      "scroll": "button:has-text(\"Save Settings\")",
+      "focus": "button:has-text(\"Save Settings\")",
+      "say": "Στο τέλος, πατήστε Save Settings."
+    }
+  ]
+}

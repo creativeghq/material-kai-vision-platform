@@ -1,0 +1,27 @@
+{
+  "title": "Η σελίδα του εργαζομένου",
+  "sample": "hr",
+  "scenes": [
+    {
+      "goto": "/my-hr",
+      "say": "Κάθε εργαζόμενος έχει τη δική του σελίδα, το My HR. Βλέπει μόνο τα δικά του στοιχεία."
+    },
+    {
+      "focus": "button:has-text(\"Clock Out\")",
+      "say": "Εδώ χτυπά την κάρτα του, όταν έρχεται και όταν φεύγει."
+    },
+    {
+      "click": "role=tab[name=/Time Off/]",
+      "say": "Στο Time Off βλέπει την άδειά του."
+    },
+    {
+      "click": "button:has-text(\"Request Time Off\")",
+      "say": "Με το Request Time Off ζητά άδεια. Η απάντηση έρχεται από τον υπεύθυνο."
+    },
+    {
+      "goto": "/my-hr",
+      "click": "role=tab[name=/Documents/]",
+      "say": "Στα Documents βρίσκει τις αποδείξεις μισθοδοσίας και τη σύμβασή του."
+    }
+  ]
+}

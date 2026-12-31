@@ -1,0 +1,39 @@
+{
+  "title": "Μαζικά email σε πελάτες",
+  "sample": "mkt",
+  "scenes": [
+    {
+      "goto": "/emails",
+      "quietly": [
+        "[role=tab]:has-text(\"Campaigns\")"
+      ],
+      "say": "Στείλτε ένα νέο σε όλους τους πελάτες σας, από το Email Management. Ανοίξτε το Campaigns."
+    },
+    {
+      "focus": "table:visible",
+      "say": "Κάθε καμπάνια δείχνει αν είναι πρόχειρη, αν περιμένει, ή αν στάλθηκε."
+    },
+    {
+      "click": "[role=tab]:has-text(\"Templates\")",
+      "say": "Πρώτα ετοιμάζετε το κείμενο, στο Templates."
+    },
+    {
+      "quietly": [
+        "[role=tab]:has-text(\"Campaigns\")"
+      ],
+      "click": "button:has-text(\"Create Campaign\")",
+      "say": "Μετά, στο Campaigns, πατήστε Create Campaign."
+    },
+    {
+      "focus": "role=dialog",
+      "say": "Διαλέγετε το κείμενο, και σε ποιους θα πάει."
+    },
+    {
+      "goto": "/emails",
+      "quietly": [
+        "[role=tab]:has-text(\"Campaigns\")"
+      ],
+      "say": "Στέλνετε μόνο σε όσους έχουν συμφωνήσει. Όποιος διαγραφεί, δεν παίρνει ξανά."
+    }
+  ]
+}

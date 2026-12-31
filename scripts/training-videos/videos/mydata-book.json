@@ -1,0 +1,30 @@
+{
+  "title": "Τι έχει η ΑΑΔΕ για εσάς",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/finance?tab=mydata_book",
+      "say": "Το myDATA Book δείχνει τι έχει γράψει η ΑΑΔΕ για την επιχείρησή σας. Κοιτάξτε το μία φορά τον μήνα."
+    },
+    {
+      "focus": "button:has-text(\"Refresh from AADE\")",
+      "say": "Πατήστε Refresh from AADE για να έρθουν τα τελευταία στοιχεία."
+    },
+    {
+      "focus": "text=\"Total Income\" >> xpath=ancestor::*[contains(.,\"Balance\")][1]",
+      "say": "Επάνω είναι τα έσοδα, τα έξοδα και η διαφορά τους."
+    },
+    {
+      "click": "role=tab[name=/VAT Returns/]",
+      "say": "Στο VAT Returns βλέπετε τις δηλώσεις ΦΠΑ, και τι έχει πληρωθεί."
+    },
+    {
+      "focus": "role=tab[name=/Compare With/]",
+      "say": "Στο Compare With Ledger βλέπετε σε ποιους μήνες διαφέρουν τα βιβλία της ΑΑΔΕ από τα δικά σας."
+    },
+    {
+      "focus": "role=tab[name=/Documents Issued/]",
+      "say": "Τιμολόγια που κόψατε με άλλο πρόγραμμα, τα φέρνετε από το Documents Issued Elsewhere."
+    }
+  ]
+}

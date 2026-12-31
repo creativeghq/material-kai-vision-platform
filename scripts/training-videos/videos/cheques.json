@@ -1,0 +1,34 @@
+{
+  "title": "Επιταγές",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/finance?tab=doc_cheques",
+      "say": "Τις επιταγές που παίρνετε και δίνετε, τις βρίσκετε στα Documents, στην καρτέλα Cheques."
+    },
+    {
+      "click": "main button:text-is(\"New\")",
+      "say": "Για νέα επιταγή, πατήστε New."
+    },
+    {
+      "focus": "role=dialog >> label:has-text(\"Direction\") >> xpath=..",
+      "say": "Ορίστε αν την πήρατε από πελάτη, ή αν τη δίνετε σε προμηθευτή."
+    },
+    {
+      "type": [
+        "role=dialog >> input[placeholder=\"0.00\"]",
+        "2500"
+      ],
+      "say": "Γράψτε το ποσό."
+    },
+    {
+      "focus": "role=dialog >> label:has-text(\"Cheque no.\") >> xpath=..",
+      "say": "Συμπληρώστε τον αριθμό, την τράπεζα και την ημερομηνία λήξης."
+    },
+    {
+      "goto": "/finance?tab=doc_cheques",
+      "focus": "main table [role=combobox] >> nth=0",
+      "say": "Μια επιταγή δεν εξοφλεί τίποτα πριν πληρωθεί. Όταν πληρωθεί, αλλάζετε εδώ την κατάστασή της σε Cleared."
+    }
+  ]
+}

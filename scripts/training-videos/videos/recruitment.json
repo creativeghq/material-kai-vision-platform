@@ -1,0 +1,38 @@
+{
+  "title": "Από την αγγελία στην πρόσληψη",
+  "sample": "hr",
+  "scenes": [
+    {
+      "goto": "/hr?tab=recruitment",
+      "say": "Ψάχνετε άνθρωπο; Στο HR ανοίξτε το Recruiting."
+    },
+    {
+      "click": "button:has-text(\"New Job\")",
+      "say": "Για νέα αγγελία, πατήστε New Job."
+    },
+    {
+      "type": [
+        "role=dialog >> input >> nth=0",
+        "Site supervisor"
+      ],
+      "say": "Γράψτε τη θέση."
+    },
+    {
+      "focus": "role=dialog >> button:has-text(\"Generate\")",
+      "say": "Με το Generate παίρνετε ένα πρώτο κείμενο. Διαβάστε το πριν το δημοσιεύσετε."
+    },
+    {
+      "focus": "role=dialog >> button:has-text(\"Publish\")",
+      "say": "Πατήστε Publish, και η αγγελία μπαίνει στη δική σας σελίδα καριέρας."
+    },
+    {
+      "goto": "/hr?tab=recruitment",
+      "click": "button:has-text(\"Showroom adviser\")",
+      "say": "Όσοι κάνουν αίτηση, εμφανίζονται στη θέση. Τους προχωράτε από στάδιο σε στάδιο."
+    },
+    {
+      "focus": "button:has-text(\"Hire\") >> nth=0",
+      "say": "Με το Hire, δημιουργείται η καρτέλα του εργαζομένου, μαζί με τις πρώτες του εργασίες."
+    }
+  ]
+}

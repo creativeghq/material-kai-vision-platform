@@ -1,0 +1,26 @@
+{
+  "title": "Αξίζει αυτό το ακίνητο;",
+  "sample": "rea",
+  "scenes": [
+    {
+      "goto": "/properties?tab=investments",
+      "say": "Πριν αγοράσετε ένα ακίνητο για ενοικίαση, δείτε την απόδοσή του στα Investments."
+    },
+    {
+      "click": "button:has-text(\"Add investment\")",
+      "say": "Πατήστε Add investment, και διαλέξτε το ακίνητο."
+    },
+    {
+      "goto": "/properties?tab=investments",
+      "focus": "main table",
+      "say": "Στη σελίδα του γράφετε την τιμή, τα έξοδα, το δάνειο και το ενοίκιο."
+    },
+    {
+      "focus": "text=\"Blended Yield\" >> xpath=ancestor::*[contains(.,\"Cash Flow\")][1]",
+      "say": "Το Net Yield είναι η καθαρή απόδοση. Το Cash Flow είναι τι μένει κάθε μήνα, μετά το δάνειο."
+    },
+    {
+      "say": "Όλα τα ακίνητα μαζί κάνουν το χαρτοφυλάκιό σας. Τα νούμερα είναι εκτιμήσεις, και βασίζονται σε ό,τι γράφετε."
+    }
+  ]
+}

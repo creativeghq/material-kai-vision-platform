@@ -1,0 +1,27 @@
+{
+  "title": "Πληρωμές με κάρτα",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/finance?tab=settings&section=banks&pane=providers",
+      "say": "Συνδέστε έναν πάροχο πληρωμών, και οι πελάτες σας πληρώνουν τα τιμολόγια με κάρτα. Είναι στα Settings, στο Accounts, στο Payment Providers."
+    },
+    {
+      "focus": "h3:has-text(\"Payment providers\") >> xpath=ancestor::*[.//button[contains(.,\"Configure\")]][1]",
+      "say": "Μπορείτε να συνδέσετε Stripe, Viva ή Revolut. Ο λογαριασμός είναι δικός σας, και τα χρήματα πηγαίνουν σε εσάς."
+    },
+    {
+      "click": "button:has-text(\"Configure\") >> nth=0",
+      "say": "Πατήστε Configure, και ακολουθήστε τα βήματα."
+    },
+    {
+      "goto": "/finance?tab=doc_invoices",
+      "say": "Στα τιμολόγια που στέλνετε, ο πελάτης βρίσκει μια σελίδα για να πληρώσει."
+    },
+    {
+      "goto": "/finance?tab=doc_payments",
+      "focus": "main table",
+      "say": "Η πληρωμή γράφεται μόνη της στο τιμολόγιο. Θα τη βρείτε και στα Payments."
+    }
+  ]
+}

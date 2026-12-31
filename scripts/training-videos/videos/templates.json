@@ -1,0 +1,27 @@
+{
+  "title": "Πρότυπα για όσα κάνετε συχνά",
+  "sample": "prj",
+  "scenes": [
+    {
+      "goto": "/templates",
+      "say": "Μην ξεκινάτε από το μηδέν. Στα Templates έχετε έτοιμες προσφορές, τιμολόγια και έργα."
+    },
+    {
+      "click": "button:has-text(\"Starters\") >> nth=0",
+      "say": "Στα Starters είναι τα έτοιμα της πλατφόρμας. Με το Use ξεκινάτε αμέσως."
+    },
+    {
+      "focus": "button:has-text(\"Copy to Edit\") >> nth=0",
+      "say": "Με το Copy to Edit φτιάχνετε τη δική σας εκδοχή."
+    },
+    {
+      "click": "button:has-text(\"My Templates\")",
+      "say": "Στα My Templates είναι όσα έχετε αποθηκεύσει εσείς."
+    },
+    {
+      "goto": "/projects/p1?tab=overview",
+      "click": "button[aria-label=\"More actions\"]",
+      "say": "Κάθε προσφορά ή έργο γίνεται πρότυπο, από το μενού του, με το Save as Template."
+    }
+  ]
+}

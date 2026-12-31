@@ -1,0 +1,31 @@
+{
+  "title": "Αναφορές και αρχεία για τον λογιστή",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/finance?tab=reports",
+      "say": "Στα Tools, στο Reports, βρίσκετε όλες τις αναφορές των οικονομικών σας."
+    },
+    {
+      "click": "main [role=combobox] >> nth=0",
+      "say": "Διαλέξτε αναφορά: πωλήσεις ανά πελάτη, έξοδα ανά προμηθευτή, κέρδη, και πολλές ακόμη."
+    },
+    {
+      "goto": "/finance?tab=reports",
+      "focus": "main [role=combobox] >> nth=1",
+      "say": "Διαλέξτε και την περίοδο."
+    },
+    {
+      "focus": "button:has-text(\"Export CSV\")",
+      "say": "Με το Export CSV κατεβάζετε τον πίνακα, και τον ανοίγετε στο Excel."
+    },
+    {
+      "click": "role=tab[name=/Accounting Export/]",
+      "say": "Για τον λογιστή σας, ανοίξτε το Accounting Export."
+    },
+    {
+      "focus": "button:has-text(\"Sales Journal\") >> xpath=..",
+      "say": "Κατεβάζετε το ημερολόγιο πωλήσεων, το ημερολόγιο αγορών και τη σύνοψη του ΦΠΑ."
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "title": "Όλα τα μηνύματα σε ένα μέρος",
+  "sample": "inb",
+  "scenes": [
+    {
+      "goto": "/inbox",
+      "say": "Στο Inbox μαζεύονται όλες οι συζητήσεις σας: email, WhatsApp, Viber και μηνύματα από τα κοινωνικά δίκτυα."
+    },
+    {
+      "focus": "button:text-is(\"WhatsApp\")",
+      "say": "Από εδώ διαλέγετε ένα κανάλι, όταν θέλετε να δείτε μόνο αυτό."
+    },
+    {
+      "focus": "button:has-text(\"Show Only Those\")",
+      "say": "Με το Show Only Those βλέπετε μόνο όσους περιμένουν απάντηση από εσάς."
+    },
+    {
+      "click": "button:has-text(\"Lobby panels\")",
+      "say": "Πατήστε μια συζήτηση για να ανοίξει."
+    },
+    {
+      "focus": "textarea, [contenteditable=true]",
+      "say": "Το πιο νέο μήνυμα είναι κάτω. Εκεί γράφετε και την απάντησή σας."
+    },
+    {
+      "goto": "/inbox",
+      "click": "button:has-text(\"Compose\")",
+      "say": "Για νέο μήνυμα, πατήστε Compose. Διαλέγετε αν είναι email, WhatsApp ή συζήτηση με την ομάδα σας."
+    }
+  ]
+}

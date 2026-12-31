@@ -1,0 +1,27 @@
+{
+  "title": "Ραντεβού με πελάτες",
+  "sample": "pro",
+  "scenes": [
+    {
+      "goto": "/profile?tab=schedule",
+      "say": "Αφήστε τους πελάτες να κλείνουν ραντεβού μόνοι τους. Στο προφίλ σας, ανοίξτε το Schedule."
+    },
+    {
+      "click": "role=tab[name=/Availability/]",
+      "say": "Στο Availability λέτε πότε είστε διαθέσιμοι."
+    },
+    {
+      "focus": "[role=switch][aria-label*=\"ccept\"], [role=switch] >> nth=0",
+      "say": "Ανοίξτε το Accept bookings."
+    },
+    {
+      "scroll": "text=\"Select a date\"",
+      "focus": "text=\"Select a date\" >> xpath=..",
+      "say": "Πατήστε μια ημέρα, προσθέστε τις ώρες σας, και αποθηκεύστε."
+    },
+    {
+      "goto": "/profile?tab=schedule",
+      "say": "Στα Bookings βλέπετε τα αιτήματα, και τα δέχεστε ή τα απορρίπτετε. Για να σας βρουν, το προφίλ σας πρέπει να είναι δημόσιο."
+    }
+  ]
+}

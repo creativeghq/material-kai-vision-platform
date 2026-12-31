@@ -1,0 +1,36 @@
+{
+  "title": "Αλλαγές μετά τη συμφωνία",
+  "sample": "prj",
+  "scenes": [
+    {
+      "goto": "/projects/p1?tab=changes",
+      "say": "Ο πελάτης ζήτησε κάτι παραπάνω; Γράψτε το αμέσως. Είναι στο Commercial, στο Changes."
+    },
+    {
+      "focus": "main table",
+      "say": "Κάθε αλλαγή έχει την αξία της, τις επιπλέον ημέρες, και αν έχει εγκριθεί."
+    },
+    {
+      "click": "main button:has-text(\"Client\") >> nth=-1",
+      "say": "Για αλλαγή που πληρώνει ο πελάτης, πατήστε Client."
+    },
+    {
+      "type": [
+        "role=dialog >> input >> nth=0",
+        "Extra sockets behind the bar"
+      ],
+      "say": "Γράψτε τι αλλάζει."
+    },
+    {
+      "type": [
+        "role=dialog >> input[placeholder=\"0.00\"]",
+        "450"
+      ],
+      "say": "Βάλτε την αξία. Αν κάτι αφαιρείται, γράψτε το ποσό με μείον."
+    },
+    {
+      "focus": "role=dialog >> button:text-is(\"Add\")",
+      "say": "Πατήστε Add. Στο κόστος του έργου μετράει μόνο αφού εγκριθεί."
+    }
+  ]
+}

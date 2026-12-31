@@ -1,0 +1,34 @@
+{
+  "title": "Οι δικοί σας κατάλογοι",
+  "sample": "cat",
+  "scenes": [
+    {
+      "goto": "/catalogs",
+      "say": "Από τα PDF των κατασκευαστών φτιάχνετε δικό σας κατάλογο, με δικό σας εξώφυλλο."
+    },
+    {
+      "focus": "main >> text=/Source PDFs/",
+      "say": "Πρώτα ανεβάζετε τα PDF, στο Source PDFs."
+    },
+    {
+      "click": "button:has-text(\"New Catalog\")",
+      "say": "Μετά πατάτε New Catalog."
+    },
+    {
+      "type": [
+        "role=dialog >> input >> nth=0",
+        "Autumn Collection"
+      ],
+      "say": "Δώστε έναν τίτλο."
+    },
+    {
+      "goto": "/catalogs",
+      "focus": "button:has-text(\"Open\")",
+      "say": "Στον κατάλογο διαλέγετε ποια προϊόντα μπαίνουν, και με ποια σειρά."
+    },
+    {
+      "focus": "text=/views/ >> nth=0",
+      "say": "Τον κατεβάζετε σε PDF, ή τον δημοσιεύετε ως ιστοσελίδα, και βλέπετε πόσοι τον άνοιξαν."
+    }
+  ]
+}

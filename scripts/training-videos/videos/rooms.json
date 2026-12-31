@@ -1,0 +1,35 @@
+{
+  "title": "Τα δωμάτια ενός έργου",
+  "sample": "prj",
+  "scenes": [
+    {
+      "goto": "/projects/p1?tab=rooms",
+      "say": "Χωρίστε το έργο σε δωμάτια, και κάθε δωμάτιο έχει δικό του προϋπολογισμό. Είναι στο Design, στο Rooms."
+    },
+    {
+      "type": [
+        "input[placeholder^=\"Room name\"]",
+        "Main bathroom"
+      ],
+      "say": "Γράψτε το όνομα."
+    },
+    {
+      "focus": "main button:text-is(\"Add\")",
+      "say": "Διαλέξτε τύπο και προϋπολογισμό, και πατήστε Add."
+    },
+    {
+      "click": "button:has-text(\"Size & Plan\") >> nth=0",
+      "say": "Με το Size and Plan δίνετε τις πραγματικές διαστάσεις."
+    },
+    {
+      "focus": "role=dialog",
+      "say": "Γράψτε πλάτος, μήκος και ύψος σε χιλιοστά, ή ανεβάστε την κάτοψη."
+    },
+    {
+      "goto": "/projects/p1?tab=overview",
+      "scroll": "h2:has-text(\"Budget by Room\")",
+      "focus": "h2:has-text(\"Budget by Room\")",
+      "say": "Στην πρώτη σελίδα του έργου, το Budget by Room δείχνει πόσα έχετε προσφέρει για κάθε δωμάτιο."
+    }
+  ]
+}

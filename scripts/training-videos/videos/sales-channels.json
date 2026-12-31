@@ -1,0 +1,31 @@
+{
+  "title": "Skroutz, Shopify και WooCommerce",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/commerce",
+      "say": "Πουλάτε στο Skroutz, στο Shopify ή στο WooCommerce; Οι παραγγελίες έρχονται εδώ, στα Sales Channels."
+    },
+    {
+      "click": "button:has-text(\"Connect a Channel\")",
+      "say": "Για νέα σύνδεση, πατήστε Connect a Channel."
+    },
+    {
+      "focus": "h3:has-text(\"Connect a channel\") >> xpath=ancestor::*[.//button[contains(.,\"Save Connection\")]][1]",
+      "say": "Διαλέγετε την πλατφόρμα, και βάζετε τα στοιχεία που σας δίνει."
+    },
+    {
+      "goto": "/commerce",
+      "focus": "h3:has-text(\"Skroutz\") >> xpath=ancestor::*[.//button[contains(.,\"Settings\")]][1]",
+      "say": "Για κάθε κανάλι ορίζετε τι γίνεται όταν έρχεται παραγγελία: πελάτης, παραστατικό, και δέσμευση στο απόθεμα."
+    },
+    {
+      "click": "role=tab[name=/Product Feeds/]",
+      "say": "Στα Product Feeds είναι οι σύνδεσμοι, για να εμφανίζονται τα προϊόντα σας σε αυτές τις σελίδες."
+    },
+    {
+      "click": "role=tab[name=/Orders & Sync/]",
+      "say": "Αν σταματήσουν να έρχονται παραγγελίες, κοιτάξτε πρώτα στο Orders and Sync."
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "title": "Πώς αγοράζει ο πελάτης στο κατάστημα",
+  "sample": "stu",
+  "scenes": [
+    {
+      "goto": "/store/sample-studio",
+      "say": "Έτσι βλέπει ο πελάτης το ηλεκτρονικό σας κατάστημα. Δεν χρειάζεται λογαριασμό."
+    },
+    {
+      "focus": "button[aria-label=\"Add Travertine 60x120 to the cart\"] >> xpath=ancestor::*[contains(.,\"64\")][1]",
+      "say": "Κάθε προϊόν δείχνει φωτογραφία και τιμή."
+    },
+    {
+      "click": "button[aria-label=\"Add Travertine 60x120 to the cart\"]",
+      "say": "Πατά Add για να το βάλει στο καλάθι."
+    },
+    {
+      "focus": "h2:has-text(\"Your cart\") >> xpath=ancestor::*[contains(.,\"Travertine\")][1]",
+      "say": "Στο καλάθι αλλάζει την ποσότητα, και βλέπει το σύνολο."
+    },
+    {
+      "say": "Συμπληρώνει τα στοιχεία του, και πληρώνει με κάρτα. Η παραγγελία εμφανίζεται αμέσως στις δικές σας παραγγελίες."
+    }
+  ]
+}

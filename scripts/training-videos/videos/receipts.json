@@ -1,0 +1,30 @@
+{
+  "title": "Αποδείξεις λιανικής",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/finance?tab=doc_receipts",
+      "say": "Σε έναν ιδιώτη δίνετε απόδειξη, όχι τιμολόγιο. Οι αποδείξεις είναι στα Documents, στην καρτέλα Receipts."
+    },
+    {
+      "focus": "main table",
+      "say": "Εδώ είναι και όσες βγήκαν από το ταμείο. Βλέπετε τι έχει πληρωθεί, και αν το έχει λάβει η ΑΑΔΕ."
+    },
+    {
+      "focus": "a:has-text(\"Open POS\")",
+      "say": "Για πώληση στο κατάστημα, το Open POS είναι πιο γρήγορο."
+    },
+    {
+      "click": "main button:text-is(\"New\")",
+      "say": "Για απόδειξη με το χέρι, πατήστε New."
+    },
+    {
+      "focus": "role=dialog >> input[placeholder^=\"Search contacts\"]",
+      "say": "Διαλέγετε τον πελάτη και τις γραμμές, όπως στο τιμολόγιο. Δεξιά βλέπετε την απόδειξη όπως θα τυπωθεί."
+    },
+    {
+      "focus": "button:has-text(\"Create Invoice\")",
+      "say": "Στην καρτέλα Taxes διαλέγετε πώς πληρώθηκε. Μετά πατάτε Create Invoice."
+    }
+  ]
+}

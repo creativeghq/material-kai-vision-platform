@@ -1,0 +1,31 @@
+{
+  "title": "Ο λογαριασμός του πελάτη",
+  "sample": "acc",
+  "scenes": [
+    {
+      "goto": "/portal",
+      "say": "Κάθε πελάτης σας έχει δική του σελίδα. Μπαίνει με το email του και έναν κωδικό, χωρίς να στείλετε πρόσκληση."
+    },
+    {
+      "focus": "text=\"Outstanding\" >> xpath=ancestor::*[contains(.,\"Total Spent\")][1]",
+      "say": "Επάνω βλέπει τι χρωστά."
+    },
+    {
+      "focus": "a:has-text(\"Review & Accept\")",
+      "say": "Βλέπει τις προσφορές του, και τις αποδέχεται με το Review and Accept."
+    },
+    {
+      "scroll": "h3:has-text(\"Orders\")",
+      "focus": "button:has-text(\"ORD-2026-0014\")",
+      "say": "Παρακολουθεί τις παραγγελίες του."
+    },
+    {
+      "scroll": "h3:has-text(\"Invoices & Receipts\")",
+      "focus": "a:has-text(\"Pay\") >> visible=true",
+      "say": "Κατεβάζει τα τιμολόγιά του, και πληρώνει με το Pay."
+    },
+    {
+      "say": "Δεν βλέπει ποτέ το κόστος σας, τα πρόχειρα, ή άλλους πελάτες."
+    }
+  ]
+}

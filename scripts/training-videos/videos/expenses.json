@@ -1,0 +1,31 @@
+{
+  "title": "Τα έξοδα της επιχείρησης",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/finance?tab=doc_expenses",
+      "say": "Στην καρτέλα Expenses μαζεύονται όσα τιμολόγια κόβουν οι προμηθευτές σας."
+    },
+    {
+      "focus": "button:has-text(\"Sync from myDATA\")",
+      "say": "Με το Sync from myDATA τα φέρνετε από την ΑΑΔΕ, χωρίς να τα πληκτρολογείτε."
+    },
+    {
+      "focus": "main table [role=combobox] >> nth=0",
+      "say": "Διαλέγετε την κατηγορία κάθε εξόδου. Έτσι οι αναφορές σας είναι σωστές."
+    },
+    {
+      "focus": "button:has-text(\"Attach\") >> nth=0",
+      "say": "Με το Attach ανεβάζετε το αρχείο του τιμολογίου."
+    },
+    {
+      "click": "main button:has-text(\"Add Expense\")",
+      "say": "Για έξοδο που δεν είναι στο myDATA, πατήστε Add Expense."
+    },
+    {
+      "goto": "/finance?tab=doc_expenses",
+      "focus": "main table",
+      "say": "Προσοχή: ένα παραστατικό μετράει στα έξοδά σας, μόνο αφού το καταχωρίσετε."
+    }
+  ]
+}

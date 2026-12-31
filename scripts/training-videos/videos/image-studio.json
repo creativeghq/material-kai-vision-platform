@@ -1,0 +1,38 @@
+{
+  "title": "Αλλάξτε τη φωτογραφία ενός χώρου",
+  "sample": "stu",
+  "scenes": [
+    {
+      "goto": "/agent-hub?conversation=44444444-4444-4444-8444-444444444442",
+      "ready": "[aria-label^=\"Open Generated\"]",
+      "say": "Ανεβάζετε τη φωτογραφία ενός χώρου, και ζητάτε μια αλλαγή. Ανοίξτε το Agent Hub, και διαλέξτε τη Vision."
+    },
+    {
+      "focus": "text=/Put an oak floor/ >> xpath=..",
+      "say": "Γράφετε τι να αλλάξει, και τι να μείνει ίδιο. Για παράδειγμα, μόνο το πάτωμα."
+    },
+    {
+      "click": "[aria-label^=\"Open Generated\"]",
+      "wait": 2500,
+      "say": "Ανοίξτε το αποτέλεσμα, για να το δείτε μεγάλο."
+    },
+    {
+      "type": [
+        "input[placeholder^=\"Ask about this\"]",
+        "Make the curtains darker"
+      ],
+      "say": "Θέλετε κι άλλη αλλαγή; Γράψτε την εδώ, και συνεχίζει από την ίδια εικόνα."
+    },
+    {
+      "goto": "/agent-hub?conversation=44444444-4444-4444-8444-444444444443",
+      "ready": "[aria-label^=\"Open Generated\"]",
+      "quietly": [
+        "[aria-label^=\"Open Generated\"]"
+      ],
+      "say": "Με τον ίδιο τρόπο αλλάζετε και το φως, από μέρα σε βράδυ."
+    },
+    {
+      "say": "Κάθε εικόνα χρεώνει credits. Έγγραφα και ταυτότητες δεν αλλάζουν ποτέ."
+    }
+  ]
+}

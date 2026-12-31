@@ -40,6 +40,90 @@
   ]
  },
  {
+  "slug": "account-setup",
+  "title": "Account & Setup",
+  "about": "Your profile, connections, modules and credits.",
+  "videos": [
+   {
+    "name": "profile",
+    "title": "Set up your profile",
+    "guide": "account-profile",
+    "about": "Your photo, services and signature, and the page your customers see.",
+    "learn": [
+     "How to change your details",
+     "How to add services and prices",
+     "How to make your email signature"
+    ]
+   },
+   {
+    "name": "connections",
+    "title": "Connect your own accounts",
+    "guide": "account-keys",
+    "about": "Email, AADE and ERGANI, in your own name.",
+    "learn": [
+     "Where the connections are",
+     "Which one to start with",
+     "Who may add the codes"
+    ]
+   },
+   {
+    "name": "modules",
+    "title": "Add what you need",
+    "guide": "account-modules",
+    "about": "Every part of the platform is a module you can add or close.",
+    "learn": [
+     "What each card tells you",
+     "Who can add a module",
+     "What happens to your data if you close one"
+    ]
+   },
+   {
+    "name": "credits",
+    "title": "Understand credits",
+    "guide": "account-credits",
+    "about": "What uses them, where they went and how to get more.",
+    "learn": [
+     "What credits pay for",
+     "How to read the statement",
+     "How buying more works"
+    ]
+   },
+   {
+    "name": "bookings",
+    "title": "Let customers book you",
+    "guide": "account-schedule",
+    "about": "Say when you are free, and approve the bookings.",
+    "learn": [
+     "How to set your hours",
+     "How to accept bookings",
+     "What customers need to find you"
+    ]
+   },
+   {
+    "name": "knowledge-base",
+    "title": "Find a guide for a material",
+    "guide": "knowledge-base",
+    "about": "Laying, cleaning and care, to read or to send to a customer.",
+    "learn": [
+     "How to search",
+     "How to send an article",
+     "How to ask JARVIS instead"
+    ]
+   },
+   {
+    "name": "team-docs",
+    "title": "Write down how you work",
+    "guide": "team-docs",
+    "about": "Answers for your team, that JARVIS reads too.",
+    "learn": [
+     "How to write a document",
+     "Who can see it",
+     "How to ask JARVIS about it"
+    ]
+   }
+  ]
+ },
+ {
   "slug": "customers-sales",
   "title": "Customers & Sales",
   "about": "From the first phone call to a signed quote and an order.",
@@ -100,6 +184,17 @@
     ]
    },
    {
+    "name": "quote-requests",
+    "title": "Answer a request for a quote",
+    "guide": "quotes-requests",
+    "about": "Find what customers asked for, price it and send it.",
+    "learn": [
+     "Where the requests are",
+     "How to open and price one",
+     "How to start a quote for someone who called"
+    ]
+   },
+   {
     "name": "create-quote",
     "title": "Create a quote",
     "guide": "quotes-build",
@@ -131,13 +226,119 @@
      "How to choose the customer and add the lines",
      "How to leave a note for the delivery"
     ]
+   },
+   {
+    "name": "warranties",
+    "title": "Follow what you installed",
+    "guide": "crm-installed-base",
+    "about": "Serial numbers, warranties and the next service for each customer.",
+    "learn": [
+     "Where the equipment of a customer is",
+     "How to add a unit",
+     "How to issue the certificate"
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "inbox-marketing",
+  "title": "Inbox & Marketing",
+  "about": "Answer everyone, and let more people know about you.",
+  "videos": [
+   {
+    "name": "inbox",
+    "title": "Answer every message in one place",
+    "guide": "inbox",
+    "about": "Email, WhatsApp, Viber and social messages, read and answered from one page.",
+    "learn": [
+     "How to see only one channel",
+     "How to see who is waiting for your answer",
+     "How to start a new conversation"
+    ]
+   },
+   {
+    "name": "inbox-rules",
+    "title": "Let a rule sort your email",
+    "guide": "inbox",
+    "about": "Say in your own words what should happen to an email, and approve the result.",
+    "learn": [
+     "How to write a rule in plain words",
+     "Where the items waiting for your yes are",
+     "How to make a rule ask first, or switch it off"
+    ]
+   },
+   {
+    "name": "email-campaigns",
+    "title": "Email many customers at once",
+    "guide": "email-marketing",
+    "about": "Prepare the text, choose who gets it and send one campaign.",
+    "learn": [
+     "Where the campaigns and their state are",
+     "How to prepare the text first",
+     "Who may receive it"
+    ]
+   },
+   {
+    "name": "social-posts",
+    "title": "Publish on social media",
+    "guide": "social-publishing",
+    "about": "Connect your accounts once, then write, approve and measure posts.",
+    "learn": [
+     "How to connect Instagram, Facebook and LinkedIn",
+     "How to prepare a post and approve it",
+     "Where to see what went well"
+    ]
+   },
+   {
+    "name": "creative-studio",
+    "title": "Turn one description into a campaign",
+    "guide": "creative-studio",
+    "about": "Texts, pictures and short videos from one description, approved before anything is made.",
+    "learn": [
+     "How to ask for a plan with its price",
+     "How to use the ready video templates",
+     "Where to find what was made"
+    ]
+   },
+   {
+    "name": "google-ads",
+    "title": "Follow your Google ads",
+    "guide": "google-ads",
+    "about": "See what you spend, what it brings and what people searched for.",
+    "learn": [
+     "How to read the cost and the results",
+     "How to exclude searches that do not suit you",
+     "How new campaigns and the daily limit work"
+    ]
+   },
+   {
+    "name": "price-monitoring",
+    "title": "See what other shops charge",
+    "guide": "price-monitoring",
+    "about": "Follow the price of your products in other shops.",
+    "learn": [
+     "How to add a product",
+     "What the lowest confirmed price is",
+     "How the daily check is switched on or off"
+    ]
+   },
+   {
+    "name": "mention-monitoring",
+    "title": "See where your business is mentioned",
+    "guide": "mention-monitoring",
+    "about": "News, blogs and AI answers that mention you, and whether the tone is good.",
+    "learn": [
+     "How to read the mentions and their tone",
+     "How to add a new subject",
+     "Why to add other spellings of the name"
+    ]
    }
   ]
  },
  {
   "slug": "invoicing-money",
-  "title": "Invoicing & Money",
-  "about": "Issue documents, get paid, pay suppliers and stay ready for tax.",
+  "title": "Invoicing & Getting Paid",
+  "about": "Issue the right document and get paid on time.",
   "videos": [
    {
     "name": "money-overview",
@@ -162,14 +363,14 @@
     ]
    },
    {
-    "name": "mydata",
-    "title": "Send an invoice to myDATA",
-    "guide": "finance-einvoicing",
-    "about": "Check what reached the tax authority and send what did not.",
+    "name": "receipts",
+    "title": "Give a receipt to a private customer",
+    "guide": "finance-doc-receipts",
+    "about": "Find the receipts from the till and write one by hand.",
     "learn": [
-     "How to read each transmission",
-     "How to send again after a failure",
-     "How to send an invoice that has not gone yet"
+     "When it is a receipt and not an invoice",
+     "Where the receipts from the till are",
+     "How to write one by hand"
     ]
    },
    {
@@ -195,6 +396,17 @@
     ]
    },
    {
+    "name": "time-billing",
+    "title": "Turn your hours into an invoice",
+    "guide": "finance-op-time-billing",
+    "about": "Log the work you do and invoice it together.",
+    "learn": [
+     "How to log time",
+     "How the amount is worked out",
+     "How to invoice the hours of one customer"
+    ]
+   },
+   {
     "name": "receivables",
     "title": "See who owes you",
     "guide": "finance-rp-receivables",
@@ -203,6 +415,17 @@
      "How much is late, and for how long",
      "Why orders without an invoice are listed",
      "How to record a payment"
+    ]
+   },
+   {
+    "name": "follow-ups",
+    "title": "Chase the quotes nobody answered",
+    "guide": "finance-rp-followups",
+    "about": "Find the quotes that went quiet, and start with the ones that matter.",
+    "learn": [
+     "Which quotes need a reminder",
+     "What Days Idle means",
+     "Where late invoices are instead"
     ]
    },
    {
@@ -216,6 +439,35 @@
      "How to send the statement"
     ]
    },
+   {
+    "name": "card-payments",
+    "title": "Take card payments",
+    "guide": "payments",
+    "about": "Connect Stripe, Viva or Revolut, so customers pay their invoices online.",
+    "learn": [
+     "Which providers you can connect",
+     "How to start the connection",
+     "Where each payment appears"
+    ]
+   },
+   {
+    "name": "bank-feed",
+    "title": "Match your bank movements",
+    "guide": "banking-reconciliation",
+    "about": "Connect your bank movements to invoices and expenses.",
+    "learn": [
+     "How to bring in new movements",
+     "How automatic matching works",
+     "Which movements need your check"
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "expenses-suppliers",
+  "title": "Expenses & Suppliers",
+  "about": "What you owe, what your team spent and what you own.",
+  "videos": [
    {
     "name": "payables",
     "title": "See what you owe suppliers",
@@ -239,14 +491,98 @@
     ]
    },
    {
-    "name": "bank-feed",
-    "title": "Match your bank movements",
-    "guide": "banking-reconciliation",
-    "about": "Connect your bank movements to invoices and expenses.",
+    "name": "expenses",
+    "title": "Bring in your supplier invoices",
+    "guide": "finance-doc-expenses",
+    "about": "Fetch supplier invoices from AADE, sort them and book them.",
     "learn": [
-     "How to bring in new movements",
-     "How automatic matching works",
-     "Which movements need your check"
+     "How to fetch them from myDATA",
+     "How to choose a category and attach the file",
+     "When a document counts as an expense"
+    ]
+   },
+   {
+    "name": "expense-cards",
+    "title": "Pay back what your team spent",
+    "guide": "finance-op-expense-cards",
+    "about": "One card per trip or month, with every receipt, sent for approval.",
+    "learn": [
+     "How to open a card",
+     "How the receipts go in",
+     "Who approves each line"
+    ]
+   },
+   {
+    "name": "travel",
+    "title": "Organise a business trip",
+    "guide": "finance-travel",
+    "about": "Trips, fares, approval and the final booking.",
+    "learn": [
+     "How to see who travels and when",
+     "How to look for fares",
+     "How to record the booking you made"
+    ]
+   },
+   {
+    "name": "cheques",
+    "title": "Record a cheque",
+    "guide": "finance-rp-cheques",
+    "about": "Keep the cheques you receive and give, with their due dates.",
+    "learn": [
+     "How to record a new cheque",
+     "What to fill in",
+     "When a cheque settles an invoice"
+    ]
+   },
+   {
+    "name": "company-assets",
+    "title": "Keep track of what the company owns",
+    "guide": "company-assets",
+    "about": "Vehicles, computers and tools: cost, value today and who has them.",
+    "learn": [
+     "How to read cost and value today",
+     "How to add something new",
+     "Where the tax figures for your accountant are"
+    ]
+   },
+   {
+    "name": "sourcing",
+    "title": "Follow goods from supplier to customer",
+    "guide": "finance-sourcing",
+    "about": "See what must be ordered, what is on the way and what has arrived.",
+    "learn": [
+     "What each column means",
+     "Why the cards move by themselves",
+     "How to see only your own orders"
+    ]
+   },
+   {
+    "name": "supplier-portal",
+    "title": "Answer orders as a supplier",
+    "guide": "finance-supplier-portal",
+    "about": "Orders other businesses send you, acknowledged and marked as shipped.",
+    "learn": [
+     "What each order contains",
+     "How to acknowledge it",
+     "What Mark Shipped does, and does not do"
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "tax-reports",
+  "title": "Tax, Prices & Reports",
+  "about": "Stay ready for tax, set your prices and read the results.",
+  "videos": [
+   {
+    "name": "mydata",
+    "title": "Send an invoice to myDATA",
+    "guide": "finance-einvoicing",
+    "about": "Check what reached the tax authority and send what did not.",
+    "learn": [
+     "How to read each transmission",
+     "How to send again after a failure",
+     "How to send an invoice that has not gone yet"
     ]
    },
    {
@@ -259,13 +595,68 @@
      "How to read the return line by line",
      "How to find the reason for a difference"
     ]
+   },
+   {
+    "name": "mydata-book",
+    "title": "Compare your books with AADE",
+    "guide": "finance-mydata-book",
+    "about": "See what AADE holds for your business and where it differs from you.",
+    "learn": [
+     "How to refresh the figures",
+     "Where the VAT returns are",
+     "How to bring in invoices issued elsewhere"
+    ]
+   },
+   {
+    "name": "reports",
+    "title": "Make a report for you or your accountant",
+    "guide": "finance-op-reports",
+    "about": "Choose a report and a period, and download it.",
+    "learn": [
+     "Which reports exist",
+     "How to open one in Excel",
+     "What to send to your accountant"
+    ]
+   },
+   {
+    "name": "pricing",
+    "title": "Decide how your prices are made",
+    "guide": "finance-settings-pricing",
+    "about": "Set your percentage once, and every quote starts from the right price.",
+    "learn": [
+     "How the general percentage works",
+     "How to set a brand or a supplier apart",
+     "How to give a group of customers a discount"
+    ]
+   },
+   {
+    "name": "finance-rules",
+    "title": "Set the rules for every document",
+    "guide": "finance-settings-general",
+    "about": "Payment days, VAT and what nobody may do by mistake.",
+    "learn": [
+     "What every new document starts with",
+     "How to stop a sale below cost",
+     "How to limit what a customer may owe"
+    ]
+   },
+   {
+    "name": "ai-assessment",
+    "title": "Get a check-up of your finances",
+    "guide": "ai-assessment",
+    "about": "A score and a list of what needs attention, from your own records.",
+    "learn": [
+     "Where the score comes from",
+     "What costs nothing",
+     "Where else the assessment exists"
+    ]
    }
   ]
  },
  {
   "slug": "projects",
   "title": "Projects & Contracts",
-  "about": "Plan the work, price it and get it signed.",
+  "about": "Plan the work, price it, present it and get it signed.",
   "videos": [
    {
     "name": "new-project",
@@ -290,6 +681,17 @@
     ]
    },
    {
+    "name": "rooms",
+    "title": "Split a project into rooms",
+    "guide": "projects-rooms",
+    "about": "Each room with its own size and budget.",
+    "learn": [
+     "How to add a room",
+     "How to give its real size",
+     "Where to compare budget and quotes"
+    ]
+   },
+   {
     "name": "project-estimate",
     "title": "Turn an estimate into a quote",
     "guide": "projects-plan",
@@ -301,6 +703,28 @@
     ]
    },
    {
+    "name": "blueprints",
+    "title": "Reuse an estimate",
+    "guide": "projects-blueprints",
+    "about": "Save the way you price a job, and do the next one with a few numbers.",
+    "learn": [
+     "Where your own and the ready ones are",
+     "How to start a new one",
+     "How to use it in a project"
+    ]
+   },
+   {
+    "name": "client-view",
+    "title": "Present the design to your client",
+    "guide": "projects-client-view",
+    "about": "Choose the sheets, share a link and read what the client thinks.",
+    "learn": [
+     "How to make a new client view",
+     "How to choose what the client sees",
+     "How the client answers"
+    ]
+   },
+   {
     "name": "contracts",
     "title": "Send a contract for signature",
     "guide": "contracts",
@@ -309,6 +733,90 @@
      "How to start from a template",
      "How the other side signs",
      "Where to find the signed copy"
+    ]
+   },
+   {
+    "name": "templates",
+    "title": "Start from a template",
+    "guide": "templates",
+    "about": "Quotes, invoices and projects that are ready to fill in.",
+    "learn": [
+     "How to use a ready one",
+     "How to make your own version",
+     "How to save your work as a template"
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "construction",
+  "title": "Construction",
+  "about": "Drawings, timeline, site and subcontractors.",
+  "videos": [
+   {
+    "name": "drawings",
+    "title": "Keep drawings under control",
+    "guide": "construction-drawings",
+    "about": "Every drawing with its number and revision, and only one current.",
+    "learn": [
+     "How revisions work",
+     "How to choose what the client sees",
+     "How to mark a problem on the drawing"
+    ]
+   },
+   {
+    "name": "programme",
+    "title": "See the project as a timeline",
+    "guide": "construction-programme",
+    "about": "Your tasks as bars on a calendar, with the agreed dates kept.",
+    "learn": [
+     "How to open the schedule",
+     "How to see what waits for what",
+     "What Set Baseline keeps"
+    ]
+   },
+   {
+    "name": "site",
+    "title": "Work from the site",
+    "guide": "construction-site",
+    "about": "Snags, inspections and the daily log, from your phone.",
+    "learn": [
+     "How to record something that needs fixing",
+     "What the inspection lists are for",
+     "How to dictate notes while you walk"
+    ]
+   },
+   {
+    "name": "project-requests",
+    "title": "Keep project questions in one place",
+    "guide": "construction-requests",
+    "about": "Questions, approvals and changes with a number, a person and a date.",
+    "learn": [
+     "How to raise a request",
+     "How to choose its type",
+     "When the client can see it"
+    ]
+   },
+   {
+    "name": "tenders",
+    "title": "Get prices from subcontractors",
+    "guide": "construction-tenders",
+    "about": "Ask several companies for the same work and compare line by line.",
+    "learn": [
+     "How to invite a company",
+     "How to compare the prices",
+     "What happens when you award the work"
+    ]
+   },
+   {
+    "name": "variations",
+    "title": "Record a change the client asked for",
+    "guide": "construction-commercial",
+    "about": "Extra work, with its value and days, approved before it counts.",
+    "learn": [
+     "How to add a change the client pays for",
+     "How to write something that is taken out",
+     "When it counts in the project"
     ]
    }
   ]
@@ -365,10 +873,178 @@
   ]
  },
  {
+  "slug": "selling-online",
+  "title": "Selling Online",
+  "about": "Your store, marketplaces, catalogues and customer page.",
+  "videos": [
+   {
+    "name": "online-store",
+    "title": "Open an online store",
+    "guide": "finance-settings-online-store",
+    "about": "A store with the products you already have.",
+    "learn": [
+     "How to open the store",
+     "How to choose the products",
+     "When the receipt is issued by itself"
+    ]
+   },
+   {
+    "name": "store-customer",
+    "title": "See the store as your customer does",
+    "guide": "finance-settings-online-store",
+    "about": "What a customer sees, from the first product to the cart.",
+    "learn": [
+     "What each product shows",
+     "How the cart works",
+     "Where the order appears"
+    ]
+   },
+   {
+    "name": "sales-channels",
+    "title": "Bring in marketplace orders",
+    "guide": "sales-channels",
+    "about": "Skroutz, Shopify and WooCommerce orders in one place.",
+    "learn": [
+     "How to connect a channel",
+     "How to decide what an order creates",
+     "Where to look when orders stop"
+    ]
+   },
+   {
+    "name": "marketplace",
+    "title": "Buy and sell surplus stock",
+    "guide": "discover-marketplace",
+    "about": "Businesses sell each other what is left over.",
+    "learn": [
+     "How to find something near you",
+     "How to write to the seller",
+     "How to list your own stock"
+    ]
+   },
+   {
+    "name": "catalogs",
+    "title": "Make your own catalogue",
+    "guide": "presentation-catalogs",
+    "about": "Choose products from makers’ PDFs and publish under your own cover.",
+    "learn": [
+     "How to start a catalogue",
+     "How to choose what goes in",
+     "How to share it and see who opened it"
+    ]
+   },
+   {
+    "name": "showroom-scenes",
+    "title": "Let visitors try your products",
+    "guide": "showroom-scenes",
+    "about": "A photo where visitors change the surfaces to your products.",
+    "learn": [
+     "How to make a scene",
+     "What the pictures cost",
+     "What you receive from the visitor"
+    ]
+   },
+   {
+    "name": "customer-account",
+    "title": "See what your customer sees",
+    "guide": "customer-account",
+    "about": "The page where a customer reads quotes, follows orders and pays.",
+    "learn": [
+     "How the customer signs in",
+     "What the customer can do there",
+     "What the customer never sees"
+    ]
+   },
+   {
+    "name": "search-insights",
+    "title": "See what customers look for",
+    "guide": "market-trends",
+    "about": "The searches in your catalogue, and those that found nothing.",
+    "learn": [
+     "How many searches found something",
+     "What people asked for and you do not have",
+     "Which products are looked at most"
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "design-3d",
+  "title": "Design & 3D",
+  "about": "Show the result before the work starts.",
+  "videos": [
+   {
+    "name": "surface-visualizer",
+    "title": "Try a material in a room",
+    "guide": "image-studio",
+    "about": "Your own product on a photo of the room, with the quantity you need.",
+    "learn": [
+     "How to choose the room and the product",
+     "How to change the pattern and the joint",
+     "How many pieces you need"
+    ]
+   },
+   {
+    "name": "3d-rooms",
+    "title": "Walk through a room in 3D",
+    "guide": "3d-rooms",
+    "about": "Open a room made from a plan, move the furniture and change the light.",
+    "learn": [
+     "How to move and turn furniture",
+     "How to see the plan and walk inside",
+     "What costs credits and what does not"
+    ]
+   },
+   {
+    "name": "image-studio",
+    "title": "Change a photo of a room",
+    "guide": "image-studio",
+    "about": "Ask for one change and keep everything else as it is.",
+    "learn": [
+     "How to say what changes and what stays",
+     "How to continue from the same picture",
+     "What cannot be edited"
+    ]
+   },
+   {
+    "name": "kitchen-cost",
+    "title": "Price a kitchen in minutes",
+    "guide": "kitchen-design",
+    "about": "Build it unit by unit and watch the total.",
+    "learn": [
+     "How to set the base units",
+     "How to add a unit",
+     "How your customer asks for a quote"
+    ]
+   },
+   {
+    "name": "recognition",
+    "title": "Find out what a material is",
+    "guide": "recognition",
+    "about": "Upload a photo and get the closest products.",
+    "learn": [
+     "How to upload the photo",
+     "How to point at one part of a room",
+     "What makes a good photo"
+    ]
+   }
+  ]
+ },
+ {
   "slug": "people",
   "title": "People",
   "about": "Hire, plan the shifts and run the payroll.",
   "videos": [
+   {
+    "name": "recruitment",
+    "title": "Hire someone",
+    "guide": "hr-recruitment",
+    "about": "From the job advert to the employee record.",
+    "learn": [
+     "How to write and publish the advert",
+     "How to move applicants forward",
+     "What happens when you hire"
+    ]
+   },
    {
     "name": "add-employee",
     "title": "Add an employee",
@@ -412,13 +1088,46 @@
      "How to correct a draft",
      "What Post to Finance does"
     ]
+   },
+   {
+    "name": "ergani",
+    "title": "File with ERGANI",
+    "guide": "hr-ergani",
+    "about": "Hires, hours, overtime and leave, declared from the platform.",
+    "learn": [
+     "How to test the connection",
+     "Where the protocol number is",
+     "How to start with the trial environment"
+    ]
+   },
+   {
+    "name": "hr-papers",
+    "title": "Match the payroll papers",
+    "guide": "hr-documents",
+    "about": "Upload what the accountant sends and check it against the payroll.",
+    "learn": [
+     "Where the papers go",
+     "What the platform reads from them",
+     "How to check that they agree"
+    ]
+   },
+   {
+    "name": "my-hr",
+    "title": "See your own work record",
+    "guide": "hr-self-service",
+    "about": "What every employee sees: clock, leave and payslips.",
+    "learn": [
+     "How to clock in and out",
+     "How to ask for time off",
+     "Where payslips and contracts are"
+    ]
    }
   ]
  },
  {
   "slug": "real-estate",
   "title": "Real Estate",
-  "about": "List a property and follow the people who are interested.",
+  "about": "List a property, follow the people who are interested and close.",
   "videos": [
    {
     "name": "property-listing",
@@ -440,6 +1149,50 @@
      "How to see who is waiting",
      "How to turn a lead into a contact",
      "How to schedule a viewing"
+    ]
+   },
+   {
+    "name": "property-sales",
+    "title": "Close a property sale",
+    "guide": "real-estate-sales",
+    "about": "Offers, viewings and the commission, shared with your partners.",
+    "learn": [
+     "Where the commission is",
+     "How to share it",
+     "Where offers and viewings are recorded"
+    ]
+   },
+   {
+    "name": "lettings",
+    "title": "Manage rented properties",
+    "guide": "real-estate-lettings",
+    "about": "Tenants, rent and repairs in one place.",
+    "learn": [
+     "What each tenancy shows",
+     "How to start a new one",
+     "Where open repairs are"
+    ]
+   },
+   {
+    "name": "investments",
+    "title": "Check if a property pays off",
+    "guide": "real-estate-investments",
+    "about": "The yield and what is left each month, before you buy.",
+    "learn": [
+     "What to fill in",
+     "What Net Yield and Cash Flow mean",
+     "Why the figures are estimates"
+    ]
+   },
+   {
+    "name": "portal-feed",
+    "title": "Send your listings to other sites",
+    "guide": "real-estate-syndication",
+    "about": "One link sends your properties out and another brings enquiries in.",
+    "learn": [
+     "How to choose the format",
+     "Which properties are sent",
+     "How to replace a link that leaked"
     ]
    }
   ]
@@ -480,6 +1233,28 @@
      "How to add your website",
      "Which pages bring visitors",
      "Which steps to take next, and what they cost"
+    ]
+   },
+   {
+    "name": "seo-articles",
+    "title": "Write articles that bring visitors",
+    "guide": "seo-articles",
+    "about": "From a keyword to an article you read and approve.",
+    "learn": [
+     "What each article aims at",
+     "How to start a new one",
+     "Where to find the next ideas"
+    ]
+   },
+   {
+    "name": "ai-citations",
+    "title": "See if ChatGPT mentions you",
+    "guide": "seo-ai-citations",
+    "about": "How often AI assistants name your business, and what to do about it.",
+    "learn": [
+     "What the Named Rate shows",
+     "How to find new questions",
+     "Which page should answer each one"
     ]
    }
   ]

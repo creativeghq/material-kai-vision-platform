@@ -1,0 +1,50 @@
+{
+  "title": "Ένας χώρος σε 3D",
+  "sample": "stu",
+  "gpu": true,
+  "scenes": [
+    {
+      "goto": "/agent-hub?conversation=44444444-4444-4444-8444-444444444441",
+      "ready": "[aria-label^=\"Open Family home\"]",
+      "click": "[aria-label^=\"Open Family home\"]",
+      "wait": 9000,
+      "say": "Από μια κάτοψη ή μια φωτογραφία, η Vision φτιάχνει τον χώρο σε τρεις διαστάσεις. Τον ανοίγετε μέσα από τη συζήτηση."
+    },
+    {
+      "focus": "text=\"Floor Area\" >> xpath=ancestor::*[contains(.,\"Objects\")][1]",
+      "say": "Επάνω αριστερά βλέπετε τα τετραγωνικά, το ύψος και τα έπιπλα."
+    },
+    {
+      "focus": "button[aria-label=\"Move\"]",
+      "say": "Με το Move μετακινείτε ένα έπιπλο. Με το Turn το γυρνάτε."
+    },
+    {
+      "click": "button:has-text(\"2D Plan\")",
+      "wait": 3500,
+      "say": "Με το δύο ντι βλέπετε την κάτοψη, με τις διαστάσεις."
+    },
+    {
+      "quietly": [
+        "button:text-is(\"3D\")"
+      ],
+      "click": "button:text-is(\"Golden Hour\")",
+      "wait": 5000,
+      "say": "Αλλάζετε το φως, και βλέπετε τον χώρο το ηλιοβασίλεμα."
+    },
+    {
+      "click": "button[aria-label*=\"Walk in Living Room\"]",
+      "wait": 5000,
+      "say": "Μπαίνετε και μέσα στο δωμάτιο, στο ύψος των ματιών σας."
+    },
+    {
+      "goto": "/agent-hub?conversation=44444444-4444-4444-8444-444444444441",
+      "ready": "[aria-label^=\"Open Family home\"]",
+      "quietly": [
+        "[aria-label^=\"Open Family home\"]"
+      ],
+      "wait": 8000,
+      "focus": "button:has-text(\"Render\") >> nth=0",
+      "say": "Όταν σας αρέσει, πατήστε Render. Παίρνετε μια φωτορεαλιστική εικόνα. Η εικόνα χρεώνει credits. Οι αλλαγές στον χώρο όχι."
+    }
+  ]
+}

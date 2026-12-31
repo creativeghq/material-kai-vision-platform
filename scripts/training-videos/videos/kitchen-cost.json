@@ -1,0 +1,32 @@
+{
+  "title": "Υπολογισμός κουζίνας",
+  "sample": "stu",
+  "scenes": [
+    {
+      "goto": "/tools/kitchen-cost",
+      "wait": 3000,
+      "say": "Στο Kitchen Cost Calculator στήνετε μια κουζίνα, και βλέπετε αμέσως πόσο κοστίζει."
+    },
+    {
+      "focus": "h3:has-text(\"Bottom units\") >> xpath=ancestor::*[contains(.,\"Door model\")][1]",
+      "say": "Ξεκινάτε από τα κάτω ντουλάπια. Διαλέγετε πόρτα, ύψος και βάθος."
+    },
+    {
+      "click": "button[aria-label=\"One more Drawer bank\"]",
+      "say": "Με το συν προσθέτετε ένα ντουλάπι. Το σύνολο αλλάζει μόνο του."
+    },
+    {
+      "scroll": "h3:has-text(\"Top units\")",
+      "focus": "h3:has-text(\"Top units\")",
+      "say": "Το ίδιο και για τα επάνω."
+    },
+    {
+      "focus": "text=\"Estimated total\" >> xpath=..",
+      "say": "Κάτω βλέπετε πάντα το σύνολο, χωρίς ΦΠΑ."
+    },
+    {
+      "focus": "button:has-text(\"Get This Quoted\")",
+      "say": "Με το Get This Quoted, ο πελάτης σας το στέλνει για προσφορά. Η σελίδα ανοίγει χωρίς λογαριασμό."
+    }
+  ]
+}

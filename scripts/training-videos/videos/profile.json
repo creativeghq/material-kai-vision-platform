@@ -1,0 +1,29 @@
+{
+  "title": "Το προφίλ σας",
+  "sample": "pro",
+  "scenes": [
+    {
+      "goto": "/profile",
+      "say": "Στο προφίλ σας είναι η φωτογραφία, η υπογραφή και οι υπηρεσίες σας. Το ανοίγετε επάνω δεξιά."
+    },
+    {
+      "focus": "button:has-text(\"Edit Profile\")",
+      "say": "Με το Edit Profile αλλάζετε τα στοιχεία σας."
+    },
+    {
+      "scroll": "h3:has-text(\"Services\")",
+      "focus": "h3:has-text(\"Services\") >> xpath=ancestor::*[.//button[contains(.,\"Add Service\")]][1]",
+      "say": "Στα Services γράφετε τι προσφέρετε, και με ποια τιμή."
+    },
+    {
+      "scroll": "button:has-text(\"Design Your Signature\")",
+      "focus": "button:has-text(\"Design Your Signature\")",
+      "say": "Με το Design Your Signature φτιάχνετε την υπογραφή που μπαίνει στα email σας."
+    },
+    {
+      "goto": "/profile",
+      "focus": "a:has-text(\"View Public Page\")",
+      "say": "Αν κάνετε το προφίλ δημόσιο, οι πελάτες βλέπουν τη σελίδα σας, και κλείνουν ραντεβού."
+    }
+  ]
+}

@@ -17,9 +17,9 @@ for (const [fn, answer] of Object.entries(video.rpc || {})) RPC[fn] = answer;
 for (const [fn, answer] of Object.entries(video.functions || {})) FN[fn] = answer;
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(video.gpu ? { channel: 'chromium', args: ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist'] } : {});
   const finish = async (code) => { await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 4000))]); process.exit(code); };
-  setTimeout(() => { console.error(`${name}: gave up after 4 minutes`); process.exit(1); }, 240_000).unref();
+  setTimeout(() => { console.error(`${name}: gave up after 8 minutes`); process.exit(1); }, 480_000).unref();
   const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 2, reducedMotion: 'reduce', serviceWorkers: 'block', locale: 'en-GB', timezoneId: 'Europe/Athens' });
   const page = await ctx.newPage();
   page.setDefaultTimeout(9000);
@@ -34,7 +34,7 @@ for (const [fn, answer] of Object.entries(video.functions || {})) FN[fn] = answe
   let count = 0;
   const shot = async () => {
     const file = String(count++).padStart(3, '0') + '.jpg';
-    await page.screenshot({ path: path.join(out, file), type: 'jpeg', quality: 93, caret: 'initial' });
+    await page.screenshot({ path: path.join(out, file), type: 'jpeg', quality: 93, caret: 'initial', timeout: 60000 });
     return file;
   };
   const light = () => page.evaluate(() => { document.documentElement.classList.remove('dark'); document.documentElement.classList.add('light'); });
@@ -56,6 +56,7 @@ for (const [fn, answer] of Object.entries(video.functions || {})) FN[fn] = answe
         await settle(2500);
       }
       for (const sel of s.quietly || []) { await page.locator(sel).first().click(); await settle(); }
+      if (s.wait && !s.click) await settle(s.wait);
       if (s.scroll) { await page.locator(s.scroll).first().evaluate((e) => e.scrollIntoView({ block: 'center' })); await settle(300); }
       const scene = { say: s.say, focus: s.focus ? await box(s.focus) : null, pointer: null, shots: [] };
       const target = s.click || (s.type && s.type[0]);

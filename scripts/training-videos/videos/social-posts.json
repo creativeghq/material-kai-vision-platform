@@ -1,0 +1,25 @@
+{
+  "title": "Δημοσιεύσεις στα κοινωνικά δίκτυα",
+  "sample": "mkt",
+  "scenes": [
+    {
+      "goto": "/profile?tab=social-accounts",
+      "say": "Συνδέετε μία φορά το Instagram, το Facebook και το LinkedIn. Στο προφίλ σας, ανοίξτε Connections, και μετά Social Accounts."
+    },
+    {
+      "say": "Για κάθε δίκτυο, πατάτε Connect και μπαίνετε με τον λογαριασμό σας."
+    },
+    {
+      "focus": "a:has-text(\"New Post\")",
+      "say": "Για νέα δημοσίευση, πατήστε New Post. Η Pepper γράφει το κείμενο, και εσείς το εγκρίνετε."
+    },
+    {
+      "click": "text=\"Post Analytics\"",
+      "wait": 2500,
+      "say": "Στο Post Analytics βλέπετε τι πήγε καλά."
+    },
+    {
+      "say": "Κοιτάξτε ποια θέματα έχουν τις περισσότερες αντιδράσεις, και γράψτε κι άλλα σαν αυτά."
+    }
+  ]
+}

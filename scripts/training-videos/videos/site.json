@@ -1,0 +1,38 @@
+{
+  "title": "Στο εργοτάξιο",
+  "sample": "prj",
+  "scenes": [
+    {
+      "goto": "/projects/p1?tab=site",
+      "say": "Όταν γυρίζετε στο εργοτάξιο, ανοίξτε το έργο από το κινητό, στο Delivery, στο Site."
+    },
+    {
+      "click": "button:has-text(\"Raise Snag\")",
+      "say": "Στα Snags γράφετε ό,τι χρειάζεται διόρθωση. Πατήστε Raise Snag."
+    },
+    {
+      "type": [
+        "role=dialog >> input >> nth=0",
+        "Scratch on the lift door"
+      ],
+      "say": "Γράψτε τι είδατε."
+    },
+    {
+      "focus": "role=dialog",
+      "say": "Ορίστε πόσο σοβαρό είναι, σε ποιο δωμάτιο, και μέχρι πότε. Βάλτε και φωτογραφία."
+    },
+    {
+      "goto": "/projects/p1?tab=site",
+      "click": "main button:has-text(\"Inspections\")",
+      "say": "Στα Inspections έχετε λίστες ελέγχου. Ό,τι δεν περνά, γίνεται εκκρεμότητα με ένα πάτημα."
+    },
+    {
+      "click": "main button:has-text(\"Site Log\")",
+      "say": "Στο Site Log γράφετε τι έγινε κάθε ημέρα."
+    },
+    {
+      "focus": "button:has-text(\"Dictate a Walk\")",
+      "say": "Με το Dictate a Walk μιλάτε ενώ περπατάτε, και οι σημειώσεις γράφονται μόνες τους. Τις ελέγχετε πριν αποθηκευτούν."
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "title": "Αιτήματα για προσφορά",
+  "sample": "quo",
+  "scenes": [
+    {
+      "goto": "/quotes?tab=customer-requests",
+      "say": "Όταν ένας πελάτης ζητήσει προσφορά, τη βρίσκετε στα Quotes, στο Customer Requests."
+    },
+    {
+      "focus": "text=\"Pending\" >> xpath=..",
+      "say": "Επάνω βλέπετε πόσα αιτήματα περιμένουν."
+    },
+    {
+      "focus": "table:visible",
+      "say": "Στη λίστα φαίνεται ποιος το ζήτησε, και πότε λήγει."
+    },
+    {
+      "focus": "button[aria-label=\"View\"], button[title=\"View\"]",
+      "say": "Με το μάτι ανοίγετε το αίτημα. Βάζετε τιμές, και στέλνετε την προσφορά."
+    },
+    {
+      "click": "button:has-text(\"Incoming\")",
+      "say": "Στα Incoming είναι όσα ήρθαν από τη σελίδα σας."
+    },
+    {
+      "goto": "/quotes?tab=customer-requests",
+      "focus": "button:has-text(\"Create Quote for User\")",
+      "say": "Για κάποιον που σας πήρε τηλέφωνο, πατήστε Create Quote for User."
+    }
+  ]
+}

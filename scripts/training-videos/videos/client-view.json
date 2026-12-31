@@ -1,0 +1,30 @@
+{
+  "title": "Παρουσίαση για τον πελάτη",
+  "sample": "prj",
+  "scenes": [
+    {
+      "goto": "/projects/p1?tab=sheets",
+      "say": "Όταν το σχέδιο είναι έτοιμο, το δείχνετε στον πελάτη με ένα Client View. Στο έργο, ανοίξτε Design, και μετά Presentations."
+    },
+    {
+      "click": "main button:has-text(\"Client Views\")",
+      "say": "Πατήστε Client Views."
+    },
+    {
+      "click": "button:has-text(\"New Client View\")",
+      "say": "Για νέα παρουσίαση, πατήστε New Client View."
+    },
+    {
+      "focus": "text=\"Sheets to include\" >> xpath=..",
+      "say": "Γράφετε τίτλο, και διαλέγετε ποιες σελίδες θα δει ο πελάτης."
+    },
+    {
+      "goto": "/projects/p1?tab=sheets",
+      "quietly": [
+        "main button:has-text(\"Client Views\")"
+      ],
+      "focus": "button:has-text(\"Share\")",
+      "say": "Μετά τη στέλνετε με το Share. Ο πελάτης την ανοίγει χωρίς λογαριασμό, και σας γράφει τη γνώμη του."
+    }
+  ]
+}

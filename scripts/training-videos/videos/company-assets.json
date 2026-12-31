@@ -1,0 +1,33 @@
+{
+  "title": "Ο εξοπλισμός της εταιρείας",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/finance?tab=assets",
+      "say": "Αυτοκίνητα, υπολογιστές, εργαλεία: τα γράφετε στα Tools, στο Assets."
+    },
+    {
+      "focus": "table:visible",
+      "say": "Για κάθε ένα βλέπετε τι κόστισε, πόσο αξίζει σήμερα, και ποιος το έχει."
+    },
+    {
+      "click": "button:has-text(\"Add Asset\")",
+      "say": "Για νέο, πατήστε Add Asset."
+    },
+    {
+      "type": [
+        "role=dialog >> input:visible >> nth=0",
+        "Laser level"
+      ],
+      "say": "Γράψτε το όνομα."
+    },
+    {
+      "say": "Συμπληρώστε το κόστος και την ημερομηνία. Η απόσβεση υπολογίζεται μόνη της."
+    },
+    {
+      "goto": "/finance?tab=assets",
+      "focus": "role=tab[name=/Tax Depreciation/]",
+      "say": "Στο Tax Depreciation βρίσκετε τα ποσά για τον λογιστή."
+    }
+  ]
+}

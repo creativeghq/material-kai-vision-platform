@@ -1,0 +1,33 @@
+{
+  "title": "Κανόνες για τα email",
+  "sample": "inb",
+  "scenes": [
+    {
+      "goto": "/inbox?settings=rules",
+      "say": "Όταν έρχονται πολλά όμοια email, αφήστε έναν κανόνα να τα τακτοποιεί. Είναι στις ρυθμίσεις του Inbox, στο Email Rules."
+    },
+    {
+      "type": [
+        "textarea >> nth=0",
+        "When a supplier sends an invoice, add it to my expenses"
+      ],
+      "say": "Γράφετε με δικά σας λόγια τι θέλετε να γίνεται."
+    },
+    {
+      "focus": "button:has-text(\"Make the Rule\")",
+      "say": "Πατήστε Make the Rule, και ο κανόνας φτιάχνεται για εσάς."
+    },
+    {
+      "focus": "button:text-is(\"Approve\")",
+      "say": "Όσα περιμένουν το δικό σας ναι, είναι στο To Approve. Πατάτε Approve ή Dismiss."
+    },
+    {
+      "focus": "label:has-text(\"Ask me first\")",
+      "say": "Με το Ask me first, ο κανόνας ρωτά πάντα πριν κάνει κάτι."
+    },
+    {
+      "focus": "[role=switch] >> nth=0",
+      "say": "Κάθε κανόνας κλείνει με έναν διακόπτη. Κάθε email που χειρίζεται χρεώνεται με είκοσι credits."
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "title": "Τα σχέδια ενός έργου",
+  "sample": "prj",
+  "scenes": [
+    {
+      "goto": "/projects/p1?tab=documents",
+      "say": "Όλα τα σχέδια ενός έργου είναι στο Delivery, στην καρτέλα Documents."
+    },
+    {
+      "focus": "h3:has-text(\"Drawings\") >> xpath=ancestor::*[contains(.,\"Lighting Layout\")][1]",
+      "say": "Κάθε σχέδιο έχει αριθμό και έκδοση. Ισχύει μία έκδοση, για να μη δουλεύει κανείς με παλιό σχέδιο."
+    },
+    {
+      "focus": "text=/Client Can See It/ >> nth=0",
+      "say": "Η ένδειξη Client Can See It σημαίνει ότι το βλέπει και ο πελάτης. Τα άλλα μένουν μέσα στην ομάδα."
+    },
+    {
+      "click": "button:has-text(\"New Document\")",
+      "say": "Για νέο σχέδιο, πατήστε New Document."
+    },
+    {
+      "focus": "role=dialog",
+      "say": "Γράψτε τον αριθμό και τον τίτλο. Ή αφήστε την πλατφόρμα να τα διαβάσει από το ίδιο το σχέδιο."
+    },
+    {
+      "goto": "/projects/p1?tab=documents",
+      "focus": "button:has-text(\"Mark Up\") >> nth=0",
+      "say": "Με το Mark Up σημειώνετε επάνω στο σχέδιο ένα πρόβλημα, και το στέλνετε ως ερώτηση."
+    }
+  ]
+}

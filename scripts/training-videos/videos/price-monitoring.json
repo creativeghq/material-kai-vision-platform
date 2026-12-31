@@ -1,0 +1,34 @@
+{
+  "title": "Οι τιμές των ανταγωνιστών",
+  "sample": "mkt",
+  "scenes": [
+    {
+      "goto": "/price-monitoring",
+      "say": "Στο Price Monitoring βλέπετε πόσο πουλάνε άλλα καταστήματα τα προϊόντα σας."
+    },
+    {
+      "focus": "main table",
+      "say": "Για κάθε προϊόν βλέπετε τη χαμηλότερη επιβεβαιωμένη τιμή, και τον τελευταίο έλεγχο."
+    },
+    {
+      "click": "main button:has-text(\"Add Product\")",
+      "say": "Για νέο προϊόν, πατήστε Add Product."
+    },
+    {
+      "type": [
+        "role=dialog >> input",
+        "Travertine"
+      ],
+      "say": "Γράψτε το όνομά του, διαλέξτε το, και πατήστε Add to Monitoring. Ο πρώτος έλεγχος ξεκινά αμέσως."
+    },
+    {
+      "goto": "/price-monitoring",
+      "focus": "[role=switch] >> nth=0",
+      "say": "Ο καθημερινός έλεγχος είναι δικός σας διακόπτης. Κλειστός, ελέγχει μόνο όταν το ζητήσετε."
+    },
+    {
+      "click": "role=tab[name=/Price History/]",
+      "say": "Στο Price History βλέπετε πώς άλλαξε η τιμή με τον καιρό."
+    }
+  ]
+}

@@ -16,11 +16,29 @@
     },
     {
       "goto": "/warehouse/scan",
-      "focus": "button:has-text(\"Scan the document QR\")",
-      "say": "Από το κινητό, σκανάρετε το QR του δελτίου του προμηθευτή."
+      "type": [
+        "input[aria-label=\"QR link\"]",
+        "https://mydata.aade.gr/sample/note-7741"
+      ],
+      "say": "Από το κινητό, σκανάρετε το QR του δελτίου του προμηθευτή. Αν δεν διαβάζεται, βάλτε τον σύνδεσμο."
     },
     {
-      "say": "Μετράτε κάθε γραμμή, και σημειώνετε ό,τι λείπει ή έχει ζημιά. Το απόθεμα ενημερώνεται μετά την επιβεβαίωση."
+      "click": "button:has-text(\"Look Up\")",
+      "say": "Πατήστε Look Up. Ανοίγει το δελτίο."
+    },
+    {
+      "click": "button:has-text(\"Count and Confirm Receipt\")",
+      "say": "Τώρα πατήστε Count and Confirm Receipt."
+    },
+    {
+      "type": [
+        "input[type=number]:visible >> nth=0",
+        "44"
+      ],
+      "say": "Μετράτε κάθε γραμμή. Αν ήρθαν λιγότερα, γράψτε πόσα ήρθαν."
+    },
+    {
+      "say": "Σημειώνετε και όσα έχουν ζημιά. Μετά στέλνετε την απάντηση στην ΑΑΔΕ. Το απόθεμα ενημερώνεται αφού το επιβεβαιώσετε."
     },
     {
       "goto": "/warehouse?tab=inbound",

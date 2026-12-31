@@ -1,0 +1,34 @@
+{
+  "title": "Έξοδα της ομάδας",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/finance?tab=trip_cards",
+      "say": "Όταν κάποιος από την ομάδα πληρώνει κάτι από την τσέπη του, το γράφει σε μια κάρτα εξόδων."
+    },
+    {
+      "click": "button:has-text(\"New Card\")",
+      "say": "Για νέα κάρτα, πατήστε New Card."
+    },
+    {
+      "focus": "role=dialog >> label:has-text(\"Type\") >> xpath=..",
+      "say": "Διαλέξτε αν είναι για ένα ταξίδι, για έναν μήνα, ή για κάτι άλλο."
+    },
+    {
+      "type": [
+        "role=dialog >> input >> nth=0",
+        "Site visits, January"
+      ],
+      "say": "Δώστε έναν τίτλο."
+    },
+    {
+      "goto": "/finance?tab=trip_cards",
+      "focus": "h2:has-text(\"Milan\") >> xpath=ancestor::*[contains(.,\"Pending\")][1]",
+      "say": "Στην κάρτα μπαίνουν οι αποδείξεις, μία μία. Μετά υποβάλλεται για έγκριση."
+    },
+    {
+      "focus": "text=\"Approved\" >> xpath=ancestor::*[contains(.,\"Rejected\")][1]",
+      "say": "Όποιος έχει τα οικονομικά, εγκρίνει ή απορρίπτει κάθε γραμμή. Ό,τι εγκριθεί, μπορεί να επιστραφεί στον συνεργάτη."
+    }
+  ]
+}

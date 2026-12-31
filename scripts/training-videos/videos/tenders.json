@@ -1,0 +1,31 @@
+{
+  "title": "Προσφορές από υπεργολάβους",
+  "sample": "prj",
+  "scenes": [
+    {
+      "goto": "/projects/p1?tab=purchases",
+      "say": "Θέλετε τιμές από πολλούς υπεργολάβους; Στο έργο, ανοίξτε Commercial, και μετά Purchases."
+    },
+    {
+      "click": "main button:has-text(\"Tenders\")",
+      "say": "Πατήστε Tenders."
+    },
+    {
+      "focus": "h3:has-text(\"Tender Packages\") >> xpath=ancestor::*[contains(.,\"Lay and grout\")][1]",
+      "say": "Κάθε πακέτο έχει τα είδη που θα τιμολογηθούν. Όλοι δίνουν τιμή για τις ίδιες ποσότητες."
+    },
+    {
+      "scroll": "button:text-is(\"Invite\")",
+      "focus": "button:text-is(\"Invite\")",
+      "say": "Διαλέγετε εταιρεία, και πατάτε Invite. Παίρνει έναν δικό της σύνδεσμο, και δεν χρειάζεται λογαριασμό."
+    },
+    {
+      "scroll": "button:has-text(\"Award\") >> nth=0",
+      "say": "Συγκρίνετε τις τιμές γραμμή προς γραμμή. Όποιος άφησε κάτι έξω, φαίνεται."
+    },
+    {
+      "focus": "button:has-text(\"Award\") >> nth=0",
+      "say": "Με το Award κλείνετε τη δουλειά. Η παραγγελία προς τον υπεργολάβο φτιάχνεται μόνη της."
+    }
+  ]
+}
