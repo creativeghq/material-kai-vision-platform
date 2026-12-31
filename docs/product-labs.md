@@ -63,9 +63,37 @@ value per size or finish.
 - The places beside each PEI class are guidance. Makers differ, so they are marked Typical.
 - A stated `frost_resistance` decides the frost result. Water absorption is only an indication.
 
+## The slider labs
+
+Twelve labs share one component (`ModelLab`), one drawing file (`ModelFigures.tsx`) and one model file,
+`src/lib/labs/labModels.ts`. Each entry there holds its choices, the sliders a product's own value replaces, the
+fields that make the headline the product's own, and one `compute`.
+
+| Key | Model | Checked against |
+|---|---|---|
+| `radiator` | EN 442 exponent law; a printed output is used as printed at its own temperatures | the 51.5% share at 55/45/20 for exponent 1.3 |
+| `wall_insulation` | U = 1 ÷ ΣR with Rsi 0.13 and Rse 0.04 (ISO 6946); Magnus dew point | hand sums; dew point 9.3 °C at 20 °C and 50% |
+| `window` | inside glass temperature from Ug, heat loss from Uw | same constants |
+| `underfloor` | EN 1264-2, 16 mm pipe under 45 mm screed, 5 °C drop | Gaia's published 69 and 92 W/m², within 5% |
+| `air_conditioner` | room load from the heat-pump insulation levels, plus sun and 10 W/m² | usual EER range at 35 °C |
+| `heat_recovery` | 0.34 Wh per m³ and degree | hand sums |
+| `room_light` | cosine-power beam, half intensity at the beam edge, inverse square | closed-form case |
+| `water_use` | flow × minutes, one full and four reduced flushes each | hand sums |
+| `pipe_flow` | Darcy-Weisbach with Swamee-Jain | Blasius, within 1% |
+| `tile_adhesive` | EN 12004 letters; the class per job is common maker guidance | published class limits |
+| `vinyl_layers` | wear layer makers usually offer per use | maker datasheets for 0.3, 0.55 and 0.7 mm |
+| `sauna` | 1 kW per m³, 1.2 m³ per m² of glass, 1.5 for bare logs | Harvia's sizing guide |
+
+- A product value outside its plausible range, or a range such as "3-5", counts as not stated.
+- When a product states none of the fields that matter, the headline starts with "Example:".
+- A heating output printed without its temperatures (`heat_output_w`) is not read.
+- The typical wall, glass, covering and sun values are our own mid-range choices, always marked Typical or Estimate.
+- The radiator and underfloor labs link to the heat-pump lab with the matching heating system.
+- `tests/unit/labModels.test.ts` fails when performance physics appears outside `src/lib/labs/`.
+
 ## Adding a lab
 
-1. The model in `src/lib/labs/`, import-free, with a mirror entry and a test against published figures.
-2. Its key in `LAB_KEYS`, its figure in `src/components/features/labs/`, and its branch in `ProductLab`.
-3. The article, and its category links.
-4. Its key in the `open_product_lab` schema, then `npm run tools:manifest`.
+1. The model: an entry in `labModels.ts` with a test against published figures, or its own import-free file and a mirror entry.
+2. Its key in `LAB_KEYS`, which the agent tool reads too, and its figure in `ModelFigures.tsx`, or its own component in `ProductLab`.
+3. The article, and its category links. The control and `field_map` names are the ones the model reads.
+4. The settings it takes in the `open_product_lab` description, then `npm run tools:manifest`.

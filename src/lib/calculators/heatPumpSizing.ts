@@ -1,5 +1,3 @@
-/** Heat-pump sizing estimator — pure, deterministic, no I/O. */
-
 export type InsulationLevel = 'none' | 'medium' | 'modern' | 'passive';
 export type ClimateZone = 'A' | 'B' | 'C' | 'D';
 export type EmitterType =
@@ -28,9 +26,7 @@ export interface HeatPumpSizingResult {
   spaceHeatingKW: number;
   dhwKW: number;
   totalDesignKW: number;
-  /** Suggested unit nominal-output selection range at the design point. */
   recommendedRange: { minKW: number; maxKW: number };
-  /** Effective whole-building specific load after all factors, W/m². */
   effectiveWattsPerM2: number;
   flowTempC: number;
   emitterNote: string;

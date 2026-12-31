@@ -2,6 +2,7 @@ import React, { useEffect, useId, useState } from 'react';
 
 import { HubSegmented } from '@/components/core/hub';
 import { Label } from '@/components/core/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Slider } from '@/components/core/ui/slider';
 import { labSourceLabel, type LabControl, type LabSpec } from '@/lib/labs/labSpec';
 import { cn } from '@/lib/utils';
@@ -39,6 +40,27 @@ export const LabReadout: React.FC<{ label: string; value: React.ReactNode; sourc
     </dt>
     <dd className="max-w-[60%] shrink-0 text-right font-medium tabular-nums">{value}</dd>
   </div>
+);
+
+export const Pick: React.FC<{ label: string; value: string; onChange: (v: string) => void; options: Array<{ value: string; label: string }> }> = ({ label, value, onChange, options }) => {
+  const id = useId();
+  return (
+    <div>
+      <Label htmlFor={id}>{label}</Label>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger id={id}><SelectValue /></SelectTrigger>
+        <SelectContent>{options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+      </Select>
+    </div>
+  );
+};
+
+export const Verdict: React.FC<{ label: string; value: string; children: React.ReactNode }> = ({ label, value, children }) => (
+  <>
+    <p className="text-sm text-muted-foreground">{label}</p>
+    <p className="text-[2rem] font-medium leading-tight tracking-tight">{value}</p>
+    <p className="mb-4 mt-1.5 text-sm">{children}</p>
+  </>
 );
 
 export const LabFrame: React.FC<{

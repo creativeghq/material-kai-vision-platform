@@ -2251,7 +2251,8 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     factory: 'createProductLabTool',
     description: 'Work out how a product performs in given conditions and link the interactive article that shows it.',
     params: [
-      { name: 'lab', type: 'enum', enum: ['heat_pump', 'tile'], optional: false, description: 'Which lab.' },
+      { name: 'lab', type: 'enum', enum: ['heat_pump', 'tile', 'radiator', 'wall_insulation', 'window', 'underfloor', 'air_conditioner', 'heat_recovery', 'room_light', 'water_use', 'pipe_flow', 'tile_adhesive', 'vinyl_layers', 'sauna'], optional: false, description: 'Which lab.' },
+      { name: 'settings', type: 'object', optional: true, description: 'Any lab except heat_pump and tile. Names and values: radiator {flow °C, room °C, size W at 75 °C}; wall_insulation {thickness cm, outdoor, room, humidity %, wall, material}; window {outdoor, room, humidity, area m², glass}; underfloor {flow, spacing cm, room, cover}; air_conditioner {outdoor, room, area m², sun, insulation}; heat_recovery {outdoor, room, airflow m³/h, efficiency %}; room_light {lumens, beam °, distance m}; water_use {flow L/min, minutes, people, flush}; pipe_flow {flow L/min, bore mm, length m, material}; tile_adhesive {size cm, place, class}; vinyl_layers {wear mm, traffic 1-5, thickness mm}; sauna {volume m³, glass m², walls}.' },
       { name: 'slip_class', type: 'enum', enum: ['R9', 'R10', 'R11', 'R12', 'R13'], optional: true, description: 'tile only: the slip class asked about. Drop a trailing letter, as in R10B.' },
       { name: 'pei_class', type: 'number', optional: true, description: 'tile only: the PEI wear class asked about.' },
       { name: 'outdoor_temp_c', type: 'number', optional: true, description: 'heat_pump, required: outdoor air temperature in °C.' },

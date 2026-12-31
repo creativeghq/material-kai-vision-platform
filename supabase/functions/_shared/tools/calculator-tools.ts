@@ -28,6 +28,8 @@ import {
 } from '../calculators/heatPumpSizing.generated.ts';
 import { computeHeatingCostComparison, HEATING_COST_DEFAULTS, type AcType } from '../calculators/heatingCostComparison.generated.ts';
 import { computeHeatPumpLab, seasonalCop } from '../labs/heatPump.generated.ts';
+import { isModelLab, labChoices, runLabModel } from '../labs/labModels.generated.ts';
+import { LAB_KEYS, labInputsFrom, parseLabSpec, type LabKey } from '../labs/labSpec.generated.ts';
 import { SLIP_CLASSES, WEAR_CLASSES, type SlipClass } from '../labs/tileRatings.generated.ts';
 import { computeInteriorDesignCost, type InteriorPackage, type InteriorPropertyType } from '../calculators/interiorDesignCost.generated.ts';
 import { computeTileQuantity, TILE_LAYOUTS, TILE_OVERAGE_PCT, tilePriceBand, type TileLayout } from '../calculators/tileQuantity.generated.ts';
@@ -185,17 +187,38 @@ export const createHeatingCostComparisonTool = (onChunk: ChunkSink) => {
 export const createProductLabTool = (supabase: any) => {
   return tool(
     async (input: {
-      lab: 'heat_pump' | 'tile'; slip_class?: SlipClass; pei_class?: number;
+      lab: LabKey; settings?: Record<string, string | number>; slip_class?: SlipClass; pei_class?: number;
       outdoor_temp_c?: number; emitter?: EmitterType; room_temp_c?: number;
       floor_area_m2?: number; insulation_level?: InsulationLevel;
     }) => {
-      const { data, error } = await supabase.from('kb_docs').select('slug, title')
+      const { data, error } = await supabase.from('kb_docs').select('slug, title, metadata')
         .eq('metadata->lab->>key', input.lab).eq('status', 'published').eq('visibility', 'public')
         .order('published_at', { ascending: true }).limit(1).maybeSingle();
       const linked = (query: URLSearchParams) => ({
         link: data?.slug ? `[${data.title}](/knowledge-base/${data.slug}?${query})` : null,
         ...(error && { link_error: 'The interactive article could not be looked up.' }),
       });
+      if (isModelLab(input.lab)) {
+        const spec = parseLabSpec(data?.metadata);
+        if (!spec) return JSON.stringify({ success: false, error: error ? 'The article could not be looked up. Try again.' : 'This lab is not published yet.' });
+        const asked = new URLSearchParams(Object.entries(input.settings ?? {}).map(([k, v]) => [k, String(v)]));
+        const values = labInputsFrom(spec, asked);
+        const choices = labChoices(input.lab);
+        const known = [...Object.keys(values), ...choices.map((c) => c.key)];
+        const { label, value, text, readouts } = runLabModel(input.lab, values, Object.fromEntries(asked), null);
+        return JSON.stringify({
+          success: true,
+          result: `${label}: ${value}`, meaning: text, readouts, values_used: values,
+          assumed: known.filter((k) => !asked.has(k)),
+          ignored_settings: [...asked.keys()].filter((k) => !known.includes(k)),
+          settings_available: {
+            ...Object.fromEntries(Object.entries(spec.controls).map(([k, c]) => [k, `${c.label}, ${c.min} to ${c.max} ${c.unit}`])),
+            ...Object.fromEntries(choices.map((c) => [c.key, c.options.map((o) => o.value)])),
+          },
+          basis: spec.modelNotes,
+          ...linked(asked),
+        });
+      }
       if (input.lab === 'tile') {
         const wear = WEAR_CLASSES.find((w) => w.pei === input.pei_class);
         return JSON.stringify({
@@ -241,10 +264,17 @@ export const createProductLabTool = (supabase: any) => {
         'Work out how a product performs in given conditions and link the interactive article that shows it. Free, instant. ' +
         'heat_pump: "what COP will I get at −10 °C with radiators?", "how does a heat pump work?"; needs outdoor_temp_c and emitter. ' +
         'tile: "what does R10 mean?", "is PEI 3 enough for a shop?"; pass slip_class or pei_class. ' +
+        'Every other lab answers a "how does it work / how much do I need" question from `settings`: radiator, wall_insulation, window, underfloor, air_conditioner, heat_recovery, room_light, water_use, pipe_flow, tile_adhesive, vinyl_layers, sauna. ' +
+        'Pass what the user told you; the reply lists every setting it takes, so call again if a needed one was ignored. ' +
         'Answer in one or two sentences with the figures, say when it is an estimate, name anything in `assumed`, and give the link once. Never present it as the figure of a specific model. ' +
         'To choose a size use calculate_heat_pump_sizing; for yearly cost use calculate_heating_cost_comparison.',
       schema: z.object({
-        lab: z.enum(['heat_pump', 'tile']).describe('Which lab.'),
+        lab: z.enum(LAB_KEYS).describe('Which lab.'),
+        settings: z.record(z.string(), z.union([z.string(), z.number()])).optional().describe(
+          'Any lab except heat_pump and tile. Names and values: radiator {flow °C, room °C, size W at 75 °C}; wall_insulation {thickness cm, outdoor, room, humidity %, wall, material}; ' +
+          'window {outdoor, room, humidity, area m², glass}; underfloor {flow, spacing cm, room, cover}; air_conditioner {outdoor, room, area m², sun, insulation}; heat_recovery {outdoor, room, airflow m³/h, efficiency %}; ' +
+          'room_light {lumens, beam °, distance m}; water_use {flow L/min, minutes, people, flush}; pipe_flow {flow L/min, bore mm, length m, material}; tile_adhesive {size cm, place, class}; vinyl_layers {wear mm, traffic 1-5, thickness mm}; sauna {volume m³, glass m², walls}.',
+        ),
         slip_class: z.enum(['R9', 'R10', 'R11', 'R12', 'R13']).optional().describe('tile only: the slip class asked about. Drop a trailing letter, as in R10B.'),
         pei_class: z.number().int().min(1).max(5).optional().describe('tile only: the PEI wear class asked about.'),
         outdoor_temp_c: z.number().min(-20).max(20).optional().describe('heat_pump, required: outdoor air temperature in °C.'),

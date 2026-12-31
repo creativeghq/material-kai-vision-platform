@@ -1,9 +1,6 @@
 import React from 'react';
 
-import { Box, Cylinder, Pipe, Plane } from './iso';
-
-const EDGE = 'stroke-[hsl(var(--muted-foreground))]';
-const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+import { Box, Cylinder, EDGE, Pipe, Plane, range } from './iso';
 
 interface Props {
   stage: string | null;

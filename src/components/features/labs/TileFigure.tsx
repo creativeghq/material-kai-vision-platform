@@ -1,19 +1,9 @@
 import React from 'react';
 
 import { ABSORPTION_GROUPS, SLIP_CLASSES, type AbsorptionGroup, type SlipClass } from '@/lib/labs/tileRatings';
-import { Box, Cylinder, iso, Plane, type P3, TONE } from './iso';
+import { ACCENT, Box, Cylinder, EASE, EDGE, Frame, ICE, iso, Plane, poly, range, type P3, TONE } from './iso';
 
-const EDGE = 'stroke-[hsl(var(--muted-foreground))]';
-const ACCENT = 'stroke-[hsl(var(--accent-text))]';
-const ICE = 'stroke-sky-600 dark:stroke-sky-400';
-const EASE = 'transition-all duration-500 motion-reduce:transition-none';
-const range = (n: number) => Array.from({ length: n }, (_, i) => i);
-const poly = (ps: P3[]) => ps.map((p) => iso(p).map((n) => n.toFixed(1)).join(',')).join(' ');
 const rad = (deg: number) => (deg * Math.PI) / 180;
-
-const Frame: React.FC<{ label: string; top: number; children: React.ReactNode }> = ({ label, top, children }) => (
-  <svg viewBox={`-190 ${top} 480 ${254 - top}`} className="mx-auto block h-auto w-full max-w-[42rem] select-none" role="img" aria-label={label}>{children}</svg>
-);
 
 /** Work boot, heel to toe: distance along the ramp, height above it. */
 const BOOT: Array<[number, number]> = [[0, 0], [66, 0], [70, 12], [58, 22], [34, 28], [31, 62], [2, 62], [0, 12]];

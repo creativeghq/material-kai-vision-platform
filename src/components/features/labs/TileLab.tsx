@@ -1,36 +1,13 @@
-import React, { useId, useState } from 'react';
+import React, { useState } from 'react';
 
-import { Label } from '@/components/core/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { statedValue, type LabSource } from '@/lib/labs/labSpec';
 import {
   ABSORPTION_GROUPS, readAbsorption, readFrost, readSlip, readWear, SLIP_CLASSES, slipAt, slipForSize, wearAt, WEAR_CLASSES,
   type AbsorptionGroup, type SlipClass, type SlipRating,
 } from '@/lib/labs/tileRatings';
-import { LabFrame, LabReadout, LabSlider, useMotionAllowed } from './LabParts';
+import { LabFrame, LabReadout, LabSlider, Pick, useMotionAllowed, Verdict } from './LabParts';
 import type { LabProps } from './ProductLab';
 import { FrostFigure, SlipFigure, solidEnough, WearFigure } from './TileFigure';
-
-const Pick: React.FC<{ label: string; value: string; onChange: (v: string) => void; options: Array<{ value: string; label: string }> }> = ({ label, value, onChange, options }) => {
-  const id = useId();
-  return (
-    <div>
-      <Label htmlFor={id}>{label}</Label>
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger id={id}><SelectValue /></SelectTrigger>
-        <SelectContent>{options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
-      </Select>
-    </div>
-  );
-};
-
-const Verdict: React.FC<{ label: string; value: string; children: React.ReactNode }> = ({ label, value, children }) => (
-  <>
-    <p className="text-sm text-muted-foreground">{label}</p>
-    <p className="text-[2rem] font-medium leading-tight tracking-tight">{value}</p>
-    <p className="mb-4 mt-1.5 text-sm">{children}</p>
-  </>
-);
 
 const ratingName = (r: SlipRating) => [r.version, r.printed].filter(Boolean).join(': ') + (r.optional ? ' (anti-slip version)' : '');
 const wearName = (classes: number[]) => `PEI ${classes.length > 1 ? `${classes[0]} to ${classes[classes.length - 1]}` : classes[0]}`;

@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 const COS = 0.866;
 export type P3 = readonly [number, number, number];
 export const iso = ([x, y, z]: P3): [number, number] => [(x - y) * COS, (x + y) * 0.5 - z];
-const points = (ps: P3[]) => ps.map((p) => iso(p).map((n) => n.toFixed(1)).join(',')).join(' ');
+export const poly = (ps: P3[]) => ps.map((p) => iso(p).map((n) => n.toFixed(1)).join(',')).join(' ');
 
 /** Places flat drawing on a face: `top` takes (x, y), `front` (x, up), `side` (y, up). */
 export const Plane: React.FC<{ face: 'top' | 'front' | 'side'; at: P3; children: React.ReactNode }> = ({ face, at, children }) => {
@@ -15,7 +15,11 @@ export const Plane: React.FC<{ face: 'top' | 'front' | 'side'; at: P3; children:
   return <g transform={`matrix(${m} ${e} ${f})`}>{children}</g>;
 };
 
-const EDGE = 'stroke-[hsl(var(--muted-foreground))]';
+export const EDGE = 'stroke-[hsl(var(--muted-foreground))]';
+export const ACCENT = 'stroke-[hsl(var(--accent-text))]';
+export const ICE = 'stroke-sky-600 dark:stroke-sky-400';
+export const EASE = 'transition-all duration-500 motion-reduce:transition-none';
+export const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 export const TONE = {
   top: 'fill-[hsl(var(--card))]',
   front: 'fill-[hsl(var(--surface-sunken))]',
@@ -27,9 +31,9 @@ export const Box: React.FC<{ at: P3; size: P3; lit?: boolean }> = ({ at: [x, y, 
   const sw = lit ? 1.8 : 0.9;
   return (
     <g strokeWidth={sw} strokeLinejoin="round" className={edge}>
-      <polygon className={TONE.front} points={points([[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]])} />
-      <polygon className={TONE.side} points={points([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]])} />
-      <polygon className={TONE.top} points={points([[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]])} />
+      <polygon className={TONE.front} points={poly([[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]])} />
+      <polygon className={TONE.side} points={poly([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]])} />
+      <polygon className={TONE.top} points={poly([[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]])} />
     </g>
   );
 };
@@ -57,15 +61,19 @@ const FLOW = {
   power: 'stroke-[hsl(var(--accent-text))]',
 } as const;
 
-export const Pipe: React.FC<{ path: P3[]; heat: keyof typeof FLOW; moving: boolean; width?: number }> = ({ path, heat, moving, width = 7 }) => {
-  const pts = points(path);
+export const Pipe: React.FC<{ path: P3[]; heat: keyof typeof FLOW; moving: boolean; width?: number; seconds?: number }> = ({ path, heat, moving, width = 7, seconds = 0.9 }) => {
+  const pts = poly(path);
   return (
     <g fill="none" strokeLinejoin="round" strokeLinecap="round">
       <polyline points={pts} strokeWidth={width + 2} className={EDGE} />
       <polyline points={pts} strokeWidth={width} className="stroke-[hsl(var(--card))]" />
       <polyline points={pts} strokeWidth={width * 0.5} strokeDasharray="9 7" className={FLOW[heat]}>
-        {moving && <animate attributeName="stroke-dashoffset" from="16" to="0" dur="0.9s" repeatCount="indefinite" />}
+        {moving && <animate attributeName="stroke-dashoffset" from="16" to="0" dur={`${seconds}s`} repeatCount="indefinite" />}
       </polyline>
     </g>
   );
 };
+
+export const Frame: React.FC<{ label: string; top: number; children: React.ReactNode }> = ({ label, top, children }) => (
+  <svg viewBox={`-190 ${top} 480 ${254 - top}`} className="mx-auto block h-auto w-full max-w-[42rem] select-none" role="img" aria-label={label}>{children}</svg>
+);

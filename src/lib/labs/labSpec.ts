@@ -1,6 +1,9 @@
 /** What a lab article (`kb_docs.metadata.lab`) may hold, read defensively: it is stored, hand-edited json. */
 export const LAB_DOC_KIND = 'product_lab';
-export const LAB_KEYS = ['heat_pump', 'tile'] as const;
+export const LAB_KEYS = [
+  'heat_pump', 'tile', 'radiator', 'wall_insulation', 'window', 'underfloor', 'air_conditioner', 'heat_recovery',
+  'room_light', 'water_use', 'pipe_flow', 'tile_adhesive', 'vinyl_layers', 'sauna',
+] as const;
 export type LabKey = (typeof LAB_KEYS)[number];
 
 export interface LabControl { label: string; unit: string; min: number; max: number; step: number; default: number }
