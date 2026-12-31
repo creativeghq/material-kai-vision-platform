@@ -185,7 +185,10 @@ Deno.serve(withApiLogging('contracts-api', async (req: Request) => {
   if (!workspaceId) return json({ error: 'workspace_id is required' }, 400);
 
   // Gate: tenancy → module publish → entitlement (matches hr-api ordering).
-  if (!(await userHasWorkspaceCapability(service, userId, workspaceId, ['quotes.use', 'finance.manage', 'hr.manage']))) return json({ error: 'not found' }, 404);
+  // An estate agent holds none of the office capabilities: property contracts only, and RLS narrows
+  // those to the agent's own listings.
+  const officeAccess = await userHasWorkspaceCapability(service, userId, workspaceId, ['quotes.use', 'finance.manage', 'hr.manage']);
+  if (!officeAccess && !(await userHasWorkspaceCapability(service, userId, workspaceId, 'realestate.listings.manage'))) return json({ error: 'not found' }, 404);
   if (!(await isModuleEnabled(service, 'contracts'))) throw new HttpError(404, 'Contracts module is not available');
   const ent = await assertEntitled(service, workspaceId, 'contracts');
   if (!ent.ok) return ent.response;
@@ -194,6 +197,16 @@ Deno.serve(withApiLogging('contracts-api', async (req: Request) => {
   const authHeader = req.headers.get('Authorization') ?? '';
   const asUser = auth.supabaseAsUser
     ?? createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false } });
+
+  if (!officeAccess && action !== 'list') {
+    if (action === 'create') {
+      if (body?.context !== 'realestate' || !body?.property_id) return json({ error: 'You can only add contracts to your own listings.' }, 403);
+    } else {
+      const { data: own } = await asUser.from('contracts').select('id')
+        .eq('id', String(body?.id ?? '')).eq('workspace_id', workspaceId).eq('context', 'realestate').maybeSingle();
+      if (!own) return json({ error: 'not found' }, 404);
+    }
+  }
 
   if (action === 'create') {
     const subjectTables: Record<(typeof SUBJECT_COLS)[number], string> = {
@@ -244,7 +257,8 @@ Deno.serve(withApiLogging('contracts-api', async (req: Request) => {
 
   if (action === 'list') {
     let q = asUser.from('contracts').select('*').eq('workspace_id', workspaceId).order('created_at', { ascending: false }).limit(200);
-    if (body?.context) q = q.eq('context', String(body.context));
+    if (!officeAccess) q = q.eq('context', 'realestate');
+    else if (body?.context) q = q.eq('context', String(body.context));
     for (const col of SUBJECT_COLS) if (body?.[col]) q = q.eq(col, String(body[col]));
     if (body?.status) q = q.eq('status', String(body.status));
     const { data, error } = await q;

@@ -85,8 +85,8 @@ export function resolveItem(it: ItemRow, dims: Record<string, number>, rates: Re
 }
 
 /**
- * Plan lines → quote items. An ordinary line collapses to one row at its line total; a SCHEDULE
- * line crosses with its real quantity and rate, because the quote is where it gets priced. A line
+ * Plan lines → quote items, at their real quantity and rate. A line whose quantity × rate does not
+ * give its total to the cent collapses to one unit-less row at that total. A line
  * with no price goes over as `call_for_price`, which blocks acceptance, never as a €0.00 offer.
  * A line whose quantity is 0 is not part of this job and `quote_items` refuses it. A counted line
  * stated at 0 is already inside another line's rate: it stays in the workshop's schedule only.
@@ -100,17 +100,19 @@ export function buildQuoteItems(quoteId: string, items: ItemRow[]) {
       const qty = Number(it.quantity ?? 1);
       const count = `${qty}${it.unit ? ` ${it.unit}` : ''}`;
       const unpriced = isUnpriced(it);
-      const perUnit = !!it.is_schedule || (unpriced && !it.is_allowance);
+      const rate = Number(it.unit_price ?? 0);
+      const exact = !it.is_allowance && rate > 0 && round2(qty * rate) === round2(Number(it.line_total ?? 0));
+      const perUnit = !!it.is_schedule || exact || (unpriced && !it.is_allowance);
       return {
         quote_id: quoteId,
         product_id: null,
         custom_product_name: it.label,
-        custom_unit: it.unit ?? null,
+        custom_unit: perUnit ? it.unit ?? null : null,
         quantity: perUnit ? qty : 1,
         unit_price: unpriced ? null : Number((perUnit ? it.unit_price : it.line_total) ?? 0),
         pricing_status: unpriced ? 'call_for_price' : 'priced',
         room: it.parent_id ? sectionLabel[it.parent_id] ?? null : null,
-        dimensions: it.is_allowance ? 'Allowance' : unpriced ? count : `${count} × ${Number(it.unit_price ?? 0).toFixed(2)}`,
+        dimensions: it.is_allowance ? 'Allowance' : unpriced ? count : perUnit ? null : `${count} × ${rate.toFixed(2)}`,
         notes: it.notes ?? null,
         added_from: 'manual',
       };

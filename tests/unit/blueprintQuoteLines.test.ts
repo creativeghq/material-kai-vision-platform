@@ -72,7 +72,7 @@ describe('buildQuoteItems', () => {
   it('never sends a zero quantity, which quote_items refuses', () => {
     const out = quote(row({ id: 'gola', is_schedule: true, quantity: 0 }), row({ id: 'none', quantity: 0, material_cost: 5 }), row({ id: 'bin', quantity: 2, material_cost: 5 }));
     expect(out.map((r) => r.custom_product_name)).toEqual(['bin']);
-    expect(out[0]).toMatchObject({ quantity: 1, unit_price: 10, pricing_status: 'priced' });
+    expect(out[0]).toMatchObject({ quantity: 2, unit_price: 5, dimensions: null, pricing_status: 'priced' });
   });
 
   it('sends a line nobody priced as call_for_price with its real count, never as 0', () => {

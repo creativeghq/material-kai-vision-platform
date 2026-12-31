@@ -66,6 +66,7 @@ export interface PropertyInquiry {
 export interface PropertyViewing {
   id: string; property_id: string; crm_contact_id: string | null; agent_id: string | null;
   scheduled_at: string; type: string; status: string; feedback: string | null; created_at: string;
+  contact?: { id: string; name: string | null } | null;
   property?: { id: string; title: string | null; reference_code: string | null } | null;
 }
 

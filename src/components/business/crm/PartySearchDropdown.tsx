@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Building2, Check, Search, User } from 'lucide-react';
+import { Building2, Check, Search, User, UserPlus } from 'lucide-react';
 
 import { supabase } from '@/integrations/supabase/client';
 import { CRM_SEARCH_COLUMN, foldedLike } from '@/services/crmSearch';
@@ -9,6 +9,8 @@ import {
 } from '@/components/core/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/core/ui/popover';
 import type { PartyRef } from '@/components/business/crm/partyRef';
+import { QuickCreatePartyDialog, type QuickPartyKind } from '@/components/business/crm/QuickCreatePartyDialog';
+import { useWorkspace } from '@/contexts/WorkspaceContext';
 
 // Re-exported so a call site needs one import, not two. The rules live in `partyRef.ts`, which
 // is free of the Supabase client and therefore directly testable.
@@ -36,7 +38,9 @@ export function PartySearchDropdown({
   disabled?: boolean;
   id?: string;
 }) {
+  const { activeWorkspaceId } = useWorkspace();
   const [open, setOpen] = useState(false);
+  const [creating, setCreating] = useState<QuickPartyKind | null>(null);
   const [term, setTerm] = useState('');
   const [options, setOptions] = useState<Option[]>([]);
   const [loading, setLoading] = useState(false);
@@ -63,13 +67,13 @@ export function PartySearchDropdown({
 
   useEffect(() => {
     const q = term.trim();
-    if (q.length < 2) { setOptions([]); return; }
+    if (q.length < 2 || !activeWorkspaceId) { setOptions([]); return; }
     setLoading(true);
     const t = setTimeout(async () => {
       const [companies, contacts] = await Promise.all([
-        supabase.from('crm_companies').select('id, name, email')
+        supabase.from('crm_companies').select('id, name, email').eq('workspace_id', activeWorkspaceId)
           .ilike(CRM_SEARCH_COLUMN, foldedLike(q)).limit(PER_TABLE),
-        supabase.from('crm_contacts').select('id, name, first_name, last_name, email')
+        supabase.from('crm_contacts').select('id, name, first_name, last_name, email').eq('workspace_id', activeWorkspaceId)
           .ilike(CRM_SEARCH_COLUMN, foldedLike(q)).limit(PER_TABLE),
       ]);
       const next: Option[] = [];
@@ -84,7 +88,7 @@ export function PartySearchDropdown({
       setLoading(false);
     }, 200);
     return () => { clearTimeout(t); setLoading(false); };
-  }, [term]);
+  }, [term, activeWorkspaceId]);
 
   const groups = useMemo(() => ({
     company: options.filter((o) => o.kind === 'company'),
@@ -99,6 +103,7 @@ export function PartySearchDropdown({
   };
 
   return (
+    <>
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
@@ -126,7 +131,15 @@ export function PartySearchDropdown({
               : loading
                 ? <CommandEmpty>Searching…</CommandEmpty>
                 : options.length === 0
-                  ? <CommandEmpty>Nothing matched. Add them in CRM first.</CommandEmpty>
+                  ? (
+                    <div className="px-3 py-5 text-center">
+                      <p className="text-sm text-muted-foreground">Nothing matched &ldquo;{term.trim()}&rdquo;.</p>
+                      <div className="mt-2.5 flex flex-wrap justify-center gap-2">
+                        <Button type="button" size="sm" variant="outline" onClick={() => { setOpen(false); setCreating('contact'); }}><UserPlus className="h-4 w-4" />Add person</Button>
+                        <Button type="button" size="sm" variant="outline" onClick={() => { setOpen(false); setCreating('company'); }}><Building2 className="h-4 w-4" />Add company</Button>
+                      </div>
+                    </div>
+                  )
                   : null}
             {groups.company.length > 0 && (
               <CommandGroup heading="Companies">
@@ -166,6 +179,15 @@ export function PartySearchDropdown({
         </Command>
       </PopoverContent>
     </Popover>
+    {creating && (
+      <QuickCreatePartyDialog
+        kind={creating}
+        initialName={term.trim()}
+        onClose={() => setCreating(null)}
+        onCreated={(id, name) => { pick({ kind: creating, id, label: name }); setCreating(null); }}
+      />
+    )}
+    </>
   );
 }
 

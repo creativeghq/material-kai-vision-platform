@@ -102,7 +102,7 @@ export const QuickCreatePartyDialog: React.FC<Props> = ({ kind, initialName = ''
             <Icon className="h-4 w-4 text-primary" /> New {label}
           </DialogTitle>
           <DialogDescription>
-            Created in this workspace and linked to the deal straight away. You can fill in the
+            Created in this workspace and picked here straight away. You can fill in the
             rest on the {label}&rsquo;s own page later.
           </DialogDescription>
         </DialogHeader>

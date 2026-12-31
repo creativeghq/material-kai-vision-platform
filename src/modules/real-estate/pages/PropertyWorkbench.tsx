@@ -43,6 +43,7 @@ import {
 import { PropertyLeads } from '../components/PropertyLeads';
 import { ContractsSection } from '@/components/features/contracts/ContractsSection';
 import { INSPECTION_TYPES, INSPECTION_CONDITIONS } from '../realEstateVocabulary';
+import { ContactSearchDropdown } from '@/components/business/crm/ContactSearchDropdown';
 import { PartySearchDropdown, partyColumns, partyRefOf } from '@/components/business/crm/PartySearchDropdown';
 import { NewInvoiceDialog } from '@/modules/finance/components/NewInvoiceDialog';
 import { CmaReportDialog } from '../components/CmaReportDialog';
@@ -229,6 +230,7 @@ export default function PropertyWorkbench() {
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [newViewingAt, setNewViewingAt] = useState('');
+  const [newViewingWith, setNewViewingWith] = useState<string | null>(null);
   const [openHouses, setOpenHouses] = useState<OpenHouse[]>([]);
   const [newOpenHouseAt, setNewOpenHouseAt] = useState('');
   const [newOpenHouseNote, setNewOpenHouseNote] = useState('');
@@ -914,18 +916,19 @@ export default function PropertyWorkbench() {
               views={[
                 { id: 'viewings', label: 'Viewings', icon: CalendarClock, count: viewings.length, content: (<>
             {editable && (
-              <div className="flex flex-wrap items-end gap-2">
-                <input type="datetime-local" value={newViewingAt} onChange={(e) => setNewViewingAt(e.target.value)} className="h-9 rounded-sm border border-hairline bg-card px-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/20" />
+              <div className="flex flex-wrap items-center gap-2">
+                <input type="datetime-local" aria-label="Viewing date and time" value={newViewingAt} onChange={(e) => setNewViewingAt(e.target.value)} className="h-9 rounded-sm border border-hairline bg-card px-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/20" />
+                <div className="w-full sm:w-64"><ContactSearchDropdown selectedContactId={newViewingWith} onSelect={setNewViewingWith} placeholder="Who is it with? (optional)" allowCreate /></div>
                 <Button size="sm" variant="outline" disabled={!newViewingAt || busy} onClick={async () => {
                   if (!ws || !newViewingAt) return;
                   setBusy(true);
                   try {
-                    const created = await realEstateService.createViewing(ws, { property_id: id, scheduled_at: new Date(newViewingAt).toISOString() });
+                    const created = await realEstateService.createViewing(ws, { property_id: id, scheduled_at: new Date(newViewingAt).toISOString(), crm_contact_id: newViewingWith ?? undefined });
                     // Push to the agent's Google Calendar if they've connected one. Best-effort by
                     // design: a calendar problem must never stop a viewing being booked, and the
                     // connection records last_sync_error either way.
                     realEstateService.calendarPushViewing(ws, created.id).catch(() => {});
-                    setNewViewingAt(''); await load(); toast({ title: 'Viewing scheduled' });
+                    setNewViewingAt(''); setNewViewingWith(null); await load(); toast({ title: 'Viewing scheduled' });
                   }
                   catch (e) { toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' }); }
                   finally { setBusy(false); }
@@ -937,12 +940,15 @@ export default function PropertyWorkbench() {
               <div className="divide-y divide-hairline border-b border-hairline">
                 {viewings.map((v) => (
                   <div key={v.id} className="flex items-center gap-4 py-3 text-base">
-                    <div className="flex-1">{formatDate(v.scheduled_at, { withTime: true })} · <span className="capitalize text-muted-foreground">{v.type.replace('_', ' ')}</span></div>
+                    <div className="flex-1">{formatDate(v.scheduled_at, { withTime: true })} · <span className="capitalize text-muted-foreground">{v.type.replace('_', ' ')}</span>{v.contact?.name ? <> · <Link className="hover:underline" to={`/crm/contacts/${v.contact.id}`}>{v.contact.name}</Link></> : null}</div>
                     {editable && (
                       <select className="h-9 rounded-sm border border-hairline bg-card px-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/20" value={v.status}
                         onChange={async (e) => {
-                          const upd = await realEstateService.updateViewing(ws!, v.id, { status: e.target.value });
-                          setViewings((prev) => prev.map((x) => x.id === v.id ? upd : x));
+                          const status = e.target.value;
+                          try {
+                            const upd = await realEstateService.updateViewing(ws!, v.id, { status });
+                            setViewings((prev) => prev.map((x) => x.id === v.id ? upd : x));
+                          } catch (err) { toast({ title: 'Could not change the viewing', description: (err as Error).message, variant: 'destructive' }); return; }
                           // Cancelling here must clear it from the agent's phone, not leave a ghost.
                           realEstateService.calendarPushViewing(ws!, v.id).catch(() => {});
                         }}>
@@ -1557,16 +1563,21 @@ const CommissionPanel: React.FC<{ ws: string | null; propertyId: string; propert
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState<Record<string, any>>({});
   const [invoiceOpen, setInvoiceOpen] = useState(false);
+  const [agreed, setAgreed] = useState<PropertyOffer | null>(null);
 
   const load = useCallback(async () => {
     if (!ws) return;
-    const rows = await realEstateService.listSales(ws, propertyId).catch(() => []);
+    const [rows, offers] = await Promise.all([
+      realEstateService.listSales(ws, propertyId).catch(() => []),
+      realEstateService.listOffers(ws, propertyId).catch(() => []),
+    ]);
+    setAgreed(offers.find((o) => o.status === 'accepted') ?? null);
     setSale(rows[0] ?? null);
   }, [ws, propertyId]);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
-    if (property) setF((p) => ({ sale_price: p.sale_price ?? property.price ?? '', commission_pct: p.commission_pct ?? property.commission_pct ?? '', commission_fixed: p.commission_fixed ?? '' }));
-  }, [property]);
+    if (property && sale !== undefined) setF((p) => ({ sale_price: p.sale_price ?? agreed?.amount ?? property.price ?? '', commission_pct: p.commission_pct ?? property.commission_pct ?? '', commission_fixed: p.commission_fixed ?? '' }));
+  }, [property, sale, agreed]);
 
   const complete = async () => {
     if (!ws || !f.sale_price) { toast({ title: 'Sale price is required', variant: 'destructive' }); return; }

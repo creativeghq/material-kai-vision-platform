@@ -1085,7 +1085,7 @@ export const NewOrderModal: React.FC<{
             label="Order Note"
             htmlFor="neworder-notes"
             optional
-            hint="Prints on the invoice and the payment receipt, and stays visible on the order here."
+            hint={orderType === 'purchase' ? 'Prints on the order sheet for the supplier, and stays visible on the order here.' : 'Prints on the invoice and the payment receipt, and stays visible on the order here.'}
           >
             <Textarea
               id="neworder-notes"

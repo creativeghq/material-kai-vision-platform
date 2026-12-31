@@ -403,7 +403,7 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         if (owns) {
           const [inq, vw, ph, docs] = await Promise.all([
             supabase.from('property_inquiries').select('*').eq('property_id', id).order('created_at', { ascending: false }),
-            supabase.from('property_viewings').select('*').eq('property_id', id).order('scheduled_at', { ascending: false }),
+            supabase.from('property_viewings').select('*, contact:crm_contacts!property_viewings_crm_contact_id_fkey ( id, name )').eq('property_id', id).order('scheduled_at', { ascending: false }),
             supabase.from('property_price_history').select('*').eq('property_id', id).order('changed_at', { ascending: false }),
             supabase.from('property_documents').select('*').eq('property_id', id).order('created_at', { ascending: false }),
           ]);
@@ -1632,7 +1632,7 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
       // ── Viewings (agent-scoped, Google Calendar sync in P2) ────────────
       case 'list-viewings': {
         let q = supabase.from('property_viewings')
-          .select('*, property:properties!property_viewings_property_id_fkey ( id, title, reference_code )')
+          .select('*, property:properties!property_viewings_property_id_fkey ( id, title, reference_code ), contact:crm_contacts!property_viewings_crm_contact_id_fkey ( id, name )')
           .eq('workspace_id', workspaceId)
           .order('scheduled_at', { ascending: false });
         if (!access.isBroker) q = q.eq('agent_id', userId);       // D7 self-scope
@@ -1734,7 +1734,7 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         }
         if (body.scheduled_at !== undefined) patch.scheduled_at = body.scheduled_at;
         if (body.feedback !== undefined) patch.feedback = body.feedback;
-        const { data, error } = await supabase.from('property_viewings').update(patch).eq('id', vId).eq('workspace_id', workspaceId).select('*').single();
+        const { data, error } = await supabase.from('property_viewings').update(patch).eq('id', vId).eq('workspace_id', workspaceId).select('*, contact:crm_contacts!property_viewings_crm_contact_id_fkey ( id, name )').single();
         if (error) throw new HttpError(400, error.message);
         // Keep the linked calendar meeting in sync (reschedule + status; trigger recomputes reminder_at).
         if (data?.meeting_id && (body.status !== undefined || body.scheduled_at !== undefined)) {
@@ -1918,7 +1918,7 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         if (body.property_id) q = q.eq('property_id', String(body.property_id));
         const { data, error } = await q;
         if (error) throw new HttpError(400, error.message);
-        const rows = (data ?? []).filter((s: any) => access.isBroker || canViewProperty(s.property ?? {}));
+        const rows = (data ?? []).filter((s: any) => access.isBroker || ownsProperty(s.property ?? {}));
         return json({ sales: rows });
       }
 
