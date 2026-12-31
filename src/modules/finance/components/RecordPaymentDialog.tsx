@@ -844,7 +844,7 @@ export const RecordPaymentDialog: React.FC<{
                 <p className="text-xs text-muted-foreground">
                   {orderId ? 'This order has no invoice yet' : <NoneYet>Nothing open to settle</NoneYet>} — the money
                   will be held as credit.{' '}
-                  <Link to="/finance?tab=invoices" className="underline underline-offset-2 hover:text-foreground">
+                  <Link to="/finance?tab=doc_invoices" className="underline underline-offset-2 hover:text-foreground">
                     Check the invoices
                   </Link>{' '}if you expected one here.
                 </p>

@@ -275,7 +275,7 @@ Deno.serve(withApiLogging('finance-storefront', async (req) => {
           source: 'storefront', total: totalGross, currency,
           title: 'New order from your online store',
           body: `${customer.name} placed an order for ${totalGross.toFixed(2)} ${currency}, awaiting payment.`,
-          action_url: `/finance?tab=invoices`,
+          action_url: `/finance/invoices/${invoice.id}`,
         }));
       } catch { /* the order is recorded; a notification is not worth losing it over */ }
 

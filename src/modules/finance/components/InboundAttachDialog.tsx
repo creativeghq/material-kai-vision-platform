@@ -281,7 +281,7 @@ export const InboundAttachDialog: React.FC<{
                 description={query ? undefined : 'A purchase order appears here once it is confirmed.'}
                 action={query
                   ? <Button size="sm" variant="outline" onClick={() => setQuery('')}>Clear search</Button>
-                  : <Button asChild size="sm" variant="outline"><Link to={`${financeBase}?tab=orders`}>Open orders</Link></Button>}
+                  : <Button asChild size="sm" variant="outline"><Link to={`${financeBase}?tab=doc_orders`}>Open orders</Link></Button>}
               />
             )}
           </div>)}

@@ -134,6 +134,10 @@ import { getErrorMessage } from '@/utils/errorText';
 /** Tabs with a pane; the last two point old links at Warehouse. Anything else opens the dashboard. */
 const KNOWN_TABS = new Set<string>([...Object.values(FINANCE_TAB), 'doc_dispatch', 'warehouse']);
 
+/** Sent notices and emails still say `?tab=orders` for the pane keyed `doc_orders`. */
+const financeTabOf = (requested: string | null): string =>
+  [requested, `doc_${requested}`].find((t): t is string => t !== null && KNOWN_TABS.has(t)) ?? FINANCE_TAB.dashboard;
+
 const AGE_BUCKETS: AgeBucket[] = ['current', '0-30', '31-60', '61-90', '90+'];
 
 type DashPeriod = Exclude<ReportPeriod, 'last_year' | 'custom'>;
@@ -198,11 +202,10 @@ const FinancePage: React.FC = () => {
   const workspaceId = activeWorkspaceId;
   const [payRevolutBillId, setPayRevolutBillId] = useState<string | null>(null);
   const [draftAllBusy, setDraftAllBusy] = useState(false);
-  // Tab is URL-driven so other surfaces (e.g. the CRM Account tab) can deep-link
-  // straight to a view — /finance?tab=parties&party=company:<id>.
+  // The tab is in the URL so other pages can link to it: /finance?tab=parties&party=company:<id>.
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
-  const activeTab = requestedTab && KNOWN_TABS.has(requestedTab) ? requestedTab : FINANCE_TAB.dashboard;
+  const activeTab = financeTabOf(requestedTab);
   const autoOpenParty = searchParams.get('party');
   const onTabChange = (v: string) => {
     const p = new URLSearchParams(searchParams);
