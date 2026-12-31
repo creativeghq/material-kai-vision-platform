@@ -108,7 +108,7 @@ export const ShortLetTab: React.FC<{ ws: string | null; propertyId: string; ical
             <div className="space-y-3 rounded-xs border border-hairline bg-surface-sunken p-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
                 <div><Label htmlFor={`${uid}-check-in`} className="text-xs">Check-in</Label><Input id={`${uid}-check-in`} className="h-9" type="date" value={draft.check_in} onChange={(e) => setDraft({ ...draft, check_in: e.target.value })} /></div>
-                <div><Label htmlFor={`${uid}-check-out`} className="text-xs">Check-out</Label><Input id={`${uid}-check-out`} className="h-9" type="date" value={draft.check_out} onChange={(e) => setDraft({ ...draft, check_out: e.target.value })} /></div>
+                <div><Label htmlFor={`${uid}-check-out`} className="text-xs">Check-out</Label><Input id={`${uid}-check-out`} className="h-9" type="date" min={draft.check_in || undefined} value={draft.check_out} onChange={(e) => setDraft({ ...draft, check_out: e.target.value })} /></div>
                 <div><Label htmlFor={`${uid}-guest-name`} className="text-xs">Guest</Label><Input id={`${uid}-guest-name`} className="h-9" value={draft.guest_name} onChange={(e) => setDraft({ ...draft, guest_name: e.target.value })} /></div>
                 <div><Label htmlFor={`${uid}-nightly-rate`} className="text-xs">Nightly Rate</Label><Input id={`${uid}-nightly-rate`} className="h-9" type="number" value={draft.nightly_rate} onChange={(e) => setDraft({ ...draft, nightly_rate: e.target.value })} /></div>
                 <div>
@@ -121,7 +121,7 @@ export const ShortLetTab: React.FC<{ ws: string | null; propertyId: string; ical
               <p className="text-sm text-muted-foreground">Check-out is the morning of departure — the same day can be another guest’s check-in.</p>
               <div className="flex justify-end gap-2">
                 <Button size="sm" variant="outline" onClick={() => setDraft(null)}><X className="h-4 w-4" />Cancel</Button>
-                <Button size="sm" disabled={busy || !draft.check_in || !draft.check_out} onClick={addBooking}>
+                <Button size="sm" disabled={busy || !draft.check_in || draft.check_out <= draft.check_in} onClick={addBooking}>
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}Add</Button>
               </div>
             </div>

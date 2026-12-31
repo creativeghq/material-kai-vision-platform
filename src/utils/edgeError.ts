@@ -26,6 +26,8 @@ export interface ParsedEdgeError {
 }
 
 const SERVER_FAILED = 'Something failed on our side. Please try again in a moment.';
+const ROW_NOT_ACCEPTED = 'Something entered here is not accepted. Check the values, especially dates and amounts, and try again.';
+const REFUSED_ROW = /violates (check|foreign key|not-null|exclusion) constraint|invalid input syntax for type/i;
 const TECHNICAL = /violates (?!unique)|does not exist|permission denied for|statement timeout|syntax error|JSON object requested|schema cache|fetch failed|is not a function|Cannot read prop|non-2xx status/i;
 
 /**
@@ -60,6 +62,7 @@ export async function parseEdgeError(error: unknown, fallback = 'Request failed'
   }
   const said = message ? String(message) : (anyErr?.message ? String(anyErr.message) : fallback);
   const unreadable = (status ?? 0) >= 500 && (/^[a-z][a-z0-9_]*$/.test(said) || TECHNICAL.test(said));
+  if (!unreadable && REFUSED_ROW.test(said)) return { message: ROW_NOT_ACCEPTED, code, module, status, body: parsedBody };
   return { message: unreadable ? SERVER_FAILED : said, code, module, status, body: parsedBody };
 }
 

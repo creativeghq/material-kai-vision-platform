@@ -482,7 +482,7 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         if (!id) return json({ error: 'property_id is required' }, 400);
         const property = await loadEditable(id);
         const gate = checkPublishRequirements(property);
-        if (!gate.ok) return json({ code: 'publish_blocked', errors: gate.hardErrors, warnings: gate.warnings }, 422);
+        if (!gate.ok) return json({ code: 'publish_blocked', error: `Not published yet. Still missing: ${gate.hardErrors.join(', ')}.`, errors: gate.hardErrors, warnings: gate.warnings }, 422);
         const patch: Record<string, unknown> = {
           listing_status: 'active',
           is_public: true,

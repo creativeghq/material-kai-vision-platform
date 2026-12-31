@@ -412,7 +412,6 @@ export const realEstateService = {
   updateProperty: (ws: string, propertyId: string, fields: Record<string, unknown>) =>
     call<{ property: Property }>(ws, 'update-property', { property_id: propertyId, ...fields }).then((r) => r.property),
   deleteProperty: (ws: string, propertyId: string) => call<{ ok: true }>(ws, 'delete-property', { property_id: propertyId }),
-  /** May reject with a `publish_blocked` payload — see isPublishBlocked(). */
   publishProperty: (ws: string, propertyId: string) =>
     call<{ property: Property; warnings: string[] }>(ws, 'publish-property', { property_id: propertyId }),
   unpublishProperty: (ws: string, propertyId: string) =>
@@ -643,11 +642,6 @@ export const realEstateService = {
     call<{ open_house: OpenHouse }>(ws, 'upsert-open-house', { property_id: propertyId, ...fields }).then((r) => r.open_house),
   deleteOpenHouse: (ws: string, openHouseId: string) => call<{ ok: true }>(ws, 'delete-open-house', { open_house_id: openHouseId }),
 };
-
-/** Detect the 422 publish-gate rejection so the UI can list the missing fields. */
-export function isPublishBlocked(e: unknown): e is { code: 'publish_blocked'; errors: string[]; warnings: string[] } {
-  return !!e && typeof e === 'object' && (e as any).code === 'publish_blocked';
-}
 
 // ── Public token page + cross-workspace discovery (no auth; toPublic-projected) ──
 export interface PublicListing { listing: Record<string, any>; photos: { id: string; kind: string; caption: string | null; is_cover: boolean; url: string | null }[]; walkthrough?: WalkthroughPayload | null; custom_fields?: Array<{ key: string; label: string; value: string }> }

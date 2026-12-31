@@ -35,7 +35,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/core/ui/dropdown-menu';
 import {
-  realEstateService, isPublishBlocked, rentStatusLabel,
+  realEstateService, rentStatusLabel,
   type Property, type PropertyPhoto, type PropertyInquiry, type PropertyViewing, type PropertyOffer,
   type Tenancy, type RentCharge, type MaintenanceWorkOrder, type LandlordStatement, type PropertySale,
   type InvestmentMetrics, type PropertyDocument, type OpenHouse, type TenancyInspection, DOC_TYPE_LABELS,
@@ -301,8 +301,7 @@ export default function PropertyWorkbench() {
       setProperty(p);
       toast({ title: 'Published', description: warnings.length ? `Warnings: ${warnings.join(', ')}` : 'Listing is now live.' });
     } catch (e) {
-      if (isPublishBlocked(e)) toast({ title: 'Cannot publish yet', description: `Missing: ${e.errors.join(', ')}`, variant: 'destructive' });
-      else toast({ title: 'Publish failed', description: (e as Error).message, variant: 'destructive' });
+      toast({ title: 'Could not publish', description: (e as Error).message, variant: 'destructive' });
     } finally { setBusy(false); }
   };
 
@@ -1836,7 +1835,7 @@ const FormSection: React.FC<{
   </Card>
 );
 const F: React.FC<{ label: string; wide?: boolean; children: React.ReactNode }> = ({ label, wide, children }) => (
-  <div className={wide ? 'sm:col-span-2 lg:col-span-3' : ''}><Label className="mb-1.5 block text-xs">{label}</Label>{children}</div>
+  <div role="group" aria-label={label} className={wide ? 'sm:col-span-2 lg:col-span-3' : ''}><Label className="mb-1.5 block text-xs">{label}</Label>{children}</div>
 );
 // `readonly string[]`, because the vocabularies these options come from are declared
 // `as const` (#391 — one source per value set) and a mutable `string[]` parameter
