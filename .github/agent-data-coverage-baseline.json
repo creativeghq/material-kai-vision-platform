@@ -60,6 +60,8 @@
     "get_deal_velocity",
     "get_embed_analytics_summary",
     "get_embed_spec_options",
+    "get_expense_filing_prefill",
+    "get_expense_filing_queue",
     "get_factory_pricing",
     "get_flow_suggestions",
     "get_gsc_movers",

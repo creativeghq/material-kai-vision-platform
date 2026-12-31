@@ -33,5 +33,5 @@ export const peppolService = {
   send: (workspaceId: string, invoiceId: string) =>
     call<{ ok: boolean; status?: string; receiver?: string; not_listed?: boolean; error?: string }>({ action: 'send', workspace_id: workspaceId, invoice_id: invoiceId }),
   status: (workspaceId: string, invoiceId: string) =>
-    call<{ transmission: PeppolTransmission | null; check_error?: string }>({ action: 'status', workspace_id: workspaceId, invoice_id: invoiceId }),
+    call<{ transmission: PeppolTransmission | null; check_error?: string | null }>({ action: 'status', workspace_id: workspaceId, invoice_id: invoiceId }),
 };

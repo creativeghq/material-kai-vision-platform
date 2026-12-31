@@ -562,9 +562,10 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
     const markFloor = async (source: 'mydata' | 'mydata_self'): Promise<string | null> => {
       const since = new Date(Date.now() - RECHECK_FILED_WITHIN_DAYS * 86_400_000).toISOString();
       const { data } = await supabase.from('inbound_documents').select('mark')
-        .eq('workspace_id', workspaceId).gte('created_at', since)
+        .eq('workspace_id', workspaceId)
         .in('source', source === 'mydata' ? ['mydata'] : ['mydata_self', 'platform', 'email', 'upload', 'peppol', 'api'])
         .not('mark', 'is', null)
+        .gte('created_at', since)
         .order('mark', { ascending: true }).limit(1);
       const low = (data as Array<{ mark: string }> | null)?.[0]?.mark;
       return low && /^\d+$/.test(low) ? (BigInt(low) - 1n).toString() : null;

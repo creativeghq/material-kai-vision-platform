@@ -168,15 +168,16 @@ async function status(db: SupabaseClient, workspaceId: string, invoiceId: string
     .eq('workspace_id', workspaceId).eq('invoice_id', invoiceId).order('created_at', { ascending: false }).limit(1).maybeSingle();
   if (error) throw new HttpError(500, error.message);
   if (!t) return { ok: true, transmission: null };
+  let checkError: string | null = null;
   if (t.status === 'submitted' && t.submission_guid) {
     const creds = await peppolCredentials(db, workspaceId);
     if (creds) {
       try { t.status = await refreshDelivery(db, creds, t); } catch (e) {
-        return { ok: true, transmission: t, check_error: e instanceof Error ? e.message : String(e) };
+        checkError = e instanceof Error ? e.message : String(e);
       }
     }
   }
-  return { ok: true, transmission: t };
+  return { ok: true, transmission: t, check_error: checkError };
 }
 
 Deno.serve(withApiLogging('finance-peppol', async (req) => {

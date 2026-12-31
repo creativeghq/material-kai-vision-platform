@@ -146,9 +146,11 @@ interface FiledExpense {
   vat_category: number | null; expenses_classification: ExpenseClassificationEntry[] | null;
 }
 
+type LastFiledExpense = FiledExpense & { mark: string; issue_date: string };
+
 export interface ExpenseFilingPrefill {
   filing: (FiledExpense & { series: string; aa: string; issuer_vat: string; issuer_name: string; vat_exemption_category: number | null }) | null;
-  last_filed: (FiledExpense & { mark: string; issue_date: string }) | null;
+  last_filed: LastFiledExpense | null;
   last_error: string | null;
   net_eur: number | null;
 }

@@ -59,7 +59,8 @@ describe("#377 ViDA gap 2 — a party's Peppol electronic address", () => {
     const h = read('supabase/functions/crm-api/handlers/companies-api-handler.ts');
     const route = h.slice(h.indexOf("path[1] === 'peppol-lookup'"));
     expect(route.slice(0, 800)).toMatch(/!scopeAllows\(scope, company\.workspace_id\)/);
-    expect(route).toMatch(/fetchTextGuarded\(\s*`https:\/\/directory\.peppol\.eu\/search\/1\.0\/json/);
+    expect(route).toMatch(/await lookupPeppolDirectory\(query\)/);
+    expect(read('supabase/functions/_shared/peppol/directory.ts')).toMatch(/fetchTextGuarded\(\s*`https:\/\/directory\.peppol\.eu\/search\/1\.0\/json/);
     expect(route).toMatch(/peppol_checked_at: new Date\(\)\.toISOString\(\)/);
   });
 });
