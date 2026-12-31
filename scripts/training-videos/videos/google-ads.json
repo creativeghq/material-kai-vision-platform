@@ -1,31 +1,37 @@
 {
-  "title": "Διαφημίσεις στη Google",
+  "title": "Διαφημίσεις σε Google, Facebook και Instagram",
   "sample": "mkt",
   "scenes": [
     {
-      "goto": "/google-ads?tab=google",
-      "say": "Στο Google Ads βλέπετε τι ξοδεύετε στις διαφημίσεις σας, και τι φέρνουν."
-    },
-    {
-      "focus": "button:text-is(\"30 days\")",
-      "say": "Διαλέγετε την περίοδο: επτά, τριάντα ή ενενήντα ημέρες."
+      "goto": "/google-ads",
+      "say": "Στη σελίδα Ads βλέπετε όλες τις διαφημίσεις σας μαζί: Google, Facebook και Instagram."
     },
     {
       "focus": "main table",
-      "say": "Κάθε καμπάνια έχει το κόστος και τα αποτελέσματά της."
+      "say": "Κάθε δίκτυο δείχνει πόσα μπορεί να ξοδεύει την ημέρα, με όσα τρέχουν τώρα."
     },
     {
-      "click": "role=tab[name=/Search Terms/]",
+      "click": "role=button[name=/^Google/]",
+      "say": "Στο Google βλέπετε τι ξοδέψατε και τι έφερε κάθε καμπάνια."
+    },
+    {
+      "click": "role=button[name=/Search Terms/]",
       "say": "Στο Search Terms βλέπετε τι έγραψε στ’ αλήθεια ο κόσμος. Ό,τι δεν σας ταιριάζει, το αποκλείετε."
     },
     {
-      "goto": "/google-ads?tab=drafts",
-      "focus": "button:has-text(\"New Campaign Draft\")",
-      "say": "Νέα καμπάνια ετοιμάζετε στα Drafts. Ξεκινά πάντα σε παύση, και τίποτα δεν ξοδεύεται πριν την ενεργοποιήσετε."
+      "goto": "/google-ads?tab=meta",
+      "focus": "button:has-text(\"Create Paused\")",
+      "say": "Στο Facebook και Instagram είναι οι διαφημίσεις που ετοιμάσατε στο Creative Studio."
+    },
+    {
+      "click": "button:has-text(\"Create Paused\")",
+      "wait": 900,
+      "say": "Ορίζετε το ποσό ανά ημέρα και την περιοχή. Η διαφήμιση δημιουργείται σε παύση, και δεν ξοδεύει τίποτα μέχρι να την ξεκινήσετε."
     },
     {
       "goto": "/google-ads?tab=settings",
-      "say": "Στα Settings ο ιδιοκτήτης ορίζει το ανώτατο ποσό ανά ημέρα. Κανείς δεν μπορεί να το ξεπεράσει."
+      "focus": "button:has-text(\"Save Limit\")",
+      "say": "Στα Settings ο ιδιοκτήτης ορίζει ένα όριο ανά ημέρα για όλα τα δίκτυα μαζί. Από εδώ, καμία διαφήμιση δεν ξεκινά πάνω από αυτό."
     }
   ]
 }

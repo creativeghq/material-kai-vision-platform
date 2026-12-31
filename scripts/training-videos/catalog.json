@@ -302,13 +302,14 @@
    },
    {
     "name": "google-ads",
-    "title": "Follow your Google ads",
+    "title": "Run your ads on Google, Facebook and Instagram",
     "guide": "google-ads",
-    "about": "See what you spend, what it brings and what people searched for.",
+    "about": "See all your ads in one place, create them paused and set one daily limit.",
     "learn": [
      "How to read the cost and the results",
      "How to exclude searches that do not suit you",
-     "How new campaigns and the daily limit work"
+     "How to create a Facebook or Instagram ad, paused",
+     "How the one daily limit works"
     ]
    },
    {
